@@ -35,6 +35,13 @@
     <string name="pair_failed_declined">Die Kopplung wurde auf einem der Geräte abgelehnt.</string>
     <string name="pair_failed_expired">Der Code ist abgelaufen. Lass dir auf deinem PC einen neuen anzeigen.</string>
     <string name="pair_failed_unreachable">Der PC konnte nicht erreicht werden. Stelle sicher, dass beide Geräte im selben Netzwerk sind. Wenn der PC dieses Telefon nie anzeigt, öffne auf dem PC in NectarLink den Verbindungs-Doktor.</string>
+    <string name="pair_still_trying">Es wird weiter versucht. Prüfe, ob dieses Telefon und der PC mit demselben WLAN oder Router verbunden sind.</string>
+    <string name="pair_unreached_no_network">Dieses Telefon ist nicht mit einem WLAN verbunden. Verbinde es mit demselben Netzwerk wie deinen PC und versuche es erneut.</string>
+    <string name="pair_unreached_other_network">Dieses Telefon und der PC sind in verschiedenen Netzwerken. Verbinde beide mit demselben WLAN oder Router, nicht mit dessen Gastnetzwerk.</string>
+    <string name="pair_unreached_shut_out">Dieses Telefon sieht den PC, aber der PC lässt es nicht herein. Klicke auf dem Kopplungsbildschirm des PCs auf „Zulassen“ oder öffne dort in NectarLink den Verbindungs-Doktor.</string>
+    <string name="pair_unreached_no_answer">Der PC hat nicht geantwortet. Öffne auf dem PC in NectarLink den Verbindungs-Doktor, um die Firewall zu prüfen. Auch Gast-WLANs und manche Router trennen Geräte voneinander. Dann hilft ein USB-Kabel.</string>
+    <string name="pair_unreached_vpn">Ein VPN ist aktiv. Wenn es weiterhin nicht klappt, schalte es während der Kopplung aus.</string>
+    <string name="pair_open_wifi">WLAN-Einstellungen</string>
     <string name="pair_failed_not_pairing">Das andere Gerät ist nicht bereit zum Koppeln. Öffne dort den Kopplungsbildschirm und versuche es erneut.</string>
     <string name="pair_failed_other">Das ist kein NectarLink-Kopplungscode oder etwas ist schiefgelaufen.</string>
     <string name="your_pc">dein PC</string>
@@ -279,6 +286,8 @@
     <string name="settings_clipboard_save_images_hint">Speichert eine Kopie von Bildern, die auf deinem PC kopiert wurden, in Pictures/Nectarlink, damit du sie in jeder App teilen kannst.</string>
     <string name="background_title">Im Hintergrund erreichbar bleiben</string>
     <string name="background_text">Android pausiert NectarLink, um Akku zu sparen, sodass dein PC es nicht erreichen kann. Erlaube die Ausführung im Hintergrund.</string>
+    <string name="closed_often_title">Dein Telefon schließt NectarLink immer wieder</string>
+    <string name="closed_often_text">Es hat NectarLink diese Woche mehrmals im Hintergrund geschlossen. Das trennt die Verbindung zu deinem PC. Die Akkueinstellungen des Telefons können das verhindern.</string>
     <string name="background_on">Verbindung im Hintergrund erlaubt</string>
     <string name="settings_run_in_background">Im Hintergrund ausführen</string>
     <string name="settings_run_in_background_hint">Hält dieses Telefon für deinen PC erreichbar. Wenn ausgeschaltet, verbindet sich NectarLink nur, solange die App geöffnet ist, und die Benachrichtigung wird ausgeblendet.</string>

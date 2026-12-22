@@ -10053,52 +10053,52 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>最新の %1 件</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="475"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="476"/>
         <source>Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys.</source>
         <translation>ホームをカスタマイズ中です。カードまたはその端をドラッグするか、Tab キーでカードを選んで矢印キーを使います。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="500"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="501"/>
         <source>%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.</source>
         <translation>%1 を持ち上げました。%2。矢印キーで移動、Shift+矢印キーでサイズ変更、Space キーで配置、Escape キーでキャンセルします。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Move left</source>
         <translation>左へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Alt+Left</source>
         <translation>Alt+Left</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Move right</source>
         <translation>右へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Alt+Right</source>
         <translation>Alt+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Wider</source>
         <translation>幅を広げる</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Shift+Right</source>
         <translation>Shift+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Narrower</source>
         <translation>幅を狭める</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Shift+Left</source>
         <translation>Shift+Left</translation>
     </message>
@@ -10252,18 +10252,18 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>このPCでのスマートフォンのサウンド</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="398"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="399"/>
         <source>%1 moved: %2</source>
         <translation>%1 を移動しました: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="413"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="418"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="419"/>
         <source>%1: %2, %3</source>
         <translation>%1: %2、%3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="408"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -10346,44 +10346,44 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>写真を撮る</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="423"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="424"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="425"/>
         <source>%1 hidden</source>
         <translation>%1 を非表示にしました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="431"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="432"/>
         <source>%1 added: %2</source>
         <translation>%1 を追加しました: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Hides when nothing plays</source>
         <translation>何も再生していないときは非表示にします</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Shows when nothing plays</source>
         <translation>何も再生していないときも表示します</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="445"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="446"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="447"/>
         <source>Home reset</source>
         <translation>ホームをリセットしました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="451"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="452"/>
         <source>Undone</source>
         <translation>元に戻しました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="455"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="456"/>
         <source>Redone</source>
         <translation>やり直しました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="465"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="466"/>
         <source>Every phone uses this Home</source>
         <translation>すべてのスマートフォンでこのホームを使用します</translation>
     </message>
@@ -10392,7 +10392,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ホームをカスタマイズ中です。Tab キーでカードを選び、Space キーで持ち上げます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="484"/>
         <source>Home layout saved</source>
         <translation>ホームのレイアウトを保存しました</translation>
     </message>
@@ -10401,32 +10401,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 を持ち上げました。%2。矢印キーで移動、Space キーで配置、Escape キーでキャンセルします。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="531"/>
         <source>%1 dropped: %2</source>
         <translation>%1 を配置しました: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
         <source>Move cancelled</source>
         <translation>移動をキャンセルしました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Move up</source>
         <translation>上へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Alt+Up</source>
         <translation>Alt+Up</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Move down</source>
         <translation>下へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Alt+Down</source>
         <translation>Alt+Down</translation>
     </message>
@@ -10436,7 +10436,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="569"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="570"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -10445,27 +10445,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ワイド (すべての列にまたがる)</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="573"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="574"/>
         <source>Hide when nothing plays</source>
         <translation>何も再生していないときは非表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="575"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="576"/>
         <source>Choose what it shows…</source>
         <translation>表示する項目を選択…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Hide from Home</source>
         <translation>ホームから非表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="580"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="581"/>
         <source>Customize Home…</source>
         <translation>ホームをカスタマイズ…</translation>
     </message>
@@ -10681,8 +10681,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>Wi-Fi · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi</source>
         <translation>Wi-Fi</translation>
@@ -10871,7 +10871,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/HomeNicknameSheet.qml" line="68"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="315"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
@@ -11007,49 +11007,49 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">サウンドとディスプレイ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>DND</source>
         <translation>サイレント</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Do Not Disturb</source>
         <translation>サイレント モード</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>Torch</source>
         <translation>ライト</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Flashlight</source>
         <translation>ライト</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <source>BT</source>
         <translation>BT</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Location</source>
         <translation>位置情報</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source>Hotspot</source>
         <translation>テザリング</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Instant Hotspot</source>
         <translation>インスタントテザリング</translation>
     </message>
@@ -11095,33 +11095,33 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>サウンドとディスプレイ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="255"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="270"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="267"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="282"/>
         <source>Phone sound volume</source>
         <translation>スマートフォンの音量</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="306"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="318"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>Wi-Fiをオフにすると、%1の接続が切断される場合があります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="321"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="333"/>
         <source>Turn off</source>
         <translation>オフにする</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="358"/>
         <source>Ring</source>
         <translation>着信音</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="347"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="359"/>
         <source>Vibrate</source>
         <translation>バイブレーション</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="348"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="360"/>
         <source>Silent</source>
         <translation>サイレント</translation>
     </message>
@@ -11202,7 +11202,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/HomeActionTile.qml" line="56"/>
         <location filename="../qml/components/HomeActionTile.qml" line="111"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="161"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="162"/>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="52"/>
         <source>When connected</source>
         <translation>接続時</translation>
@@ -11608,8 +11608,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>%1% · 充電中</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="263"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="271"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="275"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="283"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="81"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
@@ -13337,64 +13337,90 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>MediaHandoffToggles</name>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="29"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="38"/>
+        <source>Connect %1 to use its microphone.</source>
+        <translation>%1 を接続すると、マイクを使用できます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
+        <source>Phone as microphone is off for %1 in Settings › Sound and media.</source>
+        <translation>設定 › サウンドとメディアで、%1 の「スマートフォンをマイクとして使用」がオフになっています。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="45"/>
+        <source>%1&apos;s microphone can&apos;t be used on this PC.</source>
+        <translation>%1 のマイクはこのPCでは使用できません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="49"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="93"/>
         <source>Tap the notification on %1</source>
         <translation>%1の通知をタップしてください</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="30"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="50"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="100"/>
         <source>Allow it on %1</source>
         <translation>%1 で許可する</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Speaker</source>
         <translation>スピーカー</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Video</source>
         <translation>動画</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
         <source>Phone sound</source>
         <translation>スマートフォンの音</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <source>Mic</source>
+        <extracomment>Phone as microphone, under a small icon: as short as it can be.</extracomment>
+        <translation>マイク</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Phone as speaker</source>
         <translation>スマートフォンをスピーカーとして使用</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Play on phone</source>
         <translation>スマートフォンで再生</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <source>Phone sound on this PC</source>
         <translation>このPCでのスマートフォンのサウンド</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="57"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="82"/>
         <source>Play a video on this PC first</source>
         <translation>まずこのPCで動画を再生してください</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="63"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="90"/>
         <source>Streaming PC audio</source>
         <translation>PCオーディオのストリーミング</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="65"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="92"/>
         <source>Watching on %1</source>
         <translation>%1で視聴中</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="68"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="96"/>
+        <source>Using %1&apos;s microphone</source>
+        <translation>%1 のマイクを使用中</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="99"/>
         <source>Playing %1&apos;s sound</source>
         <translation>%1のサウンドを再生中</translation>
     </message>
@@ -16067,59 +16093,79 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="112"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
         <source>Check the code</source>
         <translation>コードを確認してください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="113"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
         <source>Paired</source>
         <translation>ペアリング済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="114"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
         <source>Pairing didn&apos;t work</source>
         <translation>ペアリングがうまくいきませんでした</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
         <source>Pair nearby</source>
         <translation>近くのデバイスとペアリング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
         <source>Scan with your phone</source>
         <translation>スマートフォンでスキャン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>%1 wants to pair</source>
         <translation>%1 がペアリングしようとしています</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>Another device</source>
         <translation>別のデバイス</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="147"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
         <source>Ignore</source>
         <translation>無視</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="148"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
         <source>Compare codes</source>
         <translation>コードを比較</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="167"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
+        <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
+        <translation>このPCのファイアウォールが、スマートフォンからの接続を妨げている可能性があります。NectarLinkを許可してから、コードをスキャンしてください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
+        <translation>このPCはネットワークに接続されていません。スマートフォンと同じWi-Fiまたはルーターに接続してください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
+        <translation>スマートフォンから接続できませんか？VPNがオンになっています（%1）。ペアリング中はオフにしてください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <source>Allow</source>
+        <translation>許可</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
         <source>Pairing QR code</source>
         <translation>ペアリング用QRコード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Install NectarLink</source>
         <translation>NectarLinkをインストール</translation>
     </message>
@@ -16128,40 +16174,40 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">「PCとペアリングする」をタップします</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Scan this code</source>
         <translation>このコードをスキャンしてください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Tap “Pair a PC”</source>
         <translation>「PCをペアリング」をタップ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="209"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>コードは %1:%2 で更新されます · このネットワークで動作します</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="217"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="302"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
         <source>Pair nearby instead</source>
         <translation>代わりに近くのデバイスとペアリングする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="228"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>まだスマートフォンにアプリが入っていませんか？USB経由でインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Open NectarLink on your phone</source>
         <translation>スマートフォンでNectarLinkを開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Scan this QR code</source>
         <translation>このQRコードをスキャンしてください</translation>
     </message>
@@ -16170,27 +16216,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンでNectarLinkを開き、「近くのデバイスとペアリング」を選択するとここに表示されます。別のPCとペアリングする場合は、そのPCでもこの画面を開いてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="350"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
         <source>Pair</source>
         <translation>ペアリング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="360"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
         <source>Looking for devices…</source>
         <translation>デバイスを検索中…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="366"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
         <source>Show the QR code</source>
         <translation>QRコードを表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="381"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
         <source>Connecting to %1…</source>
         <translation>%1に接続中…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="382"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
         <source>Waiting for %1…</source>
         <translation>%1を待機中…</translation>
     </message>
@@ -16199,92 +16245,92 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1に同じコードが表示されるようにしてください。これにより、その間に他の人がペアリングしてしまうのを防げます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="320"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>スマートフォンでNectarLinkを開き、「PCをペアリング」、続いて「代わりに近くのデバイスとペアリングする」をタップするとここに表示されます。別のPCとペアリングする場合は、そのPCでもこの画面を開いてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="397"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>%1自体の画面に同じコードが表示されていることを確認してください。これにより、その間に他の人がペアリングしてしまうのを防げます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>your phone</source>
         <translation>お使いのスマートフォン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="409"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>相手はPCと名乗っています。ペアリングすると、ここにファイルやリンクを送信し、クリップボードを共有できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="410"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>相手はスマートフォンまたはタブレットと名乗っています。ペアリングすると、ここにファイルやリンクを送信し、クリップボードを共有し、このPCのメディア、音量、電源を操作できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="416"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
         <source>They don&apos;t match</source>
         <translation>一致していません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
         <source>Codes match</source>
         <translation>コードが一致します</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="440"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 はPCとしてこの PC とペアリングされています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="441"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 はスマートフォンまたはタブレットとしてこの PC とペアリングされています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="442"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 はこの PC とペアリングされています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="445"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>ペアリングがキャンセルされたか、コードが一致しなかったため、何もペアリングされませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="446"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>いずれかのデバイスでペアリングが拒否されました。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="447"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>スマートフォンに接続できませんでした。両方のデバイスが同じネットワークに接続されているか確認してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>相手のデバイスはペアリングの準備ができていません。相手のペアリング画面を開いてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
         <source>The code expired.</source>
         <translation>コードの有効期限が切れました。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="450"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
         <source>Something went wrong. Try again.</source>
         <translation>問題が発生しました。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="457"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Try again</source>
         <translation>もう一度お試しください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="467"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
@@ -17869,11 +17915,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>%1の「開始」をタップして、マイクを使用します。</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
         <location filename="rust_strings.h" line="936"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>このPCのマイクは、%1でオフになっています。</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="42"/>
         <location filename="rust_strings.h" line="937"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>%1 のNectarLinkを更新すると、マイクを利用できます。</translation>
@@ -21493,6 +21541,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンで再生している場合も、スマートフォン側に音が届きます。</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="291"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="208"/>
         <location filename="../qml/pages/SettingsPage.qml" line="196"/>
         <source>Phone as microphone</source>
@@ -21687,6 +21737,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>%1からライブ配信中、%2で再生しています。</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="51"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="97"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>Tap Start on %1.</source>
         <translation>%1の「開始」をタップしてください。</translation>

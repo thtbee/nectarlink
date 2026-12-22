@@ -36,6 +36,13 @@
     <string name="pair_failed_declined">تم رفض الإقران على أحد الجهازين.</string>
     <string name="pair_failed_expired">انتهت صلاحية الرمز. اعرض رمزًا جديدًا على الكمبيوتر.</string>
     <string name="pair_failed_unreachable">تعذّر الوصول إلى الكمبيوتر. تأكد من أن الجهازين على الشبكة نفسها. إذا لم يظهر هذا الهاتف على الكمبيوتر أبدًا، فافتح تشخيص الاتصال في NectarLink على الكمبيوتر.</string>
+    <string name="pair_still_trying">ما زالت المحاولة جارية. تأكد من أن هذا الهاتف والكمبيوتر على شبكة Wi-Fi نفسها أو جهاز التوجيه نفسه.</string>
+    <string name="pair_unreached_no_network">هذا الهاتف غير متصل بشبكة Wi-Fi. وصّله بالشبكة نفسها التي يتصل بها الكمبيوتر، ثم حاول مرة أخرى.</string>
+    <string name="pair_unreached_other_network">هذا الهاتف والكمبيوتر على شبكتين مختلفتين. وصّل كليهما بشبكة Wi-Fi نفسها أو جهاز التوجيه نفسه، وليس بشبكة الضيوف الخاصة به.</string>
+    <string name="pair_unreached_shut_out">يرى هذا الهاتف الكمبيوتر، لكن الكمبيوتر لا يسمح له بالاتصال. اضغط على «السماح» في شاشة الإقران على الكمبيوتر، أو افتح «تشخيص الاتصال» في NectarLink هناك.</string>
+    <string name="pair_unreached_no_answer">لم يستجب الكمبيوتر. افتح «تشخيص الاتصال» في NectarLink على الكمبيوتر للتحقق من جدار الحماية. شبكات Wi-Fi للضيوف وبعض أجهزة التوجيه تفصل أيضًا بين الأجهزة، وعندها يمكنك استخدام كابل USB.</string>
+    <string name="pair_unreached_vpn">شبكة VPN قيد التشغيل. إذا لم ينجح الاتصال، فأوقفها أثناء الإقران.</string>
+    <string name="pair_open_wifi">إعدادات Wi-Fi</string>
     <string name="pair_failed_not_pairing">الجهاز الآخر غير جاهز للإقران. افتح شاشة الإقران عليه، ثم حاول مرة أخرى.</string>
     <string name="pair_failed_other">هذا ليس رمز إقران NectarLink، أو حدث خطأ ما.</string>
     <string name="your_pc">جهاز الكمبيوتر الخاص بك</string>
@@ -279,6 +286,8 @@
     <string name="settings_clipboard_save_images_hint">الاحتفاظ بنسخة من الصور المنسوخة من الكمبيوتر في Pictures/Nectarlink، لتتمكن من مشاركتها في أي تطبيق.</string>
     <string name="background_title">البقاء متاحًا في الخلفية</string>
     <string name="background_text">يوقف Android تطبيق NectarLink مؤقتًا لتوفير البطارية، لذا لا يمكن للكمبيوتر الوصول إليه. اسمح له بالعمل في الخلفية.</string>
+    <string name="closed_often_title">هاتفك يغلق NectarLink باستمرار</string>
+    <string name="closed_often_text">أغلق الهاتف NectarLink في الخلفية عدة مرات هذا الأسبوع، مما يقطع الاتصال بالكمبيوتر. يمكن لإعدادات البطارية في الهاتف نفسه منع ذلك.</string>
     <string name="background_on">مسموح له بالبقاء على اتصال في الخلفية</string>
     <string name="settings_run_in_background">تشغيل في الخلفية</string>
     <string name="settings_run_in_background_hint">يُبقي هذا الهاتف متاحًا للكمبيوتر. عند إيقافه، لا يتصل NectarLink إلا وهو مفتوح، ويختفي الإشعار.</string>

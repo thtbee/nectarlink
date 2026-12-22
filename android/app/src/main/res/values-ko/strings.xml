@@ -39,6 +39,13 @@
     <string name="pair_failed_declined">기기 중 하나에서 페어링을 거부했습니다.</string>
     <string name="pair_failed_expired">코드가 만료되었습니다. PC에서 새 코드를 표시하세요.</string>
     <string name="pair_failed_unreachable">PC에 연결할 수 없습니다. 두 기기가 같은 네트워크에 있는지 확인하세요. PC에 이 휴대폰이 나타나지 않으면 PC의 NectarLink에서 연결 진단을 여세요.</string>
+    <string name="pair_still_trying">계속 시도하고 있습니다. 이 휴대폰과 PC가 같은 Wi-Fi 또는 라우터에 연결되어 있는지 확인하세요.</string>
+    <string name="pair_unreached_no_network">이 휴대폰이 Wi-Fi에 연결되어 있지 않습니다. PC와 같은 네트워크에 연결한 다음 다시 시도하세요.</string>
+    <string name="pair_unreached_other_network">이 휴대폰과 PC가 서로 다른 네트워크에 있습니다. 게스트 네트워크가 아닌 같은 Wi-Fi 또는 라우터에 둘 다 연결하세요.</string>
+    <string name="pair_unreached_shut_out">이 휴대폰에서 PC가 보이지만 PC가 연결을 허용하지 않습니다. PC의 페어링 화면에서 허용을 누르거나 PC의 NectarLink에서 연결 진단을 여세요.</string>
+    <string name="pair_unreached_no_answer">PC가 응답하지 않았습니다. PC의 NectarLink에서 연결 진단을 열어 방화벽을 확인하세요. 게스트 Wi-Fi와 일부 라우터도 기기 간 연결을 막습니다. 이 경우 USB 케이블로 연결할 수 있습니다.</string>
+    <string name="pair_unreached_vpn">VPN이 켜져 있습니다. 그래도 연결되지 않으면 페어링하는 동안 꺼 두세요.</string>
+    <string name="pair_open_wifi">Wi-Fi 설정</string>
     <string name="pair_failed_not_pairing">상대 기기가 페어링할 준비가 되지 않았습니다. 해당 기기의 페어링 화면을 연 다음 다시 시도하세요.</string>
     <string name="pair_failed_other">NectarLink 페어링 코드가 아니거나 문제가 발생했습니다.</string>
     <string name="your_pc">내 PC</string>
@@ -282,6 +289,8 @@
     <string name="settings_clipboard_save_images_hint">PC에서 복사한 이미지를 Pictures/Nectarlink에 자동 저장하여 어떤 앱에서도 공유할 수 있습니다.</string>
     <string name="background_title">백그라운드에서 연결 유지</string>
     <string name="background_text">Android가 배터리를 절약하기 위해 NectarLink를 일시중지하고 있어 PC에서 연결할 수 없습니다. 백그라운드에서 실행되도록 허용하세요.</string>
+    <string name="closed_often_title">휴대폰이 NectarLink를 계속 종료합니다</string>
+    <string name="closed_often_text">이번 주에 휴대폰이 백그라운드에서 NectarLink를 여러 번 종료하여 PC와의 연결이 끊겼습니다. 휴대폰의 배터리 설정에서 이를 막을 수 있습니다.</string>
     <string name="background_on">백그라운드에서 연결 유지 허용됨</string>
     <string name="settings_run_in_background">백그라운드에서 실행</string>
     <string name="settings_run_in_background_hint">PC에서 이 휴대폰에 계속 연결할 수 있게 합니다. 끄면 NectarLink는 앱이 열려 있을 때만 연결되며 알림이 사라집니다.</string>

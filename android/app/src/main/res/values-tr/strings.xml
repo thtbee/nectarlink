@@ -35,6 +35,13 @@
     <string name="pair_failed_declined">Eşleştirme cihazlardan birinde reddedildi.</string>
     <string name="pair_failed_expired">Kodun süresi doldu. Bilgisayarınızda yeni bir kod gösterin.</string>
     <string name="pair_failed_unreachable">Bilgisayara ulaşılamadı. İkisinin de aynı ağda olduğundan emin olun. Bilgisayar bu telefonu hiç göstermiyorsa bilgisayardaki NectarLink\'te Bağlantı Doktoru\'nu açın.</string>
+    <string name="pair_still_trying">Hâlâ deneniyor. Bu telefonun ve bilgisayarın aynı Wi-Fi ağında veya yönlendiricide olduğunu kontrol edin.</string>
+    <string name="pair_unreached_no_network">Bu telefon Wi-Fi ağına bağlı değil. Bilgisayarınızla aynı ağa bağlayın, ardından yeniden deneyin.</string>
+    <string name="pair_unreached_other_network">Bu telefon ve bilgisayar farklı ağlarda. İkisini de aynı Wi-Fi ağına veya yönlendiriciye bağlayın, misafir ağına değil.</string>
+    <string name="pair_unreached_shut_out">Bu telefon bilgisayarı görüyor, ancak bilgisayar bağlanmasına izin vermiyor. Bilgisayarın eşleştirme ekranında İzin ver\'e basın veya oradaki NectarLink\'te Bağlantı Doktoru\'nu açın.</string>
+    <string name="pair_unreached_no_answer">Bilgisayar yanıt vermedi. Güvenlik duvarını kontrol etmek için bilgisayardaki NectarLink\'te Bağlantı Doktoru\'nu açın. Misafir Wi-Fi ağları ve bazı yönlendiriciler de cihazları birbirinden ayırır. Bu durumda USB kablosu işe yarar.</string>
+    <string name="pair_unreached_vpn">VPN açık. Hâlâ bağlanamıyorsanız eşleştirme sırasında kapatın.</string>
+    <string name="pair_open_wifi">Wi-Fi ayarları</string>
     <string name="pair_failed_not_pairing">Diğer cihaz eşleşmeye hazır değil. Onun eşleştirme ekranını açın ve yeniden deneyin.</string>
     <string name="pair_failed_other">Bu bir NectarLink eşleştirme kodu değil veya bir sorun oluştu.</string>
     <string name="your_pc">bilgisayarınız</string>
@@ -279,6 +286,8 @@
     <string name="settings_clipboard_save_images_hint">Bilgisayardan kopyalanan görsellerin bir kopyasını Pictures/Nectarlink klasöründe saklar, böylece herhangi bir uygulamada paylaşabilirsiniz.</string>
     <string name="background_title">Arka planda ulaşılabilir kalın</string>
     <string name="background_text">Android pil tasarrufu için NectarLink\'i duraklatıyor, bu yüzden bilgisayarınız ona ulaşamıyor. Arka planda çalışmasına izin verin.</string>
+    <string name="closed_often_title">Telefonunuz NectarLink\'i sürekli kapatıyor</string>
+    <string name="closed_often_text">Bu hafta NectarLink\'i arka planda birkaç kez kapattı ve bu, bilgisayarınızla bağlantıyı kesiyor. Telefonun kendi pil ayarları bunu önleyebilir.</string>
     <string name="background_on">Arka planda bağlı kalmasına izin verildi</string>
     <string name="settings_run_in_background">Arka planda çalıştır</string>
     <string name="settings_run_in_background_hint">Bu telefonu bilgisayarınızdan ulaşılabilir tutar. Kapalıyken NectarLink yalnızca açıkken bağlanır ve bildirim kaybolur.</string>

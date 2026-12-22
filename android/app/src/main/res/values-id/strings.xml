@@ -1471,6 +1471,13 @@
     <string name="pair_failed_declined">Pemasangan ditolak di salah satu perangkat.</string>
     <string name="pair_failed_expired">Kode sudah kedaluwarsa. Tampilkan kode baru di PC Anda.</string>
     <string name="pair_failed_unreachable">Tidak dapat menjangkau PC. Pastikan keduanya berada di jaringan yang sama. Jika PC tidak pernah menampilkan ponsel ini, buka Connection Doctor di NectarLink pada PC.</string>
+    <string name="pair_still_trying">Masih mencoba. Pastikan ponsel ini dan PC berada di Wi-Fi atau router yang sama.</string>
+    <string name="pair_unreached_no_network">Ponsel ini tidak terhubung ke Wi-Fi. Hubungkan ke jaringan yang sama dengan PC Anda, lalu coba lagi.</string>
+    <string name="pair_unreached_other_network">Ponsel ini dan PC berada di jaringan yang berbeda. Hubungkan keduanya ke Wi-Fi atau router yang sama, bukan ke jaringan tamunya.</string>
+    <string name="pair_unreached_shut_out">Ponsel ini dapat melihat PC, tetapi PC tidak mengizinkannya masuk. Tekan Izinkan di layar pemasangan PC, atau buka Connection Doctor di NectarLink pada PC itu.</string>
+    <string name="pair_unreached_no_answer">PC tidak merespons. Buka Connection Doctor di NectarLink pada PC untuk memeriksa firewall-nya. Wi-Fi tamu dan beberapa router juga memisahkan perangkat; dalam hal itu, kabel USB bisa dipakai.</string>
+    <string name="pair_unreached_vpn">VPN aktif. Jika masih tidak berhasil, matikan selama pemasangan.</string>
+    <string name="pair_open_wifi">Pengaturan Wi-Fi</string>
     <string name="pair_failed_not_pairing">Perangkat lain belum siap dipasangkan. Buka layar pemasangannya, lalu coba lagi.</string>
     <string name="pair_failed_other">Ini bukan kode pemasangan NectarLink, atau terjadi kesalahan.</string>
     <string name="your_pc">PC Anda</string>
@@ -1719,6 +1726,8 @@
     <string name="settings_clipboard_save_images_hint">Simpan salinan gambar yang disalin dari PC Anda ke Pictures/Nectarlink, sehingga dapat dibagikan di aplikasi mana pun.</string>
     <string name="background_title">Tetap terjangkau di latar belakang</string>
     <string name="background_text">Android menjeda NectarLink untuk menghemat baterai, sehingga PC Anda tidak dapat menjangkaunya. Izinkan berjalan di latar belakang.</string>
+    <string name="closed_often_title">Ponsel Anda terus menutup NectarLink</string>
+    <string name="closed_often_text">Ponsel menutup NectarLink di latar belakang beberapa kali minggu ini, sehingga koneksi ke PC Anda terputus. Pengaturan baterai di ponsel dapat mencegahnya.</string>
     <string name="background_on">Diizinkan tetap terhubung di latar belakang</string>
     <string name="settings_run_in_background">Berjalan di latar belakang</string>
     <string name="settings_run_in_background_hint">Menjaga ponsel tetap terjangkau dari PC Anda. Saat nonaktif, NectarLink hanya terhubung saat terbuka dan notifikasi menghilang.</string>

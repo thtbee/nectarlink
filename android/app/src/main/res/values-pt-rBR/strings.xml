@@ -35,6 +35,13 @@
     <string name="pair_failed_declined">Um dos dispositivos recusou o pareamento.</string>
     <string name="pair_failed_expired">O código expirou. Gere outro no PC.</string>
     <string name="pair_failed_unreachable">Não foi possível acessar o PC. Confira se os dois estão na mesma rede. Se o PC nunca mostrar este celular, abra o Diagnóstico de conexão no NectarLink do PC.</string>
+    <string name="pair_still_trying">Ainda tentando. Confira se este celular e o PC estão no mesmo Wi-Fi ou roteador.</string>
+    <string name="pair_unreached_no_network">Este celular não está conectado ao Wi-Fi. Conecte-o à mesma rede que o PC e tente de novo.</string>
+    <string name="pair_unreached_other_network">Este celular e o PC estão em redes diferentes. Conecte os dois ao mesmo Wi-Fi ou roteador, não à rede para convidados.</string>
+    <string name="pair_unreached_shut_out">Este celular encontra o PC, mas o PC não permite a conexão. Clique em Permitir na tela de pareamento do PC ou abra o Diagnóstico de conexão no NectarLink do PC.</string>
+    <string name="pair_unreached_no_answer">O PC não respondeu. Abra o Diagnóstico de conexão no NectarLink do PC para verificar o firewall. O Wi-Fi para convidados e alguns roteadores também isolam os dispositivos. Nesse caso, um cabo USB funciona.</string>
+    <string name="pair_unreached_vpn">Uma VPN está ativa. Se ainda não funcionar, desative-a durante o pareamento.</string>
+    <string name="pair_open_wifi">Configurações de Wi-Fi</string>
     <string name="pair_failed_not_pairing">O outro dispositivo não está pronto para parear. Abra a tela de pareamento dele e tente de novo.</string>
     <string name="pair_failed_other">Esse não é um código de pareamento do NectarLink ou algo deu errado.</string>
     <string name="your_pc">seu PC</string>
@@ -279,6 +286,8 @@
     <string name="settings_clipboard_save_images_hint">Mantém uma cópia das imagens copiadas do PC em Pictures/Nectarlink, para compartilhar em qualquer app.</string>
     <string name="background_title">Continue conectado em segundo plano</string>
     <string name="background_text">O Android está pausando o NectarLink para economizar bateria, então o PC não consegue se conectar. Permita que o app continue em segundo plano.</string>
+    <string name="closed_often_title">O celular fecha o NectarLink toda hora</string>
+    <string name="closed_often_text">O celular fechou o NectarLink em segundo plano várias vezes nesta semana, o que corta a conexão com o PC. As configurações de bateria do próprio celular podem evitar isso.</string>
     <string name="background_on">Pode ficar conectado em segundo plano</string>
     <string name="settings_run_in_background">Manter em segundo plano</string>
     <string name="settings_run_in_background_hint">Mantém este celular acessível pelo PC. Se desativar, o NectarLink só se conecta enquanto estiver aberto e a notificação desaparece.</string>

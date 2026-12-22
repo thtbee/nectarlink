@@ -33,6 +33,13 @@
     <string name="pair_failed_declined">Связывание отклонено на одном из устройств.</string>
     <string name="pair_failed_expired">Срок действия кода истёк. Покажите новый на ПК.</string>
     <string name="pair_failed_unreachable">Не удалось связаться с ПК. Убедитесь, что оба устройства в одной сети. Если ПК так и не показывает этот телефон, откройте «Диагностику подключения» в NectarLink на ПК.</string>
+    <string name="pair_still_trying">Попытки продолжаются. Проверьте, что этот телефон и ПК подключены к одному Wi-Fi или роутеру.</string>
+    <string name="pair_unreached_no_network">Этот телефон не подключён к Wi-Fi. Подключите его к той же сети, что и ПК, и попробуйте снова.</string>
+    <string name="pair_unreached_other_network">Этот телефон и ПК в разных сетях. Подключите оба устройства к одному Wi-Fi или роутеру, но не к его гостевой сети.</string>
+    <string name="pair_unreached_shut_out">Этот телефон видит ПК, но ПК не пропускает его. Нажмите «Разрешить» на экране связывания на ПК или откройте там «Диагностику подключения» в NectarLink.</string>
+    <string name="pair_unreached_no_answer">ПК не ответил. Откройте «Диагностику подключения» в NectarLink на ПК, чтобы проверить брандмауэр. Гостевой Wi-Fi и некоторые роутеры тоже не дают устройствам связаться. Тогда поможет USB-кабель.</string>
+    <string name="pair_unreached_vpn">Включён VPN. Если подключиться всё равно не удаётся, выключите его на время связывания.</string>
+    <string name="pair_open_wifi">Настройки Wi-Fi</string>
     <string name="pair_failed_not_pairing">Другое устройство не готово к связыванию. Откройте на нём экран связывания и попробуйте снова.</string>
     <string name="pair_failed_other">Это не код связи NectarLink, или что-то пошло не так.</string>
     <string name="your_pc">ваш ПК</string>
@@ -275,6 +282,8 @@
     <string name="settings_clipboard_save_images_hint">Сохраняет копию изображений, скопированных на ПК, в Pictures/Nectarlink, чтобы ими можно было поделиться в любом приложении.</string>
     <string name="background_title">Оставаться доступным в фоне</string>
     <string name="background_text">Android приостанавливает NectarLink для экономии батареи, поэтому ПК не может с ним связаться. Разрешите ему работать в фоне.</string>
+    <string name="closed_often_title">Телефон постоянно закрывает NectarLink</string>
+    <string name="closed_often_text">На этой неделе он несколько раз закрыл NectarLink в фоне, из-за чего связь с ПК прерывается. Это можно предотвратить в настройках батареи телефона.</string>
     <string name="background_on">Разрешено оставаться на связи в фоне</string>
     <string name="settings_run_in_background">Работать в фоне</string>
     <string name="settings_run_in_background_hint">Телефон остаётся доступным для ПК. Если выключено, NectarLink подключается только пока открыт, и уведомление исчезает.</string>

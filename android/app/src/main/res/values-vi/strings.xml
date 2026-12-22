@@ -34,6 +34,13 @@
 <string name="pair_failed_declined">Một trong hai thiết bị đã từ chối ghép nối.</string>
 <string name="pair_failed_expired">Mã đã hết hạn. Hãy hiển thị mã mới trên PC của bạn.</string>
     <string name="pair_failed_unreachable">Không thể kết nối tới PC. Hãy đảm bảo cả hai thiết bị đang ở cùng mạng. Nếu PC không bao giờ hiện điện thoại này, hãy mở Chẩn đoán kết nối trong NectarLink trên PC.</string>
+    <string name="pair_still_trying">Vẫn đang thử. Hãy kiểm tra điện thoại này và PC có dùng cùng Wi-Fi hoặc router không.</string>
+    <string name="pair_unreached_no_network">Điện thoại này chưa kết nối Wi-Fi. Hãy kết nối với cùng mạng với PC rồi thử lại.</string>
+    <string name="pair_unreached_other_network">Điện thoại này và PC đang ở hai mạng khác nhau. Hãy kết nối cả hai với cùng Wi-Fi hoặc router, không dùng mạng khách.</string>
+    <string name="pair_unreached_shut_out">Điện thoại này thấy PC, nhưng PC không cho kết nối. Hãy nhấn Cho phép trên màn hình ghép nối của PC, hoặc mở Chẩn đoán kết nối trong NectarLink trên PC đó.</string>
+    <string name="pair_unreached_no_answer">PC không phản hồi. Hãy mở Chẩn đoán kết nối trong NectarLink trên PC để kiểm tra tường lửa. Wi-Fi khách và một số router cũng ngăn các thiết bị kết nối với nhau. Khi đó, bạn có thể dùng cáp USB.</string>
+    <string name="pair_unreached_vpn">VPN đang bật. Nếu vẫn không được, hãy tắt VPN trong khi ghép nối.</string>
+    <string name="pair_open_wifi">Cài đặt Wi-Fi</string>
 <string name="pair_failed_not_pairing">Thiết bị kia chưa sẵn sàng ghép nối. Hãy mở màn hình ghép nối trên thiết bị đó rồi thử lại.</string>
 <string name="pair_failed_other">Đó không phải là mã ghép nối NectarLink, hoặc đã có lỗi xảy ra.</string>
 <string name="your_pc">PC của bạn</string>
@@ -276,6 +283,8 @@
     <string name="settings_clipboard_save_images_hint">Lưu bản sao ảnh được sao chép từ PC vào Pictures/Nectarlink để bạn có thể chia sẻ trong bất kỳ ứng dụng nào.</string>
 <string name="background_title">Luôn truy cập được trong nền</string>
 <string name="background_text">Android đang tạm dừng NectarLink để tiết kiệm pin, nên PC của bạn không thể truy cập nó. Hãy cho phép nó chạy trong nền.</string>
+    <string name="closed_often_title">Điện thoại của bạn liên tục đóng NectarLink</string>
+    <string name="closed_often_text">Điện thoại đã đóng NectarLink trong nền nhiều lần trong tuần này, làm ngắt kết nối với PC của bạn. Cài đặt pin của điện thoại có thể ngăn việc đó.</string>
 <string name="background_on">Được phép giữ kết nối trong nền</string>
 <string name="settings_run_in_background">Chạy trong nền</string>
 <string name="settings_run_in_background_hint">Giữ điện thoại này luôn truy cập được từ PC của bạn. Khi tắt, NectarLink chỉ kết nối khi nó đang mở, và thông báo biến mất.</string>

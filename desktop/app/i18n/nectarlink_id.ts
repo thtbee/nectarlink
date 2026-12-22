@@ -9985,52 +9985,52 @@ Kebutuhannya
         <translation>%1 terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="475"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="476"/>
         <source>Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys.</source>
         <translation>Menyesuaikan Beranda. Seret kartu atau tepinya, atau Tab ke kartu dan gunakan tombol panah.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="500"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="501"/>
         <source>%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.</source>
         <translation>%1, diambil. %2. Panah untuk memindahkan, Shift+panah untuk mengubah ukuran, Space untuk meletakkan, Escape untuk membatalkan.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Move left</source>
         <translation>Pindahkan ke kiri</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Alt+Left</source>
         <translation>Alt+Left</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Move right</source>
         <translation>Pindahkan ke kanan</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Alt+Right</source>
         <translation>Alt+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Wider</source>
         <translation>Lebih lebar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Shift+Right</source>
         <translation>Shift+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Narrower</source>
         <translation>Lebih sempit</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Shift+Left</source>
         <translation>Shift+Left</translation>
     </message>
@@ -10184,18 +10184,18 @@ Kebutuhannya
         <translation>Suara ponsel di PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="398"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="399"/>
         <source>%1 moved: %2</source>
         <translation>%1 dipindahkan: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="413"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="418"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="419"/>
         <source>%1: %2, %3</source>
         <translation>%1: %2, %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="408"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -10278,44 +10278,44 @@ Kebutuhannya
         <translation>Ambil foto</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="423"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="424"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="425"/>
         <source>%1 hidden</source>
         <translation>%1 disembunyikan</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="431"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="432"/>
         <source>%1 added: %2</source>
         <translation>%1 ditambahkan: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Hides when nothing plays</source>
         <translation>Disembunyikan saat tidak ada yang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Shows when nothing plays</source>
         <translation>Ditampilkan saat tidak ada yang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="445"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="446"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="447"/>
         <source>Home reset</source>
         <translation>Beranda dikembalikan</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="451"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="452"/>
         <source>Undone</source>
         <translation>Diurungkan</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="455"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="456"/>
         <source>Redone</source>
         <translation>Diulangi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="465"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="466"/>
         <source>Every phone uses this Home</source>
         <translation>Semua ponsel memakai Beranda ini</translation>
     </message>
@@ -10324,7 +10324,7 @@ Kebutuhannya
         <translation type="vanished">Menyesuaikan Beranda. Tab ke kartu, lalu Space untuk mengambilnya.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="484"/>
         <source>Home layout saved</source>
         <translation>Tata letak Beranda disimpan</translation>
     </message>
@@ -10333,32 +10333,32 @@ Kebutuhannya
         <translation type="vanished">%1, diambil. %2. Panah untuk memindahkan, Space untuk meletakkan, Escape untuk membatalkan.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="531"/>
         <source>%1 dropped: %2</source>
         <translation>%1 diletakkan: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
         <source>Move cancelled</source>
         <translation>Pemindahan dibatalkan</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Move up</source>
         <translation>Pindahkan ke atas</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Alt+Up</source>
         <translation>Alt+Up</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Move down</source>
         <translation>Pindahkan ke bawah</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Alt+Down</source>
         <translation>Alt+Down</translation>
     </message>
@@ -10368,7 +10368,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="569"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="570"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -10377,27 +10377,27 @@ Kebutuhannya
         <translation type="vanished">Lebar, melintasi semua kolom</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="573"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="574"/>
         <source>Hide when nothing plays</source>
         <translation>Sembunyikan saat tidak ada yang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="575"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="576"/>
         <source>Choose what it shows…</source>
         <translation>Pilih yang ditampilkan…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Hide from Home</source>
         <translation>Sembunyikan dari Beranda</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="580"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="581"/>
         <source>Customize Home…</source>
         <translation>Sesuaikan Beranda…</translation>
     </message>
@@ -10613,8 +10613,8 @@ Kebutuhannya
         <translation>Wi‑Fi · %1 md</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi</source>
         <translation>Wi‑Fi</translation>
@@ -10803,7 +10803,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/HomeNicknameSheet.qml" line="68"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="315"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
@@ -10939,49 +10939,49 @@ Kebutuhannya
         <translation type="vanished">Suara &amp; layar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>DND</source>
         <translation>DND</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Do Not Disturb</source>
         <translation>Jangan Ganggu</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>Torch</source>
         <translation>Senter</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Flashlight</source>
         <translation>Senter</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <source>BT</source>
         <translation>BT</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Location</source>
         <translation>Lokasi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source>Hotspot</source>
         <translation>Hotspot</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Instant Hotspot</source>
         <translation>Hotspot Instan</translation>
     </message>
@@ -11027,33 +11027,33 @@ Kebutuhannya
         <translation>Suara dan layar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="255"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="270"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="267"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="282"/>
         <source>Phone sound volume</source>
         <translation>Volume suara ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="306"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="318"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>Mematikan Wi‑Fi dapat memutus %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="321"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="333"/>
         <source>Turn off</source>
         <translation>Matikan</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="358"/>
         <source>Ring</source>
         <translation>Dering</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="347"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="359"/>
         <source>Vibrate</source>
         <translation>Getar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="348"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="360"/>
         <source>Silent</source>
         <translation>Senyap</translation>
     </message>
@@ -11134,7 +11134,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/HomeActionTile.qml" line="56"/>
         <location filename="../qml/components/HomeActionTile.qml" line="111"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="161"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="162"/>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="52"/>
         <source>When connected</source>
         <translation>Saat terhubung</translation>
@@ -11540,8 +11540,8 @@ Kebutuhannya
         <translation>%1% · mengisi daya</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="263"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="271"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="275"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="283"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="81"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
@@ -13269,64 +13269,90 @@ Kebutuhannya
 <context>
     <name>MediaHandoffToggles</name>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="29"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="38"/>
+        <source>Connect %1 to use its microphone.</source>
+        <translation>Hubungkan %1 untuk memakai mikrofonnya.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
+        <source>Phone as microphone is off for %1 in Settings › Sound and media.</source>
+        <translation>Ponsel sebagai mikrofon nonaktif untuk %1 di Pengaturan › Suara dan media.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="45"/>
+        <source>%1&apos;s microphone can&apos;t be used on this PC.</source>
+        <translation>Mikrofon %1 tidak dapat dipakai di PC ini.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="49"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="93"/>
         <source>Tap the notification on %1</source>
         <translation>Ketuk notifikasi di %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="30"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="50"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="100"/>
         <source>Allow it on %1</source>
         <translation>Izinkan di %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Speaker</source>
         <translation>Speaker</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
         <source>Phone sound</source>
         <translation>Suara ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <source>Mic</source>
+        <extracomment>Phone as microphone, under a small icon: as short as it can be.</extracomment>
+        <translation>Mikrofon</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Phone as speaker</source>
         <translation>Ponsel sebagai speaker</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Play on phone</source>
         <translation>Putar di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <source>Phone sound on this PC</source>
         <translation>Suara ponsel di PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="57"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="82"/>
         <source>Play a video on this PC first</source>
         <translation>Putar video di PC ini terlebih dahulu</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="63"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="90"/>
         <source>Streaming PC audio</source>
         <translation>Menyiarkan audio PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="65"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="92"/>
         <source>Watching on %1</source>
         <translation>Menonton di %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="68"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="96"/>
+        <source>Using %1&apos;s microphone</source>
+        <translation>Memakai mikrofon %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="99"/>
         <source>Playing %1&apos;s sound</source>
         <translation>Memutar suara %1</translation>
     </message>
@@ -15999,59 +16025,79 @@ Kebutuhannya
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="112"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
         <source>Check the code</source>
         <translation>Periksa kode</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="113"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
         <source>Paired</source>
         <translation>Dipasangkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="114"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
         <source>Pairing didn&apos;t work</source>
         <translation>Pemasangan tidak berhasil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
         <source>Pair nearby</source>
         <translation>Pasangkan terdekat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
         <source>Scan with your phone</source>
         <translation>Pindai dengan ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>%1 wants to pair</source>
         <translation>%1 ingin memasangkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>Another device</source>
         <translation>Perangkat lain</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="147"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
         <source>Ignore</source>
         <translation>Abaikan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="148"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
         <source>Compare codes</source>
         <translation>Bandingkan kode</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="167"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
+        <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
+        <translation>Firewall PC ini mungkin menghalangi ponsel Anda terhubung. Izinkan NectarLink, lalu pindai kodenya.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
+        <translation>PC ini tidak terhubung ke jaringan. Hubungkan ke Wi-Fi atau router yang sama dengan ponsel Anda.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
+        <translation>Ponsel tidak dapat terhubung? VPN aktif (%1). Matikan selama pemasangan.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <source>Allow</source>
+        <translation>Izinkan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
         <source>Pairing QR code</source>
         <translation>Kode QR pemasangan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Install NectarLink</source>
         <translation>Instal NectarLink</translation>
     </message>
@@ -16060,40 +16106,40 @@ Kebutuhannya
         <translation type="vanished">Ketuk “Pasangkan dengan PC”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Scan this code</source>
         <translation>Pindai kode ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Tap “Pair a PC”</source>
         <translation>Ketuk “Pasangkan PC”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="209"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>Kode diperbarui dalam %1:%2 · Berfungsi di jaringan ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="217"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="302"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
         <source>Pair nearby instead</source>
         <translation>Pasangkan perangkat terdekat saja</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="228"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>Belum ada aplikasi di ponsel? Instal lewat USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Open NectarLink on your phone</source>
         <translation>Buka NectarLink di ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Scan this QR code</source>
         <translation>Pindai kode QR ini</translation>
     </message>
@@ -16102,27 +16148,27 @@ Kebutuhannya
         <translation type="vanished">Di ponsel Anda, buka NectarLink lalu pilih “Pasangkan terdekat”. Perangkat akan muncul di sini. Untuk memasangkan PC lain, buka halaman ini di PC itu juga.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="350"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
         <source>Pair</source>
         <translation>Pasangkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="360"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
         <source>Looking for devices…</source>
         <translation>Mencari perangkat…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="366"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
         <source>Show the QR code</source>
         <translation>Tampilkan kode QR</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="381"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
         <source>Connecting to %1…</source>
         <translation>Menghubungkan ke %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="382"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
         <source>Waiting for %1…</source>
         <translation>Menunggu %1…</translation>
     </message>
@@ -16131,92 +16177,92 @@ Kebutuhannya
         <translation type="vanished">Pastikan %1 menampilkan kode yang sama. Ini mencegah orang lain memasangkan di tengah jalan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="320"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>Di ponsel Anda, buka NectarLink, ketuk “Pasangkan PC”, lalu “Pasangkan di sekitar saja”. Perangkat akan muncul di sini. Untuk memasangkan PC lain, buka halaman ini di PC itu juga.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="397"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>Pastikan %1 menampilkan kode yang sama di layarnya sendiri. Ini mencegah orang lain memasangkan di tengah jalan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>your phone</source>
         <translation>ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="409"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>Perangkat ini mengaku sebagai PC. Setelah dipasangkan, perangkat ini dapat mengirim berkas dan tautan ke sini serta berbagi papan klip.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="410"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>Perangkat ini mengaku sebagai ponsel atau tablet. Setelah dipasangkan, perangkat ini dapat mengirim berkas dan tautan ke sini, berbagi papan klip, serta mengendalikan media, volume, dan daya PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="416"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
         <source>They don&apos;t match</source>
         <translation>Tidak cocok</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
         <source>Codes match</source>
         <translation>Kode cocok</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="440"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 dipasangkan dengan PC ini sebagai PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="441"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 dipasangkan dengan PC ini sebagai ponsel atau tablet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="442"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 dipasangkan dengan PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="445"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>Pemasangan dibatalkan atau kode tidak cocok, sehingga tidak ada yang dipasangkan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="446"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>Pemasangan ditolak di salah satu perangkat.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="447"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>Tidak dapat menjangkau ponsel. Pastikan kedua perangkat berada di jaringan yang sama.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>Perangkat lain belum siap untuk pemasangan. Buka layar pemasangannya, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
         <source>The code expired.</source>
         <translation>Kode kedaluwarsa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="450"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
         <source>Something went wrong. Try again.</source>
         <translation>Terjadi kesalahan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="457"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Try again</source>
         <translation>Coba lagi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="467"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
@@ -17797,11 +17843,13 @@ Kebutuhannya
         <translation>Ketuk Mulai di %1 untuk memakai mikrofonnya.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
         <location filename="rust_strings.h" line="936"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>Mikrofon dimatikan untuk PC ini di %1.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="42"/>
         <location filename="rust_strings.h" line="937"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Perbarui NectarLink di %1 untuk memakai mikrofonnya.</translation>
@@ -21404,6 +21452,8 @@ Kebutuhannya
         <translation type="vanished">Dengan Putar di ponsel, ponsel tetap menerima suaranya.</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="291"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="208"/>
         <location filename="../qml/pages/SettingsPage.qml" line="196"/>
         <source>Phone as microphone</source>
@@ -21590,6 +21640,8 @@ Kebutuhannya
         <translation>Langsung dari %1, diputar ke %2.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="51"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="97"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>Tap Start on %1.</source>
         <translation>Ketuk Mulai di %1.</translation>

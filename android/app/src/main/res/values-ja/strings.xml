@@ -35,6 +35,13 @@
     <string name="pair_failed_declined">いずれかのデバイスでペアリングが拒否されました。</string>
     <string name="pair_failed_expired">コードの有効期限が切れました。PCで新しいコードを表示してください。</string>
     <string name="pair_failed_unreachable">PCに接続できませんでした。両方が同じネットワークにつながっているか確認してください。PCにこのスマートフォンが表示されない場合は、PCのNectarLinkで接続診断を開いてください。</string>
+    <string name="pair_still_trying">接続を試みています。このスマートフォンとPCが同じWi-Fiまたはルーターにつながっているか確認してください。</string>
+    <string name="pair_unreached_no_network">このスマートフォンはWi-Fiに接続されていません。PCと同じネットワークに接続してから、もう一度お試しください。</string>
+    <string name="pair_unreached_other_network">このスマートフォンとPCは別々のネットワークにつながっています。両方を同じWi-Fiまたはルーターに接続してください。ゲストネットワークは使わないでください。</string>
+    <string name="pair_unreached_shut_out">このスマートフォンからPCは見えていますが、PCが接続を許可していません。PCのペアリング画面で「許可」を押すか、PCのNectarLinkで接続診断を開いてください。</string>
+    <string name="pair_unreached_no_answer">PCから応答がありませんでした。PCのNectarLinkで接続診断を開き、ファイアウォールを確認してください。ゲストWi-Fiや一部のルーターもデバイス同士の通信を遮断します。その場合はUSBケーブルで接続できます。</string>
+    <string name="pair_unreached_vpn">VPNがオンになっています。それでも接続できない場合は、ペアリング中はオフにしてください。</string>
+    <string name="pair_open_wifi">Wi-Fi設定</string>
     <string name="pair_failed_not_pairing">相手のデバイスはペアリングの準備ができていません。相手のペアリング画面を開いてから、もう一度お試しください。</string>
     <string name="pair_failed_other">それはNectarLinkのペアリングコードではないか、何か不具合が起きたようです。</string>
     <string name="your_pc">お使いのPC</string>
@@ -278,6 +285,8 @@
     <string name="settings_clipboard_save_images_hint">PC からコピーした画像を Pictures/Nectarlink に自動保存し、どのアプリでも共有できるようにします。</string>
     <string name="background_title">バックグラウンドでも連絡可能な状態を維持</string>
     <string name="background_text">Androidがバッテリー節約のためNectarLinkを一時停止しているため、PCから接続できません。バックグラウンドで動作させたままにしてください。</string>
+    <string name="closed_often_title">スマートフォンがNectarLinkを何度も終了しています</string>
+    <string name="closed_often_text">今週、NectarLinkがバックグラウンドで何度か終了され、そのたびにPCとの接続が切れています。スマートフォン本体のバッテリー設定で防ぐことができます。</string>
     <string name="background_on">バックグラウンドでの接続維持を許可</string>
     <string name="settings_run_in_background">バックグラウンドで動作する</string>
     <string name="settings_run_in_background_hint">このスマートフォンをPCから操作可能な状態に保ちます。オフの状態では、NectarLinkは起動中のみ接続され、通知は表示されなくなります。</string>

@@ -35,6 +35,13 @@
     <string name="pair_failed_declined">Se rechazó el emparejamiento en uno de los dispositivos.</string>
     <string name="pair_failed_expired">El código expiró. Muestra uno nuevo en tu PC.</string>
     <string name="pair_failed_unreachable">No se pudo conectar con el PC. Comprueba que ambos dispositivos estén en la misma red. Si el PC nunca muestra este teléfono, abre Diagnóstico de conexión en NectarLink del PC.</string>
+    <string name="pair_still_trying">Se sigue intentando. Comprueba que este teléfono y el PC estén en la misma red Wi-Fi o el mismo router.</string>
+    <string name="pair_unreached_no_network">Este teléfono no está conectado a una red Wi-Fi. Conéctalo a la misma red que tu PC y vuelve a intentarlo.</string>
+    <string name="pair_unreached_other_network">Este teléfono y el PC están en redes distintas. Conecta ambos a la misma red Wi-Fi o al mismo router, no a su red de invitados.</string>
+    <string name="pair_unreached_shut_out">Este teléfono ve el PC, pero el PC no lo deja entrar. Pulsa Permitir en la pantalla de emparejamiento del PC o abre allí Diagnóstico de conexión en NectarLink.</string>
+    <string name="pair_unreached_no_answer">El PC no respondió. Abre Diagnóstico de conexión en NectarLink del PC para comprobar su firewall. Las redes Wi-Fi de invitados y algunos routers también aíslan los dispositivos; en ese caso, sirve un cable USB.</string>
+    <string name="pair_unreached_vpn">Hay una VPN activa. Si sigue sin funcionar, desactívala mientras emparejas.</string>
+    <string name="pair_open_wifi">Ajustes de Wi-Fi</string>
     <string name="pair_failed_not_pairing">El otro dispositivo no está listo para emparejarse. Abre su pantalla de emparejamiento y vuelve a intentarlo.</string>
     <string name="pair_failed_other">Ese no es un código de emparejamiento NectarLink o algo salió mal.</string>
     <string name="your_pc">tu PC</string>
@@ -282,6 +289,8 @@
     <string name="settings_clipboard_save_images_hint">Guarda una copia de las imágenes copiadas desde tu PC en Pictures/Nectarlink, para poder compartirlas en cualquier aplicación.</string>
     <string name="background_title">Mantente accesible en segundo plano</string>
     <string name="background_text">Android está pausando NectarLink para ahorrar batería, por lo que el PC no puede conectar con él. Permite que se ejecute en segundo plano.</string>
+    <string name="closed_often_title">Tu teléfono cierra NectarLink una y otra vez</string>
+    <string name="closed_often_text">Ha cerrado NectarLink en segundo plano varias veces esta semana, lo que corta la conexión con tu PC. Los ajustes de batería del propio teléfono pueden evitarlo.</string>
     <string name="background_on">Conexión en segundo plano permitida</string>
     <string name="settings_run_in_background">Ejecutar en segundo plano</string>
     <string name="settings_run_in_background_hint">Mantiene este teléfono accesible desde tu PC. Si lo desactivas, NectarLink solo se conecta mientras está abierto y desaparece la notificación.</string>

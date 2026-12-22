@@ -10069,52 +10069,52 @@ What it needs
         <translation>最新 %1 項</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="475"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="476"/>
         <source>Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys.</source>
         <translation>正在自訂首頁。拖曳卡片或其邊緣，或按 Tab 鍵切換到卡片並使用方向鍵。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="500"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="501"/>
         <source>%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.</source>
         <translation>已拿起 %1。%2。方向鍵移動，Shift+方向鍵調整大小，空白鍵放下，Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Move left</source>
         <translation>左移</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Alt+Left</source>
         <translation>Alt+Left</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Move right</source>
         <translation>右移</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Alt+Right</source>
         <translation>Alt+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Wider</source>
         <translation>加寬</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Shift+Right</source>
         <translation>Shift+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Narrower</source>
         <translation>變窄</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Shift+Left</source>
         <translation>Shift+Left</translation>
     </message>
@@ -10268,18 +10268,18 @@ What it needs
         <translation>在此電腦上播放手機聲音</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="398"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="399"/>
         <source>%1 moved: %2</source>
         <translation>%1 已移動：%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="413"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="418"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="419"/>
         <source>%1: %2, %3</source>
         <translation>%1：%2，%3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="408"/>
         <source>%1: %2</source>
         <translation>%1：%2</translation>
     </message>
@@ -10362,44 +10362,44 @@ What it needs
         <translation>拍照</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="423"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="424"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="425"/>
         <source>%1 hidden</source>
         <translation>已隱藏 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="431"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="432"/>
         <source>%1 added: %2</source>
         <translation>已新增 %1：%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Hides when nothing plays</source>
         <translation>沒有播放時隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Shows when nothing plays</source>
         <translation>沒有播放時顯示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="445"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="446"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="447"/>
         <source>Home reset</source>
         <translation>首頁已重設</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="451"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="452"/>
         <source>Undone</source>
         <translation>已復原</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="455"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="456"/>
         <source>Redone</source>
         <translation>已重做</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="465"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="466"/>
         <source>Every phone uses this Home</source>
         <translation>所有手機都使用這個首頁</translation>
     </message>
@@ -10408,7 +10408,7 @@ What it needs
         <translation type="vanished">正在自訂首頁。按 Tab 鍵切換到卡片，再按空白鍵拿起。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="484"/>
         <source>Home layout saved</source>
         <translation>首頁版面已儲存</translation>
     </message>
@@ -10417,32 +10417,32 @@ What it needs
         <translation type="vanished">已拿起 %1。%2。方向鍵移動，空白鍵放下，Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="531"/>
         <source>%1 dropped: %2</source>
         <translation>已放下 %1：%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
         <source>Move cancelled</source>
         <translation>已取消移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Move up</source>
         <translation>上移</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Alt+Up</source>
         <translation>Alt+Up</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Move down</source>
         <translation>下移</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Alt+Down</source>
         <translation>Alt+Down</translation>
     </message>
@@ -10452,7 +10452,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="569"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="570"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -10461,27 +10461,27 @@ What it needs
         <translation type="vanished">全寬，橫跨所有列</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="573"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="574"/>
         <source>Hide when nothing plays</source>
         <translation>沒有播放時隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="575"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="576"/>
         <source>Choose what it shows…</source>
         <translation>選擇顯示內容…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Hide from Home</source>
         <translation>從首頁隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="580"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="581"/>
         <source>Customize Home…</source>
         <translation>自訂首頁…</translation>
     </message>
@@ -10697,8 +10697,8 @@ What it needs
         <translation>Wi-Fi · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi</source>
         <translation>Wi-Fi</translation>
@@ -10737,8 +10737,8 @@ What it needs
         <translation>疑難排解</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="255"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="270"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="267"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="282"/>
         <source>Phone sound volume</source>
         <translation>手機聲音音量</translation>
     </message>
@@ -10927,7 +10927,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeNicknameSheet.qml" line="68"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="315"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
@@ -11063,49 +11063,49 @@ What it needs
         <translation type="vanished">聲音與顯示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>DND</source>
         <translation>勿擾</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Do Not Disturb</source>
         <translation>勿擾模式</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>Torch</source>
         <translation>手電筒</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Flashlight</source>
         <translation>手電筒</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <source>BT</source>
         <translation>藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Location</source>
         <translation>位置資訊</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Bluetooth</source>
         <translation>藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source>Hotspot</source>
         <translation>熱點</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Instant Hotspot</source>
         <translation>即時熱點</translation>
     </message>
@@ -11151,27 +11151,27 @@ What it needs
         <translation>聲音與顯示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="306"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="318"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>關閉 Wi-Fi 可能會中斷 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="321"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="333"/>
         <source>Turn off</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="358"/>
         <source>Ring</source>
         <translation>響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="347"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="359"/>
         <source>Vibrate</source>
         <translation>震動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="348"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="360"/>
         <source>Silent</source>
         <translation>靜音</translation>
     </message>
@@ -11256,7 +11256,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeActionTile.qml" line="56"/>
         <location filename="../qml/components/HomeActionTile.qml" line="111"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="161"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="162"/>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="52"/>
         <source>When connected</source>
         <translation>連線後</translation>
@@ -11628,8 +11628,8 @@ What it needs
         <translation>%1% · 正在充電</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="263"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="271"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="275"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="283"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="81"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
@@ -13373,64 +13373,90 @@ What it needs
 <context>
     <name>MediaHandoffToggles</name>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="29"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="38"/>
+        <source>Connect %1 to use its microphone.</source>
+        <translation>連線 %1 後即可使用其麥克風。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
+        <source>Phone as microphone is off for %1 in Settings › Sound and media.</source>
+        <translation>設定 › 聲音和媒體中已為 %1 關閉「手機作為麥克風」。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="45"/>
+        <source>%1&apos;s microphone can&apos;t be used on this PC.</source>
+        <translation>%1 的麥克風無法在這台電腦上使用。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="49"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="93"/>
         <source>Tap the notification on %1</source>
         <translation>輕觸 %1 上的通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="30"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="50"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="100"/>
         <source>Allow it on %1</source>
         <translation>請在 %1 上允許</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Speaker</source>
         <translation>喇叭</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Video</source>
         <translation>影片</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
         <source>Phone sound</source>
         <translation>手機聲音</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <source>Mic</source>
+        <extracomment>Phone as microphone, under a small icon: as short as it can be.</extracomment>
+        <translation>麥克風</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Phone as speaker</source>
         <translation>手機作為喇叭</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Play on phone</source>
         <translation>在手機上播放</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <source>Phone sound on this PC</source>
         <translation>在此電腦上播放手機聲音</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="57"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="82"/>
         <source>Play a video on this PC first</source>
         <translation>請先在此電腦上播放影片</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="63"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="90"/>
         <source>Streaming PC audio</source>
         <translation>正在傳輸電腦音訊</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="65"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="92"/>
         <source>Watching on %1</source>
         <translation>正在 %1 上觀看</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="68"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="96"/>
+        <source>Using %1&apos;s microphone</source>
+        <translation>正在使用 %1 的麥克風</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="99"/>
         <source>Playing %1&apos;s sound</source>
         <translation>正在播放 %1 的聲音</translation>
     </message>
@@ -16107,59 +16133,79 @@ What it needs
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="112"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
         <source>Check the code</source>
         <translation>核對配對碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="113"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
         <source>Paired</source>
         <translation>已配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="114"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
         <source>Pairing didn&apos;t work</source>
         <translation>配對失敗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
         <source>Pair nearby</source>
         <translation>就近配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
         <source>Scan with your phone</source>
         <translation>用手機掃描</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>%1 wants to pair</source>
         <translation>%1 想要配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>Another device</source>
         <translation>其他裝置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="147"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
         <source>Ignore</source>
         <translation>忽略</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="148"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
         <source>Compare codes</source>
         <translation>比較配對碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="167"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
+        <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
+        <translation>這台電腦的防火牆可能會阻止手機連線。請先允許 NectarLink，再掃描 QR 碼。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
+        <translation>這台電腦沒有連線到網路。請將它連線到與手機相同的 Wi-Fi 或路由器。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
+        <translation>手機無法連線？VPN 已開啟（%1）。請在配對時將其關閉。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <source>Allow</source>
+        <translation>允許</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
         <source>Pairing QR code</source>
         <translation>配對 QR Code</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Install NectarLink</source>
         <translation>安裝 NectarLink</translation>
     </message>
@@ -16168,40 +16214,40 @@ What it needs
         <translation type="vanished">點選「與電腦配對」</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Scan this code</source>
         <translation>掃描此 QR Code</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Tap “Pair a PC”</source>
         <translation>輕觸「配對電腦」</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="209"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>配對碼將在 %1:%2 後重新整理 · 在此網路下有效</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="217"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="302"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
         <source>Pair nearby instead</source>
         <translation>改用就近配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="228"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>手機上還沒有應用程式？透過 USB 安裝</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Open NectarLink on your phone</source>
         <translation>在手機上開啟 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Scan this QR code</source>
         <translation>掃描此 QR Code</translation>
     </message>
@@ -16214,27 +16260,27 @@ What it needs
         <translation type="vanished">在手機上開啟 NectarLink 並選擇「就近配對」，它會顯示在這裡。要配對另一台電腦，也在那台電腦上開啟此畫面。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="350"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
         <source>Pair</source>
         <translation>配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="360"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
         <source>Looking for devices…</source>
         <translation>正在尋找裝置…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="366"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
         <source>Show the QR code</source>
         <translation>顯示 QR Code</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="381"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
         <source>Connecting to %1…</source>
         <translation>正在連線到 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="382"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
         <source>Waiting for %1…</source>
         <translation>正在等待 %1…</translation>
     </message>
@@ -16243,92 +16289,92 @@ What it needs
         <translation type="vanished">請確認 %1 顯示相同的配對碼，以防他人中途配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="320"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>在手機上開啟 NectarLink，輕觸「配對電腦」，然後輕觸「改為與附近裝置配對」。它會顯示在這裡。若要配對另一台電腦，請在那台電腦上也開啟此畫面。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="397"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>請確認 %1 自己的螢幕上顯示相同的配對碼，以防他人中途配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>your phone</source>
         <translation>你的手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="409"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>對方自稱是電腦。配對後，它可以向這裡傳送檔案和連結，並分享剪貼簿。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="410"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>對方自稱是手機或平板。配對後，它可以向這裡傳送檔案和連結、分享剪貼簿，並控制這台電腦的媒體、音量和電源。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="416"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
         <source>They don&apos;t match</source>
         <translation>配對碼不一致</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
         <source>Codes match</source>
         <translation>配對碼一致</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="440"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 已作為電腦與本機配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="441"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 已作為手機或平板與本機配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="442"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 已與本機配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="445"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>配對已取消或配對碼不一致，因此未完成配對。請重試。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="446"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>其中一台裝置拒絕了配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="447"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>無法連線到手機。請確認兩台裝置在同一網路下。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>另一台裝置還沒準備好配對。請在那台裝置上開啟配對畫面，然後重試。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
         <source>The code expired.</source>
         <translation>配對碼已過期。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="450"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
         <source>Something went wrong. Try again.</source>
         <translation>出了點問題，請重試。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="457"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="467"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -17913,11 +17959,13 @@ What it needs
         <translation>在 %1 上輕觸「開始」以使用其麥克風。</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
         <location filename="rust_strings.h" line="936"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>%1 上已為此電腦關閉麥克風。</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="42"/>
         <location filename="rust_strings.h" line="937"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>請更新 %1 上的 NectarLink 以使用其麥克風。</translation>
@@ -21644,6 +21692,8 @@ What it needs
         <translation type="vanished">使用「在手機上播放」時，手機仍會收到聲音。</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="291"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="208"/>
         <location filename="../qml/pages/SettingsPage.qml" line="196"/>
         <source>Phone as microphone</source>
@@ -21708,6 +21758,8 @@ What it needs
         <translation>正在接收 %1，播放到 %2。</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="51"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="97"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>Tap Start on %1.</source>
         <translation>請在 %1 上輕觸「開始」。</translation>

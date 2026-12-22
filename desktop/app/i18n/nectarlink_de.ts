@@ -10078,52 +10078,52 @@ Voraussetzungen
         <translation>die neuesten %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="475"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="476"/>
         <source>Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys.</source>
         <translation>Startseite wird angepasst. Zieh eine Karte oder ihre Ränder, oder geh mit Tab zu einer Karte und nutze die Pfeiltasten.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="500"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="501"/>
         <source>%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.</source>
         <translation>%1 aufgenommen. %2. Pfeiltasten verschieben, Umschalt+Pfeiltasten ändern die Größe, Leertaste legt ab, Esc bricht ab.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Move left</source>
         <translation>Nach links verschieben</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Alt+Left</source>
         <translation>Alt+Pfeil nach links</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Move right</source>
         <translation>Nach rechts verschieben</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Alt+Right</source>
         <translation>Alt+Pfeil nach rechts</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Wider</source>
         <translation>Breiter</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Shift+Right</source>
         <translation>Umschalt+Pfeil nach rechts</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Narrower</source>
         <translation>Schmaler</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Shift+Left</source>
         <translation>Umschalt+Pfeil nach links</translation>
     </message>
@@ -10279,18 +10279,18 @@ Voraussetzungen
         <translation>Telefon-Ton auf diesem PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="398"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="399"/>
         <source>%1 moved: %2</source>
         <translation>%1 verschoben: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="413"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="418"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="419"/>
         <source>%1: %2, %3</source>
         <translation>%1: %2, %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="408"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -10376,44 +10376,44 @@ Voraussetzungen
         <translation>Foto aufnehmen</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="423"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="424"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="425"/>
         <source>%1 hidden</source>
         <translation>%1 ausgeblendet</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="431"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="432"/>
         <source>%1 added: %2</source>
         <translation>%1 hinzugefügt: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Hides when nothing plays</source>
         <translation>Verschwindet, wenn nichts läuft</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Shows when nothing plays</source>
         <translation>Bleibt sichtbar, wenn nichts läuft</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="445"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="446"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="447"/>
         <source>Home reset</source>
         <translation>Startseite zurückgesetzt</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="451"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="452"/>
         <source>Undone</source>
         <translation>Rückgängig gemacht</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="455"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="456"/>
         <source>Redone</source>
         <translation>Wiederholt</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="465"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="466"/>
         <source>Every phone uses this Home</source>
         <translation>Alle Telefone nutzen diese Startseite</translation>
     </message>
@@ -10422,7 +10422,7 @@ Voraussetzungen
         <translation type="vanished">Startseite wird angepasst. Geh mit Tab zu einer Karte und nimm sie mit der Leertaste auf.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="484"/>
         <source>Home layout saved</source>
         <translation>Layout der Startseite gespeichert</translation>
     </message>
@@ -10431,32 +10431,32 @@ Voraussetzungen
         <translation type="vanished">%1 aufgenommen. %2. Pfeiltasten verschieben, Leertaste legt ab, Esc bricht ab.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="531"/>
         <source>%1 dropped: %2</source>
         <translation>%1 abgelegt: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
         <source>Move cancelled</source>
         <translation>Verschieben abgebrochen</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Move up</source>
         <translation>Nach oben verschieben</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Alt+Up</source>
         <translation>Alt+Pfeil nach oben</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Move down</source>
         <translation>Nach unten verschieben</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Alt+Down</source>
         <translation>Alt+Pfeil nach unten</translation>
     </message>
@@ -10466,7 +10466,7 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="569"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="570"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -10475,27 +10475,27 @@ Voraussetzungen
         <translation type="vanished">Breit, über alle Spalten</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="573"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="574"/>
         <source>Hide when nothing plays</source>
         <translation>Ausblenden, wenn nichts läuft</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="575"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="576"/>
         <source>Choose what it shows…</source>
         <translation>Inhalt auswählen…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Hide from Home</source>
         <translation>Von der Startseite ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Del</source>
         <translation>Entf</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="580"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="581"/>
         <source>Customize Home…</source>
         <translation>Startseite anpassen…</translation>
     </message>
@@ -10713,8 +10713,8 @@ Voraussetzungen
         <translation>WLAN · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi</source>
         <translation>WLAN</translation>
@@ -10753,8 +10753,8 @@ Voraussetzungen
         <translation>Problembehandlung</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="255"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="270"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="267"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="282"/>
         <source>Phone sound volume</source>
         <translation>Lautstärke des Telefons</translation>
     </message>
@@ -10943,7 +10943,7 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/HomeNicknameSheet.qml" line="68"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="315"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
@@ -11080,49 +11080,49 @@ Voraussetzungen
         <translation type="vanished">Ton &amp; Anzeige</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>DND</source>
         <translation>Nicht stören</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Do Not Disturb</source>
         <translation>Nicht stören</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>Torch</source>
         <translation>Licht</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Flashlight</source>
         <translation>Taschenlampe</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <source>BT</source>
         <translation>BT</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Location</source>
         <translation>Standort</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source>Hotspot</source>
         <translation>Hotspot</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Instant Hotspot</source>
         <translation>Instant Hotspot</translation>
     </message>
@@ -11168,27 +11168,27 @@ Voraussetzungen
         <translation>Ton und Anzeige</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="306"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="318"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>Das Ausschalten von WLAN kann die Verbindung zu %1 trennen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="321"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="333"/>
         <source>Turn off</source>
         <translation>Ausschalten</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="358"/>
         <source>Ring</source>
         <translation>Klingeln</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="347"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="359"/>
         <source>Vibrate</source>
         <translation>Vibrieren</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="348"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="360"/>
         <source>Silent</source>
         <translation>Lautlos</translation>
     </message>
@@ -11273,7 +11273,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/components/HomeActionTile.qml" line="56"/>
         <location filename="../qml/components/HomeActionTile.qml" line="111"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="161"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="162"/>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="52"/>
         <source>When connected</source>
         <translation>Wenn verbunden</translation>
@@ -11646,8 +11646,8 @@ Voraussetzungen
         <translation>%1% · lädt</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="263"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="271"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="275"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="283"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="81"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
@@ -13399,64 +13399,90 @@ Voraussetzungen
 <context>
     <name>MediaHandoffToggles</name>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="29"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="38"/>
+        <source>Connect %1 to use its microphone.</source>
+        <translation>Verbinde %1, um das Mikrofon zu verwenden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
+        <source>Phone as microphone is off for %1 in Settings › Sound and media.</source>
+        <translation>„Telefon als Mikrofon“ ist für %1 unter Einstellungen › Ton und Medien ausgeschaltet.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="45"/>
+        <source>%1&apos;s microphone can&apos;t be used on this PC.</source>
+        <translation>Das Mikrofon von %1 kann auf diesem PC nicht verwendet werden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="49"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="93"/>
         <source>Tap the notification on %1</source>
         <translation>Tippe auf die Benachrichtigung auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="30"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="50"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="100"/>
         <source>Allow it on %1</source>
         <translation>Auf %1 erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Speaker</source>
         <translation>Lautsprecher</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
         <source>Phone sound</source>
         <translation>Telefon-Ton</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <source>Mic</source>
+        <extracomment>Phone as microphone, under a small icon: as short as it can be.</extracomment>
+        <translation>Mikro</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Phone as speaker</source>
         <translation>Telefon als Lautsprecher</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Play on phone</source>
         <translation>Auf dem Telefon abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <source>Phone sound on this PC</source>
         <translation>Telefon-Ton auf diesem PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="57"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="82"/>
         <source>Play a video on this PC first</source>
         <translation>Spiele zuerst ein Video auf diesem PC ab</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="63"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="90"/>
         <source>Streaming PC audio</source>
         <translation>PC-Audio wird gestreamt</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="65"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="92"/>
         <source>Watching on %1</source>
         <translation>Wiedergabe auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="68"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="96"/>
+        <source>Using %1&apos;s microphone</source>
+        <translation>Mikrofon von %1 wird verwendet</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="99"/>
         <source>Playing %1&apos;s sound</source>
         <translation>Ton von %1 wird abgespielt</translation>
     </message>
@@ -16156,59 +16182,79 @@ Voraussetzungen
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="112"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
         <source>Check the code</source>
         <translation>Code überprüfen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="113"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
         <source>Paired</source>
         <translation>Gekoppelt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="114"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
         <source>Pairing didn&apos;t work</source>
         <translation>Kopplung fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
         <source>Pair nearby</source>
         <translation>In der Nähe koppeln</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
         <source>Scan with your phone</source>
         <translation>Mit deinem Telefon scannen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>%1 wants to pair</source>
         <translation>%1 möchte sich koppeln</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>Another device</source>
         <translation>Anderes Gerät</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="147"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
         <source>Ignore</source>
         <translation>Ignorieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="148"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
         <source>Compare codes</source>
         <translation>Codes vergleichen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="167"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
+        <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
+        <translation>Die Firewall dieses PCs verhindert möglicherweise, dass sich dein Telefon verbindet. Lass NectarLink zu und scanne dann den Code.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
+        <translation>Dieser PC ist mit keinem Netzwerk verbunden. Verbinde ihn mit demselben WLAN oder Router wie dein Telefon.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
+        <translation>Telefon kann sich nicht verbinden? Ein VPN ist aktiv (%1). Schalte es während der Kopplung aus.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <source>Allow</source>
+        <translation>Zulassen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
         <source>Pairing QR code</source>
         <translation>QR-Code zur Kopplung</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Install NectarLink</source>
         <translation>NectarLink installieren</translation>
     </message>
@@ -16217,40 +16263,40 @@ Voraussetzungen
         <translation type="vanished">Auf „Mit PC koppeln“ tippen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Scan this code</source>
         <translation>Diesen Code scannen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Tap “Pair a PC”</source>
         <translation>Tippe auf „PC koppeln“</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="209"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>Code wird in %1:%2 erneuert · Funktioniert in diesem Netzwerk</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="217"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="302"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
         <source>Pair nearby instead</source>
         <translation>Stattdessen in der Nähe koppeln</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="228"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>Noch keine App auf dem Telefon? Per USB installieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Open NectarLink on your phone</source>
         <translation>Öffne NectarLink auf deinem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Scan this QR code</source>
         <translation>Diesen QR-Code scannen</translation>
     </message>
@@ -16263,27 +16309,27 @@ Voraussetzungen
         <translation type="vanished">Öffne auf deinem Telefon NectarLink und wähle „In der Nähe koppeln“. Es erscheint hier. Um einen weiteren PC zu koppeln, öffne dies auch auf jenem PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="350"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
         <source>Pair</source>
         <translation>Koppeln</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="360"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
         <source>Looking for devices…</source>
         <translation>Suche nach Geräten…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="366"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
         <source>Show the QR code</source>
         <translation>QR-Code anzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="381"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
         <source>Connecting to %1…</source>
         <translation>%1 wird verbunden…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="382"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
         <source>Waiting for %1…</source>
         <translation>Warte auf %1…</translation>
     </message>
@@ -16292,92 +16338,92 @@ Voraussetzungen
         <translation type="vanished">Stelle sicher, dass %1 denselben Code anzeigt. Das verhindert, dass sich jemand anderes dazwischenschaltet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="320"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>Öffne auf deinem Telefon NectarLink, tippe auf „PC koppeln“ und dann auf „Stattdessen in der Nähe koppeln“. Es erscheint hier. Um einen weiteren PC zu koppeln, öffne dies auch auf jenem PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="397"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>Stelle sicher, dass %1 auf dem eigenen Bildschirm denselben Code anzeigt. Das verhindert, dass sich jemand anderes dazwischenschaltet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>your phone</source>
         <translation>dein Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="409"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>Das Gerät gibt sich als PC aus. Nach dem Koppeln kann es Dateien und Links hierher senden und die Zwischenablage teilen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="410"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>Das Gerät gibt sich als Telefon oder Tablet aus. Nach dem Koppeln kann es Dateien und Links hierher senden, die Zwischenablage teilen und Medien, Lautstärke und Ein/Aus dieses PCs steuern.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="416"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
         <source>They don&apos;t match</source>
         <translation>Stimmen nicht überein</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
         <source>Codes match</source>
         <translation>Codes stimmen überein</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="440"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 ist als PC mit diesem PC gekoppelt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="441"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 ist als Telefon oder Tablet mit diesem PC gekoppelt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="442"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 ist mit diesem PC gekoppelt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="445"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>Die Kopplung wurde abgebrochen oder die Codes stimmten nicht überein – es wurde kein Gerät gekoppelt. Versuche es erneut.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="446"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>Die Kopplung wurde auf einem der Geräte abgelehnt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="447"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>Das Telefon konnte nicht erreicht werden. Stelle sicher, dass sich beide Geräte im selben Netzwerk befinden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>Das andere Gerät ist nicht bereit zum Koppeln. Öffne dort den Kopplungsbildschirm und versuche es erneut.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
         <source>The code expired.</source>
         <translation>Der Code ist abgelaufen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="450"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
         <source>Something went wrong. Try again.</source>
         <translation>Etwas ist schiefgelaufen. Versuche es erneut.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="457"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="467"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
@@ -17971,11 +18017,13 @@ Voraussetzungen
         <translation>Tippe auf %1 auf „Starten“, um das Mikrofon zu verwenden.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
         <location filename="rust_strings.h" line="936"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>Das Mikrofon ist auf %1 für diesen PC deaktiviert.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="42"/>
         <location filename="rust_strings.h" line="937"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Aktualisiere NectarLink auf %1, um das Mikrofon zu verwenden.</translation>
@@ -21725,6 +21773,8 @@ Voraussetzungen
         <translation type="vanished">Bei „Auf dem Gerät abspielen“ wird der Ton weiterhin auf dem Gerät wiedergegeben.</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="291"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="208"/>
         <location filename="../qml/pages/SettingsPage.qml" line="196"/>
         <source>Phone as microphone</source>
@@ -21789,6 +21839,8 @@ Voraussetzungen
         <translation>Live von %1, Wiedergabe über %2.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="51"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="97"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>Tap Start on %1.</source>
         <translation>Tippe auf %1 auf „Starten“.</translation>

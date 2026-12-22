@@ -113,6 +113,10 @@ missing.
   无痕模式可设置时长，到时自动关闭
 - Export and import your settings
   可导出和导入设置
+- Another PC's mouse reaches all of a PC's monitors
+  另一台电脑的鼠标可移到电脑的所有显示器上
+- Phone as microphone on Home
+  可在首页开启或停止“手机作为麦克风”
 
 ### Changed
 
@@ -181,6 +185,16 @@ missing.
 
 ### Fixed
 
+- The phone app says when your phone keeps closing it in the background
+  手机经常在后台关闭 NectarLink 时，手机应用会提示
+- Pairing gets through more often, and says what's wrong when it can't
+  配对更容易成功，失败时会说明原因
+- The pairing code always has your PC's Wi-Fi or Ethernet address
+  配对二维码始终包含电脑的 Wi-Fi 或以太网地址
+- Cancelling a pairing no longer says the other device couldn't be reached
+  取消配对后，不再提示无法连接到另一台设备
+- NectarLink on Windows no longer closes by itself while something plays on the PC
+  修复电脑播放媒体时 Windows 版 NectarLink 自行关闭的问题
 - An app window goes back to full screen when a phone mod shrinks it
   应用窗口被手机改机模块缩小时，会自动恢复全屏
 - Closing a mirror window on Windows no longer clicks what's under it

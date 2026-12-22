@@ -10054,52 +10054,52 @@ Nó cần gì
         <translation>%1 mục mới nhất</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="475"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="476"/>
         <source>Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys.</source>
         <translation>Đang tùy chỉnh Trang chủ. Kéo thẻ hoặc cạnh thẻ, hoặc nhấn Tab tới một thẻ rồi dùng phím mũi tên.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="500"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="501"/>
         <source>%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.</source>
         <translation>Đã nhấc %1 lên. %2. Phím mũi tên để di chuyển, Shift+mũi tên để đổi kích thước, Space để thả, Escape để hủy.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Move left</source>
         <translation>Chuyển sang trái</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Alt+Left</source>
         <translation>Alt+Left</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Move right</source>
         <translation>Chuyển sang phải</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
         <source>Alt+Right</source>
         <translation>Alt+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Wider</source>
         <translation>Rộng hơn</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="560"/>
         <source>Shift+Right</source>
         <translation>Shift+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Narrower</source>
         <translation>Hẹp hơn</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="562"/>
         <source>Shift+Left</source>
         <translation>Shift+Left</translation>
     </message>
@@ -10253,18 +10253,18 @@ Nó cần gì
         <translation>Âm thanh điện thoại trên PC này</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="398"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="399"/>
         <source>%1 moved: %2</source>
         <translation>Đã di chuyển %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="413"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="418"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="419"/>
         <source>%1: %2, %3</source>
         <translation>%1: %2, %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="408"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -10347,44 +10347,44 @@ Nó cần gì
         <translation>Chụp ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="423"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="424"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="425"/>
         <source>%1 hidden</source>
         <translation>Đã ẩn %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="431"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="432"/>
         <source>%1 added: %2</source>
         <translation>Đã thêm %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Hides when nothing plays</source>
         <translation>Ẩn khi không có gì đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="439"/>
         <source>Shows when nothing plays</source>
         <translation>Hiện khi không có gì đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="445"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="446"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="447"/>
         <source>Home reset</source>
         <translation>Đã đặt lại Trang chủ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="451"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="452"/>
         <source>Undone</source>
         <translation>Đã hoàn tác</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="455"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="456"/>
         <source>Redone</source>
         <translation>Đã làm lại</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="465"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="466"/>
         <source>Every phone uses this Home</source>
         <translation>Mọi điện thoại đều dùng Trang chủ này</translation>
     </message>
@@ -10393,7 +10393,7 @@ Nó cần gì
         <translation type="vanished">Đang tùy chỉnh Trang chủ. Nhấn Tab tới một thẻ, rồi nhấn Space để nhấc thẻ lên.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="484"/>
         <source>Home layout saved</source>
         <translation>Đã lưu bố cục Trang chủ</translation>
     </message>
@@ -10402,32 +10402,32 @@ Nó cần gì
         <translation type="vanished">Đã nhấc %1 lên. %2. Phím mũi tên để di chuyển, Space để thả, Escape để hủy.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="531"/>
         <source>%1 dropped: %2</source>
         <translation>Đã thả %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
         <source>Move cancelled</source>
         <translation>Đã hủy di chuyển</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Move up</source>
         <translation>Chuyển lên</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Alt+Up</source>
         <translation>Alt+Up</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Move down</source>
         <translation>Chuyển xuống</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="555"/>
         <source>Alt+Down</source>
         <translation>Alt+Down</translation>
     </message>
@@ -10437,7 +10437,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="569"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="570"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -10446,27 +10446,27 @@ Nó cần gì
         <translation type="vanished">Rộng, trải trên mọi cột</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="573"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="574"/>
         <source>Hide when nothing plays</source>
         <translation>Ẩn khi không có gì đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="575"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="576"/>
         <source>Choose what it shows…</source>
         <translation>Chọn nội dung hiển thị…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Hide from Home</source>
         <translation>Ẩn khỏi Trang chủ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="579"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="580"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="581"/>
         <source>Customize Home…</source>
         <translation>Tùy chỉnh Trang chủ…</translation>
     </message>
@@ -10682,8 +10682,8 @@ Nó cần gì
         <translation>Wi‑Fi · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi</source>
         <translation>Wi‑Fi</translation>
@@ -10872,7 +10872,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/HomeNicknameSheet.qml" line="68"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="315"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
@@ -11008,49 +11008,49 @@ Nó cần gì
         <translation type="vanished">Âm thanh &amp; hiển thị</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>DND</source>
         <translation>DND</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Do Not Disturb</source>
         <translation>Không làm phiền</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>Torch</source>
         <translation>Đèn pin</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Flashlight</source>
         <translation>Đèn pin</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <source>BT</source>
         <translation>BT</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Location</source>
         <translation>Vị trí</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source>Hotspot</source>
         <translation>Hotspot</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
         <source>Instant Hotspot</source>
         <translation>Hotspot tức thì</translation>
     </message>
@@ -11096,33 +11096,33 @@ Nó cần gì
         <translation>Âm thanh và hiển thị</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="255"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="270"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="267"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="282"/>
         <source>Phone sound volume</source>
         <translation>Âm lượng điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="306"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="318"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>Tắt Wi‑Fi có thể ngắt kết nối %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="321"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="333"/>
         <source>Turn off</source>
         <translation>Tắt</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="358"/>
         <source>Ring</source>
         <translation>Đổ chuông</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="347"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="359"/>
         <source>Vibrate</source>
         <translation>Rung</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="348"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="360"/>
         <source>Silent</source>
         <translation>Im lặng</translation>
     </message>
@@ -11203,7 +11203,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/HomeActionTile.qml" line="56"/>
         <location filename="../qml/components/HomeActionTile.qml" line="111"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="161"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="162"/>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="52"/>
         <source>When connected</source>
         <translation>Khi đã kết nối</translation>
@@ -11609,8 +11609,8 @@ Nó cần gì
         <translation>%1% · đang sạc</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="263"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="271"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="275"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="283"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="81"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
@@ -13342,64 +13342,90 @@ Nó cần gì
 <context>
     <name>MediaHandoffToggles</name>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="29"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="38"/>
+        <source>Connect %1 to use its microphone.</source>
+        <translation>Kết nối %1 để sử dụng micrô của nó.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
+        <source>Phone as microphone is off for %1 in Settings › Sound and media.</source>
+        <translation>Điện thoại làm micrô đang tắt cho %1 trong Cài đặt › Âm thanh và đa phương tiện.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="45"/>
+        <source>%1&apos;s microphone can&apos;t be used on this PC.</source>
+        <translation>Không thể dùng micrô của %1 trên PC này.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="49"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="93"/>
         <source>Tap the notification on %1</source>
         <translation>Chạm vào thông báo trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="30"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="50"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="100"/>
         <source>Allow it on %1</source>
         <translation>Cho phép trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Speaker</source>
         <translation>Loa ngoài</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="64"/>
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
         <source>Phone sound</source>
         <translation>Âm thanh điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="66"/>
+        <source>Mic</source>
+        <extracomment>Phone as microphone, under a small icon: as short as it can be.</extracomment>
+        <translation>Micrô</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Phone as speaker</source>
         <translation>Điện thoại làm loa</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="69"/>
         <source>Play on phone</source>
         <translation>Phát trên điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <source>Phone sound on this PC</source>
         <translation>Âm thanh điện thoại trên PC này</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="57"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="82"/>
         <source>Play a video on this PC first</source>
         <translation>Phát video trên PC này trước</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="63"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="90"/>
         <source>Streaming PC audio</source>
         <translation>Đang truyền âm thanh PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="65"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="92"/>
         <source>Watching on %1</source>
         <translation>Đang xem trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="68"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="96"/>
+        <source>Using %1&apos;s microphone</source>
+        <translation>Đang dùng micrô của %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="99"/>
         <source>Playing %1&apos;s sound</source>
         <translation>Đang phát âm thanh của %1</translation>
     </message>
@@ -16072,59 +16098,79 @@ Nó cần gì
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="112"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
         <source>Check the code</source>
         <translation>Kiểm tra mã</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="113"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
         <source>Paired</source>
         <translation>Đã ghép nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="114"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
         <source>Pairing didn&apos;t work</source>
         <translation>Ghép nối không thành công</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
         <source>Pair nearby</source>
         <translation>Ghép nối gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="115"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
         <source>Scan with your phone</source>
         <translation>Quét bằng điện thoại của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>%1 wants to pair</source>
         <translation>%1 muốn ghép nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="140"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
         <source>Another device</source>
         <translation>Thiết bị khác</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="147"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
         <source>Ignore</source>
         <translation>Bỏ qua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="148"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
         <source>Compare codes</source>
         <translation>So sánh mã</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="167"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
+        <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
+        <translation>Tường lửa của PC này có thể ngăn điện thoại của bạn kết nối. Hãy cho phép NectarLink rồi quét mã.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
+        <translation>PC này chưa kết nối mạng. Hãy kết nối PC với cùng Wi-Fi hoặc router với điện thoại của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
+        <translation>Điện thoại không kết nối được? VPN đang bật (%1). Hãy tắt VPN trong khi ghép nối.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <source>Allow</source>
+        <translation>Cho phép</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
         <source>Pairing QR code</source>
         <translation>Mã QR ghép nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Install NectarLink</source>
         <translation>Cài đặt NectarLink</translation>
     </message>
@@ -16133,40 +16179,40 @@ Nó cần gì
         <translation type="vanished">Chạm vào “Ghép nối với PC”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
         <source>Scan this code</source>
         <translation>Quét mã này</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Tap “Pair a PC”</source>
         <translation>Nhấn “Ghép nối PC”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="209"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>Mã làm mới sau %1:%2 · Hoạt động trên mạng này</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="217"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="302"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
         <source>Pair nearby instead</source>
         <translation>Thay vào đó, ghép nối gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="228"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>Điện thoại chưa có ứng dụng? Cài qua USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Open NectarLink on your phone</source>
         <translation>Mở NectarLink trên điện thoại của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="272"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
         <source>Scan this QR code</source>
         <translation>Quét mã QR này</translation>
     </message>
@@ -16179,27 +16225,27 @@ Nó cần gì
         <translation type="vanished">Trên điện thoại, mở NectarLink và chọn “Ghép nối gần đây”. Nó sẽ hiện ở đây. Để ghép nối một máy tính khác, hãy mở mục này trên máy tính đó nữa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="350"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
         <source>Pair</source>
         <translation>Ghép nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="360"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
         <source>Looking for devices…</source>
         <translation>Đang tìm thiết bị…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="366"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
         <source>Show the QR code</source>
         <translation>Hiển thị mã QR</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="381"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
         <source>Connecting to %1…</source>
         <translation>Đang kết nối tới %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="382"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
         <source>Waiting for %1…</source>
         <translation>Đang chờ %1…</translation>
     </message>
@@ -16208,92 +16254,92 @@ Nó cần gì
         <translation type="vanished">Hãy đảm bảo %1 hiển thị cùng một mã. Điều này ngăn người khác ghép nối xen vào.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="320"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>Trên điện thoại, mở NectarLink, nhấn “Ghép nối PC”, rồi “Ghép nối lân cận thay thế”. Điện thoại sẽ hiện ở đây. Để ghép nối một PC khác, hãy mở màn hình này cả trên PC đó.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="397"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>Hãy đảm bảo %1 hiển thị cùng một mã trên màn hình của chính nó. Điều này ngăn người khác ghép nối xen vào.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>your phone</source>
         <translation>điện thoại của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="409"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>Thiết bị cho biết đây là PC. Sau khi ghép nối, thiết bị có thể gửi tệp và liên kết đến đây và chia sẻ bảng nhớ tạm.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="410"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>Thiết bị cho biết đây là điện thoại hoặc máy tính bảng. Sau khi ghép nối, thiết bị có thể gửi tệp và liên kết đến đây, chia sẻ bảng nhớ tạm và điều khiển media, âm lượng và nguồn của PC này.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="416"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
         <source>They don&apos;t match</source>
         <translation>Không khớp nhau</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
         <source>Codes match</source>
         <translation>Mã khớp nhau</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="440"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 đã được ghép nối với PC này dưới dạng PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="441"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 đã được ghép nối với PC này dưới dạng điện thoại hoặc máy tính bảng.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="442"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 đã được ghép nối với PC này.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="445"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>Ghép nối đã bị hủy hoặc các mã không khớp, vì vậy chưa có gì được ghép nối. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="446"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>Ghép nối đã bị từ chối trên một trong các thiết bị.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="447"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>Không thể kết nối tới điện thoại. Hãy đảm bảo cả hai thiết bị đang trên cùng một mạng.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>Thiết bị kia chưa sẵn sàng ghép nối. Hãy mở màn hình ghép nối trên thiết bị đó rồi thử lại.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
         <source>The code expired.</source>
         <translation>Mã đã hết hạn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="450"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
         <source>Something went wrong. Try again.</source>
         <translation>Đã xảy ra lỗi. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="457"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="467"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
         <source>Cancel</source>
         <translation>Hủy</translation>
     </message>
@@ -17878,11 +17924,13 @@ Nó cần gì
         <translation>Chạm Bắt đầu trên %1 để sử dụng micrô của nó.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
         <location filename="rust_strings.h" line="936"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>Micrô đang tắt cho PC này trên %1.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="42"/>
         <location filename="rust_strings.h" line="937"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Cập nhật NectarLink trên %1 để sử dụng micrô của nó.</translation>
@@ -21510,6 +21558,8 @@ Nó cần gì
         <translation type="vanished">Với Phát trên điện thoại, điện thoại vẫn nhận được âm thanh.</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="291"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="208"/>
         <location filename="../qml/pages/SettingsPage.qml" line="196"/>
         <source>Phone as microphone</source>
@@ -21704,6 +21754,8 @@ Nó cần gì
         <translation>Đang trực tiếp từ %1, phát vào %2.</translation>
     </message>
     <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="51"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="97"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>Tap Start on %1.</source>
         <translation>Nhấn Bắt đầu trên %1.</translation>

@@ -33,6 +33,13 @@
     <string name="pair_failed_declined">其中一台设备拒绝了配对。</string>
     <string name="pair_failed_expired">配对码已过期，请在电脑上显示新的配对码。</string>
     <string name="pair_failed_unreachable">无法连接到电脑，请确认两者在同一网络。如果电脑一直没有显示这台手机，请在电脑上的 NectarLink 中打开连接诊断。</string>
+    <string name="pair_still_trying">仍在尝试。请确认这台手机和电脑连接的是同一 Wi-Fi 或路由器。</string>
+    <string name="pair_unreached_no_network">这台手机没有连接 Wi-Fi。请将它连接到与电脑相同的网络，然后重试。</string>
+    <string name="pair_unreached_other_network">这台手机和电脑在不同的网络中。请将两者连接到同一 Wi-Fi 或路由器，不要使用访客网络。</string>
+    <string name="pair_unreached_shut_out">这台手机能看到电脑，但电脑不允许它连接。请在电脑的配对界面点击“允许”，或在电脑上的 NectarLink 中打开连接诊断。</string>
+    <string name="pair_unreached_no_answer">电脑没有响应。请在电脑上的 NectarLink 中打开连接诊断，检查防火墙。访客 Wi-Fi 和部分路由器也会隔离设备，这时可以使用 USB 数据线连接。</string>
+    <string name="pair_unreached_vpn">VPN 已开启。如果仍然无法连接，请在配对时将其关闭。</string>
+    <string name="pair_open_wifi">Wi-Fi 设置</string>
     <string name="pair_failed_not_pairing">另一台设备还没准备好配对。请在那台设备上打开配对界面，然后重试。</string>
     <string name="pair_failed_other">这不是NectarLink配对码，或者出现了问题。</string>
     <string name="your_pc">你的电脑</string>
@@ -273,6 +280,8 @@
     <string name="settings_clipboard_save_images_hint">将从电脑复制的图片自动保存到 Pictures/Nectarlink，方便在任意应用中分享。</string>
     <string name="background_title">在后台保持可连接</string>
     <string name="background_text">Android为省电暂停了NectarLink，导致电脑无法连接。请允许它在后台运行。</string>
+    <string name="closed_often_title">手机经常关闭 NectarLink</string>
+    <string name="closed_often_text">本周手机多次在后台关闭了 NectarLink，导致与电脑的连接中断。在手机自带的电池设置中可以避免这种情况。</string>
     <string name="background_on">已允许在后台保持连接</string>
     <string name="settings_run_in_background">在后台运行</string>
     <string name="settings_run_in_background_hint">让此手机可以被电脑访问。关闭时，NectarLink 仅在打开时连接，通知也会消失。</string>
