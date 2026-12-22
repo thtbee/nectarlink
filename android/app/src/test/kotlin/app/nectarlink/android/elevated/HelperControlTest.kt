@@ -21,7 +21,8 @@ class HelperControlTest {
     private val commands = LinkedBlockingQueue<String>()
     private val replies = LinkedBlockingQueue<String>()
     private val app = PipedWriter()
-    private val pipe = PipedReader(app, 64 * 1024)
+    // Room for the longest lines: a full pipe makes the writer wait up to a second at a time.
+    private val pipe = PipedReader(app, 2 * InputServer.MAX_LINE_CHARS)
     private val held = CountDownLatch(1)
 
     @After

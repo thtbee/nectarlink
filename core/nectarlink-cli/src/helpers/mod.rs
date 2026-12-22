@@ -231,7 +231,7 @@ async fn wait_for_outgoing_transfer(
         match events.recv().await {
             Ok(NodeEvent::Transfer(t)) if t.id == id => match t.state {
                 TransferState::Done { .. } => {
-                    say!("\rSent {} file(s), {} bytes.          ", t.files, t.total);
+                    println!("\rSent {} file(s), {} bytes.          ", t.files, t.total);
                     return Ok(());
                 }
                 TransferState::Failed(why) => bail!("transfer failed: {why:?}"),

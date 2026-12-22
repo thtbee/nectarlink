@@ -1050,7 +1050,9 @@ impl Platform for SlowPhone {
                 })
             }
             "Download/huge.bin" => {
-                let (reader, _writer) = std::io::pipe().map_err(|e| StorageError::Failed(e.to_string()))?;
+                let (reader, writer) = std::io::pipe().map_err(|e| StorageError::Failed(e.to_string()))?;
+                // Open until the test ends: a file that ends early breaks the read off.
+                *self.cancel_writer.lock().unwrap() = Some(writer);
                 Ok(StorageReadFile {
                     source: nectarlink_core::FileSource::File(pipe_reader_as_file(reader)),
                     size: 2 * 1024 * 1024 * 1024 + 1,
@@ -1273,6 +1275,7 @@ async fn storage_save_completes_past_action_timeout_and_can_be_cancelled() {
     let too_big =
         gw.invoke(&caller, "storage.save", json!({ "path": "Download/huge.bin" })).await.unwrap_err();
     assert_eq!(too_big.code, Code::InvalidArguments);
+    drop(platform.cancel_writer.lock().unwrap().take());
     let missing =
         gw.invoke(&caller, "storage.save", json!({ "path": "Download/missing.txt" })).await.unwrap_err();
     assert_eq!(missing.code, Code::NotFound);

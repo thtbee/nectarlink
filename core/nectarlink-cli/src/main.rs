@@ -20,7 +20,8 @@ use nectarlink_core::{
 use tokio::sync::broadcast::error::RecvError;
 
 /// `println!` for a line that may hold other people's text (a message, a
-/// name): escape sequences in it could rewrite the terminal.
+/// name): escape sequences in it could rewrite the terminal. A line that
+/// moves the cursor or rings by itself, with only our own words, is a `println!`.
 macro_rules! say {
     ($($arg:tt)*) => {
         println!("{}", $crate::helpers::shown(&format!($($arg)*)))
