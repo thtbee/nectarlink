@@ -29,6 +29,9 @@ impl RunError {
     }
 }
 
+/// How long after `hdc` ended the rest of its output is waited for.
+const OUTPUT_WAIT: Duration = Duration::from_secs(1);
+
 /// Runs `program` with `args` and returns what it printed (both streams),
 /// within [`RUN_LIMIT`]. `stop` ends it early.
 pub(super) fn run(program: &Path, args: &[&str], stop: Option<&AtomicBool>) -> Result<String, RunError> {
@@ -67,7 +70,17 @@ pub(super) fn run(program: &Path, args: &[&str], stop: Option<&AtomicBool>) -> R
         let _ = child.wait();
     }
     let mut text = Vec::new();
+    // A helper hdc leaves running (its server) can hold on to the output, and
+    // reading it would never end: what's there is there a moment later.
+    let read_by = Instant::now() + OUTPUT_WAIT;
     for reader in [stdout, stderr].into_iter().flatten() {
+        while !reader.is_finished() && Instant::now() < read_by {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if !reader.is_finished() {
+            tracing::debug!("hdc ended, but something still holds its output");
+            continue;
+        }
         if let Ok(part) = reader.join() {
             text.extend(part);
             text.push(b'\n');
@@ -193,7 +206,9 @@ fn work(device: DeviceId, worker: &Arc<Worker>) {
                     worker.wake.wait_timeout(queue, IDLE_END).unwrap_or_else(|e| e.into_inner());
                 queue = lock;
                 if waited.timed_out() && queue.is_empty() && !worker.prepare.load(Ordering::Relaxed) {
-                    drop(queue);
+                    // With the queue held: what comes in from here on finds it
+                    // closed, and goes to a new worker (`hdc::input`).
+                    queue.closed = true;
                     retire(device, worker);
                     return;
                 }

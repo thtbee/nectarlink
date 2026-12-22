@@ -554,6 +554,22 @@ fn an_unpaired_phones_windows_are_forgotten() {
 }
 
 #[test]
+fn a_gpu_that_failed_once_is_tried_again() {
+    use super::GpuOff;
+    use std::time::{Duration, Instant};
+    let now = Instant::now();
+    let mut off = GpuOff::Until(now + Duration::from_secs(10));
+    assert!(!off.again(now));
+    assert!(off.is_off());
+    assert!(off.again(now + Duration::from_secs(10)), "from scratch, once");
+    assert!(!off.is_off());
+    assert!(!off.again(now + Duration::from_secs(11)));
+    let mut never = GpuOff::ForGood;
+    assert!(!never.again(now + Duration::from_secs(3600)));
+    assert!(never.is_off());
+}
+
+#[test]
 fn a_controller_lets_go_in_the_window_it_leaves() {
     use super::{GamepadState, PadLine, Window};
     let device = nectarlink_core::DeviceId([9; 32]);

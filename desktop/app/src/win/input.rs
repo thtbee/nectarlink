@@ -32,8 +32,8 @@ use windows::Win32::{
         },
         WindowsAndMessaging::{
             GetForegroundWindow, GetSystemMetrics, GetWindowThreadProcessId, SM_CXSCREEN, SM_CXVIRTUALSCREEN,
-            SM_CYSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SMTO_ABORTIFHUNG,
-            SendMessageTimeoutW, WHEEL_DELTA, WM_IME_CONTROL,
+            SM_CYSCREEN, SM_CYVIRTUALSCREEN, SM_SWAPBUTTON, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+            SMTO_ABORTIFHUNG, SendMessageTimeoutW, WHEEL_DELTA, WM_IME_CONTROL,
         },
     },
 };
@@ -257,16 +257,58 @@ fn lock_down_at() -> std::sync::MutexGuard<'static, Option<Instant>> {
     LEFT_DOWN_AT.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Builds the `INPUT` sequence for a normalized mirror touch event.
+/// Whether each button went down swapped, so it comes up the same way even if
+/// the setting changed meanwhile.
+static PRESSED_SWAPPED: Mutex<(bool, bool)> = Mutex::new((false, false));
+
+/// The flags that press and let go of `button`. Windows takes the physical
+/// button: with "Switch primary and secondary buttons" on (`swapped`), a click
+/// is the right one.
+fn button_flags(button: MouseButton, swapped: bool) -> (MOUSE_EVENT_FLAGS, MOUSE_EVENT_FLAGS) {
+    match (button, swapped) {
+        (MouseButton::Left, false) | (MouseButton::Right, true) => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+        (MouseButton::Right, false) | (MouseButton::Left, true) => {
+            (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP)
+        }
+        (MouseButton::Middle, _) => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
+    }
+}
+
+/// What presses `button` now.
+fn press_flag(button: MouseButton) -> MOUSE_EVENT_FLAGS {
+    // SAFETY: a plain system metric.
+    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+    let mut pressed = PRESSED_SWAPPED.lock().unwrap_or_else(|e| e.into_inner());
+    match button {
+        MouseButton::Left => pressed.0 = swapped,
+        MouseButton::Right => pressed.1 = swapped,
+        MouseButton::Middle => {}
+    }
+    button_flags(button, swapped).0
+}
+
+/// What lets go of `button`, as it was pressed.
+fn release_flag(button: MouseButton) -> MOUSE_EVENT_FLAGS {
+    let pressed = *PRESSED_SWAPPED.lock().unwrap_or_else(|e| e.into_inner());
+    button_flags(button, if button == MouseButton::Right { pressed.1 } else { pressed.0 }).1
+}
+
+/// Builds the `INPUT` sequence for a normalized mirror touch event, whose
+/// press or release is `button`.
 ///
 /// Sending absolute `MOVE` as its own `INPUT` ahead of `LEFTDOWN`/`LEFTUP`
 /// lets XAML taskbar buttons update hover/hit-test state before the press (#1487).
-fn mirror_touch_inputs(action: TouchAction, ax: i32, ay: i32, desk: MOUSE_EVENT_FLAGS) -> Vec<INPUT> {
+fn mirror_touch_inputs(
+    action: TouchAction,
+    ax: i32,
+    ay: i32,
+    desk: MOUSE_EVENT_FLAGS,
+    button: MOUSE_EVENT_FLAGS,
+) -> Vec<INPUT> {
     let move_input = mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | desk);
     match action {
-        TouchAction::Down => vec![move_input, mouse_input(0, 0, 0, MOUSEEVENTF_LEFTDOWN)],
         TouchAction::Move => vec![move_input],
-        TouchAction::Up => vec![move_input, mouse_input(0, 0, 0, MOUSEEVENTF_LEFTUP)],
+        TouchAction::Down | TouchAction::Up => vec![move_input, mouse_input(0, 0, 0, button)],
     }
 }
 
@@ -298,17 +340,16 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
             }
         }
     }
-    let inputs = mirror_touch_inputs(action, ax, ay, desk);
+    let button = match action {
+        TouchAction::Down => press_flag(MouseButton::Left),
+        TouchAction::Move | TouchAction::Up => release_flag(MouseButton::Left),
+    };
+    let inputs = mirror_touch_inputs(action, ax, ay, desk, button);
     send_inputs(&inputs);
 }
 
 /// Presses, releases or clicks a mouse button.
 pub fn mouse_button(button: MouseButton, action: ButtonAction) {
-    let (down_flag, up_flag) = match button {
-        MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
-        MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
-        MouseButton::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
-    };
     {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let slot = match button {
@@ -319,14 +360,14 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
         *slot = matches!(action, ButtonAction::Down);
     }
     match action {
-        ButtonAction::Down => send_inputs(&[mouse_input(0, 0, 0, down_flag)]),
-        ButtonAction::Up => send_inputs(&[mouse_input(0, 0, 0, up_flag)]),
+        ButtonAction::Down => send_inputs(&[mouse_input(0, 0, 0, press_flag(button))]),
+        ButtonAction::Up => send_inputs(&[mouse_input(0, 0, 0, release_flag(button))]),
         ButtonAction::Click => {
             // `RemoteInput::Button` runs on `tokio::task::spawn_blocking`
             // (core/remote.rs), so sleeping here never stalls an async worker.
-            send_inputs(&[mouse_input(0, 0, 0, down_flag)]);
+            send_inputs(&[mouse_input(0, 0, 0, press_flag(button))]);
             std::thread::sleep(CLICK_GAP);
-            send_inputs(&[mouse_input(0, 0, 0, up_flag)]);
+            send_inputs(&[mouse_input(0, 0, 0, release_flag(button))]);
         }
     }
 }
@@ -377,12 +418,7 @@ pub fn release_button(button: MouseButton) {
             MouseButton::Middle => s.held_middle = false,
         }
     }
-    let up_flag = match button {
-        MouseButton::Left => MOUSEEVENTF_LEFTUP,
-        MouseButton::Right => MOUSEEVENTF_RIGHTUP,
-        MouseButton::Middle => MOUSEEVENTF_MIDDLEUP,
-    };
-    send_inputs(&[mouse_input(0, 0, 0, up_flag)]);
+    send_inputs(&[mouse_input(0, 0, 0, release_flag(button))]);
 }
 
 /// Forgets the sub-pixel move and scroll of the device that drove the
@@ -410,14 +446,12 @@ pub fn release_held_buttons() {
         held
     };
     let mut inputs = Vec::new();
-    if left {
-        inputs.push(mouse_input(0, 0, 0, MOUSEEVENTF_LEFTUP));
-    }
-    if right {
-        inputs.push(mouse_input(0, 0, 0, MOUSEEVENTF_RIGHTUP));
-    }
-    if middle {
-        inputs.push(mouse_input(0, 0, 0, MOUSEEVENTF_MIDDLEUP));
+    for (held, button) in
+        [(left, MouseButton::Left), (right, MouseButton::Right), (middle, MouseButton::Middle)]
+    {
+        if held {
+            inputs.push(mouse_input(0, 0, 0, release_flag(button)));
+        }
     }
     send_inputs(&inputs);
 }
@@ -871,7 +905,6 @@ pub fn close_switcher() {
     }
 }
 
-/// Presses `key` with `mods` held, then lets go of all in reverse.
 /// Steps Windows' own Magnifier with its keys: Win+Plus starts it or zooms
 /// in, Win+Minus zooms out, Win+Esc closes it (`crate::magnifier`'s fallback).
 pub fn magnifier_keys(action: nectarlink_core::MagnifyAction) {
@@ -885,6 +918,7 @@ pub fn magnifier_keys(action: nectarlink_core::MagnifyAction) {
     combo(&[VK_LWIN], key);
 }
 
+/// Presses `key` with `mods` held, then lets go of all in reverse.
 fn combo(mods: &[VIRTUAL_KEY], key: VIRTUAL_KEY) {
     let extended = |vk: VIRTUAL_KEY| vk == VK_LWIN || vk == VK_LEFT || vk == VK_RIGHT;
     let mut inputs = Vec::with_capacity(mods.len() * 2 + 2);
@@ -1102,6 +1136,14 @@ mod tests {
     }
 
     #[test]
+    fn a_click_is_the_primary_button_whichever_that_is() {
+        assert_eq!(button_flags(MouseButton::Left, false), (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP));
+        assert_eq!(button_flags(MouseButton::Left, true), (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP));
+        assert_eq!(button_flags(MouseButton::Right, true), (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP));
+        assert_eq!(button_flags(MouseButton::Middle, true), button_flags(MouseButton::Middle, false));
+    }
+
+    #[test]
     fn mirror_touch_splits_move_from_button_events() {
         let mouse_of = |input: &INPUT| {
             // SAFETY: every input built by `mirror_touch_inputs` is a mouse input.
@@ -1111,16 +1153,16 @@ mod tests {
         let desk = MOUSEEVENTF_VIRTUALDESK;
         let move_flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | desk;
 
-        let down = mirror_touch_inputs(TouchAction::Down, 1234, 5678, desk);
+        let down = mirror_touch_inputs(TouchAction::Down, 1234, 5678, desk, MOUSEEVENTF_LEFTDOWN);
         assert_eq!(down.len(), 2);
         assert_eq!(mouse_of(&down[0]), (1234, 5678, move_flags));
         assert_eq!(mouse_of(&down[1]), (0, 0, MOUSEEVENTF_LEFTDOWN));
 
-        let mv = mirror_touch_inputs(TouchAction::Move, 1234, 5678, desk);
+        let mv = mirror_touch_inputs(TouchAction::Move, 1234, 5678, desk, MOUSEEVENTF_LEFTUP);
         assert_eq!(mv.len(), 1);
         assert_eq!(mouse_of(&mv[0]), (1234, 5678, move_flags));
 
-        let up = mirror_touch_inputs(TouchAction::Up, 1234, 5678, desk);
+        let up = mirror_touch_inputs(TouchAction::Up, 1234, 5678, desk, MOUSEEVENTF_LEFTUP);
         assert_eq!(up.len(), 2);
         assert_eq!(mouse_of(&up[0]), (1234, 5678, move_flags));
         assert_eq!(mouse_of(&up[1]), (0, 0, MOUSEEVENTF_LEFTUP));

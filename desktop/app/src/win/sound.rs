@@ -70,6 +70,8 @@ fn play_file(path: &Path, generation: u64) -> bool {
         let player = MediaPlayer::new()?;
         player.SetAudioCategory(MediaPlayerAudioCategory::Alerts)?;
         player.SetIsLoopingEnabled(true)?;
+        // Not in Windows' media flyout, where a media key would pause it.
+        player.CommandManager()?.SetIsEnabled(false)?;
         player.MediaFailed(&TypedEventHandler::new(move |_, _| {
             // Closing the player inside its own event could wait on itself,
             // so the switch happens on another thread.

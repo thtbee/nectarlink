@@ -77,6 +77,8 @@ fn is_typing(command: &Command) -> bool {
 pub struct Queue {
     pub(super) items: VecDeque<Command>,
     dropped: usize,
+    /// Its worker ended: nobody takes anything from here any more.
+    pub(super) closed: bool,
 }
 
 impl Queue {
@@ -154,7 +156,11 @@ pub fn input(window: Window, input: MirrorInput) {
     if commands.is_empty() {
         return;
     }
-    let worker = worker(window.device);
+    // One that was just ending is replaced by the next.
+    let mut worker = worker(window.device);
+    while worker.queue.lock().unwrap_or_else(|e| e.into_inner()).closed {
+        worker = super::worker::worker(window.device);
+    }
     {
         let mut queue = worker.queue.lock().unwrap_or_else(|e| e.into_inner());
         for command in commands {

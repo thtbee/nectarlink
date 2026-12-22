@@ -393,7 +393,7 @@ pub fn take_focus_request() -> Option<Window> {
     state(|s| s.focus_requested.take())
 }
 
-/// Every mirroring the PC asked for, oldest first.
+/// Every mirroring the PC asked for, by phone and then oldest first.
 pub fn windows() -> Vec<(Window, Shown)> {
     let mut all: Vec<_> = state(|s| s.windows.iter().map(|(w, s)| (*w, s.clone())).collect());
     all.sort_by_key(|(w, _)| (w.device.to_string(), w.session));

@@ -325,7 +325,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
     #[cfg(windows)]
     let mut gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
     #[cfg(windows)]
-    let mut gpu_disabled = false;
+    let mut gpu_off = GpuOff::default();
     #[cfg(windows)]
     let mut last_saved_epoch = 0u64;
     // After a gap, pictures are garbage until the next keyframe.
@@ -341,7 +341,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                             decoder = next;
                             #[cfg(windows)]
                             {
-                                gpu_disabled = false;
+                                gpu_off = GpuOff::default();
                             }
                             tracing::info!(
                                 gpu = decoder.gpu_known(),
@@ -405,7 +405,13 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                     let (w, h) = if size.0 > 0 { size } else { (frame.width, frame.height) };
                     let (src_w, src_h) = (w.min(frame.width), h.min(frame.height));
                     #[cfg(windows)]
-                    let gpu_published = if !gpu_disabled && decoder.on_gpu() && src_w > 0 && src_h > 0 {
+                    if gpu_off.again(Instant::now()) {
+                        // A driver that restarted: from scratch, on the device
+                        // the decoder uses now.
+                        gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
+                    }
+                    #[cfg(windows)]
+                    let gpu_published = if !gpu_off.is_off() && decoder.on_gpu() && src_w > 0 && src_h > 0 {
                         match frame.gpu_surface() {
                             Ok(Some((texture, index))) => {
                                 let (dst_w, dst_h) = if w > 0 && h > 0 { (w, h) } else { (src_w, src_h) };
@@ -440,7 +446,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                                             tracing::info!(
                                                 "GPU video presentation unavailable; falling back to CPU frames"
                                             );
-                                            gpu_disabled = true;
+                                            gpu_off = GpuOff::ForGood;
                                             false
                                         }
                                     }
@@ -450,7 +456,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                                             %error,
                                             "GPU video conversion unavailable; falling back to CPU frames"
                                         );
-                                        gpu_disabled = true;
+                                        gpu_off = GpuOff::Until(Instant::now() + GPU_RETRY);
                                         false
                                     }
                                 }
@@ -551,6 +557,39 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
     }
     clear_window_buffers(&window);
     ffi::video_clear(&stream);
+}
+
+/// How long after the GPU failed to hand over a picture it's tried again. In
+/// between, the pictures go through the CPU, which is slow for large ones.
+#[cfg(any(windows, test))]
+const GPU_RETRY: Duration = Duration::from_secs(10);
+
+/// Whether a window's pictures stay off the GPU path.
+#[cfg(any(windows, test))]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum GpuOff {
+    #[default]
+    On,
+    /// It failed: a driver that restarted, for one.
+    Until(Instant),
+    /// This window can't show such pictures.
+    ForGood,
+}
+
+#[cfg(any(windows, test))]
+impl GpuOff {
+    pub(super) fn is_off(self) -> bool {
+        self != GpuOff::On
+    }
+
+    /// Turns it back on once its time is up; whether it just did.
+    pub(super) fn again(&mut self, now: Instant) -> bool {
+        let due = matches!(self, GpuOff::Until(at) if now >= *at);
+        if due {
+            *self = GpuOff::On;
+        }
+        due
+    }
 }
 
 pub(crate) fn should_show_frame(queued: usize, since_shown: Duration) -> bool {
