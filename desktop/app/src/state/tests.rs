@@ -980,3 +980,19 @@ fn set_media_suppresses_empty_to_empty_and_preserves_device_order() {
     let ids: Vec<&str> = s.media.iter().map(|p| p.player.id.as_str()).collect();
     assert_eq!(ids, vec!["b1"]);
 }
+
+/// Two kinds of change with one bit would each wake what waits for the other.
+#[test]
+fn every_kind_of_change_has_its_own_bit() {
+    let source = include_str!("mod.rs");
+    let mut bits: Vec<&str> = source
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("pub const ")?.split_once(": Changes = Changes(1 << "))
+        .filter_map(|(_, bit)| bit.strip_suffix(");"))
+        .collect();
+    let all = bits.len();
+    assert!(all > 30, "the list is read: {all}");
+    bits.sort_unstable();
+    bits.dedup();
+    assert_eq!(bits.len(), all, "two kinds of change share a bit in state/mod.rs");
+}
