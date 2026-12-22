@@ -19,6 +19,37 @@ object WindowShape {
     const val MIN_DPI = 72
     const val MAX_DPI = 1000
 
+    /** The size limit a PC sends for a window at the phone's own size and density (Flex mode off, #1535). */
+    const val PHONE_SIZE = 4096
+    /** The most pixels on the long side of any other window. */
+    const val MAX_SIDE = 1920
+
+    /** The limit a window has for the PC's [asked] one. */
+    fun maxSize(asked: Int): Int = if (asked >= PHONE_SIZE) PHONE_SIZE else asked.coerceIn(320, MAX_SIDE)
+
+    /**
+     * The phone's own screen, upright, when that's what [maxSize] asks for: its real size and
+     * density, so an app that works out taps with the phone's own density gets them right.
+     * Null for any other window ([fit]).
+     */
+    fun phoneOwn(maxSize: Int, phoneW: Int, phoneH: Int, density: Int): Triple<Int, Int, Int>? {
+        val (short, long) = minOf(phoneW, phoneH) to maxOf(phoneW, phoneH)
+        if (maxSize < PHONE_SIZE || short < MIN_SIDE || long > PHONE_SIZE) return null
+        // Encoders take even sides only.
+        return Triple(short / 2 * 2, long / 2 * 2, density.coerceIn(MIN_DPI, MAX_DPI))
+    }
+
+    /**
+     * What to resize to when the PC sends back the picture's own size ([shown]) to change only
+     * how big the app draws: the size [asked] for before, turned like the picture. The encoder may
+     * have made the picture smaller. Null when the PC asks for another size.
+     */
+    fun unchanged(width: Int, height: Int, shown: Pair<Int, Int>, asked: Pair<Int, Int>): Pair<Int, Int>? = when {
+        width to height != shown -> null
+        (width > height) == (asked.first > asked.second) -> asked
+        else -> asked.second to asked.first
+    }
+
     /** Common shapes, as long side : short side. */
     private val COMMON = listOf(1 to 1, 4 to 3, 3 to 2, 16 to 10, 16 to 9, 2 to 1, 20 to 9, 21 to 9)
 

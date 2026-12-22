@@ -93,11 +93,19 @@ fn screen_options(quality: Quality, on_relay: bool) -> MirrorStart {
     }
 }
 
-fn app_options(quality: Quality, on_relay: bool) -> MirrorStart {
+/// An app window's. One with Flex mode off (`flexible` false) runs on a display
+/// just like the phone's own screen, whatever the quality: some games work out
+/// taps with the phone's own density, so on any other they land off (#1535).
+fn app_options(quality: Quality, on_relay: bool, flexible: bool) -> MirrorStart {
     let options = screen_options(quality, on_relay);
-    // App displays are limited to 1920 pixels by Android's app-window path.
-    MirrorStart { max_size: options.max_size.min(OPTIONS.max_size), ..options }
+    // Any other app display is limited to 1920 pixels by Android's app-window path.
+    let max_size = if flexible { options.max_size.min(OPTIONS.max_size) } else { PHONE_SIZE };
+    MirrorStart { max_size, ..options }
 }
+
+/// `max_size` that asks for an app window at the phone's own size and density.
+/// Phones from before it take it as 1920.
+const PHONE_SIZE: u32 = 4096;
 
 /// The frame rate chosen in Settings (#442). Over the relay it stays at
 /// most 60: more frames there only queue up behind each other.
@@ -518,7 +526,7 @@ fn start_app_with_notification(
     };
     let relayed = on_relay(&device);
     let quality = crate::settings::mirror_quality().for_device(&device);
-    let options = with_frame_rate(app_options(quality, relayed), relayed);
+    let options = with_frame_rate(app_options(quality, relayed, flexible(&window)), relayed);
     ffi::video_clear(&window.key());
     request(
         window,

@@ -73,11 +73,19 @@ fn app_window_resize_sends_real_pixels_only_to_phones_that_read_dpi() {
 
 #[test]
 fn app_windows_apply_smoother_and_keep_android_size_limits() {
-    let smoother = app_options(Quality::Smoother, false);
+    let smoother = app_options(Quality::Smoother, false, true);
     assert_eq!((smoother.max_size, smoother.bitrate, smoother.fps), (1280, 4_000_000, 60));
-    let sharper = app_options(Quality::Sharper, false);
+    let sharper = app_options(Quality::Sharper, false, true);
     assert_eq!((sharper.max_size, sharper.bitrate), (1920, 20_000_000));
-    assert_eq!(app_options(Quality::Smoother, true).max_size, OPTIONS.max_size);
+    assert_eq!(app_options(Quality::Smoother, true, true).max_size, OPTIONS.max_size);
+    // Flex mode off: the phone's own size at any quality, which only changes the bitrate.
+    for (quality, relay) in
+        [(Quality::Smoother, false), (Quality::Adaptive(2), false), (Quality::Balanced, true)]
+    {
+        let fixed = app_options(quality, relay, false);
+        assert_eq!((fixed.max_size, fixed.bitrate), (PHONE_SIZE, screen_options(quality, relay).bitrate));
+        assert!(fixed.is_valid());
+    }
 }
 
 #[test]
@@ -149,7 +157,7 @@ fn the_frame_rate_follows_settings_but_not_past_60_over_the_relay() {
     assert_eq!(with_frame_rate(OPTIONS, true).fps, 30);
     crate::settings::set_mirror_fps(45);
     assert_eq!(crate::settings::mirror_fps(), 60, "only 30, 60, 90 or 120");
-    assert!(with_frame_rate(app_options(Quality::Smoother, false), false).is_valid());
+    assert!(with_frame_rate(app_options(Quality::Smoother, false, true), false).is_valid());
 }
 
 #[test]

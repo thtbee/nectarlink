@@ -129,6 +129,10 @@ means 0, so PCs and phones that predate sessions work as before.
   again when mirroring ends. Not answered; older phones ignore it.
 - `mirror.keyframe` (PC → phone): the decoder lost its place; send a
   keyframe next. Not answered.
+- `mirror.start` with an `app` and a `max_size` of 4096 or more (a PC with Flex
+  mode off): the app's display has the phone's own size and density, so apps
+  that work out taps with the phone's density get them right. Other app
+  windows, and all of them on phones from before this, are at most 1920 pixels.
 - `mirror.resize` (PC → phone): resize an app window's display (`session != 0`)
   to `width × height` pixels. When `dpi` (72 to 1000) is set, the phone uses
   it as the display density, scaled down with the pixels if encoder limits cap

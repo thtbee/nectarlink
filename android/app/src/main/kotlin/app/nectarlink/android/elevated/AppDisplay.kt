@@ -304,7 +304,14 @@ class AppDisplay(
                 android.util.Log.i("AppDisplay", "$codecName screen encoder unavailable; using H.264", error)
             }
         }
-        return createEncoderForCodec("h264", w, h)
+        return try {
+            createEncoderForCodec("h264", w, h)
+        } catch (error: Exception) {
+            // An encoder may say it takes the phone's own size (#1535) and then not start at it.
+            val (smallerW, smallerH) = withinUsualSize(w, h) ?: throw error
+            android.util.Log.i("AppDisplay", "no encoder at ${w}x$h; trying ${smallerW}x$smallerH", error)
+            createEncoderForCodec("h264", smallerW, smallerH)
+        }
     }
 
     private fun writeConfig(
@@ -743,6 +750,13 @@ class AppDisplay(
          */
         internal fun shouldForceDensityOnResize(previousDpi: Int, nextDpi: Int): Boolean =
             nextDpi != previousDpi
+
+        /** [width] x [height] within the limit every other window has, or null when it is already. */
+        internal fun withinUsualSize(width: Int, height: Int): Pair<Int, Int>? {
+            val most = app.nectarlink.android.mirror.WindowShape.MAX_SIDE
+            if (maxOf(width, height) <= most) return null
+            return app.nectarlink.android.mirror.WindowShape.exact(width, height, most)
+        }
 
         /**
          * Scales [dpi] down by the same ratio if the hardware encoder shrinks

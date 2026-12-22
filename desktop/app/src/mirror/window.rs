@@ -206,7 +206,7 @@ pub fn reopen(window: Window) {
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
     let relayed = on_relay(&window.device);
     let quality = crate::settings::mirror_quality().for_device(&window.device);
-    let options = with_frame_rate(app_options(quality, relayed), relayed);
+    let options = with_frame_rate(app_options(quality, relayed, flexible(&window)), relayed);
     ffi::video_clear(&window.key());
     request(
         window,

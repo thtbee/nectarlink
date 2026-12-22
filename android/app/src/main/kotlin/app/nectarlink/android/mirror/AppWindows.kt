@@ -128,7 +128,7 @@ class AppWindows(
             }
             if ((pkg to userId) !in allowlist) return false
         }
-        val maxSize = options.maxSize.toInt().coerceIn(320, 1920)
+        val maxSize = WindowShape.maxSize(options.maxSize.coerceAtMost(WindowShape.PHONE_SIZE.toUInt()).toInt())
         val (width, height, dpi) = size(maxSize)
         // The phone stays as it is: the helper gives the window a display
         // that runs while the phone sleeps, or wakes the phone when it
@@ -294,7 +294,8 @@ class AppWindows(
      */
     fun resize(pc: String, session: UInt, width: Int, height: Int, zoom: Int, dpi: Int? = null) {
         val window = windows[pc to session] ?: return
-        val (newW, newH) = WindowShape.exact(width, height, window.maxSize)
+        val (newW, newH) = WindowShape.unchanged(width, height, window.width to window.height, window.asked)
+            ?: WindowShape.exact(width, height, window.maxSize)
         val newDpi = WindowShape.resizeDpi(width, height, window.maxSize, dpi, window.dpi, zoom)
         if (window.asked == newW to newH && newDpi == window.currentDpi) return
         window.asked = newW to newH
@@ -425,6 +426,7 @@ class AppWindows(
     /** The phone's screen shape scaled to fit [maxSize] (see [WindowShape]), upright, and its density likewise. */
     private fun size(maxSize: Int): Triple<Int, Int, Int> {
         val (w, h) = screen()
+        WindowShape.phoneOwn(maxSize, w, h, context.resources.displayMetrics.densityDpi)?.let { return it }
         val (shortSide, longSide) = minOf(w, h) to maxOf(w, h)
         val (fitW, fitH) = WindowShape.fit(shortSide, longSide, maxSize.coerceAtLeast(320), w, h)
         val scale = fitH.toFloat() / longSide
