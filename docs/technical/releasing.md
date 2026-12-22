@@ -56,7 +56,10 @@ Linux install takes its own kind of package.
    summary paragraph before the first `###`, and a `### Downloads` table
    like the last release's.
 3. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
-   the commit to release.
+   the commit to release. On main only the newest waiting push gets a run, so
+   a commit in between may have none: tag the one that ran, or start CI by hand
+   while the commit is the newest (`gh workflow run CI --ref main`), which
+   counts the same.
 4. **Tag and push.** `git tag v<version>` on that commit and push the tag.
    The `Release` workflow refuses a tag that doesn't match `Cargo.toml`. It
    builds with `build.yml`, the same workflow nightlies use.
@@ -118,12 +121,12 @@ reinstalling.
 ### Canary
 
 `canary.yml` builds `main` as it is, for people who want to try what landed
-before a nightly. It runs after each push to `main` that CI passed, when the
-apps changed (not for docs, `.github/` or `tools/report-worker/` alone), and
-only from a commit CI built and tested. GitHub keeps at most one canary
-waiting behind the running one, and a newer push replaces it, so builds
-never pile up. Start one by hand with `gh workflow run Canary` (`-f force=true`
-builds even when nothing changed).
+before a nightly. It runs twice a day (03:17 and 15:17 UTC) and builds the
+newest commit CI has built and tested, when the apps changed since the last
+canary (not for docs, `.github/` or `tools/report-worker/` alone). Start one by
+hand with `gh workflow run Canary` (`-f force=true` builds even when nothing
+changed). The new files are uploaded as a draft before the old canary goes, so
+its links keep working in the meantime.
 
 A canary is the pre-release under the tag `canary`, replaced each time, with
 fixed file names (`Nectarlink-canary-x64-setup.exe`, the APK, the DMG and the
