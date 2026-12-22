@@ -31,7 +31,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 
 ## SQLite Schema (v14)
 
-Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 14` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 10 application tables: 6 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
+Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 17` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 12 application tables: 8 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`, `finished_transfers`, `chat_pictures`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
 
 | Table | `STRICT` | Primary Key | Purpose | Retention & Bounding Policy |
 |---|---|---|---|---|
@@ -45,10 +45,12 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 | `unlock_vault` | Yes | `(peer, user)` | Sealed Windows unlock password and phone-wrapped key per paired phone and Windows user (`nonce`, `sealed`, `wrapped`, `enrolled_at`; ADR 0009) | Cascade-deleted on unpair or removed when unlock enrollment is forgotten |
 | `unlock_forget_pending` | Yes | `id INTEGER` | Pending unlock-key forget notifications (`peer`, `kind`, `user`, unique on `(peer, kind, user)`) queued while the peer is offline and delivered on next connect | Cascade-deleted on unpair; each row is removed once delivered |
 | `cancelled_transfers` | No | `(peer_id, transfer_id)` | Transfer IDs cancelled by either side (`cancelled_at`, `notify_peer`), so a lost `files.cancel` or a late `files.offer` never restarts a cancelled transfer after a reconnect or restart; `notify_peer = 1` marks local cancels still to be sent to the peer | Pruned at startup after 30 days (`CANCELLED_TRANSFER_RETENTION_SECS`) and capped at the newest 4,096 rows; deleted with the device on unpair |
+| `finished_transfers` | Yes | `(peer_id, transfer_id)` | Transfer IDs this device has saved (`finished_at`), so a sender whose confirmation got lost is told it's done instead of sending it all again | Kept for longer than a sender's queue tries, and capped per device; deleted with the device on unpair |
+| `chat_pictures` | Yes | `id BLOB` | Each sender's picture once (`id` is its BLAKE3 hash, `data`); `chat_messages.avatar` holds the ID | Removed once no message shows it |
 
 ### Schema Migrations (`migrate`)
 
-`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v14`) inside its own transaction and bumps `PRAGMA user_version`:
+`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v17`) inside its own transaction and bumps `PRAGMA user_version`:
 
 - **v1**: `peers` (`STRICT`).
 - **v2**: `peers.caps`, `peers.power`, and `peer_toggles` (`STRICT`).
@@ -63,7 +65,10 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 - **v11**: `send_queue.staged_bytes` (counts only bytes NectarLink holds copies of toward the 10 GiB cap, backfilling existing active/history file rows).
 - **v12**: `unlock_forget_pending` (`STRICT`, queues Windows/Linux unlock key forgets for offline peers).
 - **v13**: `cancelled_transfers` (keeps cancelled transfer IDs across restarts and reconnects, with the cancels still to be sent).
-- **v14**: clears `peers.install_id` for pairings made before 0.1.7, whose value was the same for every peer.
+- **v14**: `peers.install_id` cleared for pairings from before 0.1.7, whose IDs were the same for every peer.
+- **v15**: `chat_threads.conversation_id` and `chat_threads.ordinal` (which chat a thread is, beyond its name).
+- **v16**: `finished_transfers` (`STRICT`).
+- **v17**: `chat_pictures` (`STRICT`); `chat_messages.avatar` becomes the picture's ID.
 
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 

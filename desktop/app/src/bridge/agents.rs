@@ -218,18 +218,19 @@ fn preset_of(grants: &std::collections::BTreeSet<Grant>) -> &'static str {
 /// Gives an agent `level` in one area. What it was always allowed there is
 /// asked about again: turning an area off and on starts over.
 fn set_level(c: &mut nectarlink_actions::Client, scope: nectarlink_actions::Scope, level: &str) {
-    let access = match level {
-        "read" => Some(nectarlink_actions::Access::Read),
-        "write" => Some(nectarlink_actions::Access::Write),
-        _ => None,
+    use nectarlink_actions::Access;
+    let after: &[Access] = match level {
+        "read" => &[Access::Read],
+        // Both, as the presets have it.
+        "write" => &[Access::Read, Access::Write],
+        _ => &[],
     };
-    let before: Vec<Grant> = c.grants.iter().filter(|g| g.scope == scope).copied().collect();
-    let after: Vec<Grant> = access.map(|access| Grant::new(scope, access)).into_iter().collect();
-    if before == after {
+    let before = c.grants.iter().filter(|g| g.scope == scope).map(|g| g.access).max();
+    if before == after.last().copied() {
         return;
     }
     c.grants.retain(|g| g.scope != scope);
-    c.grants.extend(after);
+    c.grants.extend(after.iter().map(|access| Grant::new(scope, *access)));
     for action in nectarlink_actions::registry::all().iter().filter(|a| a.scope == scope) {
         c.remembered.remove(action.id);
     }
