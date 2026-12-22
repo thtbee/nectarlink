@@ -170,8 +170,7 @@ object BankingPause {
         )
     }
 
-    /** The banking apps the user chose, by package. */
-    /** The apps chosen; none in a build without banking pause (`BuildConfig.BANKING_PAUSE`). */
+    /** The banking apps the user chose, by package; none in a build without banking pause (`BuildConfig.BANKING_PAUSE`). */
     fun apps(context: Context): Set<String> =
         if (!BuildConfig.BANKING_PAUSE) emptySet() else prefs(context).getStringSet(APPS, emptySet()).orEmpty().toSet()
 

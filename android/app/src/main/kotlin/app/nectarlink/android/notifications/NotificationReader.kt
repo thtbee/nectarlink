@@ -495,7 +495,6 @@ internal class NotificationReader(private val context: Context) {
         )
     }.getOrNull()
 
-    /** Scales and compresses a notification or person `Icon` to a `<= 16 KiB` JPEG. */
     /**
      * The posting app's UID, for checking what it may read. `sbn.uid` is
      * Android 10+; before that the package's UID in our own user, and -1
@@ -526,6 +525,7 @@ internal class NotificationReader(private val context: Context) {
         return avatarFromIcon(icon, postingUid(sbn))
     }
 
+    /** Scales and compresses a notification or person `Icon` to a `<= 16 KiB` JPEG. */
     private fun avatarFromIcon(icon: Icon?, postingUid: Int): ByteArray? = runCatching {
         if (!isSafeIcon(icon, postingUid)) return null
         val drawable = icon!!.loadDrawable(context) ?: return null

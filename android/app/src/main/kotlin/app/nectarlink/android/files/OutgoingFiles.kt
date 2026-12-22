@@ -467,16 +467,6 @@ internal object OutgoingFiles {
      * can keep its temporary URI read grants alive until every descriptor is
      * detached and still always close afterward.
      */
-    internal fun <T> openAndNotify(
-        open: () -> List<T>,
-        onTooMany: () -> Unit,
-        onOpened: (() -> Unit)? = null,
-    ): List<T>? = openResultAndNotify(
-        open = open,
-        onTooMany = { onTooMany() },
-        onOpened = onOpened,
-    )
-
     internal fun <T> openResultAndNotify(
         open: () -> T,
         onTooMany: (TooManyFiles) -> Unit,
