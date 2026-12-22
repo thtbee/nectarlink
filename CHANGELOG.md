@@ -8,6 +8,7 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Setup on the phone moves on by itself** once you allow a permission.
 - **A calmer Home.** Your phone comes first, with one main action, **Mirror screen**, and the others
   beside it. A layout you made yourself is kept. Thanks to [@pederbe](https://github.com/pederbe)
   ([#1622](https://github.com/thtbee/nectarlink/pull/1622)).
@@ -230,6 +231,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Fewer questions on the phone.** Android's own prompts for notifications and your local network come
+  straight away. The Google Play version says what it shares on the card itself, without a dialog.
 - **Going back to 0.1.7 needs a copy of your data.** This version changes NectarLink's database, and
   0.1.7 can't open it afterwards.
 - **Choose which devices see this PC's folders.** If you use **Your PC in your pocket**, turn on **See
