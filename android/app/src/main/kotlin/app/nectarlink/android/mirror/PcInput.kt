@@ -21,6 +21,9 @@ import app.nectarlink.core.TouchPhase
  * and opens nothing, and the core lets it through only while mirroring is on for that PC.
  * App windows on the PC are displays of their own and aren't judged here.
  *
+ * With "Ask before sharing my screen" on for a PC, only the first of these counts: its
+ * tap on the phone is what lets that PC act here, so its mouse and typing alone don't.
+ *
  * NectarLink's own screens and questions are for whoever holds the phone. A PC may leave
  * them (Back, Home), but not tap or type in them, and an answer that comes right after a
  * PC's own tap isn't taken for the owner's.
@@ -49,6 +52,12 @@ internal object PcInput {
     /** NectarLink's screens in front on the phone's own display. */
     private val ownScreens = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>())
 
+    /** Whether [pcId] may use its mouse and keyboard here now, going by "Ask before sharing my screen". */
+    fun mayControl(context: Context, pcId: String): Boolean =
+        mayControl(asks = MirrorAsk.isOn(context, pcId), shared = MirrorService.sharesScreenWith(pcId))
+
+    internal fun mayControl(asks: Boolean, shared: Boolean): Boolean = !asks || shared
+
     fun pointerEntered(pcId: String) {
         pointerFrom = pcId
     }
@@ -63,11 +72,12 @@ internal object PcInput {
     /** Whether [input] from [pcId] goes to the phone's screen now; [typing]: "Typing from" that PC shows. */
     fun takes(context: Context, pcId: String, input: MirrorInputEvent, typing: Boolean): Boolean {
         val touch = input as? MirrorInputEvent.Touch
+        val control = mayControl(context, pcId)
         val verdict = verdict(
             input,
             shared = MirrorService.sharesScreenWith(pcId),
-            pointer = pointerFrom == pcId,
-            typing = typing,
+            pointer = control && pointerFrom == pcId,
+            typing = control && typing,
             ownScreen = ownScreenInFront(),
             fingerDown = touch != null && touch.pointer in fingersDown,
         )

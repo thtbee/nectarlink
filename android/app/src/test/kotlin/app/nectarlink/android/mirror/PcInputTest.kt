@@ -36,6 +36,13 @@ class PcInputTest {
     }
 
     @Test
+    fun aPcThatHasToAskControlsNothingUntilTheScreenIsShared() {
+        assertFalse(PcInput.mayControl(asks = true, shared = false))
+        assertTrue(PcInput.mayControl(asks = true, shared = true))
+        assertTrue(PcInput.mayControl(asks = false, shared = false))
+    }
+
+    @Test
     fun aPcCanAlwaysLockThePhone() {
         assertEquals(Verdict.TAKE, verdict(key("lock")))
         assertEquals(Verdict.TAKE, verdict(key("lock"), ownScreen = true))
