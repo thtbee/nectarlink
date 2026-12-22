@@ -20,6 +20,8 @@
     <string name="shutdown_pc_title">Matikan %1$s?</string>
     <string name="shutdown_pc_text">Aplikasi yang terbuka akan ditutup. Aplikasi dengan pekerjaan yang belum disimpan masih dapat menghentikannya.</string>
     <string name="wake_waking">Membangunkan %1$s…</string>
+    <string name="wake_not_connected_title">%1$s belum terhubung</string>
+    <string name="wake_sign_in_text">PC mungkin sudah menyala dan menunggu Anda masuk. Setelah dimulai ulang, NectarLink baru dapat terhubung setelah Anda masuk di PC.</string>
     <string name="wake_timeout_text">Pastikan:\n• Wake-on-LAN aktif di BIOS/UEFI dan di pengaturan adaptor jaringan di Windows (Power Management dan Wake on Magic Packet).\n• %1$s memakai Ethernet jika dimatikan (bangun lewat Wi-Fi jarang berhasil dari kondisi mati).\n• Ponsel ini berada di jaringan yang sama dengan %1$s.</string>
     <string name="wake_not_ready">Hubungkan ke %1$s sekali agar ponsel ini mengenali alamat jaringannya.</string>
     <string name="wake_send_failed">Gagal mengirim paket bangun ke %1$s. Pastikan Wi-Fi aktif dan tidak ada VPN yang memblokir lalu lintas lokal.</string>
@@ -1547,9 +1549,11 @@
     <string name="elevated_wrong_code">Kode tersebut tidak berhasil. Periksa dan ketik ulang.</string>
     <string name="channel_mirroring">Berbagi layar</string>
     <string name="channel_mirror_requests">Permintaan berbagi layar</string>
+    <string name="app_clone_label">%1$s (Klon %2$d)</string>
     <string name="mirror_request_title">%1$s ingin melihat layar Anda</string>
     <string name="mirror_request_title_sound">%1$s ingin memutar suara ponsel Anda</string>
     <string name="mirror_request_text">Ketuk untuk membagikannya. Anda dapat berhenti kapan saja.</string>
+    <string name="mirror_request_text_android">Ketuk untuk membagikannya. Android memerlukan persetujuan Anda, meskipun pertanyaan dinonaktifkan.</string>
     <string name="mirror_request_explain_sound">Android meminta izin untuk berbagi layar. Hanya suara yang diputar di ponsel ini yang dikirim ke PC, bukan layar atau mikrofon Anda. Ketuk Berhenti di notifikasi untuk mengakhiri berbagi.</string>
     <string name="mirror_request_text_sound">Ketuk untuk membagikannya. Android meminta izin berbagi layar; hanya suara yang dikirim ke PC.</string>
     <string name="mirror_sharing">Berbagi layar dengan %1$s</string>
@@ -2295,6 +2299,8 @@
     <string name="settings_device_backup">Cadangan</string>
     <string name="backup_pc_toggle">Cadangkan SMS dan panggilan di PC ini</string>
     <string name="backup_pc_toggle_hint">Mati secara default. PC ini menyimpan salinan terenkripsi SMS, MMS, dan riwayat panggilan Anda. Hanya membacanya: tidak ada yang berubah di ponsel ini.</string>
+    <string name="backup_contacts_pc_toggle">Cadangkan kontak di PC ini</string>
+    <string name="backup_contacts_pc_toggle_hint">Mati secara default. PC ini menyimpan kontak Anda sebagai file vCard, yang tidak dienkripsi. Hanya membacanya: tidak ada yang berubah di ponsel ini.</string>
     <string name="clipboard_startup_title">Bagikan salinan terakhir saat mulai?</string>
     <string name="clipboard_startup_text">Saat NectarLink mulai atau Elevated tersambung lagi, kirim teks terakhir yang Anda salin ke PC tersanding yang berbagi papan klip? Teks yang ditandai sensitif tetap di ponsel ini.</string>
     <string name="mirror_request_title_both">Bagikan layar dan suara dengan %1$s?</string>

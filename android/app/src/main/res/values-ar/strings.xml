@@ -154,9 +154,11 @@
     <string name="elevated_wrong_code">لم ينجح هذا الرمز. تحقق منه واكتبه مرة أخرى.</string>
     <string name="channel_mirroring">مشاركة الشاشة</string>
     <string name="channel_mirror_requests">طلبات مشاركة الشاشة</string>
+    <string name="app_clone_label">‏%1$s (نسخة %2$d)</string>
     <string name="mirror_request_title">يريد %1$s رؤية شاشتك</string>
     <string name="mirror_request_title_sound">يريد %1$s تشغيل صوت هاتفك</string>
     <string name="mirror_request_text">انقر لمشاركتها. يمكنك التوقف في أي وقت.</string>
+    <string name="mirror_request_text_android">انقر لمشاركتها. يحتاج Android إلى موافقتك، حتى مع إيقاف السؤال.</string>
     <string name="mirror_request_explain_sound">يطلب Android مشاركة شاشتك. يصل إلى جهاز الكمبيوتر الصوت الذي يعمل على هذا الهاتف فقط، وليس شاشتك أو الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
     <string name="mirror_request_text_sound">انقر للمشاركة. يطلب Android مشاركة شاشتك، لكن الصوت وحده ينتقل إلى الكمبيوتر.</string>
     <string name="mirror_sharing">جارٍ مشاركة شاشتك مع %1$s</string>
@@ -381,6 +383,8 @@
     <string name="action_stop_reconnecting">إيقاف إعادة الاتصال</string>
     <string name="action_reconnect">إعادة الاتصال</string>
     <string name="wake_waking">جارٍ إيقاظ %1$s…</string>
+    <string name="wake_not_connected_title">لم يتصل %1$s بعد</string>
+    <string name="wake_sign_in_text">قد يكون قيد التشغيل وبانتظار تسجيل الدخول. بعد إعادة التشغيل، لا يمكن لـ NectarLink الاتصال إلا بعد تسجيل دخولك على الكمبيوتر.</string>
     <string name="wake_timeout_text">تحقق مما يلي:\n• تفعيل Wake-on-LAN في BIOS/UEFI وفي إعدادات محوّل الشبكة في Windows (إدارة الطاقة وWake on Magic Packet).\n• اتصال %1$s عبر Ethernet إذا كان قد أُوقف تشغيله (نادرًا ما يعمل الإيقاظ عبر Wi-Fi بعد إيقاف التشغيل).\n• وجود هذا الهاتف على الشبكة نفسها التي يتصل بها %1$s.</string>
     <string name="wake_not_ready">اتصل بـ %1$s مرة واحدة ليتعرّف هذا الهاتف على عنوانه في الشبكة.</string>
     <string name="wake_send_failed">تعذّر إرسال حزمة الإيقاظ إلى %1$s. تأكد من تشغيل Wi-Fi ومن أن VPN لا يحظر حركة البيانات المحلية.</string>
@@ -2291,6 +2295,8 @@
     <string name="settings_device_backup">النسخ الاحتياطي</string>
     <string name="backup_pc_toggle">نسخ الرسائل والمكالمات احتياطيًا على هذا الكمبيوتر</string>
     <string name="backup_pc_toggle_hint">متوقف افتراضيًا. يتيح لهذا الكمبيوتر الاحتفاظ بنسخة مشفّرة من رسائلك النصية ورسائل الوسائط وسجل المكالمات. يقرأها فقط: لا يتغير شيء على هذا الهاتف.</string>
+    <string name="backup_contacts_pc_toggle">نسخ جهات الاتصال احتياطيًا على هذا الكمبيوتر</string>
+    <string name="backup_contacts_pc_toggle_hint">متوقف افتراضيًا. يتيح لهذا الكمبيوتر الاحتفاظ بجهات اتصالك كملف vCard غير مشفّر. يقرأها فقط: لا يتغير شيء على هذا الهاتف.</string>
     <string name="clipboard_startup_title">هل تريد مشاركة آخر ما نسخته عند البدء؟</string>
     <string name="clipboard_startup_text">عند بدء NectarLink أو إعادة اتصال Elevated، هل تريد إرسال آخر نص نسخته إلى أجهزة الكمبيوتر المقترنة التي تفعّل مشاركة الحافظة؟ النص المعلَّم بأنه حساس يبقى على هذا الهاتف.</string>
     <string name="mirror_request_title_both">هل تريد مشاركة الشاشة والصوت مع %1$s؟</string>

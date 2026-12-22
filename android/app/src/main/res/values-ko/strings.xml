@@ -161,9 +161,11 @@
     <string name="elevated_wrong_code">코드가 맞지 않습니다. 확인 후 다시 입력하세요.</string>
     <string name="channel_mirroring">화면 공유</string>
     <string name="channel_mirror_requests">화면 공유 요청</string>
+    <string name="app_clone_label">%1$s(복제 %2$d)</string>
     <string name="mirror_request_title">%1$s에서 내 화면을 보려고 합니다</string>
     <string name="mirror_request_title_sound">%1$s에서 휴대폰 소리를 재생하려고 합니다</string>
     <string name="mirror_request_text">탭하여 공유하세요. 언제든지 중지할 수 있습니다.</string>
+    <string name="mirror_request_text_android">탭하여 공유하세요. 확인을 꺼 두었어도 Android에서 허용이 필요합니다.</string>
     <string name="mirror_request_explain_sound">Android에서 화면 공유를 요청합니다. PC로는 이 휴대폰에서 재생 중인 소리만 전송되며 화면이나 마이크는 전송되지 않습니다. 공유를 끝내려면 알림에서 중지를 탭하세요.</string>
     <string name="mirror_request_text_sound">탭하여 공유하세요. Android에서 화면 공유를 요청하지만 PC로는 소리만 전송됩니다.</string>
     <string name="mirror_sharing">%1$s와(과) 화면 공유 중</string>
@@ -386,6 +388,8 @@
     <string name="action_stop_reconnecting">다시 연결 중지</string>
     <string name="action_reconnect">다시 연결</string>
     <string name="wake_waking">%1$s 깨우는 중…</string>
+    <string name="wake_not_connected_title">%1$s이(가) 아직 연결되지 않았습니다</string>
+    <string name="wake_sign_in_text">PC가 켜져 있고 로그인을 기다리는 중일 수 있습니다. 다시 시작한 후에는 PC에 로그인해야 NectarLink가 연결할 수 있습니다.</string>
     <string name="wake_timeout_text">다음을 확인하세요.\n• BIOS/UEFI와 Windows의 네트워크 어댑터 설정(전원 관리 및 Wake on Magic Packet)에서 Wake-on-LAN이 켜져 있어야 합니다.\n• 시스템이 종료된 상태였다면 %1$s이(가) 이더넷에 연결되어 있어야 합니다(시스템 종료 상태에서는 Wi-Fi로 깨우기가 거의 작동하지 않음).\n• 이 휴대폰이 %1$s와(과) 같은 네트워크에 있어야 합니다.</string>
     <string name="wake_not_ready">이 휴대폰이 네트워크 주소를 알 수 있도록 %1$s에 한 번 연결하세요.</string>
     <string name="wake_send_failed">%1$s에 깨우기 패킷을 보낼 수 없습니다. Wi-Fi가 켜져 있고 VPN이 로컬 트래픽을 차단하지 않는지 확인하세요.</string>
@@ -2375,6 +2379,8 @@
     <string name="settings_device_backup">백업</string>
     <string name="backup_pc_toggle">이 PC에 문자와 통화 백업</string>
     <string name="backup_pc_toggle_hint">기본값은 꺼짐입니다. 이 PC가 문자, MMS, 통화 기록의 암호화된 사본을 보관합니다. 읽기만 하며 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
+    <string name="backup_contacts_pc_toggle">이 PC에 연락처 백업</string>
+    <string name="backup_contacts_pc_toggle_hint">기본값은 꺼짐입니다. 이 PC가 연락처를 암호화되지 않은 vCard 파일로 보관합니다. 읽기만 하며 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
     <string name="clipboard_startup_title">시작할 때 마지막으로 복사한 내용을 공유할까요?</string>
     <string name="clipboard_startup_text">NectarLink가 시작되거나 Elevated가 다시 연결될 때, 마지막으로 복사한 텍스트를 클립보드 공유가 켜진 페어링된 PC로 보낼까요? 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
     <string name="mirror_request_title_both">%1$s와(과) 화면과 소리를 공유할까요?</string>

@@ -157,9 +157,11 @@
     <string name="elevated_wrong_code">Ten kod nie zadziałał. Sprawdź go i wpisz ponownie.</string>
     <string name="channel_mirroring">Udostępnianie ekranu</string>
     <string name="channel_mirror_requests">Prośby o udostępnienie ekranu</string>
+    <string name="app_clone_label">%1$s (Klon %2$d)</string>
     <string name="mirror_request_title">%1$s chce zobaczyć Twój ekran</string>
     <string name="mirror_request_title_sound">%1$s chce odtwarzać dźwięk z Twojego telefonu</string>
     <string name="mirror_request_text">Dotknij, aby go udostępnić. Możesz przerwać w dowolnym momencie.</string>
+    <string name="mirror_request_text_android">Dotknij, aby go udostępnić. Android wymaga Twojej zgody, nawet gdy pytanie jest wyłączone.</string>
     <string name="mirror_request_explain_sound">Android poprosi o udostępnienie ekranu. Do komputera trafia tylko dźwięk odtwarzany na tym telefonie, a nie ekran ani mikrofon. Aby zakończyć udostępnianie, kliknij Zatrzymaj w powiadomieniu.</string>
     <string name="mirror_request_text_sound">Dotknij, aby go udostępnić. Android poprosi o udostępnienie ekranu, ale na komputer trafi tylko dźwięk.</string>
     <string name="mirror_sharing">Udostępnianie ekranu urządzeniu %1$s</string>
@@ -385,6 +387,8 @@
     <string name="action_stop_reconnecting">Przerwij ponowne łączenie</string>
     <string name="action_reconnect">Połącz ponownie</string>
     <string name="wake_waking">Wybudzanie %1$s…</string>
+    <string name="wake_not_connected_title">%1$s nie ma jeszcze połączenia</string>
+    <string name="wake_sign_in_text">Może być włączony i czekać na zalogowanie. Po ponownym uruchomieniu NectarLink może się połączyć dopiero wtedy, gdy zalogujesz się na komputerze.</string>
     <string name="wake_timeout_text">Sprawdź, czy:\n• Funkcja Wake-on-LAN jest włączona w BIOS/UEFI oraz w ustawieniach karty sieciowej w systemie Windows (Zarządzanie energią i Wake on Magic Packet).\n• %1$s ma połączenie przez Ethernet, jeśli był wyłączony (wybudzanie przez Wi-Fi rzadko działa po wyłączeniu).\n• Ten telefon jest w tej samej sieci co %1$s.</string>
     <string name="wake_not_ready">Połącz się raz z %1$s, aby telefon zapamiętał adres sieciowy komputera.</string>
     <string name="wake_send_failed">Nie udało się wysłać pakietu wybudzania do %1$s. Sprawdź, czy Wi-Fi jest włączone i czy VPN nie blokuje ruchu lokalnego.</string>
@@ -2413,6 +2417,8 @@
     <string name="settings_device_backup">Kopia zapasowa</string>
     <string name="backup_pc_toggle">Kopia SMS-ów i połączeń na tym komputerze</string>
     <string name="backup_pc_toggle_hint">Domyślnie wyłączone. Ten komputer przechowuje zaszyfrowaną kopię SMS-ów, MMS-ów i historii połączeń. Tylko je odczytuje: na tym telefonie nic się nie zmienia.</string>
+    <string name="backup_contacts_pc_toggle">Kopia kontaktów na tym komputerze</string>
+    <string name="backup_contacts_pc_toggle_hint">Domyślnie wyłączone. Ten komputer przechowuje Twoje kontakty jako plik vCard, który nie jest szyfrowany. Tylko je odczytuje: na tym telefonie nic się nie zmienia.</string>
     <string name="clipboard_startup_title">Udostępnić ostatnio skopiowany tekst przy starcie?</string>
     <string name="clipboard_startup_text">Gdy NectarLink się uruchomi lub Elevated połączy się ponownie, wysłać ostatnio skopiowany tekst do sparowanych komputerów z udostępnianiem schowka? Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
     <string name="mirror_request_title_both">Udostępnić ekran i dźwięk komputerowi %1$s?</string>

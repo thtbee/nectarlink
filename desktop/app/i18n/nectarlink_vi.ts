@@ -1474,12 +1474,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="792"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Command+Shift+Left hoặc Command+Shift+Right để di chuyển.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="793"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+Shift+Left hoặc Ctrl+Shift+Right để di chuyển.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="899"/>
@@ -1545,12 +1545,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1122"/>
         <source>Move left</source>
-        <translation type="unfinished">Chuyển sang trái</translation>
+        <translation>Chuyển sang trái</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1130"/>
         <source>Move right</source>
-        <translation type="unfinished">Chuyển sang phải</translation>
+        <translation>Chuyển sang phải</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1141"/>
@@ -1917,19 +1917,19 @@
         <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pin %1, đang sạc</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pin %1, yếu</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="52"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pin %1</translation>
     </message>
 </context>
 <context>
@@ -2299,7 +2299,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="429"/>
         <source>The call&apos;s sound stays on the phone: this phone doesn&apos;t let apps reach it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Âm thanh cuộc gọi vẫn ở trên điện thoại: điện thoại này không cho phép ứng dụng truy cập âm thanh đó.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="452"/>
@@ -4449,52 +4449,52 @@
     <message>
         <location filename="rust_strings.h" line="340"/>
         <source>Contacts that couldn&apos;t be read: %1. The next backup tries them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Số liên hệ không đọc được: %1. Lần sao lưu tiếp theo sẽ thử lại.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="341"/>
         <source>Contacts: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Liên hệ: %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="342"/>
         <source>Couldn&apos;t save the file in Documents. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Không thể lưu tệp vào thư mục Tài liệu. Sẽ thử lại sau.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="343"/>
         <source>Not backed up yet</source>
-        <translation type="unfinished">Chưa sao lưu</translation>
+        <translation>Chưa sao lưu</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="344"/>
         <source>Off. Turn on Back up contacts for %1 above.</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang tắt. Hãy bật Sao lưu danh bạ cho %1 ở trên.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="345"/>
         <source>Reading contacts, %1 so far</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang đọc danh bạ, đến giờ được %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="346"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished">Lần sao lưu trước chưa xong. Sẽ thử lại sau.</translation>
+        <translation>Lần sao lưu trước chưa xong. Sẽ thử lại sau.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="347"/>
         <source>The phone doesn&apos;t let NectarLink read its contacts.</source>
-        <translation type="unfinished"></translation>
+        <translation>Điện thoại không cho phép NectarLink đọc danh bạ.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="348"/>
         <source>There are no contacts on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Không có liên hệ nào trên %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="349"/>
         <source>Waiting for %1</source>
-        <translation type="unfinished">Đang chờ %1</translation>
+        <translation>Đang chờ %1</translation>
     </message>
 </context>
 <context>
@@ -11124,22 +11124,22 @@ Nó cần gì
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="54"/>
         <source>Ring volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Âm lượng chuông</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="69"/>
         <source>Notification volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Âm lượng thông báo</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="78"/>
         <source>Choose Ring to change this.</source>
-        <translation type="unfinished"></translation>
+        <translation>Chọn “Đổ chuông” để thay đổi mục này.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="86"/>
         <source>Alarm volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Âm lượng báo thức</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="99"/>
@@ -11150,12 +11150,12 @@ Nó cần gì
         <location filename="../qml/components/HomeSoundLevels.qml" line="121"/>
         <location filename="../qml/components/HomeSoundLevels.qml" line="129"/>
         <source>Automatic brightness</source>
-        <translation type="unfinished"></translation>
+        <translation>Độ sáng tự động</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="149"/>
         <source>%1 has no automatic brightness.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 không có độ sáng tự động.</translation>
     </message>
     <message>
         <source>Continuity Camera</source>
@@ -22524,12 +22524,12 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="299"/>
         <source>How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone&apos;s battery.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tần suất PC này kiểm tra các thư mục đồng bộ khi đang kết nối. Khoảng thời gian ngắn hơn sẽ giãn ra thành 10 phút khi không có gì thay đổi, để tiết kiệm pin điện thoại. Mức 5 giây dùng nhiều pin điện thoại hơn.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
         <source>5 s</source>
-        <translation type="unfinished"></translation>
+        <translation>5 giây</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="341"/>
@@ -22565,13 +22565,13 @@ Nó cần gì
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="22"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="253"/>
         <source>Lock phone</source>
-        <translation type="unfinished">Khóa điện thoại</translation>
+        <translation>Khóa điện thoại</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="254"/>
         <source>Works from any app.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dùng được từ mọi ứng dụng.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="85"/>
@@ -24058,12 +24058,12 @@ Nó cần gì
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="147"/>
         <source>Back up contacts</source>
-        <translation type="unfinished"></translation>
+        <translation>Sao lưu danh bạ</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="148"/>
         <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Giữ danh bạ của điện thoại dưới dạng tệp vCard trong thư mục Tài liệu của PC này, không mã hóa. Không có gì thay đổi trên điện thoại.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="152"/>
@@ -25316,17 +25316,17 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="170"/>
         <source>Contacts backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Bản sao lưu danh bạ</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="171"/>
         <source>Contacts are checked once a day while the phone is connected. When they&apos;ve changed, they&apos;re saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren&apos;t encrypted.</source>
-        <translation type="unfinished"></translation>
+        <translation>Danh bạ được kiểm tra mỗi ngày một lần khi điện thoại đang kết nối. Khi có thay đổi, danh bạ được lưu thành tệp vCard mới mà các sổ địa chỉ khác có thể nhập. Năm tệp mới nhất được giữ trong thư mục Tài liệu và không được mã hóa.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="210"/>
         <source>Show in folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Hiện trong thư mục</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="222"/>
@@ -25709,12 +25709,12 @@ Nó cần gì
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation type="unfinished"></translation>
+        <translation>Pin trên nút thiết bị</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hiện pin của từng thiết bị đã kết nối trên thanh bên và trong danh sách thiết bị.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="688"/>
@@ -26008,19 +26008,19 @@ Nó cần gì
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="265"/>
         <source>Mouse to the phone and back</source>
-        <translation type="unfinished"></translation>
+        <translation>Đưa chuột sang điện thoại và quay lại</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="24"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="277"/>
         <source>Beside this PC: left</source>
-        <translation type="unfinished"></translation>
+        <translation>Bên cạnh PC này: bên trái</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="25"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="288"/>
         <source>Beside this PC: right</source>
-        <translation type="unfinished"></translation>
+        <translation>Bên cạnh PC này: bên phải</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="151"/>
@@ -26050,37 +26050,37 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="256"/>
         <source>Lock phone shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Phím tắt khóa điện thoại</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="266"/>
         <source>Goes straight to the phone beside this PC, without the screen edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Chuyển thẳng sang điện thoại bên cạnh PC này mà không cần qua cạnh màn hình.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="268"/>
         <source>Mouse to the phone and back shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Phím tắt đưa chuột sang điện thoại và quay lại</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="278"/>
         <source>Turns the left edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bật hoặc tắt cạnh trái.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="280"/>
         <source>Beside this PC: left shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Phím tắt “Bên cạnh PC này: bên trái”</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="289"/>
         <source>Turns the right edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bật hoặc tắt cạnh phải.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="291"/>
         <source>Beside this PC: right shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Phím tắt “Bên cạnh PC này: bên phải”</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="355"/>
@@ -27032,12 +27032,12 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="1091"/>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
-        <translation type="unfinished"></translation>
+        <translation>“Bên cạnh PC này” đang tắt. Hãy chọn phía đặt điện thoại trong Cài đặt › Điều khiển.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1092"/>
         <source>Lock phone</source>
-        <translation type="unfinished">Khóa điện thoại</translation>
+        <translation>Khóa điện thoại</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1093"/>
@@ -27062,17 +27062,17 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="1097"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hiện điện thoại không thể nhận chuột. Hãy kiểm tra xem Elevated đã bật chưa.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1098"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Để khóa điện thoại từ PC này, hãy bật Assist hoặc Elevated trên điện thoại và cho phép PC này phản chiếu màn hình.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1099"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy cập nhật NectarLink trên điện thoại để khóa điện thoại từ PC này.</translation>
     </message>
 </context>
 <context>

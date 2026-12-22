@@ -151,9 +151,11 @@
     <string name="elevated_wrong_code">配对码无效，请核对后重新输入。</string>
     <string name="channel_mirroring">屏幕共享</string>
     <string name="channel_mirror_requests">屏幕共享请求</string>
+    <string name="app_clone_label">%1$s（分身 %2$d）</string>
     <string name="mirror_request_title">%1$s 想要查看你的屏幕</string>
     <string name="mirror_request_title_sound">%1$s 想播放你手机的声音</string>
     <string name="mirror_request_text">点按即可共享，随时可以停止。</string>
+    <string name="mirror_request_text_android">点按即可共享。即使已关闭询问，Android 仍需要你的许可。</string>
     <string name="mirror_request_explain_sound">Android 会请求共享屏幕。发送到电脑的只有这部手机正在播放的声音，不包括屏幕和麦克风。点按通知中的“停止”即可结束共享。</string>
     <string name="mirror_request_text_sound">点按即可共享。Android 会请求共享屏幕；只有声音会发送到电脑。</string>
     <string name="mirror_sharing">正在与 %1$s 共享屏幕</string>
@@ -375,6 +377,8 @@
     <string name="action_stop_reconnecting">停止自动重连</string>
     <string name="action_reconnect">重新连接</string>
     <string name="wake_waking">正在唤醒 %1$s…</string>
+    <string name="wake_not_connected_title">%1$s 尚未连接</string>
+    <string name="wake_sign_in_text">电脑可能已开机，正在等待登录。重启后，只有在电脑上登录后 NectarLink 才能连接。</string>
     <string name="wake_timeout_text">请检查：\n• 已在 BIOS/UEFI 和 Windows 的网卡设置中启用网络唤醒（电源管理与“魔术封包唤醒”）。\n• 若 %1$s 是关机状态，请使用有线网络（关机状态下 Wi-Fi 唤醒通常无效）。\n• 本手机与 %1$s 处于同一网络。</string>
     <string name="wake_not_ready">请先连接一次 %1$s，让本手机获取它的网络地址。</string>
     <string name="wake_send_failed">无法向 %1$s 发送唤醒数据包。请检查 Wi-Fi 是否已开启，且没有 VPN 拦截本地网络流量。</string>
@@ -2247,6 +2251,8 @@
     <string name="settings_device_backup">备份</string>
     <string name="backup_pc_toggle">在这台电脑上备份短信和通话</string>
     <string name="backup_pc_toggle_hint">默认关闭。让这台电脑保存你的短信、彩信和通话记录的加密副本。只读取：这部手机上的内容不会改变。</string>
+    <string name="backup_contacts_pc_toggle">在这台电脑上备份联系人</string>
+    <string name="backup_contacts_pc_toggle_hint">默认关闭。允许这台电脑将你的联系人保存为 vCard 文件，该文件不加密。仅读取联系人：此手机上不会有任何更改。</string>
     <string name="clipboard_startup_title">启动时分享最后复制的内容？</string>
     <string name="clipboard_startup_text">在 NectarLink 启动或 Elevated 重新连接时，是否将最后复制的文本发送到已开启剪贴板共享的已配对电脑？标记为敏感的文本会留在这部手机上。</string>
     <string name="mirror_request_title_both">与 %1$s 共享屏幕和声音？</string>

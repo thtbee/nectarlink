@@ -151,9 +151,11 @@
     <string name="elevated_wrong_code">配對碼無效，請核對後重新輸入。</string>
     <string name="channel_mirroring">螢幕分享</string>
     <string name="channel_mirror_requests">螢幕分享請求</string>
+    <string name="app_clone_label">%1$s（分身 %2$d）</string>
     <string name="mirror_request_title">%1$s 想要查看你的螢幕</string>
     <string name="mirror_request_title_sound">%1$s 想播放你手機的聲音</string>
     <string name="mirror_request_text">輕觸即可分享，隨時可以停止。</string>
+    <string name="mirror_request_text_android">輕觸即可分享。即使已關閉詢問，Android 仍需要你的許可。</string>
     <string name="mirror_request_explain_sound">Android 會要求分享螢幕。傳到電腦的只有這支手機正在播放的聲音，不包括螢幕和麥克風。輕觸通知中的「停止」即可結束分享。</string>
     <string name="mirror_request_text_sound">輕觸即可分享。Android 會請求分享螢幕；只有聲音會傳送到電腦。</string>
     <string name="mirror_sharing">正在與 %1$s 分享螢幕</string>
@@ -375,6 +377,8 @@
     <string name="action_stop_reconnecting">停止自動重新連線</string>
     <string name="action_reconnect">重新連線</string>
     <string name="wake_waking">正在喚醒 %1$s…</string>
+    <string name="wake_not_connected_title">%1$s 尚未連線</string>
+    <string name="wake_sign_in_text">電腦可能已開機，正在等待登入。重新啟動後，只有在電腦上登入後 NectarLink 才能連線。</string>
     <string name="wake_timeout_text">請檢查：\n• 已在 BIOS/UEFI 和 Windows 的網路卡設定中啟用網路喚醒（電源管理與「魔術封包喚醒」）。\n• 若 %1$s 是關機狀態，請使用有線網路（關機狀態下 Wi-Fi 喚醒通常無效）。\n• 本手機與 %1$s 處於同一網路。</string>
     <string name="wake_not_ready">請先連線一次 %1$s，讓本手機取得它的網路位址。</string>
     <string name="wake_send_failed">無法向 %1$s 傳送喚醒封包。請檢查 Wi-Fi 是否已開啟，且沒有 VPN 攔截區域網路流量。</string>
@@ -2247,6 +2251,8 @@
     <string name="settings_device_backup">備份</string>
     <string name="backup_pc_toggle">在這台電腦上備份簡訊和通話</string>
     <string name="backup_pc_toggle_hint">預設關閉。讓這台電腦保存你的簡訊、多媒體簡訊和通話記錄的加密副本。只讀取：這支手機上的內容不會改變。</string>
+    <string name="backup_contacts_pc_toggle">在這台電腦上備份聯絡人</string>
+    <string name="backup_contacts_pc_toggle_hint">預設關閉。允許這台電腦將你的聯絡人儲存為 vCard 檔案，該檔案不加密。僅讀取聯絡人：此手機上不會有任何變更。</string>
     <string name="clipboard_startup_title">啟動時分享最後複製的內容？</string>
     <string name="clipboard_startup_text">在 NectarLink 啟動或 Elevated 重新連線時，是否將最後複製的文字傳送到已開啟剪貼簿共用的已配對電腦？標示為敏感的文字會留在這支手機上。</string>
     <string name="mirror_request_title_both">與 %1$s 分享螢幕和聲音？</string>

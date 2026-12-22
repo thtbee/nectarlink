@@ -157,9 +157,11 @@
     <string name="elevated_wrong_code">Bu kod çalışmadı. Kontrol edip yeniden yazın.</string>
     <string name="channel_mirroring">Ekran paylaşımı</string>
     <string name="channel_mirror_requests">Ekran paylaşımı istekleri</string>
+    <string name="app_clone_label">%1$s (Klon %2$d)</string>
     <string name="mirror_request_title">%1$s ekranınızı görmek istiyor</string>
     <string name="mirror_request_title_sound">%1$s telefonunuzun sesini çalmak istiyor</string>
     <string name="mirror_request_text">Paylaşmak için dokunun. İstediğiniz zaman durdurabilirsiniz.</string>
+    <string name="mirror_request_text_android">Paylaşmak için dokunun. Sorma kapalı olsa bile Android onayınızı ister.</string>
     <string name="mirror_request_explain_sound">Android, ekranınızı paylaşmak için izin ister. Bilgisayara yalnızca bu telefonda çalan ses gider, ekranınız veya mikrofonunuz gitmez. Paylaşımı bitirmek için bildirimdeki Durdur\'a dokunun.</string>
     <string name="mirror_request_text_sound">Paylaşmak için dokunun. Android ekranınızı paylaşmak için izin ister; bilgisayara yalnızca ses gider.</string>
     <string name="mirror_sharing">Ekranınız %1$s ile paylaşılıyor</string>
@@ -383,6 +385,8 @@
     <string name="action_stop_reconnecting">Yeniden bağlanmayı durdur</string>
     <string name="action_reconnect">Yeniden bağlan</string>
     <string name="wake_waking">%1$s uyandırılıyor…</string>
+    <string name="wake_not_connected_title">%1$s henüz bağlı değil</string>
+    <string name="wake_sign_in_text">Açık olup oturum açmanızı bekliyor olabilir. Yeniden başlatmanın ardından NectarLink ancak siz bilgisayarda oturum açtıktan sonra bağlanabilir.</string>
     <string name="wake_timeout_text">Şunları kontrol edin:\n• Wake-on-LAN, BIOS/UEFI\'de ve Windows\'ta ağ bağdaştırıcısının ayarlarında (Güç Yönetimi ve Wake on Magic Packet) etkin.\n• %1$s kapatıldıysa Ethernet\'e bağlı (Wi-Fi ile uyandırma, kapalı durumdan nadiren çalışır).\n• Bu telefon %1$s ile aynı ağda.</string>
     <string name="wake_not_ready">Bu telefonun ağ adresini öğrenmesi için %1$s cihazına bir kez bağlanın.</string>
     <string name="wake_send_failed">%1$s cihazına uyandırma paketi gönderilemedi. Wi-Fi bağlantısının açık olduğundan ve hiçbir VPN servisinin yerel trafiği engellemediğinden emin olun.</string>
@@ -2388,6 +2392,8 @@
     <string name="settings_device_backup">Yedek</string>
     <string name="backup_pc_toggle">SMS ve aramaları bu bilgisayara yedekle</string>
     <string name="backup_pc_toggle_hint">Varsayılan olarak kapalı. Bu bilgisayar, SMS, MMS ve arama geçmişinizin şifreli bir kopyasını tutar. Yalnızca okur: bu telefonda hiçbir şey değişmez.</string>
+    <string name="backup_contacts_pc_toggle">Kişileri bu bilgisayara yedekle</string>
+    <string name="backup_contacts_pc_toggle_hint">Varsayılan olarak kapalı. Bu bilgisayar, kişilerinizi şifrelenmemiş bir vCard dosyası olarak saklar. Yalnızca okur: bu telefonda hiçbir şey değişmez.</string>
     <string name="clipboard_startup_title">Başlarken son kopyalanan paylaşılsın mı?</string>
     <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşleştirilmiş bilgisayarlara gönderilsin mi? Hassas olarak işaretlenen metin bu telefonda kalır.</string>
     <string name="mirror_request_title_both">Ekranınız ve ses %1$s ile paylaşılsın mı?</string>

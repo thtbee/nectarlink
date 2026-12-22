@@ -159,9 +159,11 @@
     <string name="elevated_wrong_code">Ese código no funcionó. Compruébalo y escríbelo nuevamente.</string>
     <string name="channel_mirroring">Compartir pantalla</string>
     <string name="channel_mirror_requests">Solicitudes para compartir pantalla</string>
+    <string name="app_clone_label">%1$s (Clon %2$d)</string>
     <string name="mirror_request_title">%1$s quiere ver tu pantalla</string>
     <string name="mirror_request_title_sound">%1$s quiere reproducir el sonido de tu teléfono</string>
     <string name="mirror_request_text">Toca para compartirlo. Puedes parar en cualquier momento.</string>
+    <string name="mirror_request_text_android">Toca para compartirla. Android necesita tu permiso, aunque preguntar esté desactivado.</string>
     <string name="mirror_request_explain_sound">Android pide compartir tu pantalla. Solo el sonido que se reproduce en este teléfono llega al PC, no tu pantalla ni tu micrófono. Toca Detener en la notificación para dejar de compartir.</string>
     <string name="mirror_request_text_sound">Toca para compartirlo. Android pide compartir la pantalla, pero solo se envía el sonido al PC.</string>
     <string name="mirror_sharing">Compartiendo tu pantalla con %1$s</string>
@@ -386,6 +388,8 @@
     <string name="action_stop_reconnecting">Dejar de reconectar</string>
     <string name="action_reconnect">Reconectar</string>
     <string name="wake_waking">Despertando %1$s…</string>
+    <string name="wake_not_connected_title">%1$s aún no está conectado</string>
+    <string name="wake_sign_in_text">Puede que esté encendido y esperando el inicio de sesión. Tras un reinicio, NectarLink solo puede conectarse cuando inicias sesión en el PC.</string>
     <string name="wake_timeout_text">Comprueba que:\n• Wake-on-LAN esté habilitado en la BIOS/UEFI y en la configuración del adaptador de red en Windows (Administración de energía y Wake on Magic Packet).\n• %1$s esté conectado por Ethernet si se apagó (la reactivación por Wi-Fi rara vez funciona desde el apagado).\n• Este teléfono esté en la misma red que %1$s.</string>
     <string name="wake_not_ready">Conéctate una vez a %1$s para que este teléfono aprenda su dirección de red.</string>
     <string name="wake_send_failed">No se pudo enviar el paquete de activación a %1$s. Comprueba que el Wi-Fi esté activado y que ninguna VPN esté bloqueando el tráfico local.</string>
@@ -2404,6 +2408,8 @@
     <string name="settings_device_backup">Copia de seguridad</string>
     <string name="backup_pc_toggle">Hacer copia de seguridad de SMS y llamadas en este PC</string>
     <string name="backup_pc_toggle_hint">Desactivado por defecto. Permite que este PC guarde una copia cifrada de tus SMS, MMS e historial de llamadas. Solo los lee: nada cambia en este teléfono.</string>
+    <string name="backup_contacts_pc_toggle">Hacer copia de seguridad de contactos en este PC</string>
+    <string name="backup_contacts_pc_toggle_hint">Desactivado por defecto. Permite que este PC guarde tus contactos como archivo vCard, que no está cifrado. Solo los lee: nada cambia en este teléfono.</string>
     <string name="clipboard_startup_title">¿Compartir lo último que copiaste al iniciar?</string>
     <string name="clipboard_startup_text">Cuando NectarLink se inicie o Elevated se vuelva a conectar, ¿enviar el último texto que copiaste a los PC emparejados que comparten el portapapeles? El texto marcado como confidencial se queda en este teléfono.</string>
     <string name="mirror_request_title_both">¿Compartir tu pantalla y el sonido con %1$s?</string>

@@ -1406,12 +1406,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="792"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Command+Shift+Left 또는 Command+Shift+Right로 이동합니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="793"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+Shift+Left 또는 Ctrl+Shift+Right로 이동합니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="899"/>
@@ -1477,12 +1477,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1122"/>
         <source>Move left</source>
-        <translation type="unfinished">왼쪽으로 이동</translation>
+        <translation>왼쪽으로 이동</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1130"/>
         <source>Move right</source>
-        <translation type="unfinished">오른쪽으로 이동</translation>
+        <translation>오른쪽으로 이동</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1141"/>
@@ -1842,19 +1842,19 @@
         <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>배터리 %1, 충전 중</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
-        <translation type="unfinished"></translation>
+        <translation>배터리 %1, 부족</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="52"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>배터리 %1</translation>
     </message>
 </context>
 <context>
@@ -2224,7 +2224,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="429"/>
         <source>The call&apos;s sound stays on the phone: this phone doesn&apos;t let apps reach it.</source>
-        <translation type="unfinished"></translation>
+        <translation>통화 소리는 휴대폰에서 계속 재생됩니다. 이 휴대폰은 앱이 통화 소리를 사용하도록 허용하지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="452"/>
@@ -4374,52 +4374,52 @@
     <message>
         <location filename="rust_strings.h" line="340"/>
         <source>Contacts that couldn&apos;t be read: %1. The next backup tries them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽지 못한 연락처: %1개. 다음 백업 때 다시 시도합니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="341"/>
         <source>Contacts: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>연락처: %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="342"/>
         <source>Couldn&apos;t save the file in Documents. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>문서 폴더에 파일을 저장하지 못했습니다. 나중에 다시 시도합니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="343"/>
         <source>Not backed up yet</source>
-        <translation type="unfinished">아직 백업되지 않음</translation>
+        <translation>아직 백업되지 않음</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="344"/>
         <source>Off. Turn on Back up contacts for %1 above.</source>
-        <translation type="unfinished"></translation>
+        <translation>꺼짐. 위에서 %1의 연락처 백업을 켜세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="345"/>
         <source>Reading contacts, %1 so far</source>
-        <translation type="unfinished"></translation>
+        <translation>연락처 읽는 중, 지금까지 %1개</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="346"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished">마지막 백업이 완료되지 않았습니다. 나중에 다시 시도합니다.</translation>
+        <translation>마지막 백업이 완료되지 않았습니다. 나중에 다시 시도합니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="347"/>
         <source>The phone doesn&apos;t let NectarLink read its contacts.</source>
-        <translation type="unfinished"></translation>
+        <translation>휴대폰이 NectarLink의 연락처 읽기를 허용하지 않습니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="348"/>
         <source>There are no contacts on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1에 연락처가 없습니다</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="349"/>
         <source>Waiting for %1</source>
-        <translation type="unfinished">%1 기다리는 중</translation>
+        <translation>%1 기다리는 중</translation>
     </message>
 </context>
 <context>
@@ -10941,22 +10941,22 @@ What it needs
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="54"/>
         <source>Ring volume</source>
-        <translation type="unfinished"></translation>
+        <translation>벨소리 볼륨</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="69"/>
         <source>Notification volume</source>
-        <translation type="unfinished"></translation>
+        <translation>알림 볼륨</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="78"/>
         <source>Choose Ring to change this.</source>
-        <translation type="unfinished"></translation>
+        <translation>변경하려면 “벨소리”를 선택하세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="86"/>
         <source>Alarm volume</source>
-        <translation type="unfinished"></translation>
+        <translation>알람 볼륨</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="99"/>
@@ -10967,12 +10967,12 @@ What it needs
         <location filename="../qml/components/HomeSoundLevels.qml" line="121"/>
         <location filename="../qml/components/HomeSoundLevels.qml" line="129"/>
         <source>Automatic brightness</source>
-        <translation type="unfinished"></translation>
+        <translation>자동 밝기</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="149"/>
         <source>%1 has no automatic brightness.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1에는 자동 밝기 기능이 없습니다.</translation>
     </message>
     <message>
         <source>Continuity Camera</source>
@@ -22009,12 +22009,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="299"/>
         <source>How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone&apos;s battery.</source>
-        <translation type="unfinished"></translation>
+        <translation>연결된 동안 이 PC가 동기화 폴더를 확인하는 빈도입니다. 짧은 간격은 변경 사항이 없으면 휴대폰 배터리를 절약하기 위해 10분 간격으로 느려집니다. 5초는 휴대폰 배터리를 더 많이 사용합니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
         <source>5 s</source>
-        <translation type="unfinished"></translation>
+        <translation>5초</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="341"/>
@@ -22050,13 +22050,13 @@ What it needs
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="22"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="253"/>
         <source>Lock phone</source>
-        <translation type="unfinished">휴대폰 잠금</translation>
+        <translation>휴대폰 잠금</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="254"/>
         <source>Works from any app.</source>
-        <translation type="unfinished"></translation>
+        <translation>모든 앱에서 사용할 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="85"/>
@@ -22406,12 +22406,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="147"/>
         <source>Back up contacts</source>
-        <translation type="unfinished"></translation>
+        <translation>연락처 백업</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="148"/>
         <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>연락처를 이 PC의 문서 폴더에 암호화되지 않은 vCard 파일로 보관합니다. 휴대폰에서는 아무것도 바뀌지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="152"/>
@@ -22808,17 +22808,17 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="170"/>
         <source>Contacts backup</source>
-        <translation type="unfinished"></translation>
+        <translation>연락처 백업</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="171"/>
         <source>Contacts are checked once a day while the phone is connected. When they&apos;ve changed, they&apos;re saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren&apos;t encrypted.</source>
-        <translation type="unfinished"></translation>
+        <translation>휴대폰이 연결되어 있는 동안 하루에 한 번 연락처를 확인합니다. 변경되었으면 다른 주소록에서 가져올 수 있는 새 vCard 파일로 저장합니다. 최신 파일 5개가 문서 폴더에 보관되며 암호화되지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="210"/>
         <source>Show in folder</source>
-        <translation type="unfinished">폴더에서 보기</translation>
+        <translation>폴더에서 보기</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="222"/>
@@ -23785,12 +23785,12 @@ What it needs
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation type="unfinished"></translation>
+        <translation>기기 버튼에 배터리 표시</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation type="unfinished"></translation>
+        <translation>연결된 각 기기의 배터리를 사이드바와 기기 목록에 표시합니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
@@ -25544,19 +25544,19 @@ What it needs
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="265"/>
         <source>Mouse to the phone and back</source>
-        <translation type="unfinished"></translation>
+        <translation>마우스를 휴대폰으로 보내고 되돌리기</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="24"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="277"/>
         <source>Beside this PC: left</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC 옆에: 왼쪽</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="25"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="288"/>
         <source>Beside this PC: right</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC 옆에: 오른쪽</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="151"/>
@@ -25586,37 +25586,37 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="256"/>
         <source>Lock phone shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>휴대폰 잠금 단축키</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="266"/>
         <source>Goes straight to the phone beside this PC, without the screen edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>화면 가장자리를 거치지 않고 이 PC 옆에 있는 휴대폰으로 바로 이동합니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="268"/>
         <source>Mouse to the phone and back shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>마우스를 휴대폰으로 보내고 되돌리기 단축키</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="278"/>
         <source>Turns the left edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>왼쪽 가장자리를 켜거나 끕니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="280"/>
         <source>Beside this PC: left shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>“이 PC 옆에: 왼쪽” 단축키</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="289"/>
         <source>Turns the right edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>오른쪽 가장자리를 켜거나 끕니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="291"/>
         <source>Beside this PC: right shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>“이 PC 옆에: 오른쪽” 단축키</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="355"/>
@@ -26509,12 +26509,12 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1091"/>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
-        <translation type="unfinished"></translation>
+        <translation>“이 PC 옆에”가 꺼져 있습니다. 설정 › 제어에서 휴대폰의 방향을 선택하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1092"/>
         <source>Lock phone</source>
-        <translation type="unfinished">휴대폰 잠금</translation>
+        <translation>휴대폰 잠금</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1093"/>
@@ -26539,17 +26539,17 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1097"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금은 휴대폰으로 마우스를 옮길 수 없습니다. Elevated가 켜져 있는지 확인하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1098"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC에서 휴대폰을 잠그려면 휴대폰에서 Assist 또는 Elevated를 켜고 이 PC의 미러링을 허용하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1099"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC에서 휴대폰을 잠그려면 휴대폰의 NectarLink를 업데이트하세요.</translation>
     </message>
 </context>
 <context>

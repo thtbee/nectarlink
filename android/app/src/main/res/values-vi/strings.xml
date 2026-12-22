@@ -154,9 +154,11 @@
 <string name="elevated_wrong_code">Mã đó không hoạt động. Hãy kiểm tra và nhập lại.</string>
 <string name="channel_mirroring">Chia sẻ màn hình</string>
 <string name="channel_mirror_requests">Yêu cầu chia sẻ màn hình</string>
+    <string name="app_clone_label">%1$s (Nhân bản %2$d)</string>
 <string name="mirror_request_title">%1$s muốn xem màn hình của bạn</string>
 <string name="mirror_request_title_sound">%1$s muốn phát âm thanh của điện thoại bạn</string>
 <string name="mirror_request_text">Chạm để chia sẻ. Bạn có thể dừng bất cứ lúc nào.</string>
+    <string name="mirror_request_text_android">Chạm để chia sẻ. Android cần bạn đồng ý, ngay cả khi đã tắt hỏi trước.</string>
     <string name="mirror_request_explain_sound">Android sẽ hỏi để chia sẻ màn hình. Chỉ âm thanh đang phát trên điện thoại này được gửi tới PC, không phải màn hình hay micrô của bạn. Nhấn Dừng trong thông báo để ngừng chia sẻ.</string>
 <string name="mirror_request_text_sound">Chạm để chia sẻ. Android yêu cầu chia sẻ màn hình; chỉ âm thanh được gửi tới PC.</string>
 <string name="mirror_sharing">Đang chia sẻ màn hình với %1$s</string>
@@ -380,6 +382,8 @@
 <string name="action_stop_reconnecting">Ngừng kết nối lại</string>
 <string name="action_reconnect">Kết nối lại</string>
 <string name="wake_waking">Đang đánh thức %1$s…</string>
+    <string name="wake_not_connected_title">%1$s chưa kết nối</string>
+    <string name="wake_sign_in_text">PC có thể đã bật và đang chờ đăng nhập. Sau khi khởi động lại, NectarLink chỉ kết nối được khi bạn đăng nhập trên PC.</string>
 <string name="wake_timeout_text">Kiểm tra rằng:\n• Đã bật Wake-on-LAN trong BIOS/UEFI và trong cài đặt bộ điều hợp mạng trên Windows (Power Management và Wake on Magic Packet).\n• %1$s đang dùng Ethernet nếu máy đã tắt nguồn (đánh thức qua Wi-Fi hiếm khi hoạt động từ trạng thái tắt).\n• Điện thoại này nằm trên cùng mạng với %1$s.</string>
 <string name="wake_not_ready">Hãy kết nối với %1$s ít nhất một lần để điện thoại này ghi nhớ địa chỉ mạng của nó.</string>
 <string name="wake_send_failed">Không thể gửi gói đánh thức tới %1$s. Hãy kiểm tra Wi-Fi đã bật và không có VPN nào chặn lưu lượng mạng cục bộ.</string>
@@ -2314,6 +2318,8 @@
     <string name="settings_device_backup">Sao lưu</string>
     <string name="backup_pc_toggle">Sao lưu tin nhắn và cuộc gọi trên PC này</string>
     <string name="backup_pc_toggle_hint">Tắt theo mặc định. PC này giữ một bản sao được mã hóa của SMS, MMS và nhật ký cuộc gọi. Chỉ đọc: không có gì thay đổi trên điện thoại này.</string>
+    <string name="backup_contacts_pc_toggle">Sao lưu danh bạ trên PC này</string>
+    <string name="backup_contacts_pc_toggle_hint">Tắt theo mặc định. Cho phép PC này giữ danh bạ của bạn dưới dạng tệp vCard, không được mã hóa. PC chỉ đọc danh bạ: không có gì thay đổi trên điện thoại này.</string>
     <string name="clipboard_startup_title">Chia sẻ nội dung sao chép gần nhất khi khởi động?</string>
     <string name="clipboard_startup_text">Khi NectarLink khởi động hoặc Elevated kết nối lại, gửi văn bản bạn sao chép gần nhất đến các PC đã ghép nối có bật chia sẻ bảng nhớ tạm? Văn bản được đánh dấu là nhạy cảm sẽ ở lại trên điện thoại này.</string>
     <string name="mirror_request_title_both">Chia sẻ màn hình và âm thanh với %1$s?</string>

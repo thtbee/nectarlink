@@ -1406,12 +1406,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="792"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Command+Shift+Left atau Command+Shift+Right memindahkannya.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="793"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+Shift+Left atau Ctrl+Shift+Right memindahkannya.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="899"/>
@@ -1477,12 +1477,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1122"/>
         <source>Move left</source>
-        <translation type="unfinished">Pindahkan ke kiri</translation>
+        <translation>Pindahkan ke kiri</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1130"/>
         <source>Move right</source>
-        <translation type="unfinished">Pindahkan ke kanan</translation>
+        <translation>Pindahkan ke kanan</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1141"/>
@@ -1849,19 +1849,19 @@
         <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Baterai %1, mengisi daya</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Baterai %1, rendah</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="52"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Baterai %1</translation>
     </message>
 </context>
 <context>
@@ -2231,7 +2231,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="429"/>
         <source>The call&apos;s sound stays on the phone: this phone doesn&apos;t let apps reach it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Suara panggilan tetap di ponsel: ponsel ini tidak mengizinkan aplikasi mengaksesnya.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="452"/>
@@ -4381,52 +4381,52 @@
     <message>
         <location filename="rust_strings.h" line="340"/>
         <source>Contacts that couldn&apos;t be read: %1. The next backup tries them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kontak yang tidak dapat dibaca: %1. Pencadangan berikutnya akan mencobanya lagi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="341"/>
         <source>Contacts: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Kontak: %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="342"/>
         <source>Couldn&apos;t save the file in Documents. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tidak dapat menyimpan berkas di Dokumen. Akan dicoba lagi nanti.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="343"/>
         <source>Not backed up yet</source>
-        <translation type="unfinished">Belum dicadangkan</translation>
+        <translation>Belum dicadangkan</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="344"/>
         <source>Off. Turn on Back up contacts for %1 above.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mati. Aktifkan Cadangkan kontak untuk %1 di atas.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="345"/>
         <source>Reading contacts, %1 so far</source>
-        <translation type="unfinished"></translation>
+        <translation>Membaca kontak, sejauh ini %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="346"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished">Cadangan terakhir tidak selesai. Akan dicoba lagi nanti.</translation>
+        <translation>Cadangan terakhir tidak selesai. Akan dicoba lagi nanti.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="347"/>
         <source>The phone doesn&apos;t let NectarLink read its contacts.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ponsel tidak mengizinkan NectarLink membaca kontaknya.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="348"/>
         <source>There are no contacts on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Tidak ada kontak di %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="349"/>
         <source>Waiting for %1</source>
-        <translation type="unfinished">Menunggu %1</translation>
+        <translation>Menunggu %1</translation>
     </message>
 </context>
 <context>
@@ -11055,22 +11055,22 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="54"/>
         <source>Ring volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Volume dering</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="69"/>
         <source>Notification volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Volume notifikasi</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="78"/>
         <source>Choose Ring to change this.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pilih “Dering” untuk mengubah ini.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="86"/>
         <source>Alarm volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Volume alarm</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="99"/>
@@ -11081,12 +11081,12 @@ Kebutuhannya
         <location filename="../qml/components/HomeSoundLevels.qml" line="121"/>
         <location filename="../qml/components/HomeSoundLevels.qml" line="129"/>
         <source>Automatic brightness</source>
-        <translation type="unfinished"></translation>
+        <translation>Kecerahan otomatis</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="149"/>
         <source>%1 has no automatic brightness.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 tidak memiliki kecerahan otomatis.</translation>
     </message>
     <message>
         <source>Continuity Camera</source>
@@ -22379,12 +22379,12 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="299"/>
         <source>How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone&apos;s battery.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seberapa sering PC ini memeriksa folder tersinkron saat terhubung. Interval yang lebih pendek melambat menjadi setiap 10 menit selama tidak ada perubahan, untuk menghemat baterai ponsel. 5 dtk memakai lebih banyak baterai ponsel.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
         <source>5 s</source>
-        <translation type="unfinished"></translation>
+        <translation>5 dtk</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="341"/>
@@ -22420,13 +22420,13 @@ Kebutuhannya
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="22"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="253"/>
         <source>Lock phone</source>
-        <translation type="unfinished">Kunci ponsel</translation>
+        <translation>Kunci ponsel</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="254"/>
         <source>Works from any app.</source>
-        <translation type="unfinished"></translation>
+        <translation>Berfungsi dari aplikasi apa pun.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="85"/>
@@ -22780,12 +22780,12 @@ Kebutuhannya
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="147"/>
         <source>Back up contacts</source>
-        <translation type="unfinished"></translation>
+        <translation>Cadangkan kontak</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="148"/>
         <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Simpan kontaknya sebagai berkas vCard di folder Dokumen PC ini, tanpa enkripsi. Tidak ada yang berubah di ponsel.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="152"/>
@@ -23182,17 +23182,17 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="170"/>
         <source>Contacts backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Cadangan kontak</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="171"/>
         <source>Contacts are checked once a day while the phone is connected. When they&apos;ve changed, they&apos;re saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren&apos;t encrypted.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kontak diperiksa sekali sehari selama ponsel terhubung. Jika ada perubahan, kontak disimpan sebagai berkas vCard baru yang dapat diimpor buku alamat lain. Lima berkas terbaru disimpan di Dokumen, dan tidak dienkripsi.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="210"/>
         <source>Show in folder</source>
-        <translation type="unfinished">Tampilkan di folder</translation>
+        <translation>Tampilkan di folder</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="222"/>
@@ -24159,12 +24159,12 @@ Kebutuhannya
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation type="unfinished"></translation>
+        <translation>Baterai pada tombol perangkat</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation type="unfinished"></translation>
+        <translation>Menampilkan baterai setiap perangkat yang terhubung di bilah samping dan daftar perangkat.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
@@ -25946,19 +25946,19 @@ Kebutuhannya
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="265"/>
         <source>Mouse to the phone and back</source>
-        <translation type="unfinished"></translation>
+        <translation>Mouse ke ponsel dan kembali</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="24"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="277"/>
         <source>Beside this PC: left</source>
-        <translation type="unfinished"></translation>
+        <translation>Di samping PC ini: kiri</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="25"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="288"/>
         <source>Beside this PC: right</source>
-        <translation type="unfinished"></translation>
+        <translation>Di samping PC ini: kanan</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="151"/>
@@ -25988,37 +25988,37 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="256"/>
         <source>Lock phone shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Pintasan kunci ponsel</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="266"/>
         <source>Goes straight to the phone beside this PC, without the screen edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Langsung ke ponsel di samping PC ini, tanpa lewat tepi layar.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="268"/>
         <source>Mouse to the phone and back shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Pintasan mouse ke ponsel dan kembali</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="278"/>
         <source>Turns the left edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mengaktifkan atau menonaktifkan tepi kiri.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="280"/>
         <source>Beside this PC: left shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Pintasan “Di samping PC ini: kiri”</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="289"/>
         <source>Turns the right edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mengaktifkan atau menonaktifkan tepi kanan.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="291"/>
         <source>Beside this PC: right shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Pintasan “Di samping PC ini: kanan”</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="355"/>
@@ -26927,12 +26927,12 @@ Kebutuhannya
     <message>
         <location filename="rust_strings.h" line="1091"/>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
-        <translation type="unfinished"></translation>
+        <translation>“Di samping PC ini” nonaktif. Pilih sisi ponsel Anda di Pengaturan › Kontrol.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1092"/>
         <source>Lock phone</source>
-        <translation type="unfinished">Kunci ponsel</translation>
+        <translation>Kunci ponsel</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1093"/>
@@ -26957,17 +26957,17 @@ Kebutuhannya
     <message>
         <location filename="rust_strings.h" line="1097"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ponsel tidak dapat menerima mouse saat ini. Pastikan Elevated aktif.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1098"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Untuk mengunci ponsel dari PC ini, aktifkan Assist atau Elevated di ponsel dan izinkan PC ini mencerminkan layarnya.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1099"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Perbarui NectarLink di ponsel untuk menguncinya dari PC ini.</translation>
     </message>
 </context>
 <context>

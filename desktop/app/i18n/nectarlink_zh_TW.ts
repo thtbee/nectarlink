@@ -1474,12 +1474,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="792"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>按 Command+Shift+Left 或 Command+Shift+Right 可移動。</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="793"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>按 Ctrl+Shift+Left 或 Ctrl+Shift+Right 可移動。</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="899"/>
@@ -1545,12 +1545,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1122"/>
         <source>Move left</source>
-        <translation type="unfinished">左移</translation>
+        <translation>左移</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1130"/>
         <source>Move right</source>
-        <translation type="unfinished">右移</translation>
+        <translation>右移</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1141"/>
@@ -1917,19 +1917,19 @@
         <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>電量 %1，充電中</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
-        <translation type="unfinished"></translation>
+        <translation>電量 %1，電量低</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="52"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>電量 %1</translation>
     </message>
 </context>
 <context>
@@ -2314,7 +2314,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="429"/>
         <source>The call&apos;s sound stays on the phone: this phone doesn&apos;t let apps reach it.</source>
-        <translation type="unfinished"></translation>
+        <translation>通話聲音會留在手機上：此手機不允許應用程式取得通話聲音。</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="452"/>
@@ -4464,52 +4464,52 @@
     <message>
         <location filename="rust_strings.h" line="340"/>
         <source>Contacts that couldn&apos;t be read: %1. The next backup tries them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法讀取的聯絡人：%1。下次備份會重試。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="341"/>
         <source>Contacts: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>聯絡人：%1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="342"/>
         <source>Couldn&apos;t save the file in Documents. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法將檔案儲存到「文件」。稍後會重試。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="343"/>
         <source>Not backed up yet</source>
-        <translation type="unfinished">尚未備份</translation>
+        <translation>尚未備份</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="344"/>
         <source>Off. Turn on Back up contacts for %1 above.</source>
-        <translation type="unfinished"></translation>
+        <translation>已關閉。請在上方為 %1 開啟「備份聯絡人」。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="345"/>
         <source>Reading contacts, %1 so far</source>
-        <translation type="unfinished"></translation>
+        <translation>正在讀取聯絡人，已讀取 %1 位</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="346"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished">上次備份未完成。稍後會重試。</translation>
+        <translation>上次備份未完成。稍後會重試。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="347"/>
         <source>The phone doesn&apos;t let NectarLink read its contacts.</source>
-        <translation type="unfinished"></translation>
+        <translation>手機不允許 NectarLink 讀取聯絡人。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="348"/>
         <source>There are no contacts on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 上沒有聯絡人</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="349"/>
         <source>Waiting for %1</source>
-        <translation type="unfinished"></translation>
+        <translation>正在等待 %1</translation>
     </message>
 </context>
 <context>
@@ -11172,22 +11172,22 @@ What it needs
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="54"/>
         <source>Ring volume</source>
-        <translation type="unfinished"></translation>
+        <translation>鈴聲音量</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="69"/>
         <source>Notification volume</source>
-        <translation type="unfinished"></translation>
+        <translation>通知音量</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="78"/>
         <source>Choose Ring to change this.</source>
-        <translation type="unfinished"></translation>
+        <translation>選擇「響鈴」後才能變更。</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="86"/>
         <source>Alarm volume</source>
-        <translation type="unfinished"></translation>
+        <translation>鬧鐘音量</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="99"/>
@@ -11198,12 +11198,12 @@ What it needs
         <location filename="../qml/components/HomeSoundLevels.qml" line="121"/>
         <location filename="../qml/components/HomeSoundLevels.qml" line="129"/>
         <source>Automatic brightness</source>
-        <translation type="unfinished"></translation>
+        <translation>自動亮度</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="149"/>
         <source>%1 has no automatic brightness.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 沒有自動亮度功能。</translation>
     </message>
     <message>
         <source>Continuity Camera</source>
@@ -22330,12 +22330,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="299"/>
         <source>How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone&apos;s battery.</source>
-        <translation type="unfinished"></translation>
+        <translation>連線期間，這台電腦檢查同步資料夾的頻率。沒有變更時，較短的間隔會放慢到每 10 分鐘一次，以節省手機電量。選擇 5 秒會消耗更多手機電量。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
         <source>5 s</source>
-        <translation type="unfinished"></translation>
+        <translation>5 秒</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="340"/>
@@ -22521,13 +22521,13 @@ What it needs
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="22"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="253"/>
         <source>Lock phone</source>
-        <translation type="unfinished">鎖定手機</translation>
+        <translation>鎖定手機</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="254"/>
         <source>Works from any app.</source>
-        <translation type="unfinished"></translation>
+        <translation>在任何應用程式中都可使用。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="85"/>
@@ -23750,12 +23750,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="147"/>
         <source>Back up contacts</source>
-        <translation type="unfinished"></translation>
+        <translation>備份聯絡人</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="148"/>
         <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>將手機的聯絡人以 vCard 檔案儲存在這台電腦的「文件」資料夾中，不加密。手機上不會有任何變更。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="152"/>
@@ -24071,17 +24071,17 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="170"/>
         <source>Contacts backup</source>
-        <translation type="unfinished"></translation>
+        <translation>聯絡人備份</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="171"/>
         <source>Contacts are checked once a day while the phone is connected. When they&apos;ve changed, they&apos;re saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren&apos;t encrypted.</source>
-        <translation type="unfinished"></translation>
+        <translation>手機連線期間，每天檢查一次聯絡人。如有變更，會儲存為新的 vCard 檔案，可匯入其他通訊錄。「文件」中會保留最新的五個檔案，這些檔案不加密。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="210"/>
         <source>Show in folder</source>
-        <translation type="unfinished">在資料夾中顯示</translation>
+        <translation>在資料夾中顯示</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="222"/>
@@ -25063,12 +25063,12 @@ What it needs
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation type="unfinished"></translation>
+        <translation>在裝置按鈕上顯示電量</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation type="unfinished"></translation>
+        <translation>在側邊欄和裝置清單中顯示每部已連線裝置的電量。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
@@ -26114,19 +26114,19 @@ What it needs
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="265"/>
         <source>Mouse to the phone and back</source>
-        <translation type="unfinished"></translation>
+        <translation>滑鼠移到手機並返回</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="24"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="277"/>
         <source>Beside this PC: left</source>
-        <translation type="unfinished"></translation>
+        <translation>位於此電腦旁：左側</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="25"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="288"/>
         <source>Beside this PC: right</source>
-        <translation type="unfinished"></translation>
+        <translation>位於此電腦旁：右側</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="151"/>
@@ -26156,37 +26156,37 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="256"/>
         <source>Lock phone shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>鎖定手機快速鍵</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="266"/>
         <source>Goes straight to the phone beside this PC, without the screen edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>無需經過螢幕邊緣，直接移到這台電腦旁的手機。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="268"/>
         <source>Mouse to the phone and back shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>滑鼠移到手機並返回的快速鍵</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="278"/>
         <source>Turns the left edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>開啟或關閉左側邊緣。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="280"/>
         <source>Beside this PC: left shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>「位於此電腦旁：左側」快速鍵</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="289"/>
         <source>Turns the right edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>開啟或關閉右側邊緣。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="291"/>
         <source>Beside this PC: right shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>「位於此電腦旁：右側」快速鍵</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="355"/>
@@ -27095,12 +27095,12 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1091"/>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
-        <translation type="unfinished"></translation>
+        <translation>「位於此電腦旁」已關閉。請在 設定 › 控制 中選擇手機所在的一側。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1092"/>
         <source>Lock phone</source>
-        <translation type="unfinished">鎖定手機</translation>
+        <translation>鎖定手機</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1093"/>
@@ -27125,17 +27125,17 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1097"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>手機現在無法接收滑鼠。請檢查 Elevated 是否已開啟。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1098"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
-        <translation type="unfinished"></translation>
+        <translation>若要從這台電腦鎖定手機，請在手機上開啟 Assist 或 Elevated，並允許這台電腦鏡射手機。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1099"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>請更新手機上的 NectarLink，以便從這台電腦鎖定手機。</translation>
     </message>
 </context>
 <context>

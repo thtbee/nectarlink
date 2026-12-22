@@ -151,9 +151,11 @@
     <string name="elevated_wrong_code">Этот код не подошёл. Проверьте его и введите снова.</string>
     <string name="channel_mirroring">Показ экрана</string>
     <string name="channel_mirror_requests">Запросы на показ экрана</string>
+    <string name="app_clone_label">%1$s (Клон %2$d)</string>
     <string name="mirror_request_title">%1$s хочет видеть ваш экран</string>
     <string name="mirror_request_title_sound">%1$s хочет воспроизводить звук вашего телефона</string>
     <string name="mirror_request_text">Нажмите, чтобы показать. Остановить можно в любой момент.</string>
+    <string name="mirror_request_text_android">Нажмите, чтобы показать. Android требует вашего согласия, даже если запрос отключён.</string>
     <string name="mirror_request_explain_sound">Android попросит разрешения на показ экрана. На компьютер передаётся только звук, который играет на этом телефоне, а не экран и не микрофон. Чтобы закончить, нажмите «Стоп» в уведомлении.</string>
     <string name="mirror_request_text_sound">Нажмите, чтобы поделиться. Android спросит про показ экрана, но на ПК пойдёт только звук.</string>
     <string name="mirror_sharing">Экран показывается на %1$s</string>
@@ -377,6 +379,8 @@
     <string name="action_stop_reconnecting">Не переподключаться</string>
     <string name="action_reconnect">Переподключить</string>
     <string name="wake_waking">Пробуждение %1$s…</string>
+    <string name="wake_not_connected_title">%1$s ещё не подключён</string>
+    <string name="wake_sign_in_text">Возможно, он включён и ждёт входа в систему. После перезагрузки NectarLink может подключиться, только когда вы войдёте в систему на ПК.</string>
     <string name="wake_timeout_text">Проверьте, что:\n• Wake-on-LAN включён в BIOS/UEFI и в настройках сетевого адаптера в Windows (управление питанием и пробуждение по Magic Packet).\n• %1$s подключён по Ethernet, если он был выключен (по Wi-Fi пробуждение из выключенного состояния работает редко).\n• Этот телефон в той же сети, что и %1$s.</string>
     <string name="wake_not_ready">Один раз подключитесь к %1$s, чтобы телефон узнал его сетевой адрес.</string>
     <string name="wake_send_failed">Не удалось отправить пакет пробуждения на %1$s. Проверьте, что Wi-Fi включён и VPN не блокирует локальный трафик.</string>
@@ -2272,6 +2276,8 @@
     <string name="settings_device_backup">Резервная копия</string>
     <string name="backup_pc_toggle">Копировать SMS и звонки на этот ПК</string>
     <string name="backup_pc_toggle_hint">По умолчанию выключено. Этот ПК хранит зашифрованную копию SMS, MMS и журнала звонков. Он только читает их: на телефоне ничего не меняется.</string>
+    <string name="backup_contacts_pc_toggle">Копировать контакты на этот ПК</string>
+    <string name="backup_contacts_pc_toggle_hint">По умолчанию выключено. Этот ПК хранит ваши контакты в файле vCard, который не зашифрован. Он их только читает: на этом телефоне ничего не меняется.</string>
     <string name="clipboard_startup_title">Отправлять последнее скопированное при запуске?</string>
     <string name="clipboard_startup_text">Когда NectarLink запускается или Elevated снова подключается, отправлять последний скопированный текст на связанные ПК с общим буфером обмена? Текст, отмеченный как конфиденциальный, остаётся на этом телефоне.</string>
     <string name="mirror_request_title_both">Показать экран и звук на %1$s?</string>

@@ -16,10 +16,15 @@ missing.
 ### New
 
 - Ring, notification and alarm volume and automatic brightness from the PC
+  可在电脑上调节手机的铃声、通知和闹钟音量，并切换自动亮度
 - Put pinned apps in your own order
+  可自由调整已固定应用的顺序
 - See the battery of every connected device
+  可查看每台已连接设备的电量
 - Back up a phone's contacts
+  可将手机联系人备份到电脑
 - Shortcuts for the phone beside your PC
+  新增快捷键，用于操控电脑旁的手机
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself
@@ -114,10 +119,15 @@ missing.
 ### Changed
 
 - App clones show their own name or a number
+  应用分身会显示各自的名称或编号，更易区分
 - The phone says when it's Android that asks
+  需要 Android 系统授权共享屏幕时，手机会明确说明
 - The Shelf opens with less work
+  优化 Shelf 的加载方式，打开时更省资源
 - Synced folders can be checked every 5 seconds
+  同步文件夹可设为每 5 秒检查一次
 - After Wake, the phone says when the PC may be waiting for sign-in
+  唤醒电脑后，如果电脑可能在等待登录，手机会提示
 - The call card says why there's no On PC button
   通话声音无法转到电脑时，通话卡片会说明原因
 - Fewer questions on the phone
@@ -172,6 +182,7 @@ missing.
 ### Fixed
 
 - An app window goes back to full screen when a phone mod shrinks it
+  应用窗口被手机改机模块缩小时，会自动恢复全屏
 - Closing a mirror window on Windows no longer clicks what's under it
   修复在 Windows 上关闭镜像窗口时误点到下方内容的问题
 - On Linux and macOS, NectarLink keeps running when the terminal it was started from closes

@@ -1402,12 +1402,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="792"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Command+Maj+Gauche ou Command+Maj+Droite la déplace.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="793"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+Maj+Gauche ou Ctrl+Maj+Droite la déplace.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="899"/>
@@ -1473,12 +1473,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1122"/>
         <source>Move left</source>
-        <translation type="unfinished">Déplacer à gauche</translation>
+        <translation>Déplacer vers la gauche</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1130"/>
         <source>Move right</source>
-        <translation type="unfinished">Déplacer à droite</translation>
+        <translation>Déplacer vers la droite</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1141"/>
@@ -1838,19 +1838,19 @@
         <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Batterie à %1, en charge</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Batterie à %1, faible</translation>
     </message>
     <message>
         <location filename="../qml/components/BatteryMark.qml" line="52"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
-        <translation type="unfinished"></translation>
+        <translation>Batterie à %1</translation>
     </message>
 </context>
 <context>
@@ -2220,7 +2220,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="429"/>
         <source>The call&apos;s sound stays on the phone: this phone doesn&apos;t let apps reach it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le son de l&apos;appel reste sur le téléphone : ce téléphone ne permet pas aux applis d&apos;y accéder.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="452"/>
@@ -4373,52 +4373,52 @@
     <message>
         <location filename="rust_strings.h" line="340"/>
         <source>Contacts that couldn&apos;t be read: %1. The next backup tries them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Contacts qui n&apos;ont pas pu être lus : %1. La prochaine sauvegarde réessaiera.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="341"/>
         <source>Contacts: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Contacts : %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="342"/>
         <source>Couldn&apos;t save the file in Documents. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossible d&apos;enregistrer le fichier dans Documents. Nouvel essai plus tard.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="343"/>
         <source>Not backed up yet</source>
-        <translation type="unfinished">Pas encore sauvegardé</translation>
+        <translation>Pas encore sauvegardé</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="344"/>
         <source>Off. Turn on Back up contacts for %1 above.</source>
-        <translation type="unfinished"></translation>
+        <translation>Désactivé. Activez Sauvegarder les contacts pour %1 ci-dessus.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="345"/>
         <source>Reading contacts, %1 so far</source>
-        <translation type="unfinished"></translation>
+        <translation>Lecture des contacts, %1 pour l&apos;instant</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="346"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished">La dernière sauvegarde n&apos;a pas abouti. Nouvel essai plus tard.</translation>
+        <translation>La dernière sauvegarde n&apos;a pas abouti. Nouvel essai plus tard.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="347"/>
         <source>The phone doesn&apos;t let NectarLink read its contacts.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le téléphone ne permet pas à NectarLink de lire ses contacts.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="348"/>
         <source>There are no contacts on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Aucun contact sur %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="349"/>
         <source>Waiting for %1</source>
-        <translation type="unfinished">En attente de %1</translation>
+        <translation>En attente de %1</translation>
     </message>
 </context>
 <context>
@@ -10937,22 +10937,22 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="54"/>
         <source>Ring volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Volume de la sonnerie</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="69"/>
         <source>Notification volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Volume des notifications</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="78"/>
         <source>Choose Ring to change this.</source>
-        <translation type="unfinished"></translation>
+        <translation>Choisissez Sonnerie pour modifier ce réglage.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="86"/>
         <source>Alarm volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Volume de l&apos;alarme</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="99"/>
@@ -10963,12 +10963,12 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/HomeSoundLevels.qml" line="121"/>
         <location filename="../qml/components/HomeSoundLevels.qml" line="129"/>
         <source>Automatic brightness</source>
-        <translation type="unfinished"></translation>
+        <translation>Luminosité automatique</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeSoundLevels.qml" line="149"/>
         <source>%1 has no automatic brightness.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 n&apos;a pas de luminosité automatique.</translation>
     </message>
     <message>
         <source>Continuity Camera</source>
@@ -22017,12 +22017,12 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="299"/>
         <source>How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone&apos;s battery.</source>
-        <translation type="unfinished"></translation>
+        <translation>Fréquence à laquelle ce PC vérifie les dossiers synchronisés quand il est connecté. Les intervalles plus courts passent à 10 minutes tant que rien ne change, pour économiser la batterie du téléphone. 5 s consomme plus de batterie du téléphone.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
         <source>5 s</source>
-        <translation type="unfinished"></translation>
+        <translation>5 s</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="341"/>
@@ -22058,13 +22058,13 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="22"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="253"/>
         <source>Lock phone</source>
-        <translation type="unfinished">Verrouiller le téléphone</translation>
+        <translation>Verrouiller le téléphone</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="254"/>
         <source>Works from any app.</source>
-        <translation type="unfinished"></translation>
+        <translation>Fonctionne depuis n&apos;importe quelle appli.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="85"/>
@@ -22414,12 +22414,12 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="147"/>
         <source>Back up contacts</source>
-        <translation type="unfinished"></translation>
+        <translation>Sauvegarder les contacts</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="148"/>
         <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Conserve ses contacts dans un fichier vCard du dossier Documents de ce PC, non chiffré. Rien ne change sur le téléphone.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="152"/>
@@ -22812,17 +22812,17 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="170"/>
         <source>Contacts backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Sauvegarde des contacts</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="171"/>
         <source>Contacts are checked once a day while the phone is connected. When they&apos;ve changed, they&apos;re saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren&apos;t encrypted.</source>
-        <translation type="unfinished"></translation>
+        <translation>Les contacts sont vérifiés une fois par jour quand le téléphone est connecté. S&apos;ils ont changé, ils sont enregistrés dans un nouveau fichier vCard que d&apos;autres carnets d&apos;adresses peuvent importer. Les cinq fichiers les plus récents sont gardés dans Documents, et ils ne sont pas chiffrés.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="210"/>
         <source>Show in folder</source>
-        <translation type="unfinished">Afficher dans le dossier</translation>
+        <translation>Afficher dans le dossier</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="222"/>
@@ -23791,12 +23791,12 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation type="unfinished"></translation>
+        <translation>Batterie sur les boutons d&apos;appareil</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation type="unfinished"></translation>
+        <translation>Affiche la batterie de chaque appareil connecté dans la barre latérale et la liste des appareils.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
@@ -25542,19 +25542,19 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="23"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="265"/>
         <source>Mouse to the phone and back</source>
-        <translation type="unfinished"></translation>
+        <translation>Souris vers le téléphone et retour</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="24"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="277"/>
         <source>Beside this PC: left</source>
-        <translation type="unfinished"></translation>
+        <translation>À côté de ce PC : gauche</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="25"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="288"/>
         <source>Beside this PC: right</source>
-        <translation type="unfinished"></translation>
+        <translation>À côté de ce PC : droite</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="151"/>
@@ -25584,37 +25584,37 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="256"/>
         <source>Lock phone shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Raccourci Verrouiller le téléphone</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="266"/>
         <source>Goes straight to the phone beside this PC, without the screen edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Va directement au téléphone à côté de ce PC, sans passer par le bord de l&apos;écran.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="268"/>
         <source>Mouse to the phone and back shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Raccourci Souris vers le téléphone et retour</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="278"/>
         <source>Turns the left edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Active ou désactive le bord gauche.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="280"/>
         <source>Beside this PC: left shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Raccourci « À côté de ce PC : gauche »</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="289"/>
         <source>Turns the right edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Active ou désactive le bord droit.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="291"/>
         <source>Beside this PC: right shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Raccourci « À côté de ce PC : droite »</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="355"/>
@@ -26477,12 +26477,12 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="rust_strings.h" line="1091"/>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
-        <translation type="unfinished"></translation>
+        <translation>« À côté de ce PC » est désactivé. Choisissez le côté de votre téléphone dans Paramètres › Contrôle.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1092"/>
         <source>Lock phone</source>
-        <translation type="unfinished">Verrouiller le téléphone</translation>
+        <translation>Verrouiller le téléphone</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1093"/>
@@ -26507,17 +26507,17 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="rust_strings.h" line="1097"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le téléphone ne peut pas recevoir la souris pour le moment. Vérifiez qu&apos;Elevated est activé.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1098"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pour verrouiller le téléphone depuis ce PC, activez-y Assist ou Elevated et autorisez ce PC à recopier son écran.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1099"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mettez à jour NectarLink sur le téléphone pour le verrouiller depuis ce PC.</translation>
     </message>
 </context>
 <context>

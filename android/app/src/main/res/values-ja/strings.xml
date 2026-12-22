@@ -157,9 +157,11 @@
     <string name="elevated_wrong_code">そのコードはうまくいきませんでした。確認してもう一度入力してください。</string>
     <string name="channel_mirroring">画面共有</string>
     <string name="channel_mirror_requests">画面共有リクエスト</string>
+    <string name="app_clone_label">%1$s (クローン %2$d)</string>
     <string name="mirror_request_title">%1$s が画面を表示しようとしています</string>
     <string name="mirror_request_title_sound">%1$s がお使いのスマートフォンのサウンドを再生しようとしています</string>
     <string name="mirror_request_text">タップして共有してください。いつでも中止できます。</string>
+    <string name="mirror_request_text_android">タップして共有してください。確認をオフにしていても、Android では許可が必要です。</string>
     <string name="mirror_request_explain_sound">Android が画面の共有を求めます。PC に送られるのはこのスマートフォンで再生中の音声だけで、画面やマイクは送られません。共有を終えるには通知の［停止］をタップします。</string>
     <string name="mirror_request_text_sound">タップして共有します。Androidから画面共有を求められますが、PCには音声のみ伝わります。</string>
     <string name="mirror_sharing">%1$s と画面を共有</string>
@@ -382,6 +384,8 @@
     <string name="action_stop_reconnecting">再接続を停止する</string>
     <string name="action_reconnect">再接続</string>
     <string name="wake_waking">%1$sを起動中…</string>
+    <string name="wake_not_connected_title">%1$s はまだ接続されていません</string>
+    <string name="wake_sign_in_text">PC は起動していて、サインインを待っている可能性があります。再起動後は、PC でサインインするまで NectarLink は接続できません。</string>
     <string name="wake_timeout_text">以下を確認してください：\n• BIOS/UEFIおよびWindowsのネットワーク アダプター設定（電源の管理とマジック パケットによるウェイクアップ）で、Wake-on-LANが有効になっていること。\n• %1$s がシャットダウンされていた場合は、有線LAN（イーサネット）に接続されていること（シャットダウン状態からのWi-Fiによるウェイクアップはほとんど機能しません）。\n• このスマートフォンが %1$s と同じネットワークに接続されていること。</string>
     <string name="wake_not_ready">このスマートフォンがネットワークアドレスを認識できるよう、一度だけ%1$sに接続してください。</string>
     <string name="wake_send_failed">%1$s にウェイクパケットを送信できませんでした。Wi-Fi がオンになっており、VPN がローカル通信をブロックしていないか確認してください。</string>
@@ -2374,6 +2378,8 @@
     <string name="settings_device_backup">バックアップ</string>
     <string name="backup_pc_toggle">このPCにSMSと通話をバックアップ</string>
     <string name="backup_pc_toggle_hint">既定ではオフです。このPCにSMS、MMS、通話履歴の暗号化されたコピーを保存します。読み取るだけで、このスマートフォンでは何も変わりません。</string>
+    <string name="backup_contacts_pc_toggle">このPCに連絡先をバックアップ</string>
+    <string name="backup_contacts_pc_toggle_hint">既定ではオフです。このPCに連絡先を vCard ファイルとして保存します。ファイルは暗号化されません。読み取るだけで、このスマートフォンでは何も変わりません。</string>
     <string name="clipboard_startup_title">起動時に最後にコピーした内容を共有しますか？</string>
     <string name="clipboard_startup_text">NectarLink の起動時や Elevated の再接続時に、最後にコピーしたテキストをクリップボード共有がオンのペアリング済み PC に送りますか？機密として指定されたテキストはこのスマートフォンに残ります。</string>
     <string name="mirror_request_title_both">%1$s と画面と音声を共有しますか？</string>

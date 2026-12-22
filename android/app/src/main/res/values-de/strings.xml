@@ -157,9 +157,11 @@
     <string name="elevated_wrong_code">Dieser Code hat nicht funktioniert. Prüfe ihn und gib ihn erneut ein.</string>
     <string name="channel_mirroring">Bildschirmspiegelung</string>
     <string name="channel_mirror_requests">Anfragen zur Bildschirmspiegelung</string>
+    <string name="app_clone_label">%1$s (Klon %2$d)</string>
     <string name="mirror_request_title">%1$s möchte deinen Bildschirm sehen</string>
     <string name="mirror_request_title_sound">%1$s möchte den Ton deines Telefons abspielen</string>
     <string name="mirror_request_text">Tippe zum Teilen. Du kannst die Übertragung jederzeit beenden.</string>
+    <string name="mirror_request_text_android">Tippe zum Teilen. Android braucht deine Zustimmung, auch wenn die Nachfrage aus ist.</string>
     <string name="mirror_request_explain_sound">Android fragt, ob du deinen Bildschirm teilen willst. Nur der Ton, der auf diesem Telefon läuft, geht an den PC, nicht dein Bildschirm oder Mikrofon. Tippe in der Benachrichtigung auf Stopp, um das Teilen zu beenden.</string>
     <string name="mirror_request_text_sound">Tippe, um ihn zu teilen. Android fragt nach der Bildschirmfreigabe; nur der Ton geht an den PC.</string>
     <string name="mirror_sharing">Bildschirm wird mit %1$s geteilt</string>
@@ -383,6 +385,8 @@
     <string name="action_stop_reconnecting">Nicht mehr neu verbinden</string>
     <string name="action_reconnect">Neu verbinden</string>
     <string name="wake_waking">%1$s wird aufgeweckt…</string>
+    <string name="wake_not_connected_title">%1$s ist noch nicht verbunden</string>
+    <string name="wake_sign_in_text">Der PC ist vielleicht an und wartet auf die Anmeldung. Nach einem Neustart kann sich NectarLink erst verbinden, wenn du dich am PC anmeldest.</string>
     <string name="wake_timeout_text">Prüfe Folgendes:\n• Wake-on-LAN ist im BIOS/UEFI sowie in den Windows-Einstellungen des Netzwerkadapters aktiviert (Energieverwaltung und „Aktivierungsfunktion über Magic Packet“).\n• %1$s ist per LAN-Kabel verbunden, falls er heruntergefahren war (Aufwecken über WLAN funktioniert aus dem ausgeschalteten Zustand selten).\n• Dieses Telefon befindet sich im selben Netzwerk wie %1$s.</string>
     <string name="wake_not_ready">Verbinde dich einmal mit %1$s, damit dieses Telefon seine Netzwerkadresse lernt.</string>
     <string name="wake_send_failed">Das Aufweckpaket konnte nicht an %1$s gesendet werden. Prüfe, ob WLAN aktiviert ist und kein VPN den lokalen Datenverkehr blockiert.</string>
@@ -2389,6 +2393,8 @@
     <string name="settings_device_backup">Sicherung</string>
     <string name="backup_pc_toggle">SMS und Anrufe auf diesem PC sichern</string>
     <string name="backup_pc_toggle_hint">Standardmäßig aus. Dieser PC behält eine verschlüsselte Kopie deiner SMS, MMS und Anrufliste. Er liest sie nur: Auf diesem Telefon ändert sich nichts.</string>
+    <string name="backup_contacts_pc_toggle">Kontakte auf diesem PC sichern</string>
+    <string name="backup_contacts_pc_toggle_hint">Standardmäßig aus. Dieser PC behält deine Kontakte als vCard-Datei, die nicht verschlüsselt ist. Er liest sie nur: Auf diesem Telefon ändert sich nichts.</string>
     <string name="clipboard_startup_title">Zuletzt Kopiertes beim Start teilen?</string>
     <string name="clipboard_startup_text">Wenn NectarLink startet oder Elevated sich neu verbindet, den zuletzt kopierten Text an gekoppelte PCs mit Zwischenablage-Freigabe senden? Als vertraulich markierter Text bleibt auf diesem Telefon.</string>
     <string name="mirror_request_title_both">Bildschirm und Ton mit %1$s teilen?</string>
