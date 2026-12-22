@@ -223,8 +223,8 @@ What each side holds:
   pipe client checks the server is the NectarLink next to the DLL and connects
   at identification level; 40 s cap; panics caught). Its tile carries a picture
   (Windows 10 and later list a provider under "Sign-in options" by it), is never
-  the default (the user picks it), and asks the phone as soon as it's picked,
-  once per lock screen; its arrow asks again. What LogonUI asked and what it answered go to
+  the default (the user picks it), and picking it asks nothing: only its arrow
+  asks the phone. What LogonUI asked and what it answered go to
   the Application event log (source "NectarLink Unlock"), never names, SIDs or
   passwords.
 - PC app: `win/unlock.rs` (registration, the SYSTEM-only pipe answering
@@ -249,6 +249,7 @@ What each side holds:
 ## Consequences
 
 - A security-critical component that needs its own tests and a VM test plan.
+  Nobody outside the project has reviewed it yet (2026-12-22).
 - More install surface: a DLL registered machine-wide when enabled.
 - The core and protocol parts can be built and tested now, independently of
   the credential provider.

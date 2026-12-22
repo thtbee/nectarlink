@@ -6,8 +6,8 @@ Contents:
 |---|---|
 | `tokens.json` | Single source of truth for colors (per theme and seed), type, spacing, shapes, elevation, motion and icon sizes. QML and Compose themes are generated from it |
 | `icons.json` | The icon set: each icon name the app uses, its Material Symbols Rounded glyph and, for the icons the desktop app had before that set, their stroke drawing, which it draws instead. `cargo xtask icons` cuts the desktop font and writes `Icons.qml` from it (`assets/icons/README.md`) |
-| `themes/index.html` | Theme overview: Home screens, color roles, typography, components |
-| `mockups/index.html` | Core flows: pairing, phone setup, Choose your power, notifications, messages, mirroring and app windows, Deck, Power settings |
+| `themes/index.html` | Theme overview from October 2026, before Hive, Glass and Fluent: Home screens, color roles, typography, components |
+| `mockups/index.html` | Core flows as drawn in October 2026; the apps have moved on: pairing, phone setup, Choose your power, notifications, messages, mirroring and app windows, Deck, Power settings |
 | `assets/` | Shared preview stylesheet and helpers used by the mockups |
 
 Open the HTML files in a browser and switch themes and Material You seeds at the top.
@@ -58,7 +58,7 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   the app; only its visual language is.
 - Both themes share the same components and layout; themes only change tokens.
 - Fonts are bundled (SIL OFL): Figtree (UI), Instrument Serif (Graphite display),
-  Space Mono (Graphite labels), Caveat (Graphite margin notes). No fonts from the web at runtime.
+  Space Mono (Graphite labels). No fonts from the web at runtime.
 - Icons sit at the sizes in `tokens.json` "icons" (12, 16, 18, 20, 24, 32, 40) and nothing
   between. On Android they are Material Symbols Rounded (Apache-2.0).
 - On the desktop, the app keeps its own stroke icons (`icons.json` "strokes": SVG paths on a
