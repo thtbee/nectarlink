@@ -402,7 +402,6 @@ QtObject {
             if (window)
                 window.bringToFront()
         })
-        ClipboardOverlays.shelfOpenChanged.connect(app.syncShelfWindow)
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
         Preferences.menuBarStatusChanged.connect(app.syncIslandWindow)
         Preferences.hideTrayIconChanged.connect(() => {

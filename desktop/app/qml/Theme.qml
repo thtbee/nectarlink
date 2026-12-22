@@ -520,7 +520,6 @@ QtObject {
     readonly property int fadeNormal: Tokens.data.motion.fade.normal
     readonly property int moveLarge: 240
     // Fluent controls don't move or shrink: they change fill.
-    readonly property real hoverLift: reduceMotion || fluent ? 0 : Tokens.data.motion.hoverLift
     readonly property real pressScale: reduceMotion || fluent ? 1 : Tokens.data.motion.pressScale
     // Windows uses the arrow over controls; the hand is for links.
     readonly property int controlCursor: fluent ? Qt.ArrowCursor : Qt.PointingHandCursor

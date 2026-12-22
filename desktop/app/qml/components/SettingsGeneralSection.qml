@@ -573,9 +573,6 @@ SettingsSection {
             }
         }
 
-        // Quit NectarLink lives at the foot of General rather than
-        // pinned under the sidebar categories, so scrolling or
-        // clicking near the bottom of the rail cannot quit by mistake.
         // Settings to a file and back, for another PC or a reinstall (#1607).
         Card {
             width: parent.width
