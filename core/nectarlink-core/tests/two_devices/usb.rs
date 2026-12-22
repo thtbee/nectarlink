@@ -301,7 +301,9 @@ async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
     phone.node.pairing_start_qr().await.expect("phone pairing mode");
     pc.node.refresh().await;
     let code_pc_2 = wait_for(&mut pc, "pc second sas code", |e| match e {
-        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if *peer == phone_id => Some(code.clone()),
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if *peer == phone_id => {
+            Some(code.clone())
+        }
         _ => None,
     })
     .await;
@@ -404,7 +406,9 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
     usb_tunnel_from_adb(&pc, &phone).await;
 
     let code_pc = wait_for(&mut pc, "pc sas code", |e| match e {
-        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if *peer == phone_id => Some(code.clone()),
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if *peer == phone_id => {
+            Some(code.clone())
+        }
         _ => None,
     })
     .await;
