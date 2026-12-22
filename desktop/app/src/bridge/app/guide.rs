@@ -54,7 +54,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              How it works\n\
              - Devices discover each other over local Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).\n\
              - Every connection is mutually authenticated using Ed25519 device keys generated on each device.\n\
-             - There is no user account and no cloud database. A daily count of installs and feature results is on in most builds; turn it off in Settings › Storage and privacy.\n\n\
+             - There is no user account and no cloud database. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds; turn it off in Settings › Storage and privacy.\n\n\
              Capability tiers on Android\n\
              - Standard mode: Works right after installation with standard Android permissions.\n\
              - Elevated mode (optional): Uses Wireless debugging (set up once in the phone app) or root for phone apps in their own windows, mirroring without the screen capture prompt, and more phone controls.\n\
@@ -114,9 +114,12 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "Local by default\n\
-             Your phone and PC talk directly over your local network or USB cable. When Connect over mobile data is on, encrypted traffic can use a relay when away from home. Automatic update checks contact GitHub Releases and can be turned off in Settings › Updates › Check for updates. A small daily count can be turned off in Settings › Storage and privacy.\n\n\
+             Your phone and PC talk directly over your local network or USB cable. When Connect over mobile data is on, encrypted traffic can use a relay when away from home. Automatic update checks contact GitHub Releases and can be turned off in Settings › Updates › Check for updates.\n\n\
+             What NectarLink sends\n\
+             - Once a day, a count: the app's version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone's model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.\n\
+             - A problem report, only when you make one. You see all of it before it's sent.\n\n\
              End-to-end encrypted\n\
-             Every connection uses QUIC with TLS 1.3 and Ed25519 device certificates verified during pairing. Device keys are protected by Windows DPAPI and the Android Keystore.\n\n\
+             Every connection uses QUIC with TLS 1.3 and Ed25519 device certificates verified during pairing. Windows, macOS and Android protect the device's key. On Linux it's a file that only your account can read.\n\n\
              Per-device sharing controls\n\
              Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC screen mirroring are turned off by default for each paired device until you turn them on."
             ),
@@ -169,7 +172,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Shares copied text, rich HTML/RTF text, images, and small copied file sets between your PC and phone. Keeps an encrypted local history of up to 50 items with pinning and smart context chips for links, phone numbers, addresses, and tracking codes.\n\n\
+             Shares copied text, rich HTML/RTF text, images, and small copied file sets between your PC and phone. Keeps an encrypted local history, as long as you choose in Settings › Clipboard, with pinning and smart context chips for links, phone numbers, addresses, and tracking codes.\n\n\
              Where to find it\n\
              - Home › Send clipboard.\n\
              - Settings › Clipboard › Sync clipboard.\n\n\
