@@ -617,7 +617,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | Setting | Options / Default | What It Does |
 | :--- | :--- | :--- |
 | **Language** *(Android 13+)* | **System** | The app's own language, from the 16 it speaks. It shows in Android's App languages screen too. |
-| **Theme** | `Bloom`, `Graphite` (default), `Hive`, `Glass`, as small previews | The visual style, matching the PC's. **Hive** draws the same honeycomb behind every screen, with its own honey colors. In **Glass** on Android 13 and newer, the floating dock is Liquid Glass: content scrolling beneath it bends at the rim. |
+| **Theme** | `Bloom` (default), `Graphite`, `Hive`, `Glass`, as small previews | The visual style, matching the PC's. **Hive** draws the same honeycomb behind every screen, with its own honey colors. In **Glass** on Android 13 and newer, the floating dock is Liquid Glass: content scrolling beneath it bends at the rim. |
 | **Mode** | `System` (default), `Light`, `Dark` | Follows Android's dark theme or keeps the app light or dark. |
 | **Colors from wallpaper** *(Bloom and Glass, Android 12+)* | **On** | Uses your wallpaper's colors and follows when it changes. On Samsung phones with One UI's **Color palette** off, NectarLink reads the colors from the wallpaper itself. Paired PCs that pick **My phone's colors** use the same seed. |
 | **Color** *(Bloom and Glass)* | **Honey** | **Honey**, **Lavender**, **Ocean**, **Sage** or **Black**, while wallpaper and artwork colors are off. |

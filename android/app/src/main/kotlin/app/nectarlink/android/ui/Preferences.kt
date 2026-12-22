@@ -22,7 +22,7 @@ internal val SCREEN_FRAME_RATES = listOf(15, DEFAULT_SCREEN_FRAME_RATE, 60, 90)
 @androidx.compose.runtime.Stable
 class Preferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("appearance", Context.MODE_PRIVATE)
-    private val _appearance = MutableStateFlow(load())
+    private val _appearance = MutableStateFlow(load(context.applicationContext))
     val appearance: StateFlow<Appearance> = _appearance.asStateFlow()
 
     private val _touchpadSensitivity = MutableStateFlow(prefs.getFloat(TOUCHPAD_SENSITIVITY, 1.0f).coerceIn(0.4f, 3.0f))
@@ -142,10 +142,14 @@ class Preferences(context: Context) {
     private val _walkthrough = MutableStateFlow(loadWalkthrough())
     val walkthrough: StateFlow<WalkthroughPersistence> = _walkthrough.asStateFlow()
 
-    private fun load(): Appearance {
+    private fun load(context: Context): Appearance {
         val defaults = Appearance()
+        val theme = prefs.getString(THEME, null) ?: firstTheme(
+            // Written each time the app opens, or by first run: there only on a phone that used the app before.
+            usedBefore = prefs.contains(COMMUNITY_VERSION) || prefs.contains(WALKTHROUGH_COMPLETED) || wasUpdated(context),
+        ).also { first -> prefs.edit { putString(THEME, first) } }
         return sanitizeAppearance(
-            theme = prefs.getString(THEME, defaults.theme),
+            theme = theme,
             mode = prefs.getString(MODE, defaults.mode),
             seed = prefs.getString(SEED, defaults.seed),
             dynamicColor = prefs.getBoolean(DYNAMIC, defaults.dynamicColor),
@@ -333,6 +337,17 @@ class Preferences(context: Context) {
         private const val WALKTHROUGH_COMPLETED = "walkthrough_completed"
         private const val WALKTHROUGH_STEP = "walkthrough_step"
         private const val WHATS_NEW_GUIDE_DISMISSED = "whats_new_guide_dismissed"
+
+        /**
+         * The look of an app nobody chose one for: Bloom, as on the PC. The app started with
+         * Graphite up to 0.1.7, so whoever used it then and never picked a look keeps that one.
+         */
+        internal fun firstTheme(usedBefore: Boolean): String = if (usedBefore) "graphite" else Appearance().theme
+
+        private fun wasUpdated(context: Context): Boolean = runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            info.lastUpdateTime > info.firstInstallTime
+        }.getOrDefault(false)
 
         val VALID_THEMES = setOf("hive", "bloom", "graphite", "glass")
         val VALID_MODES = setOf("system", "light", "dark")
