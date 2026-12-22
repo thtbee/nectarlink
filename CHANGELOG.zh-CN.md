@@ -41,8 +41,6 @@ missing.
   首次设置时就能选择要共享的内容
 - Smaller phone updates
   手机更新包体积减小约一半
-- A new Home on the phone
-  手机首页全新改版
 - The Timeline and Clipboard history have pages of their own on the phone
   手机上的 Timeline 和剪贴板历史记录有了各自的页面
 - Swipe back on the phone to see where you're going
@@ -233,6 +231,8 @@ missing.
   仅当手机窗口在最前面时，手柄才会操控手机
 - With a phone beside the PC, keys follow the keyboard layout in use
   用电脑键盘操作旁边的手机时，按键会遵循当前键盘布局
+- The keyboard works on another PC beside this one after NectarLink restarts
+  重启 NectarLink 后，键盘也能操作旁边的另一台电脑
 - The device you pick on the PC stays selected
   在电脑上选中的设备不会再自动切换
 - The camera window says when the picture stopped and why

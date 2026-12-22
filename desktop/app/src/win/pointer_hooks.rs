@@ -1065,7 +1065,8 @@ struct Flow {
     state: State,
     mods: Mods,
     events: mpsc::Sender<Event>,
-    /// Another PC, not a phone (D432).
+    /// Another PC, not a phone (D432). Asked each time the mouse goes over:
+    /// at startup the paired devices aren't loaded yet (#1450).
     to_pc: bool,
     /// Counts the times the mouse went over, so an answer or a failed send
     /// from an earlier time doesn't act on this one.
@@ -1112,7 +1113,7 @@ impl Flow {
             state: State::Watching(EdgeWatch::new(side)),
             mods: Mods::default(),
             events,
-            to_pc: is_pc(device),
+            to_pc: false,
             handoff: 0,
             cant_say_where: false,
             came_from: None,
@@ -1520,6 +1521,7 @@ impl Flow {
     /// couldn't is said too.
     fn go_over(&mut self, x: i32, y: i32, came_from: Option<(i32, i32)>) {
         self.came_from = came_from;
+        self.to_pc = is_pc(self.device);
         let screen = screen_at(x, y);
         let fraction = pointer_flow::fraction(y, screen.top, screen.bottom);
         self.handoff = self.handoff.wrapping_add(1);
@@ -1763,6 +1765,15 @@ mod tests {
         assert!(matches!(flow.state, State::Watching(_)));
         assert!(matches!(sent.try_recv(), Ok(Out::Leave)), "the phone hides its pointer");
         assert!(!crate::input_share::leave_remote_for(flow.device), "let go already");
+    }
+
+    /// The device beside the PC is set before the core has loaded who's
+    /// paired, as here, where there's no core to ask (#1450).
+    #[test]
+    fn a_flow_starts_before_the_paired_devices_are_known() {
+        let (events, _) = mpsc::channel();
+        let flow = Flow::new(DeviceId([1; 32]), Side::Right, events);
+        assert!(matches!(flow.state, State::Watching(_)));
     }
 
     #[test]

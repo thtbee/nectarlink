@@ -354,6 +354,8 @@ change things that need a step from you, and its notes say so.
 - **Copying the same text again sends it again.**
 - **A game controller drives the phone only while its window is in front.**
 - **With a phone beside the PC, keys follow the keyboard layout in use.**
+- **The keyboard works on another PC beside this one after NectarLink restarts,** not only the mouse
+  ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
 - **The device you pick on the PC stays selected** when another one connects first.
 - **The camera window says when the picture stopped and why.**
 - **Keys held while your PC hangs no longer all run when it's back.**
