@@ -118,6 +118,13 @@ pub fn command(exe: &Path) -> String {
     format!("\"{}\" --minimized", escape_desktop_exec_arg(&exe.to_string_lossy()))
 }
 
+/// `path` as a desktop entry's `TryExec=`, which hides an entry whose program
+/// is gone: what `apt remove` leaves in the home folder disappears by itself.
+pub(crate) fn try_exec(path: &Path) -> String {
+    let path = path.to_string_lossy();
+    path.chars().filter(|c| !c.is_control()).collect::<String>().replace('\\', "\\\\")
+}
+
 fn autostart_file_path_in(config_dir: &Path) -> PathBuf {
     config_dir.join("autostart").join(DESKTOP_FILE_NAME)
 }
@@ -130,12 +137,14 @@ fn autostart_file_path() -> io::Result<PathBuf> {
 
 fn render_desktop_entry(exe: &Path) -> String {
     let cmd = command(exe);
+    let program = try_exec(exe);
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
          Name=NectarLink\n\
          Comment=Link your Android phone and PC\n\
          Exec={cmd}\n\
+         TryExec={program}\n\
          Icon=nectarlink\n\
          Terminal=false\n\
          Categories=Utility;Network;\n\
@@ -144,16 +153,48 @@ fn render_desktop_entry(exe: &Path) -> String {
     )
 }
 
+/// Notes that the app wrote the entry and hasn't taken it out itself: when
+/// it's gone all the same, the user removed it in the desktop's settings.
+fn written_note(config_dir: &Path) -> PathBuf {
+    config_dir.join("nectarlink").join("starts-at-login")
+}
+
 fn set_in(config_dir: &Path, enabled: bool, exe: &Path) -> io::Result<()> {
     let path = autostart_file_path_in(config_dir);
+    let note = written_note(config_dir);
     if enabled {
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(path, render_desktop_entry(exe))
+        write_if_changed(&path, &render_desktop_entry(exe))?;
+        write_if_changed(&note, "")?;
+        Ok(())
     } else {
+        remove_file(&note)?;
         remove_file(&path)
     }
+}
+
+/// Whether an entry's text says it's off, as desktops' startup settings write it.
+fn says_off(entry: &str) -> bool {
+    entry.lines().any(|line| {
+        let line: String = line.chars().filter(|c| !c.is_whitespace()).collect();
+        line.eq_ignore_ascii_case("Hidden=true")
+            || line.eq_ignore_ascii_case("X-GNOME-Autostart-enabled=false")
+    })
+}
+
+/// Whether the user turned the entry off, or removed it, in the desktop's own
+/// startup settings.
+fn turned_off_in(config_dir: &Path) -> bool {
+    match fs::read_to_string(autostart_file_path_in(config_dir)) {
+        Ok(entry) => says_off(&entry),
+        Err(e) => e.kind() == io::ErrorKind::NotFound && written_note(config_dir).exists(),
+    }
+}
+
+/// Whether the desktop's own startup settings say not to start the app, in a
+/// session that goes by them.
+pub fn turned_off_by_desktop() -> bool {
+    let desktop = session::detect(|name| std::env::var(name).ok()).kind == session::Kind::Desktop;
+    desktop && dirs::config_dir().is_some_and(|dir| turned_off_in(&dir))
 }
 
 /// Runs `systemctl --user` with `args`: whether it succeeded, and what it printed.
@@ -177,7 +218,7 @@ fn systemctl(args: &[&str]) -> io::Result<(bool, String)> {
 /// file keeps its permissions (a private config stays private, a script
 /// stays runnable), and one the user can't write is refused rather than
 /// replaced.
-pub(super) fn write_if_changed(path: &Path, text: &str) -> io::Result<bool> {
+pub(crate) fn write_if_changed(path: &Path, text: &str) -> io::Result<bool> {
     let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let old = match fs::metadata(&target) {
         Ok(meta) => Some(meta),
@@ -294,6 +335,9 @@ fn follow_xdg(config_dir: &Path, launcher: &Path) -> io::Result<()> {
     let path = autostart_file_path_in(config_dir);
     let Ok(entry) = fs::read_to_string(&path) else { return Ok(()) };
     let exec = format!("Exec={}", command(launcher));
+    if says_off(&entry) {
+        return Ok(());
+    }
     if entry.lines().any(|l| l.trim() == exec) {
         return Ok(());
     }
@@ -491,6 +535,9 @@ fn default_for_session(
 ) -> io::Result<bool> {
     let (session, systemd) = probe(var, run);
     if installed && session::xdg_by_default(&session, systemd) {
+        if turned_off_in(config_dir) {
+            return Ok(false);
+        }
         set_in(config_dir, true, launcher)?;
         return Ok(true);
     }
@@ -1107,6 +1154,37 @@ mod tests {
     }
 
     #[test]
+    fn turned_off_in_the_desktops_own_settings_stays_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        let start = || by_default(dir.path(), true, Path::new(EXE), named("KDE"), &manager);
+        let entry = autostart_file_path_in(dir.path());
+        assert!(start());
+        assert!(start(), "its own entry isn't a choice");
+
+        // Switched off there: the entry stays as the desktop wrote it.
+        let off = fs::read_to_string(&entry).unwrap() + "Hidden=true\n";
+        fs::write(&entry, &off).unwrap();
+        assert!(!start());
+        assert_eq!(fs::read_to_string(&entry).unwrap(), off);
+        follow_xdg(dir.path(), Path::new("/opt/moved/nectarlink-desktop")).unwrap();
+        assert_eq!(fs::read_to_string(&entry).unwrap(), off);
+
+        // Or removed there.
+        fs::remove_file(&entry).unwrap();
+        assert!(!start());
+        assert!(!entry.exists());
+
+        // The app's own switch turns it on again; off and on again is no removal.
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("KDE"), &|a| manager.run(a))
+            .unwrap();
+        assert!(!turned_off_in(dir.path()));
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), named("KDE"), &|a| manager.run(a))
+            .unwrap();
+        assert!(!turned_off_in(dir.path()));
+    }
+
+    #[test]
     fn by_default_a_compositor_with_systemd_gets_no_unit_until_the_switch_is_turned_on() {
         let dir = tempfile::tempdir().unwrap();
         let manager = FakeManager::new(true, false);
@@ -1312,9 +1390,6 @@ mod tests {
         let Ok(contents) = fs::read_to_string(path) else {
             return false;
         };
-        !contents.lines().any(|line| {
-            let t = line.trim();
-            t.eq_ignore_ascii_case("Hidden=true") || t.eq_ignore_ascii_case("X-GNOME-Autostart-enabled=false")
-        })
+        !says_off(&contents)
     }
 }

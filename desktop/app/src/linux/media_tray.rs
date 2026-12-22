@@ -72,6 +72,14 @@ fn install_icons() -> Vec<(Glyph, Option<PathBuf>)> {
         .collect()
 }
 
+/// Takes the icons out of the icon theme again, when uninstalling.
+pub fn remove_icons() {
+    let Some(data) = dirs::data_dir().filter(|p| p.is_absolute()) else { return };
+    for glyph in [Glyph::Playing, Glyph::Paused, Glyph::Idle] {
+        let _ = std::fs::remove_file(icon_path(&data, glyph));
+    }
+}
+
 /// A click on the icon as the Qt side queues it. Qt has no middle
 /// double-click: the dispatcher takes two quick middle-clicks as one.
 fn parse_click(line: &str) -> Option<Click> {

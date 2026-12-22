@@ -715,7 +715,8 @@ uninstall() {
         "$user_share/icons/hicolor/scalable/apps/nectarlink.svg" \
         "$user_share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg" \
         "$user_share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg" \
-        "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/autostart/nectarlink.desktop"
+        "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/autostart/nectarlink.desktop" \
+        "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/nectarlink/starts-at-login"
     remove_login_ways
     if [ "$removed" -eq 1 ]; then good "The app is removed"; else say "The app wasn't installed by a package or the tarball."; fi
 

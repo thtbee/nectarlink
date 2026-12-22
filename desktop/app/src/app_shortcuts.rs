@@ -184,10 +184,11 @@ mod imp {
         let path = apps.join(format!("nectarlink-app-{pkg}.desktop"));
         let launcher = crate::platform::autostart::launcher(exe);
         let exec = crate::platform::autostart::escape_desktop_exec_arg(&launcher.to_string_lossy());
+        let program = crate::platform::autostart::try_exec(&launcher);
         let single = |s: &str| s.replace(['\n', '\r'], " ");
         let icon_line = icon.map_or_else(|| "nectarlink".to_owned(), |p| single(&p.to_string_lossy()));
         let content = format!(
-            "[Desktop Entry]\nType=Application\nName={}\nExec=\"{exec}\" {} {task}\nIcon={icon_line}\nTerminal=false\n",
+            "[Desktop Entry]\nType=Application\nName={}\nExec=\"{exec}\" {} {task}\nTryExec={program}\nIcon={icon_line}\nTerminal=false\n",
             single(&super::file_stem(label, pkg)),
             crate::platform::jumplist::ARG,
         );

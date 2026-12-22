@@ -16,9 +16,18 @@ static MANAGED: AtomicBool = AtomicBool::new(false);
 #[cfg(target_os = "linux")]
 static LINUX_DEFAULT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
+/// On Linux, whether the desktop's own startup settings turned it off since
+/// the switch was used, as `start` found it: the later choice counts.
+#[cfg(target_os = "linux")]
+static TURNED_OFF_THERE: AtomicBool = AtomicBool::new(false);
+
 /// Whether the app starts with Windows, given what the user chose (if
 /// anything).
 pub fn effective(choice: Option<bool>) -> bool {
+    #[cfg(target_os = "linux")]
+    if TURNED_OFF_THERE.load(Ordering::Relaxed) {
+        return false;
+    }
     #[cfg(target_os = "linux")]
     if choice.is_none()
         && let Some(&on) = LINUX_DEFAULT.get()
@@ -42,6 +51,12 @@ pub fn start(choice: Option<bool>) {
         }
         return;
     }
+    #[cfg(target_os = "linux")]
+    if choice == Some(true) && autostart::turned_off_by_desktop() {
+        tracing::info!("starting at login was turned off in the desktop's settings; leaving it off");
+        TURNED_OFF_THERE.store(true, Ordering::Relaxed);
+        return;
+    }
     if let Err(e) = apply(effective(choice)) {
         tracing::warn!(error = %e, "can't change starting with Windows");
     }
@@ -53,6 +68,8 @@ pub fn apply(on: bool) -> Result<(), String> {
     if !MANAGED.load(Ordering::Relaxed) {
         return Ok(());
     }
+    #[cfg(target_os = "linux")]
+    TURNED_OFF_THERE.store(false, Ordering::Relaxed);
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     autostart::set(on, &exe).map_err(|e| e.to_string())
 }
