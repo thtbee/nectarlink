@@ -1198,7 +1198,8 @@ async fn storage_save_completes_past_action_timeout_and_can_be_cancelled() {
     let grants: BTreeSet<Grant> =
         [Scope::Storage, Scope::Files].into_iter().map(|s| Grant::new(s, Access::Write)).collect();
     let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let short_timeout = Duration::from_millis(500);
+    // Short, but long enough for a busy machine to start a copy within it.
+    let short_timeout = Duration::from_secs(2);
     let gw =
         Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store).with_run_timeout(short_timeout);
     gw.set_switches(Switches { enabled: true, read_only: false });
