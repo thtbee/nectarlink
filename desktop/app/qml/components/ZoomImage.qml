@@ -10,8 +10,8 @@ import app.nectarlink
 // viewer share it.
 Item {
     id: root
-    property alias source: image.source
-    readonly property alias status: image.status
+    property alias source: picture.source
+    readonly property alias status: picture.status
     readonly property alias zoom: image.zoom
     readonly property alias panX: image.panX
     readonly property alias panY: image.panY
@@ -33,7 +33,7 @@ Item {
     // 108 megapixel photo isn't). Zoomed in close, it's read again whole.
     readonly property int readSize: Math.max(2560, Math.ceil(Math.max(Screen.width, Screen.height) * Screen.devicePixelRatio))
     property bool closeUp: false
-    readonly property bool reduced: Math.max(image.implicitWidth, image.implicitHeight) >= readSize - 1
+    readonly property bool reduced: Math.max(picture.implicitWidth, picture.implicitHeight) >= readSize - 1
 
     onResetKeyChanged: reset()
 
@@ -125,10 +125,14 @@ Item {
             eventPoint.position.x - image.x, eventPoint.position.y - image.y)
     }
 
-    Image {
+    Item {
         id: image
         objectName: "zoomImage"
-        autoTransform: true
+        // How much bigger or smaller the picture is drawn to fit.
+        readonly property real fit: picture.implicitWidth > 0 && picture.implicitHeight > 0
+            ? Math.min(width / picture.implicitWidth, height / picture.implicitHeight) : 0
+        readonly property real paintedWidth: picture.implicitWidth * fit
+        readonly property real paintedHeight: picture.implicitHeight * fit
         property real zoom: 1
         onZoomChanged: {
             if (zoom > 2)
@@ -191,12 +195,20 @@ Item {
         ]
         anchors.fill: parent
         anchors.margins: root.margins
-        asynchronous: true
-        sourceSize: Qt.size(root.readSize, root.readSize)
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        mipmap: true
 
+        // Sized by hand: with PreserveAspectFit, Qt reads the picture so it
+        // covers sourceSize, a small one blown up and a long one far too big.
+        Image {
+            id: picture
+            anchors.centerIn: parent
+            width: image.paintedWidth
+            height: image.paintedHeight
+            autoTransform: true
+            asynchronous: true
+            sourceSize: Qt.size(root.readSize, root.readSize)
+            smooth: true
+            mipmap: true
+        }
         // The whole picture over the reduced one while it's looked at up
         // close; one too large to open just stays reduced.
         Image {
@@ -205,7 +217,7 @@ Item {
             visible: status === Image.Ready
             autoTransform: true
             asynchronous: true
-            source: root.closeUp && root.reduced && image.status === Image.Ready ? image.source : ""
+            source: root.closeUp && root.reduced && picture.status === Image.Ready ? picture.source : ""
             fillMode: Image.PreserveAspectFit
             mipmap: true
         }
