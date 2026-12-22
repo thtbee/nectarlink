@@ -1727,12 +1727,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun setMicEnabled(pcId: String, enabled: Boolean) {
         _state.update { it.withMicEnabled(pcId, enabled) }
         if (!enabled) app.nectarlink.android.mic.MicRequests.dismiss(context, pcId)
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            runCatching { currentNode.setDeviceToggle(pcId, app.nectarlink.android.mic.MicService.TOGGLE_NAME, enabled) }
-                .onFailure { Log.w(TAG, "can't change the microphone toggle", it) }
-        }
+        saveToggle(pcId, app.nectarlink.android.mic.MicService.TOGGLE_NAME, enabled) { it.withMicEnabled(pcId, !enabled) }
     }
 
     /**
@@ -1873,17 +1868,27 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
+     * Saves a device's switch in the core, which is what applies. When it can't be saved,
+     * [undo] shows the switch as it still is, and the user is told.
+     */
+    private fun saveToggle(deviceId: String, toggle: String, on: Boolean, undo: (CoreState) -> CoreState): Job =
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            runCatching { checkNotNull(node) { "the core isn't running" }.setDeviceToggle(deviceId, toggle, on) }
+                .onFailure {
+                    Log.w(TAG, "can't change a device's switch", it)
+                    _state.update(undo)
+                    _messages.tryEmit(context.getString(R.string.error_generic))
+                }
+        }
+
+    /**
      * Lets [deviceId] open web links in this phone's browser, or not (on by default).
      * The core refuses its links while off.
      */
     fun setLinksAllowed(deviceId: String, allowed: Boolean) {
         _state.update { it.withLinksAllowed(deviceId, allowed) }
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            runCatching { currentNode.setDeviceToggle(deviceId, LINKS_TOGGLE, allowed) }
-                .onFailure { Log.w(TAG, "can't change the links toggle", it) }
-        }
+        saveToggle(deviceId, LINKS_TOGGLE, allowed) { it.withLinksAllowed(deviceId, !allowed) }
     }
 
     /**
@@ -1892,12 +1897,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      */
     fun setDeviceAccess(deviceId: String, toggle: String, allowed: Boolean) {
         _state.update { it.withDeviceAccess(deviceId, toggle, allowed) }
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            runCatching { currentNode.setDeviceToggle(deviceId, toggle, allowed) }
-                .onFailure { Log.w(TAG, "can't change what a device may use", it) }
-        }
+        saveToggle(deviceId, toggle, allowed) { it.withDeviceAccess(deviceId, toggle, !allowed) }
     }
 
     /**
@@ -1907,12 +1907,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun setBackupAllowed(pcId: String, allowed: Boolean) {
         if (!StoreCapabilities.backup()) return
         _state.update { it.withBackupAllowed(pcId, allowed) }
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            runCatching { currentNode.setDeviceToggle(pcId, BACKUP_TOGGLE, allowed) }
-                .onFailure { Log.w(TAG, "can't change the backup toggle", it) }
-        }
+        saveToggle(pcId, BACKUP_TOGGLE, allowed) { it.withBackupAllowed(pcId, !allowed) }
     }
 
     /**
@@ -1921,12 +1916,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      */
     fun setUnlockEnabled(pcId: String, enabled: Boolean) {
         _state.update { it.withUnlockEnabled(pcId, enabled) }
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            runCatching { currentNode.setDeviceToggle(pcId, UNLOCK_TOGGLE, enabled) }
-                .onFailure { Log.w(TAG, "can't change the unlock toggle", it) }
-        }
+        saveToggle(pcId, UNLOCK_TOGGLE, enabled) { it.withUnlockEnabled(pcId, !enabled) }
     }
 
     /**
@@ -1938,12 +1928,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         _state.update { it.withControlAllowed(deviceId, allowed) }
         if (!allowed) app.nectarlink.android.elevated.DeviceControl.stop()
         app.nectarlink.android.elevated.DeviceControlRequest.dismiss(context, deviceId)
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            runCatching { currentNode.setDeviceToggle(deviceId, CONTROL_TOGGLE, allowed) }
-                .onFailure { Log.w(TAG, "can't change the control toggle", it) }
-        }
+        saveToggle(deviceId, CONTROL_TOGGLE, allowed) { it.withControlAllowed(deviceId, !allowed) }
     }
 
     fun clearWebcamRequest(pcId: String? = null) {
@@ -3558,9 +3543,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun setStorageEnabled(pcId: String, enabled: Boolean) {
         _state.update { it.withStorageEnabled(pcId, enabled) }
         scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            runCatching { currentNode.setDeviceToggle(pcId, PhoneStorage.TOGGLE_NAME, enabled) }
+            saveToggle(pcId, PhoneStorage.TOGGLE_NAME, enabled) { it.withStorageEnabled(pcId, !enabled) }.join()
             enqueueNotificationOp {
                 it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess))
             }

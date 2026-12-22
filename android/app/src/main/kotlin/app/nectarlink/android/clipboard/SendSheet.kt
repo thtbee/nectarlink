@@ -19,7 +19,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,11 +67,26 @@ internal data class ShareAsk(
 internal fun SendSheet(ask: ShareAsk, onDismiss: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    // The first tap decides: the rows still take taps while the sheet slides away.
+    var answered by remember(ask) { mutableStateOf(false) }
+    val answer: (() -> Unit) -> Unit = { then ->
+        if (!answered) {
+            answered = true
+            scope.launch { sheet.hide() }.invokeOnCompletion { stopped ->
+                // Held or dragged back up: nothing was sent, and another tap counts.
+                if (stopped == null) {
+                    then()
+                } else {
+                    answered = false
+                }
+            }
+        }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = glassModalContainerColor()) {
         SendSheetContent(
             ask = ask,
-            onPick = { device -> scope.launch { sheet.hide() }.invokeOnCompletion { ask.onPick(device) } },
-            onCancel = { scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() } },
+            onPick = { device -> answer { ask.onPick(device) } },
+            onCancel = { answer(onDismiss) },
         )
     }
 }
