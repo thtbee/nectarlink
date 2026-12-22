@@ -60,6 +60,7 @@ pub(crate) use nectarlink_desktop_logic::link_change;
 mod links;
 mod local_api;
 mod local_contacts;
+mod lock_check;
 mod logging;
 #[cfg(target_os = "macos")]
 pub(crate) use nectarlink_desktop_logic::mac_input;

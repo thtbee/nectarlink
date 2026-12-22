@@ -337,41 +337,89 @@ fn split_args(arguments: &str) -> Vec<String> {
     out
 }
 
-/// Locks the current user session (`loginctl lock-session` or `xdg-screensaver lock`).
+/// Runs `program` to its end within a few seconds; its own words on failure.
+fn run_to_end(program: &str, args: &[&str]) -> Result<(), String> {
+    match super::run_cmd_timeout(program, args, std::time::Duration::from_secs(5)) {
+        Some(out) if out.status.success() => Ok(()),
+        Some(out) => Err(format!(
+            "{program} exited with {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        )),
+        None => Err(format!("{program} didn't run or didn't finish")),
+    }
+}
+
+/// Locks the current user session (`loginctl lock-session` or
+/// `xdg-screensaver lock`), and checks that it did: logind only passes the
+/// wish on, and a plain sway or Hyprland may have nothing that listens. Some
+/// lockers never tell logind, so the answer then is that nobody confirmed it.
 pub fn lock() -> Result<(), String> {
-    if Command::new("loginctl")
-        .arg("lock-session")
+    let mut logind = || run_to_end("loginctl", &["lock-session"]);
+    let mut screensaver = || run_to_end("xdg-screensaver", &["lock"]);
+    let mut ways: [crate::lock_check::LockWay; 2] =
+        [("logind", &mut logind), ("xdg-screensaver", &mut screensaver)];
+    crate::lock_check::lock_and_check(
+        &mut ways,
+        "it stayed unlocked",
+        super::session_lock_state,
+        std::thread::sleep,
+    )
+    .map_err(|error| {
+        tracing::warn!(%error, "this desktop didn't confirm that it locked");
+        "This desktop didn't confirm that it locked".to_owned()
+    })
+}
+
+/// Asks logind for a power action through `systemctl`. A refusal (someone else
+/// signed in, a program that holds it back, no room to hibernate) comes back
+/// in a moment and is passed on; no answer by then means it's under way.
+fn power(action: &str) -> Result<(), String> {
+    let mut child = Command::new("systemctl")
+        .arg(action)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
-    {
-        return Ok(());
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("systemctl: {e}"))?;
+    let mut errors = child.stderr.take();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut text = String::new();
+        if let Some(errors) = errors.as_mut() {
+            let _ = std::io::Read::read_to_string(errors, &mut text);
+        }
+        let _ = sender.send((child.wait(), text));
+    });
+    match receiver.recv_timeout(std::time::Duration::from_secs(3)) {
+        Ok((Ok(status), _)) if status.success() => Ok(()),
+        Ok((Ok(status), text)) if text.trim().is_empty() => Err(format!("systemctl {action}: {status}")),
+        Ok((Ok(_), text)) => Err(text.trim().to_owned()),
+        Ok((Err(e), _)) => Err(e.to_string()),
+        Err(_) => Ok(()),
     }
-    spawn_detached("xdg-screensaver", &["lock"])
 }
 
 /// Suspends the system (`systemctl suspend`).
 pub fn sleep() -> Result<(), String> {
-    spawn_detached("systemctl", &["suspend"])
+    power("suspend")
 }
 
 /// Shuts the system down (`systemctl poweroff`, D372); logind may still
 /// ask when other sessions are signed in.
 pub fn shutdown() -> Result<(), String> {
-    spawn_detached("systemctl", &["poweroff"])
+    power("poweroff")
 }
 
 /// Restarts the system (`systemctl reboot`, #490); logind may still ask
 /// when other sessions are signed in.
 pub fn restart() -> Result<(), String> {
-    spawn_detached("systemctl", &["reboot"])
+    power("reboot")
 }
 
 /// Hibernates the system (`systemctl hibernate`, #355).
 pub fn hibernate() -> Result<(), String> {
-    spawn_detached("systemctl", &["hibernate"])
+    power("hibernate")
 }
 
 /// How this session turns its screens off and leaves the rest running. Each
@@ -469,19 +517,7 @@ pub fn can_screen_off() -> bool {
 /// Turns the screens off and leaves the rest running; the mouse or keyboard
 /// turns them back on.
 pub fn screen_off() -> Result<(), String> {
-    let run = |program: &str, args: &[&str]| match super::run_cmd_timeout(
-        program,
-        args,
-        std::time::Duration::from_secs(5),
-    ) {
-        Some(out) if out.status.success() => Ok(()),
-        Some(out) => Err(format!(
-            "{program} exited with {}: {}",
-            out.status,
-            String::from_utf8_lossy(&out.stderr).trim()
-        )),
-        None => Err(format!("{program} didn't run or didn't finish")),
-    };
+    let run = run_to_end;
     match screen_off_way() {
         Some(ScreenOff::Niri) => run("niri", &["msg", "action", "power-off-monitors"]),
         Some(ScreenOff::Xset) => run("xset", &["dpms", "force", "off"]),
