@@ -112,6 +112,7 @@ object InputServer {
     private const val GRANTS_MS = 10_000L
     /** How long one command of the app's may take; uninstalling a large app takes a while. */
     private const val COMMAND_TIMEOUT_MS = 60_000L
+    private const val COMPILE_TIMEOUT_MS = 4 * 60_000L
     /** What the helper reads of a `MANAGE` command's output, at most. */
     private const val MANAGE_OUTPUT_CHARS = 8 * 1024
     /** What the helper reads of `dumpsys package` output when checking for force-stop. */
@@ -231,8 +232,6 @@ object InputServer {
         *locationCommands(false).toTypedArray(),
         "hotspot on",
         "hotspot off",
-        // Fast starts right after an install or update.
-        COMPILE_APP_COMMAND,
     ) + if (app.nectarlink.android.BuildConfig.BANKING_PAUSE) {
         // Pause for banking apps: seeing which app is in front (not in the build without it).
         setOf("appops set $PKG GET_USAGE_STATS allow")
@@ -1669,8 +1668,6 @@ object InputServer {
                 when (rest) {
                     "hotspot on" -> setHotspot(true)
                     "hotspot off" -> setHotspot(false)
-                    // Takes up to a minute: the commands after it don't wait for that.
-                    COMPILE_APP_COMMAND -> Thread { runCatching { Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor() } }.start()
                     else -> {
                         val listenerUser = listenerReconnectUser(rest)
                         if (listenerUser != null) {
@@ -1681,11 +1678,20 @@ object InputServer {
                     }
                 }
             }
-            // `CW <seq> <command>`: what turning Elevated off gives back, saying when it ran
-            // (`SW <seq> ok|fail`), so the app stops the helper only after the last one.
+            // `CW <seq> <command>`: a command the app waits on, saying when it ran (`SW <seq> ok|fail`):
+            // what turning Elevated off gives back, so the app stops the helper only after the last
+            // one, and compiling NectarLink, so it's asked again when it didn't happen.
             "CW" -> parseAckedCommand(rest)?.let { (seq, cmd) ->
-                val ran = isGiveBackCommand(cmd) && runForResult(cmd.split(' '), timeoutMs = COMMAND_TIMEOUT_MS)?.first == 0
-                tellApp("SW $seq ${if (ran) "ok" else "fail"}")
+                fun runAndTell(timeoutMs: Long) {
+                    val ran = runForResult(cmd.split(' '), timeoutMs = timeoutMs)?.first == 0
+                    tellApp("SW $seq ${if (ran) "ok" else "fail"}")
+                }
+                when {
+                    // Takes up to a minute: the commands after it don't wait for that.
+                    cmd == COMPILE_APP_COMMAND -> Thread { runAndTell(COMPILE_TIMEOUT_MS) }.start()
+                    isGiveBackCommand(cmd) -> runAndTell(COMMAND_TIMEOUT_MS)
+                    else -> tellApp("SW $seq fail")
+                }
             }
             "P" -> askScreenPower(rest.trim() != "0")
         }

@@ -2,9 +2,7 @@
 package app.nectarlink.android.elevated
 
 import android.Manifest
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.ConnectivityManager
@@ -260,6 +258,7 @@ object Elevated {
         if (!isRootAvailable()) return@withContext false
         setHeld(false)
         val started = lock.withLock {
+            if (input != null && !rootActive) stopLocked()
             if (input != null) return@withLock true
             dropKeptHelperLocked()
             _state.value = State.Starting
@@ -1072,8 +1071,14 @@ object Elevated {
      * itself, and Shizuku ends its process when it was started there.
      */
     private fun dropKeptHelperLocked() {
+        val wasShizuku = keptHelper() != null && keptMethod() == METHOD_SHIZUKU
+        retireKeptHelper()
+        if (wasShizuku) ShizukuElevated.stop(context)
+    }
+
+    /** Forgets the kept helper and tells it to stop, over a connection of its own. */
+    private fun retireKeptHelper() {
         val kept = keptHelper() ?: return
-        val wasShizuku = keptMethod() == METHOD_SHIZUKU
         keepHelper(null)
         runCatching {
             HelperProof.open(kept.port, kept.token, "H", PROOF_MS).use { socket ->
@@ -1086,7 +1091,6 @@ object Elevated {
             // Stopped, or left by an install before this one: that ends by itself, with its APK gone.
             Log.i(TAG, "the helper kept running had stopped", it)
         }
-        if (wasShizuku) ShizukuElevated.stop(context)
     }
 
     private fun reasonFor(problem: ShizukuElevated.Problem) = when (problem) {
@@ -1401,6 +1405,7 @@ object Elevated {
         restarts.up(now())
         helper = port to token
         _helperGeneration.incrementAndGet()
+        _pointerTurn.incrementAndGet()
         socket = local
         val writer = OutputStreamWriter(local.outputStream, Charsets.UTF_8)
         input = writer
@@ -1512,6 +1517,7 @@ object Elevated {
                 helper = null
                 pickupSocket = null
                 shizukuActive = false
+                rootActive = false
                 clipReads.values.forEach { it.complete(ClipboardRead.Unavailable) }
                 runCatching { local.close() }
                 helperEnded()
@@ -1536,7 +1542,8 @@ object Elevated {
         if (prefs().getInt(COMPILED_VERSION, -1) == version) return
         compileJob = scope.launch {
             delay(COMPILE_AFTER_MS)
-            if (runCommand(COMPILE_APP_COMMAND)) prefs().edit { putInt(COMPILED_VERSION, version) }
+            // Noted only once it's done: a helper that went away meanwhile is asked again at its next start.
+            if (ackedWrite(COMPILE_MS) { "CW $it $COMPILE_APP_COMMAND" }) prefs().edit { putInt(COMPILED_VERSION, version) }
         }
     }
 
@@ -1651,23 +1658,11 @@ object Elevated {
         input = null
         helper = null
         callAudioSupported = false
-        if (wasScreenOff && writer != null) {
-            runCatching {
-                synchronized(writer) {
-                    writer.write("P 1\n")
-                    writer.flush()
-                }
-            }
-        }
-        // A helper Shizuku keeps stays when its connection closes (#1246): it's told to stop.
-        if (writer != null) {
-            runCatching {
-                synchronized(writer) {
-                    writer.write("${InputServer.QUIT}\n")
-                    writer.flush()
-                }
-            }
-        }
+        // A helper that stays when its connection closes (#1246) is told to stop. One that hangs
+        // may not take even that: its connection closes all the same, and never holds this up.
+        val told = writer != null && runCatching {
+            within(STOP_MS) { (!wasScreenOff || sendNow(writer, "P 1", STOP_MS)) && sendNow(writer, InputServer.QUIT, STOP_MS) }
+        }.getOrDefault(false)
         runCatching { socket?.close() }
         socket = null
         if (wasScreenOff) {
@@ -1677,7 +1672,7 @@ object Elevated {
         rootActive = false
         val wasShizuku = shizukuActive
         shizukuActive = false
-        if (writer != null) {
+        if (told) {
             keepHelper(null)
             if (wasShizuku) ShizukuElevated.stop(context)
         } else {
@@ -1800,26 +1795,24 @@ object Elevated {
     fun handle(event: MirrorInputEvent): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) {
+            if (Thread.currentThread() === offMain.sender) {
                 val (w, h) = screen()
                 return handleOnWithService(client, null, w, h, event)
             }
-            offMain.execute {
+            return offMain.post(HelperInput("service", event) {
                 val (w, h) = screen()
-                handleOnWithService(client, null, w, h, event)
-            }
-            return true
+                handleOnWithService(client, null, w, h, it)
+            })
         }
         if (input == null) return false
-        if (Thread.currentThread() === offMainThread) {
+        if (Thread.currentThread() === offMain.sender) {
             val (w, h) = screen()
             return handleOn(null, w, h, event)
         }
-        offMain.execute {
+        return offMain.post(HelperInput("screen", event) {
             val (w, h) = screen()
-            handleOn(null, w, h, event)
-        }
-        return true
+            handleOn(null, w, h, it)
+        })
     }
 
     /**
@@ -1829,11 +1822,10 @@ object Elevated {
     fun handleOn(display: Int?, w: Float, h: Float, event: MirrorInputEvent): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) {
+            if (Thread.currentThread() === offMain.sender) {
                 return handleOnWithService(client, display, w, h, event)
             }
-            offMain.execute { handleOnWithService(client, display, w, h, event) }
-            return true
+            return offMain.post(HelperInput("service $display", event) { handleOnWithService(client, display, w, h, it) })
         }
         val writer = input ?: return false
         val to = display?.let { "@$it " }.orEmpty()
@@ -1867,8 +1859,10 @@ object Elevated {
                 // Through the clipboard of the display the text is for: an app window's
                 // display is on a virtual device with a clipboard of its own (#713).
                 // In order with the paste, without waiting: input doesn't hold up.
-                else -> send(writer, "${to}B ${clipLine(event.text, null, false)}") &&
-                    send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
+                else -> {
+                    val clip = clipLine(event.text, null, false) ?: return false
+                    send(writer, "${to}B $clip") && send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
+                }
             }
             is MirrorInputEvent.Gamepad ->
                 "G ${event.buttons} ${event.lx} ${event.ly} ${event.rx} ${event.ry} ${event.lt} ${event.rt}"
@@ -1884,7 +1878,7 @@ object Elevated {
         if (text.isEmpty()) return true
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) {
+            if (Thread.currentThread() === offMain.sender) {
                 return client.injectText(display, text)
             }
             offMain.execute { client.injectText(display, text) }
@@ -1952,7 +1946,7 @@ object Elevated {
     fun setMusicVolume(index: Int): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) return client.setMusicVolume(index)
+            if (Thread.currentThread() === offMain.sender) return client.setMusicVolume(index)
             offMain.execute { client.setMusicVolume(index) }
             return true
         }
@@ -1966,6 +1960,13 @@ object Elevated {
     private val pointerStartReplies = java.util.concurrent.LinkedBlockingQueue<String>()
     private val pointerWhereReplies = java.util.concurrent.LinkedBlockingQueue<String>()
 
+    /**
+     * Counts who has the pointer: a new one each time it's shown, taken away, or
+     * goes with its helper. Whoever showed it still has it while this is the same.
+     */
+    val pointerTurn: Long get() = _pointerTurn.get()
+    private val _pointerTurn = java.util.concurrent.atomic.AtomicLong()
+
     /** The screen and pointer scale for the PC's mouse here. */
     data class PointerInfo(val width: Int, val height: Int, val scale: Float)
 
@@ -1975,6 +1976,7 @@ object Elevated {
      * when it couldn't start. Takes about a second; not on the main thread.
      */
     fun pointerStart(edge: String, y: Float): PointerInfo? {
+        _pointerTurn.incrementAndGet()
         val client = activeService(NectarlinkServiceContract.CAP_POINTER_FLOW)
         if (client != null) {
             val info = client.pointerStart(edge, y) ?: return null
@@ -1982,7 +1984,7 @@ object Elevated {
         }
         val writer = input ?: return null
         pointerStartReplies.clear()
-        if (!sendNow(writer, "FS $edge $y")) return null
+        if (!sendInOrder(writer, "FS $edge $y", POINTER_START_MS)) return null
         val reply = pointerStartReplies.poll(POINTER_START_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
         val (w, h, scale) = reply.removePrefix("FI ").split(' ').takeIf { it.size == 3 } ?: return null
         val info = PointerInfo(w.toIntOrNull() ?: 0, h.toIntOrNull() ?: 0, scale.toFloatOrNull() ?: 0f)
@@ -1993,7 +1995,7 @@ object Elevated {
     fun pointerMove(dx: Int, dy: Int, buttons: Int, wheel: Int): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_POINTER_FLOW)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) return client.pointerMove(dx, dy, buttons, wheel)
+            if (Thread.currentThread() === offMain.sender) return client.pointerMove(dx, dy, buttons, wheel)
             offMain.execute { client.pointerMove(dx, dy, buttons, wheel) }
             return true
         }
@@ -2009,7 +2011,7 @@ object Elevated {
         }
         val writer = input ?: return null
         pointerWhereReplies.clear()
-        if (!sendNow(writer, "FW")) return null
+        if (!sendNow(writer, "FW", POINTER_WHERE_MS)) return null
         val reply = pointerWhereReplies.poll(POINTER_WHERE_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
         val (x, y) = reply.removePrefix("FP ").split(' ').takeIf { it.size == 2 } ?: return null
         val at = (x.toFloatOrNull() ?: -1f) to (y.toFloatOrNull() ?: -1f)
@@ -2020,7 +2022,7 @@ object Elevated {
     fun keyCode(code: Int, meta: Int): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) return client.injectKey(-1, code, meta)
+            if (Thread.currentThread() === offMain.sender) return client.injectKey(-1, code, meta)
             offMain.execute { client.injectKey(-1, code, meta) }
             return true
         }
@@ -2030,9 +2032,10 @@ object Elevated {
 
     /** The PC's mouse went back to the PC. */
     fun pointerStop() {
+        _pointerTurn.incrementAndGet()
         val client = activeService(NectarlinkServiceContract.CAP_POINTER_FLOW)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) {
+            if (Thread.currentThread() === offMain.sender) {
                 client.pointerStop()
             } else {
                 offMain.execute { client.pointerStop() }
@@ -2047,7 +2050,7 @@ object Elevated {
     fun sendGamepad(buttons: Int, lx: Int, ly: Int, rx: Int, ry: Int, lt: Int, rt: Int): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) {
+            if (Thread.currentThread() === offMain.sender) {
                 return client.injectGamepad(-1, buttons, lx, ly, rx, ry, lt, rt)
             }
             offMain.execute { client.injectGamepad(-1, buttons, lx, ly, rx, ry, lt, rt) }
@@ -2326,7 +2329,7 @@ object Elevated {
         val done = java.util.concurrent.CompletableFuture<Boolean>()
         ackedWrites[seq] = done
         try {
-            if (!sendNow(writer, line(seq))) return false
+            if (!sendNow(writer, line(seq), waitMs)) return false
             return runCatching { done.get(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)
         } finally {
             ackedWrites.remove(seq)
@@ -2353,14 +2356,17 @@ object Elevated {
         try {
             var missed = 0
             while (socket === local) {
-                val answered = ackedWriteTo(writer, HelperLiveness.ANSWER_MS) { "PING $it" }
+                val answered = runCatching {
+                    // Twice: once for its turn to write, once for the answer. The write itself may hang too.
+                    within(HelperLiveness.ANSWER_MS * 2 + 500) { ackedWriteTo(writer, HelperLiveness.ANSWER_MS) { "PING $it" } }
+                }.getOrDefault(false)
                 when (HelperLiveness.afterPing(answered, missed)) {
                     HelperLiveness.Next.ALIVE -> break
                     HelperLiveness.Next.ASK_AGAIN -> missed++
                     HelperLiveness.Next.GONE -> {
                         Log.w(TAG, "the helper stopped answering: starting it again")
-                        // A new one through Shizuku, not this one again.
-                        keepHelper(null)
+                        // A new one, not this one again.
+                        retireKeptHelper()
                         // Its reader ends on this, and does what ends the helper.
                         if (socket === local) runCatching { local.close() }
                         break
@@ -2457,7 +2463,7 @@ object Elevated {
         val done = java.util.concurrent.CompletableFuture<ClipboardRead>()
         clipReads[seq] = done
         try {
-            if (!sendNow(writer, "BR $seq")) return ClipboardRead.Unavailable
+            if (!sendNow(writer, "BR $seq", CLIPBOARD_READ_MS)) return ClipboardRead.Unavailable
             return runCatching { done.get(CLIPBOARD_READ_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
                 .getOrDefault(ClipboardRead.Unavailable)
         } finally {
@@ -2479,7 +2485,7 @@ object Elevated {
             return client.setClipboard(text, html, sensitive)
         }
         val writer = input ?: return false
-        val clip = clipLine(text, html, sensitive)
+        val clip = clipLine(text, html, sensitive) ?: return false
         if (display != null) return send(writer, "@$display B $clip")
         if (Looper.myLooper() == Looper.getMainLooper()) return false
         return ackedWrite(CLIPBOARD_WRITE_MS) { seq -> "BW $seq $clip" }.also { took ->
@@ -2487,10 +2493,21 @@ object Elevated {
         }
     }
 
-    /** What the helper's `B` takes: the text, the HTML (or nothing) and whether it's sensitive. */
-    private fun clipLine(text: String, html: String?, sensitive: Boolean): String {
+    /**
+     * What the helper's `B` takes: the text, the HTML (or nothing) and whether
+     * it's sensitive. Without the HTML when both together are longer than a
+     * line the helper takes, and null when the text alone is.
+     */
+    internal fun clipLine(text: String, html: String?, sensitive: Boolean): String? {
         val b64 = { value: String -> android.util.Base64.encodeToString(value.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP) }
-        return "${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}"
+        val room = InputServer.MAX_LINE_CHARS - CLIP_LINE_WORDS
+        val plain = b64(text)
+        if (plain.length > room) {
+            Log.i(TAG, "a clip is too long for the helper")
+            return null
+        }
+        val rich = html?.let(b64).orEmpty().takeIf { plain.length + it.length <= room }.orEmpty()
+        return "$plain $rich ${if (sensitive) "1" else "0"}"
     }
 
     /**
@@ -2528,7 +2545,7 @@ object Elevated {
         screenOffRequested = off
         val client = activeService(NectarlinkServiceContract.CAP_DISPLAY_POWER)
         if (client != null) {
-            if (Thread.currentThread() === offMainThread) return client.setScreenOff(off)
+            if (Thread.currentThread() === offMain.sender) return client.setScreenOff(off)
             offMain.execute { client.setScreenOff(off) }
             return true
         }
@@ -2762,43 +2779,73 @@ object Elevated {
     }
 
     /**
-     * Writes [line] to the helper. Dispatched onto [offMain] in order unless
+     * Writes [line] to the helper. Goes through [offMain] in order unless
      * already running there, so neither Android's main thread nor the core's
      * Tokio worker threads block on loopback socket writes.
      */
     private fun send(writer: Writer, line: String): Boolean {
-        if (Thread.currentThread() !== offMainThread) {
-            offMain.execute { sendNow(writer, line) }
-            return true
+        if (Thread.currentThread() !== offMain.sender) {
+            return offMain.post(HelperLine(writer, line) { sendNow(writer, it) })
         }
         return sendNow(writer, line)
     }
 
-    @Volatile private var offMainThread: Thread? = null
+    /** [send], waiting up to [waitMs] until it's written: after all that was sent before it, such as the last pointer's end. */
+    private fun sendInOrder(writer: Writer, line: String, waitMs: Long): Boolean {
+        if (Thread.currentThread() === offMain.sender) return sendNow(writer, line)
+        val written = java.util.concurrent.CompletableFuture<Boolean>()
+        offMain.execute { written.complete(sendNow(writer, line)) }
+        return runCatching { written.get(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)
+    }
 
-    private val offMain = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-        Thread(r, "elevated-send").apply {
-            isDaemon = true
-            offMainThread = this
+    /** Everything for the helper, in order, off the caller's thread ([HelperOutbox]). */
+    private val offMain = HelperOutbox(onFull = ::helperStoppedReading)
+
+    /** Too much waits for the helper: it doesn't read any more. Its connection closes, as when it stops, and it starts again. */
+    private fun helperStoppedReading() {
+        val local = socket ?: return
+        if (stoppedReading === local) return
+        stoppedReading = local
+        Log.w(TAG, "the helper stopped reading: starting it again")
+        // Its reader ends on this, and does what ends the helper. Off this thread, which may be Android's main one.
+        scope.launch {
+            retireKeptHelper()
+            if (socket === local) runCatching { local.close() }
         }
     }
 
-    private fun sendNow(writer: Writer, line: String): Boolean {
+    /** The connection [helperStoppedReading] already closes. */
+    @Volatile private var stoppedReading: java.net.Socket? = null
+
+    /** Held for each write to the helper, so lines never mix. */
+    private val writeLock = java.util.concurrent.locks.ReentrantLock()
+
+    /**
+     * Writes [line] to the helper now. With [waitMs], gives up (false) when
+     * another write still holds the line by then, as when the helper hangs.
+     */
+    private fun sendNow(writer: Writer, line: String, waitMs: Long? = null): Boolean {
         if (!HelperOffers.sendable(line)) {
             // Refused here, not by the helper: it stays connected (#528).
             Log.w(TAG, "not sending a line with a line break to the helper")
             return false
         }
+        if (waitMs == null) {
+            writeLock.lock()
+        } else if (!writeLock.tryLock(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+            Log.i(TAG, "the helper is busy")
+            return false
+        }
         return try {
-            synchronized(writer) {
-                writer.write(line + "\n")
-                writer.flush()
-            }
+            writer.write(line + "\n")
+            writer.flush()
             true
         } catch (e: Exception) {
             Log.i(TAG, "the input helper went away", e)
             if (input === writer) input = null
             false
+        } finally {
+            writeLock.unlock()
         }
     }
 
@@ -2817,6 +2864,12 @@ object Elevated {
     private const val CLIPBOARD_WRITE_MS = 2_000L
     /** Reading the clipboard is one call; a helper that takes longer is stuck or gone. */
     private const val CLIPBOARD_READ_MS = 2_000L
+    /** Room on a clip's line for what isn't the clip: the command, its number, the display. */
+    private const val CLIP_LINE_WORDS = 64
+    /** How long stopping waits for the helper to take the last lines, before its connection closes anyway. */
+    private const val STOP_MS = 500L
+    /** Compiling NectarLink takes up to a minute, longer on a slow phone. */
+    private const val COMPILE_MS = 5 * 60_000L
     /** Fetching a copied image over loopback from the helper (#1499). */
     private const val CLIPBOARD_IMAGE_FETCH_MS = 10_000
 

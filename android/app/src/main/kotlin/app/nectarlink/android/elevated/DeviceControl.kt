@@ -40,6 +40,8 @@ object DeviceControl {
 
     /** Pointer counts per unit of the phone's motion, once the pointer shows. */
     private var scale = 0f
+    /** [Elevated.pointerTurn] when it was shown for this: another turn means it has gone, or is a PC's. */
+    private var turn = 0L
     private var carryX = 0f
     private var carryY = 0f
     private var carryWheel = 0f
@@ -95,9 +97,11 @@ object DeviceControl {
 
     /** Counts per unit of motion, showing the pointer first when it isn't there yet. */
     private fun ensurePointer(context: Context): Float? = synchronized(lock) {
-        if (scale > 0f) return scale
+        if (scale > 0f && turn == Elevated.pointerTurn) return scale
+        scale = 0f
         val info = Elevated.pointerStart("left", 0.5f) ?: return null
         scale = countsPerUnit(info.scale, info.width, info.height, pointerSpeed(context)).takeIf { it > 0f } ?: return null
+        turn = Elevated.pointerTurn
         carryX = 0f
         carryY = 0f
         carryWheel = 0f
@@ -192,7 +196,8 @@ object DeviceControl {
     /** The pointer goes: the other device stopped using this one. */
     fun stop() {
         val shown = synchronized(lock) {
-            val was = scale > 0f
+            // A PC's mouse that came in since keeps its pointer.
+            val was = scale > 0f && turn == Elevated.pointerTurn
             scale = 0f
             buttons = 0
             was

@@ -46,7 +46,6 @@ class InputServerCommandsTest {
         assertFalse(InputServer.isAllowedCommand("settings put system user_rotation 4"))
         assertFalse(InputServer.isAllowedCommand("settings put system accelerometer_rotation 1; reboot"))
         assertFalse(InputServer.isAllowedCommand("settings put system user_rotation 1 && reboot"))
-        assertTrue(InputServer.isAllowedCommand(COMPILE_APP_COMMAND))
     }
 
     @Test
