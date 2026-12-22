@@ -216,3 +216,78 @@ fn a_move_worked_out_from_the_held_cursor_is_caught_after_coming_back() {
     // The cursor couldn't be put at the edge: nothing to tell apart.
     assert!(!held_move((967, 541), park, park));
 }
+
+/// Every move, or only those `NearEdge` passes on: the mouse goes over at the
+/// same move either way.
+#[test]
+fn moves_away_from_the_edge_can_be_left_out() {
+    let whole = EdgeZone::default();
+    // Fast straight into the edge, coming back, away, slowly along and in again.
+    let mut moves = Vec::new();
+    let mut ms = 1000;
+    let mut go = |x: i32, y: i32, dt: u32| {
+        ms += dt;
+        moves.push(Seen { x, y, ms, can_push: true });
+    };
+    for x in (0..2500).step_by(100) {
+        go(x, 700, 8);
+    }
+    for _ in 0..4 {
+        go(2559, 700, 8);
+    }
+    for x in [2550, 2530, 2400, 1500, 300] {
+        go(x, 690, 8);
+    }
+    // One jump from far away.
+    for _ in 0..3 {
+        go(2570, 691, 10);
+    }
+    for x in [2000, 2558] {
+        go(x, 500, 200);
+    }
+    for _ in 0..40 {
+        go(2559, 500, 8);
+    }
+    for dwell in [0, 200] {
+        let crossings = |moves: &[Seen]| -> Vec<u32> {
+            let mut watch = EdgeWatch::new(Side::Right);
+            let mut over = Vec::new();
+            for m in moves {
+                if watch.moved(m.x, m.y, m.ms, SCREEN, SCREEN, whole, dwell) {
+                    over.push(m.ms);
+                    watch.disarm();
+                }
+            }
+            over
+        };
+        let mut near = NearEdge::default();
+        let passed: Vec<Seen> = moves
+            .iter()
+            .flat_map(|m| near.pass(Side::Right, SCREEN.left, SCREEN.right, *m))
+            .flatten()
+            .collect();
+        assert!(passed.len() < moves.len());
+        let all = crossings(&moves);
+        assert!(!all.is_empty(), "dwell {dwell}");
+        assert_eq!(crossings(&passed), all, "dwell {dwell}");
+    }
+}
+
+#[test]
+fn nothing_is_passed_on_far_from_the_edge() {
+    let mut near = NearEdge::default();
+    for x in -1000..2000 {
+        let seen = Seen { x, y: 5, ms: 0, can_push: true };
+        assert_eq!(near.pass(Side::Right, SCREEN.left, SCREEN.right, seen), [None, None]);
+    }
+    // Reaching the edge brings the move it came from along, leaving it is told once.
+    let at = |x: i32| Seen { x, y: 5, ms: 1, can_push: true };
+    assert_eq!(
+        near.pass(Side::Right, SCREEN.left, SCREEN.right, at(2559)),
+        [Some(Seen { x: 1999, ms: 0, ..at(0) }), Some(at(2559))]
+    );
+    assert_eq!(near.pass(Side::Right, SCREEN.left, SCREEN.right, at(100)), [None, Some(at(100))]);
+    assert_eq!(near.pass(Side::Right, SCREEN.left, SCREEN.right, at(99)), [None, None]);
+    // The other side of the PC.
+    assert_eq!(near.pass(Side::Left, SCREEN.left, SCREEN.right, at(-1920)), [Some(at(99)), Some(at(-1920))]);
+}
