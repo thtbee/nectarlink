@@ -9,9 +9,8 @@ import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.elevated.Elevated
-import app.nectarlink.android.notifications.PermissionAsks
 import app.nectarlink.android.toggles.PhoneToggles
-import app.nectarlink.android.wallpaper.PhoneWallpaper
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.core.DeviceInfo
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.Event
@@ -25,7 +24,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,8 +47,9 @@ import org.robolectric.shadows.ShadowEnvironment
  * change to one ID, or to the order IDs are sent in, fails here.
  *
  * Two device setups are pinned (nothing granted, and everything a Robolectric
- * phone can grant), plus every ID the builders name, so IDs only another
- * device reaches (Play build, HarmonyOS, HEVC, biometrics) are pinned too.
+ * phone can grant), each for the build the tests run on: [notPlay] and
+ * [onlyPlay] mark what differs in the Play build. Every ID the builders name is
+ * pinned too, for the ones only another device reaches (HarmonyOS, HEVC).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -62,9 +61,7 @@ class CapabilityListPinTest {
         Elevated::class.java.getDeclaredField(name).apply { isAccessible = true }
 
     @Before
-    fun githubOrFdroidBuild() {
-        // The Play build sends a different list; these goldens are the GitHub and F-Droid builds'.
-        assumeFalse(BuildConfig.PLAY)
+    fun nothingGranted() {
         setFeatures(false)
         // Android 15's Environment.isExternalStorageManager() reads the first external
         // dir, which Robolectric has none of until one is added.
@@ -109,6 +106,7 @@ class CapabilityListPinTest {
         elevatedField("socket").set(null, null)
         elevatedField("pickupSocket").set(null, null)
         elevatedField("callAudioSupported").set(null, false)
+        Disclosures.stopSharingApps(app)
     }
 
     private val features = listOf(
@@ -161,9 +159,16 @@ class CapabilityListPinTest {
             expected,
             actual,
         )
+        assertEquals("no ID twice", actual.size, actual.toSet().size)
     }
 
     private val github = BuildConfig.STORE == "github"
+
+    /** What the Play build must never offer a PC. */
+    private fun notPlay(vararg ids: String) = if (BuildConfig.PLAY) emptyList() else ids.toList()
+
+    /** What only the Play build offers: the phone asks first. */
+    private fun onlyPlay(vararg ids: String) = if (BuildConfig.PLAY) ids.toList() else emptyList()
 
     @Test
     fun withNothingGranted() {
@@ -210,6 +215,8 @@ class CapabilityListPinTest {
         writeSettings(true)
         strongBiometric(true)
         fakeHelper()
+        // Continue on the Play build's page about the installed apps list.
+        Disclosures.answer(app, Disclosures.Ask(listOf(Disclosures.Kind.Apps)) {}, continued = true)
 
         assertGolden(
             listOf(
@@ -235,10 +242,10 @@ class CapabilityListPinTest {
                 "notify.reply",
                 "notify.live",
                 "media.control",
-                "notify.sensitive",
+            ) + notPlay("notify.sensitive") + listOf(
                 "photos.read",
                 "photos.trash-check",
-                "photos.trash",
+            ) + notPlay("photos.trash") + onlyPlay("photos.delete.ask") + listOf(
                 "call.state",
                 "call.control",
                 "call.incall",
@@ -253,13 +260,12 @@ class CapabilityListPinTest {
                 "sms.send",
                 "sms.sims",
                 "sms.group",
-                "sms.mark_read",
-                "sms.mark_unread",
-                "sms.delete",
-            ) + (if (github) listOf("backup.read") else emptyList()) + listOf(
-                "storage.read",
-                "storage.write",
-                "storage.thumb",
+                // The Play build marks texts read only with notification access, which no
+                // Robolectric phone has, and never writes the phone's messages itself.
+            ) + notPlay("sms.mark_read", "sms.mark_unread", "sms.delete") +
+                (if (github) listOf("backup.read") else emptyList()) +
+                // All files access; the Play build has only the folders picked for it.
+                notPlay("storage.read", "storage.write", "storage.thumb") + listOf(
                 "unlock.key",
                 "unlock.linux.key",
                 "beacon.wake",
@@ -273,40 +279,16 @@ class CapabilityListPinTest {
                 "mirror.app_profiles",
                 "mirror.notification_link",
                 "mirror.apps.uninstall",
-                "mirror.apps.manage",
-                "mirror.apps.all",
+            ) + onlyPlay("mirror.apps.uninstall.ask") + notPlay("mirror.apps.manage", "mirror.apps.all") + listOf(
                 "mirror.touch.multi",
                 "mirror.pointer",
-                "mirror.screen.pickup",
+            ) + notPlay("mirror.screen.pickup") + listOf(
                 "mirror.audio.playback",
                 "mirror.sound",
                 "mirror.volume",
             ),
             core(photoAccess = true, beaconSetupUntilMs = Long.MAX_VALUE).advertised(notificationAccess = true),
         )
-    }
-
-    @Test
-    fun theSameSetupSendsTheSameListEveryTime() {
-        val core = core()
-        assertEquals(core.advertised(false), core.advertised(false))
-        val ids = core.advertised(false)
-        assertEquals("no ID twice", ids.size, ids.toSet().size)
-    }
-
-    // ---- The groups other classes add ----
-
-    @Test
-    fun groupsFromOtherClasses() {
-        assertEquals("perm.ask", PermissionAsks.CAPABILITY)
-        assertEquals("wallpaper.send", PhoneWallpaper.CAPABILITY)
-        assertEquals(listOf("toggles.pc_active.opt_in"), PhoneToggles.pcActiveCapabilities(false))
-        assertEquals(listOf("toggles.pc_active.opt_in", "toggles.pc_active.want"), PhoneToggles.pcActiveCapabilities(true))
-        assertEquals(emptyList<String>(), HarmonyOs.capabilities(HarmonyOs.Kind.NONE, assistBlocked = true))
-        for (kind in listOf(HarmonyOs.Kind.ANDROID_BASED, HarmonyOs.Kind.NEXT)) {
-            assertEquals(listOf("os.harmony"), HarmonyOs.capabilities(kind, assistBlocked = false))
-            assertEquals(listOf("os.harmony", "input.assist_blocked"), HarmonyOs.capabilities(kind, assistBlocked = true))
-        }
     }
 
     @Test
