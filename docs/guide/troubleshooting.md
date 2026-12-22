@@ -60,7 +60,7 @@ When you download `Nectarlink-<version>-android.apk` in a mobile browser, Google
 - **If "More details" is shown**: Tap **More details › Install anyway**.
 - **If there is no "Install anyway" button (only "OK")**: Google Play Protect's **Enhanced Fraud Protection**, on in 185 markets including India, automatically blocks browser-sideloaded APKs that declare `READ_SMS`, `BIND_NOTIFICATION_LISTENER_SERVICE`, or `BIND_ACCESSIBILITY_SERVICE` in `AndroidManifest.xml`. To install:
   1. **Option A (On phone)**: Open **Google Play Store**, tap your **profile icon** (top right) › **Play Protect** › **Settings** (gear icon), and temporarily toggle off **Scan apps with Play Protect** (choose **Pause**). Install `Nectarlink-<version>-android.apk`, then turn **Scan apps with Play Protect** back on.
-  2. **Option B (Over USB from PC)**: Connect your phone with USB debugging enabled and run `adb install -r Nectarlink-<version>-android.apk`.
+  2. **Option B (Over USB from PC)**: Open **Settings › Install on a phone** on the PC and connect the phone with a cable. It takes you through USB debugging and installs NectarLink for you.
 
 ### Android 13+ "Restricted Settings" (Grayed-Out Notification or Accessibility Switch)
 

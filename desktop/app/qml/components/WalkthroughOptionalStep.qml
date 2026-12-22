@@ -222,7 +222,7 @@ ColumnLayout {
                 }
 
                 Button {
-                    text: Diagnostics.doctorBusy ? "Checking..." : qsTranslate("WalkthroughPage", "Connection Doctor")
+                    text: Diagnostics.doctorBusy ? qsTranslate("WalkthroughPage", "Checking…") : qsTranslate("WalkthroughPage", "Connection Doctor")
                     iconPath: Icons.bolt
                     variant: "tonal"
                     size: "sm"

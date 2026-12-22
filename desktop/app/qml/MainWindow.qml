@@ -1095,10 +1095,6 @@ NativeWindow {
         active: window.showWalkthrough
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/pages/WalkthroughPage.qml" : ""
         onLoaded: {
-            if ("deviceId" in item)
-                item.deviceId = Qt.binding(() => window.currentDeviceId)
-            if ("deviceName" in item)
-                item.deviceName = Qt.binding(() => window.currentDeviceName)
             item.completed.connect(() => { window.page = "home" })
             item.openGuideRequested.connect(() => { window.page = "guide" })
         }

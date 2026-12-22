@@ -27,7 +27,7 @@ ColumnLayout {
                 {
                     icon: Icons.send,
                     title: qsTranslate("WalkthroughPage", "Clipboard and Send files"),
-                    body: qsTranslate("WalkthroughPage", "Copy text or images once, or drop files and folders at full Wi-Fi speed.")
+                    body: qsTranslate("WalkthroughPage", "Copy text or images once, or drop files and folders to send them over your own Wi-Fi.")
                 },
                 {
                     icon: Icons.mirror,
