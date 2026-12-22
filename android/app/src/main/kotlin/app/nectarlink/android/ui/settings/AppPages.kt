@@ -402,7 +402,7 @@ internal fun StoragePage(env: SettingsEnv) {
             key = SettingRow.CLIPBOARD_HISTORY.key,
             title = stringResource(R.string.data_clipboard_title),
             hint = if (count > 0) {
-                stringResource(R.string.data_clipboard_subtitle) + " " + pluralStringResource(R.plurals.data_clipboard_count, count, count)
+                stringResource(R.string.data_clipboard_subtitle) + " · " + pluralStringResource(R.plurals.data_clipboard_count, count, count)
             } else {
                 stringResource(R.string.data_clipboard_subtitle)
             },

@@ -44,6 +44,13 @@ private val AppUpdater.State.update: AppUpdater.Update?
         else -> null
     }
 
+/** Whether [UpdateCard] has anything to show. */
+@Composable
+fun hasUpdateCard(updater: AppUpdater): Boolean {
+    val state by updater.state.collectAsStateWithLifecycle()
+    return state.update != null
+}
+
 /** "NectarLink 0.2.0 is available" on Home, while there's an update to talk about. */
 @Composable
 fun UpdateCard(updater: AppUpdater, modifier: Modifier = Modifier) {

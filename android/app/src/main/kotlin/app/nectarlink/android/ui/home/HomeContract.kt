@@ -297,8 +297,8 @@ data class HomeNotices(
 data class HomeSlots(
     /** The crash card, when there's a crash to offer to report. */
     val crashCard: (@Composable () -> Unit)? = null,
-    /** The update card (nothing in store builds, which update themselves). */
-    val updateCard: @Composable () -> Unit = {},
+    /** The update card, when there's an update (never in store builds, which update themselves). */
+    val updateCard: (@Composable () -> Unit)? = null,
 )
 
 /** The paired devices' own controls. */

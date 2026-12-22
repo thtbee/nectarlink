@@ -429,7 +429,7 @@ fun ChatScreen(
 @Composable
 private fun ChatHeader(device: Device, onBack: () -> Unit, onClear: (() -> Unit)?) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {

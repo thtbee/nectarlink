@@ -45,6 +45,7 @@ import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.walkthrough.WalkthroughStep
 import app.nectarlink.android.update.UpdateCard
+import app.nectarlink.android.update.hasUpdateCard
 import app.nectarlink.android.webcam.WebcamService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -115,10 +116,11 @@ internal fun HomeRoute(
     )
     val updater = (context.applicationContext as NectarlinkApplication).updater
     val crashCard = crash.card
-    val slots = remember(crashCard, updater) {
+    val updateOffered = hasUpdateCard(updater)
+    val slots = remember(crashCard, updater, updateOffered) {
         HomeSlots(
             crashCard = crashCard?.let { card -> { CrashCardSlot(core = core, nav = nav, crash = crash, card = card) } },
-            updateCard = { UpdateCard(updater) },
+            updateCard = if (updateOffered) ({ UpdateCard(updater) }) else null,
         )
     }
 

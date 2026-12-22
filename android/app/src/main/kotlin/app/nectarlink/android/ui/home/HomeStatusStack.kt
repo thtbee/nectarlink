@@ -319,7 +319,7 @@ internal fun LazyListScope.homeSetupStack(
     /** The optional permissions a paired PC asked for. */
     permissionsWanted: Set<String>,
     crashCard: (@Composable () -> Unit)?,
-    updateCard: @Composable () -> Unit,
+    updateCard: (@Composable () -> Unit)?,
     showWhatsNewGuideBanner: Boolean,
     showHiveInvite: Boolean,
     communityInviteVisible: Boolean,
@@ -368,7 +368,9 @@ internal fun LazyListScope.homeSetupStack(
     if (crashCard != null) {
         item(key = "crash_card", contentType = "request") { crashCard() }
     }
-    item(key = "update_card", contentType = "update") { updateCard() }
+    if (updateCard != null) {
+        item(key = "update_card", contentType = "update") { updateCard() }
+    }
     if (!backgroundServiceEnabled) {
         item(key = "background_connection_off", contentType = "setup") {
             SetupCard(

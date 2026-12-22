@@ -5,6 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.nectarlink.android.ui.settings.SettingsCardScope
 
+/** Never: the store this build came from updates it. */
+@Composable
+@Suppress("UNUSED_PARAMETER")
+fun hasUpdateCard(updater: AppUpdater): Boolean = false
+
 /** Nothing to show: the store this build came from updates it. */
 @Composable
 @Suppress("UNUSED_PARAMETER")
