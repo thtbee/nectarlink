@@ -236,7 +236,13 @@ pub fn phone() -> Option<(DeviceId, String)> {
 pub fn start(phone: DeviceId) {
     let Some(node) = core_host::node() else { return };
     let name = core_host::host().hub.read(|s| s.name_of(&phone)).unwrap_or_else(|| tr!("App", "your phone"));
-    set_phase(Phase::Asking(phone));
+    let asking = Phase::Asking(phone);
+    // One phone at a time: another one's stops, and an ask there is taken back.
+    if let Some(other) = replaced(phase(), asking) {
+        let node = node.clone();
+        core_host::spawn(async move { node.mic_stop(other).await });
+    }
+    set_phase(asking);
     let ask = ASKS.fetch_add(1, Ordering::Relaxed) + 1;
     // Nobody tapped Start or Not now on the phone: stop waiting when its request goes.
     core_host::spawn(async move {
@@ -249,7 +255,10 @@ pub fn start(phone: DeviceId) {
         match node.mic_start(phone).await {
             Ok(()) => show_message(tr!("PhoneMic", "Tap Start on %1 to use its microphone.", name)),
             Err(e) => {
-                set_phase(Phase::Off);
+                // Another phone can have been asked since.
+                if phase() == asking {
+                    set_phase(Phase::Off);
+                }
                 show_message(match e {
                     Error::Unsupported => {
                         tr!("PhoneMic", "Update NectarLink on %1 to use its microphone.", name)
@@ -284,7 +293,9 @@ pub fn on_event(event: &NodeEvent) {
 /// or both would play here.
 fn replaced(before: Phase, now: Phase) -> Option<DeviceId> {
     match (before, now) {
-        (Phase::Asking(old) | Phase::Live(old), Phase::Live(new)) if old != new => Some(old),
+        (Phase::Asking(old) | Phase::Live(old), Phase::Asking(new) | Phase::Live(new)) if old != new => {
+            Some(old)
+        }
         _ => None,
     }
 }
@@ -456,6 +467,12 @@ mod tests {
         assert_eq!(replaced(Phase::Live(phone), Phase::Live(other)), Some(phone));
         assert_eq!(replaced(Phase::Live(phone), Phase::Live(phone)), None);
         assert_eq!(replaced(Phase::Live(phone), Phase::Off), None);
+        // Asking another phone from its Home does the same (#1658).
+        assert_eq!(replaced(Phase::Live(phone), Phase::Asking(other)), Some(phone));
+        assert_eq!(replaced(Phase::Asking(phone), Phase::Asking(other)), Some(phone));
+        assert_eq!(replaced(Phase::Asking(phone), Phase::Asking(phone)), None);
+        // The first one stopping then doesn't end the ask.
+        assert_eq!(after(Phase::Asking(other), &mic(phone, false)), Phase::Asking(other));
     }
 
     #[test]

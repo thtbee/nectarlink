@@ -110,12 +110,16 @@ impl HomeLayout {
             let missing = ON_THE_PHONE_CARD.iter().filter(|&&item| !chosen.iter().any(|c| c == item));
             card.items = Some(missing.map(|&item| item.to_owned()).chain(chosen.iter().cloned()).collect());
         }
-        // That build's default differed only in the phone card's place.
+        // That build's default differed only in the phone card's place, and in
+        // having no Phone as microphone yet.
         let untouched = self.cards.len() == catalog.default.cards.len()
             && self.cards.iter().zip(&catalog.default.cards).all(|(card, default)| {
                 let mut before = Card { fresh: card.fresh, ..default.clone() };
                 if before.id == "device" {
                     (before.wide, before.x, before.w) = (true, 0, GRID_COLUMNS);
+                }
+                if let Some(items) = &mut before.items {
+                    items.retain(|item| item != "phoneMic");
                 }
                 *card == before
             });

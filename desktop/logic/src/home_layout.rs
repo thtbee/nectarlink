@@ -513,6 +513,14 @@ mod tests {
             quick.items.as_deref().unwrap(),
             ["mirror", "sendFiles", "sendClipboard", "findPhone", "continuity", "webcam"]
         );
+        // Phone as microphone sits after this PC's other toggles (#1658).
+        let controls = catalog.default.card("phoneControls").unwrap();
+        assert!(controls.items.as_deref().unwrap().ends_with(&[
+            "speaker".to_owned(),
+            "playOnPhone".to_owned(),
+            "phoneSound".to_owned(),
+            "phoneMic".to_owned(),
+        ]));
         assert!(catalog.default.card("nowPlaying").unwrap().auto_hide);
         assert!(catalog.default.cards.iter().all(|c| !c.hidden && !c.fresh));
         // Only the live cards are across every column (above the rest, as before).
@@ -1289,6 +1297,27 @@ mod tests {
         }
         assert_eq!((layout.card("device").unwrap().x, layout.card("device").unwrap().w), (0, 7));
         assert_eq!((layout.card("chat").unwrap().x, layout.card("chat").unwrap().w), (7, 5));
+    }
+
+    /// A control an update adds waits in Customize: what someone chose to show,
+    /// and its order, stays as they left it.
+    #[test]
+    fn a_new_phone_control_is_offered_to_an_arranged_home_and_not_put_on_it() {
+        let catalog = Catalog::phone();
+        let saved = json!({ "v": 1, "columns": 2, "grid": 12, "cards": [
+            { "id": "phoneControls", "lane": 1, "size": "s", "x": 7, "w": 5,
+              "items": ["phoneSound", "wifi", "speaker"] }
+        ] });
+        let layout = HomeLayout::from_value(&saved, &catalog).unwrap();
+        assert_eq!(
+            layout.card("phoneControls").unwrap().items.as_deref().unwrap(),
+            ["phoneSound", "wifi", "speaker"]
+        );
+        assert!(catalog.spec("phoneControls").unwrap().items.iter().any(|item| item == "phoneMic"));
+        let items = ["phoneSound", "phoneMic", "wifi"].map(str::to_owned).to_vec();
+        let added =
+            layout.apply(&Op::SetItems { card: "phoneControls".into(), items: items.clone() }, &catalog);
+        assert_eq!(added.unwrap().card("phoneControls").unwrap().items, Some(items));
     }
 
     #[test]

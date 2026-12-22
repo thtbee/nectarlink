@@ -83,6 +83,7 @@ HomeCardFrame {
         deviceName: home.name
         online: home.online
         soundFeatureState: home.feature("mirroring.sound").state || ""
+        micFeature: home.feature("media.phone_mic")
     }
 
     Shortcut {
@@ -205,18 +206,29 @@ HomeCardFrame {
                             quickToggle.reject("")
                     }
                 }
+                // The same for the microphone, when the phone said Not now.
+                Connections {
+                    target: PhoneMic
+                    enabled: quickToggle.modelData === "phoneMic"
+                    function onPhaseChanged() {
+                        if (PhoneMic.phase === "off")
+                            quickToggle.reject("")
+                    }
+                }
             }
         }
 
         // A prompt waiting on the phone, such as Play on phone's
-        // notification, stays in sight.
+        // notification, stays in sight. So does why the connected phone's
+        // microphone can't be used.
         Txt {
             width: parent.width
             visible: text.length > 0
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
-            text: mediaHandoff.prompt
+            text: mediaHandoff.prompt.length > 0 ? mediaHandoff.prompt
+                : home.online && phoneControls.shows("phoneMic") ? mediaHandoff.micReason : ""
         }
 
         // How loud it plays here, apart from the PC's own volume (#577).

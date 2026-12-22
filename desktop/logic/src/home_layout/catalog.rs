@@ -95,8 +95,18 @@ impl Catalog {
             "sendFolder",
         ];
         const QUICK_ACTIONS_SHOWN: usize = 6;
-        const PHONE_CONTROLS: &[&str] =
-            &["dnd", "torch", "wifi", "bt", "loc", "hotspot", "speaker", "playOnPhone", "phoneSound"];
+        const PHONE_CONTROLS: &[&str] = &[
+            "dnd",
+            "torch",
+            "wifi",
+            "bt",
+            "loc",
+            "hotspot",
+            "speaker",
+            "playOnPhone",
+            "phoneSound",
+            "phoneMic",
+        ];
 
         let mut now_playing = spec("nowPlaying", SML, true, true, &[]);
         now_playing.auto_hide = true;

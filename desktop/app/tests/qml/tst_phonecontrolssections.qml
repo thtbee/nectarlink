@@ -3,8 +3,8 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// Home's Phone controls at each size (#1093): this PC's three toggles
-// (Phone as speaker, Play on phone, Phone sound on this PC) show at every
+// Home's Phone controls at each size (#1093): this PC's four toggles (Phone
+// as speaker, Play on phone, Phone sound on this PC, Phone as microphone) show at every
 // size, Small included, beside the phone's own. Sound and display opens and
 // closes at any size and never changes the card's saved size, so closing it
 // puts the card back as it was; only a new size changes what it shows.
@@ -93,6 +93,21 @@ Item {
                 setSize(data.size)
             compare(shown(), ["dnd", "wifi", "speaker", "playOnPhone", "phoneSound"],
                     "the phone's toggles and this PC's, in the order chosen")
+        }
+
+        function test_the_microphone_shows_at_every_size_data() {
+            return [{ tag: "s", size: "s" }, { tag: "m", size: "m" }, { tag: "l", size: "l" }]
+        }
+
+        // Dimmed when the phone can't, never gone: it says why.
+        function test_the_microphone_shows_at_every_size(data) {
+            if (data.size !== "m")
+                setSize(data.size)
+            root.chosen = ["phoneMic", "wifi"]
+            compare(shown(), ["phoneMic", "wifi"], "where it was put")
+            root.phoneConnected = false
+            handoff.online = false
+            compare(shown(), ["phoneMic"])
         }
 
         function test_the_phones_toggles_wait_for_it_and_this_pcs_dont() {

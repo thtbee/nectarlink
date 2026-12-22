@@ -113,6 +113,9 @@ Item {
             Preferences.theme = "bloom"
             Preferences.textSize = 100
             Diagnostics.doctorRuns = 0
+            PhoneMic.phase = "off"
+            PhoneMic.device = ""
+            PhoneMic.asked = []
         }
 
         function find(item, name) {
@@ -475,6 +478,49 @@ Item {
             verify(card.confirmWifiOff)
             verify(wifi.shownActive, "and it stays lit until confirmed")
             card.confirmWifiOff = false
+        }
+
+        // Phone as microphone in the card itself (#1658): why it can't be used
+        // shows under the toggles, and a phone that declines puts it back.
+        function test_phone_controls_microphone_data() {
+            return [{ tag: "s", size: "s" }, { tag: "m", size: "m" }, { tag: "l", size: "l" }]
+        }
+
+        function test_phone_controls_microphone(data) {
+            addPhone()
+            PhoneMic.device = "phone-1"
+            const old = { state: "locked", action: "updateApp", target: "" }
+            AppController.featureStates = ({ "media.phone_mic": old })
+            AppController.capsRevision += 1
+            phoneSays({ ringer: "ring", dnd: false, flashlight: false, wifi: false, bluetooth: false })
+            const layout = JSON.parse(JSON.stringify(Preferences.homeCatalogData.default))
+            layout.cards.push({ id: "phoneControls", lane: 1, size: data.size, items: ["speaker", "phoneMic"], x: 7, w: 5 })
+            Preferences.homePut("phone-1", layout)
+            Preferences.homeChanged()
+            const page = make()
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const card = frames(page, {})["phoneControls"]
+            tryVerify(() => card.visible && phoneToggle(card, Icons.mic) !== null, 2000, "the toggle shows")
+            const mic = phoneToggle(card, Icons.mic)
+            const why = "Update NectarLink on Pixel 9 to use its microphone."
+            verify(!mic.available)
+            tryVerify(() => shownTexts(card, []).indexOf(why) >= 0, 1000, "why, under the toggles")
+
+            AppController.featureStates = ({ "media.phone_mic": { state: "available" } })
+            AppController.capsRevision += 1
+            tryCompare(mic, "available", true)
+            verify(shownTexts(card, []).indexOf(why) < 0)
+            mic.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(PhoneMic.asked, ["start phone-1"])
+            PhoneMic.phase = "asking"
+            tryVerify(() => shownTexts(card, []).indexOf("Tap Start on Pixel 9.") >= 0)
+            verify(mic.shownActive)
+            // Not now on the phone.
+            PhoneMic.phase = "off"
+            tryCompare(mic, "shownActive", false, 500, "back at once")
+            compare(mic.failure, "")
+            verify(shownTexts(card, []).indexOf("Tap Start on Pixel 9.") < 0)
         }
 
         function test_the_phone_card_shows_its_name() {

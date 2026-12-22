@@ -288,6 +288,7 @@ QtObject {
         case "speaker": return qsTr("Phone as speaker")
         case "playOnPhone": return qsTr("Play on phone")
         case "phoneSound": return qsTr("Phone sound on this PC")
+        case "phoneMic": return qsTranslate("SettingsPage", "Phone as microphone")
         }
         return item
     }

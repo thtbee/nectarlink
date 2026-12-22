@@ -6,9 +6,9 @@ import app.nectarlink
 // under it, lit while on. The phone's own settings (Do Not Disturb, Torch,
 // Wi-Fi, Bluetooth, Location, Instant Hotspot) pass their `feature`; one the
 // phone doesn't allow shows a lock and asks for `lockedClicked`. This PC's
-// toggles (Phone as speaker, Play on phone, Phone sound on this PC) have no
-// feature and pass `reason` while they can't be used: dimmed, no lock, the
-// reason on hover and for screen readers.
+// toggles (Phone as speaker, Play on phone, Phone sound on this PC, Phone as
+// microphone) have no feature and pass `reason` while they can't be used:
+// dimmed, no lock, the reason on hover and for screen readers.
 //
 // Like the switch, it lights up the moment it's pressed and holds that
 // while the phone answers, ignoring an older state that arrives in between,

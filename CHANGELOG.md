@@ -249,6 +249,10 @@ change things that need a step from you, and its notes say so.
   monitors needs this version. Linux with Wayland keeps to the main one. Thanks to
   [@ildrosos](https://github.com/ildrosos) for the idea
   ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
+- **Phone as microphone on Home:** start and stop it from **Phone controls**, beside **Speaker** and
+  **Video**. If you've arranged Home, add it in **Customize**. Thanks to
+  [@jimbodetritus](https://github.com/jimbodetritus) for the idea
+  ([#1658](https://github.com/thtbee/nectarlink/issues/1658)).
 
 ### Changed
 

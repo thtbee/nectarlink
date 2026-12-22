@@ -17,6 +17,8 @@ QtObject {
     property string phase: "off"
     function refresh() {}
     function setLoudness(percent) {}
-    function start(device) {}
-    function stop() {}
+    // What was asked, for tests that look.
+    property var asked: []
+    function start(device) { asked = asked.concat(["start " + device]) }
+    function stop() { asked = asked.concat(["stop"]) }
 }

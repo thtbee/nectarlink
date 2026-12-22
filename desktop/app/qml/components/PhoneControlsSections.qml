@@ -3,9 +3,9 @@ import QtQuick
 
 // What Home's Phone controls card shows (#1093). Every size has the toggles
 // chosen, the phone's and this PC's (Phone as speaker, Play on phone, Phone
-// sound on this PC), on one grid. Medium adds Phone sound volume while phone
-// sound plays here, and Large opens Sound and display (ringer, volumes,
-// brightness).
+// sound on this PC, Phone as microphone), on one grid. Medium adds Phone
+// sound volume while phone sound plays here, and Large opens Sound and
+// display (ringer, volumes, brightness).
 //
 // The card's Sound and display button opens and closes that part at any size
 // without touching the card's saved size: only Customize changes the size,
@@ -30,7 +30,7 @@ QtObject {
     }
 
     // The toggles to show, in the order chosen. `handoff` is the card's
-    // MediaHandoffToggles (this PC's three); `phoneCan(id)` says whether the
+    // MediaHandoffToggles (this PC's four); `phoneCan(id)` says whether the
     // connected phone can switch one of its own.
     function toggles(chosen, handoff, phoneCan) {
         return (chosen || []).filter(t => handoff.owns(t)

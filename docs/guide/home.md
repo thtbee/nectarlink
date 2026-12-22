@@ -61,11 +61,12 @@ The menu has what that card can do:
 
 ## Phone controls
 
-Phone controls shows small toggles, all the same size, in the order you chose: the phone's **DND**, **Torch**, **Wi-Fi**, **BT**, **Location** and **Hotspot**, and this PC's **Speaker** (**Phone as speaker**), **Video** (**Play on phone**) and **Phone sound** (**Phone sound on this PC**). A toggle that's on is lit. When the card is too narrow for them all in one row, they fold evenly onto a second row.
+Phone controls shows small toggles, all the same size, in the order you chose: the phone's **DND**, **Torch**, **Wi-Fi**, **BT**, **Location** and **Hotspot**, and this PC's **Speaker** (**Phone as speaker**), **Video** (**Play on phone**), **Phone sound** (**Phone sound on this PC**) and **Mic** (**Phone as microphone**). A toggle that's on is lit. When the card is too narrow for them all in one row, they fold evenly onto a second row.
 
 - A phone setting the phone doesn't allow shows a lock. Click it to see why.
 - **Video** stays dimmed until a video plays on this PC. Hover over it to see why.
-- Hover over **Speaker**, **Video** or **Phone sound** while it's on to see what it's doing, such as "Watching on Pixel". When the phone needs you to tap a notification or allow something, it says so under the toggles.
+- **Mic** starts and stops the phone's microphone, the same as **Phone as microphone** in **Settings › Sound and media**. Tap **Start** on the phone when it asks. One phone at a time: starting it here stops another phone's. When this phone can't, **Mic** is dimmed, with why under the toggles. If you had already arranged Home, add it with **Choose what it shows…**.
+- Hover over **Speaker**, **Video**, **Phone sound** or **Mic** while it's on to see what it's doing, such as "Watching on Pixel". When the phone needs you to tap a notification or allow something, it says so under the toggles.
 - **Phone sound** shows while the phone can send its sound. While it plays, a **Phone sound volume** slider shows under the toggles.
 - **Small** shows only the toggles, all of them. **Medium** adds the **Phone sound volume** slider. **Large** adds **Ring**, **Vibrate** and **Silent**, the volumes (media, ring, notification and alarm), **Brightness** and **Automatic brightness**. What the phone can't change is greyed, with why under it.
 - **Sound and display** at the top of the card opens those at any size, and **Less** closes them again. It doesn't change the card's size.

@@ -3,8 +3,8 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// Home's Phone controls: this PC's three toggles (Phone as speaker, Play on
-// phone, Phone sound on this PC) sit beside the phone's own as the same
+// Home's Phone controls: this PC's four toggles (Phone as speaker, Play on
+// phone, Phone sound on this PC, Phone as microphone) sit beside the phone's own as the same
 // small toggles, on one grid, as HomePage lays them out. Each turns on and
 // off as its switch did, says why while it can't be used, and works from
 // the keyboard and for screen readers.
@@ -72,6 +72,9 @@ Item {
             Preferences.theme = "bloom"
             Preferences.textSize = 100
             Preferences.streamPcAudioToPhone = false
+            micIs("off", "pixel")
+            PhoneMic.asked = []
+            handoff.micFeature = ({ state: "available" })
             MediaList.playOnPhoneState = "off"
             MediaList.playOnPhoneName = "Pixel"
             MediaList.canPlayOnPhone = true
@@ -98,11 +101,27 @@ Item {
         function cleanup() {
             Preferences.theme = "bloom"
             Preferences.streamPcAudioToPhone = false
+            micIs("off", "")
+            PhoneMic.asked = []
             MediaList.playOnPhoneState = "off"
             MediaList.canPlayOnPhone = false
             MediaList.playOnPhoneName = ""
             MediaList.phoneSoundStates = ({})
             MediaList.revision++
+        }
+
+        // Where the phone's microphone is, and whose.
+        function micIs(phase, device) {
+            PhoneMic.device = device
+            PhoneMic.phase = phase
+        }
+
+        // The microphone's toggle, beside the others.
+        function mic() {
+            root.chosen = ["dnd", "wifi", "speaker", "playOnPhone", "phoneSound", "phoneMic"]
+            tryCompare(strip, "count", 6)
+            waitForRendering(strip, 500)
+            return toggle("phoneMic")
         }
 
         function toggle(id) {
@@ -268,6 +287,128 @@ Item {
             MediaList.phoneSoundStates = ({})
             MediaList.revision++
             tryCompare(strip, "count", 4)
+        }
+
+        function test_mic_looks_like_its_neighbours() {
+            const t = mic()
+            compare(t.Accessible.role, Accessible.CheckBox)
+            compare(t.Accessible.name, "Phone as microphone")
+            compare(t.Accessible.checked, false)
+            compare(t.shortTitle, "Mic")
+            compare(t.iconPath, Icons.mic)
+            verify(t.available && !t.locked && t.activeFocusOnTab)
+            const beside = toggle("phoneSound")
+            compare(t.width, beside.width)
+            compare(t.height, beside.height)
+            compare(t.y, beside.y, "in the same row")
+        }
+
+        function test_mic_starts_asks_goes_live_and_stops() {
+            const t = mic()
+            mouseClick(t)
+            compare(PhoneMic.asked, ["start pixel"], "this phone's, once")
+            verify(t.shownActive, "lit at once")
+
+            micIs("asking", "pixel")
+            tryCompare(t, "active", true)
+            compare(handoff.prompt, "Tap Start on Pixel.")
+            compare(t.Accessible.description, "Tap Start on Pixel.")
+            compare(toggle("phoneMic"), t, "the toggles aren't made again")
+
+            micIs("live", "pixel")
+            compare(handoff.prompt, "", "nothing left to tap")
+            compare(t.Accessible.checked, true)
+            compare(t.Accessible.description, "Using Pixel's microphone")
+
+            tryCompare(t, "_holding", false, 3000)
+            mouseClick(t)
+            compare(PhoneMic.asked, ["start pixel", "stop"])
+            micIs("off", "pixel")
+            tryCompare(t, "active", false)
+            compare(t.Accessible.description, "")
+        }
+
+        // The phone's own tile, or Settings, started it.
+        function test_mic_follows_a_start_and_stop_made_elsewhere() {
+            const t = mic()
+            verify(!t.shownActive)
+            micIs("live", "pixel")
+            tryCompare(t, "shownActive", true)
+            micIs("off", "pixel")
+            tryCompare(t, "shownActive", false)
+            compare(PhoneMic.asked, [])
+        }
+
+        function test_mic_can_be_stopped_before_the_phone_answers() {
+            micIs("asking", "pixel")
+            const t = mic()
+            t.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(PhoneMic.asked, ["stop"])
+        }
+
+        function test_mic_of_another_phone_isnt_this_ones() {
+            micIs("live", "galaxy")
+            const t = mic()
+            verify(!t.shownActive, "it's the other phone's")
+            verify(t.available)
+            compare(handoff.prompt, "")
+            mouseClick(t)
+            compare(PhoneMic.asked, ["start pixel"], "started for this one, which takes its place")
+        }
+
+        function test_mic_says_why_it_cant_be_used_data() {
+            return [
+                { tag: "away", online: false, feature: { state: "available" }, reason: "Connect Pixel to use its microphone." },
+                { tag: "old phone app", online: true, feature: { state: "locked", action: "updateApp" }, reason: "Update NectarLink on Pixel to use its microphone." },
+                { tag: "not allowed there", online: true, feature: { state: "locked", action: "allowOnPhone", target: "mic" }, reason: "The microphone is turned off for this PC on Pixel." },
+                { tag: "off here", online: true, feature: { state: "locked", action: "enableToggle", target: "mic" }, reason: "Phone as microphone is off for Pixel in Settings › Sound and media." },
+                { tag: "never", online: true, feature: { state: "unsupported", reason: "harmonyos" }, reason: "Pixel's microphone can't be used on this PC." }
+            ]
+        }
+
+        function test_mic_says_why_it_cant_be_used(data) {
+            const t = mic()
+            handoff.online = data.online
+            handoff.micFeature = data.feature
+            tryCompare(t, "available", false)
+            verify(!t.locked, "dimmed, without a lock")
+            compare(t.tip, data.reason)
+            compare(t.Accessible.description, data.reason)
+            compare(handoff.micReason, data.reason)
+            verify(!t.activeFocusOnTab)
+            mouseClick(t)
+            compare(PhoneMic.asked, [], "nothing asked")
+
+            // Already live, it can still be stopped.
+            micIs("live", "pixel")
+            tryCompare(t, "available", true)
+            compare(handoff.micReason, "")
+            mouseClick(t)
+            compare(PhoneMic.asked, ["stop"])
+        }
+
+        // Right to left and with large text the toggles stay one even grid.
+        function test_mic_keeps_the_grid_with_large_text_and_right_to_left_data() {
+            return [
+                { tag: "large text", textSize: 150, mirrored: false },
+                { tag: "right to left", textSize: 100, mirrored: true },
+                { tag: "both", textSize: 150, mirrored: true }
+            ]
+        }
+
+        function test_mic_keeps_the_grid_with_large_text_and_right_to_left(data) {
+            Preferences.textSize = data.textSize
+            strip.LayoutMirroring.enabled = data.mirrored
+            strip.LayoutMirroring.childrenInherit = true
+            const t = mic()
+            const size = [t.width, t.height]
+            for (const other of tiles()) {
+                compare([other.width, other.height], size, "the same size")
+                verify(other.x >= -0.5 && other.x + other.width <= strip.width + 0.5, "inside the card")
+            }
+            strip.LayoutMirroring.enabled = false
+            Preferences.textSize = 100
         }
 
         function test_tab_walks_the_grid_in_order_and_skips_dimmed() {
