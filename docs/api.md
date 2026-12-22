@@ -118,7 +118,7 @@ Sends files, a URL, or text to a paired phone (defaults to the first online or p
 {
   "device": "Pixel 9 Pro",
   "paths": ["C:\\Users\\Alice\\Pictures\\diagram.png"],
-  "url": "https://nectarlink.dev",
+  "url": "https://example.com",
   "text": "Meeting notes"
 }
 ```
@@ -298,7 +298,7 @@ Returns recent cross-device timeline items. Accepts optional query parameters `?
 }
 ```
 
-`kind` is one of `file`, `clip`, `link`, `photo`, `recording` or `session`.
+`kind` is one of `file`, `clip`, `link`, `photo`, `recording`, `session` or `message` (a chat note).
 `timestamp` is in Unix seconds, and `target` is the saved path (several are
 separated by newlines) or the link.
 

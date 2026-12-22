@@ -4,13 +4,16 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 
 ## Data Directory Layout
 
-- **Windows (`%LOCALAPPDATA%\Nectarlink`)** or custom `--data-dir`
+- **Windows**: `%LOCALAPPDATA%\Nectarlink`
+- **Linux**: `~/.local/share/Nectarlink`
+- **macOS**: `~/Library/Application Support/Nectarlink`
+- Any other folder with `--data-dir`
 - **Android (`context.filesDir`)**
 
 ```text
 <data_dir>/
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
-├── nectarlink.db                 SQLite database (WAL mode, schema v13)
+├── nectarlink.db                 SQLite database (WAL mode, schema v14)
 ├── clipboard_history.enc         KeyProtector-encrypted clipboard index (NLCB\x01 header)
 ├── clipboard_images/
 │   └── <clip_id>.enc             KeyProtector-encrypted PNG/image payloads (NLCI\x01 header)
@@ -19,13 +22,16 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── queue_staging/
 │   └── <queue_id>/               Staged copies of ephemeral Android ContentResolver FDs
 ├── notification-rules.json       Per-app notification mute/banner rules (desktop)
-├── notification-history.json     24-hour notification history cache (desktop)
+├── notification-history.json     Dismissed notifications, 1 to 30 days (desktop)
+├── messages-local.json           Conversations archived, deleted or marked unread here (desktop)
+├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
+├── desktop-settings.json         The app's settings (desktop)
 └── api-token.json                256-bit Bearer token for opt-in localhost HTTP API (desktop)
 ```
 
-## SQLite Schema (v13)
+## SQLite Schema (v14)
 
-Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 13` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 10 application tables: 6 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
+Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 14` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 10 application tables: 6 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
 
 | Table | `STRICT` | Primary Key | Purpose | Retention & Bounding Policy |
 |---|---|---|---|---|
@@ -42,7 +48,7 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 
 ### Schema Migrations (`migrate`)
 
-`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v13`) inside its own transaction and bumps `PRAGMA user_version`:
+`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v14`) inside its own transaction and bumps `PRAGMA user_version`:
 
 - **v1**: `peers` (`STRICT`).
 - **v2**: `peers.caps`, `peers.power`, and `peer_toggles` (`STRICT`).
@@ -51,19 +57,20 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 - **v5**: `timeline` (`STRICT`) and `meta` (`STRICT`).
 - **v6**: `chat_threads` and `chat_messages`.
 - **v7**: `send_queue`.
-- **v8**: `peers.install_id` — the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name).
+- **v8**: `peers.install_id`: the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name).
 - **v9**: `unlock_vault` (`STRICT`, ADR 0009).
 - **v10**: `chat_messages.deleted` (keeps rows deleted on the PC hidden so repeated notifications do not bring them back).
 - **v11**: `send_queue.staged_bytes` (counts only bytes NectarLink holds copies of toward the 10 GiB cap, backfilling existing active/history file rows).
 - **v12**: `unlock_forget_pending` (`STRICT`, queues Windows/Linux unlock key forgets for offline peers).
 - **v13**: `cancelled_transfers` (keeps cancelled transfer IDs across restarts and reconnects, with the cancels still to be sent).
+- **v14**: clears `peers.install_id` for pairings made before 0.1.7, whose value was the same for every peer.
 
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 
 When an Android notification uses `Notification.MessagingStyle` (such as WhatsApp, Signal, Telegram, Messages, Discord, or Slack), `NotificationReader.kt` extracts the conversation metadata, participant messages, and `RemoteInput` reply capability.
 
 - `Store::upsert_chat_from_notification` upserts the thread header in `chat_threads` and deduplicates message turns in `chat_messages` by `(peer, thread_id, msg_key)`.
-- When the user replies from the desktop **Conversations** view (`chat.send`), the outgoing reply is appended with `is_self = 1` and routed to the Android `RemoteInput` pending intent.
+- When the user replies from the desktop **Messages** page (`chat.send`), the outgoing reply is appended with `is_self = 1` and routed to the Android `RemoteInput` pending intent.
 - Automatic maintenance (`prune_chat_tables`) enforces:
   - **Age limit**: `CHAT_RETENTION_MS = 90 * 86_400 * 1,000` (90 days).
   - **Thread cap**: `MAX_CHAT_THREADS_PER_PEER = 200` most recent threads per device.
@@ -74,7 +81,7 @@ When an Android notification uses `Notification.MessagingStyle` (such as WhatsAp
 In addition to SQLite conversation threads, the desktop app maintains fast JSON-backed stores for live toast rules and recent notifications:
 
 - `notification-rules.json`: Stores `Rules { history: bool, apps: BTreeMap<String, AppEntry> }` where each `AppEntry` maps `<package_name>` to `AppRule` (`Show`, `Quiet`, or `Hidden`).
-- `notification-history.json`: Retains up to `MAX_HISTORY = 300` history entries (alongside up to `MAX_NOTIFICATIONS = 200` active notifications in memory) and automatically prunes entries older than 24 hours (`HISTORY_RETENTION_MS = 24 * 60 * 60 * 1000`) on load and save.
+- `notification-history.json`: Dismissed notifications for 1, 3, 7 or 30 days as chosen (1 by default), at most `HISTORY_PER_DAY = 300` a day and `MAX_HISTORY_EVER = 3000` in all (`desktop/app/src/state/history.rs`). Up to `MAX_NOTIFICATIONS = 200` current notifications are held in memory.
 
 ## Persistent Bidirectional Send Queue (`send_queue`)
 
@@ -145,7 +152,7 @@ Recent clipboard items are persisted in `<data_dir>/clipboard_history.enc` and `
 - **At-Rest Protection (`KeyProtector`)**: Both the CBOR index (`clipboard_history.enc`, prefixed with 5-byte magic header `NLCB\x01`) and each image file (`clipboard_images/<id>.enc`, prefixed with 5-byte magic header `NLCI\x01`) are sealed directly via `KeyProtector::seal` and `KeyProtector::open` (`DpapiKeyProtector` using Windows DPAPI tied to the user logon credential on Windows, or `KeystoreKeyProtector` using AES-256-GCM inside Android Keystore on Android).
 - **Atomic Writes**: Updates write to `.tmp` files (`clipboard_history.enc.tmp` and `<id>.enc.tmp`) and atomically rename them into place.
 - **Retention Limits**:
-  - Up to `MAX_ENTRIES = 50` entries.
-  - Automatic 7-day expiration (`RETENTION_SECS = 7 * 24 * 60 * 60`).
-  - Maximum single image size: `MAX_IMAGE_BYTES = 16 MiB`; maximum total image vault size: `MAX_TOTAL_IMAGE_BYTES = 128 MiB`.
+  - Up to `MAX_CLIPBOARD_HISTORY = 50` unpinned entries by default; the PC's settings can change it.
+  - Unpinned entries go after 7 days by default (`MAX_CLIPBOARD_AGE_SECS`).
+  - Maximum single image size: `MAX_IMAGE_BYTES = 16 MiB`; maximum total image vault size: `MAX_IMAGES_TOTAL = 128 MiB`.
 - **Sensitive Content Filtering**: Clips flagged as sensitive (`ClipMeta::is_sensitive`, such as password manager entries with `ClipboardDescription` / `ExcludeClipboardContentFromMonitorProcessing`) or one-time passcodes (OTPs) are excluded from persistent history.

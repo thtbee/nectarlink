@@ -215,7 +215,7 @@ Clippy doesn't need the desktop app's C++, so `desktop/app/build.rs` leaves it o
 # Protocol framing, pairing SAS/QR proofs, and video packetization tests
 cargo test -p nectarlink-protocol
 
-# Core unit tests (SQLite store v12, send_queue FIFO/TTL/replacement, ADB/USB tunnel, OKLab palette, clipboard vault)
+# Core unit tests (SQLite store and its migrations, send_queue FIFO/TTL/replacement, ADB/USB tunnel, OKLab palette, clipboard vault)
 cargo test -p nectarlink-core --lib
 
 # End-to-end two-device QUIC integration tests (pairing, capabilities, transfers, pause/resume)

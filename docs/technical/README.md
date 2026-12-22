@@ -1,6 +1,6 @@
 # NectarLink Technical Documentation
 
-This directory contains engineering documentation for contributors, security reviewers, and systems engineers working on NectarLink. It covers the multi-crate Rust workspace, the Windows Qt 6 + `cxx-qt` desktop application, the Android Jetpack Compose + UniFFI client, the QUIC + TLS 1.3 protocol, the SQLite persistence layer, and the performance verification suite.
+This directory contains engineering documentation for contributors, security reviewers, and systems engineers working on NectarLink. It covers the multi-crate Rust workspace, the Qt 6 + `cxx-qt` desktop application, the Android Jetpack Compose + UniFFI client, the QUIC + TLS 1.3 protocol, the SQLite persistence layer, and the performance verification suite.
 
 For end-user setup and feature guides, see [docs/guide/README.md](../guide/README.md).
 
@@ -8,9 +8,9 @@ For end-user setup and feature guides, see [docs/guide/README.md](../guide/READM
 
 | Document | Scope |
 |---|---|
-| [Architecture](architecture.md) | Crate layout, runtime topology, discovery and transport (`Lan`, `Usb`, `Relay`), Android elevated helper, Windows Media Foundation virtual camera, and perceptual OKLab color engine |
+| [Architecture](architecture.md) | Crate layout, runtime topology, discovery and transport (`Lan`, `Usb`, `Relay`), Android elevated helper, Windows virtual camera (Media Foundation on Windows 11, DirectShow on Windows 10), and perceptual OKLab color engine |
 | [Security Model](security-model.md) | Ed25519 device identity, OS key protection (Windows DPAPI tied to user account and Android Keystore AES-256-GCM), QR and 6-digit pairing protocols, `CapabilityMatrix`, consent gates, update checks, and localhost HTTP API isolation |
-| [Protocol Overview](protocol-overview.md) | `nectarlink/0` wire framing (LEB128 + CBOR), QUIC stream taxonomy, control handshake, resumable BLAKE3 file transfers, real-time media framing, and index of the 18 specification files in [`docs/protocol/`](../protocol/v0.md) |
+| [Protocol Overview](protocol-overview.md) | `nectarlink/0` wire framing (LEB128 + CBOR), QUIC stream taxonomy, control handshake, resumable BLAKE3 file transfers, real-time media framing, and index of the specification files in [`docs/protocol/`](../protocol/v0.md) |
 | [Storage and Retention](storage-and-retention.md) | SQLite schema (`core/nectarlink-core/src/store/`), timeline and `MessagingStyle` conversation caches, persistent FIFO send queue (`send_queue`), and `KeyProtector`-encrypted clipboard history |
 | [Performance Budgets](performance-budgets.md) | Startup, memory, CPU, transport, and latency targets from [`docs/PERFORMANCE.md`](../PERFORMANCE.md), measured benchmarks, and key root-cause engineering optimizations |
 | [Building and Testing](building-and-testing.md) | Pinned toolchains (`Rust 1.97+`, `Qt 6.12`, `Android compileSdk 37.1 / minSdk 26`, `JDK 17+`), `cargo xtask` automation, PowerShell verification scripts, and test suites |
@@ -28,7 +28,7 @@ nectarlink/
 ├── core/
 │   ├── nectarlink-protocol/    Wire framing, CBOR envelopes, capability constants, SAS derivation
 │   ├── nectarlink-core/        QUIC node, ADB/USB tunnel, session engine, SQLite store, send queue, OKLab palette
-│   ├── nectarlink-ffi/         UniFFI 0.32 bindings exposing nectarlink-core to Kotlin
+│   ├── nectarlink-ffi/         UniFFI 0.33 bindings exposing nectarlink-core to Kotlin
 │   ├── nectarlink-adb/         ADB host protocol client for USB device tracking and port forwarding
 │   ├── nectarlink-actions/     Agent action registry and request gateway
 │   ├── nectarlink-mcp/         MCP server and CLI (`nectarlink-agent`) forwarding to the app's agent gateway
@@ -36,7 +36,7 @@ nectarlink/
 ├── desktop/
 │   ├── app/                    Desktop app (Rust + cxx-qt 0.10 bridges + Qt 6.12 QML)
 │   ├── logic/                  The desktop app's logic that needs no Qt (nectarlink-desktop-logic), tested without linking Qt
-│   ├── vcam/                   Windows Media Foundation virtual camera COM DLL (nectarlink_vcam.dll)
+│   ├── vcam/                   Windows virtual camera COM DLL (nectarlink_vcam.dll)
 │   ├── credprov/               Windows credential provider DLL for unlocking with a phone
 │   ├── pam-unlock/             Linux-PAM verifier and enrollment tool for phone unlock
 │   ├── shellmenu/              Windows Explorer right-click menu handler for sending files
@@ -51,15 +51,15 @@ nectarlink/
 └── docs/
     ├── guide/                  User-facing setup and feature documentation
     ├── technical/              Engineering architecture, security, storage, and build reference
-    ├── protocol/               Normative wire protocol specifications (18 documents)
+    ├── protocol/               Normative wire protocol specifications (one file per service)
     ├── adr/                    Architecture decision records
     ├── PERFORMANCE.md          Measured performance report and verification commands
-    └── SECURITY-REVIEW.md      Security audit findings and hardening verification
+    └── SECURITY-REVIEW.md      The project's own review of 0.1.5 (historical)
 ```
 
 ## Related Specification Directories
 
 - [`docs/protocol/`](../protocol/v0.md): Normative wire-level specifications for `nectarlink/0` and `nectarlink-pair/0`, plus per-capability message schemas.
-- [`docs/adr/`](../adr/README.md): Architecture decision records covering the shared Rust core (`0002`), `iroh` QUIC transport (`0003`), CBOR wire framing (`0004`), the Windows Qt Quick UI stack (`0005`), Kotlin + Jetpack Compose on Android (`0006`), licensing (`0007`), and platform distribution (`0008`).
+- [`docs/adr/`](../adr/README.md): Architecture decision records covering the shared Rust core (`0002`), `iroh` QUIC transport (`0003`), CBOR wire framing (`0004`), the Qt Quick desktop UI stack (`0005`), Kotlin + Jetpack Compose on Android (`0006`), licensing (`0007`), platforms and distribution (`0011`, which replaces `0008`), unlocking with the phone (`0009`) and agents (`0010`).
 - [`docs/architecture/`](../architecture/capabilities.md): Capability matrix reference and core Rust API design notes.
 - [`docs/design/`](../design/README.md): Visual design system tokens, typography, and motion guidelines.
