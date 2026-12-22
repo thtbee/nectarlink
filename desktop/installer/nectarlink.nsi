@@ -145,6 +145,35 @@ Var CustomFolder
   ${EndIf}
 !macroend
 
+; A plain environment for the programs an elevated setup or uninstaller
+; starts: Windows' own PowerShell modules, and no .NET debugging settings. The
+; scripts set the module folder again, as PowerShell can add others to it.
+!macro PlainEnvironment
+  System::Call 'kernel32::SetEnvironmentVariableW(w "PSModulePath", w "$SYSDIR\WindowsPowerShell\v1.0\Modules")'
+  !insertmacro UnsetVariable "PSModuleAnalysisCachePath"
+  !insertmacro UnsetVariable "COR_ENABLE_PROFILING"
+  !insertmacro UnsetVariable "COR_PROFILER"
+  !insertmacro UnsetVariable "COR_PROFILER_PATH"
+  !insertmacro UnsetVariable "COR_PROFILER_PATH_32"
+  !insertmacro UnsetVariable "COR_PROFILER_PATH_64"
+  !insertmacro UnsetVariable "COR_PROFILER_PATH_ARM64"
+  !insertmacro UnsetVariable "CORECLR_ENABLE_PROFILING"
+  !insertmacro UnsetVariable "CORECLR_PROFILER"
+  !insertmacro UnsetVariable "CORECLR_PROFILER_PATH"
+  !insertmacro UnsetVariable "CORECLR_PROFILER_PATH_32"
+  !insertmacro UnsetVariable "CORECLR_PROFILER_PATH_64"
+  !insertmacro UnsetVariable "CORECLR_PROFILER_PATH_ARM64"
+  !insertmacro UnsetVariable "APPDOMAIN_MANAGER_ASM"
+  !insertmacro UnsetVariable "APPDOMAIN_MANAGER_TYPE"
+  !insertmacro UnsetVariable "COMPLUS_InstallRoot"
+  !insertmacro UnsetVariable "COMPLUS_Version"
+  !insertmacro UnsetVariable "DEVPATH"
+!macroend
+
+!macro UnsetVariable name
+  System::Call 'kernel32::SetEnvironmentVariableW(w "${name}", p 0)'
+!macroend
+
 Function .onInit
   !insertmacro ArchCheck
   SetRegView 64
@@ -178,6 +207,7 @@ Function .onInit
       SetErrorLevel 0
       Quit
     ${EndIf}
+    !insertmacro PlainEnvironment
   ${Else}
     StrCpy $Interactive 1
     ; No NSIS window: the window is NectarLink's own.
@@ -186,6 +216,7 @@ Function .onInit
 FunctionEnd
 
 Function un.onInit
+  !insertmacro PlainEnvironment
   SetRegView 64
   SetShellVarContext all
   ${un.GetParameters} $R0
@@ -676,7 +707,7 @@ Section "Install"
   ; app registers it when reopened after an update.
   Delete "$INSTDIR\sparse-package.log"
   System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR")'
-  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$env:PSModulePath = \"$$PSHOME\Modules\"; if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
   ; Registering adds the package's read access and turns the folder's
   ; inheritance back on, which outside Program Files can let in what the
   ; folder above allows. Keep what it added, inherit nothing.
@@ -768,6 +799,7 @@ Section "Uninstall"
 
   !insertmacro Progress "step cleanup"
   nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "\
+    $$env:PSModulePath = \"$$PSHOME\Modules\"; \
     Get-AppxPackage -AllUsers -Name \"Nectarlink.Desktop\" | ForEach-Object { \
       $$package = $$_; foreach ($$user in $$package.PackageUserInformation) { \
         if ($$user.InstallState -eq \"Installed\") { \
