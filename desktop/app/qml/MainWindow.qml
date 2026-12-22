@@ -551,6 +551,7 @@ NativeWindow {
             window.contentItem.forceActiveFocus()
     }
     darkFrame: Theme.dark
+    surfaceColor: Theme.surface
     captionHeight: Theme.topBarHeight
 
     function openPairing() { pairingSheet.open() }
