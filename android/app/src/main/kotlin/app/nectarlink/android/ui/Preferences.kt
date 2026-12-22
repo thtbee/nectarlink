@@ -22,7 +22,7 @@ internal val SCREEN_FRAME_RATES = listOf(15, DEFAULT_SCREEN_FRAME_RATE, 60, 90)
 @androidx.compose.runtime.Stable
 class Preferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("appearance", Context.MODE_PRIVATE)
-    private val _appearance = MutableStateFlow(load())
+    private val _appearance = MutableStateFlow(load(context.applicationContext))
     val appearance: StateFlow<Appearance> = _appearance.asStateFlow()
 
     private val _touchpadSensitivity = MutableStateFlow(prefs.getFloat(TOUCHPAD_SENSITIVITY, 1.0f).coerceIn(0.4f, 3.0f))
@@ -42,9 +42,6 @@ class Preferences(context: Context) {
 
     private val _suggestClipboardActions = MutableStateFlow(prefs.getBoolean(SUGGEST_CLIPBOARD_ACTIONS, true))
     val suggestClipboardActions: StateFlow<Boolean> = _suggestClipboardActions.asStateFlow()
-
-    private val _showNowPlaying = MutableStateFlow(prefs.getBoolean(SHOW_NOW_PLAYING, true))
-    val showNowPlaying: StateFlow<Boolean> = _showNowPlaying.asStateFlow()
 
     private val _pcMediaNotification = MutableStateFlow(prefs.getBoolean(PC_MEDIA_NOTIFICATION, true))
     val pcMediaNotification: StateFlow<Boolean> = _pcMediaNotification.asStateFlow()
@@ -142,10 +139,14 @@ class Preferences(context: Context) {
     private val _walkthrough = MutableStateFlow(loadWalkthrough())
     val walkthrough: StateFlow<WalkthroughPersistence> = _walkthrough.asStateFlow()
 
-    private fun load(): Appearance {
+    private fun load(context: Context): Appearance {
         val defaults = Appearance()
+        val theme = prefs.getString(THEME, null) ?: firstTheme(
+            // Written each time the app opens, or by first run: there only on a phone that used the app before.
+            usedBefore = prefs.contains(COMMUNITY_VERSION) || prefs.contains(WALKTHROUGH_COMPLETED) || wasUpdated(context),
+        ).also { first -> prefs.edit { putString(THEME, first) } }
         return sanitizeAppearance(
-            theme = prefs.getString(THEME, defaults.theme),
+            theme = theme,
             mode = prefs.getString(MODE, defaults.mode),
             seed = prefs.getString(SEED, defaults.seed),
             dynamicColor = prefs.getBoolean(DYNAMIC, defaults.dynamicColor),
@@ -205,11 +206,6 @@ class Preferences(context: Context) {
         if (!enabled) {
             app.nectarlink.android.links.LinkNotifications.dismissClipSuggestion(appContext)
         }
-    }
-
-    fun updateShowNowPlaying(enabled: Boolean) {
-        prefs.edit { putBoolean(SHOW_NOW_PLAYING, enabled) }
-        _showNowPlaying.value = enabled
     }
 
     fun updatePcMediaNotification(enabled: Boolean) {
@@ -303,7 +299,8 @@ class Preferences(context: Context) {
         private const val SCREEN_RESOLUTION = "pc_screen_resolution"
         private const val SCREEN_FRAME_RATE = "pc_screen_frame_rate"
         private const val SUGGEST_CLIPBOARD_ACTIONS = "suggest_clipboard_actions"
-        private const val SHOW_NOW_PLAYING = "show_now_playing"
+        /** Written up to 0.1.7; Home's layout says it now, and reads this once (HomeLayoutStore). */
+        internal const val SHOW_NOW_PLAYING = "show_now_playing"
         private const val PC_MEDIA_NOTIFICATION = "pc_media_notification"
         private const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
         private const val PAUSE_MEDIA_ON_PC_SOUND_STOP = "pause_media_on_pc_sound_stop"
@@ -333,6 +330,17 @@ class Preferences(context: Context) {
         private const val WALKTHROUGH_COMPLETED = "walkthrough_completed"
         private const val WALKTHROUGH_STEP = "walkthrough_step"
         private const val WHATS_NEW_GUIDE_DISMISSED = "whats_new_guide_dismissed"
+
+        /**
+         * The look of an app nobody chose one for: Bloom, as on the PC. The app started with
+         * Graphite up to 0.1.7, so whoever used it then and never picked a look keeps that one.
+         */
+        internal fun firstTheme(usedBefore: Boolean): String = if (usedBefore) "graphite" else Appearance().theme
+
+        private fun wasUpdated(context: Context): Boolean = runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            info.lastUpdateTime > info.firstInstallTime
+        }.getOrDefault(false)
 
         val VALID_THEMES = setOf("hive", "bloom", "graphite", "glass")
         val VALID_MODES = setOf("system", "light", "dark")

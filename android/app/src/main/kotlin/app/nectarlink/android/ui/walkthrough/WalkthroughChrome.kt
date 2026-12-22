@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.walkthrough
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,12 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.bentoWell
 
 @Composable
@@ -37,23 +39,15 @@ internal fun WalkthroughTopProgressRow(
     onSkip: () -> Unit,
 ) {
     val totalSteps = WalkthroughStep.entries.size
-    val stepProgressDesc = stringResource(
-        R.string.walkthrough_step_progress,
-        currentStep.index + 1,
-        totalSteps,
-    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 36.dp),
+            .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .semantics { contentDescription = stepProgressDesc },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f).selectableGroup(),
         ) {
             WalkthroughStep.entries.forEach { item ->
                 val active = item.index <= currentStep.index
@@ -62,13 +56,19 @@ internal fun WalkthroughTopProgressRow(
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerHighest
                 }
+                val named = stringResource(R.string.walkthrough_step_named, item.index + 1, totalSteps, stringResource(item.titleRes))
+                // The bar is thin, what a finger can hit is not.
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .height(6.dp)
-                        .bentoWell(cornerRadius = 3.dp, fillColor = color)
-                        .clickable(role = Role.Tab) { onSelectStep(item) },
-                )
+                        .height(48.dp)
+                        .selectable(selected = item == currentStep, role = Role.Tab) { onSelectStep(item) }
+                        .semantics { contentDescription = named }
+                        .padding(horizontal = 3.dp),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(6.dp).bentoWell(cornerRadius = 3.dp, fillColor = color))
+                }
             }
         }
         if (currentStep != WalkthroughStep.Done) {
@@ -186,7 +186,7 @@ internal fun StatusPillBadge(
         maxLines = 1,
         softWrap = false,
         modifier = Modifier
-            .bentoWell(cornerRadius = 10.dp, fillColor = bg)
+            .bentoWell(cornerRadius = if (LocalGraphiteTheme.current) 3.dp else 10.dp, fillColor = bg)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }

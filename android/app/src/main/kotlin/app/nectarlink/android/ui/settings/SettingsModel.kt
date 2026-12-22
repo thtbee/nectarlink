@@ -4,7 +4,9 @@ package app.nectarlink.android.ui.settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.foldForSearch
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.searchWords
 
 /**
  * Settings' sections, in the order the home list shows them: what this phone does
@@ -386,14 +388,18 @@ internal fun searchRows(
     devices: List<SettingsDevice>,
     label: (Int) -> String,
 ): List<SearchHit> {
-    val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val words = searchWords(query)
     if (words.isEmpty()) return emptyList()
+    val typed = words.joinToString(" ")
     val hits = mutableListOf<Pair<Int, SearchHit>>()
     fun consider(row: SettingRow, link: SettingsLink, crumb: String, rank: Int) {
         val title = label(row.title)
         val hint = if (row.hint != 0) label(row.hint) else ""
-        val text = "$title $hint $crumb ${row.words}".lowercase()
-        if (words.all { it in text }) hits += rank to SearchHit(row, link, title, crumb)
+        val text = foldForSearch("$title $hint $crumb ${row.words}")
+        if (words.all { it in text }) {
+            // How well it fits first, then where it sits.
+            hits += fit(typed, words, foldForSearch(title), foldForSearch(hint)) * 10 + rank to SearchHit(row, link, title, crumb)
+        }
     }
     for (row in SettingRow.entries) {
         if (!context.allows(row.gate) || row in context.hiddenRows) continue
@@ -434,6 +440,19 @@ private fun DeviceKinds.includes(device: SettingsDevice): Boolean = when (this) 
     DeviceKinds.ANY -> true
     DeviceKinds.PC -> device.isPc
     DeviceKinds.PEER -> !device.isPc
+}
+
+/**
+ * How well a row fits what was typed, best first: its title starts with it, words of the title
+ * start with it, it's somewhere in the title, in the hint, or only in where the row sits and the
+ * extra terms. All folded ([foldForSearch]).
+ */
+private fun fit(query: String, words: List<String>, title: String, hint: String): Int = when {
+    title.startsWith(query) -> 0
+    words.all { word -> title.split(' ', '-', '(').any { it.startsWith(word) } } -> 1
+    words.all { it in title } -> 2
+    words.all { it in title || it in hint } -> 3
+    else -> 4
 }
 
 /** The rows a page shows, for tests and for landing: every row placed on [page]. */

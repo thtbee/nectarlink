@@ -2,10 +2,7 @@
 package app.nectarlink.android.ui.settings
 
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -29,7 +27,12 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import app.nectarlink.android.notifications.NotificationListener
+import app.nectarlink.android.ui.kit.BackContent
+import app.nectarlink.android.ui.kit.ConfirmDialog
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,11 +61,15 @@ import app.nectarlink.android.core.StoreCapabilities
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.AppLanguage
 import app.nectarlink.android.ui.rememberScreenFrameRates
+import app.nectarlink.android.ui.shownNames
 import app.nectarlink.android.ui.theme.Appearance
+import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.update.AppUpdater
 import app.nectarlink.services.client.NectarlinkServiceContract
+import kotlinx.coroutines.delay
 
 /**
  * What every page of Settings reads and changes, gathered once by [SettingsScreen]: the
@@ -148,9 +155,6 @@ internal val TWO_PANE_WIDTH = 840.dp
 /** The list's width beside a page on a wide screen. */
 private val LIST_PANE_WIDTH = 380.dp
 
-/** Room under the home list for the dock. */
-private val DOCK_ROOM = 104.dp
-
 /**
  * Settings: a short home list (what needs you, your devices, this phone's sections and
  * the app's), each row opening a short page. Search lands on the row itself. On a wide
@@ -224,6 +228,8 @@ internal fun SettingsScreen(
     onLinkConsumed: () -> Unit = {},
     reselect: Int = 0,
     onDepthChange: (Boolean) -> Unit = {},
+    /** How much of the bottom the dock (or the system's bar) covers. */
+    bottomInset: Dp = 80.dp,
     modifier: Modifier = Modifier,
 ) {
     val nav = rememberSettingsNav()
@@ -258,8 +264,11 @@ internal fun SettingsScreen(
         if (gone && state.status is CoreStatus.Ready) nav.home()
     }
 
+    // Android connects the listener a moment after the app starts: allowed is allowed. Asked every
+    // time, not behind `||`: a composable that's skipped shifts what's remembered after it.
+    val listenerComing = rememberListenerComing(state.notificationAccess)
     val needsInputs = NeedsInputs(
-        notificationAccess = state.notificationAccess,
+        notificationAccess = state.notificationAccess || listenerComing,
         backgroundUnrestricted = state.backgroundUnrestricted,
         smsAccess = state.smsAccess,
         callAccess = state.callAccess,
@@ -289,8 +298,6 @@ internal fun SettingsScreen(
         }
         val deep = !twoPane && !nav.atHome
         LaunchedEffect(deep) { onDepthChange(deep) }
-        BackHandler(enabled = nav.handlesBack(twoPane)) { nav.pop() }
-
         val env = SettingsEnv(
             state = state,
             appearance = appearance,
@@ -349,7 +356,7 @@ internal fun SettingsScreen(
             elevatedRunning = elevatedRunning,
             rowContext = rowContext,
             // Pages over the home list have no dock under them; beside it, they do.
-            bottomPadding = if (twoPane) DOCK_ROOM else navBottom + 32.dp,
+            bottomPadding = if (twoPane) bottomInset + 24.dp else navBottom + 32.dp,
             go = { page -> nav.push(page) },
             land = nav::open,
             askUnpair = { confirmUnpair = it },
@@ -363,7 +370,7 @@ internal fun SettingsScreen(
                 SettingsHome(
                     model = homeModel,
                     heroHeight = heroHeight,
-                    bottomPadding = DOCK_ROOM,
+                    bottomPadding = bottomInset + 24.dp,
                     highlight = nav.highlight,
                     onHighlightShown = nav::highlightShown,
                     onOpen = { page -> if (twoPane) nav.showBeside(page) else nav.push(page) },
@@ -383,11 +390,12 @@ internal fun SettingsScreen(
                 when (shown) {
                     SettingsPage.Home -> Unit
                     SettingsPage.Search -> SettingsSearchPage(
-                        context = searchContext(rowContext, appearance, state.storageAllFilesAccess),
+                        context = searchContext(rowContext, appearance, state),
                         devices = homeModel.devices,
                         bottomPadding = env.bottomPadding,
                         onBack = { nav.pop() },
                         onOpen = nav::open,
+                        onOpenGuide = onOpenFeaturesGuide,
                     )
                     else -> SettingsPageContent(
                         page = shown,
@@ -408,11 +416,11 @@ internal fun SettingsScreen(
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     val right = if (nav.atHome) SettingsPage.Section(SettingsSection.POWER) else nav.top
-                    PageTransition(target = right, forward = nav.forward, reduced = reduced) { page(it) }
+                    Pages(target = right, below = nav.below(twoPane = true), forward = nav.forward, reduced = reduced, onBack = { nav.pop() }) { page(it) }
                 }
             }
         } else {
-            PageTransition(target = nav.top, forward = nav.forward, reduced = reduced) { page(it) }
+            Pages(target = nav.top, below = nav.below(twoPane = false), forward = nav.forward, reduced = reduced, onBack = { nav.pop() }) { page(it) }
         }
     }
 
@@ -462,11 +470,31 @@ internal fun SettingsScreen(
     }
 }
 
+/** How long a listener Android was told to run may take to connect before Settings says it's off. */
+private const val LISTENER_GRACE_MS = 10_000L
+
+/** Whether notification access is allowed and its listener is only still on its way ([LISTENER_GRACE_MS]). */
+@Composable
+private fun rememberListenerComing(connected: Boolean): Boolean {
+    val context = LocalContext.current
+    var coming by remember { mutableStateOf(!connected && NotificationListener.hasAccess(context)) }
+    LaunchedEffect(connected) {
+        coming = !connected && NotificationListener.hasAccess(context)
+        if (coming) {
+            delay(LISTENER_GRACE_MS)
+            coming = false
+        }
+    }
+    return coming
+}
+
 /**
- * How far down the big title sits: lower on a tall phone so the first rows land under the
- * thumb, a little lower with large text, and never so low it hides the list on a short one.
+ * The least height of the big title: more on a tall phone so the first rows land under the
+ * thumb, a little more with large text. A phone on its side has no room for it: 0, and the
+ * bar has the title. It's a least height, so the words are never cut.
  */
 internal fun heroHeightFor(screenHeightDp: Int, fontScale: Float): Dp {
+    if (screenHeightDp < 480) return 0.dp
     val base = when {
         screenHeightDp >= 860 -> 68
         screenHeightDp >= 720 -> 52
@@ -477,33 +505,37 @@ internal fun heroHeightFor(screenHeightDp: Int, fontScale: Float): Dp {
 
 /** Pages slide in from the side and settle; going back, they slide away. Reduced motion: a short fade. */
 @Composable
-private fun PageTransition(
+private fun Pages(
     target: SettingsPage,
+    below: SettingsPage?,
     forward: Boolean,
     reduced: Boolean,
+    onBack: () -> Unit,
     content: @Composable (SettingsPage) -> Unit,
 ) {
     val density = LocalDensity.current
-    val near = with(density) { 36.dp.roundToPx() }
-    val under = with(density) { 14.dp.roundToPx() }
-    val settle = remember { CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f) }
-    val leave = remember { CubicBezierEasing(0.4f, 0f, 0.6f, 1f) }
-    AnimatedContent(
-        targetState = target,
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val near = with(density) { 36.dp.roundToPx() } * if (rtl) -1 else 1
+    val under = with(density) { 14.dp.roundToPx() } * if (rtl) -1 else 1
+    BackContent(
+        target = target,
+        below = below,
+        onBack = onBack,
         contentKey = { it.token },
         transitionSpec = {
+            // The old page's words are gone before the new one's can be read.
+            val leave = fadeOut(tween(90))
+            val arrive = fadeIn(Motion.fade(Motion.NORMAL, delayMs = 60))
             when {
-                reduced -> fadeIn(tween(120)) togetherWith fadeOut(tween(120))
+                reduced -> fadeIn(tween(Motion.FAST)) togetherWith fadeOut(tween(Motion.FAST))
                 forward ->
-                    (slideInHorizontally(tween(340, easing = settle)) { near } + fadeIn(tween(240, easing = settle))) togetherWith
-                        (slideOutHorizontally(tween(340, easing = settle)) { -under } + fadeOut(tween(220)))
+                    (slideInHorizontally(Motion.gentle()) { near } + arrive) togetherWith
+                        (slideOutHorizontally(Motion.gentle()) { -under } + leave)
                 else ->
-                    (slideInHorizontally(tween(340, easing = settle)) { -under } + fadeIn(tween(240))) togetherWith
-                        (slideOutHorizontally(tween(260, easing = leave)) { near } + fadeOut(tween(200, easing = leave)))
+                    (slideInHorizontally(Motion.gentle()) { -under } + arrive) togetherWith
+                        (slideOutHorizontally(Motion.gentle()) { near } + leave)
             }
         },
-        modifier = Modifier.fillMaxSize(),
-        label = "settings_page",
     ) { shown -> content(shown) }
 }
 
@@ -515,14 +547,22 @@ internal fun RefreshAccessOnShow(refresh: () -> Unit) {
 
 /** What the running build and phone offer, for which rows show and what search finds. */
 @Composable
-private fun searchContext(rows: RowContext, appearance: Appearance, allFiles: Boolean): RowContext {
+private fun searchContext(rows: RowContext, appearance: Appearance, state: CoreState): RowContext {
     val context = LocalContext.current
+    val allFiles = state.storageAllFilesAccess
+    val onDemand by app.nectarlink.android.banking.AssistOnDemand.enabled.collectAsStateWithLifecycle()
+    val elevated by Elevated.state.collectAsStateWithLifecycle()
+    val offersOnDemand = offersAssistOnDemand(state, onDemand)
+    val offersWireless = offersWirelessSwitch(state, elevated)
+    val offersWatchdog = offersElevatedOptions(state)
+    // How close and Measure show under an away limit that's on.
+    val awayOn = state.proximitySettings.values.any { it.anyOn }
     val limits by app.nectarlink.android.notifications.BatteryLimits.flow(context).collectAsStateWithLifecycle()
     val hasBanks = BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && rows.otherServices &&
         app.nectarlink.android.banking.BankingPause.apps(context).isNotEmpty()
     val startup = BuildConfig.PLAY && (app.nectarlink.android.elevated.Elevated.isSetUp() ||
         app.nectarlink.android.clipboard.PhoneClipboard.startupSync(context) != null)
-    return remember(rows, appearance, allFiles, limits.enabled, hasBanks, startup) {
+    return remember(rows, appearance, allFiles, limits.enabled, hasBanks, startup, offersOnDemand, offersWireless, offersWatchdog, awayOn) {
         val dynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
         val wallpaper = dynamic && appearance.dynamicColor
         val bloom = appearance.theme == "bloom" || appearance.theme == "glass"
@@ -532,6 +572,10 @@ private fun searchContext(rows: RowContext, appearance: Appearance, allFiles: Bo
             if (!hasBanks) add(SettingRow.BANKING_SERVICES)
             if (!startup) add(SettingRow.CLIP_STARTUP)
             if (allFiles) add(SettingRow.FOLDERS)
+            if (!offersOnDemand) add(SettingRow.ON_DEMAND)
+            if (!offersWireless) add(SettingRow.AUTO_WIRELESS)
+            if (!offersWatchdog) add(SettingRow.WATCHDOG)
+            if (!awayOn) addAll(listOf(SettingRow.AWAY_LEVEL, SettingRow.AWAY_MEASURE))
             if (!limits.enabled) addAll(listOf(SettingRow.LIMIT_UPPER, SettingRow.LIMIT_LOWER, SettingRow.LIMIT_SILENT, SettingRow.LIMIT_PC))
             if (!bloom || artwork || !dynamic) add(SettingRow.WALLPAPER_COLORS)
             if (!bloom || artwork || wallpaper) add(SettingRow.SWATCHES)
@@ -571,18 +615,6 @@ private fun rememberRowContext(state: CoreState): RowContext {
             stylus = stylus,
         )
     }
-}
-
-@Composable
-private fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = glassModalContainerColor(),
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
 }
 
 /** This phone's own name on the devices it's paired with (#648). */
@@ -628,13 +660,26 @@ internal fun giveUpLabel(minutes: Int): Int = when (minutes) {
 /** A row of up to three choices, one picked. Longer lists open a sheet instead. */
 @Composable
 internal fun Choice(options: List<Pair<String, String>>, selected: String, enabled: Boolean = true, onSelect: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val graphite = LocalGraphiteTheme.current
+    // Graphite's ink and paper are all it has to show which one is picked.
+    val colors = if (graphite) {
+        SegmentedButtonDefaults.colors(activeContainerColor = scheme.primary, activeContentColor = scheme.onPrimary)
+    } else {
+        SegmentedButtonDefaults.colors()
+    }
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (value, label) ->
             SegmentedButton(
                 selected = value == selected,
                 onClick = { onSelect(value) },
                 enabled = enabled,
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                shape = if (graphite) {
+                    SegmentedButtonDefaults.itemShape(index, options.size, RoundedCornerShape(3.dp))
+                } else {
+                    SegmentedButtonDefaults.itemShape(index, options.size)
+                },
+                colors = colors,
                 icon = {},
             ) { Text(label, maxLines = 1) }
         }
@@ -660,6 +705,7 @@ private fun settingsHomeModel(env: SettingsEnv, needs: List<NeedsYou>, off: Int,
     val ownName = remember(renamed) { app.nectarlink.android.ui.Preferences.ownName(context) }.ifBlank { systemName }
     val dailyCount = remember(refresh) { app.nectarlink.android.diag.Reports.dailyCountOn(context) }
     val level = powerLevel(env.elevatedRunning, env.assistOn)
+    val names = shownNames(state.devices)
     val inputs = SummaryInputs(
         level = level,
         off = off,
@@ -688,7 +734,7 @@ private fun settingsHomeModel(env: SettingsEnv, needs: List<NeedsYou>, off: Int,
         version = BuildConfig.VERSION_NAME,
     )
     return SettingsHomeModel(
-        devices = state.devices.map { SettingsDevice(it.id, it.name, isPc = !it.isAndroid, online = it.online) },
+        devices = state.devices.map { SettingsDevice(it.id, names[it.id] ?: it.name, isPc = !it.isAndroid, online = it.online) },
         ownName = ownName,
         needs = needs,
         level = level,

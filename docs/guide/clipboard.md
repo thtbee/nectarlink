@@ -65,8 +65,8 @@ Desktop and Android keep optional encrypted local **Clipboard history** for text
 If the app can't read the saved history, it leaves the file and pins alone and tries again the next time you use history. It doesn't record new clips until it can read your settings and saved clips.
 
 1. Open **Clipboard history** from the Home screen (or `Timeline` / `Shelf` on PC).
-2. Search clips by text, filter by source device, click **Copy** to place any earlier clip back on your active clipboard (or double-click an item in the `Shelf` to paste it straight into the active window and restore your previous text clipboard; falls back to copying only on Wayland or on macOS without Accessibility permission), or click **Pin** so an important snippet is never pushed out when new clips arrive. On Android, image clips in **Clipboard history** and `Timeline` also have a **Save** button to save a copy to `Pictures/Nectarlink`.
-3. Click **Delete** on an individual item or **Clear history** to wipe all stored clips.
+2. Search clips by text, filter by source device, click **Copy** to place any earlier clip back on your active clipboard (or double-click an item in the `Shelf` to paste it straight into the active window and restore your previous text clipboard; falls back to copying only on Wayland or on macOS without Accessibility permission), or click **Pin** so an important snippet is never pushed out when new clips arrive. On the phone, tap a clip to copy it again. The rest is in its **⋮**: pin, delete, and **Save** for a picture, which puts a copy in `Pictures/Nectarlink`. Text that looks like a password or a code is hidden until you tap it.
+3. Click **Delete** on an individual item or **Clear history** (on the phone in the page's **⋮**, and it asks first) to wipe all stored clips.
 4. On the PC, the `Shelf` (`Ctrl+Alt+S`) shows the same history: drag pinned clips into the order you want, edit a text clip, or use **Clear history** to remove unpinned clips from a time range. **Clear all history** asks before deleting saved clips, including pins. See [Desktop surfaces](desktop-surfaces.md).
 
 ## What the Options Do

@@ -9,26 +9,23 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,7 +59,6 @@ import app.nectarlink.android.ui.askDisclosed
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.theme.liquidGlassCard
 import kotlinx.coroutines.launch
 
 private data class WalkthroughPermissionSpec(
@@ -84,7 +79,6 @@ private data class WalkthroughPermissionSpec(
 internal fun PermissionsStepContent(
     state: CoreState,
     postNotifGranted: Boolean,
-    isGlass: Boolean,
     onAccessChanged: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -207,179 +201,149 @@ internal fun PermissionsStepContent(
     val currentSpec = specs[safeIndex]
     val grantedCount = specs.count { it.granted }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    StepPage(
+        title = stringResource(R.string.walkthrough_permissions_title),
+        subtitle = stringResource(R.string.walkthrough_permissions_subtitle),
+        badge = {
+            StatusPillBadge(
+                label = stringResource(R.string.walkthrough_permissions_granted_badge, grantedCount, specs.size),
+                active = grantedCount > 0,
+            )
+        },
     ) {
+        // One pill for each permission
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            specs.forEachIndexed { idx, spec ->
+                val isSelected = idx == safeIndex
+                val statusLabel = stringResource(
+                    if (spec.granted) R.string.walkthrough_perm_status_granted else R.string.walkthrough_perm_status_not_granted,
+                )
+                val dotDesc = stringResource(
+                    R.string.walkthrough_perm_dot_desc,
+                    stringResource(spec.titleRes),
+                    statusLabel,
+                )
+                val containerColor = when {
+                    isSelected -> MaterialTheme.colorScheme.primary
+                    spec.granted -> MaterialTheme.colorScheme.primaryContainer
+                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                }
+                val contentColor = when {
+                    isSelected -> MaterialTheme.colorScheme.onPrimary
+                    spec.granted -> MaterialTheme.colorScheme.onPrimaryContainer
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = containerColor,
+                    border = if (isSelected) {
+                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        null
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .semantics { contentDescription = dotDesc }
+                        .selectable(selected = isSelected, role = Role.Tab) { activeCardIndex = idx },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (spec.granted) {
+                            Icon(
+                                painter = painterResource(NectarIcons.Check),
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(NectarIconSize.Xs),
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.walkthrough_perm_pill_number, idx + 1),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = contentColor,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.walkthrough_permissions_title),
-                style = MaterialTheme.typography.headlineSmall,
+                text = stringResource(
+                    if (currentSpec.optional) R.string.walkthrough_perm_counter_optional else R.string.walkthrough_perm_counter,
+                    safeIndex + 1,
+                    specs.size,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f).padding(end = 12.dp),
             )
             StatusPillBadge(
-                label = stringResource(R.string.walkthrough_permissions_granted_badge, grantedCount, specs.size),
-                active = grantedCount > 0,
+                label = stringResource(
+                    if (currentSpec.granted) R.string.walkthrough_perm_status_granted else R.string.walkthrough_perm_status_not_granted,
+                ),
+                active = currentSpec.granted,
             )
         }
+
         Text(
-            text = stringResource(R.string.walkthrough_permissions_subtitle),
+            text = stringResource(currentSpec.titleRes),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            text = stringResource(currentSpec.whatItDoesRes),
             style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = stringResource(currentSpec.whatAndroidRequiresRes),
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .liquidGlassCard(
-                    cornerRadius = 24.dp,
-                    isGlass = isGlass,
-                    baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                    outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
-                )
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        if (currentSpec.restrictable &&
+            sideloaded &&
+            !currentSpec.granted &&
+            currentSpec.id in attempted.split(',')
         ) {
-            // Compact horizontal row of 7 interactive permission selector pills
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                specs.forEachIndexed { idx, spec ->
-                    val isSelected = idx == safeIndex
-                    val statusLabel = stringResource(
-                        if (spec.granted) R.string.walkthrough_perm_status_granted else R.string.walkthrough_perm_status_not_granted,
-                    )
-                    val dotDesc = stringResource(
-                        R.string.walkthrough_perm_dot_desc,
-                        stringResource(spec.titleRes),
-                        statusLabel,
-                    )
-                    val containerColor = when {
-                        isSelected -> MaterialTheme.colorScheme.primary
-                        spec.granted -> MaterialTheme.colorScheme.primaryContainer
-                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                    }
-                    val contentColor = when {
-                        isSelected -> MaterialTheme.colorScheme.onPrimary
-                        spec.granted -> MaterialTheme.colorScheme.onPrimaryContainer
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = containerColor,
-                        border = if (isSelected) {
-                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                        } else {
-                            null
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(32.dp)
-                            .semantics { contentDescription = dotDesc }
-                            .clickable(role = Role.Tab) { activeCardIndex = idx },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (spec.granted) {
-                                Icon(
-                                    painter = painterResource(NectarIcons.Check),
-                                    contentDescription = null,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(NectarIconSize.Xs),
-                                )
-                            } else {
-                                Text(
-                                    text = stringResource(R.string.walkthrough_perm_pill_number, idx + 1),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = contentColor,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            RestrictedSettingsHelp(onOpenAppInfo = { appInfo() })
+        }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = {
+                    if (currentSpec.granted) {
+                        currentSpec.onManage()
+                    } else {
+                        if (currentSpec.id !in attempted.split(',')) attempted += ",${currentSpec.id}"
+                        currentSpec.onGrant()
+                    }
+                },
+                modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = stringResource(
-                        if (currentSpec.optional) R.string.walkthrough_perm_counter_optional else R.string.walkthrough_perm_counter,
-                        safeIndex + 1,
-                        specs.size,
+                    stringResource(
+                        if (currentSpec.granted) R.string.walkthrough_perm_action_manage else R.string.walkthrough_perm_action_grant,
                     ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).padding(end = 12.dp),
-                )
-                StatusPillBadge(
-                    label = stringResource(
-                        if (currentSpec.granted) R.string.walkthrough_perm_status_granted else R.string.walkthrough_perm_status_not_granted,
-                    ),
-                    active = currentSpec.granted,
                 )
             }
-
-            Text(
-                text = stringResource(currentSpec.titleRes),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = stringResource(currentSpec.whatItDoesRes),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(currentSpec.whatAndroidRequiresRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (currentSpec.restrictable &&
-                sideloaded &&
-                !currentSpec.granted &&
-                currentSpec.id in attempted.split(',')
-            ) {
-                RestrictedSettingsHelp(onOpenAppInfo = { appInfo() })
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(
-                    onClick = {
-                        if (currentSpec.granted) {
-                            currentSpec.onManage()
-                        } else {
-                            if (currentSpec.id !in attempted.split(',')) attempted += ",${currentSpec.id}"
-                            currentSpec.onGrant()
-                        }
-                    },
+            if (safeIndex < specs.lastIndex) {
+                FilledTonalButton(
+                    onClick = { activeCardIndex = safeIndex + 1 },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(
-                        stringResource(
-                            if (currentSpec.granted) R.string.walkthrough_perm_action_manage else R.string.walkthrough_perm_action_grant,
-                        ),
-                    )
-                }
-                if (safeIndex < specs.lastIndex) {
-                    FilledTonalButton(
-                        onClick = { activeCardIndex = safeIndex + 1 },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.walkthrough_perm_action_next))
-                    }
+                    Text(stringResource(R.string.walkthrough_perm_action_next))
                 }
             }
         }

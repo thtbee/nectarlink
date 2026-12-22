@@ -25,7 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.ConfirmDialog
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.AppLanguage
 import app.nectarlink.android.ui.Link
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.cardRadius
 import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.customHomeCardColors
@@ -183,16 +185,19 @@ internal fun AppearancePage(env: SettingsEnv) {
 private fun ThemeTiles(selected: String, onSelect: (String) -> Unit) {
     // Hive with Pure black on previews its warm blacks.
     val hiveBlack = LocalHiveAmoled.current
+    val honey = Tokens.bloomSeeds.getValue(Tokens.DEFAULT_SEED).light
+    val hive = if (hiveBlack) Tokens.hiveCombBlack else Tokens.hiveComb
+    // The page, a card on it and the main button.
     val tiles = listOf(
-        Triple("bloom", stringResource(R.string.theme_bloom), listOf(0xFFFFF8F3, 0xFFF5ECE4, 0xFF8A5100)),
-        Triple("graphite", stringResource(R.string.theme_graphite), listOf(0xFFF5F2EB, 0xFFE8E3D7, 0xFF1A1918)),
+        Triple("bloom", stringResource(R.string.theme_bloom), listOf(honey.surfaceContainer, honey.surface, honey.primary)),
         Triple(
-            "hive",
-            stringResource(R.string.theme_hive),
-            if (hiveBlack) listOf(0xFF000000, 0xFF0D0C0B, 0xFFFFB95F) else listOf(0xFF121214, 0xFF1A1A1D, 0xFFFFB95F),
+            "graphite",
+            stringResource(R.string.theme_graphite),
+            Tokens.graphitePaper.let { listOf(it.surface, it.surfaceContainerHighest, it.primary) },
         ),
-        // Glass is a name, the same in every language.
-        Triple("glass", "Glass", listOf(0xFFDCE6F2, 0xFFC6D4E6, 0xFF3D5A80)),
+        Triple("hive", stringResource(R.string.theme_hive), listOf(hive.surface, hive.surfaceContainer, hive.primary)),
+        // Glass is a name, the same in every language, and has no palette of its own to take these from.
+        Triple("glass", "Glass", listOf(Color(0xFFDCE6F2), Color(0xFFC6D4E6), Color(0xFF3D5A80))),
     )
     val label = stringResource(R.string.settings_theme)
     Column(
@@ -202,7 +207,7 @@ private fun ThemeTiles(selected: String, onSelect: (String) -> Unit) {
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { (value, name, colors) ->
-                    ThemeTile(name, colors.map { Color(it) }, value == selected, Modifier.weight(1f), edge = hiveBlack && value == "hive") {
+                    ThemeTile(name, colors, value == selected, Modifier.weight(1f), edge = hiveBlack && value == "hive") {
                         onSelect(value)
                     }
                 }
@@ -391,6 +396,8 @@ internal fun StoragePage(env: SettingsEnv) {
             hint = stringResource(R.string.data_notifications_subtitle),
         )
         val count = state.clipboardHistory.size
+        var askClipboard by remember { mutableStateOf(false) }
+        var askTimeline by remember { mutableStateOf(false) }
         SwitchRow(
             key = SettingRow.CLIPBOARD_HISTORY.key,
             title = stringResource(R.string.data_clipboard_title),
@@ -401,7 +408,7 @@ internal fun StoragePage(env: SettingsEnv) {
             },
             checked = state.clipboardHistoryEnabled,
             onCheckedChange = env.onSetClipboardHistoryEnabled,
-            action = if (count > 0) RowAction(stringResource(R.string.data_action_clear), env.onClearClipboardHistory) else null,
+            action = if (count > 0) RowAction(stringResource(R.string.data_action_clear)) { askClipboard = true } else null,
         )
         var picking by remember { mutableStateOf(false) }
         PickRow(
@@ -410,7 +417,7 @@ internal fun StoragePage(env: SettingsEnv) {
             hint = stringResource(R.string.data_timeline_subtitle),
             value = stringResource(timelineLabel(state.timelineRetentionDays)),
             action = if (state.timeline.isNotEmpty() || state.timelineTotal > 0u) {
-                RowAction(stringResource(R.string.data_action_clear), env.onClearTimeline)
+                RowAction(stringResource(R.string.data_action_clear)) { askTimeline = true }
             } else {
                 null
             },
@@ -426,6 +433,30 @@ internal fun StoragePage(env: SettingsEnv) {
                     value.toUIntOrNull()?.let(env.onSetTimelineRetentionDays)
                 },
                 onDismiss = { picking = false },
+            )
+        }
+        if (askClipboard) {
+            ConfirmDialog(
+                title = stringResource(R.string.clipboard_clear_title),
+                text = stringResource(R.string.clipboard_clear_text),
+                confirm = stringResource(R.string.data_action_clear),
+                onConfirm = {
+                    askClipboard = false
+                    env.onClearClipboardHistory()
+                },
+                onDismiss = { askClipboard = false },
+            )
+        }
+        if (askTimeline) {
+            ConfirmDialog(
+                title = stringResource(R.string.timeline_clear_title),
+                text = stringResource(R.string.timeline_clear_text),
+                confirm = stringResource(R.string.data_action_clear),
+                onConfirm = {
+                    askTimeline = false
+                    env.onClearTimeline()
+                },
+                onDismiss = { askTimeline = false },
             )
         }
     }

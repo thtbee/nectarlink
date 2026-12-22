@@ -3,9 +3,13 @@ package app.nectarlink.android.ui.home
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.nectarlink.android.ui.Preferences
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Minimal key-value abstraction so [HomeLayoutRepository] can be unit-tested off-device. */
 internal interface HomeKeyValueStore {
@@ -60,6 +64,8 @@ internal class HomeLayoutRepository(
     private val lock = Any()
     private val flows = HashMap<String, MutableStateFlow<HomeLayout>>()
     private val kinds = HashMap<String, HomeDeviceKind>()
+    /** Counts writes to the kinds' default layouts, which have no flow of their own. */
+    private val defaultsChanged = MutableStateFlow(0)
     private val _newCardIds = MutableStateFlow<Set<String>>(emptySet())
     val newCardIds: StateFlow<Set<String>> = _newCardIds.asStateFlow()
 
@@ -158,6 +164,7 @@ internal class HomeLayoutRepository(
             val k = kinds[id] ?: HomeDeviceKind.PC
             flow.value = if (k == HomeDeviceKind.PEER) peerDefault else pcDefault
         }
+        defaultsChanged.value++
         snap
     }
 
@@ -178,6 +185,7 @@ internal class HomeLayoutRepository(
             val k = kinds[id] ?: HomeDeviceKind.PC
             flow.value = loadLocked(id, k)
         }
+        defaultsChanged.value++
     }
 
     /**
@@ -233,13 +241,29 @@ internal class HomeLayoutRepository(
             val k = kinds[id] ?: HomeDeviceKind.PC
             flow.value = perDeviceUpdates[id] ?: updatedDefaults.getValue(k)
         }
+        defaultsChanged.value++
     }
 
-    /** Whether Now playing is shown (not hidden) in the default PC layout. */
-    fun isNowPlayingShown(deviceId: String? = null, kind: HomeDeviceKind = HomeDeviceKind.PC): Boolean = synchronized(lock) {
-        val layout = if (deviceId != null) loadLocked(deviceId, kind) else loadKindDefaultLocked(kind)
-        layout.cards.firstOrNull { it.id == HomeCardIds.NOW_PLAYING }?.hidden != true
+    /**
+     * Whether Now playing is on Home: for any of [knownDevices], or, without one, in the layout a
+     * first PC would get. The switch in Settings shows this, so it never says otherwise than Home.
+     */
+    fun isNowPlayingShown(knownDevices: List<Pair<String, HomeDeviceKind>> = emptyList()): Boolean = synchronized(lock) {
+        if (knownDevices.isEmpty()) {
+            loadKindDefaultLocked(HomeDeviceKind.PC).showsNowPlaying()
+        } else {
+            knownDevices.any { (id, kind) -> current(id, kind).showsNowPlaying() }
+        }
     }
+
+    /** [isNowPlayingShown], and each change to it. */
+    fun nowPlayingShown(knownDevices: List<Pair<String, HomeDeviceKind>>): Flow<Boolean> {
+        val layouts: List<Flow<Any>> = knownDevices.map { (id, kind) -> flow(id, kind) } + defaultsChanged
+        return combine(layouts) { isNowPlayingShown(knownDevices) }.distinctUntilChanged()
+    }
+
+    private fun HomeLayout.showsNowPlaying(): Boolean =
+        cards.firstOrNull { it.id == HomeCardIds.NOW_PLAYING }?.hidden != true
 
     /** Clears New pills once edit mode has been opened. */
     fun markEditOpened() = synchronized(lock) {
@@ -334,8 +358,8 @@ internal object HomeLayoutStore {
                 val appearancePrefs = app.getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 HomeLayoutRepository(
                     store = SharedPrefsStore(homePrefs),
-                    readLegacyShowNowPlaying = { appearancePrefs.getBoolean("show_now_playing", true) },
-                    readLegacyFoldedSections = { homePrefs.getStringSet("folded_sections", emptySet()).orEmpty().toSet() },
+                    readLegacyShowNowPlaying = { appearancePrefs.getBoolean(Preferences.SHOW_NOW_PLAYING, true) },
+                    readLegacyFoldedSections = { homePrefs.getStringSet(HomeFolds.KEY, emptySet()).orEmpty().toSet() },
                 ).also { repo = it }
             }
         }
@@ -379,8 +403,11 @@ internal object HomeLayoutStore {
         knownDevices: List<Pair<String, HomeDeviceKind>> = emptyList(),
     ) = repository(context).setNowPlayingHidden(hidden, knownDevices)
 
-    fun isNowPlayingShown(context: Context, deviceId: String? = null, kind: HomeDeviceKind = HomeDeviceKind.PC): Boolean =
-        repository(context).isNowPlayingShown(deviceId, kind)
+    fun isNowPlayingShown(context: Context, knownDevices: List<Pair<String, HomeDeviceKind>>): Boolean =
+        repository(context).isNowPlayingShown(knownDevices)
+
+    fun nowPlayingShown(context: Context, knownDevices: List<Pair<String, HomeDeviceKind>>): Flow<Boolean> =
+        repository(context).nowPlayingShown(knownDevices)
 
     fun markEditOpened(context: Context) =
         repository(context).markEditOpened()

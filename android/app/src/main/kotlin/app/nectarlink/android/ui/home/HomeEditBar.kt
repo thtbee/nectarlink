@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
+import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
@@ -70,7 +70,7 @@ internal fun HomeEditBar(
             IconButton(
                 onClick = onUndo,
                 enabled = canUndo,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
                     painter = painterResource(NectarIcons.Undo),
@@ -81,7 +81,7 @@ internal fun HomeEditBar(
             IconButton(
                 onClick = onRedo,
                 enabled = canRedo,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
                     painter = painterResource(NectarIcons.Redo),
@@ -100,7 +100,7 @@ internal fun HomeEditBar(
             )
             FilledTonalIconButton(
                 onClick = onAddCards,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
                     painter = painterResource(NectarIcons.Add),
@@ -111,7 +111,7 @@ internal fun HomeEditBar(
             Box {
                 IconButton(
                     onClick = { overflowOpen = true },
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Icon(
                         painter = painterResource(NectarIcons.MoreVertical),

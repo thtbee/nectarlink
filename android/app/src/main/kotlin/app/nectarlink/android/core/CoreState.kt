@@ -345,6 +345,10 @@ data class CoreState(
                 android.os.Build.VERSION.SDK_INT,
             )
 
+    /** Whether Elevated can be set up here: not where the add-on covers it, nor on a system without a way to it. */
+    val elevatedOffered: Boolean
+        get() = !hideElevated && !harmonyNext
+
     /**
      * Whether a connected PC has "Phone as speaker" on: its deck state lists
      * this phone as an output. The PC stops sending audio during silence, so

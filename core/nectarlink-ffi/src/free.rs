@@ -264,11 +264,12 @@ pub fn whats_new_pending(dir: String) -> bool {
     nectarlink_core::whats_new::pending(std::path::Path::new(&dir))
 }
 
-/// What's new as JSON: `{version, mode, newCount, groups: [{title, items,
-/// more}], url}`, one short line per change.
+/// What's new as JSON: `{version, mode, groups: [{title, items, more}], pc}`,
+/// one short line per change. `groups` is about the phone, `pc` (the same
+/// shape) is what only the PC app has.
 #[uniffi::export]
 pub fn whats_new_json(dir: String) -> String {
-    nectarlink_core::whats_new::json(std::path::Path::new(&dir))
+    nectarlink_core::whats_new::phone_json(std::path::Path::new(&dir))
 }
 
 /// What's new was opened: the dot goes, and what it showed stays to show again.

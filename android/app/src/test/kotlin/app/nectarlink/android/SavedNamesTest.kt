@@ -199,7 +199,6 @@ class SavedNamesTest {
             Triple("ui.Disclosures", "PREFS", "disclosures"),
             Triple("ui.StarNotification", "PREFS", "star_notification"),
             Triple("ui.WhatsNew", "PREFS", "whats_new"),
-            Triple("ui.home.HomeFolds", "PREFS", "home"),
             Triple("ui.remote.PcControlModePrefs", "PREFS", "pc_viewer"),
             Triple("ui.remote.PcViewerSound", "PREFS", "pc_viewer"),
             Triple("ui.remote.ScreenSwipeTips", "PREFS", "pc_viewer"),

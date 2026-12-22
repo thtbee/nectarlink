@@ -19,7 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.ui.graphics.compositeOver
+import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,7 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.cardBorder
+import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 
@@ -91,7 +94,9 @@ internal fun HomeGallerySheet(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(
-                        text = stringResource(R.string.home_add_cards_subtitle),
+                        text = stringResource(
+                            if (notOnHome.isEmpty()) R.string.home_gallery_all_added else R.string.home_add_cards_subtitle,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -107,7 +112,8 @@ internal fun HomeGallerySheet(
                     .heightIn(max = 520.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item(key = "header_not_on_home") {
+                // With every card on Home there's nothing to add: straight to their order.
+                if (notOnHome.isNotEmpty()) item(key = "header_not_on_home") {
                     Text(
                         text = stringResource(R.string.home_gallery_not_on_home),
                         style = MaterialTheme.typography.labelMedium,
@@ -115,27 +121,16 @@ internal fun HomeGallerySheet(
                         modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
                     )
                 }
-                if (notOnHome.isEmpty()) {
-                    item(key = "empty_not_on_home") {
-                        Text(
-                            text = stringResource(R.string.home_gallery_all_added),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                    }
-                } else {
-                    itemsIndexed(notOnHome, key = { _, card -> "add_${card.id}" }) { _, card ->
-                        val spec = specById.getValue(card.id)
-                        val note = requirementNote(card.id, localSendEnabled, clipboardHistoryEnabled)
-                        GalleryAddRow(
-                            cardId = card.id,
-                            spec = spec,
-                            isNew = card.id in newCardIds,
-                            requirementNote = note,
-                            onAdd = { onAddCard(card.id) },
-                        )
-                    }
+                itemsIndexed(notOnHome, key = { _, card -> "add_${card.id}" }) { _, card ->
+                    val spec = specById.getValue(card.id)
+                    val note = requirementNote(card.id, localSendEnabled, clipboardHistoryEnabled)
+                    GalleryAddRow(
+                        cardId = card.id,
+                        spec = spec,
+                        isNew = card.id in newCardIds,
+                        requirementNote = note,
+                        onAdd = { onAddCard(card.id) },
+                    )
                 }
 
                 item(key = "header_on_home") {
@@ -190,8 +185,9 @@ private fun GalleryAddRow(
         }
     }
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(tileRadius()),
         color = scheme.surfaceContainer,
+        border = cardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -201,10 +197,10 @@ private fun GalleryAddRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Schematic mini preview matching final-phone.html
+            // A small drawing of a card.
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = scheme.surface,
+                shape = MaterialTheme.shapes.small,
+                color = scheme.background.compositeOver(scheme.surface),
                 border = BorderStroke(1.dp, scheme.outlineVariant),
                 modifier = Modifier.size(width = 76.dp, height = 58.dp),
             ) {
@@ -315,8 +311,9 @@ internal fun GalleryEditorRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(tileRadius()),
         color = scheme.surfaceContainer,
+        border = cardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -361,42 +358,36 @@ internal fun GalleryOrderRow(
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     onHide: (() -> Unit)?,
-    extraAction: @Composable () -> Unit = {},
 ) {
     GalleryEditorRow(title, subtitle, icon) {
         IconButton(
             onClick = { onMoveUp?.invoke() },
             enabled = onMoveUp != null,
-            modifier = Modifier.size(34.dp),
+            modifier = Modifier.size(40.dp),
         ) {
             Icon(
                 painter = painterResource(NectarIcons.ArrowUp),
-                contentDescription = stringResource(R.string.home_move_up),
-                modifier = Modifier.size(NectarIconSize.Sm),
+                contentDescription = stringResource(R.string.home_move_card_up, title),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
         }
         IconButton(
             onClick = { onMoveDown?.invoke() },
             enabled = onMoveDown != null,
-            modifier = Modifier.size(34.dp),
+            modifier = Modifier.size(40.dp),
         ) {
             Icon(
                 painter = painterResource(NectarIcons.ArrowDown),
-                contentDescription = stringResource(R.string.home_move_down),
-                modifier = Modifier.size(NectarIconSize.Sm),
+                contentDescription = stringResource(R.string.home_move_card_down, title),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
         }
-        extraAction()
         if (onHide != null) {
             TextButton(
                 onClick = onHide,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                modifier = Modifier.heightIn(min = 34.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.home_hide),
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                Text(stringResource(R.string.home_hide))
             }
         }
     }

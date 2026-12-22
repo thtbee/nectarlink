@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.walkthrough
 
+import androidx.compose.ui.unit.dp
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.ui.guide.FeatureArea
 import app.nectarlink.android.ui.guide.FeatureLiveBadge
@@ -36,6 +37,23 @@ class WalkthroughStateTest {
         }
         assertEquals(WalkthroughStep.Welcome, WalkthroughStep.fromIndex(-1))
         assertEquals(WalkthroughStep.Done, WalkthroughStep.fromIndex(99))
+    }
+
+    @Test
+    fun thePictureLeavesRoomForTheStep() {
+        assertEquals(StagePlace.TOP, stagePlace(411.dp, 891.dp, 1f))
+        assertEquals(StagePlace.BESIDE, stagePlace(891.dp, 411.dp, 1f))
+        // Split screen, or text twice as large: the step gets it all.
+        assertEquals(StagePlace.NONE, stagePlace(411.dp, 430.dp, 1f))
+        assertEquals(StagePlace.NONE, stagePlace(411.dp, 891.dp, 2f))
+        assertEquals(StagePlace.TOP, stagePlace(1280.dp, 800.dp, 1f))
+    }
+
+    @Test
+    fun nothingFadesAtTheTop() {
+        assertEquals(0f, fadeHeight(0f, 60f))
+        assertEquals(12f, fadeHeight(12f, 60f))
+        assertEquals(60f, fadeHeight(500f, 60f))
     }
 
     @Test
@@ -161,7 +179,7 @@ class WalkthroughStateTest {
         }
 
         for (step in WalkthroughStep.entries) {
-            assertCleanCopy("WalkthroughStep.${step.name}", step.title)
+            assertNotEquals(0, step.titleRes)
         }
         for (area in FeatureArea.entries) {
             assertNotEquals(0, area.labelRes)
@@ -309,10 +327,10 @@ class WalkthroughStateTest {
         assertNull(quickToggles.evaluateFixAction(fullRomState))
         assertEquals(FeatureLiveBadge.ConnectPcToCheck, appWindows.evaluateBadge(fullRomState))
 
-        val withElevated = FeaturesGuideCatalog.filter(FeatureArea.All, "", includeElevated = !fullRomState.hideElevated)
+        val withElevated = FeaturesGuideCatalog.offered(includeElevated = !fullRomState.hideElevated)
         assertFalse(withElevated.any { it.id == "elevated_mode" })
 
-        val withoutFullCaps = FeaturesGuideCatalog.filter(FeatureArea.All, "", includeElevated = !missingVirtualDisplay.hideElevated)
+        val withoutFullCaps = FeaturesGuideCatalog.offered(includeElevated = !missingVirtualDisplay.hideElevated)
         assertTrue(withoutFullCaps.any { it.id == "elevated_mode" })
     }
 }

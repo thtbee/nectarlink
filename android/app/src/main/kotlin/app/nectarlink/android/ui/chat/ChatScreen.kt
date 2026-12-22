@@ -11,6 +11,8 @@ import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,13 +23,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,7 +50,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.ConfirmDialog
+import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +72,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -87,6 +100,10 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.home.shareTimelineFile
 import app.nectarlink.android.ui.home.timelineDayLabel
+import app.nectarlink.android.ui.kit.ToolTitle
+import app.nectarlink.android.ui.kit.cardBorder
+import app.nectarlink.android.ui.theme.LocalGraphiteTheme
+import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import java.io.File
 import java.io.InputStream
@@ -174,11 +191,25 @@ fun ChatScreen(
     }
 
     val listState = rememberLazyListState()
-    // The newest item, at the bottom, stays in view as notes and files arrive.
-    val newest = items.lastOrNull()?.key
-    LaunchedEffect(newest) {
-        if (newest != null) listState.animateScrollToItem(0)
+    // The newest item, at the bottom, stays in view as messages and files arrive, unless
+    // someone reads further up: then a button says there's something new.
+    val newest = items.lastOrNull()
+    val atEnd by remember { derivedStateOf { listState.firstVisibleItemIndex <= 2 } }
+    var seenNewest by remember(device.id) { mutableStateOf<ChatItem?>(null) }
+    var moreBelow by remember(device.id) { mutableStateOf(false) }
+    // The last message that came in while the chat was open, for TalkBack to read out.
+    var arrived by remember(device.id) { mutableStateOf<ChatNote?>(null) }
+    LaunchedEffect(newest?.key) {
+        val before = seenNewest
+        seenNewest = newest
+        if (before != null && newest is ChatNote && newest.incoming && newest.timestamp >= before.timestamp) arrived = newest
+        when (chatArrival(before, newest, items, atEnd)) {
+            ChatArrival.FOLLOW -> listState.animateScrollToItem(0)
+            ChatArrival.TELL -> moreBelow = true
+            ChatArrival.STAY -> Unit
+        }
     }
+    LaunchedEffect(atEnd) { if (atEnd) moreBelow = false }
 
     fun send() {
         val text = noteText(draft)
@@ -193,15 +224,21 @@ fun ChatScreen(
             }
             sending = false
             if (ok) {
-                draft = ""
+                // What was typed while it was on its way is the next message.
+                draft = draftAfterSend(draft, text)
                 editingId = null
             }
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        ChatHeader(device = device, onBack = onBack)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    var askClear by remember { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        ChatHeader(
+            device = device,
+            onBack = onBack,
+            onClear = if (items.any { it is ChatNote }) ({ askClear = true }) else null,
+        )
+        Box(Modifier.weight(1f).widthIn(max = PAGE_MAX_WIDTH).fillMaxWidth()) {
             if (loaded && items.isEmpty()) {
                 Text(
                     stringResource(R.string.chat_empty, device.name),
@@ -295,6 +332,30 @@ fun ChatScreen(
                     }
                 }
             }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = moreBelow,
+                enter = fadeIn(Motion.fade(Motion.FAST)),
+                exit = fadeOut(Motion.fade(Motion.FAST)),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+            ) {
+                Button(onClick = {
+                    moreBelow = false
+                    scope.launch { listState.animateScrollToItem(0) }
+                }) {
+                    Icon(painterResource(NectarIcons.ArrowDown), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.chat_new_below))
+                }
+            }
+            val spoken = arrived?.let {
+                stringResource(R.string.chat_note_from, device.name, timeFormat.format(Date(it.timestamp * 1000L)), it.text)
+            }
+            Box(
+                Modifier.size(1.dp).semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = spoken.orEmpty()
+                },
+            )
         }
         Composer(
             device = device,
@@ -308,7 +369,7 @@ fun ChatScreen(
             block = block,
             sending = sending,
             onSend = ::send,
-            canAttach = !device.online || device.has("pair.files"),
+            canAttach = canAttach(device.online, device.isAndroid, device::has),
             onAttach = { uris -> core.sendFiles(device.id, uris) },
         )
     }
@@ -318,6 +379,21 @@ fun ChatScreen(
     }
     playing?.let { video ->
         ChatVideoPlayer(video = video, deviceName = device.name, onDismiss = { playing = null })
+    }
+
+    if (askClear) {
+        ConfirmDialog(
+            title = stringResource(R.string.chat_clear_title),
+            text = stringResource(R.string.chat_clear_text, device.name),
+            confirm = stringResource(R.string.chat_clear),
+            onConfirm = {
+                askClear = false
+                if (editingId != null) draft = ""
+                editingId = null
+                core.clearChat(device.id)
+            },
+            onDismiss = { askClear = false },
+        )
     }
 
     deleting?.let { note ->
@@ -351,7 +427,7 @@ fun ChatScreen(
 }
 
 @Composable
-private fun ChatHeader(device: Device, onBack: () -> Unit) {
+private fun ChatHeader(device: Device, onBack: () -> Unit, onClear: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -363,22 +439,38 @@ private fun ChatHeader(device: Device, onBack: () -> Unit) {
             )
         }
         Spacer(Modifier.width(4.dp))
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-            Text(device.name, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-            Text(
-                stringResource(if (device.online) R.string.link_online else R.string.widget_pc_offline),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        val dot = if (device.online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-        Spacer(
-            modifier = Modifier
-                .padding(end = 16.dp)
-                .size(10.dp)
-                .drawBehind { drawCircle(dot) },
+        ToolTitle(
+            tool = stringResource(R.string.action_chat),
+            deviceName = device.name,
+            online = device.online,
+            modifier = Modifier.weight(1f),
         )
+        if (onClear != null) {
+            var menuOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.home_more_options))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.chat_clear)) },
+                        onClick = {
+                            menuOpen = false
+                            onClear()
+                        },
+                    )
+                }
+            }
+        }
     }
+}
+
+/** Round, with a small corner towards whoever wrote it; Graphite's is square all round. */
+@Composable
+private fun bubbleShape(mine: Boolean): Shape = when {
+    LocalGraphiteTheme.current -> RoundedCornerShape(4.dp)
+    mine -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
+    else -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 6.dp, bottomEnd = 20.dp)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -398,11 +490,7 @@ private fun NoteBubble(
         stringResource(R.string.chat_note_from, deviceName, time, note.text)
     }
     val optionsLabel = stringResource(R.string.chat_note_options)
-    val shape = if (mine) {
-        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
-    } else {
-        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 6.dp, bottomEnd = 20.dp)
-    }
+    val shape = bubbleShape(mine)
     Box(Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -412,6 +500,7 @@ private fun NoteBubble(
         ) {
             Surface(
                 shape = shape,
+                border = cardBorder(),
                 color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
@@ -435,7 +524,7 @@ private fun NoteBubble(
                     )
                 }
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small) {
                 actions.forEach { action ->
                     DropdownMenuItem(
                         text = {
@@ -514,11 +603,7 @@ private fun AttachmentBubble(
         AttachmentTap.Play -> stringResource(R.string.chat_play_video)
         AttachmentTap.Menu -> optionsLabel
     }
-    val shape = if (mine) {
-        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
-    } else {
-        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 6.dp, bottomEnd = 20.dp)
-    }
+    val shape = bubbleShape(mine)
     // Its name, and its size and time under it.
     val details: @Composable (Modifier) -> Unit = { detailsModifier ->
         Column(detailsModifier) {
@@ -557,6 +642,7 @@ private fun AttachmentBubble(
         ) {
             Surface(
                 shape = shape,
+                border = cardBorder(),
                 color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
@@ -654,7 +740,7 @@ private fun AttachmentBubble(
                     details(Modifier.weight(1f, fill = false).padding(end = 6.dp))
                 }
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small) {
                 attachmentActions(onPhone = onPhone && target != null).forEach { action ->
                     DropdownMenuItem(
                         text = {
@@ -697,7 +783,7 @@ private fun AttachButton(enabled: Boolean, onAttach: (List<Uri>) -> Unit) {
                 modifier = Modifier.size(NectarIconSize.Lg),
             )
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_attach_media)) },
                 onClick = {
@@ -811,8 +897,16 @@ private fun Composer(
     onAttach: (List<Uri>) -> Unit,
 ) {
     val over = charsOver(noteText(draft))
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 10.dp)) {
+    // Down to the screen's edge, under the system's bar: the bar's room is inside it.
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = PAGE_MAX_WIDTH)
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
+        ) {
             if (editing) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -852,11 +946,12 @@ private fun Composer(
                 OutlinedTextField(
                     value = draft,
                     onValueChange = onDraft,
-                    enabled = block == null,
-                    placeholder = { Text(stringResource(R.string.chat_composer_hint)) },
+                    // Always there to type in: a short drop of the connection would take the keyboard
+                    // away in the middle of a sentence. Only Send waits.
+                    placeholder = { Text(stringResource(R.string.chat_composer_hint, device.name)) },
                     maxLines = 6,
                     isError = over > 0,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = if (LocalGraphiteTheme.current) RoundedCornerShape(3.dp) else RoundedCornerShape(24.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier
                         .weight(1f)

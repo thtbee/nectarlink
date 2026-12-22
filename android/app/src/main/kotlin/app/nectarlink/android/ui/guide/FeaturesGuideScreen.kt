@@ -5,35 +5,42 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.derivedStateOf
+import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
+import app.nectarlink.android.ui.kit.SearchBox
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,12 +51,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
@@ -64,18 +67,19 @@ import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.kit.nectarCard
+import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.askDisclosed
+import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.settings.SettingsTopBar
 import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.bentoWell
 import app.nectarlink.android.ui.theme.glassModalContainerColor
-import app.nectarlink.android.ui.theme.liquidGlassCard
 import kotlinx.coroutines.launch
 
-/**
- * Interactive Features Guide screen with search, area filters, live capability badges,
- * "Show me" navigation, and detailed "Learn more" user guide sheets.
- */
+/** A feature's card, its words read once. */
 @androidx.compose.runtime.Immutable
 private data class ResolvedGuideCard(
     val id: String,
@@ -91,6 +95,10 @@ private data class ResolvedGuideCard(
     val fixButtonLabel: String?,
 )
 
+/**
+ * The features guide: what the app does, by area and with search, whether each works now, and
+ * where it is in the app.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeaturesGuideScreen(
@@ -116,7 +124,6 @@ fun FeaturesGuideScreen(
             onAccessChanged()
         }
     }
-    val isGlass = LocalGlassTheme.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAreaId by rememberSaveable { mutableStateOf(FeatureArea.All.id) }
     var activeLearnMoreId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -134,7 +141,21 @@ fun FeaturesGuideScreen(
             includeElevated = !state.hideElevated,
         )
     }
-    val resolvedCards = remember(context, filteredEntries, state, hasConnectedPc) {
+    // Only what a card's badge and button go by: the rest of the state changes many times a
+    // second while something is on its way.
+    val resolvedCards = remember(
+        context,
+        filteredEntries,
+        hasConnectedPc,
+        state.devices.isEmpty(),
+        listOf(
+            state.assistBlocked, state.backgroundUnrestricted, state.callAccess, state.dndAccess,
+            state.elevated, state.elevatedOffered, state.hideElevated, state.inputAccess,
+            state.notificationAccess, state.photoAccess, state.smsAccess, state.storageAllFilesAccess,
+            state.storageSafFolders.isEmpty(), state.writeSettingsAccess, state.romServiceAvailable,
+            state.romServiceCapabilities,
+        ),
+    ) {
         val res = context.resources
         filteredEntries.map { entry ->
             val badge = entry.evaluateBadge(state)
@@ -213,182 +234,131 @@ fun FeaturesGuideScreen(
         }
     }
 
-    val searchDesc = stringResource(R.string.guide_search_desc)
     val showMeLabel = stringResource(R.string.guide_action_show_me)
     val learnMoreLabel = stringResource(R.string.guide_action_learn_more)
     val externalHeading = stringResource(R.string.guide_external_heading)
-
-    BackHandler(onBack = onBack)
 
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        val list = rememberLazyListState()
+        val lifted by remember { derivedStateOf { list.canScrollBackward } }
+        Column(
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item(key = "guide_header", contentType = "guide_header") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        TextButton(
-                            onClick = onBack,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(stringResource(R.string.guide_back))
-                        }
-                        TextButton(
-                            onClick = onOpenWalkthrough,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
+            SettingsTopBar(title = stringResource(R.string.guide_title), onBack = onBack, lifted = lifted)
+            LazyColumn(
+                state = list,
+                modifier = Modifier.weight(1f).widthIn(max = PAGE_MAX_WIDTH).fillMaxWidth(),
+                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item(key = "guide_header", contentType = "guide_header") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.guide_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(onClick = onOpenWalkthrough, contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text(stringResource(R.string.guide_open_walkthrough))
                         }
-                    }
-                    Text(
-                        text = stringResource(R.string.guide_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    Text(
-                        text = stringResource(R.string.guide_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
 
-                    if (!hasConnectedPc) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bentoWell(
-                                    cornerRadius = 16.dp,
-                                    fillColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        if (!hasConnectedPc) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .bentoWell(
+                                        cornerRadius = tileRadius(),
+                                        fillColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    )
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.guide_connect_pc_banner),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
                                 )
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.guide_connect_pc_banner),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (state.devices.isEmpty()) {
-                                TextButton(
-                                    onClick = onPairNew,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                ) {
-                                    Text(stringResource(R.string.guide_fix_pair))
+                                if (state.devices.isEmpty()) {
+                                    TextButton(
+                                        onClick = onPairNew,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                    ) {
+                                        Text(stringResource(R.string.guide_fix_pair))
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = { Text(stringResource(R.string.guide_search_placeholder)) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = searchDesc },
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FeatureArea.entries.forEach { area ->
-                            val selected = area == selectedArea
-                            val chipBg = if (selected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                Color.Transparent
-                            }
-                            val chipBorder = if (selected) {
-                                Color.Transparent
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            }
-                            val chipFg = if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .bentoWell(
-                                        cornerRadius = 10.dp,
-                                        fillColor = chipBg,
-                                        borderColor = chipBorder,
-                                    )
-                                    .clickable(role = Role.Tab) { selectedAreaId = area.id }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = stringResource(area.labelRes),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = chipFg,
+                        SearchBox(
+                            query = searchQuery,
+                            onQuery = { searchQuery = it },
+                            label = stringResource(R.string.guide_search_placeholder),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .selectableGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FeatureArea.entries.forEach { area ->
+                                FilterChip(
+                                    selected = area == selectedArea,
+                                    onClick = { selectedAreaId = area.id },
+                                    label = { Text(stringResource(area.labelRes)) },
                                 )
                             }
                         }
                     }
                 }
-            }
 
-            if (resolvedCards.isEmpty()) {
-                item(key = "guide_empty", contentType = "guide_empty") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .liquidGlassCard(
-                                cornerRadius = 24.dp,
-                                isGlass = isGlass,
-                                baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                if (resolvedCards.isEmpty()) {
+                    item(key = "guide_empty", contentType = "guide_empty") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .nectarCard()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.guide_empty_title),
+                                style = MaterialTheme.typography.titleMedium,
                             )
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.guide_empty_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            text = stringResource(R.string.guide_empty_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Text(
+                                text = stringResource(R.string.guide_empty_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else {
+                    items(
+                        items = resolvedCards,
+                        key = { it.id },
+                        contentType = {
+                            (if (it.badge != null) 1 else 0) or
+                                (if (it.externalSteps.isNotEmpty()) 2 else 0) or
+                                (if (it.fixAction != null) 4 else 0)
+                        },
+                    ) { card ->
+                        FeatureGuideCard(
+                            card = card,
+                            showMeLabel = showMeLabel,
+                            learnMoreLabel = learnMoreLabel,
+                            externalHeading = externalHeading,
+                            onShowMe = onShowMe,
+                            onRunFix = runFixAction,
+                            onLearnMore = { activeLearnMoreId = card.id },
                         )
                     }
-                }
-            } else {
-                items(
-                    items = resolvedCards,
-                    key = { it.id },
-                    contentType = {
-                        (if (it.badge != null) 1 else 0) or
-                            (if (it.externalSteps.isNotEmpty()) 2 else 0) or
-                            (if (it.fixAction != null) 4 else 0)
-                    },
-                ) { card ->
-                    FeatureGuideCard(
-                        card = card,
-                        isGlass = isGlass,
-                        showMeLabel = showMeLabel,
-                        learnMoreLabel = learnMoreLabel,
-                        externalHeading = externalHeading,
-                        onShowMe = onShowMe,
-                        onRunFix = runFixAction,
-                        onLearnMore = { activeLearnMoreId = card.id },
-                    )
                 }
             }
         }
@@ -419,7 +389,6 @@ fun FeaturesGuideScreen(
 @Composable
 private fun FeatureGuideCard(
     card: ResolvedGuideCard,
-    isGlass: Boolean,
     showMeLabel: String,
     learnMoreLabel: String,
     externalHeading: String,
@@ -430,12 +399,7 @@ private fun FeatureGuideCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlassCard(
-                cornerRadius = 26.dp,
-                isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
-            )
+            .nectarCard()
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -460,7 +424,7 @@ private fun FeatureGuideCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .bentoWell(
-                    cornerRadius = 16.dp,
+                    cornerRadius = tileRadius(),
                     fillColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -483,7 +447,7 @@ private fun FeatureGuideCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .bentoWell(
-                        cornerRadius = 16.dp,
+                        cornerRadius = tileRadius(),
                         fillColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
                     )
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -504,61 +468,14 @@ private fun FeatureGuideCard(
             }
         }
 
-        // Single row of actions: "Show me" (tonal) and "Learn more" (text), plus filled action button when needed
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (card.showMeTarget != null) {
-                Box(
-                    modifier = Modifier
-                        .bentoWell(
-                            cornerRadius = 20.dp,
-                            fillColor = MaterialTheme.colorScheme.secondaryContainer,
-                        )
-                        .clickable(role = Role.Button) { onShowMe(card.showMeTarget) }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = showMeLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .clickable(role = Role.Button, onClick = onLearnMore)
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = learnMoreLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Spacer(Modifier.weight(1f))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (card.fixAction != null && card.fixButtonLabel != null) {
-                Box(
-                    modifier = Modifier
-                        .bentoWell(
-                            cornerRadius = 20.dp,
-                            fillColor = MaterialTheme.colorScheme.primary,
-                        )
-                        .clickable(role = Role.Button) { onRunFix(card.fixAction) }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = card.fixButtonLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
+                Button(onClick = { onRunFix(card.fixAction) }) { Text(card.fixButtonLabel) }
             }
+            if (card.showMeTarget != null) {
+                FilledTonalButton(onClick = { onShowMe(card.showMeTarget) }) { Text(showMeLabel) }
+            }
+            TextButton(onClick = onLearnMore) { Text(learnMoreLabel) }
         }
     }
 }
@@ -590,7 +507,7 @@ private fun FeatureBadgeChip(
         style = MaterialTheme.typography.labelSmall,
         color = fg,
         modifier = Modifier
-            .bentoWell(cornerRadius = 10.dp, fillColor = bg)
+            .bentoWell(cornerRadius = if (LocalGraphiteTheme.current) 3.dp else 10.dp, fillColor = bg)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
@@ -676,11 +593,7 @@ private fun FeatureLearnMoreSheetContent(
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (entry.showMeTarget != null) {
                 FilledTonalButton(onClick = { onShowMe(entry.showMeTarget) }) {
                     Text(stringResource(R.string.guide_action_show_me))
@@ -691,7 +604,6 @@ private fun FeatureLearnMoreSheetContent(
                     Text(stringResource(fixAction.buttonLabelRes))
                 }
             }
-            Spacer(Modifier.weight(1f))
             OutlinedButton(onClick = onClose) {
                 Text(stringResource(R.string.guide_action_done))
             }

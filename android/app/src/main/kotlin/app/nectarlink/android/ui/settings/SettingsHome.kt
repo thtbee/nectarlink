@@ -4,7 +4,6 @@ package app.nectarlink.android.ui.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,8 +27,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.mutableIntStateOf
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +63,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.Motion
 
 /** What the home list shows, gathered by the screen; kept plain so tests can build it. */
 internal data class SettingsHomeModel(
@@ -99,8 +100,13 @@ internal fun SettingsHome(
     val scroll = rememberScrollState()
     val anchors = remember { RowAnchors() }
     val density = LocalDensity.current
-    val heroPx = with(density) { heroHeight.toPx() }
-    val collapsed by remember(scroll, heroPx) { derivedStateOf { scroll.value > heroPx - with(density) { 8.dp.toPx() } } }
+    // The title's real height: large text can need more than the least it gets. Without a big
+    // title the bar has it from the start.
+    var heroPx by remember { mutableIntStateOf(0) }
+    val collapsed by remember(scroll, heroHeight, density) {
+        derivedStateOf { heroHeight == 0.dp || (heroPx > 0 && scroll.value > heroPx - with(density) { 8.dp.toPx() }) }
+    }
+    val lifted by remember(scroll) { derivedStateOf { collapsed && scroll.value > 0 } }
     val viewport = remember { intArrayOf(0) }
     var flash by remember { mutableStateOf<SettingsHighlight?>(null) }
     RowLanding(
@@ -119,7 +125,7 @@ internal fun SettingsHome(
             title = stringResource(R.string.settings_title),
             onBack = null,
             titleShown = collapsed,
-            lifted = collapsed,
+            lifted = lifted,
             actions = {
                 AnimatedVisibility(visible = collapsed) {
                     IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
@@ -149,7 +155,10 @@ internal fun SettingsHome(
                             .onGloballyPositioned { anchors.content = it }
                             .padding(start = 16.dp, end = 16.dp, bottom = bottomPadding),
                     ) {
-                        Box(Modifier.fillMaxWidth().height(heroHeight), contentAlignment = Alignment.BottomStart) {
+                        if (heroHeight > 0.dp) Box(
+                            Modifier.fillMaxWidth().heightIn(min = heroHeight).onSizeChanged { heroPx = it.height },
+                            contentAlignment = Alignment.BottomStart,
+                        ) {
                             Text(
                                 stringResource(R.string.settings_title),
                                 style = heroTitleStyle(),
@@ -196,7 +205,7 @@ private fun SearchField(onSearch: () -> Unit) {
             .padding(horizontal = 16.dp)
             .testTag("settings-search-field"),
     ) {
-        Icon(painterResource(NectarIcons.Pref.Search), contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+        Icon(painterResource(NectarIcons.Pref.Search), contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
         Text(stringResource(R.string.settings_search), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
     }
 }
@@ -260,8 +269,8 @@ internal fun NeedsYouCard(
             rows.forEach { (item, visible) ->
                 AnimatedVisibility(
                     visibleState = visible,
-                    enter = if (reduced) fadeIn(tween(120)) else fadeIn(tween(200)) + expandVertically(tween(320)),
-                    exit = if (reduced) fadeOut(tween(120)) else fadeOut(tween(200)) + shrinkVertically(tween(320)),
+                    enter = if (reduced) fadeIn(Motion.fade(Motion.FAST)) else fadeIn(Motion.fade()) + expandVertically(Motion.standard()),
+                    exit = if (reduced) fadeOut(Motion.fade(Motion.FAST)) else fadeOut(Motion.fade()) + shrinkVertically(Motion.standard()),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -403,7 +412,7 @@ private fun DevicesCard(
             }
         } else {
             devices.forEach { device ->
-                DeviceRow(device, selected == SettingsPage.Device(device.id)) { onOpen(SettingsPage.Device(device.id)) }
+                DeviceRow(device, selected?.let { it == SettingsPage.Device(device.id) }) { onOpen(SettingsPage.Device(device.id)) }
             }
             HomeRow(
                 key = SettingRow.PAIR.key,
@@ -427,7 +436,7 @@ private fun DevicesCard(
 }
 
 @Composable
-private fun DeviceRow(device: SettingsDevice, selected: Boolean, onClick: () -> Unit) {
+private fun DeviceRow(device: SettingsDevice, selected: Boolean?, onClick: () -> Unit) {
     HomeRow(
         key = "home.dev.${device.id}",
         title = device.name,
@@ -446,7 +455,8 @@ private fun HomeRow(
     title: String,
     hint: String? = null,
     hintWarn: Boolean = false,
-    selected: Boolean = false,
+    /** Whether its page shows beside the list, or null where there's no beside: a phone's rows are only buttons. */
+    selected: Boolean? = null,
     chevron: Boolean = false,
     lead: @Composable () -> Unit,
     below: (@Composable () -> Unit)? = null,
@@ -461,7 +471,7 @@ private fun HomeRow(
             .fillMaxWidth()
             .layoutId(LEAD_INSET)
             .then(
-                if (selected) {
+                if (selected == true) {
                     Modifier.drawBehind {
                         drawRect(if (graphite) scheme.surfaceContainerHighest else scheme.secondaryContainer)
                         if (graphite) drawStartBar(scheme.primary)
@@ -472,7 +482,7 @@ private fun HomeRow(
             )
             .settingsRow(key)
             .heightIn(min = ROW_MIN_HEIGHT)
-            .semantics { this.selected = selected }
+            .semantics { if (selected != null) this.selected = selected }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
@@ -514,7 +524,7 @@ private fun SectionsCard(
                 title = stringResource(section.title),
                 hint = summaryText(model.summaries[section].orEmpty()),
                 hintWarn = warn,
-                selected = selected == SettingsPage.Section(section),
+                selected = selected?.let { it == SettingsPage.Section(section) },
                 lead = {
                     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                         Icon(painterResource(section.icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))

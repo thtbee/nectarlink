@@ -58,8 +58,8 @@ internal fun App(
     requestedWebcamHeight: Int?,
     requestedWebcamCamera: String?,
     onWebcamConsumed: () -> Unit,
-    onActiveRemoteChanged: (String?) -> Unit,
-    onDeskCoversBackdrop: (Boolean) -> Unit,
+    /** The PC the volume buttons turn slides on now, or null. */
+    onPresentingChanged: (String?) -> Unit,
     slideKeyTick: Int,
     requestedOpenUpdate: Boolean,
     onOpenUpdateConsumed: () -> Unit,
@@ -71,6 +71,7 @@ internal fun App(
     val reportsAsked by app.nectarlink.android.diag.ReportNotices.open.collectAsStateWithLifecycle()
     LaunchedEffect(reportsAsked) {
         reportsAsked?.let {
+            nav.clearSubScreens(core)
             nav.yourReports = it
             app.nectarlink.android.diag.ReportNotices.opened()
         }
@@ -121,7 +122,8 @@ internal fun App(
     val deskSession = rememberSaveable(nav.deskPcId, saver = app.nectarlink.android.ui.desk.DeskSession.Saver) {
         app.nectarlink.android.ui.desk.DeskSession()
     }
-    LaunchedEffect(nav.slideKeysPcId) { onActiveRemoteChanged(nav.slideKeysPcId) }
+    val presentingPc = nav.presentingPcId ?: nav.deskPresentingPcId
+    LaunchedEffect(presentingPc) { onPresentingChanged(presentingPc) }
 
     val actions = remember(core) {
         object : PairingActions {
@@ -139,8 +141,10 @@ internal fun App(
     val showWalkthrough = nav.manualWalkthroughOpen ||
         (state.status is CoreStatus.Ready && startupWalkthrough.showWalkthrough)
 
+    val route = nav.route(state, showWalkthrough)
     AppShell(
-        route = nav.route(state, showWalkthrough),
+        route = route,
+        below = nav.below(route, state, showWalkthrough),
         core = core,
         state = state,
         nav = nav,
@@ -154,7 +158,6 @@ internal fun App(
         deskSession = deskSession,
         starAskedNow = starAskedNow,
         slideKeyTick = slideKeyTick,
-        onDeskCoversBackdrop = onDeskCoversBackdrop,
         onQuitApp = onQuitApp,
     )
 

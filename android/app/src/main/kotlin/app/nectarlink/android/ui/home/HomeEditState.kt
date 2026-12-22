@@ -9,11 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
-/**
- * UI state for a Home editing session (undo/redo history, gallery sheet, Choose sheet,
- * newly-added highlight pulse). Structured so phase 2 drag state plugs straight in here
- * without changing card or screen call sites.
- */
+/** What arranging Home holds: its undo and redo, the open card, the two sheets, and the card just added. */
 @Stable
 internal class HomeEditState {
     var editing by mutableStateOf(false)
@@ -27,9 +23,13 @@ internal class HomeEditState {
     var flashCardId by mutableStateOf<String?>(null)
     var flashTick by mutableIntStateOf(0)
 
-    /** Reserved hook for phase 2 drag-to-reorder; always null in phase 1. */
-    var draggingCardId by mutableStateOf<String?>(null)
-        internal set
+    /** The card whose size and contents show under its row, or null. */
+    var openedCardId by mutableStateOf<String?>(null)
+        private set
+
+    fun toggleOpened(cardId: String) {
+        openedCardId = if (openedCardId == cardId) null else cardId
+    }
 
     private var history by mutableStateOf<HomeEditHistory?>(null)
 
@@ -51,7 +51,7 @@ internal class HomeEditState {
         editing = false
         galleryOpen = false
         chooseCardId = null
-        draggingCardId = null
+        openedCardId = null
         history = null
         return if (snap != null && snap.hasChanges) snap.sessionStart else null
     }

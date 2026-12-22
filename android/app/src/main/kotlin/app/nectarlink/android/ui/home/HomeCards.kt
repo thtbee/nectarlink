@@ -2,16 +2,15 @@
 package app.nectarlink.android.ui.home
 
 import android.net.Uri
+import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,24 +19,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.layout.wrapContentHeight
+import app.nectarlink.android.clipboard.looksSecret
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,12 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -58,8 +46,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,466 +54,34 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.Device
-import app.nectarlink.android.core.WakeState
-import app.nectarlink.android.ui.theme.LocalGlassTheme
-import app.nectarlink.android.ui.theme.LocalHomeCardColors
-import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.android.ui.theme.bentoWell
-import app.nectarlink.android.ui.theme.glassModalContainerColor
+import app.nectarlink.android.ui.kit.panelRadius
 import app.nectarlink.core.ClipboardHistoryEntry
 import app.nectarlink.core.ClipboardItemKind
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.LocalSendPeer
 import app.nectarlink.core.TimelineEntry
-import app.nectarlink.core.TimelineKind
-import kotlin.math.roundToInt
 
 /**
- * PC identity and connection card (cannot be hidden; holds Disconnect, Wake, Reconnect).
- * - S: compact one-row strip with status dot, name, link/battery summary and primary connection action.
- * - M: name, model, status line, battery badge and header actions.
- * - L: M plus a calm details strip (OS, connection, battery).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun PcDeviceCardBody(
-    device: Device,
-    size: CardSize,
-    onWake: (String) -> Unit,
-    onSetReconnect: (String, Boolean) -> Unit,
-) {
-    val isGlass = LocalGlassTheme.current
-    val cardColors = LocalHomeCardColors.current
-    val ink = LocalContentColor.current
-    val fillInk = cardColors?.fillInk ?: ink
-    val statusDotColor = if (device.online) {
-        cardColors?.active ?: MaterialTheme.colorScheme.primary
-    } else {
-        cardColors?.inactive ?: MaterialTheme.colorScheme.outline
-    }
-    val tonal = ButtonDefaults.filledTonalButtonColors(
-        containerColor = fillInk.copy(alpha = if (isGlass) 0.14f else 0.10f),
-        contentColor = ink,
-        disabledContainerColor = ink.copy(alpha = 0.05f),
-        disabledContentColor = ink.copy(alpha = 0.38f),
-    )
-
-    val statusText = when {
-        !device.online && device.wakeState == WakeState.Waking -> stringResource(R.string.wake_waking, device.name)
-        !device.online && !device.reconnect -> stringResource(R.string.link_not_reconnecting)
-        else -> linkText(device.link)
-    }
-
-    if (size == CardSize.S) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Spacer(
-                modifier = Modifier
-                    .size(9.dp)
-                    .drawBehind { drawCircle(statusDotColor) },
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = device.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val batteryText = device.battery?.let { b ->
-                    if (b.charging) stringResource(R.string.battery_charging, b.level.toInt())
-                    else stringResource(R.string.battery_level, b.level.toInt())
-                }
-                val summary = listOfNotNull(statusText, batteryText).joinToString(" · ")
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ink.copy(alpha = 0.80f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            PcConnectionActionButtons(
-                device = device,
-                ink = ink,
-                tonal = tonal,
-                onWake = onWake,
-                onSetReconnect = onSetReconnect,
-            )
-        }
-        return
-    }
-
-    // Two rows on one grid: name and battery, then the link and its button, both ending on
-    // the card's right edge.
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    device.name,
-                    style = MaterialTheme.typography.headlineMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                device.model?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ink.copy(alpha = 0.80f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            device.battery?.let { battery ->
-                Text(
-                    text = if (battery.charging) {
-                        stringResource(R.string.battery_charging, battery.level.toInt())
-                    } else {
-                        stringResource(R.string.battery_level, battery.level.toInt())
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ink,
-                    modifier = Modifier
-                        .bentoWell(
-                            cornerRadius = 14.dp,
-                            fillColor = fillInk.copy(alpha = 0.10f),
-                        )
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .weight(1f)
-                    .widthIn(min = 128.dp),
-            ) {
-                Spacer(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .padding(1.dp)
-                        .drawBehind { drawCircle(statusDotColor) },
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-            PcConnectionActionButtons(
-                device = device,
-                ink = ink,
-                tonal = tonal,
-                onWake = onWake,
-                onSetReconnect = onSetReconnect,
-            )
-        }
-        if (size == CardSize.L) {
-            Spacer(Modifier.height(12.dp))
-            val osLabel = when (device.os.lowercase()) {
-                "windows" -> "Windows"
-                "macos", "darwin" -> "macOS"
-                "linux" -> "Linux"
-                else -> device.os.ifBlank { stringResource(R.string.home_card_pc) }
-            }
-            val batteryDetail = device.battery?.let { b ->
-                if (b.charging) stringResource(R.string.battery_charging, b.level.toInt())
-                else stringResource(R.string.battery_level, b.level.toInt())
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bentoWell(cornerRadius = 16.dp, fillColor = fillInk.copy(alpha = 0.08f))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                PcDetailStat(
-                    label = stringResource(R.string.home_pc_detail_system),
-                    value = osLabel,
-                    ink = ink,
-                    modifier = Modifier.weight(1f),
-                )
-                PcDetailStat(
-                    label = stringResource(R.string.home_pc_detail_connection),
-                    value = statusText,
-                    ink = ink,
-                    modifier = Modifier.weight(1f),
-                )
-                if (batteryDetail != null) {
-                    PcDetailStat(
-                        label = stringResource(R.string.home_pc_detail_battery),
-                        value = batteryDetail,
-                        ink = ink,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-        if (!device.online && device.wakeState == WakeState.Waking) {
-            Spacer(Modifier.height(12.dp))
-            if (LocalReducedMotion.current) {
-                LinearProgressIndicator(progress = { 0.5f }, modifier = Modifier.fillMaxWidth())
-            } else {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-        } else if (!device.online && device.wakeState == WakeState.TimedOut) {
-            Spacer(Modifier.height(12.dp))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .bentoWell(cornerRadius = 18.dp, fillColor = fillInk.copy(alpha = 0.08f))
-                    .padding(14.dp),
-            ) {
-                Text(
-                    stringResource(R.string.wake_timeout_title, device.name),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = ink,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.wake_timeout_text, device.name),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ink,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PcDetailStat(label: String, value: String, ink: Color, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = ink.copy(alpha = 0.70f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            color = ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun PcConnectionActionButtons(
-    device: Device,
-    ink: Color,
-    tonal: androidx.compose.material3.ButtonColors,
-    onWake: (String) -> Unit,
-    onSetReconnect: (String, Boolean) -> Unit,
-) {
-    if (!device.online && !device.reconnect) {
-        FilledTonalButton(
-            colors = tonal,
-            onClick = { onSetReconnect(device.id, true) },
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            modifier = Modifier.heightIn(min = 32.dp),
-        ) {
-            Text(
-                stringResource(R.string.action_reconnect),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-            )
-        }
-    } else if (!device.online && device.canWake && device.wakeState != WakeState.Waking) {
-        FilledTonalButton(
-            colors = tonal,
-            onClick = { onWake(device.id) },
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            modifier = Modifier.heightIn(min = 32.dp),
-        ) {
-            Text(
-                stringResource(R.string.action_wake_pc),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-            )
-        }
-    }
-    if (device.reconnect && device.wakeState != WakeState.Waking) {
-        OutlinedButton(
-            onClick = { onSetReconnect(device.id, false) },
-            border = BorderStroke(1.dp, ink.copy(alpha = 0.35f)),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            modifier = Modifier.heightIn(min = 32.dp),
-        ) {
-            Text(
-                stringResource(if (device.online) R.string.action_disconnect else R.string.action_stop_reconnecting),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-private data class CardActionTile(
-    val id: String,
-    val label: String,
-    @DrawableRes val icon: Int,
-    val enabled: Boolean,
-    val primary: Boolean = false,
-    val outlined: Boolean = false,
-    val onClick: () -> Unit,
-)
-
-/**
- * Control card (split from PcCard's Screen section): Control PC, Deck, Desk clock, Webcam.
- * Supports S (icon row) and M (2-column buttons) plus Choose item filtering/order.
+ * A PC card made of actions (Control, Send): the ticked ones as tiles, in their order. Any
+ * action can sit on either card, so one that moved to the PC's own card can be ticked back.
  */
 @Composable
-internal fun ControlCardBody(
+internal fun PcActionsCardBody(
+    cardId: String,
     device: Device,
     size: CardSize,
     items: List<String>,
-    onRemote: (String) -> Unit,
-    onDeck: (String) -> Unit,
-    onDesk: (String) -> Unit,
-    onWebcam: (String) -> Unit,
+    ringing: Boolean,
+    actions: PcActions,
 ) {
-    val active = items.ifEmpty {
-        HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.CONTROL)?.defaultItems.orEmpty()
+    val shown = items.ifEmpty { HomeLayoutRules.specFor(HomeDeviceKind.PC, cardId)?.defaultItems.orEmpty() }
+    PcTiles(device = device, ringing = ringing, actions = actions) { tile ->
+        ActionTiles(tiles = shown.mapNotNull { tile(it) }, size = size)
     }
-    val remoteLabel = stringResource(R.string.action_remote_pc)
-    val deckLabel = stringResource(R.string.action_deck_pc)
-    val deskLabel = stringResource(R.string.action_desk_pc)
-    val webcamLabel = stringResource(R.string.action_webcam_pc)
-
-    val tiles = active.mapNotNull { id ->
-        when (id) {
-            HomeCardItemIds.REMOTE -> CardActionTile(
-                id = id,
-                label = remoteLabel,
-                icon = NectarIcons.Desktop,
-                enabled = device.online,
-                primary = true,
-                onClick = { onRemote(device.id) },
-            )
-            HomeCardItemIds.DECK -> CardActionTile(
-                id = id,
-                label = deckLabel,
-                icon = NectarIcons.Dashboard,
-                enabled = device.online,
-                onClick = { onDeck(device.id) },
-            )
-            // A bedside clock works while the PC sleeps; it offers Wake then (#1219).
-            HomeCardItemIds.DESK -> CardActionTile(
-                id = id,
-                label = deskLabel,
-                icon = NectarIcons.Schedule,
-                enabled = true,
-                onClick = { onDesk(device.id) },
-            )
-            HomeCardItemIds.WEBCAM -> CardActionTile(
-                id = id,
-                label = webcamLabel,
-                icon = NectarIcons.Videocam,
-                enabled = device.online,
-                onClick = { onWebcam(device.id) },
-            )
-            else -> null
-        }
-    }
-
-    ActionTilesLayout(tiles = tiles, size = size)
 }
 
 /**
- * Send card (split from PcCard's Transfer section): Send files, Send a folder,
- * Send clipboard, Browse PC files, Chat. Supports S (icon row) and M (2-column grid).
- */
-@Composable
-internal fun SendCardBody(
-    device: Device,
-    size: CardSize,
-    items: List<String>,
-    onSendFiles: (String, List<Uri>) -> Unit,
-    onSendFolder: (String, Uri) -> Unit,
-    onBrowsePcFiles: (String) -> Unit,
-    onChat: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) onSendFiles(device.id, uris)
-    }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) onSendFolder(device.id, tree)
-    }
-    val active = items.ifEmpty {
-        HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SEND)?.defaultItems.orEmpty()
-    }
-    val filesLabel = stringResource(R.string.action_send_files)
-    val folderLabel = stringResource(R.string.action_send_folder)
-    val clipLabel = stringResource(R.string.action_send_clipboard)
-    val browseLabel = stringResource(R.string.action_browse_pc_files)
-    val chatLabel = stringResource(R.string.action_chat)
-
-    val tiles = active.mapNotNull { id ->
-        when (id) {
-            HomeCardItemIds.SEND_FILES -> CardActionTile(
-                id = id,
-                label = filesLabel,
-                icon = NectarIcons.Send,
-                enabled = if (device.online) device.has("files.send") else true,
-                onClick = { pickFiles.launch(arrayOf("*/*")) },
-            )
-            HomeCardItemIds.SEND_FOLDER -> CardActionTile(
-                id = id,
-                label = folderLabel,
-                icon = NectarIcons.Folder,
-                enabled = if (device.online) device.has("files.send") else true,
-                onClick = { pickFolder.launch(null) },
-            )
-            HomeCardItemIds.SEND_CLIPBOARD -> CardActionTile(
-                id = id,
-                label = clipLabel,
-                icon = NectarIcons.Clipboard,
-                enabled = if (device.online) device.usable("clipboard.auto_phone_to_pc") else true,
-                onClick = { SendActivity.sendClipboardNow(context, device.id) },
-            )
-            HomeCardItemIds.BROWSE_PC_FILES -> CardActionTile(
-                id = id,
-                label = browseLabel,
-                icon = NectarIcons.FolderOpen,
-                enabled = device.online,
-                onClick = { onBrowsePcFiles(device.id) },
-            )
-            HomeCardItemIds.CHAT -> CardActionTile(
-                id = id,
-                label = chatLabel,
-                icon = NectarIcons.Chat,
-                enabled = true,
-                onClick = { onChat(device.id) },
-            )
-            else -> null
-        }
-    }
-
-    ActionTilesLayout(tiles = tiles, size = size)
-}
-
-/**
- * Sound card (split from PcCard's Sound section):
+ * Sound card:
  * - S: compact volume mute + slider + percent row.
  * - M: full Phone as speaker, Phone mic, volume slider/outputs, Phone sound on PC.
  * Offline keeps a calm "When connected" state so nothing jumps on connect.
@@ -554,63 +108,12 @@ internal fun SoundCardBody(
         )
         return
     }
-    val ink = MaterialTheme.colorScheme.onSurface
     if (size == CardSize.S) {
         if (deckState != null) {
-            var draggingVolume by remember { mutableStateOf<Float?>(null) }
-            var lastSentVolume by remember { mutableStateOf(deckState.volume.toInt()) }
-            if (draggingVolume == null) lastSentVolume = deckState.volume.toInt()
-            val shownVolume = draggingVolume?.roundToInt() ?: deckState.volume.toInt()
-            val volumeLabel = stringResource(R.string.pc_audio_volume)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                IconButton(
-                    onClick = { onSetPcAudio(device.id, null, !deckState.muted) },
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(NectarIcons.forMute(deckState.muted)),
-                        contentDescription = stringResource(
-                            if (deckState.muted) R.string.pc_audio_unmute else R.string.pc_audio_mute,
-                        ),
-                        tint = ink,
-                        modifier = Modifier.size(NectarIconSize.Md),
-                    )
-                }
-                Slider(
-                    value = (draggingVolume ?: deckState.volume.toFloat()).coerceIn(0f, 100f),
-                    onValueChange = { v ->
-                        draggingVolume = v
-                        val rounded = v.roundToInt()
-                        if (rounded != lastSentVolume) {
-                            lastSentVolume = rounded
-                            onSetPcAudio(device.id, rounded, null)
-                        }
-                    },
-                    onValueChangeFinished = { draggingVolume = null },
-                    valueRange = 0f..100f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(32.dp)
-                        .semantics { contentDescription = volumeLabel },
-                )
-                Text(
-                    text = if (deckState.muted) {
-                        stringResource(R.string.pc_audio_muted)
-                    } else {
-                        stringResource(R.string.deck_volume_percent, shownVolume)
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ink,
-                )
-            }
+            PcVolumeRow(
+                deckState = deckState,
+                onSetPcAudio = { volume, muted -> onSetPcAudio(device.id, volume, muted) },
+            )
         } else if (phoneSoundButton) {
             FilledTonalButton(
                 contentPadding = CardButtonPadding,
@@ -633,7 +136,6 @@ internal fun SoundCardBody(
                 pcId = device.id,
                 pcName = device.name,
                 deckState = deckState,
-                ink = ink,
                 onSetPcAudio = { vol, muted -> onSetPcAudio(device.id, vol, muted) },
                 micAvailable = micOn || device.has("media.phone_mic"),
                 micOn = micOn,
@@ -657,10 +159,8 @@ internal fun SoundCardBody(
 }
 
 /**
- * System & power card (split from PcCard's System section):
- * Wi-Fi/Bluetooth radios, Record, Ring PC, Unlock, Lock, Sleep, Hibernate, Shutdown, Restart,
- * Screen off. Supports S (icon row), M (full layout), and Choose item filtering/order: it shows
- * the ticked items this PC can do ([systemPowerShown]), in the chosen order.
+ * System & power card: Wi-Fi and Bluetooth as switches, and Unlock, Lock, Power and whatever else
+ * was ticked. It shows the ticked items this PC can do ([systemPowerShown]), in the chosen order.
  */
 @Composable
 internal fun SystemPowerCardBody(
@@ -668,157 +168,39 @@ internal fun SystemPowerCardBody(
     size: CardSize,
     items: List<String>,
     ringing: Boolean,
+    actions: PcActions,
     onSetPcRadio: (String, Boolean?, Boolean?) -> Unit,
-    onRecord: (String) -> Unit,
-    onRing: (String, Boolean) -> Unit,
-    onUnlock: (String) -> Unit,
-    onPower: (String, Boolean) -> Unit,
-    onHibernate: (String) -> Unit,
-    onShutdown: (String) -> Unit,
-    onRestart: (String) -> Unit,
-    onScreenOff: (String) -> Unit,
 ) {
     val active = items.ifEmpty {
         HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)?.defaultItems.orEmpty()
     }
     val shown = systemPowerShown(device, active)
-    var confirmPowerAction by remember { mutableStateOf<Int?>(null) }
-
-    val recordLabel = stringResource(R.string.action_record_pc)
-    val ringLabel = stringResource(if (ringing) R.string.action_stop_ringing else R.string.action_ring_pc)
-    val unlockLabel = stringResource(R.string.action_unlock_pc)
-    val lockLabel = stringResource(R.string.action_lock_pc)
-    val sleepLabel = stringResource(R.string.action_sleep_pc)
-    val hibernateLabel = stringResource(R.string.action_hibernate_pc)
-    val shutdownLabel = stringResource(R.string.action_shutdown_pc)
-    val restartLabel = stringResource(R.string.action_restart_pc)
-    val screenOffLabel = stringResource(R.string.action_screen_off_pc)
-
-    fun tile(id: String): CardActionTile? = when (id) {
-        HomeCardItemIds.RECORD -> CardActionTile(
-            id = id,
-            label = recordLabel,
-            icon = NectarIcons.Mic,
-            enabled = device.online,
-            onClick = { onRecord(device.id) },
-        )
-        HomeCardItemIds.RING -> CardActionTile(
-            id = id,
-            label = ringLabel,
-            icon = NectarIcons.forRing(ringing),
-            enabled = device.online,
-            onClick = { onRing(device.id, !ringing) },
-        )
-        HomeCardItemIds.UNLOCK -> CardActionTile(
-            id = id,
-            label = unlockLabel,
-            icon = NectarIcons.LockOpen,
-            enabled = device.online,
-            outlined = true,
-            onClick = { onUnlock(device.id) },
-        )
-        HomeCardItemIds.LOCK -> CardActionTile(
-            id = id,
-            label = lockLabel,
-            icon = NectarIcons.Lock,
-            enabled = device.online,
-            outlined = true,
-            onClick = { onPower(device.id, false) },
-        )
-        HomeCardItemIds.SLEEP -> CardActionTile(
-            id = id,
-            label = sleepLabel,
-            icon = NectarIcons.DarkMode,
-            enabled = device.online,
-            outlined = true,
-            onClick = { onPower(device.id, true) },
-        )
-        HomeCardItemIds.HIBERNATE -> CardActionTile(
-            id = id,
-            label = hibernateLabel,
-            icon = NectarIcons.DarkMode,
-            enabled = device.online,
-            outlined = true,
-            onClick = { onHibernate(device.id) },
-        )
-        HomeCardItemIds.SHUTDOWN -> CardActionTile(
-            id = id,
-            label = shutdownLabel,
-            icon = NectarIcons.Power,
-            enabled = device.online,
-            outlined = true,
-            onClick = { confirmPowerAction = R.string.action_shutdown_pc },
-        )
-        HomeCardItemIds.RESTART -> CardActionTile(
-            id = id,
-            label = restartLabel,
-            icon = NectarIcons.Restart,
-            enabled = device.online,
-            outlined = true,
-            onClick = { confirmPowerAction = R.string.action_restart_pc },
-        )
-        HomeCardItemIds.SCREEN_OFF -> CardActionTile(
-            id = id,
-            label = screenOffLabel,
-            icon = NectarIcons.Desktop,
-            enabled = device.online,
-            outlined = true,
-            onClick = { onScreenOff(device.id) },
-        )
-        else -> null
-    }
-
     // The radios are switches rather than tiles: they sit where they are in the order, with
     // the tiles before and after them.
     val radiosAt = shown.indexOf(HomeCardItemIds.RADIOS)
-    val tilesBefore = (if (radiosAt < 0) shown else shown.take(radiosAt)).mapNotNull(::tile)
-    val tilesAfter = (if (radiosAt < 0) emptyList() else shown.drop(radiosAt + 1)).mapNotNull(::tile)
-
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (tilesBefore.isNotEmpty()) {
-            ActionTilesLayout(tiles = tilesBefore, size = size)
+    PcTiles(device = device, ringing = ringing, actions = actions) { tile ->
+        val before = (if (radiosAt < 0) shown else shown.take(radiosAt)).mapNotNull { tile(it) }
+        val after = (if (radiosAt < 0) emptyList() else shown.drop(radiosAt + 1)).mapNotNull { tile(it) }
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ActionTiles(tiles = before, size = size)
+            // Named, so at Small too: an icon alone wouldn't say which is on.
+            if (radiosAt >= 0) {
+                PcRadioSwitches(
+                    pcName = device.name,
+                    state = device.deckState,
+                    onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
+                )
+            }
+            ActionTiles(tiles = after, size = size)
+            if (shown.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.home_when_connected),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
         }
-        if (radiosAt >= 0 && size == CardSize.M) {
-            PcRadioSwitches(
-                pcName = device.name,
-                state = device.deckState,
-                onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
-            )
-        }
-        if (tilesAfter.isNotEmpty()) {
-            ActionTilesLayout(tiles = tilesAfter, size = size)
-        }
-        if (tilesBefore.isEmpty() && tilesAfter.isEmpty() && !device.online) {
-            Text(
-                text = stringResource(R.string.home_when_connected),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 4.dp),
-            )
-        }
-    }
-
-    confirmPowerAction?.let { label ->
-        val restart = label == R.string.action_restart_pc
-        AlertDialog(
-            onDismissRequest = { confirmPowerAction = null },
-            containerColor = glassModalContainerColor(),
-            title = {
-                Text(stringResource(if (restart) R.string.restart_pc_title else R.string.shutdown_pc_title, device.name))
-            },
-            text = { Text(stringResource(if (restart) R.string.restart_pc_text else R.string.shutdown_pc_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmPowerAction = null
-                    if (restart) onRestart(device.id) else onShutdown(device.id)
-                }) { Text(stringResource(label)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmPowerAction = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
     }
 }
 
@@ -857,28 +239,28 @@ internal fun PeerDeviceCardBody(
 
     val tiles = active.mapNotNull { id ->
         when (id) {
-            HomeCardItemIds.PEER_RING -> CardActionTile(
+            HomeCardItemIds.PEER_RING -> HomeTile(
                 id = id,
                 label = ringLabel,
                 icon = NectarIcons.forRing(ringing),
                 enabled = device.online && device.has("pair.ring"),
                 onClick = { onRing(device.id, !ringing) },
             )
-            HomeCardItemIds.PEER_SEND_FILES -> CardActionTile(
+            HomeCardItemIds.PEER_SEND_FILES -> HomeTile(
                 id = id,
                 label = filesLabel,
                 icon = NectarIcons.Send,
                 enabled = !device.online || device.has("pair.files"),
                 onClick = { pickFiles.launch(arrayOf("*/*")) },
             )
-            HomeCardItemIds.PEER_SEND_CLIPBOARD -> CardActionTile(
+            HomeCardItemIds.PEER_SEND_CLIPBOARD -> HomeTile(
                 id = id,
                 label = clipLabel,
                 icon = NectarIcons.Clipboard,
                 enabled = !device.online || device.has("pair.clipboard"),
                 onClick = { SendActivity.sendClipboardNow(context, device.id) },
             )
-            HomeCardItemIds.PEER_CHAT -> CardActionTile(
+            HomeCardItemIds.PEER_CHAT -> HomeTile(
                 id = id,
                 label = chatLabel,
                 icon = NectarIcons.Chat,
@@ -886,7 +268,7 @@ internal fun PeerDeviceCardBody(
                 onClick = { onChat(device.id) },
             )
             HomeCardItemIds.PEER_CONTROL -> if (device.has("pair.control")) {
-                CardActionTile(
+                HomeTile(
                     id = id,
                     label = controlLabel,
                     icon = NectarIcons.Desktop,
@@ -929,7 +311,7 @@ internal fun PeerDeviceCardBody(
             }
         }
         if (tiles.isNotEmpty()) {
-            ActionTilesLayout(tiles = tiles, size = size)
+            ActionTiles(tiles = tiles, size = size)
         }
     }
 }
@@ -966,7 +348,7 @@ internal fun LocalSendCardBody(
     }
 }
 
-/** Clipboard history card body inside [HomeCardFrame] supporting S (one-row strip) and M (today). */
+/** The last thing copied, with a way to see it when it looks secret. A tap opens the history. */
 @Composable
 internal fun ClipboardCardBody(
     size: CardSize,
@@ -975,87 +357,41 @@ internal fun ClipboardCardBody(
 ) {
     val latest = entries.firstOrNull()
     if (latest == null) {
-        Text(
-            text = stringResource(R.string.clipboard_history_empty),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onOpen)
-                .padding(vertical = 4.dp),
-        )
+        EmptyRow(stringResource(R.string.clipboard_history_empty), onOpen)
         return
     }
-    var revealLatest by remember(latest.id) { mutableStateOf(false) }
-    val isText = latest.kind == ClipboardItemKind.TEXT
-    val preview = when (latest.kind) {
-        ClipboardItemKind.TEXT -> if (revealLatest) latest.text else stringResource(R.string.clipboard_preview_hidden)
-        ClipboardItemKind.IMAGE -> stringResource(R.string.clipboard_history_image)
+    val context = LocalContext.current
+    val hidden = remember(latest.id, latest.text) {
+        latest.kind == ClipboardItemKind.TEXT && looksSecret(latest.text)
     }
-
-    if (size == CardSize.S) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onOpen)
-                .padding(vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                painter = painterResource(NectarIcons.Clipboard),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(NectarIconSize.Md),
-            )
-            Text(
-                text = preview,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        return
+    var revealed by remember(latest.id) { mutableStateOf(false) }
+    val text = when {
+        latest.kind == ClipboardItemKind.IMAGE -> stringResource(R.string.clipboard_history_image)
+        hidden && !revealed -> stringResource(R.string.clip_hidden)
+        else -> latest.text
     }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onOpen),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = preview,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        HistoryRow(
+            icon = NectarIcons.Clipboard,
+            title = text,
+            meta = if (size == CardSize.S) {
+                null
+            } else {
+                "${clipDirection(latest.incoming, latest.deviceName)} · ${shortWhen(context, latest.timestamp)}"
+            },
+            titleLines = if (size == CardSize.S) 1 else 2,
+            onClick = onOpen,
+            modifier = Modifier.weight(1f),
         )
-        if (isText) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(
-                    onClick = { revealLatest = !revealLatest },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.heightIn(min = 28.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            if (revealLatest) R.string.clipboard_preview_hide else R.string.clipboard_preview_reveal,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
+        if (hidden) {
+            TextButton(onClick = { revealed = !revealed }) {
+                Text(stringResource(if (revealed) R.string.clipboard_preview_hide else R.string.clipboard_preview_reveal))
             }
         }
     }
 }
 
-/** Timeline card body inside [HomeCardFrame] supporting S (one item) and M (recent items). */
+/** The latest things that moved between the devices: one at Small, three at Medium. */
 @Composable
 internal fun TimelineCardBody(
     size: CardSize,
@@ -1063,74 +399,91 @@ internal fun TimelineCardBody(
     onOpen: () -> Unit,
 ) {
     if (entries.isEmpty()) {
-        Text(
-            text = stringResource(R.string.timeline_empty),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onOpen)
-                .padding(vertical = 4.dp),
-        )
+        EmptyRow(stringResource(R.string.timeline_empty), onOpen)
         return
     }
-    val shownCount = if (size == CardSize.S) 1 else minOf(entries.size, 3)
-    Column(
+    val context = LocalContext.current
+    Column(modifier = Modifier.fillMaxWidth()) {
+        entries.take(if (size == CardSize.S) 1 else 3).forEach { entry ->
+            val hidden = remember(entry.id, entry.title, entry.detail) { isSecretEntry(entry) }
+            var revealed by remember(entry.id) { mutableStateOf(false) }
+            val concealed = hidden && !revealed
+            HistoryRow(
+                icon = timelineIcon(entry),
+                title = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),
+                meta = listOfNotNull(
+                    clipDirection(entry.incoming, entry.deviceName),
+                    shortWhen(context, entry.timestamp),
+                    entry.sizeBytes.toLong().takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+                    if (concealed) stringResource(R.string.clip_hidden_hint) else null,
+                ).joinToString(" · "),
+                titleLines = 1,
+                onClick = { if (concealed) revealed = true else onOpen() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyRow(text: String, onOpen: () -> Unit) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onOpen),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 48.dp)
+            .wrapContentHeight(Alignment.CenterVertically),
+    )
+}
+
+@Composable
+private fun HistoryRow(
+    @DrawableRes icon: Int,
+    title: String,
+    meta: String?,
+    titleLines: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        entries.take(shownCount).forEach { entry ->
-            val isClipText = entry.kind == TimelineKind.CLIP && !isPictureClip(entry)
-            val direction = if (entry.incoming) {
-                stringResource(R.string.clipboard_history_from, entry.deviceName)
-            } else {
-                stringResource(R.string.clipboard_history_sent_to, entry.deviceName)
-            }
-            val titleText = if (isClipText) {
-                stringResource(R.string.clipboard_preview_hidden)
-            } else {
-                timelineTitle(entry)
-            }
-            val icon = when (entry.kind) {
-                TimelineKind.CLIP -> NectarIcons.Clipboard
-                TimelineKind.LINK -> NectarIcons.Link
-                TimelineKind.MESSAGE -> NectarIcons.Chat
-                else -> NectarIcons.Send
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(NectarIconSize.Md),
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(NectarIconSize.Md),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = titleLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (meta != null) {
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = titleText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = direction,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
         }
     }
 }
 
 /** Calm empty state shown under the PC/Device card when every hideable card is hidden. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EmptyHomeCard(
     deviceName: String,
@@ -1139,13 +492,14 @@ internal fun EmptyHomeCard(
     modifier: Modifier = Modifier,
 ) {
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
+    val corner = panelRadius()
     Column(
         modifier = modifier
             .fillMaxWidth()
             .drawWithCache {
                 val strokePx = 1.5.dp.toPx()
                 val half = strokePx * 0.5f
-                val radius = 28.dp.toPx()
+                val radius = corner.toPx()
                 val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
                 val stroke = Stroke(width = strokePx, pathEffect = dash)
                 onDrawBehind {
@@ -1181,9 +535,9 @@ internal fun EmptyHomeCard(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedButton(onClick = onReset) {
                 Text(stringResource(R.string.home_reset))
@@ -1192,104 +546,6 @@ internal fun EmptyHomeCard(
                 Icon(painterResource(NectarIcons.Add), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.home_add_cards))
-            }
-        }
-    }
-}
-
-/** Shared renderer for Control / Send / System & power / Peer action tiles at S (icon row) or M (2-column grid). */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ActionTilesLayout(
-    tiles: List<CardActionTile>,
-    size: CardSize,
-) {
-    if (tiles.isEmpty()) return
-    if (size == CardSize.S) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            tiles.forEach { tile ->
-                FilledTonalIconButton(
-                    onClick = tile.onClick,
-                    enabled = tile.enabled,
-                    colors = if (tile.primary) {
-                        IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    } else {
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        )
-                    },
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(tile.icon),
-                        contentDescription = tile.label,
-                        modifier = Modifier.size(NectarIconSize.Md),
-                    )
-                }
-            }
-        }
-        return
-    }
-
-    val tonalColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    )
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        tiles.chunked(2).forEach { rowTiles ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                rowTiles.forEach { tile ->
-                    val btnModifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 46.dp)
-                    when {
-                        tile.primary -> Button(
-                            contentPadding = CardButtonPadding,
-                            enabled = tile.enabled,
-                            onClick = tile.onClick,
-                            modifier = btnModifier,
-                        ) {
-                            Icon(painter = painterResource(tile.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
-                            Spacer(Modifier.width(6.dp))
-                            ButtonLabel(tile.label)
-                        }
-                        tile.outlined -> OutlinedButton(
-                            contentPadding = CardButtonPadding,
-                            enabled = tile.enabled,
-                            onClick = tile.onClick,
-                            modifier = btnModifier,
-                        ) {
-                            Icon(painter = painterResource(tile.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
-                            Spacer(Modifier.width(6.dp))
-                            ButtonLabel(tile.label)
-                        }
-                        else -> FilledTonalButton(
-                            contentPadding = CardButtonPadding,
-                            enabled = tile.enabled,
-                            colors = tonalColors,
-                            onClick = tile.onClick,
-                            modifier = btnModifier,
-                        ) {
-                            Icon(painter = painterResource(tile.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
-                            Spacer(Modifier.width(6.dp))
-                            ButtonLabel(tile.label)
-                        }
-                    }
-                }
             }
         }
     }

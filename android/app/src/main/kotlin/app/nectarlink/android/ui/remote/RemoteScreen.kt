@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -65,7 +64,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -76,10 +74,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
-import app.nectarlink.android.ui.OnlineDot
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.ToolTitle
 import app.nectarlink.android.ui.rememberScreenFrameRates
+import app.nectarlink.android.ui.theme.CoversBackdrop
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 
@@ -111,6 +110,7 @@ fun RemoteScreen(
     onOpenGamepadOverlay: (() -> Unit)? = null,
     onBusyChange: (Boolean) -> Unit = {},
     onSwipeLockChange: (Boolean) -> Unit = {},
+    /** The slides' controls show: the volume buttons turn slides ([slideForKey]). */
     onVolumeKeysChange: (turnSlides: Boolean) -> Unit = {},
 ) {
     val view = LocalView.current
@@ -174,6 +174,7 @@ fun RemoteScreen(
     val touchpadOnly = landscape && touchpadOnlyChosen && mode == RemoteMode.Touchpad &&
         device.online && access == Core.RemoteAccess.Allowed
     val isFullScreen = (mode == RemoteMode.Screen && screenFullScreen) || touchpadOnly
+    CoversBackdrop(mode == RemoteMode.Screen && screenFullScreen)
     if (!embeddedInDesk) {
         DisposableEffect(view, touchpadOnly) {
             val window = (context as? Activity)?.window
@@ -255,7 +256,7 @@ fun RemoteScreen(
         verticalArrangement = Arrangement.spacedBy(if (isFullScreen) 0.dp else 12.dp),
     ) {
         if (!isFullScreen) {
-            // Header: Back, PC name, online dot
+            // Header: Back, what this is and which PC it's for
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -267,9 +268,10 @@ fun RemoteScreen(
                     )
                 }
                 Spacer(Modifier.width(4.dp))
-                Text(
-                    device.name,
-                    style = MaterialTheme.typography.titleLarge,
+                ToolTitle(
+                    tool = stringResource(if (device.isAndroid) R.string.peer_control else R.string.action_remote_pc),
+                    deviceName = device.name,
+                    online = device.online,
                     modifier = Modifier.weight(1f),
                 )
                 if (mode == RemoteMode.Screen && !device.isAndroid) {
@@ -290,78 +292,17 @@ fun RemoteScreen(
                             contentDescription = stringResource(R.string.gamepad_open),
                         )
                     }
-                    Spacer(Modifier.width(4.dp))
                 }
-                OnlineDot(device.online)
             }
 
-            // Mode switcher: Touchpad | Air mouse | Presentation | Screen. A label shrinks
-            // to fit (large fonts, longer languages) before it's cut short.
-            val modeLabelSize = TextAutoSize.StepBased(
-                minFontSize = 9.sp,
-                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
-                stepSize = 0.5.sp,
-            )
             // Another phone or tablet (#651) has the touchpad and keyboard only.
-            if (!device.isAndroid) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = mode == RemoteMode.Touchpad,
-                    onClick = { mode = RemoteMode.Touchpad },
-                    shape = SegmentedButtonDefaults.itemShape(0, 4),
-                    icon = {},
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        stringResource(R.string.remote_mode_touchpad),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = modeLabelSize,
-                    )
-                }
-                SegmentedButton(
-                    selected = mode == RemoteMode.AirMouse,
-                    onClick = { mode = RemoteMode.AirMouse },
-                    shape = SegmentedButtonDefaults.itemShape(1, 4),
-                    icon = {},
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        stringResource(R.string.remote_mode_air),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = modeLabelSize,
-                    )
-                }
-                SegmentedButton(
-                    selected = mode == RemoteMode.Presentation,
-                    onClick = { mode = RemoteMode.Presentation },
-                    shape = SegmentedButtonDefaults.itemShape(2, 4),
-                    icon = {},
-                    modifier = Modifier.weight(1.1f),
-                ) {
-                    Text(
-                        stringResource(R.string.remote_mode_presentation),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = modeLabelSize,
-                    )
-                }
-                SegmentedButton(
-                    selected = mode == RemoteMode.Screen,
-                    onClick = {
-                        if (onOpenScreenOverlay != null) onOpenScreenOverlay() else mode = RemoteMode.Screen
+            if (!device.isAndroid) {
+                RemoteModeTabs(
+                    selected = mode,
+                    onSelect = { picked ->
+                        if (picked == RemoteMode.Screen && onOpenScreenOverlay != null) onOpenScreenOverlay() else mode = picked
                     },
-                    shape = SegmentedButtonDefaults.itemShape(3, 4),
-                    icon = {},
-                    modifier = Modifier.weight(0.95f),
-                ) {
-                    Text(
-                        stringResource(R.string.remote_mode_screen),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = modeLabelSize,
-                    )
-                }
+                )
             }
 
             // Status banner when offline; denied or unsupported, the controls themselves make

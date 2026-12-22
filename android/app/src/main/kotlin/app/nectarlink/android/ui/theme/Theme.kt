@@ -5,6 +5,7 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Build
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -45,7 +49,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 
 val LocalReducedMotion = compositionLocalOf { false }
 val LocalGlassTheme = compositionLocalOf { false }
-val LocalAmoledTheme = compositionLocalOf { false }
 
 /**
  * Hive dark with Pure black on: Hive's own warm blacks ([Tokens.hiveCombBlack]), a quieter
@@ -100,10 +103,10 @@ fun rememberReducedMotion(): Boolean {
     return reduced
 }
 
-/** The user's look choices (see Preferences). */
+/** The user's look choices (see Preferences, which also decides a new install's look). */
 @androidx.compose.runtime.Immutable
 data class Appearance(
-    val theme: String = "graphite",
+    val theme: String = "bloom",
     val mode: String = "system",
     val seed: String = Tokens.DEFAULT_SEED,
     /** Bloom/Glass takes its colors from the wallpaper (Android 12+). */
@@ -244,7 +247,8 @@ private fun paletteFromSeed(rgb: UInt, dark: Boolean): Palette {
     }
 }
 
-private fun Palette.toScheme(dark: Boolean, error: Color): ColorScheme {
+/** [opposite]: the same look's palette in the other mode, for what sits on an inverse surface (the message bar). */
+private fun Palette.toScheme(dark: Boolean, error: Color, opposite: Palette): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = primary,
@@ -273,8 +277,23 @@ private fun Palette.toScheme(dark: Boolean, error: Color): ColorScheme {
         outline = outline,
         outlineVariant = outlineVariant,
         error = error,
+        errorContainer = error.copy(alpha = if (dark) 0.24f else 0.14f).compositeOver(surface),
+        onErrorContainer = onSurface,
+        inverseSurface = onSurface,
+        inverseOnSurface = surface,
+        inversePrimary = opposite.primary,
     )
 }
+
+/**
+ * Bloom in light: the page takes the container's tone and the cards the surface's, so a card
+ * stands out from the page and what's on it from the card. The colours are the palette's own,
+ * only swapped. In dark the container is already the lighter of the two.
+ */
+internal fun ColorScheme.withCardsOnPage(): ColorScheme = copy(
+    background = surfaceContainer,
+    surfaceContainer = surface,
+)
 
 /**
  * Applies adaptive surface translucency in Glass mode with a subtle uniform
@@ -381,7 +400,7 @@ private fun wallpaperScheme(
     val systemAccent = runCatching { context.getColor(android.R.color.system_accent1_500) }.getOrNull()
     val systemIsStock = systemAccent == null || systemAccent in STOCK_SYSTEM_ACCENTS
     if (systemIsStock && wallpaperSeed != null) {
-        return paletteFromSeed(wallpaperSeed, dark).toScheme(dark, error)
+        return paletteFromSeed(wallpaperSeed, dark).toScheme(dark, error, paletteFromSeed(wallpaperSeed, !dark))
     }
     return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 }
@@ -486,28 +505,37 @@ fun NectarlinkTheme(
     val wallpaperSeed = rememberWallpaperSeed(enabled = wallpaper && artworkSeed == null)
     val baseScheme = when {
         hive -> remember(dark, hiveAmoled, error) {
-            hivePalette(dark, hiveAmoled).toScheme(dark, error)
+            hivePalette(dark, hiveAmoled).toScheme(dark, error, hivePalette(!dark, false))
         }
         graphite -> remember(dark, error) {
-            (if (dark) Tokens.graphiteSlate else Tokens.graphitePaper).toScheme(dark, error)
+            if (dark) {
+                Tokens.graphiteSlate.toScheme(true, error, Tokens.graphitePaper)
+            } else {
+                Tokens.graphitePaper.toScheme(false, error, Tokens.graphiteSlate)
+            }
         }
         artworkSeed != null -> remember(artworkSeed, dark, error) {
-            paletteFromSeed(artworkSeed, dark).toScheme(dark, error)
+            paletteFromSeed(artworkSeed, dark).toScheme(dark, error, paletteFromSeed(artworkSeed, !dark))
         }
         wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> remember(context, dark, error, wallpaperSeed) {
             wallpaperScheme(context, dark, error, wallpaperSeed)
         }
         else -> remember(appearance.seed, dark, error) {
             val seed = Tokens.bloomSeeds[appearance.seed] ?: Tokens.bloomSeeds.getValue(Tokens.DEFAULT_SEED)
-            (if (dark) seed.dark else seed.light).toScheme(dark, error)
+            if (dark) seed.dark.toScheme(true, error, seed.light) else seed.light.toScheme(false, error, seed.dark)
         }
     }
     val cardPalette = remember(appearance.homeCardSeed, dark) {
         homeCardColors(appearance.homeCardSeed, dark)
     }
     val combBehind = hive && backdrop
-    val targetScheme = remember(baseScheme, glass, dark, amoledActive, combBehind) {
-        val withGlass = if (glass) baseScheme.toGlassScheme(dark) else baseScheme
+    val bloom = !graphite && !glass && !hive
+    val targetScheme = remember(baseScheme, glass, bloom, dark, amoledActive, combBehind) {
+        val withGlass = when {
+            glass -> baseScheme.toGlassScheme(dark)
+            bloom && !dark -> baseScheme.withCardsOnPage()
+            else -> baseScheme
+        }
         val withAmoled = if (amoledActive) withGlass.toAmoledScheme(glass) else withGlass
         // Screens let the comb show through; the window paints the surface under it.
         if (combBehind) withAmoled.copy(background = Color.Transparent) else withAmoled
@@ -534,7 +562,6 @@ fun NectarlinkTheme(
         LocalAppFonts provides fonts,
         LocalReducedMotion provides reducedMotion,
         LocalGlassTheme provides glass,
-        LocalAmoledTheme provides amoledActive,
         LocalHiveAmoled provides hiveAmoled,
         LocalGraphiteTheme provides graphite,
         LocalHomeCardColors provides cardPalette,
@@ -548,9 +575,22 @@ fun NectarlinkTheme(
             // The content stays in one place for every theme: calling it from
             // separate branches would rebuild the whole app on a switch to or
             // from Hive, losing state such as the selected tab.
+            val touchedAt = remember { mutableLongStateOf(0L) }
             androidx.compose.foundation.layout.Box(
                 androidx.compose.ui.Modifier.fillMaxSize().then(
-                    if (combBehind) androidx.compose.ui.Modifier.background(baseScheme.surface) else androidx.compose.ui.Modifier,
+                    if (combBehind) {
+                        androidx.compose.ui.Modifier.background(baseScheme.surface).pointerInput(Unit) {
+                            // Only notes that there was a touch: whoever it's for still gets it.
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent(PointerEventPass.Initial)
+                                    touchedAt.longValue = SystemClock.uptimeMillis()
+                                }
+                            }
+                        }
+                    } else {
+                        androidx.compose.ui.Modifier
+                    },
                 ),
             ) {
                 if (combBehind) {
@@ -558,6 +598,7 @@ fun NectarlinkTheme(
                         dark = dark,
                         amoled = hiveAmoled,
                         animate = appearance.combMotion && !reducedMotion && !powerSaver,
+                        wokenAt = { touchedAt.longValue },
                     )
                 }
                 content()

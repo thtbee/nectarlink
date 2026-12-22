@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
+import android.os.SystemClock
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,12 +17,24 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import app.nectarlink.android.ui.chat.AttachmentLook
+import app.nectarlink.android.ui.chat.lookOfFile
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
@@ -26,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,10 +50,8 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.isFinished
 import app.nectarlink.android.files.transferTitle
-import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.kit.tileColor
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.android.ui.theme.hiveAmoledEdge
-import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.core.Link
 import app.nectarlink.core.Transfer
 import app.nectarlink.core.TransferDirection
@@ -55,37 +68,10 @@ internal fun TransfersCard(
     /** Takes the finished ones off the card; the card goes once nothing is left. */
     onClearFinished: () -> Unit = {},
 ) {
-    val isGlass = LocalGlassTheme.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .liquidGlassCard(
-                cornerRadius = 28.dp,
-                isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
-            )
-            // Same insets and title as Home's cards, so the edges line up.
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    TitledCard(
+        title = stringResource(R.string.transfers_title),
+        action = { TransfersClearButton(live = live, onClearFinished = onClearFinished) },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.transfers_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
-            // Its label ends on the card's inset edge, like the other cards' chevrons.
-            TransfersClearButton(live = live, onClearFinished = onClearFinished, modifier = Modifier.offset(x = 6.dp))
-        }
         TransferRows(
             live = live,
             limit = null,
@@ -108,15 +94,10 @@ internal fun TransfersClearButton(
     val clearDescription = stringResource(R.string.transfers_clear_description)
     TextButton(
         onClick = onClearFinished,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-        modifier = modifier
-            .heightIn(min = 28.dp)
-            .semantics { contentDescription = clearDescription },
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = modifier.semantics { contentDescription = clearDescription },
     ) {
-        Text(
-            stringResource(R.string.transfers_clear),
-            style = MaterialTheme.typography.labelMedium,
-        )
+        Text(stringResource(R.string.transfers_clear))
     }
 }
 
@@ -142,7 +123,8 @@ internal fun TransferRows(
         shown.forEach { transfer ->
             TransferRow(
                 transfer = transfer,
-                pc = slice.names[transfer.deviceId].orEmpty(),
+                peer = slice.names[transfer.deviceId].orEmpty(),
+                namePeer = slice.namePeers,
                 onAccept = onAccept,
                 onCancel = onCancel,
                 onPause = onPause,
@@ -153,43 +135,51 @@ internal fun TransferRows(
     }
 }
 
+/**
+ * One transfer. Its height stays the same while it runs: the name with its buttons, a bar across
+ * the card and one line under it, whatever the numbers in it do.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TransferRow(
     transfer: Transfer,
-    pc: String,
+    peer: String,
+    /** More than one device: the line names the one it's with. */
+    namePeer: Boolean,
     onAccept: (String) -> Unit,
     onCancel: (String) -> Unit,
-    onPause: (String) -> Unit = {},
-    onResume: (String) -> Unit = {},
+    onPause: (String) -> Unit,
+    onResume: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val incoming = transfer.direction == TransferDirection.INCOMING
     val status = transfer.status
     val title = transferTitle(context.resources, transfer)
-    val peerName = pc.ifEmpty { stringResource(R.string.localsend_nearby_device) }
+    val peerName = peer.ifEmpty { stringResource(R.string.localsend_nearby_device) }
+    val total = Formatter.formatShortFileSize(context, transfer.total.toLong())
+    val done = Formatter.formatShortFileSize(context, transfer.done.toLong())
+    val running = status is TransferStatus.Running
+    val paused = status is TransferStatus.Paused
+    val waiting = status is TransferStatus.Waiting
+    val known = transfer.total > 0uL
+    val eta = rememberTimeLeft(transfer)
     val detail = when (status) {
-        is TransferStatus.Requested ->
-            stringResource(
-                R.string.transfer_requested_from_size,
-                peerName,
-                Formatter.formatShortFileSize(context, transfer.total.toLong()),
-            )
+        is TransferStatus.Requested -> stringResource(R.string.transfer_requested_from_size, peerName, total)
         is TransferStatus.Waiting -> stringResource(R.string.transfer_waiting, peerName)
-        is TransferStatus.Running ->
-            stringResource(
-                if (incoming) R.string.transfer_receiving_progress else R.string.transfer_sending_progress,
-                peerName,
-                Formatter.formatShortFileSize(context, transfer.done.toLong()),
-                Formatter.formatShortFileSize(context, transfer.total.toLong()),
-            )
-        is TransferStatus.Paused ->
-            stringResource(
-                R.string.transfer_paused_progress,
-                Formatter.formatShortFileSize(context, transfer.done.toLong()),
-                Formatter.formatShortFileSize(context, transfer.total.toLong()),
-            )
+        is TransferStatus.Running -> listOfNotNull(
+            if (known) stringResource(R.string.transfer_done_of, done, total) else done,
+            eta?.let { timeLeftText(it) },
+            if (!namePeer) {
+                null
+            } else if (incoming) {
+                stringResource(R.string.clipboard_history_from, peerName)
+            } else {
+                stringResource(R.string.transfer_to, peerName)
+            },
+        ).joinToString(" · ")
+        is TransferStatus.Paused -> stringResource(R.string.transfer_paused_progress, done, total)
         is TransferStatus.Done ->
-            if (incoming) stringResource(R.string.transfer_received_from, peerName) else stringResource(R.string.transfer_sent_to, peerName)
+            stringResource(if (incoming) R.string.transfer_received_from else R.string.transfer_sent_to, peerName)
         is TransferStatus.Cancelled -> stringResource(R.string.transfer_cancelled)
         is TransferStatus.Failed -> when (status.reason) {
             "denied" -> stringResource(R.string.transfer_denied, peerName)
@@ -199,49 +189,132 @@ private fun TransferRow(
             else -> stringResource(R.string.transfer_failed)
         }
     }
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (status is TransferStatus.Running || status is TransferStatus.Waiting || status is TransferStatus.Paused) {
-                    Spacer(Modifier.height(6.dp))
-                    val reducedMotion = LocalReducedMotion.current
-                    val progress = if (transfer.total == 0uL) {
-                        if (status is TransferStatus.Paused) 0f else if (reducedMotion) 0.5f else 1f
-                    } else {
-                        (transfer.done.toDouble() / transfer.total.toDouble()).toFloat()
-                    }
-                    val isPaused = status is TransferStatus.Paused
-                    val barAlpha = if (isPaused) 0.5f else 1f
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = barAlpha),
-                        trackColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = barAlpha),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (status is TransferStatus.Running || status is TransferStatus.Waiting) {
-                TextButton(onClick = { onPause(transfer.id) }) { Text(stringResource(R.string.transfer_pause)) }
-                TextButton(onClick = { onCancel(transfer.id) }) { Text(stringResource(R.string.action_cancel)) }
-            } else if (status is TransferStatus.Paused) {
-                TextButton(onClick = { onResume(transfer.id) }) { Text(stringResource(R.string.transfer_resume)) }
-                TextButton(onClick = { onCancel(transfer.id) }) { Text(stringResource(R.string.action_cancel)) }
+    val active = running || paused || waiting
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = if (active) 48.dp else 0.dp)) {
+            Icon(
+                painterResource(
+                    when (lookOfFile(title)) {
+                        AttachmentLook.Image -> NectarIcons.Camera
+                        AttachmentLook.Video -> NectarIcons.Videocam
+                        AttachmentLook.Audio -> NectarIcons.Music
+                        AttachmentLook.File -> NectarIcons.File
+                    },
+                ),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(NectarIconSize.Md),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (active) {
+                TransferButton(
+                    icon = if (paused) NectarIcons.Play else NectarIcons.Pause,
+                    label = stringResource(if (paused) R.string.transfer_resume_named else R.string.transfer_pause_named, title),
+                    onClick = { if (paused) onResume(transfer.id) else onPause(transfer.id) },
+                )
+                TransferButton(
+                    icon = NectarIcons.Close,
+                    label = stringResource(R.string.transfer_cancel_named, title),
+                    onClick = { onCancel(transfer.id) },
+                    // Its cross ends on the card's inset edge.
+                    modifier = Modifier.offset(x = 14.dp),
+                )
             }
         }
+        if (active) TransferBar(transfer, known, waiting || paused)
+        Text(
+            detail,
+            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (active) 1 else 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .padding(top = if (active) 6.dp else 2.dp)
+                // Its end is said by itself; the numbers on the way aren't.
+                .then(if (active) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }),
+        )
         if (status is TransferStatus.Requested) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onAccept(transfer.id) }) {
-                    Text(stringResource(R.string.action_accept))
-                }
-                OutlinedButton(onClick = { onCancel(transfer.id) }) {
-                    Text(stringResource(R.string.action_decline))
-                }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Button(onClick = { onAccept(transfer.id) }) { Text(stringResource(R.string.action_accept)) }
+                OutlinedButton(onClick = { onCancel(transfer.id) }) { Text(stringResource(R.string.action_decline)) }
             }
         }
     }
+}
+
+/** How far it is, or, while nobody has said how much there is, a bar that only says it's going. */
+@Composable
+private fun TransferBar(transfer: Transfer, known: Boolean, quiet: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val color = scheme.primary.copy(alpha = if (quiet) 0.5f else 1f)
+    val bar = Modifier.fillMaxWidth().height(4.dp)
+    when {
+        known -> {
+            val progress = (transfer.done.toDouble() / transfer.total.toDouble()).toFloat().coerceIn(0f, 1f)
+            LinearProgressIndicator(progress = { progress }, color = color, trackColor = tileColor(), drawStopIndicator = {}, modifier = bar)
+        }
+        // Nothing moves with reduced motion or while it waits: the line under it says what's going on.
+        quiet || LocalReducedMotion.current ->
+            LinearProgressIndicator(progress = { 0f }, color = color, trackColor = tileColor(), drawStopIndicator = {}, modifier = bar.clearAndSetSemantics {})
+        else -> LinearProgressIndicator(color = color, trackColor = tileColor(), modifier = bar)
+    }
+}
+
+@Composable
+private fun TransferButton(icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
+        Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(NectarIconSize.Md))
+    }
+}
+
+/** How long a transfer still takes, going by how fast it went since it was first seen here. */
+internal class TransferPace(private val now: () -> Long) {
+    private var startAt = 0L
+    private var startDone = 0L
+
+    /** Seconds left with [done] of [total] bytes there, or null while it's too early to say. */
+    fun left(done: Long, total: Long): Long? {
+        val at = now()
+        if (startAt == 0L || done < startDone) {
+            startAt = at
+            startDone = done
+            return null
+        }
+        val elapsed = at - startAt
+        val moved = done - startDone
+        if (elapsed < MIN_ELAPSED_MS || moved <= 0 || total <= done) return null
+        return ((total - done).toDouble() * elapsed / moved / 1000).toLong().coerceAtLeast(1)
+    }
+
+    private companion object {
+        const val MIN_ELAPSED_MS = 2_000L
+    }
+}
+
+@Composable
+private fun rememberTimeLeft(transfer: Transfer): Long? {
+    // A pause isn't pace: it starts over when the transfer goes on.
+    val running = transfer.status is TransferStatus.Running
+    val pace = remember(transfer.id, running) { TransferPace(SystemClock::elapsedRealtime) }
+    return if (running) pace.left(transfer.done.toLong(), transfer.total.toLong()) else null
+}
+
+/** "about 40 s" or "about 3 min": tens of seconds, then minutes, so it doesn't flicker. */
+@Composable
+private fun timeLeftText(seconds: Long): String = if (seconds < 60) {
+    stringResource(R.string.transfer_left_seconds, ((seconds + 9) / 10 * 10).toInt())
+} else {
+    stringResource(R.string.transfer_left_minutes, ((seconds + 59) / 60).toInt())
 }
 
 /** Whether the phone serves its own hotspot and is on no other network ([CoreState.onOwnHotspot]), for [linkText]. */

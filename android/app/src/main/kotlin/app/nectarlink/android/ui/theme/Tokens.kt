@@ -29,6 +29,10 @@ data class Palette(
 @Immutable
 data class Seed(val color: Color, val light: Palette, val dark: Palette)
 
+/** One step of the type scale: its size in sp, line height as a factor of it, tracking in em. */
+@Immutable
+data class TypeStep(val size: Float, val lineHeight: Float, val tracking: Float)
+
 object Tokens {
     const val DEFAULT_SEED = "honey"
 
@@ -332,4 +336,27 @@ object Tokens {
     val warningDark = Color(0xFFF2C14E)
     val errorLight = Color(0xFFBA1A1A)
     val errorDark = Color(0xFFFFB4AB)
+    val graphitePaperWarning = Color(0xFF705516)
+    val graphiteSlateWarning = Color(0xFFE2C47A)
+
+    // The type scale (typography).
+    val typeDisplayLarge = TypeStep(44f, 1.05f, -0.025f)
+    val typeDisplaySmall = TypeStep(30f, 1.1f, -0.02f)
+    val typeHeadline = TypeStep(22f, 1.2f, -0.015f)
+    val typeTitle = TypeStep(16f, 1.35f, 0f)
+    val typeBody = TypeStep(14f, 1.5f, 0f)
+    val typeBodySmall = TypeStep(12.5f, 1.45f, 0f)
+    val typeLabel = TypeStep(12.5f, 1.3f, 0f)
+    val typeCaption = TypeStep(11f, 1.3f, 0f)
+
+    // Motion: springs for movement, durations only for fades.
+    const val SPRING_GENTLE_STIFFNESS = 220f
+    const val SPRING_GENTLE_DAMPING = 26f
+    const val SPRING_STANDARD_STIFFNESS = 380f
+    const val SPRING_STANDARD_DAMPING = 30f
+    const val SPRING_SNAPPY_STIFFNESS = 620f
+    const val SPRING_SNAPPY_DAMPING = 34f
+    const val FADE_FAST_MS = 120
+    const val FADE_NORMAL_MS = 200
+    const val PRESS_SCALE = 0.97f
 }

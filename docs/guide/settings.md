@@ -422,13 +422,13 @@ History, caches and what leaves this PC.
 | **Clipboard history** | **On** (default) / up to 50 clips, kept 7 days (both set in Clipboard) / 128 MB of images | Toggles the encrypted local clipboard history (Windows DPAPI or the macOS Keychain; on Linux only file permissions protect it) (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
 | **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications (`notification-history.json`) and cached notification images on this PC, with a **Clear** button. |
 | **Keep notification history for** | **1 day** (default), 3 days, 1 week or 30 days | How long notification history is kept before it's removed. Cached images stay a day longer. |
-| **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. |
-| **Delete chat notes after** | **Off** (default), 1 day, 1 week or 30 days | Deletes chat notes on this PC once they're older than this. A shorter period asks first and says how many notes go. Files stay, the `Timeline`'s own limit still applies, and your other devices keep their copies. |
+| **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. Messages in your chats stay: they have their own setting. |
+| **Delete chat notes after** | **Off** (default), 1 day, 1 week or 30 days | Deletes chat notes on this PC once they're older than this. A shorter period asks first and says how many notes go. Files stay, the `Timeline`'s limit and **Clear** don't touch chat notes, and your other devices keep their copies. |
 | **Cached messages** | Kept 90 days | Shows the count and disk size of cached SMS and Unified Conversation threads and MMS attachments, with a **Clear** button. |
 | **Photo thumbnails** | Kept 30 days | Shows the count and disk size of cached gallery thumbnails in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\`, with a **Clear** button. |
 | **Transfer history** | Kept with `Timeline` | Shows the number of logged file transfer records and lets you **Clear** the log (never deletes saved files in `Downloads`). |
 | **Clear photo thumbnails when disconnected** | **Off** | Removes cached photo thumbnails as soon as a phone disconnects. |
-| **Clear all local history and caches** | **Clear everything...** button | Wipes clipboard history, `Timeline`, notification history, cached messages, photo thumbnails, and transfer history on this PC in one step while keeping your paired devices, settings, and downloaded files intact. |
+| **Clear all local history and caches** | **Clear everything...** button | Wipes clipboard history, `Timeline`, chat notes, notification history, cached messages, photo thumbnails, and transfer history on this PC in one step while keeping your paired devices, settings, and downloaded files intact. |
 
 <p align="center">
   <img src="images/settings-storage.png" alt="Storage and privacy settings on Windows" width="760">
@@ -617,30 +617,39 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | Setting | Options / Default | What It Does |
 | :--- | :--- | :--- |
 | **Language** *(Android 13+)* | **System** | The app's own language, from the 16 it speaks. It shows in Android's App languages screen too. |
-| **Theme** | `Bloom`, `Graphite` (default), `Hive`, `Glass`, as small previews | The visual style, matching the PC's. **Hive** draws the same honeycomb behind every screen, with its own honey colors. In **Glass** on Android 13 and newer, the floating dock is Liquid Glass: content scrolling beneath it bends at the rim. |
+| **Theme** | `Bloom` (default), `Graphite`, `Hive`, `Glass`, as small previews | The visual style, matching the PC's. **Hive** draws the same honeycomb behind every screen, with its own honey colors. In **Glass** on Android 13 and newer, the floating dock is Liquid Glass: content scrolling beneath it bends at the rim. |
 | **Mode** | `System` (default), `Light`, `Dark` | Follows Android's dark theme or keeps the app light or dark. |
 | **Colors from wallpaper** *(Bloom and Glass, Android 12+)* | **On** | Uses your wallpaper's colors and follows when it changes. On Samsung phones with One UI's **Color palette** off, NectarLink reads the colors from the wallpaper itself. Paired PCs that pick **My phone's colors** use the same seed. |
 | **Color** *(Bloom and Glass)* | **Honey** | **Honey**, **Lavender**, **Ocean**, **Sage** or **Black**, while wallpaper and artwork colors are off. |
 | **Media artwork color** *(Bloom and Glass)* | **Off** | Tints the app to match the artwork of what's playing on the phone or a paired PC. With nothing playing, the wallpaper or preset colors apply. |
 | **Pure black (AMOLED)** | **Off** | In Graphite, or with the **Black** color, when the mode isn't Light: true `#000000` surfaces for OLED screens. |
-| **Animated comb** *(Hive)* | **On** | Lets Hive's honeycomb breathe and pulse. It holds still with **Remove animations** or battery saver on, and while the app isn't in front. |
+| **Animated comb** *(Hive)* | **On** | Lets Hive's honeycomb breathe and pulse. It rests a few seconds after your last touch, and holds still with **Remove animations** or battery saver on, behind a full-screen picture, and while the app isn't in front. |
 | **Home › Home card color** | **Follow theme** | A preset or a hex color of your own for the device cards on Home. |
 | **Home › Show Now playing on Home** | **On** | Shows or hides the **Now playing** card on Home across your paired devices. When on, it hides itself while nothing plays unless you turn off **Hide when nothing plays** in its header menu. |
 | **Home › Reset Home on all devices** | **Reset** (with **Undo**) | Restores the default Home cards, sizes and order for every paired PC, phone or tablet. |
 
 #### Customizing Home on Android
 
-Each paired device keeps its own Home layout. The PC card comes first, with the PC's name as its title, then **Control** and **Now playing**. Live banners and incoming requests always show above the cards. Setup cards sit under the PC card and the **Control** and **Now playing** cards right after it; on a Home you arranged, they sit under the PC card wherever you put it. A clip waiting for a PC shows in a small notice above the bottom bar instead, so the cards don't move when it comes or goes.
+Home starts with your PC's card: how it's connected, its battery, and what you do most, **Control PC**, **Send files** and **Send clipboard**. While the PC is away the first button is **Wake PC** or **Reconnect**, and files you send wait for it. Under it are cards for the rest:
 
-**Waiting to send** and **Transfers** are cards too, there only while something waits or moves. They start under the PC card and its controls, where they showed before, also on a Home you already arranged. Move them and change their size like the other cards: at **S**, Waiting to send shows the next three to go and Transfers the latest three, each with how many more; **M** shows all of them. They can't be hidden. In **Edit Home** each one shows faded with what it's for, so you can place it.
+- **Use this phone as**: Deck, Desk clock, Webcam and Record.
+- **Files and chat**: Send a folder, PC files, Chat and Ring PC.
+- **Sound** and **System & power**: the PC's volume and sound, Wi-Fi and Bluetooth, Unlock PC, Lock PC, and **Power** with Sleep, Hibernate, Shut down, Restart and Screen off, as far as the PC can do them.
+- **Clipboard history** and **Timeline**: the latest, and a tap opens the whole page. Copied text that looks like a password or a code stays hidden until you tap it.
 
-- **Permissions & setup:** The **×** hides the card until something it hasn't listed before needs setting up, with **Undo**. **Settings › Power and permissions** always lists everything.
-- **Transfers:** **Clear** takes sent, received, failed and cancelled transfers off the card. Ones still going stay, and the card goes once nothing is left. Your files and the Timeline keep them.
+If your Home was already arranged, it stays as you left it: the main actions you had moved to the PC's card, and nothing you hid comes back. Any action can be put on another card with **Choose what it shows**.
 
-- **Device chips:** When two or more devices are paired, chips at the top of Home switch between them without losing each device's card order.
-- **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows** on **Control**, **Send** or **System & power**, **Hide from Home** (with **Undo**), or open **Edit Home**. In **Choose what it shows**, something the PC can't do is greyed out with the reason (**Not on this PC**, **Needs setup on the PC** or **Turned off for this PC**), and **Screen off** stays off until you pick it. The device's own card (the PC, phone or tablet) has no header outside **Edit Home**; change its size there.
-- **Edit Home:** Tap the pencil button at the top of Home (in **More options** ⋮ when the screen is too narrow for every button beside the title) to reorder cards with up/down buttons, resize them, choose which actions appear inside a card, hide or add cards from **Add cards** (which also lists every card on Home with Move up, Move down and Hide), undo or redo up to 50 steps, reset to the default layout, or apply the layout to all paired PCs (when two or more PCs are paired). Tap **Done** or press Back when finished; an **Undo** bar lets you revert the whole edit session.
-- **TalkBack:** In normal mode every card offers **Hide from Home** and **Edit Home** custom actions. In edit mode each card announces its position and size and offers **Move up**, **Move down**, **Make smaller**, **Make larger**, **Choose what it shows** and **Hide from Home** actions.
+Each paired device keeps its own Home layout. Live banners and incoming requests always show above the cards, and setup cards sit under the PC's card. A clip waiting for a PC shows in a small notice above the bottom bar instead, so the cards don't move when it comes or goes. Pull Home down to look for your devices again.
+
+**Waiting to send** and **Transfers** are cards too, there only while something waits or moves. Move them and change their size like the other cards: at **S**, Waiting to send shows the next three to go and Transfers the latest three, each with how many more; **M** shows all of them. They can't be hidden. In **Edit Home** each one shows faded with what it's for, so you can place it.
+
+- **Permissions & setup:** It asks for what NectarLink needs to work, and for texts, calls, contacts or photos once a PC asked for them. The **×** hides the card until something it hasn't listed before needs setting up, with **Undo**. **Settings › Power and permissions** always lists everything.
+- **Transfers:** Each shows how much is done and about how long it still takes. **Clear** takes sent, received, failed and cancelled transfers off the card. Ones still going stay, and the card goes once nothing is left. Your files and the Timeline keep them.
+- **Device chips:** When two or more devices are paired, chips at the top of Home switch between them without losing each device's card order. Two with the same name also say what tells them apart.
+- **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows**, **Hide from Home** (with **Undo**), or open **Edit Home**. In **Choose what it shows**, something the PC can't do is greyed out with the reason (**Not on this PC**, **Needs setup on the PC** or **Turned off for this PC**). The device's own card has these in its **⋮**.
+- **Edit Home:** Tap the pencil at the top of Home. Each card becomes one row with arrows to move it; tap a row for its size, what it shows and **Hide**. **Add cards** brings hidden ones back and lists every card. You can undo and redo up to 50 steps, reset to the default layout, or use the layout for all paired PCs. Tap **Done** or press Back when finished; an **Undo** bar lets you revert the whole edit session.
+- **TalkBack:** In normal mode every card offers **Hide from Home** and **Edit Home** custom actions. In edit mode each card announces its position and size and offers moving it up or down by name, **Make smaller**, **Make larger**, **Choose what it shows** and **Hide from Home**.
+- **Sideways, tablets and open foldables:** Home and Settings move from the bottom bar to the side.
 
 ### Storage and privacy
 
@@ -648,11 +657,11 @@ Each paired device keeps its own Home layout. The PC card comes first, with the 
 | :--- | :--- | :--- |
 | **History › Notification history** | | Notifications go to your PCs live and aren't kept a second time on the phone. |
 | **History › Clipboard history** | **On**, with **Clear** | The encrypted history on this phone (Android Keystore, AES-256-GCM; 50 items, 7 days, 128 MB) and a way to clear it. |
-| **History › Timeline** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). |
+| **History › Timeline** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). **Clear** asks first. Messages in your chats stay: **Clear chat** in a chat's **⋮** deletes that chat's. |
 | **Caches › Message cache** | **Clear** | Temporary MMS files, cleared by themselves after 5 minutes. |
 | **Caches › Photo thumbnails & camera cache** | **Clear** | Temporary Continuity Camera captures, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
-| **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, transfer records and caches on this phone. Your paired devices and settings stay. |
+| **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, transfer records and caches on this phone. Your paired devices and settings stay. |
 | **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; the Google Play build asks once when it first opens) | As on the PC. |
 | **Privacy › Privacy policy** *(Play)* | | Opens nectarlink.org/privacy. |
 

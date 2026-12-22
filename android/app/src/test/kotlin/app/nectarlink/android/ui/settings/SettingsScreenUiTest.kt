@@ -215,6 +215,7 @@ class SettingsScreenUiTest {
                     bottomPadding = 24.dp,
                     onBack = { nav.pop() },
                     onOpen = nav::open,
+                    onOpenGuide = {},
                 )
                 else -> SettingsPageFrame(
                     page = top,

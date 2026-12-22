@@ -325,7 +325,7 @@ impl Node {
         Ok(deleted)
     }
 
-    /// Clears all entries from the local timeline.
+    /// Clears the local timeline. The chats' notes stay: [`Self::clear_chat_notes`] clears those.
     pub fn clear_timeline(&self) -> Result<usize> {
         let removed = self.shared.store.clear_timeline()?;
         if removed > 0 {

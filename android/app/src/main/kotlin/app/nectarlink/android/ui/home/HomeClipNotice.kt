@@ -4,7 +4,6 @@ package app.nectarlink.android.ui.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -24,7 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +41,8 @@ import app.nectarlink.android.core.QueueItemUi
 import app.nectarlink.android.core.isClipboard
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.cardRadius
+import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
 
@@ -76,8 +77,8 @@ internal fun PendingClipNoticeHost(
     AnimatedVisibility(
         visible = visible && clips.isNotEmpty(),
         modifier = modifier,
-        enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 3 },
-        exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 3 },
+        enter = if (reducedMotion) EnterTransition.None else fadeIn(Motion.fade()) + slideInVertically(Motion.standard()) { it / 3 },
+        exit = if (reducedMotion) ExitTransition.None else fadeOut(Motion.fade(Motion.FAST)) + slideOutVertically(Motion.standard()) { it / 3 },
     ) {
         PendingClipNotice(
             clips = shown,
@@ -98,7 +99,7 @@ private fun PendingClipNotice(
     // Solid, like the dock: the list scrolls under it.
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(cardRadius()),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         shadowElevation = 6.dp,
@@ -188,7 +189,7 @@ private fun PendingClipRow(
         }
         when (status) {
             is FfiQueueStatus.Waiting, is FfiQueueStatus.Sending -> {
-                IconButton(onClick = onDismiss, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(
                         painter = painterResource(NectarIcons.Close),
                         contentDescription = stringResource(R.string.action_cancel),

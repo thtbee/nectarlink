@@ -10,6 +10,10 @@ import android.net.Uri
 import android.os.Build
 import android.widget.MediaController
 import android.widget.VideoView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -21,11 +25,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,11 +45,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,8 +81,12 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.home.openTimelineFile
 import app.nectarlink.android.ui.home.shareTimelineFile
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.Motion
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The longest side a picture is decoded at for the viewer, in pixels. */
@@ -115,7 +130,7 @@ internal fun ChatPictureViewer(
             )
         }
         val shown = pictures[pager.currentPage.coerceIn(0, pictures.lastIndex)]
-        if (barsShown) {
+        AnimatedVisibility(barsShown, enter = fadeIn(Motion.fade(Motion.FAST)), exit = fadeOut(Motion.fade(Motion.FAST))) {
             MediaBar(
                 attachment = shown,
                 caption = viewerCaption(pager.currentPage, pictures.size, shown, deviceName),
@@ -150,19 +165,35 @@ private fun ZoomablePicture(
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var box by remember { mutableStateOf(IntSize.Zero) }
+    val scope = rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
+    var moving by remember { mutableStateOf<Job?>(null) }
     fun clamp(next: Offset, at: Float): Offset {
-        val maxX = box.width * (at - 1f) / 2f
-        val maxY = box.height * (at - 1f) / 2f
-        return Offset(next.x.coerceIn(-maxX, maxX), next.y.coerceIn(-maxY, maxY))
+        val limit = panLimit((bitmap as? PictureLoad.Ready)?.image?.let { IntSize(it.width, it.height) } ?: box, box, at)
+        return Offset(next.x.coerceIn(-limit.x, limit.x), next.y.coerceIn(-limit.y, limit.y))
+    }
+    /** Zooms there in one movement, which a finger can catch halfway. */
+    fun glideTo(toScale: Float, toOffset: Offset) {
+        val fromScale = scale
+        val fromOffset = offset
+        moving?.cancel()
+        moving = scope.launch {
+            animate(0f, 1f, animationSpec = Motion.orSnap(reduced, Motion.standard())) { at, _ ->
+                scale = (fromScale + (toScale - fromScale) * at).coerceAtLeast(1f)
+                offset = fromOffset + (toOffset - fromOffset) * at
+            }
+        }
     }
     // Swiped away: it's fitted again when it comes back.
     LaunchedEffect(current) {
         if (!current) {
+            moving?.cancel()
             scale = 1f
             offset = Offset.Zero
         }
     }
-    LaunchedEffect(scale, current) { if (current) onZoomed(scale > 1f) }
+    val zoomedIn by remember { derivedStateOf { scale > 1f } }
+    LaunchedEffect(zoomedIn, current) { if (current) onZoomed(zoomedIn) }
 
     Box(
         modifier = Modifier
@@ -173,13 +204,11 @@ private fun ZoomablePicture(
                     onTap = { onTap() },
                     onDoubleTap = { at ->
                         if (scale > 1f) {
-                            scale = 1f
-                            offset = Offset.Zero
+                            glideTo(1f, Offset.Zero)
                         } else {
                             // The tapped point stays under the finger.
                             val center = Offset(size.width / 2f, size.height / 2f)
-                            scale = DOUBLE_TAP_ZOOM
-                            offset = clamp((center - at) * (DOUBLE_TAP_ZOOM - 1f), DOUBLE_TAP_ZOOM)
+                            glideTo(DOUBLE_TAP_ZOOM, clamp((center - at) * (DOUBLE_TAP_ZOOM - 1f), DOUBLE_TAP_ZOOM))
                         }
                     },
                 )
@@ -194,6 +223,7 @@ private fun ZoomablePicture(
                         if (event.changes.any { it.isConsumed }) break
                         val fingers = event.changes.count { it.pressed }
                         if (fingers > 1 || scale > 1f) {
+                            if (event.changes.any { it.positionChanged() }) moving?.cancel()
                             val next = (scale * event.calculateZoom()).coerceIn(1f, MAX_ZOOM)
                             offset = if (next <= 1f) Offset.Zero else clamp(offset + event.calculatePan(), next)
                             scale = next
@@ -228,6 +258,19 @@ private fun ZoomablePicture(
             )
         }
     }
+}
+
+/**
+ * How far a picture of [image]'s shape, fitted in [box] and zoomed [scale] times, can be moved
+ * each way: to its own edge, not the box's, so it never leaves the screen.
+ */
+internal fun panLimit(image: IntSize, box: IntSize, scale: Float): Offset {
+    if (image.width <= 0 || image.height <= 0 || box.width <= 0 || box.height <= 0) return Offset.Zero
+    val fit = minOf(box.width.toFloat() / image.width, box.height.toFloat() / image.height)
+    return Offset(
+        ((image.width * fit * scale - box.width) / 2f).coerceAtLeast(0f),
+        ((image.height * fit * scale - box.height) / 2f).coerceAtLeast(0f),
+    )
 }
 
 private sealed interface PictureLoad {
@@ -322,7 +365,8 @@ private fun MediaBar(attachment: ChatAttachment, caption: String, onBack: () -> 
         modifier = Modifier
             .fillMaxWidth()
             .background(Color.Black.copy(alpha = 0.55f))
-            .systemBarsPadding()
+            // Not the bottom: the navigation bar's height isn't needed up here.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

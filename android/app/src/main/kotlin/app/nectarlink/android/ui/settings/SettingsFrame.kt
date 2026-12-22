@@ -2,7 +2,6 @@
 package app.nectarlink.android.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -48,6 +47,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.Motion
 
 /** The bar's title: Graphite's serif, Bloom's heavier sans. */
 @Composable
@@ -105,8 +105,8 @@ private fun BarTitle(title: String, shown: Boolean, reduced: Boolean, modifier: 
     Box(modifier) {
         AnimatedVisibility(
             visible = shown,
-            enter = if (reduced) fadeIn(tween(120)) else fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 4 },
-            exit = if (reduced) fadeOut(tween(120)) else fadeOut(tween(160)) + slideOutVertically(tween(160)) { it / 4 },
+            enter = if (reduced) fadeIn(Motion.fade(Motion.FAST)) else fadeIn(Motion.fade()) + slideInVertically(Motion.standard()) { it / 4 },
+            exit = if (reduced) fadeOut(Motion.fade(Motion.FAST)) else fadeOut(Motion.fade(Motion.FAST)) + slideOutVertically(Motion.standard()) { it / 4 },
         ) {
             Text(
                 title,

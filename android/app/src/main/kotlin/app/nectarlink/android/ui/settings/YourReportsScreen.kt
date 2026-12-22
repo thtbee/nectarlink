@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.settings
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,17 +10,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.runtime.derivedStateOf
+import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,52 +89,53 @@ fun YourReportsScreen(
     }
     LaunchedEffect(Unit) { load() }
 
-    BackHandler { onBack() }
-
+    val scroll = rememberScrollState()
+    val lifted by remember { derivedStateOf { scroll.value > 0 } }
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                Text(stringResource(R.string.report_back))
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                stringResource(R.string.your_reports_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f),
-            )
-            if (loading) {
-                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(4.dp))
-            } else {
-                TextButton(onClick = ::load) { Text(stringResource(R.string.your_reports_check)) }
-            }
-        }
-        Text(
-            stringResource(R.string.your_reports_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        SettingsTopBar(
+            title = stringResource(R.string.your_reports_title),
+            onBack = onBack,
+            lifted = lifted,
+            actions = {
+                if (loading) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(horizontal = 12.dp).size(24.dp))
+                } else {
+                    TextButton(onClick = ::load) { Text(stringResource(R.string.your_reports_check)) }
+                }
+            },
         )
-        if (!loading && conversations.isEmpty()) {
-            Text(stringResource(R.string.your_reports_none), style = MaterialTheme.typography.bodyLarge)
-        }
-        conversations.forEach { conversation ->
-            key(conversation.rid) {
-                Conversation(
-                    conversation = conversation,
-                    answers = threads[conversation.rid],
-                    loaded = threads.containsKey(conversation.rid),
-                    focused = conversation.rid == focusRid,
-                    reply = drafts[conversation.rid].orEmpty(),
-                    onReply = { drafts = drafts + (conversation.rid to it) },
-                    onSent = ::load,
-                )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .widthIn(max = PAGE_MAX_WIDTH)
+                .fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                stringResource(R.string.your_reports_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!loading && conversations.isEmpty()) {
+                Text(stringResource(R.string.your_reports_none), style = MaterialTheme.typography.bodyLarge)
+            }
+            conversations.forEach { conversation ->
+                key(conversation.rid) {
+                    Conversation(
+                        conversation = conversation,
+                        answers = threads[conversation.rid],
+                        loaded = threads.containsKey(conversation.rid),
+                        focused = conversation.rid == focusRid,
+                        reply = drafts[conversation.rid].orEmpty(),
+                        onReply = { drafts = drafts + (conversation.rid to it) },
+                        onSent = ::load,
+                    )
+                }
             }
         }
     }

@@ -91,6 +91,12 @@ class CompanionAndMigrationTest {
     }
 
     @Test
+    fun `a new install starts with Bloom and a phone that used the app before keeps Graphite`() {
+        assertEquals("bloom", Preferences.firstTheme(usedBefore = false))
+        assertEquals("graphite", Preferences.firstTheme(usedBefore = true))
+    }
+
+    @Test
     fun `Preferences sanitizeAppearance falls back on unknown legacy theme, mode, and seed values`() {
         val legacy = Preferences.sanitizeAppearance(
             theme = "sepia",
@@ -98,7 +104,7 @@ class CompanionAndMigrationTest {
             seed = "cyberpunk",
             dynamicColor = false,
         )
-        assertEquals("graphite", legacy.theme)
+        assertEquals("bloom", legacy.theme)
         assertEquals("system", legacy.mode)
         assertEquals(Tokens.DEFAULT_SEED, legacy.seed)
         assertFalse(legacy.dynamicColor)
@@ -106,7 +112,7 @@ class CompanionAndMigrationTest {
         val empty = Preferences.sanitizeAppearance(
             Appearance(theme = "", mode = "", seed = "", dynamicColor = true),
         )
-        assertEquals("graphite", empty.theme)
+        assertEquals("bloom", empty.theme)
         assertEquals("system", empty.mode)
         assertEquals(Tokens.DEFAULT_SEED, empty.seed)
         assertTrue(empty.dynamicColor)

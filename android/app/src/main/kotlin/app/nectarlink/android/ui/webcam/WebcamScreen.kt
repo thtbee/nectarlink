@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -71,12 +70,13 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.rememberPermissionRequest
-import app.nectarlink.android.ui.OnlineDot
 import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.ToolTitle
 import app.nectarlink.android.ui.remote.PcMirrorView
 import app.nectarlink.android.ui.remote.VIDEO_BACKDROP
+import app.nectarlink.android.ui.theme.CoversBackdrop
 import app.nectarlink.android.webcam.WebcamService
 
 @Composable
@@ -176,6 +176,7 @@ fun WebcamScreen(
     // PC -> phone: one pane whose viewer stays in place in and out of full screen, so
     // resizing the picture never stops the stream (which would end a one-time allow).
     if (showPcCamera) {
+        CoversBackdrop(pcCameraOn && pcCameraFullScreen)
         BackHandler(enabled = pcCameraOn && pcCameraFullScreen) { pcCameraFullScreen = false }
         PcCameraPane(
             device = device,
@@ -531,12 +532,12 @@ private fun WebcamHeader(device: Device, onBack: () -> Unit) {
             )
         }
         Spacer(Modifier.width(4.dp))
-        Text(
-            device.name,
-            style = MaterialTheme.typography.titleLarge,
+        ToolTitle(
+            tool = stringResource(R.string.action_webcam_pc),
+            deviceName = device.name,
+            online = device.online,
             modifier = Modifier.weight(1f),
         )
-        OnlineDot(device.online)
     }
 }
 

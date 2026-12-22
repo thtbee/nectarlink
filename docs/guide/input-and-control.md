@@ -58,9 +58,9 @@ Tap **Control PC** on the Android Home screen. The first time you open it, click
 
 #### Presentation Remote and Laser Pointer
 
-Switch to **Presentation** mode when giving a talk or slideshow:
+Switch to **Slides** on the phone when giving a talk or slideshow:
 
-- Tap **Next slide** or **Previous** to step through slides. While the Presentation screen is open on your phone, your phone's physical **Volume Up** and **Volume Down** buttons also advance or go back a slide without looking at the screen.
+- Tap **Next slide** or **Previous** to step through slides. While Slides is open on your phone and the PC is connected, your phone's physical **Volume Up** and **Volume Down** buttons also advance or go back a slide without looking at the screen.
 - Tap **Start show** (`F5`), **End show** (`Esc`), or **Black screen** (`B`) to control PowerPoint, Google Slides, Keynote Web, or PDF presenters.
 - **Hold for laser pointer**: Press and hold the laser button to project a bright, accent-colored laser dot overlay onto your PC monitor that follows how you tilt your phone (via gyroscope) or drag your finger. On Linux with Wayland the dot needs NectarLink running on X11 for now (see [Known Limitations](known-limitations.md#on-linux)).
 
@@ -195,7 +195,7 @@ The **Phone controls** section on your PC's Home screen lets you check and toggl
 
 ### 5. Desk Mode (`Desk clock`) on Android
 
-Put your phone on a stand or charger and tap **Desk clock** on your PC's card on Home. It opens with the PC asleep or off too, as a bedside clock.
+Put your phone on a stand or charger and tap **Desk clock** under **Use this phone as** on Home. It opens with the PC asleep or off too, as a bedside clock.
 
 - **At rest** it shows only the time, as big as the screen allows, the date, one line with the phone's battery and the PC, and what the PC plays. Nothing to press. The time follows your phone's 12 or 24 hour setting.
 - **Swipe between pages** when your PC is connected: the clock is the first page, followed by **Deck** and **Remote** (Touchpad, Air mouse, and Presentation), with small page dots along the top edge and day or night brightness carried across them. **Back** from any page returns to the clock. Full-screen flows that lock orientation or own the display (**Screen** mirror and **Gamepad**) still open over the clock and return to it on Back.

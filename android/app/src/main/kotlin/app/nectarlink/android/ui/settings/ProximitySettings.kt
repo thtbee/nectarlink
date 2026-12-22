@@ -14,18 +14,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,17 +64,13 @@ import kotlinx.coroutines.launch
 /**
  * Settings › <PC> › When you're away (#862). The phone judges nearness and
  * enforces these limits; the PC only shows them. Each row carries its key, so
- * search and a PC's "Ask on phone" land on it. [showTitle] repeats the PC's
- * name above them where the page's title doesn't. [focused] scrolls here.
+ * search and a PC's "Ask on phone" land on it.
  */
 @Composable
 internal fun ProximitySection(
     device: Device,
     settings: ProximitySettings,
     view: ProximityView?,
-    focused: Boolean = false,
-    onFocused: () -> Unit = {},
-    showTitle: Boolean = true,
 ) {
     val context = LocalContext.current
     val core = remember(context) { (context.applicationContext as NectarlinkApplication).core }
@@ -112,28 +107,10 @@ internal fun ProximitySection(
         }
     }
 
-    val bringIntoView = remember { BringIntoViewRequester() }
-    LaunchedEffect(focused) {
-        if (focused) {
-            // After Settings has scrolled to the PCs.
-            delay(300)
-            runCatching { bringIntoView.bringIntoView() }
-            onFocused()
-        }
-    }
-
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        if (showTitle) {
-            Text(
-                stringResource(R.string.proximity_section_title, name),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-        }
         if (!settings.anyOn && choices.block == BluetoothBlock.UPDATE_PC) {
             Note(stringResource(R.string.proximity_level_update_pc))
             LevelRow(stringResource(R.string.proximity_level_network), !needsChoice, true) {
@@ -148,6 +125,7 @@ internal fun ProximitySection(
             checked = settings.notify,
             onChange = { change(settings.copy(notify = it)) },
         )
+        LimitLine()
         LimitRow(
             key = SettingRow.AWAY_CONTROL.key,
             title = stringResource(R.string.proximity_control_title),
@@ -156,6 +134,7 @@ internal fun ProximitySection(
             checked = settings.control,
             onChange = { change(settings.copy(control = it)) },
         )
+        LimitLine()
         LimitRow(
             key = SettingRow.AWAY_CLIPBOARD.key,
             title = stringResource(R.string.proximity_clipboard_title),
@@ -165,6 +144,7 @@ internal fun ProximitySection(
             onChange = { change(settings.copy(clipboard = it)) },
         )
         if (settings.anyOn) {
+            LimitLine()
             if (view != null) StatusLine(view, name)
 
             var justCounting by remember { mutableStateOf(false) }
@@ -249,6 +229,10 @@ internal fun ProximitySection(
         }
     }
 }
+
+/** The line between two rows, as every other card of Settings has it. */
+@Composable
+private fun LimitLine() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
 /** One away limit: the whole row is its switch, for touch and for TalkBack. */
 @Composable

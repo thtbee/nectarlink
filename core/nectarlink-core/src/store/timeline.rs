@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// Every row but the chats' own notes: a chat is a conversation, not a log, so clearing the
+/// timeline and its limits leave them. They have their own ([`Store::clear_chat_notes`],
+/// [`Store::set_chat_retention_days`]).
+const NOT_A_CHAT_NOTE: &str = "NOT (kind = 'message' AND COALESCE(ref_id, '') GLOB 'chat:?*')";
+
 impl Store {
     // ---- Timeline ----
 
@@ -215,8 +220,9 @@ impl Store {
         self.with(|c| c.execute("DELETE FROM timeline WHERE kind = 'clip'", []))
     }
 
+    /// Clears the timeline. The notes of the chats stay. Returns how many entries went.
     pub fn clear_timeline(&self) -> Result<usize> {
-        self.with(|c| c.execute("DELETE FROM timeline", []))
+        self.with(|c| c.execute(&format!("DELETE FROM timeline WHERE {NOT_A_CHAT_NOTE}"), []))
     }
 
     #[cfg(test)]
@@ -372,19 +378,25 @@ fn purge_timeline_conn(c: &Connection, now_unix: i64, retention: TimelineRetenti
     purge_chat_notes_conn(c, now_unix)?;
     if retention.max_days > 0 && now_unix > 0 {
         let cutoff = now_unix.saturating_sub(i64::from(retention.max_days) * 86_400);
-        c.execute("DELETE FROM timeline WHERE timestamp < ?1", [cutoff])?;
+        c.execute(&format!("DELETE FROM timeline WHERE timestamp < ?1 AND {NOT_A_CHAT_NOTE}"), [cutoff])?;
     }
     if retention.max_entries > 0 {
         let boundary: Option<(i64, i64)> = c
             .query_row(
-                "SELECT timestamp, id FROM timeline ORDER BY timestamp DESC, id DESC LIMIT 1 OFFSET ?1",
+                &format!(
+                    "SELECT timestamp, id FROM timeline WHERE {NOT_A_CHAT_NOTE}
+                     ORDER BY timestamp DESC, id DESC LIMIT 1 OFFSET ?1"
+                ),
                 [i64::from(retention.max_entries)],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
         if let Some((ts, id)) = boundary {
             c.execute(
-                "DELETE FROM timeline WHERE timestamp < ?1 OR (timestamp = ?1 AND id <= ?2)",
+                &format!(
+                    "DELETE FROM timeline
+                     WHERE (timestamp < ?1 OR (timestamp = ?1 AND id <= ?2)) AND {NOT_A_CHAT_NOTE}"
+                ),
                 params![ts, id],
             )?;
         }

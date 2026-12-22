@@ -282,9 +282,17 @@ fn groups<'a>(entries: impl Iterator<Item = (&'a str, &'a Entry)>) -> Vec<Group>
         .collect()
 }
 
-/// What the panel shows: what's new since the last look, or what the last
-/// update brought, or this version's first points when nothing is new.
-pub fn summary(dir: &Path) -> Summary {
+/// The entries the panel shows, with their section's title.
+struct Shown {
+    version: String,
+    mode: &'static str,
+    new_count: usize,
+    entries: Vec<(String, Entry)>,
+}
+
+/// What's new since the last look, or what the last update brought, or this
+/// version's first points when nothing is new.
+fn shown(dir: &Path) -> Shown {
     let seen = Seen::load(dir);
     let releases = parse(CHANGELOG);
     let version = releases.first().map(|r| r.version.clone()).unwrap_or_default();
@@ -297,21 +305,62 @@ pub fn summary(dir: &Path) -> Summary {
             .flat_map(|s| s.entries.iter().map(move |e| (s.title.as_str(), e)))
     };
     let new_count = in_scope().filter(|(_, e)| !known.contains(&e.id)).count();
-    let (mode, groups) = if new_count > 0 {
-        ("new", groups(in_scope().filter(|(_, e)| !known.contains(&e.id))))
+    let (mode, entries): (_, Vec<(&str, &Entry)>) = if new_count > 0 {
+        ("new", in_scope().filter(|(_, e)| !known.contains(&e.id)).collect())
     } else if in_scope().any(|(_, e)| batch.contains(&e.id)) {
-        ("new", groups(in_scope().filter(|(_, e)| batch.contains(&e.id))))
+        ("new", in_scope().filter(|(_, e)| batch.contains(&e.id)).collect())
     } else if let Some(current) = releases.first() {
         // Nothing new: the first points of this version, under "In this version".
         let first = current.sections.iter().find(|s| s.title == "New").or_else(|| current.sections.first());
-        let groups =
-            first.map(|s| groups(s.entries.iter().map(|e| (s.title.as_str(), e)))).unwrap_or_default();
-        ("highlights", groups)
+        let entries =
+            first.map(|s| s.entries.iter().map(|e| (s.title.as_str(), e)).collect()).unwrap_or_default();
+        ("highlights", entries)
     } else {
         ("empty", Vec::new())
     };
+    let entries = entries.into_iter().map(|(section, e)| (section.to_owned(), e.clone())).collect();
+    Shown { version, mode, new_count, entries }
+}
+
+/// What the panel shows.
+pub fn summary(dir: &Path) -> Summary {
+    let Shown { version, mode, new_count, entries } = shown(dir);
+    let groups = groups(entries.iter().map(|(section, e)| (section.as_str(), e)));
     let mode = if groups.is_empty() { "empty" } else { mode };
     Summary { version, mode, new_count, groups, url: RELEASES_URL }
+}
+
+/// Whether an entry is about the phone: its point names the phone or
+/// something only the phone app has. One that names neither is the PC's.
+fn on_phone(entry: &Entry) -> bool {
+    const PHONE: [&str; 6] = ["phone", "android", "elevated", "desk clock", "assist", "control pc"];
+    let text = if entry.title.is_empty() { &entry.text } else { &entry.title };
+    let text = text.to_lowercase();
+    PHONE.iter().any(|word| text.contains(word))
+}
+
+/// What the phone's panel shows: what's about the phone, and the rest apart.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PhoneSummary {
+    pub version: String,
+    pub mode: &'static str,
+    pub groups: Vec<Group>,
+    /// What's only in the PC app.
+    pub pc: Vec<Group>,
+}
+
+/// [`summary`] for the phone app.
+pub fn phone_summary(dir: &Path) -> PhoneSummary {
+    let Shown { version, mode, entries, .. } = shown(dir);
+    let part = |phone: bool| {
+        groups(entries.iter().filter(|(_, e)| on_phone(e) == phone).map(|(s, e)| (s.as_str(), e)))
+    };
+    PhoneSummary { version, mode, groups: part(true), pc: part(false) }
+}
+
+/// The phone's panel as JSON.
+pub fn phone_json(dir: &Path) -> String {
+    serde_json::to_string(&phone_summary(dir)).unwrap_or_else(|_| "{}".into())
 }
 
 /// The panel as JSON.
@@ -756,6 +805,19 @@ To [@someone](https://github.com/someone) for testing.
         let cut = point(&entry("", &long)).unwrap();
         assert!(cut.chars().count() <= MAX_POINT_CHARS && cut.ends_with('…'), "{cut}");
         assert_eq!(point(&entry("", "")), None);
+    }
+
+    #[test]
+    fn the_phone_tells_its_own_changes_from_the_pcs() {
+        assert!(on_phone(&entry("Save copied images on your phone.", "")));
+        assert!(on_phone(&entry("Elevated connects again after pairing on Android 17.", "")));
+        assert!(!on_phone(&entry("Hide the tray icon.", "It stays reachable from the phone.")));
+        assert!(!on_phone(&entry("", "The sidebar keeps its width.")));
+
+        let dir = tempfile::tempdir().unwrap();
+        let (all, phone) = (summary(dir.path()), phone_summary(dir.path()));
+        let count = |groups: &[Group]| groups.iter().map(|g| g.items.len() + g.more).sum::<usize>();
+        assert_eq!(count(&all.groups), count(&phone.groups) + count(&phone.pc), "nothing goes missing");
     }
 
     #[test]

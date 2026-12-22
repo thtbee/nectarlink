@@ -48,6 +48,49 @@ fn chat_history_entry(device_id: DeviceId, timestamp: i64) -> NewTimelineEntry {
 }
 
 #[test]
+fn clearing_the_timeline_and_its_limits_leave_chat_notes() {
+    let store = Store::in_memory().unwrap();
+    let phone = DeviceId([6; 32]);
+    let now = 1_700_000_000i64;
+    let note = store.insert_timeline(&chat_history_entry(phone, now - 40 * 86_400), now).unwrap();
+    let link = |timestamp| NewTimelineEntry {
+        kind: TimelineKind::Link,
+        ref_id: None,
+        ..chat_history_entry(phone, timestamp)
+    };
+    let old = store.insert_timeline(&link(now - 40 * 86_400), now).unwrap();
+    let newer = store.insert_timeline(&link(now - 2), now).unwrap();
+    let newest = store.insert_timeline(&link(now - 1), now).unwrap();
+
+    // Too old for the timeline, not for the chat.
+    store.set_timeline_retention(TimelineRetention { max_days: 30, max_entries: 5_000 }, now).unwrap();
+    assert!(store.get_timeline(old).unwrap().is_none());
+    assert!(store.get_timeline(note).unwrap().is_some());
+
+    // The most entries it keeps counts what it may delete, so a note never takes a place.
+    store.set_timeline_retention(TimelineRetention { max_days: 0, max_entries: 1 }, now).unwrap();
+    assert!(store.get_timeline(newer).unwrap().is_none());
+    assert!(store.get_timeline(newest).unwrap().is_some());
+    assert!(store.get_timeline(note).unwrap().is_some());
+
+    // A message that isn't a chat's note goes like the rest.
+    store.set_timeline_retention(TimelineRetention { max_days: 0, max_entries: 0 }, now).unwrap();
+    let loose = NewTimelineEntry { ref_id: None, ..chat_history_entry(phone, now) };
+    let loose = store.insert_timeline(&loose, now).unwrap();
+    assert_eq!(store.clear_timeline().unwrap(), 2);
+    assert!(store.get_timeline(loose).unwrap().is_none());
+    assert!(store.get_timeline(note).unwrap().is_some());
+
+    // The chat's own limit still applies, and Clear everything takes them.
+    store.set_chat_retention_days(30, now).unwrap();
+    assert!(store.get_timeline(note).unwrap().is_none());
+    store.set_chat_retention_days(0, now).unwrap();
+    store.insert_timeline(&chat_history_entry(phone, now), now).unwrap();
+    store.clear_all_history_and_cache().unwrap();
+    assert_eq!(store.timeline_total_count().unwrap(), 0);
+}
+
+#[test]
 fn chat_history_clear_is_local_to_one_chats_notes() {
     let store = Store::in_memory().unwrap();
     let (phone, other) = (DeviceId([6; 32]), DeviceId([7; 32]));

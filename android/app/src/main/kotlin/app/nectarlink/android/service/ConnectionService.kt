@@ -11,8 +11,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.LocaleList
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
@@ -36,6 +38,7 @@ import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.elevated.AppWatchdog
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.notifications.ChannelNames
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.RingActivity
@@ -64,9 +67,12 @@ class ConnectionService : LifecycleService() {
     private var foregroundStarted = false
     /** What the ongoing notification shows now. */
     private var postedLook: OngoingLook? = null
+    /** The languages it's written in. */
+    private var locales: LocaleList? = null
 
     override fun onCreate() {
         super.onCreate()
+        locales = resources.configuration.locales
         createConnectionChannel(this)
         // Foreground first, even when this is about to stop. Android wants startForeground()
         // after every startForegroundService() (a PC's USB wake after Quit is one), and stopping
@@ -274,6 +280,16 @@ class ConnectionService : LifecycleService() {
             }
         }
         return START_STICKY
+    }
+
+    /** Another language: Android keeps a shown notification and the channels' names in the old one. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.locales == locales) return
+        locales = newConfig.locales
+        ChannelNames.refresh(this)
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        postedLook?.let { manager.notify(ONGOING_ID, ongoingNotification(it)) }
     }
 
     override fun onDestroy() {

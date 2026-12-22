@@ -190,15 +190,21 @@ fun attachmentLook(attachment: ChatAttachment): AttachmentLook {
         ?.substringAfterLast('/')
         ?.takeIf { '.' in it }
         ?: attachment.name
-    val ext = file.substringAfterLast('.', "").lowercase()
+    val look = lookOfFile(file)
     return when {
-        ext in IMAGE_EXTENSIONS -> AttachmentLook.Image
-        ext in VIDEO_EXTENSIONS -> AttachmentLook.Video
-        ext in AUDIO_EXTENSIONS -> AttachmentLook.Audio
+        look != AttachmentLook.File -> look
         attachment.kind == TimelineKind.PHOTO -> AttachmentLook.Image
         attachment.kind == TimelineKind.RECORDING -> AttachmentLook.Audio
         else -> AttachmentLook.File
     }
+}
+
+/** What a file is, going by its name's ending. */
+fun lookOfFile(name: String): AttachmentLook = when (name.substringAfterLast('.', "").lowercase()) {
+    in IMAGE_EXTENSIONS -> AttachmentLook.Image
+    in VIDEO_EXTENSIONS -> AttachmentLook.Video
+    in AUDIO_EXTENSIONS -> AttachmentLook.Audio
+    else -> AttachmentLook.File
 }
 
 /** What a tap on an attachment does (#766). */
@@ -272,4 +278,32 @@ fun startsDay(notes: List<ChatItem>, index: Int, zone: TimeZone = TimeZone.getDe
     val cur = Calendar.getInstance(zone).apply { timeInMillis = notes[index].timestamp * 1000L }
     return prev.get(Calendar.YEAR) != cur.get(Calendar.YEAR) ||
         prev.get(Calendar.DAY_OF_YEAR) != cur.get(Calendar.DAY_OF_YEAR)
+}
+
+/**
+ * Whether files can be attached: to a PC while it takes files, to a phone or tablet while it
+ * does. Offline they wait and go once it's back. The two ask different features; a PC never has
+ * a phone's.
+ */
+fun canAttach(online: Boolean, toAndroid: Boolean, has: (String) -> Boolean): Boolean =
+    !online || has(if (toAndroid) "pair.files" else "files.send")
+
+/** The draft once [sent] arrived: empty, or what was typed since, which is never thrown away. */
+fun draftAfterSend(draft: String, sent: String): String = if (noteText(draft) == sent) "" else draft
+
+/** What the list does when its newest item changes. */
+enum class ChatArrival { FOLLOW, TELL, STAY }
+
+/**
+ * Follows to the newest item when the reader is at the end, or sent it. Reading further up it
+ * only tells there's something new, and when the newest one went ([before] is gone from
+ * [items] and nothing came) it stays where it is.
+ */
+fun chatArrival(before: ChatItem?, newest: ChatItem?, items: List<ChatItem>, atEnd: Boolean): ChatArrival = when {
+    newest == null -> ChatArrival.STAY
+    before == null -> ChatArrival.FOLLOW
+    newest.timestamp < before.timestamp || (newest.key != before.key && items.none { it.key == before.key }) ->
+        if (atEnd) ChatArrival.FOLLOW else ChatArrival.STAY
+    atEnd || !newest.incoming -> ChatArrival.FOLLOW
+    else -> ChatArrival.TELL
 }

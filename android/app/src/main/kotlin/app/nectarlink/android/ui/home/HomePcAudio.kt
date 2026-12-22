@@ -1,27 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.ui.draw.clip
+import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,13 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,227 +46,93 @@ import app.nectarlink.android.R
 import app.nectarlink.android.audio.PcSoundMute
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.theme.LocalHomeCardColors
-import app.nectarlink.android.ui.theme.bentoWell
+import app.nectarlink.android.ui.kit.cardBorder
+import app.nectarlink.android.ui.kit.tileColor
+import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import app.nectarlink.android.ui.theme.nectarSwitchColors
 import app.nectarlink.core.AudioOutputDevice
 import app.nectarlink.core.DeckState
 import kotlin.math.roundToInt
 
+/** The Sound card at Medium: this phone as the PC's speaker and microphone, and the PC's volume. */
 @Composable
 internal fun PcAudioCardSection(
     pcId: String,
     pcName: String,
-    deckState: DeckState?,
-    ink: Color,
+    deckState: DeckState,
     onSetPcAudio: (volume: Int?, muted: Boolean?) -> Unit,
     micAvailable: Boolean = false,
     micOn: Boolean = false,
     onToggleMic: (Boolean) -> Unit = {},
 ) {
-    if (deckState == null) return
     val context = LocalContext.current
-    val cardColors = LocalHomeCardColors.current
-    val fillInk = cardColors?.fillInk ?: ink
-    val secondaryInk = if (cardColors?.exact == true) ink else ink.copy(alpha = 0.78f)
-    val volumeInk = if (cardColors?.exact == true) ink else ink.copy(alpha = 0.85f)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .bentoWell(
-                cornerRadius = 20.dp,
-                fillColor = fillInk.copy(alpha = 0.06f),
-            )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        var draggingVolume by remember { mutableStateOf<Float?>(null) }
-        var lastSentVolume by remember { mutableStateOf(deckState.volume.toInt()) }
-        if (draggingVolume == null) {
-            lastSentVolume = deckState.volume.toInt()
-        }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         var showOutputs by remember { mutableStateOf(false) }
-        val shownVolume = draggingVolume?.roundToInt() ?: deckState.volume.toInt()
         val (streamingToPhone, hardwareOutputs, defaultOutput) = remember(deckState.outputDevices) {
             val streaming = deckState.outputDevices.any { it.id == "nectarlink:phone_speaker" }
             val hw = deckState.outputDevices.filterNot { it.id == "nectarlink:phone_speaker" }
             val def = hw.firstOrNull { it.isDefault } ?: hw.firstOrNull()
             Triple(streaming, hw, def)
         }
-        val volumeLabel = stringResource(R.string.pc_audio_volume)
         val soundMuted by PcSoundMute.muted.collectAsStateWithLifecycle()
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .bentoWell(
-                    cornerRadius = 16.dp,
-                    fillColor = fillInk.copy(alpha = if (streamingToPhone) 0.14f else 0.06f),
-                )
-                .clickable(role = Role.Switch) {
-                    if (streamingToPhone && soundMuted) {
-                        PcSoundMute.unmute(context)
-                    } else {
-                        onSetPcAudio(if (!streamingToPhone) 201 else 200, null)
-                    }
-                }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                painter = painterResource(NectarIcons.forSpeakerActive(streamingToPhone)),
-                contentDescription = null,
-                tint = ink.copy(alpha = 0.9f),
-                modifier = Modifier.size(NectarIconSize.Md),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.pc_audio_use_phone_speaker),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(
-                        when {
-                            streamingToPhone && soundMuted -> R.string.pc_sound_muted_chip
-                            streamingToPhone -> R.string.pc_audio_use_phone_speaker_on
-                            else -> R.string.pc_audio_use_phone_speaker_sub
-                        }
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = secondaryInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Switch(
-                checked = streamingToPhone,
-                onCheckedChange = null,
-            )
-        }
+        SwitchTile(
+            icon = NectarIcons.forSpeakerActive(streamingToPhone),
+            title = stringResource(R.string.pc_audio_use_phone_speaker),
+            text = stringResource(
+                when {
+                    streamingToPhone && soundMuted -> R.string.pc_sound_muted_chip
+                    streamingToPhone -> R.string.pc_audio_use_phone_speaker_on
+                    else -> R.string.pc_audio_use_phone_speaker_sub
+                },
+            ),
+            checked = streamingToPhone,
+            onCheckedChange = { on ->
+                // Muted since the headphones went: a tap brings the sound back first.
+                if (streamingToPhone && soundMuted) PcSoundMute.unmute(context) else onSetPcAudio(if (on) 201 else 200, null)
+            },
+        )
         if (micAvailable) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bentoWell(
-                        cornerRadius = 16.dp,
-                        fillColor = fillInk.copy(alpha = if (micOn) 0.14f else 0.06f),
-                    )
-                    .clickable(role = Role.Switch) { onToggleMic(!micOn) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(
-                    painter = painterResource(NectarIcons.forMic(active = micOn)),
-                    contentDescription = null,
-                    tint = ink.copy(alpha = 0.9f),
-                    modifier = Modifier.size(NectarIconSize.Md),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.pc_audio_use_phone_mic),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(
-                            if (micOn) R.string.pc_audio_use_phone_mic_on else R.string.pc_audio_use_phone_mic_sub,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = secondaryInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Switch(
-                    checked = micOn,
-                    onCheckedChange = null,
-                )
-            }
+            SwitchTile(
+                icon = NectarIcons.forMic(active = micOn),
+                title = stringResource(R.string.pc_audio_use_phone_mic),
+                text = stringResource(if (micOn) R.string.pc_audio_use_phone_mic_on else R.string.pc_audio_use_phone_mic_sub),
+                checked = micOn,
+                onCheckedChange = onToggleMic,
+            )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            IconButton(
-                onClick = { onSetPcAudio(null, !deckState.muted) },
-                modifier = Modifier.size(32.dp),
-            ) {
-                Icon(
-                    painter = painterResource(NectarIcons.forMute(deckState.muted)),
-                    contentDescription = stringResource(
-                        if (deckState.muted) R.string.pc_audio_unmute else R.string.pc_audio_mute,
-                    ),
-                    tint = ink.copy(alpha = if (deckState.muted) 0.85f else 0.9f),
-                    modifier = Modifier.size(NectarIconSize.Md),
-                )
-            }
-            Slider(
-                value = (draggingVolume ?: deckState.volume.toFloat()).coerceIn(0f, 100f),
-                onValueChange = { v ->
-                    draggingVolume = v
-                    val rounded = v.roundToInt()
-                    if (rounded != lastSentVolume) {
-                        lastSentVolume = rounded
-                        onSetPcAudio(rounded, null)
+        Column(Modifier.fillMaxWidth()) {
+            PcVolumeRow(deckState = deckState, onSetPcAudio = onSetPcAudio)
+            if (defaultOutput != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(tileRadius()))
+                        .clickable(role = Role.Button) { showOutputs = true }
+                        .heightIn(min = 48.dp)
+                        // Under the slider, past the mute button beside it.
+                        .padding(start = 52.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = defaultOutput.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (hardwareOutputs.size > 1) {
+                        Icon(
+                            painterResource(NectarIcons.ExpandMore),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(NectarIconSize.Md),
+                        )
                     }
-                },
-                onValueChangeFinished = { draggingVolume = null },
-                valueRange = 0f..100f,
-                colors = SliderDefaults.colors(
-                    thumbColor = ink,
-                    activeTrackColor = ink,
-                    inactiveTrackColor = ink.copy(alpha = 0.22f),
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(32.dp)
-                    .semantics { contentDescription = volumeLabel },
-            )
-            Text(
-                text = if (deckState.muted) {
-                    stringResource(R.string.pc_audio_muted)
-                } else {
-                    stringResource(R.string.deck_volume_percent, shownVolume)
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = ink,
-            )
-        }
-        if (defaultOutput != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { showOutputs = true }
-                    .padding(start = 38.dp, end = 4.dp, bottom = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = defaultOutput.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = volumeInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (hardwareOutputs.size > 1) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "${hardwareOutputs.size}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = volumeInk,
-                    )
                 }
             }
         }
@@ -279,6 +147,74 @@ internal fun PcAudioCardSection(
                 onDismiss = { showOutputs = false },
             )
         }
+    }
+}
+
+/** A switch with what it does now, as wide as its card. The whole of it switches. */
+@Composable
+private fun SwitchTile(
+    @DrawableRes icon: Int,
+    title: String,
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val shape = RoundedCornerShape(tileRadius())
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(tileColor())
+            .then(cardBorder()?.let { Modifier.border(it, shape) } ?: Modifier)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null, colors = nectarSwitchColors())
+    }
+}
+
+/** The PC's volume: mute, the slider and the level. */
+@Composable
+internal fun PcVolumeRow(
+    deckState: DeckState,
+    onSetPcAudio: (volume: Int?, muted: Boolean?) -> Unit,
+) {
+    val reported = deckState.volume.toInt()
+    val volume = rememberPcVolumeState(reported)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        IconButton(onClick = { onSetPcAudio(null, !deckState.muted) }, modifier = Modifier.size(48.dp)) {
+            Icon(
+                painter = painterResource(NectarIcons.forMute(deckState.muted)),
+                contentDescription = stringResource(if (deckState.muted) R.string.pc_audio_unmute else R.string.pc_audio_mute),
+                modifier = Modifier.size(NectarIconSize.Md),
+            )
+        }
+        PcVolumeSlider(
+            state = volume,
+            reported = reported,
+            onSet = { onSetPcAudio(it, null) },
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = if (deckState.muted) {
+                stringResource(R.string.pc_audio_muted)
+            } else {
+                stringResource(R.string.deck_volume_percent, volume.shown(reported).roundToInt())
+            },
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+        )
     }
 }
 

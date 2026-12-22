@@ -4,18 +4,21 @@ package app.nectarlink.android.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,20 +29,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.service.ConnectionService
+import app.nectarlink.android.ui.kit.NectarSnackbarHost
 import app.nectarlink.android.ui.settings.SettingsScreen
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.android.ui.theme.glassBackdropSource
 import app.nectarlink.android.ui.walkthrough.WalkthroughStep
 import kotlinx.coroutines.launch
 
-/** The two tabs, Home and Settings, under the floating dock. */
+/** Wide or low enough for the tabs to sit at the side ([SideRail]) instead of under the page. */
+internal fun tabsAtSide(width: Dp, height: Dp): Boolean = width >= 600.dp || height < 480.dp
+
+/** The two tabs, Home and Settings, over the floating dock or beside the rail. */
 @Composable
 internal fun MainRoute(
     core: Core,
@@ -52,7 +62,8 @@ internal fun MainRoute(
     crash: CrashCardState,
     starAskedNow: Boolean,
     onQuitApp: () -> Unit,
-) = Box(Modifier.fillMaxSize()) {
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val atSide = tabsAtSide(maxWidth, maxHeight)
     val reducedMotion = LocalReducedMotion.current
     val isGlass = appearance.theme == "glass"
     val glassBackdrop = app.nectarlink.android.ui.theme.rememberGlassBackdrop()
@@ -77,95 +88,106 @@ internal fun MainRoute(
             }
         }
     }
-    Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !(nav.tab == Tab.Home && homeEditing) && !(nav.tab == Tab.Settings && nav.settingsDeep),
-                enter = if (reducedMotion) {
-                    EnterTransition.None
-                } else {
-                    fadeIn(tween(180)) + androidx.compose.animation.slideInVertically { it }
-                },
-                exit = if (reducedMotion) {
-                    ExitTransition.None
-                } else {
-                    fadeOut(tween(140)) + androidx.compose.animation.slideOutVertically { it }
-                },
-            ) {
-                FloatingBottomPillDock(
-                    selectedTab = nav.tab,
-                    onSelectTab = { picked ->
-                        if (picked == Tab.Settings && nav.tab == Tab.Settings) nav.settingsReselect++ else nav.tab = picked
+    val selectTab: (Tab) -> Unit = { picked ->
+        if (picked == Tab.Settings && nav.tab == Tab.Settings) nav.settingsReselect++ else nav.tab = picked
+    }
+    Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
+        if (atSide) {
+            SideRail(
+                selectedTab = nav.tab,
+                onSelectTab = selectTab,
+                onlineCount = onlineCount,
+                pairedCount = pairedCount,
+                reducedMotion = reducedMotion,
+            )
+        }
+        Scaffold(
+            modifier = Modifier.weight(1f),
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            snackbarHost = { NectarSnackbarHost(snackbar) },
+            bottomBar = {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !atSide && !(nav.tab == Tab.Home && homeEditing) && !(nav.tab == Tab.Settings && nav.settingsDeep),
+                    enter = if (reducedMotion) {
+                        EnterTransition.None
+                    } else {
+                        fadeIn(Motion.fade()) + androidx.compose.animation.slideInVertically(Motion.standard()) { it }
                     },
-                    onlineCount = onlineCount,
-                    pairedCount = pairedCount,
-                    isGlass = isGlass,
-                    reducedMotion = reducedMotion,
-                    backdrop = glassBackdrop,
-                )
-            }
-        },
-    ) { padding ->
-        val saveableStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-
-        // Only apply top scaffold padding here so LazyColumns in HomeScreen/SettingsScreen
-        // (which have bottom = 104.dp contentPadding) glide smoothly behind the floating glass dock.
-        // Tabs slide toward the side of the tab you picked, on a soft spring.
-        AnimatedContent(
-            targetState = nav.tab,
-            transitionSpec = {
-                if (reducedMotion) {
-                    EnterTransition.None togetherWith ExitTransition.None
-                } else {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val slide = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(
-                        dampingRatio = 0.82f,
-                        stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                    exit = if (reducedMotion) {
+                        ExitTransition.None
+                    } else {
+                        fadeOut(Motion.fade(Motion.FAST)) + androidx.compose.animation.slideOutVertically(Motion.standard()) { it }
+                    },
+                ) {
+                    FloatingBottomPillDock(
+                        selectedTab = nav.tab,
+                        onSelectTab = selectTab,
+                        onlineCount = onlineCount,
+                        pairedCount = pairedCount,
+                        isGlass = isGlass,
+                        reducedMotion = reducedMotion,
+                        backdrop = glassBackdrop,
                     )
-                    (
-                        slideInHorizontally(slide) { w -> if (forward) w / 6 else -w / 6 } +
-                            fadeIn(tween(220, easing = FastOutSlowInEasing))
-                        ) togetherWith (
-                        slideOutHorizontally(slide) { w -> if (forward) -w / 10 else w / 10 } +
-                            fadeOut(tween(120))
-                        )
                 }
             },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
-                .glassBackdropSource(glassBackdrop, enabled = isGlass),
-            label = "main_tab",
-        ) { shownTab ->
-            when (shownTab) {
-                Tab.Home -> saveableStateHolder.SaveableStateProvider("tab_home") {
-                    HomeRoute(
-                        core = core,
-                        nav = nav,
-                        appearance = appearance,
-                        preferences = preferences,
-                        snackbar = snackbar,
-                        showWhatsNewGuideBanner = showWhatsNewGuideBanner,
-                        crash = crash,
-                        starAskedNow = starAskedNow,
-                        homeEditing = homeEditing,
-                        onEditingChange = { homeEditing = it },
-                        onShowUndoSnackbar = showUndoSnackbar,
-                        bottomInset = padding.calculateBottomPadding(),
-                    )
-                }
-                Tab.Settings -> saveableStateHolder.SaveableStateProvider("tab_settings") {
-                    SettingsRoute(
-                        core = core,
-                        state = state,
-                        nav = nav,
-                        appearance = appearance,
-                        preferences = preferences,
-                        onShowUndoSnackbar = showUndoSnackbar,
-                        onQuitApp = onQuitApp,
-                    )
+        ) { padding ->
+            val saveableStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+
+            // Only the top padding here: the pages scroll on behind the dock, and leave room for it
+            // at their end (bottomInset).
+            // Tabs slide toward the side of the tab you picked, on a soft spring.
+            AnimatedContent(
+                targetState = nav.tab,
+                transitionSpec = {
+                    if (reducedMotion) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        val forward = targetState.ordinal > initialState.ordinal
+                        val slide = Motion.gentle<androidx.compose.ui.unit.IntOffset>()
+                        (
+                            slideInHorizontally(slide) { w -> if (forward) w / 6 else -w / 6 } +
+                                fadeIn(Motion.fade())
+                            ) togetherWith (
+                            slideOutHorizontally(slide) { w -> if (forward) -w / 10 else w / 10 } +
+                                fadeOut(Motion.fade(Motion.FAST))
+                            )
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = padding.calculateTopPadding())
+                    .glassBackdropSource(glassBackdrop, enabled = isGlass),
+                label = "main_tab",
+            ) { shownTab ->
+                when (shownTab) {
+                    Tab.Home -> saveableStateHolder.SaveableStateProvider("tab_home") {
+                        HomeRoute(
+                            core = core,
+                            nav = nav,
+                            appearance = appearance,
+                            preferences = preferences,
+                            snackbar = snackbar,
+                            showWhatsNewGuideBanner = showWhatsNewGuideBanner,
+                            crash = crash,
+                            starAskedNow = starAskedNow,
+                            homeEditing = homeEditing,
+                            onEditingChange = { homeEditing = it },
+                            onShowUndoSnackbar = showUndoSnackbar,
+                            bottomInset = padding.calculateBottomPadding(),
+                        )
+                    }
+                    Tab.Settings -> saveableStateHolder.SaveableStateProvider("tab_settings") {
+                        SettingsRoute(
+                            core = core,
+                            state = state,
+                            nav = nav,
+                            appearance = appearance,
+                            preferences = preferences,
+                            onShowUndoSnackbar = showUndoSnackbar,
+                            onQuitApp = onQuitApp,
+                            bottomInset = padding.calculateBottomPadding(),
+                        )
+                    }
                 }
             }
         }
@@ -182,13 +204,14 @@ internal fun SettingsRoute(
     preferences: Preferences,
     onShowUndoSnackbar: (String, String, () -> Unit) -> Unit,
     onQuitApp: () -> Unit,
+    /** How much of the bottom the dock (or the system's bar) covers. */
+    bottomInset: Dp,
 ) {
     val context = LocalContext.current
     val touchpadSensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
     val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
     val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
     val suggestClipboardActions by preferences.suggestClipboardActions.collectAsStateWithLifecycle()
-    val showNowPlaying by preferences.showNowPlaying.collectAsStateWithLifecycle()
     val pcMediaNotification by preferences.pcMediaNotification.collectAsStateWithLifecycle()
     val volumeKeysControlPc by preferences.volumeKeysControlPc.collectAsStateWithLifecycle()
     val pauseMediaOnPcSoundStop by preferences.pauseMediaOnPcSoundStop.collectAsStateWithLifecycle()
@@ -208,6 +231,13 @@ internal fun SettingsRoute(
             }
         }
     }
+    // Home's layout says whether the card shows: hiding it there and here is the same thing.
+    val nowPlayingShown = remember(context, knownDeviceKinds) {
+        app.nectarlink.android.ui.home.HomeLayoutStore.nowPlayingShown(context, knownDeviceKinds)
+    }
+    val showNowPlaying by nowPlayingShown.collectAsStateWithLifecycle(initialValue = remember(nowPlayingShown) {
+        app.nectarlink.android.ui.home.HomeLayoutStore.isNowPlayingShown(context, knownDeviceKinds)
+    })
     SettingsScreen(
         state = state,
         appearance = appearance,
@@ -239,7 +269,6 @@ internal fun SettingsRoute(
         onSetSuggestClipboardActions = preferences::updateSuggestClipboardActions,
         showNowPlaying = showNowPlaying,
         onShowNowPlaying = { enabled ->
-            preferences.updateShowNowPlaying(enabled)
             app.nectarlink.android.ui.home.HomeLayoutStore.setNowPlayingHidden(
                 context = context,
                 hidden = !enabled,
@@ -251,15 +280,11 @@ internal fun SettingsRoute(
                 context = context,
                 knownDevices = knownDeviceKinds,
             )
-            preferences.updateShowNowPlaying(true)
             onShowUndoSnackbar(resetAllMessage, homeUndoLabel) {
                 app.nectarlink.android.ui.home.HomeLayoutStore.restore(
                     context = context,
                     snapshot = snap,
                     knownDevices = knownDeviceKinds,
-                )
-                preferences.updateShowNowPlaying(
-                    app.nectarlink.android.ui.home.HomeLayoutStore.isNowPlayingShown(context),
                 )
             }
         },
@@ -309,6 +334,7 @@ internal fun SettingsRoute(
         onLinkConsumed = { nav.settingsLink = null },
         reselect = nav.settingsReselect,
         onDepthChange = { nav.settingsDeep = it },
+        bottomInset = bottomInset,
         modifier = Modifier.fillMaxSize(),
     )
 }

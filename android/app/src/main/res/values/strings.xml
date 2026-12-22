@@ -71,7 +71,8 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_search">Search settings</string>
-    <string name="settings_search_none">No setting matches that.</string>
+    <string name="settings_search_none_for">Nothing matches “%1$s”.</string>
+    <string name="settings_search_open_guide">Look in the Features guide</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_mode">Mode</string>
@@ -203,9 +204,14 @@
     <string name="transfers_clear_description">Clear finished transfers</string>
     <string name="transfer_sending">Sending to %1$s</string>
     <string name="transfer_receiving">Receiving from %1$s</string>
+    <string name="transfer_to">To %1$s</string>
+    <string name="transfer_done_of">%1$s of %2$s</string>
+    <string name="transfer_left_seconds">about %1$d s</string>
+    <string name="transfer_left_minutes">about %1$d min</string>
+    <string name="transfer_pause_named">Pause %1$s</string>
+    <string name="transfer_resume_named">Resume %1$s</string>
+    <string name="transfer_cancel_named">Cancel %1$s</string>
     <string name="transfer_waiting">Waiting for %1$s</string>
-    <string name="transfer_pause">Pause</string>
-    <string name="transfer_resume">Resume</string>
     <string name="transfer_paused_progress">Paused · %1$s / %2$s</string>
     <string name="transfer_received_from">From %1$s · in Download/Nectarlink</string>
     <string name="transfer_unsaved">Arrived, but couldn’t be saved to Downloads.</string>
@@ -241,7 +247,6 @@
     <string name="clip_nothing_shared">There’s no text to send.</string>
     <string name="clipboard_history_title">Clipboard history</string>
     <string name="clipboard_history_subtitle">Your last 50 clips with your PCs, plus any you pin, kept encrypted on this phone.</string>
-    <string name="clipboard_history_just_now">just now</string>
     <string name="clipboard_history_empty">Nothing yet. Clips shared with your PCs appear here.</string>
     <string name="clipboard_history_search">Search clipboard history</string>
     <string name="clipboard_history_no_match">Nothing matches “%1$s”.</string>
@@ -254,6 +259,11 @@
     <string name="clipboard_history_unpin">Unpin</string>
     <string name="clipboard_history_delete">Delete</string>
     <string name="clipboard_history_clear">Clear history</string>
+    <string name="clipboard_history_pinned">Pinned</string>
+    <string name="clipboard_clear_title">Clear clipboard history?</string>
+    <string name="clipboard_clear_text">The clips on this phone are deleted, pinned ones too. Your PCs keep theirs.</string>
+    <string name="clip_hidden">Copied text</string>
+    <string name="clip_hidden_hint">looks secret, tap to show</string>
     <string name="clipboard_history_done">Done</string>
     <string name="settings_clipboard_title">Clipboard</string>
     <string name="settings_clipboard_passwords">Sync copied passwords</string>
@@ -304,7 +314,7 @@
     <string name="star_title">Enjoying NectarLink?</string>
     <string name="star_text">Tap to star it on GitHub. It helps other people find it.</string>
     <string name="support_title">Support NectarLink</string>
-    <string name="support_body">NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!</string>
+    <string name="support_body">NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you.</string>
     <string name="support_action">Support</string>
     <string name="settings_comb_motion">Animated comb</string>
     <string name="settings_comb_motion_hint">The honeycomb breathes and pulses. It holds still with Remove animations or battery saver on.</string>
@@ -338,7 +348,6 @@
     <string name="peer_kind_phone">Phone</string>
     <string name="peer_kind_tablet">Tablet</string>
     <string name="action_unpair">Unpair</string>
-    <string name="action_pair_new">Pair another PC</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_update">Update</string>
     <string name="update_title">NectarLink %1$s is available</string>
@@ -497,7 +506,7 @@
     <string name="settings_stylus_pressure_firm">Firm</string>
     <string name="remote_mode_touchpad">Touchpad</string>
     <string name="remote_mode_air">Air mouse</string>
-    <string name="remote_mode_presentation">Presentation</string>
+    <string name="remote_mode_slides">Slides</string>
     <string name="remote_touchpad_hint">Drag to move · Tap to click · Two fingers to right-click or scroll · Double-tap and hold to drag</string>
     <!-- The PC remote's Touchpad: the group of buttons for the PC's screen magnifier (what a screen reader says). -->
     <string name="remote_magnifier">Screen zoom</string>
@@ -672,6 +681,7 @@
     <string name="recorder_status_recording">Recording for %1$s</string>
     <string name="recorder_status_paused">Paused</string>
     <string name="recorder_start">Start recording</string>
+    <string name="recorder_screen_title">Recorder</string>
     <string name="recorder_pause">Pause</string>
     <string name="recorder_resume">Resume</string>
     <string name="recorder_no_microphone">The microphone isn\'t available. Another app may be using it.</string>
@@ -772,7 +782,6 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Timeline</string>
-    <string name="timeline_subtitle">Files, clips, links, photos and sessions shared with your PCs.</string>
     <string name="timeline_search">Search timeline</string>
     <string name="timeline_empty">Nothing in your timeline yet.</string>
     <string name="timeline_no_match">Nothing matches “%1$s”.</string>
@@ -792,6 +801,11 @@
     <string name="timeline_action_load_more">Load more</string>
     <string name="timeline_today">Today</string>
     <string name="timeline_yesterday">Yesterday</string>
+    <string name="timeline_all_devices">All devices</string>
+    <string name="timeline_none_of_kind">Nothing of this kind yet.</string>
+    <string name="timeline_clear_title">Clear the Timeline?</string>
+    <string name="timeline_clear_text">The list on this phone is cleared. Files stay where they are, and chat messages stay in their chats.</string>
+    <string name="history_row_options">Options for %1$s</string>
 
     <!-- Data & storage -->
     <string name="data_action_clear">Clear</string>
@@ -806,15 +820,15 @@
     <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Files, clips, links, photos, recordings and sessions · up to 5,000 items</string>
     <string name="data_messages_title">Message cache</string>
-    <string name="data_messages_subtitle">SMS and chat notifications are read live from Android; temporary MMS staging files are kept for up to 5 minutes (PCs cache chat threads for 90 days)</string>
+    <string name="data_messages_subtitle">Texts and chat apps\' notifications are read from Android when needed. Pictures on their way are kept for up to 5 minutes. Your PC keeps conversations for 90 days.</string>
     <string name="data_photos_title">Photo thumbnails &amp; camera cache</string>
-    <string name="data_photos_subtitle">Photos are read directly from MediaStore on demand; temporary Continuity Camera captures are kept for up to 24 hours</string>
+    <string name="data_photos_subtitle">Photos are read when your PC asks for them. Pictures you take for your PC are kept here for up to 24 hours.</string>
     <string name="data_received_files_title">Received-file history</string>
     <string name="data_received_files_subtitle">Transfer log kept with Timeline (saved files in Downloads are never deleted)</string>
-    <string name="data_clear_everything_hint">Deletes clipboard history, Timeline, transfer records and caches. Paired PCs and settings are kept.</string>
+    <string name="data_clear_everything_hint">Deletes clipboard history, Timeline, chat messages, transfer records and caches on this phone. Paired devices and settings are kept.</string>
     <string name="data_clear_everything_button">Clear everything…</string>
     <string name="data_clear_everything_dialog_title">Clear all local data?</string>
-    <string name="data_clear_everything_dialog_body">Deletes clipboard history, Timeline, received-file records and caches on this phone. Paired PCs and settings are kept.</string>
+    <string name="data_clear_everything_dialog_body">Deletes clipboard history, Timeline, your chat messages, received-file records and caches on this phone. Paired devices and settings are kept.</string>
     <string name="data_clear_everything_confirm">Clear everything</string>
     <string name="data_cleared_everything_toast">Cleared all local data on this phone.</string>
 
@@ -936,10 +950,6 @@
 
     <!-- Formatted status & metadata phrases -->
     <string name="transfer_requested_from_size">%1$s wants to send files · %2$s</string>
-    <string name="transfer_sending_progress">Sending to %1$s · %2$s / %3$s</string>
-    <string name="transfer_receiving_progress">Receiving from %1$s · %2$s / %3$s</string>
-    <string name="clipboard_history_meta">%1$s · %2$s</string>
-    <string name="clipboard_history_meta_pinned">%1$s · %2$s · Pinned</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->
@@ -961,6 +971,13 @@
     <string name="widget_actions_description">Send your clipboard or files, ring your PC, or lock, sleep or shut it down.</string>
     <string name="widget_from_pc_title">From your PC</string>
     <string name="widget_from_pc_description">The last clip and file your PC sent, to copy or open.</string>
+    <!-- What the widget picker shows as examples. -->
+    <string name="widget_sample_pc">Desk PC</string>
+    <string name="widget_sample_state">On your network · 82%</string>
+    <string name="widget_sample_song">Song title</string>
+    <string name="widget_sample_artist">Artist</string>
+    <string name="widget_sample_clip">See you at the station at six</string>
+    <string name="widget_sample_file" translatable="false">Holiday.jpg</string>
     <string name="widget_from_pc_empty">Clips and files your PC sends show up here.</string>
     <string name="widget_media_on_pc">On %1$s</string>
     <string name="widget_media_nothing">Nothing playing</string>
@@ -969,7 +986,7 @@
     <string name="widget_battery_charging">Battery %1$d%% · charging</string>
     <string name="widget_link_lan">On your network</string>
     <string name="widget_seen">Seen %1$s</string>
-    <string name="widget_pc_send_clipboard">Send clipboard</string>
+    <string name="widget_pc_send_clipboard">Clipboard</string>
     <string name="widget_power">Power</string>
     <string name="widget_power_lock">Lock</string>
     <string name="widget_power_suspend">Suspend</string>
@@ -996,7 +1013,7 @@
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wake when PC is nearby (Companion Device)</string>
     <string name="companion_wake_on">Associated · Android wakes NectarLink when your PC is nearby</string>
-    <string name="companion_wake_off">Associate your PC so Android wakes NectarLink when its BLE beacon is in range</string>
+    <string name="companion_wake_off">Let Android wake NectarLink when your PC is nearby.</string>
     <string name="companion_wake_associate">Associate</string>
 
     <!-- Flick to Send sheet -->
@@ -1004,7 +1021,6 @@
     <!-- PC notifications & Browse PC files -->
     <string name="channel_pc_notifications">PC notifications</string>
     <string name="channel_peer_notifications">Notifications from your other phone or tablet</string>
-    <string name="action_browse_pc_files">Browse PC files</string>
     <string name="pc_files_title">Files on %1$s</string>
     <string name="pc_files_root">Home</string>
     <string name="pc_files_up">Up</string>
@@ -1034,9 +1050,10 @@
     <string name="remote_input_requested_text">Turn on “NectarLink: control from your PC” in Accessibility to use your PC\'s mouse and keyboard on this phone.</string>
     <string name="permissions_setup_title">Permissions &amp; setup (%1$d remaining)</string>
     <string name="permissions_setup_subtitle">Notifications, calls, texts, photos and background access</string>
+    <string name="permissions_setup_optional_title">Optional permissions</string>
+    <string name="permissions_setup_optional">Optional</string>
     <string name="permissions_setup_hide">Hide setup card</string>
     <string name="permissions_setup_hidden_snackbar">Setup card hidden. You can still allow each permission in Settings.</string>
-    <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Show</string>
     <string name="clipboard_preview_hide">Hide</string>
 
@@ -1081,7 +1098,7 @@
     <string name="send_queue_dropped_unpair">Dropped %1$d queued item(s) for %2$s (device unpaired).</string>
 
     <!-- Setup Walkthrough -->
-    <string name="walkthrough_step_progress">Step %1$d of %2$d</string>
+    <string name="walkthrough_step_named">Step %1$d of %2$d, %3$s</string>
     <string name="walkthrough_stage_desc">Honeycomb setup stage, step %1$d of %2$d</string>
     <string name="walkthrough_action_skip">Skip setup</string>
     <string name="walkthrough_action_back">Back</string>
@@ -1094,12 +1111,12 @@
     <string name="walkthrough_welcome_title">Link your phone and PC</string>
     <string name="walkthrough_welcome_subtitle">Notifications, calls, messages, files, clipboard, camera and screen, shared with your PC.</string>
     <string name="walkthrough_welcome_card_heading">Private by design</string>
-    <string name="walkthrough_welcome_tls_title">End-to-end encrypted (TLS 1.3)</string>
-    <string name="walkthrough_welcome_tls_body">Every connection uses mutually verified device certificates.</string>
-    <string name="walkthrough_welcome_lan_title">Direct over Wi-Fi, Ethernet, or USB</string>
-    <string name="walkthrough_welcome_lan_body">Traffic stays on your network. A relay is used only when Connect over mobile data is on.</string>
-    <string name="walkthrough_welcome_local_title">No account or cloud storage</string>
-    <string name="walkthrough_welcome_local_body">Device keys are protected by Windows DPAPI and the Android Keystore.</string>
+    <string name="walkthrough_welcome_tls_title">Only your devices can read it</string>
+    <string name="walkthrough_welcome_tls_body">Everything between your phone and PC is encrypted from one to the other.</string>
+    <string name="walkthrough_welcome_lan_title">Stays on your network</string>
+    <string name="walkthrough_welcome_lan_body">Over Wi-Fi, Ethernet or USB. A relay is used only when you turn on Connect over mobile data.</string>
+    <string name="walkthrough_welcome_local_title">No account</string>
+    <string name="walkthrough_welcome_local_body">Nothing to sign up for, and nothing kept in a cloud.</string>
 
     <string name="walkthrough_permissions_title">Permissions</string>
     <string name="walkthrough_permissions_subtitle">Grant only what you use. Change any permission later in Settings.</string>
@@ -1204,12 +1221,10 @@
     <string name="walkthrough_done_try_2">2. Share any file or link to NectarLink from Android Share.</string>
 
     <!-- Features Guide Chrome -->
-    <string name="guide_back">Back</string>
     <string name="guide_open_walkthrough">Setup walkthrough</string>
     <string name="guide_title">Features guide</string>
     <string name="guide_subtitle">Check feature readiness on this phone or jump straight to its controls.</string>
     <string name="guide_search_placeholder">Search features or permissions</string>
-    <string name="guide_search_desc">Search features</string>
     <string name="guide_connect_pc_banner">Connect your PC to see which features are ready</string>
     <string name="guide_empty_title">No matching features</string>
     <string name="guide_empty_body">Try another keyword or select All.</string>
@@ -1294,11 +1309,11 @@
     <!-- 3. Now playing -->
     <string name="guide_media_title">Now playing</string>
     <string name="guide_media_summary">Control phone and PC media playback, adjust PC volume, or stream PC audio to your phone speaker.</string>
-    <string name="guide_media_where">Home › Paired PC card › PC audio</string>
+    <string name="guide_media_where">Home › Sound</string>
     <string name="guide_media_needs">Notification access for phone media, online paired PC for PC audio</string>
     <string name="guide_media_need_1">Notification Access on Android to read active media sessions.</string>
     <string name="guide_media_need_2">Online paired PC.</string>
-    <string name="guide_media_phone_1">On Home, expand PC audio on your paired PC card.</string>
+    <string name="guide_media_phone_1">On Home, use the Sound card to play your PC\'s sound here or set its volume.</string>
     <string name="guide_media_phone_2">Adjust the PC volume slider or turn on Use phone as speaker.</string>
     <string name="guide_media_pc_1">Control phone playback with Play, Pause, Next, and Previous on your PC.</string>
     <string name="guide_media_opt_1">Use phone as speaker: Streams audio from your PC to your phone with low latency.</string>
@@ -1354,10 +1369,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">Send files</string>
     <string name="guide_files_summary">Transfer files or folders between phone and PC over Wi-Fi, Ethernet, or USB with pause and resume.</string>
-    <string name="guide_files_where">Home › Paired PC card › Send files / Send a folder</string>
+    <string name="guide_files_where">Home › Your PC\'s card › Send files, and Home › Files and chat</string>
     <string name="guide_files_needs">Paired PC</string>
     <string name="guide_files_need_1">Paired PC (offline files wait in Send queue for up to 7 days).</string>
-    <string name="guide_files_phone_1">On Home, tap Send files or Send a folder on your paired PC card.</string>
+    <string name="guide_files_phone_1">On Home, tap Send files on your PC\'s card, or Send a folder under Files and chat.</string>
     <string name="guide_files_phone_2">Pause, resume, or cancel active transfers in the Transfers card on Home.</string>
     <string name="guide_files_pc_1">Drag files onto the NectarLink window or top-edge island on your PC.</string>
     <string name="guide_files_opt_1">Send files / Send a folder: Transfers individual files or full folder trees.</string>
@@ -1409,10 +1424,10 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">Browse PC files</string>
     <string name="guide_pc_files_summary">Browse folders shared by your PC from your phone and download files to Downloads.</string>
-    <string name="guide_pc_files_where">Home › Paired PC card › Browse PC files</string>
+    <string name="guide_pc_files_where">Home › Files and chat › PC files</string>
     <string name="guide_pc_files_needs">Online paired PC with storage sharing enabled</string>
     <string name="guide_pc_files_need_1">Online paired PC that shares its folders (Your PC in your pocket).</string>
-    <string name="guide_pc_files_phone_1">On Home, tap Browse PC files on your paired PC card and tap any file to download.</string>
+    <string name="guide_pc_files_phone_1">On Home, tap PC files under Files and chat, then tap any file to download it.</string>
     <string name="guide_pc_files_pc_1">In NectarLink’s Settings › Files on your PC, turn on Your PC in your pocket, and See this PC’s folders for this phone.</string>
     <string name="guide_pc_files_opt_1">Browse PC files sheet: Navigate PC folders and download files into Downloads.</string>
     <string name="guide_pc_files_privacy">Downloaded files save locally in your phone Downloads folder.</string>
@@ -1484,10 +1499,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Phone as webcam</string>
     <string name="guide_webcam_summary">Stream your phone\'s front or back camera to your PC at up to 4K or 60 fps.</string>
-    <string name="guide_webcam_where">Home › Paired PC card › Webcam</string>
+    <string name="guide_webcam_where">Home › Use this phone as › Webcam</string>
     <string name="guide_webcam_needs">Camera permission, online paired PC</string>
     <string name="guide_webcam_need_1">Camera permission on Android and an online paired PC.</string>
-    <string name="guide_webcam_phone_1">On Home, tap Webcam on your paired PC card, choose resolution and lens, and tap Start webcam.</string>
+    <string name="guide_webcam_phone_1">On Home, tap Webcam under Use this phone as, pick a resolution and lens, and tap Start webcam.</string>
     <string name="guide_webcam_pc_1">View or record the live camera stream in NectarLink on your PC.</string>
     <string name="guide_webcam_opt_1">Flip camera / Torch / Zoom / Resolution (720p, 1080p, 4K): Live camera controls.</string>
     <string name="guide_webcam_privacy">Never starts silently; shows an ongoing notification while streaming.</string>
@@ -1508,10 +1523,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Voice recorder</string>
     <string name="guide_recorder_summary">Record voice notes with timestamp markers to send to your PC, with automatic offline queuing.</string>
-    <string name="guide_recorder_where">Home › Paired PC card › Record</string>
+    <string name="guide_recorder_where">Home › Use this phone as › Record</string>
     <string name="guide_recorder_needs">Microphone permission, paired PC</string>
     <string name="guide_recorder_need_1">Microphone permission on Android and a paired PC.</string>
-    <string name="guide_recorder_phone_1">On Home, tap Record on your paired PC card and tap Start recording.</string>
+    <string name="guide_recorder_phone_1">On Home, tap Record under Use this phone as, then tap Start recording.</string>
     <string name="guide_recorder_phone_2">Tap Add marker to bookmark moments; recordings send or queue when finished.</string>
     <string name="guide_recorder_pc_1">Completed recordings arrive in your PC Downloads folder and Timeline.</string>
     <string name="guide_recorder_opt_1">Add marker / Send again / Delete: Manage markers and saved recordings.</string>
@@ -1521,11 +1536,11 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Control PC</string>
     <string name="guide_remote_summary">Use your phone as a touchpad, keyboard, voice dictation mic, air mouse, or presentation remote for your PC.</string>
-    <string name="guide_remote_where">Home › Paired PC card › Control PC</string>
+    <string name="guide_remote_where">Home › Your PC\'s card › Control PC</string>
     <string name="guide_remote_needs">Online paired PC with remote control allowed</string>
     <string name="guide_remote_need_1">Online paired PC with control allowed for this phone.</string>
-    <string name="guide_remote_phone_1">On Home, tap Control PC on your paired PC card.</string>
-    <string name="guide_remote_phone_2">Switch between Touchpad, Air mouse, Presentation, Keyboard, and Dictate.</string>
+    <string name="guide_remote_phone_1">On Home, tap Control PC on your PC\'s card.</string>
+    <string name="guide_remote_phone_2">Switch between Touchpad, Air mouse, Slides, Screen and Keyboard.</string>
     <string name="guide_remote_pc_1">Approve remote control on your PC when prompted.</string>
     <string name="guide_remote_opt_1">Touchpad speed: Adjust sensitivity in Settings › Screen and control.</string>
     <string name="guide_remote_privacy">Input events travel over encrypted QUIC streams to your paired PC.</string>
@@ -1559,10 +1574,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Use your phone as a grid of shortcut tiles, media keys, volume sliders, and live PC system gauges.</string>
-    <string name="guide_deck_where">Home › Paired PC card › Deck</string>
+    <string name="guide_deck_where">Home › Use this phone as › Deck</string>
     <string name="guide_deck_needs">Online paired PC</string>
     <string name="guide_deck_need_1">Online paired PC.</string>
-    <string name="guide_deck_phone_1">On Home, tap Deck on your paired PC card and tap any tile to trigger its action.</string>
+    <string name="guide_deck_phone_1">On Home, tap Deck under Use this phone as, then tap any tile to trigger its action.</string>
     <string name="guide_deck_pc_1">Customize Deck pages and tiles in NectarLink on your PC.</string>
     <string name="guide_deck_opt_1">Full screen: Expands the Deck grid across your phone screen.</string>
     <string name="guide_deck_privacy">Deck layouts and system stats stay between your phone and paired PC.</string>
@@ -1571,10 +1586,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Desk Mode</string>
     <string name="guide_desk_summary">Always-on OLED desk clock with live PC connection status, media controls, and quick actions.</string>
-    <string name="guide_desk_where">Home › Paired PC card › Desk clock</string>
+    <string name="guide_desk_where">Home › Use this phone as › Desk clock</string>
     <string name="guide_desk_needs">Paired PC</string>
     <string name="guide_desk_need_1">Paired PC.</string>
-    <string name="guide_desk_phone_1">On Home, tap Desk clock on your paired PC card and place your phone on a stand or charger.</string>
+    <string name="guide_desk_phone_1">On Home, tap Desk clock under Use this phone as, and put your phone on a stand or charger.</string>
     <string name="guide_desk_pc_1">PC media playback and status update live on the Desk Mode display.</string>
     <string name="guide_desk_opt_1">OLED burn-in protection: Periodically shifts layout pixels to protect OLED screens.</string>
     <string name="guide_desk_privacy">Renders locally on your phone from live PC state.</string>
@@ -1583,11 +1598,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">Wake PC</string>
     <string name="guide_wake_summary">Wake a sleeping paired PC over your local network using Wake-on-LAN.</string>
-    <string name="guide_wake_where">Home › Paired PC card › Wake</string>
+    <string name="guide_wake_where">Home › Your PC\'s card › Wake PC</string>
     <string name="guide_wake_needs">Paired PC with Wake-on-LAN enabled in BIOS and network adapter</string>
     <string name="guide_wake_need_1">Paired PC connected over LAN at least once so NectarLink learns its MAC address.</string>
     <string name="guide_wake_need_2">Wake-on-LAN enabled in Windows network adapter settings and BIOS/UEFI.</string>
-    <string name="guide_wake_phone_1">When your paired PC is offline on Home, tap Wake on its card.</string>
+    <string name="guide_wake_phone_1">When your PC is offline, tap Wake PC on its card on Home.</string>
     <string name="guide_wake_pc_1">Enable Wake-on-LAN packet wake in Device Manager › Network adapters › Power Management.</string>
     <string name="guide_wake_opt_1">Wake: Sends a Wake-on-LAN packet on the local network.</string>
     <string name="guide_wake_privacy">Uses the MAC address learned during a previous authenticated LAN session.</string>
@@ -1596,12 +1611,12 @@
     <!-- 26. Quick actions -->
     <string name="guide_quick_title">Quick actions</string>
     <string name="guide_quick_summary">Ring, Lock, or Sleep your PC from Home or the home-screen widget, and control phone DND, flashlight, and brightness from your PC.</string>
-    <string name="guide_quick_where">Home › Paired PC card (and Settings › Screen and control)</string>
+    <string name="guide_quick_where">Home › System &amp; power (and Settings › Screen and control)</string>
     <string name="guide_quick_needs">Do Not Disturb access and Screen brightness permission for PC-to-phone toggles</string>
     <string name="guide_quick_need_1">Ring PC, Lock PC, Sleep, and phone flashlight work without extra permissions.</string>
     <string name="guide_quick_need_2">Do Not Disturb and silent mode require Do Not Disturb access.</string>
     <string name="guide_quick_need_3">Phone brightness control requires Screen brightness permission or Elevated.</string>
-    <string name="guide_quick_phone_1">Use Ring PC, Lock PC, and Sleep on your paired PC card on Home or add the PC at a glance or Quick actions widget.</string>
+    <string name="guide_quick_phone_1">Use Lock PC, Unlock PC and Power on Home, and Ring PC under Files and chat, or add the PC at a glance or Quick actions widget.</string>
     <string name="guide_quick_pc_1">Toggle phone DND, ringer, flashlight, volume, and brightness from NectarLink on your PC.</string>
     <string name="guide_quick_opt_1">Do Not Disturb / Screen brightness: Grant in Settings › Screen and control.</string>
     <string name="guide_quick_privacy">Commands are authenticated per device over TLS 1.3.</string>
@@ -1630,7 +1645,7 @@
     <string name="guide_doctor_phone_1">Open Settings › Battery and background and allow unrestricted battery usage.</string>
     <string name="guide_doctor_phone_2">Follow the OEM battery guide if your phone vendor restricts background apps.</string>
     <string name="guide_doctor_pc_1">Open Connection Doctor on your PC to inspect transport latency, ports, and link health.</string>
-    <string name="guide_doctor_opt_1">Wake when PC is nearby: Associates your PC so Android wakes NectarLink when in BLE range.</string>
+    <string name="guide_doctor_opt_1">Wake when PC is nearby: Android wakes NectarLink when your PC is in Bluetooth range.</string>
     <string name="guide_doctor_privacy">Diagnostics run locally between your phone and paired PC.</string>
     <string name="guide_doctor_limits">Some phone makers\' battery savers must be set to Unrestricted.</string>
     <string name="pair_link_ask_title">Pair from a link?</string>
@@ -1658,11 +1673,15 @@
     <string name="update_channel_stable_text">Releases, tested and less often.</string>
     <string name="update_channel_nightly_text">The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this phone keeps its build until the next release is newer.</string>
 
-    <string name="home_guide_title">Guide</string>
     <string name="home_whats_new_guide">What is new: Features guide</string>
     <string name="home_guide_card_body">Explore every NectarLink feature, check live permissions, or tap Show me to jump straight to any control.</string>
     <string name="home_no_pc_paired">No PC paired yet</string>
-    <string name="home_no_pc_body">Open NectarLink on your Windows, Mac or Linux PC to pair by QR code or local discovery, or reopen the setup walkthrough.</string>
+    <string name="home_no_pc_body">Open NectarLink on your Windows, Mac or Linux PC, then pair it here.</string>
+    <string name="home_pair_pc">Pair a PC</string>
+    <string name="home_pair_device">Pair a device</string>
+    <string name="device_paired_on">paired %1$s</string>
+    <string name="core_failed_title">NectarLink couldn\'t start</string>
+    <string name="core_failed_text">Close the app and open it again. If that doesn\'t help, restart your phone. Your pairings and history are kept.</string>
     <string name="home_background_clipboard_title">Background clipboard &amp; full control</string>
     <string name="home_background_clipboard_body">Sync clipboard in the background and enable touch control via Wireless Debugging.</string>
     <string name="settings_theme_artwork_color">Media artwork color</string>
@@ -1796,20 +1815,21 @@
     <string name="profile_other">Second profile</string>
     <string name="relay_waiting">Waiting for the connection service…</string>
     <string name="relay_away_hint">Turn on Connect over mobile data to use your enabled relays.</string>
-    <string name="relay_selection_hint">The switches control which servers iroh can select as a home relay for this device.</string>
-    <string name="relay_home">Home relays</string>
-    <string name="relay_home_empty">No home relay selected</string>
+    <string name="relay_selection_hint">Used when your phone and PC aren\'t on the same network. Your phone picks the fastest one that\'s on. Relays can\'t read what they pass on.</string>
+    <string name="relay_home">In use now</string>
+    <string name="relay_home_empty">None</string>
     <string name="relay_home_connected">Connected · %1$s</string>
     <string name="relay_home_failed">Connection failed · %1$s</string>
     <string name="relay_home_connecting">Connecting · %1$s</string>
-    <string name="relay_device_routes">Device traffic via relay</string>
-    <string name="relay_routes_empty">No device traffic routed through a relay</string>
+    <string name="relay_device_routes">Devices going through a relay</string>
+    <string name="relay_routes_empty">None</string>
     <string name="relay_route">%1$s via %2$s</string>
     <string name="relay_check_all">Check all relays</string>
     <string name="relay_checking">Checking relays…</string>
     <string name="relay_checking_short">Checking…</string>
     <string name="relay_not_checked">Not checked</string>
     <string name="relay_rtt">%1$d ms</string>
+    <string name="relay_show_addresses">Show addresses</string>
     <string name="relay_timed_out">Timed out</string>
     <string name="relay_unreachable">Unreachable</string>
     <string name="relay_address">Custom relay address</string>
@@ -1839,7 +1859,6 @@
     <string name="report_what_hint">What you did, what you expected, and what happened instead.</string>
     <string name="report_just_now">It happened just now</string>
     <string name="report_next">Next</string>
-    <string name="report_back">Back</string>
     <string name="report_public">This is everything in the report. It will be public on GitHub. It has no names, messages, files, numbers or addresses from NectarLink, only what you wrote above.</string>
     <string name="report_contact_warning">What you wrote looks like it has an email address or phone number in it. Reports are public, so go back and remove it unless you mean to share it.</string>
     <string name="report_part_devices">About the devices</string>
@@ -1916,6 +1935,7 @@
     <string name="whats_new_in_this_version">In this version</string>
     <string name="whats_new_more">and %1$d more</string>
     <string name="whats_new_empty">Nothing to list for this build.</string>
+    <string name="whats_new_on_pc">On your PC</string>
     <string name="whats_new_release_notes">Release notes on GitHub</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Calls from your PC</string>
@@ -2007,26 +2027,30 @@
     <string name="action_chat">Chat</string>
     <string name="channel_chat">Chat</string>
     <string name="chat_you">You</string>
-    <string name="chat_empty">Type a note and it shows on %1$s.</string>
-    <string name="chat_composer_hint">Note</string>
-    <string name="chat_composer_label">Note to %1$s</string>
+    <string name="chat_empty">Type a message and it shows on %1$s.</string>
+    <string name="chat_composer_hint">Message %1$s</string>
+    <string name="chat_composer_label">Message to %1$s</string>
     <string name="chat_send">Send</string>
     <string name="chat_save">Save</string>
-    <string name="chat_editing">Editing note</string>
-    <string name="chat_offline">Connect to %1$s to send notes.</string>
-    <string name="chat_too_old">Update NectarLink on %1$s to send notes.</string>
-    <string name="chat_too_long">A note can be up to %1$d characters.</string>
+    <string name="chat_editing">Editing message</string>
+    <string name="chat_offline">Connect to %1$s to send messages.</string>
+    <string name="chat_too_old">Update NectarLink on %1$s to send messages.</string>
+    <string name="chat_too_long">A message can be up to %1$d characters.</string>
     <string name="chat_not_connected">%1$s isn\'t connected.</string>
     <string name="chat_action_copy">Copy</string>
     <string name="chat_action_edit">Edit</string>
     <string name="chat_action_delete">Delete</string>
-    <string name="chat_delete_title">Delete this note?</string>
+    <string name="chat_delete_title">Delete this message?</string>
     <string name="chat_delete_text">It\'s deleted on %1$s too.</string>
     <string name="chat_delete_text_offline">%1$s isn\'t connected, so it stays there.</string>
     <string name="chat_note_mine">You, %1$s: %2$s</string>
     <string name="chat_note_from">%1$s, %2$s: %3$s</string>
-    <string name="chat_note_options">Note options</string>
-    <string name="chat_earlier">Earlier notes</string>
+    <string name="chat_note_options">Message options</string>
+    <string name="chat_earlier">Earlier messages</string>
+    <string name="chat_new_below">New messages</string>
+    <string name="chat_clear">Clear chat</string>
+    <string name="chat_clear_title">Clear this chat?</string>
+    <string name="chat_clear_text">The messages are deleted on this phone. %1$s keeps its own, and files stay.</string>
     <string name="chat_attach">Attach</string>
     <string name="chat_attach_media">Photos and videos</string>
     <string name="chat_attach_files">Files</string>
@@ -2041,12 +2065,14 @@
     <string name="chat_action_open_with">Open with</string>
     <string name="chat_viewer_cant_show">This picture can\'t be shown here. Open with shows it in another app.</string>
     <string name="chat_video_cant_play">This video can\'t be played here. Open with plays it in another app.</string>
-    <string name="timeline_filter_notes">Notes</string>
+    <string name="timeline_filter_notes">Messages</string>
     <string name="links_device_toggle">Open its links here</string>
     <string name="links_device_toggle_hint">Links sent from %1$s open in this phone\'s browser.</string>
     <string name="links_off_on_pc">Opening links is turned off for this phone on %1$s.</string>
     <string name="share_confirm_link">Open this link on %1$s?</string>
     <string name="share_confirm_text">Copy this text to %1$s?</string>
+    <string name="share_pick_text">Copy this text to which PC?</string>
+    <string name="share_to_all">All of them</string>
     <string name="share_confirm_send">Send</string>
     <string name="settings_open_shared_files">Open files shared from the PC</string>
     <string name="settings_open_shared_files_hint">A photo or document the PC hands off opens as soon as it arrives. When off, tap its notification to open it.</string>
@@ -2117,9 +2143,9 @@
     <string name="home_size_large">Large</string>
     <string name="home_make_smaller">Make smaller</string>
     <string name="home_make_larger">Make larger</string>
-    <string name="home_move_up">Move up</string>
-    <string name="home_move_down">Move down</string>
     <string name="home_hide">Hide</string>
+    <string name="home_move_card_up">Move %1$s up</string>
+    <string name="home_move_card_down">Move %1$s down</string>
     <string name="home_hide_from_home">Hide from Home</string>
     <string name="home_add">Add</string>
     <string name="home_choose_items">Choose what it shows</string>
@@ -2131,17 +2157,25 @@
     <string name="home_gallery_on_home">On Home</string>
     <string name="home_gallery_all_added">Every card is already on Home.</string>
     <string name="home_card_new">New</string>
+    <string name="home_card_desc_pc">Your PC, with what you do most: Control PC, Send files and Send clipboard.</string>
+    <string name="home_pc_options">Options for %1$s</string>
+    <string name="home_wake_pc">Wake PC</string>
+    <string name="home_send_later">Send later</string>
+    <string name="home_tile_pc_files">PC files</string>
+    <string name="home_tile_power">Power</string>
+    <string name="home_status_battery">%1$d%% battery</string>
+    <string name="home_status_battery_charging">%1$d%% battery, charging</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Device</string>
-    <string name="home_card_control">Control</string>
-    <string name="home_card_send">Send</string>
+    <string name="home_card_control">Use this phone as</string>
+    <string name="home_card_send">Files and chat</string>
     <string name="home_card_sound">Sound</string>
     <string name="home_card_system_power">System &amp; power</string>
     <string name="home_card_desc_now_playing">Play, pause and switch where media plays.</string>
-    <string name="home_card_desc_control">Control PC, Deck, Desk clock and Webcam.</string>
-    <string name="home_card_desc_send">Send files, folders, clipboard, browse PC files and Chat.</string>
+    <string name="home_card_desc_control">Deck, Desk clock, webcam and recorder for your PC.</string>
+    <string name="home_card_desc_send">Send a folder, look through your PC\'s files, chat and ring your PC.</string>
     <string name="home_card_desc_sound">Phone as speaker, microphone and PC volume.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, voice memo, Ring PC, Lock and power.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, lock, unlock and power.</string>
     <string name="home_card_desc_localsend">Send files to nearby LocalSend devices.</string>
     <string name="home_card_desc_clipboard">Things you copied on either device.</string>
     <string name="home_card_desc_timeline">What moved between your devices lately.</string>

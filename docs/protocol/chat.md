@@ -5,8 +5,9 @@
 
 Two paired devices keep a chat: short notes typed on one show on the other.
 Each device keeps its own copy of the chat on its timeline, as an entry of
-kind `message`, so history, search and retention work as they do for
-everything else the two share.
+kind `message`, so history and search work as they do for everything else
+the two share. Clearing the timeline and its limits leave the notes: a chat
+is cleared by itself, and has its own age limit.
 
 All messages travel on the **control stream** (v0 §4), in order, so an edit
 or a delete never overtakes the note it changes.

@@ -2528,6 +2528,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     fun clearTimeline() = timeline.clear()
 
+    /** Clears this phone's copy of the chat with [deviceId] ([CoreTimeline.clearChat]). */
+    fun clearChat(deviceId: String) = timeline.clearChat(deviceId)
+
     // ---- Data retention & Clear everything ----
 
     fun clearMessageCache() = timeline.clearMessageCache()

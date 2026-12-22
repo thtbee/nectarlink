@@ -68,6 +68,7 @@ import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.core.DeckState
 import app.nectarlink.core.MediaAction
 import app.nectarlink.core.MediaPlayer
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -492,18 +493,14 @@ private fun PcVolume(
     onPickPcOutput: (pc: String, output: String) -> Unit,
 ) {
     val state = entry.deckState ?: return
-    var dragging by remember { mutableStateOf<Float?>(null) }
     var showWhere by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.pc_audio_volume)
-    Slider(
-        value = dragging ?: state.volume.toFloat(),
-        onValueChange = { dragging = it },
-        onValueChangeFinished = {
-            dragging?.let { onSetPcAudio(entry.pc.pc, it.toInt(), null) }
-            dragging = null
-        },
-        valueRange = 0f..100f,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+    val reported = state.volume.toInt()
+    PcVolumeSlider(
+        state = rememberPcVolumeState(reported),
+        reported = reported,
+        onSet = { onSetPcAudio(entry.pc.pc, it, null) },
+        live = false,
+        modifier = Modifier.fillMaxWidth(),
     )
     val thisPhoneInline = stringResource(R.string.media_center_on_phone)
     val playsOn = pcPlaysOnName(state, entry.pc.pcName, thisPhoneInline)
@@ -578,7 +575,8 @@ private fun PhoneVolume(
         value = volume,
         onValueChange = {
             volume = it
-            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, it.toInt(), 0) }
+            // Rounded: a step comes as a hair under it, and cutting that off landed one lower.
+            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, it.roundToInt(), 0) }
         },
         valueRange = 0f..max.toFloat(),
         steps = (max - 1).coerceAtLeast(0),

@@ -27,6 +27,7 @@ internal fun homeCardTitleRes(cardId: String): Int = when (cardId) {
 /** One-line description shown in the Add cards sheet. */
 @StringRes
 internal fun homeCardDescriptionRes(cardId: String): Int = when (cardId) {
+    HomeCardIds.PC -> R.string.home_card_desc_pc
     HomeCardIds.NOW_PLAYING -> R.string.home_card_desc_now_playing
     HomeCardIds.CONTROL -> R.string.home_card_desc_control
     HomeCardIds.SEND -> R.string.home_card_desc_send
@@ -57,34 +58,6 @@ internal fun cardSizeNameRes(size: CardSize): Int = when (size) {
 /** Localized label for an item inside a card's "Choose what it shows" sheet. */
 @StringRes
 internal fun homeCardItemLabelRes(cardId: String, itemId: String): Int = when (cardId) {
-    HomeCardIds.CONTROL -> when (itemId) {
-        HomeCardItemIds.REMOTE -> R.string.action_remote_pc
-        HomeCardItemIds.DECK -> R.string.action_deck_pc
-        HomeCardItemIds.DESK -> R.string.action_desk_pc
-        HomeCardItemIds.WEBCAM -> R.string.action_webcam_pc
-        else -> R.string.action_remote_pc
-    }
-    HomeCardIds.SEND -> when (itemId) {
-        HomeCardItemIds.SEND_FILES -> R.string.action_send_files
-        HomeCardItemIds.SEND_FOLDER -> R.string.action_send_folder
-        HomeCardItemIds.SEND_CLIPBOARD -> R.string.action_send_clipboard
-        HomeCardItemIds.BROWSE_PC_FILES -> R.string.action_browse_pc_files
-        HomeCardItemIds.CHAT -> R.string.action_chat
-        else -> R.string.action_send_files
-    }
-    HomeCardIds.SYSTEM_POWER -> when (itemId) {
-        HomeCardItemIds.RADIOS -> R.string.home_item_radios
-        HomeCardItemIds.RECORD -> R.string.action_record_pc
-        HomeCardItemIds.RING -> R.string.action_ring_pc
-        HomeCardItemIds.UNLOCK -> R.string.action_unlock_pc
-        HomeCardItemIds.LOCK -> R.string.action_lock_pc
-        HomeCardItemIds.SLEEP -> R.string.action_sleep_pc
-        HomeCardItemIds.HIBERNATE -> R.string.action_hibernate_pc
-        HomeCardItemIds.SHUTDOWN -> R.string.action_shutdown_pc
-        HomeCardItemIds.RESTART -> R.string.action_restart_pc
-        HomeCardItemIds.SCREEN_OFF -> R.string.action_screen_off_pc
-        else -> R.string.action_lock_pc
-    }
     HomeCardIds.PEER -> when (itemId) {
         HomeCardItemIds.PEER_RING -> R.string.action_ring_device
         HomeCardItemIds.PEER_SEND_FILES -> R.string.action_send_files
@@ -93,7 +66,32 @@ internal fun homeCardItemLabelRes(cardId: String, itemId: String): Int = when (c
         HomeCardItemIds.PEER_CONTROL -> R.string.peer_control
         else -> R.string.action_send_files
     }
-    else -> R.string.action_remote_pc
+    else -> pcActionLabel(itemId)
+}
+
+/** An action's label, the same on whichever of a PC's cards it sits. */
+@StringRes
+internal fun pcActionLabel(itemId: String): Int = when (itemId) {
+    HomeCardItemIds.REMOTE -> R.string.action_remote_pc
+    HomeCardItemIds.DECK -> R.string.action_deck_pc
+    HomeCardItemIds.DESK -> R.string.action_desk_pc
+    HomeCardItemIds.WEBCAM -> R.string.action_webcam_pc
+    HomeCardItemIds.RECORD -> R.string.action_record_pc
+    HomeCardItemIds.SEND_FILES -> R.string.action_send_files
+    HomeCardItemIds.SEND_FOLDER -> R.string.action_send_folder
+    HomeCardItemIds.SEND_CLIPBOARD -> R.string.action_send_clipboard
+    HomeCardItemIds.BROWSE_PC_FILES -> R.string.home_tile_pc_files
+    HomeCardItemIds.CHAT -> R.string.action_chat
+    HomeCardItemIds.RADIOS -> R.string.home_item_radios
+    HomeCardItemIds.RING -> R.string.action_ring_pc
+    HomeCardItemIds.UNLOCK -> R.string.action_unlock_pc
+    HomeCardItemIds.LOCK -> R.string.action_lock_pc
+    HomeCardItemIds.SLEEP -> R.string.action_sleep_pc
+    HomeCardItemIds.HIBERNATE -> R.string.action_hibernate_pc
+    HomeCardItemIds.SHUTDOWN -> R.string.action_shutdown_pc
+    HomeCardItemIds.RESTART -> R.string.action_restart_pc
+    HomeCardItemIds.SCREEN_OFF -> R.string.action_screen_off_pc
+    else -> R.string.home_tile_power
 }
 
 /** Material Symbols Rounded icon for each Home card id (used in Add cards previews). */

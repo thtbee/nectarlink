@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.walkthrough
 
+import androidx.annotation.StringRes
+import app.nectarlink.android.R
+
 /**
  * The 5 steps of the first-run setup walkthrough.
  */
-enum class WalkthroughStep(val index: Int, val title: String) {
-    Welcome(0, "Welcome"),
-    Permissions(1, "Permissions"),
-    Pair(2, "Pair with your PC"),
-    PowerLevel(3, "Choose your power level"),
-    Done(4, "Setup complete"),
+enum class WalkthroughStep(val index: Int, @StringRes val titleRes: Int) {
+    Welcome(0, R.string.walkthrough_welcome_title),
+    Permissions(1, R.string.walkthrough_permissions_title),
+    Pair(2, R.string.walkthrough_pair_title),
+    PowerLevel(3, R.string.walkthrough_power_title),
+    Done(4, R.string.walkthrough_done_title),
     ;
 
     val next: WalkthroughStep?
@@ -38,23 +41,6 @@ data class WalkthroughPersistence(
 
     fun goToStep(step: WalkthroughStep): WalkthroughPersistence =
         copy(currentStepIndex = step.index)
-
-    fun complete(): WalkthroughPersistence = copy(
-        completed = true,
-        currentStepIndex = 0,
-        whatsNewGuideDismissed = true,
-    )
-
-    fun skip(): WalkthroughPersistence = copy(
-        completed = true,
-        currentStepIndex = 0,
-        whatsNewGuideDismissed = true,
-    )
-
-    fun reopen(): WalkthroughPersistence = copy(
-        completed = false,
-        currentStepIndex = WalkthroughStep.Welcome.index,
-    )
 
     fun dismissWhatsNewGuide(): WalkthroughPersistence = copy(
         whatsNewGuideDismissed = true,

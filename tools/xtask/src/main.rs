@@ -327,6 +327,11 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
         "@Immutable".into(),
         "data class Seed(val color: Color, val light: Palette, val dark: Palette)".into(),
         String::new(),
+        "/** One step of the type scale: its size in sp, line height as a factor of it, tracking in em. */"
+            .into(),
+        "@Immutable".into(),
+        "data class TypeStep(val size: Float, val lineHeight: Float, val tracking: Float)".into(),
+        String::new(),
         "object Tokens {".into(),
         format!("    const val DEFAULT_SEED = \"{default_seed}\""),
         String::new(),
@@ -384,6 +389,41 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
     out.push(format!("    val warningDark = {}", status_color("dark", "warning")?));
     out.push(format!("    val errorLight = {}", status_color("light", "error")?));
     out.push(format!("    val errorDark = {}", status_color("dark", "error")?));
+    for (name, variant) in [("Paper", "paper"), ("Slate", "slate")] {
+        let hex = variants
+            .pointer(&format!("/{variant}/warning"))
+            .and_then(Value::as_str)
+            .context("missing graphite warning")?;
+        out.push(format!("    val graphite{name}Warning = {}", kotlin_color(hex)));
+    }
+    let float = |path: &str| -> Result<f64> {
+        tokens.pointer(path).and_then(Value::as_f64).with_context(|| format!("missing {path}"))
+    };
+    out.push(String::new());
+    out.push("    // The type scale (typography).".into());
+    for step in ["displayLarge", "displaySmall", "headline", "title", "body", "bodySmall", "label", "caption"]
+    {
+        let mut name = step.to_owned();
+        name[..1].make_ascii_uppercase();
+        out.push(format!(
+            "    val type{name} = TypeStep({}f, {}f, {}f)",
+            float(&format!("/typography/{step}/size"))?,
+            float(&format!("/typography/{step}/lineHeight"))?,
+            float(&format!("/typography/{step}/tracking"))?,
+        ));
+    }
+    out.push(String::new());
+    out.push("    // Motion: springs for movement, durations only for fades.".into());
+    for spring in ["gentle", "standard", "snappy"] {
+        let name = spring.to_ascii_uppercase();
+        for (part, key) in [("STIFFNESS", "stiffness"), ("DAMPING", "damping")] {
+            let value = float(&format!("/motion/spring/{spring}/{key}"))?;
+            out.push(format!("    const val SPRING_{name}_{part} = {value}f"));
+        }
+    }
+    out.push(format!("    const val FADE_FAST_MS = {}", float("/motion/fade/fast")? as i64));
+    out.push(format!("    const val FADE_NORMAL_MS = {}", float("/motion/fade/normal")? as i64));
+    out.push(format!("    const val PRESS_SCALE = {}f", float("/motion/pressScale")?));
     out.push("}".into());
     out.push(String::new());
     Ok(out.join("\n"))

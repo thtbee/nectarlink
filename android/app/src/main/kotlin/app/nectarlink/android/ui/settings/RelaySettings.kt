@@ -5,7 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -50,6 +51,8 @@ internal fun RelaySettingsPage(awayMode: Boolean) {
     var editing by remember { mutableStateOf(false) }
     var address by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<RelayEditResult?>(null) }
+    // The servers by who runs them and where; their addresses only when asked for.
+    var addresses by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -87,6 +90,10 @@ internal fun RelaySettingsPage(awayMode: Boolean) {
         PageNote(stringResource(R.string.relay_waiting))
         return
     }
+    val names = current.servers.associate { server ->
+        val place = stringResource(regionTitle(server.region))
+        server.url to if (addresses || server.provider.isEmpty()) server.url else "${server.provider} · $place"
+    }
     if (!awayMode) PageNote(stringResource(R.string.relay_away_hint))
     PageNote(stringResource(R.string.relay_selection_hint))
     SettingsGroup(stringResource(R.string.relay_home)) {
@@ -97,13 +104,13 @@ internal fun RelaySettingsPage(awayMode: Boolean) {
                 relay.failed -> R.string.relay_home_failed
                 else -> R.string.relay_home_connecting
             }
-            InfoRow("relay.home.${relay.url}", stringResource(label, relay.url))
+            InfoRow("relay.home.${relay.url}", stringResource(label, names[relay.url] ?: relay.url))
         }
     }
     SettingsGroup(stringResource(R.string.relay_device_routes)) {
         if (current.routes.isEmpty()) InfoRow("relay.routes", stringResource(R.string.relay_routes_empty))
         current.routes.forEach { route ->
-            InfoRow("relay.route.${route.device}", stringResource(R.string.relay_route, route.device, route.url))
+            InfoRow("relay.route.${route.device}", stringResource(R.string.relay_route, route.device, names[route.url] ?: route.url))
         }
     }
     SettingsGroup(null) {
@@ -123,6 +130,13 @@ internal fun RelaySettingsPage(awayMode: Boolean) {
                     }
                 }
             },
+        )
+        SwitchRow(
+            key = "relay.addresses",
+            title = stringResource(R.string.relay_show_addresses),
+            hint = null,
+            checked = addresses,
+            onCheckedChange = { addresses = it },
         )
         BlockRow(SettingRow.RELAY_ADD.key) {
             OutlinedTextField(
@@ -155,6 +169,7 @@ internal fun RelaySettingsPage(awayMode: Boolean) {
             servers.forEach { server ->
                 RelayServerRow(
                     server = server,
+                    addressShown = addresses,
                     probe = probes[server.url],
                     checking = checking,
                     editing = editing,
@@ -168,6 +183,7 @@ internal fun RelaySettingsPage(awayMode: Boolean) {
 @Composable
 private fun SettingsCardScope.RelayServerRow(
     server: RelayServer,
+    addressShown: Boolean,
     probe: RelayProbe?,
     checking: Boolean,
     editing: Boolean,
@@ -184,7 +200,7 @@ private fun SettingsCardScope.RelayServerRow(
     SwitchRow(
         key = "relay.server.${server.url}",
         title = server.provider.ifEmpty { server.url },
-        hint = if (server.provider.isEmpty()) status else server.url + " · " + status,
+        hint = if (server.provider.isEmpty() || !addressShown) status else server.url + " · " + status,
         checked = server.enabled,
         enabled = !editing,
         onCheckedChange = { onEdit(if (it) RelayEdit.ENABLE else RelayEdit.DISABLE) },

@@ -38,6 +38,9 @@ internal class SettingsNav(initial: List<SettingsPage>) {
 
     fun handlesBack(twoPane: Boolean): Boolean = !atHome && (!twoPane || stack.size > 2 || top == SettingsPage.Search)
 
+    /** The page Back shows, or null where Back isn't Settings' to handle ([handlesBack]). */
+    fun below(twoPane: Boolean): SettingsPage? = if (handlesBack(twoPane)) stack[stack.lastIndex - 1] else null
+
     fun reselect(twoPane: Boolean) {
         when {
             twoPane && top != SettingsPage.Search -> showBeside(SettingsPage.Search)

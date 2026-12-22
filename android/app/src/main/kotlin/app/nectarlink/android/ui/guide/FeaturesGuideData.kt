@@ -35,7 +35,6 @@ enum class GuideHighlightTarget {
     HOME_TIMELINE,
     HOME_SEND_QUEUE,
     HOME_SETUP_PERMISSIONS,
-    HOME_LOCALSEND,
     SETTINGS_DEVICES,
     SETTINGS_NOTIFICATIONS,
     SETTINGS_CONTROL,
@@ -44,7 +43,6 @@ enum class GuideHighlightTarget {
     SETTINGS_PHOTOS_STORAGE,
     SETTINGS_CLIPBOARD,
     SETTINGS_LOCALSEND,
-    SETTINGS_DATA_STORAGE,
     SETTINGS_SCREEN,
     SETTINGS_CONNECTION,
 }
@@ -719,7 +717,7 @@ object FeaturesGuideCatalog {
                 }
             },
             evaluateFixAction = { state ->
-                if (!state.hasElevatedCapability(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)) {
+                if (!state.hasElevatedCapability(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY) && state.elevatedOffered) {
                     GuideFixAction.ENABLE_ELEVATED
                 } else {
                     null
@@ -944,7 +942,7 @@ object FeaturesGuideCatalog {
                 }
             },
             evaluateFixAction = { state ->
-                if (!state.elevated && !state.hideElevated && !state.harmonyNext) GuideFixAction.ENABLE_ELEVATED else null
+                if (!state.elevated && state.elevatedOffered) GuideFixAction.ENABLE_ELEVATED else null
             },
         ),
 
@@ -1178,6 +1176,9 @@ object FeaturesGuideCatalog {
         ),
     )
 
+    /** The features to show: Elevated's own only where it can be set up. */
+    fun offered(includeElevated: Boolean): List<FeatureGuideEntry> = entries.filter { includeElevated || it.id != "elevated_mode" }
+
     fun filter(
         context: Context,
         area: FeatureArea,
@@ -1185,8 +1186,7 @@ object FeaturesGuideCatalog {
         includeElevated: Boolean = true,
     ): List<FeatureGuideEntry> {
         val q = searchQuery.trim().lowercase()
-        return entries.filter { entry ->
-            val allowed = includeElevated || entry.id != "elevated_mode"
+        return offered(includeElevated).filter { entry ->
             val matchesArea = area == FeatureArea.All || entry.area == area
             val matchesQuery = q.isEmpty() ||
                 context.getString(entry.titleRes).lowercase().contains(q) ||
@@ -1194,23 +1194,7 @@ object FeaturesGuideCatalog {
                 context.getString(entry.whereTextRes).lowercase().contains(q) ||
                 context.getString(entry.needsSummaryRes).lowercase().contains(q) ||
                 entry.keywords.any { it.lowercase().contains(q) }
-            allowed && matchesArea && matchesQuery
-        }
-    }
-
-    fun filter(
-        area: FeatureArea,
-        searchQuery: String,
-        includeElevated: Boolean = true,
-    ): List<FeatureGuideEntry> {
-        val q = searchQuery.trim().lowercase()
-        return entries.filter { entry ->
-            val allowed = includeElevated || entry.id != "elevated_mode"
-            val matchesArea = area == FeatureArea.All || entry.area == area
-            val matchesQuery = q.isEmpty() ||
-                entry.id.lowercase().contains(q) ||
-                entry.keywords.any { it.lowercase().contains(q) }
-            allowed && matchesArea && matchesQuery
+            matchesArea && matchesQuery
         }
     }
 }

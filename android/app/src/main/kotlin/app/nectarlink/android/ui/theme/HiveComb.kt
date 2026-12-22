@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -33,10 +36,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlin.math.floor
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.flow.first
 
 /** The Hive theme is active. */
 val LocalHiveTheme = compositionLocalOf { false }
@@ -66,8 +71,9 @@ fun rememberPowerSaver(): Boolean {
  *
  * Light on the battery: on Android 13 and newer one GPU shader draws it;
  * time advances about 30 times a second (the motion is slow enough that more
- * looks the same), and only while the app is in front. Only the backdrop
- * redraws, never the content above it. With [animate] false it holds still.
+ * looks the same), only while the app is in front, and rests a few seconds after the
+ * last touch ([wokenAt]) until the next. Only the backdrop redraws, never the content
+ * above it. With [animate] false it holds still.
  * Older Android draws the same comb from a cached path and only breathes.
  */
 @Composable
@@ -78,6 +84,8 @@ fun HiveComb(
     amoled: Boolean = false,
     modifier: Modifier = Modifier,
     cellDp: Float = Tokens.COMB_CELL_DP,
+    /** When someone last touched the screen, in [SystemClock.uptimeMillis]. */
+    wokenAt: () -> Long = { 0L },
     origin: (androidx.compose.ui.geometry.Size) -> Offset = { Offset(it.width / 2f, it.height * 0.18f) },
 ) {
     val line = if (dark) {
@@ -98,11 +106,19 @@ fun HiveComb(
     LaunchedEffect(animate, lifecycle) {
         if (!animate) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val base = time
-            val since = SystemClock.uptimeMillis()
             while (true) {
-                delay(Tokens.COMB_FRAME_MS)
-                time = base + (SystemClock.uptimeMillis() - since) / 1000f
+                val base = time
+                val since = SystemClock.uptimeMillis()
+                while (true) {
+                    delay(Tokens.COMB_FRAME_MS)
+                    val now = SystemClock.uptimeMillis()
+                    val next = base + (now - since) / 1000f
+                    val rest = if (now - maxOf(since, wokenAt()) >= COMB_AWAKE_MS) combRest(time, next) else null
+                    time = rest ?: next
+                    if (rest != null) break
+                }
+                val rested = SystemClock.uptimeMillis()
+                snapshotFlow { wokenAt() }.first { it > rested }
             }
         }
     }
@@ -112,6 +128,33 @@ fun HiveComb(
         ShaderComb(modifier, { time }, pulse, cellPx, line, glow, origin)
     } else {
         PathComb(modifier, { time }, pulse, cellPx, line, glow, origin)
+    }
+}
+
+/** How long the comb moves after the app opened or was touched. */
+private const val COMB_AWAKE_MS = 6_000L
+
+/**
+ * Where the comb may rest between [from] and [to] (seconds): the end of a pulse, when its light
+ * has faded out, or null when none ended there. It goes on from the same place unseen.
+ */
+internal fun combRest(from: Float, to: Float): Float? {
+    val end = floor(to / Tokens.COMB_PULSE_SECONDS) * Tokens.COMB_PULSE_SECONDS
+    return (end - 0.01f).takeIf { end > from && end > 0f }
+}
+
+/** How many screens cover the backdrop now, for [CoversBackdrop]. */
+val LocalBackdropCovers = staticCompositionLocalOf<MutableIntState?> { null }
+
+/** While [covers], nothing of the backdrop can be seen here and it needn't move. */
+@Composable
+fun CoversBackdrop(covers: Boolean) {
+    val count = LocalBackdropCovers.current ?: return
+    if (covers) {
+        DisposableEffect(count) {
+            count.intValue++
+            onDispose { count.intValue-- }
+        }
     }
 }
 
