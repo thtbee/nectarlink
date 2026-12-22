@@ -41,6 +41,7 @@ import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.toggles.PhoneToggles
+import app.nectarlink.android.ui.settings.CLIPBOARD_RECEIVE_TOGGLE
 import app.nectarlink.android.ui.settings.DeviceAccess
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
@@ -3689,9 +3690,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     enum class RemoteAccess { Allowed, Denied, Offline, Unsupported }
 
     private companion object {
-        /** The core refuses that device's clipboard when off. */
-        const val CLIPBOARD_RECEIVE_TOGGLE = "clipboard_receive"
-
         /** The core's per-device switch for opening the links a device sends (`links`). */
         const val LINKS_TOGGLE = "links"
 

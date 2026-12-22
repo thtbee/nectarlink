@@ -22,6 +22,26 @@ Item {
             Report.crashSends = 0
         }
 
+        // The visible item with this text.
+        function named(item, text) {
+            if (item.visible && item.text === text)
+                return item
+            const kids = item.children
+            for (let i = 0; i < kids.length; i++) {
+                const found = named(kids[i], text)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        function press(text) {
+            const item = named(card, text)
+            verify(item !== null, text)
+            waitForPolish(item.Window.window)
+            mouseClick(item)
+        }
+
         function test_shows_for_a_crash_only() {
             verify(card.visible)
             Report.crash = ""
@@ -29,7 +49,7 @@ Item {
         }
 
         function test_send() {
-            Report.crashSend()
+            press("Send")
             compare(Report.crashSends, 1)
             verify(card.sent)
         }
@@ -38,14 +58,20 @@ Item {
             let opened = 0
             const listener = () => opened++
             Report.requested.connect(listener)
-            Report.crashDone(true)
+            press("Look first")
             Report.requested.disconnect(listener)
             compare(opened, 1)
             verify(!card.visible)
         }
 
+        function test_not_now_sends_nothing() {
+            press("Not now")
+            compare(Report.crashSends, 0)
+            verify(!card.visible)
+        }
+
         function test_off() {
-            Report.crashOff()
+            press("Don't ask about crashes")
             verify(!card.visible)
         }
     }

@@ -73,6 +73,7 @@ class CoreStateTest {
         assertEquals("", state.distinctName("gone"))
     }
 
+    @Test
     fun withDevicesOfflineClearsOnlineStatusAndWakeState() {
         var state = CoreState()
             .reduce(Event.DeviceAdded(pc("a", "Desk", 10)))

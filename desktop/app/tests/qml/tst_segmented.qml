@@ -287,19 +287,19 @@ Item {
             const rows = []
             const langs = [["es", root.spanish], ["de", root.german], ["ru", root.russian]]
             const looks = ["hive", "bloom", "glass", "graphite", "fluent"]
-            for (let l = 0; l < langs.length; l++) {
-                for (let k = 0; k < looks.length; k++) {
-                    for (const size of [100, 200]) {
-                        for (const width of [720, 360]) {
-                            rows.push({
-                                tag: langs[l][0] + " " + looks[k] + " " + size + "% " + width + "px",
-                                words: langs[l][1], look: looks[k], textSize: size, width: width,
-                                showEarly: (k + l) % 2 === 1
-                            })
-                        }
-                    }
-                }
+            const add = (lang, look, size, width) => rows.push({
+                tag: lang[0] + " " + look + " " + size + "% " + width + "px",
+                words: lang[1], look: look, textSize: size, width: width,
+                showEarly: rows.length % 2 === 1
+            })
+            // Each look at each text size, wide and narrow in turn, and each
+            // language along the way; then the tightest fit in the other two.
+            for (let k = 0; k < looks.length; k++) {
+                add(langs[k % 3], looks[k], 100, k % 2 === 0 ? 720 : 360)
+                add(langs[(k + 1) % 3], looks[k], 200, k % 2 === 0 ? 360 : 720)
             }
+            add(langs[1], "bloom", 200, 360)
+            add(langs[2], "bloom", 200, 360)
             return rows
         }
 

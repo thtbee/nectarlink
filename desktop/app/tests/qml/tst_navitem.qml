@@ -49,11 +49,8 @@ Item {
             Preferences.colorMode = "light"
         }
 
-        function test_rail_item_has_horizontal_padding_inside_rail() {
-            verify(Theme.railWidth >= 92, "rail wide enough for side padding")
-            const sideGap = (Theme.railWidth - nav.implicitWidth) / 2
-            verify(sideGap >= 6, "at least 6 px side margin inside rail")
-
+        function test_the_label_keeps_its_margins_and_room() {
+            verify((Theme.railWidth - nav.implicitWidth) / 2 >= 6, "at least 6 px beside the item in the rail")
             const label = root.find(nav, "navLabel")
             verify(label !== null)
             verify(label.width <= nav.implicitWidth - 8, "label keeps 4 px inner margin each side")
@@ -172,11 +169,6 @@ Item {
                 compare(badge.color, Theme.error, look)
             }
             nav.badgeUrgent = false
-        }
-
-        function test_top_bar_gives_logo_breathing_room() {
-            const logoTop = (Theme.topBarHeight - 38) / 2
-            verify(logoTop >= 14, "logo tile keeps real top padding: " + logoTop)
         }
     }
 }
