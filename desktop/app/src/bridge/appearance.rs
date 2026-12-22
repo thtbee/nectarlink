@@ -140,7 +140,7 @@ impl qobject::Appearance {
         }
     }
 
-    pub fn refresh_toasts_enabled(mut self: Pin<&mut Self>) {
+    pub fn refresh_toasts_enabled(self: Pin<&mut Self>) {
         // Also when the window comes back to the front: battery saver may
         // have changed meanwhile.
         refresh_power_saver(self.qt_thread());
