@@ -122,10 +122,24 @@ void histogram()
     small.add(500.0);
     check(near(small.longest(), 500.0) && near(small.percentile(1.0), 500.0), "past the ceiling");
 }
+
+void steps()
+{
+    using namespace nl::frames;
+    check(stepHoldMs(144.0, -1.0) == 0.0, "the first step waits for nothing");
+    check(stepHoldMs(144.0, 6.9) == 0.0, "a step a frame");
+    check(stepHoldMs(144.0, 4.0) == 0.0, "frames may bunch up a little");
+    check(near(stepHoldMs(100.0, 1.0), 9.0), "a frame that didn't wait for the screen is held back");
+    check(near(stepHoldMs(0.0, 0.0), 1000.0 / 60.0), "an unknown rate counts as 60 Hz");
+    check(stepFallbackMs(144.0, true) == 14 && stepFallbackMs(60.0, true) == 34, "two refreshes");
+    check(stepFallbackMs(1000.0, true) == 4, "never a busy timer");
+    check(stepFallbackMs(144.0, false) == 16, "Qt's own step with no window");
+}
 } // namespace
 
 int main()
 {
+    steps();
     longFrameLimit();
     percentiles();
     summary();

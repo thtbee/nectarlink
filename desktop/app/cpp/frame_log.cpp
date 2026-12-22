@@ -527,7 +527,10 @@ void prepare_qt_without_log()
     // Keep distance-field text greyscale unless overridden.
     if (!qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING"))
         qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
-    // One thread renders every window, which keeps the tray's memory low.
+    // One thread renders every window. What Windows needs around the graphics
+    // device (the trim when a window closes, the Island's click area) counts
+    // on that; memory is about the same with either loop. Animations keep the
+    // screen's rate through animation_pacer.cpp.
     // A value set by the user wins, so another loop can be measured
     // without a build (docs/technical/measuring-smoothness.md).
     if (!qEnvironmentVariableIsSet("QSG_RENDER_LOOP"))

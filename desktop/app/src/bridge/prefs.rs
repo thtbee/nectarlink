@@ -53,6 +53,8 @@ pub mod qobject {
         #[qproperty(QString, fluent_backdrop, cxx_name = "fluentBackdrop")]
         /// Hive's comb breathes and pulses.
         #[qproperty(bool, comb_motion)]
+        /// Animations step at the screen's own refresh rate.
+        #[qproperty(bool, smooth_motion)]
         #[qproperty(bool, close_to_tray)]
         /// The user has said what closing the window does; the first close
         /// asks until then (#814).
@@ -827,6 +829,7 @@ pub struct PreferencesRust {
     backdrop: bool,
     fluent_backdrop: QString,
     comb_motion: bool,
+    smooth_motion: bool,
     close_to_tray: bool,
     close_choice_made: bool,
     hide_tray_icon: bool,
@@ -2051,6 +2054,7 @@ impl qobject::Preferences {
             backdrop: p.backdrop,
             fluent_backdrop: crate::settings::normalize_fluent_backdrop(&String::from(&p.fluent_backdrop)),
             comb_motion: p.comb_motion,
+            smooth_motion: p.smooth_motion,
             close_to_tray: p.close_to_tray,
             close_choice_made: p.close_choice_made,
             hide_tray_icon: p.hide_tray_icon,

@@ -150,6 +150,7 @@ fn round_trips_and_defaults() {
         backdrop: false,
         fluent_backdrop: "mica_alt".into(),
         comb_motion: false,
+        smooth_motion: !cfg!(windows),
         close_to_tray: false,
         close_choice_made: true,
         hide_tray_icon: true,

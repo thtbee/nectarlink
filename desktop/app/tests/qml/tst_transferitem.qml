@@ -48,7 +48,25 @@ Item {
 
         function test_one_line_has_sizes_speed_and_time_left() {
             run(80 * 1024 * 1024, 1024 * 1024)
-            compare(transfer.detail(), "80 MB of 100 MB · 1.0 MB/s · 20 s left")
+            compare(transfer.detail(), "To Pixel · 80 MB of 100 MB · 20 s left · 1.0 MB/s")
+        }
+
+        function test_a_file_on_its_way_says_whose_it_is_and_what_it_is() {
+            transfer.incoming = true
+            try {
+                run(80 * 1024 * 1024, 0)
+                compare(transfer.detail(), "From Pixel · 80 MB of 100 MB")
+                compare(transfer.kindIcon(), Icons.video)
+                for (const [name, icon] of [["a.HEIC", Icons.photo], ["song.flac", Icons.music],
+                                            ["old.tar.gz", Icons.archive], ["notes.pdf", Icons.file],
+                                            ["Camera", Icons.folder], ["Mr. Smith's files", Icons.folder]]) {
+                    transfer.title = name
+                    compare(transfer.kindIcon(), icon, name)
+                }
+            } finally {
+                transfer.title = "holiday.mp4"
+                transfer.incoming = false
+            }
         }
 
         function test_time_left_is_rounded() {

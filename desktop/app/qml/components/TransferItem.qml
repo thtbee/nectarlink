@@ -43,6 +43,25 @@ Item {
         return units[unit].arg(value < 10 ? Qt.locale().toString(value, "f", 1) : Math.round(value))
     }
 
+    // What's coming, by its ending; a name without one is a folder.
+    function kindIcon() {
+        if (item.recording)
+            return Icons.mic
+        const dot = item.title.lastIndexOf(".")
+        const ending = dot > 0 ? item.title.slice(dot + 1).toLowerCase() : ""
+        if (ending.length === 0 || ending.length > 5 || ending.indexOf(" ") >= 0)
+            return Icons.folder
+        if (/^(jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?|dng|svg)$/.test(ending))
+            return Icons.photo
+        if (/^(mp4|m4v|mov|mkv|webm|avi|3gp|wmv)$/.test(ending))
+            return Icons.video
+        if (/^(mp3|m4a|flac|ogg|opus|wav|aac|wma)$/.test(ending))
+            return Icons.music
+        if (/^(zip|7z|rar|tar|gz|xz|zst|bz2)$/.test(ending))
+            return Icons.archive
+        return Icons.file
+    }
+
     // Rounded so it doesn't flicker with every speed sample.
     function timeLeft() {
         if (status !== "running" || rate <= 0 || total <= done) return ""
@@ -64,10 +83,15 @@ Item {
                                  : qsTr("Waiting for %1").arg(item.deviceName)
         case "running": {
             const left = timeLeft()
-            const sizes = rate > 0
-                ? qsTr("%1 of %2 · %3/s").arg(size(done)).arg(size(total)).arg(size(rate))
-                : qsTr("%1 of %2").arg(size(done)).arg(size(total))
-            return left.length > 0 ? sizes + " · " + left : sizes
+            const parts = [qsTr("%1 of %2").arg(size(done)).arg(size(total))]
+            // Whose file it is comes first: two phones can send at once.
+            if (item.deviceName.length > 0)
+                parts.unshift(item.incoming ? qsTr("From %1").arg(item.deviceName) : qsTr("To %1").arg(item.deviceName))
+            if (left.length > 0)
+                parts.push(left)
+            if (rate > 0)
+                parts.push(qsTr("%1/s", "a transfer's speed, such as 12 MB/s").arg(size(rate)))
+            return parts.join(" · ")
         }
         case "paused":
             return qsTr("Paused · %1 of %2").arg(size(done)).arg(size(total))
@@ -104,7 +128,7 @@ Item {
             Icon {
                 anchors.centerIn: parent
                 size: 20
-                name: item.incoming ? (item.recording ? Icons.mic : Icons.folder) : Icons.send
+                name: item.incoming ? item.kindIcon() : Icons.send
                 color: Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
             }
         }
@@ -176,14 +200,9 @@ Item {
                     id: fill
                     anchors.fill: track
                     readonly property real reach: item.shown <= 0 ? 0 : Math.max(track.height, track.width * item.shown)
-                    property real breath: 0.55
+                    readonly property real breath: breathClock.running ? 0.4 + 0.4 * breathClock.wave : 0.55
                     opacity: item.status === "waiting" ? breath : item.status === "paused" ? 0.45 : 1
-                    SequentialAnimation on breath {
-                        running: item.status === "waiting" && item.motion
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.8; duration: 900; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0.4; duration: 900; easing.type: Easing.InOutSine }
-                    }
+                    LoopClock { id: breathClock; running: item.status === "waiting" && item.motion; period: 1800 }
                     layer.enabled: barSlot.visible && width > 0 && height > 0 && fill.reach > 0
                     layer.smooth: true
                     layer.effect: MultiEffect {
@@ -200,7 +219,7 @@ Item {
                     Rectangle {
                         id: sheen
                         readonly property real span: Math.min(72, Math.max(24, fill.reach * 0.6))
-                        property real at: 0
+                        readonly property real at: sheenClock.swing
                         visible: item.status === "running" && item.motion && fill.reach > span
                         x: -span + (fill.reach + span) * at
                         width: span
@@ -211,13 +230,7 @@ Item {
                             GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.55 : 0.45) }
                             GradientStop { position: 1; color: "transparent" }
                         }
-                        NumberAnimation on at {
-                            running: sheen.visible
-                            loops: Animation.Infinite
-                            from: 0; to: 1
-                            duration: 1500
-                            easing.type: Easing.InOutQuad
-                        }
+                        LoopClock { id: sheenClock; running: sheen.visible; period: 1500 }
                     }
                 }
                 Item {

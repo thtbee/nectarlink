@@ -84,6 +84,7 @@ const QML: &[&str] = &[
     "qml/components/KeymapOverlay.qml",
     "qml/components/LayerGate.qml",
     "qml/components/ListRow.qml",
+    "qml/components/LoopClock.qml",
     "qml/components/MediaTrayRows.qml",
     "qml/components/MediaHandoffToggles.qml",
     "qml/components/PhoneControlsSections.qml",
@@ -926,6 +927,7 @@ fn main() {
             "cpp/app_helpers.cpp",
             "cpp/app_helpers_internal.h",
             "cpp/frame_log.cpp",
+            "cpp/animation_pacer.cpp",
             "cpp/drag_guard.cpp",
             "cpp/i18n_helpers.cpp",
             "cpp/mac_helpers.cpp",
@@ -1075,6 +1077,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
     println!("cargo:rerun-if-changed=cpp/app_helpers_internal.h");
     println!("cargo:rerun-if-changed=cpp/frame_log.cpp");
+    println!("cargo:rerun-if-changed=cpp/animation_pacer.cpp");
     println!("cargo:rerun-if-changed=cpp/drag_guard.cpp");
     println!("cargo:rerun-if-changed=cpp/i18n_helpers.cpp");
     println!("cargo:rerun-if-changed=cpp/mac_helpers.cpp");

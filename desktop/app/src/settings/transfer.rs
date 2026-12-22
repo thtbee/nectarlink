@@ -45,6 +45,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "reduceMotion",
     "seed",
     "settingsLayout",
+    "smoothMotion",
     "textRendering",
     "textSize",
     "theme",

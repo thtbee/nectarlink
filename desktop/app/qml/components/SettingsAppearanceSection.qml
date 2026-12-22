@@ -179,6 +179,23 @@ SettingsSection {
                         onPicked: (value) => Preferences.reduceMotion = value
                     }
                 }
+                Divider { width: parent.width }
+                ListRow {
+                    id: smoothMotionRow
+                    // settings:appearance:smooth-motion
+                    objectName: "smooth-motion"
+                    width: parent.width
+                    iconPath: Icons.refresh
+                    lightIcon: true
+                    title: qsTranslate("SettingsPage", "Match the screen's refresh rate")
+                    description: qsTranslate("SettingsPage", "Scrolling and animations move as smoothly as this screen can show. Turn it off if they stutter.")
+                    readonly property string searchKeywords: qsTranslate("SettingsPage", "animations motion")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Match the screen's refresh rate")
+                        checked: Preferences.smoothMotion
+                        onToggled: (on) => Preferences.smoothMotion = on
+                    }
+                }
                 // Hive's colors are fixed, and Fluent follows Windows' accent: no seed to pick.
                 Divider { width: parent.width; visible: !Theme.graphite && !Theme.hive && !Theme.fluent }
                 ListRow {

@@ -34,6 +34,7 @@ impl qobject::Preferences {
         self.as_mut().set_backdrop(settings.backdrop);
         self.as_mut().set_fluent_backdrop(QString::from(&settings.fluent_backdrop));
         self.as_mut().set_comb_motion(settings.comb_motion);
+        self.as_mut().set_smooth_motion(settings.smooth_motion);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_close_choice_made(settings.close_choice_made);
         self.as_mut().set_hide_tray_icon(settings.hide_tray_icon);
@@ -301,6 +302,12 @@ impl qobject::Preferences {
         self.as_mut().on_backdrop_changed(|p| p.save()).release();
         self.as_mut().on_fluent_backdrop_changed(|p| p.save()).release();
         self.as_mut().on_comb_motion_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_smooth_motion_changed(|p| {
+                crate::bridge::native::ffi::pace_animations(p.smooth_motion);
+                p.save();
+            })
+            .release();
         self.as_mut().on_media_time_changed(|p| p.save()).release();
         self.as_mut().on_media_view_changed(|p| p.save()).release();
         self.as_mut().on_media_layout_changed(|p| p.save()).release();

@@ -26,6 +26,7 @@ instead.
 | `NECTARLINK_QT_DEBUG=1` | Keeps Qt's debug messages from `qt.scenegraph.*` and `qt.qpa.*` in `logs\qml.log`. Pick the categories with `QT_LOGGING_RULES`, for example `qt.qpa.window.debug=true`. |
 | `QSG_INFO=1` | Qt logs the render loop and graphics API in use (`d3d11`, `basic`), to `logs\qml.log`. |
 | `QSG_RENDER_LOOP` | The render loop. The app uses `basic` unless this is set, so `threaded` can be tried without a build. |
+| `NECTARLINK_ANIMATION_PACER` | `0` steps animations on Qt's own 16 ms timer, `1` once per frame of the leading window (`cpp/animation_pacer.cpp`). Without it, **Settings › Appearance › Match the screen's refresh rate** decides. Only the `basic` loop uses it: `threaded` has a driver of its own. |
 | `QT_D3D_MAX_FRAME_LATENCY` | The swap chain's frame latency on Windows. The app uses `0` unless this is set; Qt's own default is `2`. |
 
 Without `QSG_RENDER_TIMING`, `QSG_INFO` or `NECTARLINK_QT_DEBUG`, the app drops every debug

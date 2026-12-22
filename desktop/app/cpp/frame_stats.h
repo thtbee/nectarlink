@@ -21,6 +21,28 @@ inline double longFrameLimitMs(double refreshHz)
     return 1.5 * 1000.0 / hz;
 }
 
+// Animation steps (animation_pacer.cpp) come from the leading window's frames.
+// How long a step that came early waits, or 0 to take it now: `sinceLastMs`
+// is the time since the last step, negative when there was none. Half a
+// refresh leaves room for frames that bunch up.
+inline double stepHoldMs(double refreshHz, double sinceLastMs)
+{
+    const double refresh = 1000.0 / (refreshHz >= 1.0 ? refreshHz : 60.0);
+    if (sinceLastMs < 0.0 || sinceLastMs >= refresh * 0.5)
+        return 0.0;
+    return refresh - sinceLastMs;
+}
+
+// When to step without a frame: two refreshes after the last one was asked
+// for, or at Qt's own 16 ms while no window shows.
+inline int stepFallbackMs(double refreshHz, bool leading)
+{
+    if (!leading)
+        return 16;
+    const double refresh = 1000.0 / (refreshHz >= 1.0 ? refreshHz : 60.0);
+    return (std::max)(4, static_cast<int>(std::ceil(refresh * 2.0)));
+}
+
 // Nearest rank: the smallest sample with at least `p` of all samples at or
 // below it. `sorted` is in ascending order.
 inline double percentileOfSorted(const std::vector<float> &sorted, double p)
