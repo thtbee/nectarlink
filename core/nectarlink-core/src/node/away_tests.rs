@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
+//! The ones marked "needs the real network" run mDNS, which test builds leave
+//! off (`crate::loopback`). CI runs them by name, with `NECTARLINK_LOOPBACK_ONLY=0`.
 
 use super::*;
 use crate::config::NoopPlatform;
@@ -142,6 +144,7 @@ async fn turning_away_off_stops_internet_services_without_a_restart() {
 }
 
 #[tokio::test]
+#[ignore = "needs the real network"]
 async fn the_home_relay_publisher_outlives_mdns_pace_changes() {
     let dir = tempfile::TempDir::new().unwrap();
     let mut config = NodeConfig::new(
@@ -223,6 +226,7 @@ async fn usb_only_stops_internet_services_and_dialing_until_turned_off() {
 }
 
 #[tokio::test]
+#[ignore = "needs the real network"]
 async fn usb_only_stops_mdns_that_is_already_running_and_turning_it_off_starts_it_again() {
     let dir = tempfile::TempDir::new().unwrap();
     let mut config = NodeConfig::new(
@@ -347,6 +351,7 @@ async fn time_out_dials(
 }
 
 #[tokio::test]
+#[ignore = "needs the real network"]
 async fn an_offline_peer_backs_off_to_the_max_with_one_mdns_restart() {
     let dir = tempfile::TempDir::new().unwrap();
     let Some((node, peer, wake)) = node_with_offline_peer(&dir).await else { return };
@@ -379,6 +384,7 @@ async fn an_offline_peer_backs_off_to_the_max_with_one_mdns_restart() {
 }
 
 #[tokio::test]
+#[ignore = "needs the real network"]
 async fn a_phone_with_its_screen_off_does_not_restart_mdns_for_an_offline_peer() {
     let dir = tempfile::TempDir::new().unwrap();
     let Some((node, peer, wake)) = node_with_offline_peer(&dir).await else { return };
@@ -417,6 +423,7 @@ async fn screen_off_does_not_start_mdns_when_lan_discovery_is_disabled() {
 }
 
 #[tokio::test]
+#[ignore = "needs the real network"]
 async fn screen_off_slows_mdns_without_stopping_discovery_and_screen_on_restores_it() {
     let dir = tempfile::TempDir::new().unwrap();
     let mut config = NodeConfig::new(
@@ -480,7 +487,8 @@ async fn screen_off_slows_mdns_without_stopping_discovery_and_screen_on_restores
     node.shutdown().await;
 }
 
-/// Needs the internet: `cargo test -p nectarlink-core --lib -- --ignored away_switch`.
+/// Needs the internet: `cargo test -p nectarlink-core --lib -- --ignored away_switch`
+/// with `NECTARLINK_LOOPBACK_ONLY=0`.
 #[tokio::test]
 #[ignore = "reaches the real relays"]
 async fn away_switch_reaches_a_real_relay_while_running() {
@@ -502,7 +510,8 @@ async fn away_switch_reaches_a_real_relay_while_running() {
     node.shutdown().await;
 }
 
-/// Needs the internet: `cargo test -p nectarlink-core --lib -- --ignored home_relay`.
+/// Needs the internet: `cargo test -p nectarlink-core --lib -- --ignored home_relay`
+/// with `NECTARLINK_LOOPBACK_ONLY=0`.
 #[tokio::test]
 #[ignore = "reaches the real relays"]
 async fn a_phone_on_the_lan_checks_only_its_home_relay() {
@@ -587,6 +596,7 @@ fn a_long_name_is_cut_to_what_mdns_carries() {
 }
 
 #[tokio::test]
+#[ignore = "needs the real network"]
 async fn the_name_is_on_the_lan_only_while_pairing_is_possible() {
     let dir = tempfile::TempDir::new().unwrap();
     let mut config = NodeConfig::new(

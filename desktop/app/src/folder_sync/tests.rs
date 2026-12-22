@@ -1568,6 +1568,7 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     };
     use std::sync::Arc;
 
+    nectarlink_core::stay_on_loopback();
     let pc_state = tempfile::tempdir().unwrap();
     let phone_state = tempfile::tempdir().unwrap();
     let pc_sync = tempfile::tempdir().unwrap();

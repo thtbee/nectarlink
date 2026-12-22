@@ -13,7 +13,7 @@ use crate::Result;
 /// `255.255.255.255` when `None`).
 pub fn send_magic_packet(mac: [u8; 6], broadcast: Option<Ipv4Addr>) -> Result<()> {
     let pkt = nectarlink_protocol::messages::magic_packet(&mac);
-    let sock = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0))?;
+    let sock = UdpSocket::bind(SocketAddrV4::new(crate::loopback::any_v4(), 0))?;
     sock.set_broadcast(true)?;
     let target = broadcast.unwrap_or(Ipv4Addr::BROADCAST);
     send_to_targets(target, |addr| sock.send_to(&pkt, addr))?;

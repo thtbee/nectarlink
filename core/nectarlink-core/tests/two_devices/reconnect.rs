@@ -32,7 +32,7 @@ async fn reconnects_after_a_restart() {
     // (other tests run in parallel); then any free port is fine.
     let new_ports = ports(phone.node.direct_addrs().await);
     if new_ports != old_ports {
-        let taken = old_ports.iter().any(|p| std::net::UdpSocket::bind(("0.0.0.0", *p)).is_err());
+        let taken = old_ports.iter().any(|p| std::net::UdpSocket::bind(("127.0.0.1", *p)).is_err());
         assert!(taken, "the port is kept across restarts when it's free: {old_ports:?} -> {new_ports:?}");
     }
     assert_eq!(phone.node.device_id(), phone_id, "identity survives the restart");

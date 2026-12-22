@@ -377,6 +377,9 @@ impl WebShare {
     /// `config.port`. `notify` is called (from the runtime's threads) whenever
     /// [`status`](Self::status) changes; progress at most every 200 ms.
     pub async fn start(config: WebShareConfig, notify: Notify) -> Result<Self, StartError> {
+        if crate::loopback::only() {
+            return Err(StartError::NoNetwork);
+        }
         let interfaces = netdev::get_interfaces();
         let addresses = share_addresses(&interfaces, default_route_ipv4());
         if addresses.is_empty() {

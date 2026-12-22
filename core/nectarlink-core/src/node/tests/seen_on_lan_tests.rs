@@ -48,6 +48,7 @@ fn a_sighting_makes_its_addresses_this_networks() {
 }
 
 #[tokio::test]
+#[ignore = "needs the real network"]
 async fn closed_mdns_resolver_does_not_swallow_passive_discovery() {
     use n0_future::StreamExt;
 

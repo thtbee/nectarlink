@@ -114,7 +114,8 @@ impl Shared {
             .remote_ip_addrs()
             .into_iter()
             .filter(|a| {
-                !a.ip().to_canonical().is_loopback() && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
+                !crate::loopback::is_this_computer(a.ip())
+                    && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
             })
             .collect();
         let persisted_addrs = if addrs.is_empty() {
@@ -126,7 +127,7 @@ impl Shared {
                     r.last_addrs
                         .into_iter()
                         .filter(|a| {
-                            !a.ip().to_canonical().is_loopback()
+                            !crate::loopback::is_this_computer(a.ip())
                                 && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
                         })
                         .collect()

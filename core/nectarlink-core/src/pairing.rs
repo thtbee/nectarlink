@@ -861,6 +861,9 @@ fn fail(shared: &Shared, err: Error) -> Error {
 /// reaches the LAN, if there's a default route. Connecting a UDP socket only
 /// picks a route; nothing is sent.
 fn default_route_ip() -> Option<IpAddr> {
+    if crate::loopback::only() {
+        return None;
+    }
     let socket = std::net::UdpSocket::bind(("0.0.0.0", 0)).ok()?;
     // TEST-NET-1 (RFC 5737): never local, so it takes the default route.
     socket.connect(("192.0.2.1", 9)).ok()?;
@@ -952,6 +955,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs the real network"]
     fn the_default_route_address_is_a_real_one() {
         // No default route (an offline test machine) is fine too.
         if let Some(ip) = default_route_ip() {

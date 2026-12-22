@@ -270,7 +270,9 @@ impl Shared {
                 .copied()
                 .filter(|a| self.away_mode() || self.is_pairing_addr(a.ip()))
                 .collect();
-            if addrs.iter().any(|a| !a.ip().is_loopback()) || tokio::time::Instant::now() >= deadline {
+            if addrs.iter().any(|a| !crate::loopback::is_this_computer(a.ip()))
+                || tokio::time::Instant::now() >= deadline
+            {
                 if !addrs.is_empty() {
                     return addrs;
                 }

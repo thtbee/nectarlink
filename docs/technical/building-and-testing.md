@@ -238,6 +238,14 @@ cargo test -p nectarlink-desktop-logic
 cargo test -p nectarlink-desktop -p nectarlink-vcam
 ```
 
+Test builds keep their nodes on `127.0.0.1` and leave mDNS off, so Windows Firewall
+never asks about a new test program. The few tests that need a real network are marked
+`#[ignore = "needs the real network"]`; CI runs them by name with
+`NECTARLINK_LOOPBACK_ONLY=0`. To keep a debug build of the whole app or the CLI on this
+computer too, start it with `NECTARLINK_LOOPBACK_ONLY=1`. Another device can't reach it
+then, but a second instance on the same computer can, with a pairing link. Release builds
+don't read the variable.
+
 ### Performance Benches
 
 The benches are tests marked `#[ignore]`, so the normal runs skip them. Run

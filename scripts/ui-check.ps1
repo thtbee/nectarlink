@@ -56,6 +56,8 @@ foreach ($pass in @('walkthrough', 'home', 'settings-sidebar', 'settings-one-pag
     $stderr = Join-Path $data 'stderr.txt'
 
     $env:NECTARLINK_NO_ADB = '1'
+    # A debug build keeps to this PC, so Windows Firewall doesn't ask about it.
+    $env:NECTARLINK_LOOPBACK_ONLY = '1'
     $app = Start-Process $Exe -ArgumentList '--ui-check', '--data-dir', "`"$data`"" `
         -RedirectStandardError $stderr -PassThru -NoNewWindow
     # Without the handle, ExitCode stays empty after the process exits.

@@ -91,7 +91,7 @@ async fn localsend_turns_on_from_a_thread_outside_the_runtime() {
 
 #[tokio::test]
 async fn localsend_coexists_when_port_is_already_bound() {
-    let occupied = std::net::TcpListener::bind(("0.0.0.0", 0)).expect("bind occupied port");
+    let occupied = std::net::TcpListener::bind(("127.0.0.1", 0)).expect("bind occupied port");
     let port = occupied.local_addr().unwrap().port();
 
     let dir = tempfile::tempdir().unwrap();
