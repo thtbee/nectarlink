@@ -312,6 +312,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **NectarLink on Windows no longer closes by itself while something plays on the PC**
+  ([#1510](https://github.com/thtbee/nectarlink/issues/1510)).
 - **An app window goes back to full screen when a phone mod shrinks it,** once per start. Thanks to
   [@yibanm](https://github.com/yibanm) for the report
   ([#1624](https://github.com/thtbee/nectarlink/issues/1624)).

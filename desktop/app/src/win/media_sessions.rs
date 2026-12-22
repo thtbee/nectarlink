@@ -11,7 +11,7 @@
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
-    sync::{Mutex, OnceLock, mpsc},
+    sync::{Arc, Mutex, MutexGuard, OnceLock, mpsc},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -48,20 +48,19 @@ const MAX_ID_BYTES: usize = 256;
 
 type OnChange = Box<dyn Fn(Vec<MediaPlayer>) + Send + Sync>;
 
-static MANAGER: OnceLock<GlobalSystemMediaTransportControlsSessionManager> = OnceLock::new();
-/// Wakes the watcher to read the sessions again.
+/// Wakes the watcher to look at the sessions again; set once it runs.
 static RECHECK: OnceLock<mpsc::Sender<()>> = OnceLock::new();
-/// When the sessions are read again after a command from NectarLink: some
+/// When the sessions are looked at again after a command from NectarLink: some
 /// players (AIMP, Spotifast) don't always say they paused or played, and
 /// Now playing, the media icon and the next Play or pause went by what they
 /// said before (#1157).
 const RECHECK_AFTER: [Duration; 2] = [Duration::from_millis(350), Duration::from_millis(1200)];
-static SESSIONS: Mutex<Option<SessionIds<GlobalSystemMediaTransportControlsSession>>> = Mutex::new(None);
+static SESSIONS: Mutex<Option<SessionIds<Watched>>> = Mutex::new(None);
 /// Players that say they play a video (most browsers say "music" for
 /// everything, so this is a hint, not the whole answer).
 static VIDEO: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 
-fn with_sessions<T>(f: impl FnOnce(&mut SessionIds<GlobalSystemMediaTransportControlsSession>) -> T) -> T {
+fn with_sessions<T>(f: impl FnOnce(&mut SessionIds<Watched>) -> T) -> T {
     f(SESSIONS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
 }
 
@@ -181,6 +180,11 @@ impl<S: PartialEq + Clone> SessionIds<S> {
         self.entries.iter().find(|entry| entry.id == id).map(|entry| &entry.session)
     }
 
+    /// Every session, with its ID.
+    fn all(&self) -> impl Iterator<Item = (&str, &S)> {
+        self.entries.iter().map(|entry| (entry.id.as_str(), &entry.session))
+    }
+
     fn aumid_for(&self, id: &str) -> Option<&str> {
         self.entries.iter().find(|entry| entry.id == id).map(|entry| entry.aumid.as_str())
     }
@@ -225,46 +229,29 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
         let _ = signal_current.send(());
         Ok(())
     }));
-    let _ = MANAGER.set(manager.clone());
     let _ = RECHECK.set(changed.clone());
 
-    let mut watched: Vec<GlobalSystemMediaTransportControlsSession> = Vec::new();
+    let mut watched: Vec<Watched> = Vec::new();
     let mut art = ArtCache::default();
     let mut timelines = SteadyTimelines::default();
     let mut last: Option<(Vec<MediaPlayer>, Instant)> = None;
     loop {
-        // Hook up sessions that are new since last time, keeping their COM wrappers alive.
-        let sessions: Vec<GlobalSystemMediaTransportControlsSession> = match manager.GetSessions() {
-            Ok(list) => list.into_iter().collect(),
-            Err(e) => {
-                tracing::debug!(error = %e, "can't list media sessions");
-                Vec::new()
-            }
-        };
-        for session in &sessions {
-            if !watched.contains(session) {
-                match watch(session, &changed) {
-                    Ok(()) => watched.push(session.clone()),
-                    Err(e) => tracing::debug!(error = %e, "can't watch a media session"),
-                }
-            }
+        match manager.GetSessions() {
+            Ok(list) => sync_watched(&mut watched, list.into_iter().collect(), &changed),
+            Err(e) => tracing::debug!(error = %e, "can't list media sessions"),
         }
-        // A session that ends and comes back is hooked up again.
-        watched.retain(|s| sessions.contains(s));
-        let live: Vec<(GlobalSystemMediaTransportControlsSession, String)> = sessions
-            .into_iter()
-            .filter_map(|session| {
-                let aumid = session.SourceAppUserModelId().ok()?.to_string_lossy();
-                (!is_own_id(&aumid)).then_some((session, aumid))
-            })
-            .collect();
+        let now = Instant::now();
+        for session in &watched {
+            session.read_if_quiet(now);
+        }
+        let live: Vec<(Watched, String)> = watched.iter().map(|w| (w.clone(), w.aumid.clone())).collect();
         with_sessions(|ids| ids.sync(&live));
         let current = manager.GetCurrentSession().ok();
-        let mut players = snapshot(&live, current.as_ref(), &mut art);
+        let mut players = snapshot(&watched, current.as_ref(), &mut art);
         timelines.steady(&mut players, Instant::now());
         let retry_soon = art.needs_retry(&players);
         let any_playing = players.iter().any(|p| p.playing);
-        let has_sessions = !live.is_empty();
+        let has_sessions = !watched.is_empty();
         let should_emit = match &last {
             None => true,
             Some((prev, prev_at)) => players_meaningfully_changed(prev, &players, prev_at.elapsed()),
@@ -273,7 +260,11 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
             on_change(players.clone());
             last = Some((players, Instant::now()));
         }
-        let wait = rescan_after(retry_soon, any_playing, has_sessions, crate::core_host::has_online_device());
+        let mut wait =
+            rescan_after(retry_soon, any_playing, has_sessions, crate::core_host::has_online_device());
+        if watched.iter().any(Watched::is_waiting) {
+            wait = wait.min(QUIET);
+        }
         match changes.recv_timeout(wait) {
             Ok(()) => {
                 let deadline = Instant::now() + MAX_SETTLE;
@@ -310,6 +301,7 @@ mod art;
 mod control;
 mod names;
 mod open;
+mod said;
 mod snapshot;
 mod timelines;
 
@@ -318,6 +310,7 @@ use art::*;
 pub use control::*;
 use names::*;
 pub use open::*;
+use said::*;
 use snapshot::*;
 use timelines::*;
 

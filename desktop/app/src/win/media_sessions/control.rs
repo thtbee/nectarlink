@@ -2,26 +2,19 @@
 
 use super::*;
 
-/// The session for this PC's player `player`.
-pub(super) fn session_for(
-    manager: &GlobalSystemMediaTransportControlsSessionManager,
-    player: &str,
-) -> Result<GlobalSystemMediaTransportControlsSession, MediaError> {
-    if let Some(session) = with_sessions(|ids| ids.session_for(player).cloned()) {
-        return Ok(session);
-    }
-    let aumid = aumid_for(player);
-    manager
-        .GetSessions()
-        .map_err(|e| MediaError::Failed(e.to_string()))?
-        .into_iter()
-        .find(|s| {
-            s.SourceAppUserModelId().is_ok_and(|id| id == aumid)
-                && s.GetPlaybackInfo()
-                    .and_then(|info| info.PlaybackStatus())
-                    .is_ok_and(|st| st != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Closed)
-        })
-        .ok_or(MediaError::NotFound)
+/// The session for this PC's player `player`, by its ID or else by its app.
+pub(super) fn session_for(player: &str) -> Result<Watched, MediaError> {
+    let aumid = strip_instance_suffix(player);
+    with_sessions(|ids| {
+        ids.session_for(player)
+            .or_else(|| {
+                ids.all()
+                    .map(|(_, session)| session)
+                    .find(|s| s.aumid == aumid && s.playback().is_some_and(|p| !p.is_closed()))
+            })
+            .cloned()
+    })
+    .ok_or(MediaError::NotFound)
 }
 
 /// One call that makes a session play or pause.
@@ -46,20 +39,14 @@ pub(super) fn play_pause_tries(play: bool, playing: bool, toggle: bool) -> Vec<C
 }
 
 /// Runs a command on `session`: how it went, for the log.
-fn run_on(
-    session: &GlobalSystemMediaTransportControlsSession,
-    action: MediaAction,
-    position: Option<u64>,
-) -> Result<&'static str, MediaError> {
+fn run_on(watched: &Watched, action: MediaAction, position: Option<u64>) -> Result<&'static str, MediaError> {
+    let session = &watched.session;
     let failed = |e: windows::core::Error| MediaError::Failed(e.to_string());
     let call = match action {
         MediaAction::Play | MediaAction::Pause => {
             let play = action == MediaAction::Play;
-            let info = session.GetPlaybackInfo().map_err(failed)?;
-            let playing = info
-                .PlaybackStatus()
-                .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
-            let toggle = info.Controls().and_then(|c| c.IsPlayPauseToggleEnabled()).unwrap_or(false);
+            // Before it said anything, a toggle could undo what's asked.
+            let (playing, toggle) = watched.playback().map_or((play, false), |p| (p.is_playing(), p.toggle));
             let mut error = None;
             for call in play_pause_tries(play, playing, toggle) {
                 let done = match call {
@@ -98,8 +85,8 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }
-    let manager = MANAGER.get().ok_or(MediaError::Unsupported)?;
-    let result = session_for(manager, player).and_then(|session| run_on(&session, action, position));
+    RECHECK.get().ok_or(MediaError::Unsupported)?;
+    let result = session_for(player).and_then(|session| run_on(&session, action, position));
     let state = match &result {
         Ok(how) => *how,
         Err(MediaError::NotFound) => "not_found",
@@ -134,42 +121,32 @@ fn recheck_soon() {
     }
 }
 
-/// Whether this PC's player `player` plays now, as its session says at this
-/// moment rather than as last seen: for Play or pause (#1157). `None` when
-/// it can't be told.
+/// Whether this PC's player `player` plays now, as its session last said
+/// rather than as last shown: for Play or pause (#1157). `None` when it can't
+/// be told.
 pub fn is_playing(player: &str) -> Option<bool> {
-    // SAFETY: COM for the calling thread, as for a command.
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-    }
-    let manager = MANAGER.get()?;
-    let session = session_for(manager, player).ok()?;
-    let status = session.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).ok()?;
-    Some(status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
+    // Under the lock: a session let go here would need COM on this thread.
+    with_sessions(|ids| {
+        let session = ids.session_for(player).or_else(|| {
+            let aumid = strip_instance_suffix(player);
+            ids.all().map(|(_, session)| session).find(|s| s.aumid == aumid)
+        })?;
+        session.playback().map(|p| p.is_playing())
+    })
 }
 
-/// This PC's players that play now, by player ID, as their sessions say at
-/// this moment: for Play one at a time (#1157). `None` when it can't be told.
+/// This PC's players that play now, by player ID, as their sessions last
+/// said: for Play one at a time (#1157). `None` when it can't be told.
 pub fn playing_now() -> Option<Vec<String>> {
-    // SAFETY: COM for the calling thread, as for a command.
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-    }
-    let manager = MANAGER.get()?;
-    let sessions = manager.GetSessions().ok()?;
-    let playing = sessions
-        .into_iter()
-        .filter_map(|session| {
-            let aumid = session.SourceAppUserModelId().ok()?.to_string_lossy();
-            if is_own_id(&aumid) {
-                return None;
-            }
-            let status = session.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).ok()?;
-            (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
-                .then(|| with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(aumid))
-        })
-        .collect();
-    Some(playing)
+    RECHECK.get()?;
+    Some(with_sessions(|ids| {
+        ids.all().filter(|(_, session)| session.is_playing()).map(|(id, _)| id.to_owned()).collect()
+    }))
+}
+
+/// Every session now, with its ID.
+fn all_sessions() -> Vec<(String, Watched)> {
+    with_sessions(|ids| ids.all().map(|(id, session)| (id.to_owned(), session.clone())).collect())
 }
 
 /// Tracks which PC media sessions were actively playing when a phone call
@@ -236,28 +213,17 @@ pub fn pause_for_automation_now(discard_notification_pause: bool) {
 }
 
 fn pause_playing(remember: bool, discard_previous: bool) {
-    let Some(manager) = MANAGER.get().cloned() else { return };
     let _com = super::audio::ComGuard::new();
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
     if discard_previous {
         paused_for_call(PausedForCall::take_to_resume);
     }
-    let Ok(sessions) = manager.GetSessions() else { return };
-    for session in sessions {
-        let Ok(id_h) = session.SourceAppUserModelId() else { continue };
-        let raw_aumid = id_h.to_string_lossy();
-        if is_own_id(&raw_aumid) {
+    for (id, watched) in all_sessions() {
+        if !watched.is_playing() {
             continue;
         }
-        let is_playing = session
-            .GetPlaybackInfo()
-            .and_then(|info| info.PlaybackStatus())
-            .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
-        if !is_playing {
-            continue;
-        }
-        let id = with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
-        if session.TryPauseAsync().and_then(|op| answer(|done| op.when(done))).unwrap_or(false) && remember {
+        let paused = watched.session.TryPauseAsync().and_then(|op| answer(|done| op.when(done)));
+        if paused.unwrap_or(false) && remember {
             tracing::debug!(session = %id, "temporarily paused PC media");
             paused_for_call(|p| p.record_paused(id, Instant::now()));
         }
@@ -266,27 +232,18 @@ fn pause_playing(remember: bool, discard_previous: bool) {
 
 /// Resumes only the PC media sessions still paused by a temporary interruption.
 pub fn resume_after_call_now() {
-    let Some(manager) = MANAGER.get().cloned() else { return };
     let _com = super::audio::ComGuard::new();
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
     let ids = paused_for_call(PausedForCall::take_to_resume);
     if ids.is_empty() {
         return;
     }
-    let Ok(sessions) = manager.GetSessions() else { return };
-    for session in sessions {
-        let Ok(id_h) = session.SourceAppUserModelId() else { continue };
-        let raw_aumid = id_h.to_string_lossy();
-        let id = with_sessions(|tracked| tracked.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
+    for (id, watched) in all_sessions() {
         if !ids.contains(&id) {
             continue;
         }
-        let is_paused = session
-            .GetPlaybackInfo()
-            .and_then(|info| info.PlaybackStatus())
-            .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused);
-        if is_paused {
-            let _ = session.TryPlayAsync().and_then(|op| answer(|done| op.when(done)));
+        if watched.playback().is_some_and(|p| p.is_paused()) {
+            let _ = watched.session.TryPlayAsync().and_then(|op| answer(|done| op.when(done)));
             tracing::debug!(session = %id, "resumed PC media after interruption");
         }
     }

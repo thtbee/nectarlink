@@ -277,6 +277,32 @@ Push-Location android
 Pop-Location
 ```
 
+### Media Sessions Under Page Heap
+
+Windows swaps what a media session says without a lock, so NectarLink reads it only from the
+session's own events ([#1510](https://github.com/thtbee/nectarlink/issues/1510)). To check it on a
+PC, run the stress test on a copy of the test program with page heap on, which ends the program at
+the first use of freed memory. The registry steps need an administrator PowerShell, and only touch
+the name of the copy:
+
+```powershell
+cargo test -p nectarlink-desktop --no-run    # prints the test program's path
+Copy-Item <that path> target\debug\deps\nl-media-stress.exe
+$key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\nl-media-stress.exe'
+New-Item $key -Force | Out-Null
+Set-ItemProperty $key GlobalFlag 0x02000000 -Type DWord
+Set-ItemProperty $key PageHeapFlags 3 -Type DWord
+
+# How 0.1.7 read it: expected to end with an access violation (0xC0000005)
+$env:NECTARLINK_MEDIA_OLD_READ = '1'
+target\debug\deps\nl-media-stress.exe --ignored --nocapture a_player_that_updates_all_the_time; '{0:X8}' -f $LASTEXITCODE
+# How it's read now: passes (NECTARLINK_MEDIA_STRESS_SECS sets how long, 60 by default)
+Remove-Item Env:NECTARLINK_MEDIA_OLD_READ
+target\debug\deps\nl-media-stress.exe --ignored --nocapture a_player_that_updates_all_the_time
+
+Remove-Item $key    # page heap off again
+```
+
 ### Performance Runners (`scripts/perf/`)
 
 These measure from outside the app, need no secrets and write their results to

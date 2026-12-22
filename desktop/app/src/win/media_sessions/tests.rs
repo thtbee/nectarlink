@@ -330,3 +330,175 @@ fn snapshot_sort_puts_playing_before_paused_and_current_first_in_each_group() {
     let ids: Vec<&str> = list.iter().map(|(_, p)| p.id.as_str()).collect();
     assert_eq!(ids, ["spotify", "chrome", "ytm-rs", "vlc"]);
 }
+
+fn said(status: GlobalSystemMediaTransportControlsSessionPlaybackStatus, position: i64) -> Said {
+    Said {
+        playback: Some(Playback {
+            status,
+            play: true,
+            pause: true,
+            toggle: true,
+            next: false,
+            previous: false,
+            seek: true,
+            rate: 1.0,
+        }),
+        timeline: Some(Timeline { start: 0, end: 6_000_000_000, position, updated: 0 }),
+    }
+}
+
+#[test]
+fn a_session_is_read_off_its_own_queue_once_at_most() {
+    // #1510: a read while Windows swaps what it reads corrupts the heap.
+    use GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status;
+    let start = Instant::now();
+    let at = |ms: u64| start + Duration::from_millis(ms);
+
+    // It speaks up: never read.
+    let mut heard = Heard::new(None, start);
+    assert!(!heard.read_due(at(100)), "it may still say something");
+    heard.say(said(Status::Playing, 10));
+    assert!(!heard.read_due(at(1_000)));
+    assert!(!heard.read_due(at(60_000)));
+
+    // A quiet, paused one: read once, and then only its events count.
+    let mut heard = Heard::new(None, start);
+    assert!(heard.read_due(at(300)));
+    heard.read(said(Status::Paused, 20));
+    assert!(!heard.read_due(at(60_000)));
+    assert_eq!(heard.said(), Some(said(Status::Paused, 20)));
+    heard.say(said(Status::Playing, 30));
+    assert_eq!(heard.said(), Some(said(Status::Playing, 30)));
+
+    // An event that came while it was read is the newer of the two.
+    let mut heard = Heard::new(None, start);
+    assert!(heard.read_due(at(300)));
+    heard.say(said(Status::Playing, 40));
+    heard.read(said(Status::Paused, 5));
+    assert_eq!(heard.said(), Some(said(Status::Playing, 40)));
+}
+
+#[test]
+fn a_paused_player_stays_listed_when_windows_makes_its_session_anew() {
+    use GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status;
+    let start = Instant::now();
+    let mut heard = Heard::new(Some(said(Status::Paused, 10)), start);
+    assert_eq!(heard.said(), Some(said(Status::Paused, 10)));
+    // What the old one said is only for the meantime.
+    assert!(heard.read_due(start + QUIET));
+    heard.read(said(Status::Playing, 20));
+    assert_eq!(heard.said(), Some(said(Status::Playing, 20)));
+}
+
+/// #1510 on this PC: a player that updates its timeline as fast as Windows
+/// takes it, while its session is watched. The heap corruption this looks for
+/// only shows for certain with page heap on (docs/technical/building-and-testing.md).
+///
+/// With `NECTARLINK_MEDIA_OLD_READ=1` it reads the way 0.1.7 did, from other
+/// threads: that run is expected to crash.
+#[test]
+#[ignore = "plays a silent session to Windows for a minute, and needs a signed-in desktop"]
+fn a_player_that_updates_all_the_time_is_watched_safely() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use windows::{
+        Foundation::TimeSpan,
+        Media::{
+            Control::TimelinePropertiesChangedEventArgs, MediaPlaybackStatus,
+            Playback::MediaPlayer as Player, SystemMediaTransportControlsTimelineProperties,
+        },
+    };
+
+    let old = std::env::var_os("NECTARLINK_MEDIA_OLD_READ").is_some();
+    let secs = std::env::var("NECTARLINK_MEDIA_STRESS_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(60);
+    // SAFETY: COM for this test's thread; the others do the same.
+    unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.ok().unwrap();
+    let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().unwrap().join().unwrap();
+    let player = Player::new().unwrap();
+    player.CommandManager().unwrap().SetIsEnabled(false).unwrap();
+    let controls = player.SystemMediaTransportControls().unwrap();
+    controls.SetIsEnabled(true).unwrap();
+    controls.SetIsPlayEnabled(true).unwrap();
+    controls.SetIsPauseEnabled(true).unwrap();
+    let display = controls.DisplayUpdater().unwrap();
+    display.SetType(MediaPlaybackType::Music).unwrap();
+    let title = format!("NectarLink stress {}", std::process::id());
+    display.MusicProperties().unwrap().SetTitle(&HSTRING::from(&title)).unwrap();
+    display.Update().unwrap();
+    controls.SetPlaybackStatus(MediaPlaybackStatus::Playing).unwrap();
+
+    let until = Instant::now() + Duration::from_secs(secs);
+    let session = loop {
+        let ours = manager.GetSessions().unwrap().into_iter().find(|s| {
+            answer(|done| s.TryGetMediaPropertiesAsync()?.when(done))
+                .and_then(|p| p.Title())
+                .is_ok_and(|t| t.to_string_lossy() == title)
+        });
+        match ours {
+            Some(session) => break session,
+            None if Instant::now() > until => panic!("Windows doesn't list the test's session"),
+            None => std::thread::sleep(Duration::from_millis(100)),
+        }
+    };
+
+    // What the fix rests on: a session's handlers never run at the same time.
+    let (busy, overlaps) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicUsize::new(0)));
+    let handler = TypedEventHandler::<
+        GlobalSystemMediaTransportControlsSession,
+        TimelinePropertiesChangedEventArgs,
+    >::new({
+        let (busy, overlaps) = (busy.clone(), overlaps.clone());
+        move |_, _| {
+            if busy.swap(true, Ordering::SeqCst) {
+                overlaps.fetch_add(1, Ordering::SeqCst);
+            }
+            std::thread::sleep(Duration::from_millis(1));
+            busy.store(false, Ordering::SeqCst);
+            Ok(())
+        }
+    });
+    session.TimelinePropertiesChanged(&handler).unwrap();
+
+    let (changed, changes) = mpsc::channel();
+    let watched = Watched::new(session.clone(), "stress".into(), None, &changed).unwrap();
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                // SAFETY: as above.
+                unsafe {
+                    let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+                }
+                while Instant::now() < until {
+                    if old {
+                        let _ = session.GetTimelineProperties().and_then(|t| t.Position());
+                        let _ = session.GetPlaybackInfo().and_then(|i| i.Controls());
+                    } else {
+                        watched.read_if_quiet(Instant::now());
+                        let _ = watched.said();
+                    }
+                }
+            });
+        }
+        let mut position = 0;
+        while Instant::now() < until {
+            position += 10_000;
+            let timeline = SystemMediaTransportControlsTimelineProperties::new().unwrap();
+            timeline.SetEndTime(TimeSpan { duration: i64::MAX / 4 }).unwrap();
+            timeline.SetMaxSeekTime(TimeSpan { duration: i64::MAX / 4 }).unwrap();
+            timeline.SetPosition(TimeSpan { duration: position }).unwrap();
+            controls.UpdateTimelineProperties(&timeline).unwrap();
+            let status = if position % 20_000 == 0 {
+                MediaPlaybackStatus::Playing
+            } else {
+                MediaPlaybackStatus::Paused
+            };
+            controls.SetPlaybackStatus(status).unwrap();
+            // As fast as it can fill Windows' queue would only grow it.
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    });
+    let heard = changes.try_iter().count();
+    println!("{heard} events in {secs} s, {} at the same time", overlaps.load(Ordering::SeqCst));
+    assert!(heard > 100, "only {heard} events came");
+    assert_eq!(overlaps.load(Ordering::SeqCst), 0, "a session's events run one at a time");
+    assert!(watched.said().is_some_and(|s| s.playback.is_some() && s.timeline.is_some()));
+}
