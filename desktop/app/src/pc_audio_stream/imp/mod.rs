@@ -99,6 +99,8 @@ pub fn set_enabled(enabled: bool) {
 }
 
 /// This PC's sound goes to `viewer` while it watches; `None` once it doesn't.
+/// A Mac's screen isn't shared with a phone, so nothing sets one there.
+#[cfg(not(target_os = "macos"))]
 pub(crate) fn set_viewer(viewer: Option<nectarlink_core::DeviceId>) {
     wanted().viewer = viewer;
     ensure_worker();
