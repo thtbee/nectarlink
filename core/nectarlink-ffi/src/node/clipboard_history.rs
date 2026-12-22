@@ -130,7 +130,7 @@ impl NectarlinkNode {
         };
         Ok(self
             .node
-            .timeline_page_without_pictures(&core::TimelineQuery {
+            .timeline_page(&core::TimelineQuery {
                 kind: kind.map(Into::into),
                 device,
                 search,

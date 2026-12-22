@@ -426,6 +426,7 @@ pub struct TimelineEntry {
     pub duration_secs: u64,
     pub ref_id: Option<String>,
     pub clip_available: bool,
+    /// Always null: the app loads a clip's picture when it shows it.
     pub image_data_url: Option<String>,
 }
 
@@ -455,7 +456,7 @@ impl From<core::TimelineEntry> for TimelineEntry {
             duration_secs: e.duration_secs,
             ref_id: e.ref_id,
             clip_available: e.clip_available,
-            image_data_url: e.image_data_url,
+            image_data_url: None,
         }
     }
 }

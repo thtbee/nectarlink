@@ -746,15 +746,6 @@ fn build_rows(entries: &[TimelineEntry], initial_prev_ts: Option<i64>) -> Vec<Ro
     rows
 }
 
-/// The entry's own preview, when it holds a picture the app shows.
-fn picture_data_url(entry: &TimelineEntry) -> Option<String> {
-    let url = entry.image_data_url.as_ref()?;
-    let (_, data) = url.split_once(";base64,")?;
-    // 16 characters are the 12 bytes a picture is known by.
-    let head = data_encoding::BASE64.decode(data.get(..data.len().min(16))?.as_bytes()).ok()?;
-    crate::icons::is_picture(&head).then(|| url.clone())
-}
-
 fn describe_entry(
     entry: &TimelineEntry,
     device_name: &str,
@@ -804,12 +795,11 @@ fn describe_entry(
                 && Path::new(&primary_path).extension().and_then(|e| e.to_str()).is_some_and(|e| {
                     matches!(e.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp")
                 });
-            let thumb = picture_data_url(entry).unwrap_or_else(|| {
-                if is_image_ext {
-                    return crate::icons::picture_url(Path::new(&primary_path));
-                }
+            let thumb = if is_image_ext {
+                crate::icons::picture_url(Path::new(&primary_path))
+            } else {
                 String::new()
-            });
+            };
             let is_image_photo = !thumb.is_empty()
                 && Path::new(&primary_path).extension().and_then(|e| e.to_str()).is_some_and(|e| {
                     matches!(e.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "png" | "webp" | "bmp")
@@ -827,19 +817,20 @@ fn describe_entry(
             )
         }
         TimelineKind::Clip => {
+            let available = entry.clip_available;
+            // Made on a worker thread the first time; the row is refreshed with it then.
             let clip_thumb = entry
                 .ref_id
                 .as_deref()
+                .filter(|_| available && entry.detail.starts_with("image"))
                 .and_then(crate::clipboard::thumb_for_clip)
-                .or_else(|| picture_data_url(entry))
                 .unwrap_or_default();
-            let available = entry.clip_available;
             let mut raw_detail: Option<String> = None;
             let title = if !entry.title.is_empty() && entry.title != "Image clip" {
                 let (friendly, detail) = nectarlink_core::format_clip_display(&entry.title);
                 raw_detail = detail;
                 friendly
-            } else if !clip_thumb.is_empty() || entry.detail == "image" {
+            } else if entry.detail == "image" || (available && entry.detail.starts_with("image")) {
                 tr!("Timeline", "Copied image")
             } else {
                 tr!("Timeline", "Clip (removed from clipboard history)")
@@ -1037,7 +1028,6 @@ mod tests {
             duration_secs: 0,
             ref_id: None,
             clip_available: false,
-            image_data_url: None,
         }
     }
 
@@ -1060,19 +1050,18 @@ mod tests {
     }
 
     #[test]
-    fn a_copied_image_shows_only_when_it_is_a_picture() {
-        let shown = |mime: &str, bytes: &[u8]| {
-            let url = format!("data:{mime};base64,{}", data_encoding::BASE64.encode(bytes));
-            let clip = TimelineEntry {
-                image_data_url: Some(url.clone()),
-                ..sample_entry(TimelineKind::Clip, String::new())
-            };
-            picture_data_url(&clip) == Some(url)
+    fn a_picture_whose_preview_is_still_being_made_is_a_copied_image() {
+        let clip = |available: bool| TimelineEntry {
+            title: "Image clip".into(),
+            detail: "image/png".into(),
+            ref_id: Some("clip_not_there".into()),
+            clip_available: available,
+            ..sample_entry(TimelineKind::Clip, String::new())
         };
-        assert!(shown("image/png", b"\x89PNG\r\n\x1a\n and the rest of it"));
-        assert!(shown("image/webp", b"RIFF\x10\0\0\0WEBPVP8 "));
-        assert!(!shown("image/jpeg", b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>"));
-        assert!(!shown("image/jpeg", b""));
+        let (shown, _, thumb, ..) = describe_entry(&clip(true), "Pixel");
+        assert_eq!((shown, thumb), (tr!("Timeline", "Copied image"), String::new()));
+        let (gone, ..) = describe_entry(&clip(false), "Pixel");
+        assert_eq!(gone, tr!("Timeline", "Clip (removed from clipboard history)"));
     }
 
     #[test]

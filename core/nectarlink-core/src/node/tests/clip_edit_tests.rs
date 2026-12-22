@@ -5,6 +5,13 @@ use crate::config::NoopPlatform;
 use nectarlink_protocol::messages::{DeviceInfo, DeviceKind};
 
 async fn node(dir: &tempfile::TempDir) -> Node {
+    node_with(dir, None).await
+}
+
+async fn node_with(
+    dir: &tempfile::TempDir,
+    key_protector: Option<Arc<dyn crate::identity::KeyProtector>>,
+) -> Node {
     let mut config = NodeConfig::new(
         dir.path().to_path_buf(),
         DeviceInfo {
@@ -21,6 +28,7 @@ async fn node(dir: &tempfile::TempDir) -> Node {
     );
     config.lan_discovery = false;
     config.localsend_port = 0;
+    config.key_protector = key_protector;
     Node::start(config, Arc::new(NoopPlatform)).await.unwrap()
 }
 
@@ -70,10 +78,28 @@ async fn an_edited_clip_shows_and_matches_only_its_new_text_in_the_timeline() {
     node.shutdown().await;
 }
 
+/// Counts what it opens: the PC's own takes about 70 ms for each MB.
+#[derive(Default)]
+struct CountingProtector(std::sync::atomic::AtomicUsize);
+
+impl crate::identity::KeyProtector for CountingProtector {
+    fn id(&self) -> u8 {
+        0
+    }
+    fn protect(&self, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
+        Ok(plaintext.to_vec())
+    }
+    fn unprotect(&self, ciphertext: &[u8]) -> std::io::Result<Vec<u8>> {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(ciphertext.to_vec())
+    }
+}
+
 #[tokio::test]
-async fn a_phones_timeline_page_leaves_image_clips_pictures_out() {
+async fn a_timeline_page_opens_no_picture() {
     let dir = tempfile::TempDir::new().unwrap();
-    let node = node(&dir).await;
+    let protector = Arc::new(CountingProtector::default());
+    let node = node_with(&dir, Some(protector.clone())).await;
     // A screenshot-sized picture: every one in history went into each page, whole.
     let picture = vec![0x5a; 2 * 1024 * 1024];
     for n in 0..3u8 {
@@ -83,18 +109,13 @@ async fn a_phones_timeline_page_leaves_image_clips_pictures_out() {
             node.shared.clipboard_history.record_image_with_id("image/png", &picture, "Pixel", true).unwrap();
         node.shared.record_timeline_clip(PHONE, "Pixel", true, "image/png", id, evicted);
     }
-    let query = crate::TimelineQuery { kind: Some(crate::TimelineKind::Clip), ..Default::default() };
-
-    // The PC's Timeline still shows them.
-    let full = node.timeline_page(&query).unwrap().entries;
-    assert_eq!(full.len(), 3);
-    assert!(full.iter().all(|e| e.image_data_url.as_ref().is_some_and(|u| u.len() > picture.len())));
-
-    // The phone's page says which rows are pictures, and loads one only to show it.
-    let light = node.timeline_page_without_pictures(&query).unwrap().entries;
-    assert_eq!(light.len(), 3);
-    for entry in &light {
-        assert_eq!(entry.image_data_url, None);
+    let opened = || protector.0.load(std::sync::atomic::Ordering::SeqCst);
+    let before = opened();
+    let rows = clip_rows(&node, None);
+    assert_eq!(opened(), before, "nothing was decrypted for the page");
+    assert_eq!(rows.len(), 3);
+    // The page says which rows are pictures; one is loaded only to show it.
+    for entry in &rows {
         assert!(entry.clip_available);
         assert_eq!(entry.detail, "image/png");
         let id = entry.ref_id.as_deref().unwrap();

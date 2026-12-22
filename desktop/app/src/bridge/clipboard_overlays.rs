@@ -401,14 +401,15 @@ impl cxx_qt::Initialize for qobject::ClipboardOverlays {
         super::subscribe(qt.clone(), Changes::CLIPBOARD, |mut object| {
             // The history itself is the ClipboardHistory model's.
             object.as_mut().refresh_clipboard_history_policy();
-            let preview_q = QString::from(&super::timeline::preview_json());
-            if *object.timeline_preview() != preview_q {
-                object.as_mut().set_timeline_preview(preview_q);
-            }
         });
         super::subscribe(
             qt.clone(),
-            Changes::TIMELINE | Changes::DEVICES | Changes::STATUS | Changes::CAPABILITIES,
+            // One subscription, so a copy (CLIPBOARD and TIMELINE) refreshes it once.
+            Changes::CLIPBOARD
+                | Changes::TIMELINE
+                | Changes::DEVICES
+                | Changes::STATUS
+                | Changes::CAPABILITIES,
             |mut object| {
                 let preview_q = QString::from(&super::timeline::preview_json());
                 if *object.timeline_preview() != preview_q {

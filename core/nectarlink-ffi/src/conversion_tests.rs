@@ -542,7 +542,6 @@ fn records_for_the_app_keep_every_field() {
         duration_secs: 0,
         ref_id: Some("t:1".into()),
         clip_available: false,
-        image_data_url: None,
     });
     assert_eq!(
         timeline,

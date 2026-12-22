@@ -222,7 +222,6 @@ pub(super) fn row_to_timeline(row: &rusqlite::Row<'_>) -> rusqlite::Result<Timel
         duration_secs: u64::try_from(duration_secs.max(0)).unwrap_or(0),
         ref_id: row.get(11)?,
         clip_available: false,
-        image_data_url: None,
     })
 }
 

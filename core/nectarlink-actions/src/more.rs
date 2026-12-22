@@ -924,7 +924,6 @@ mod tests {
             duration_secs: 0,
             ref_id: None,
             clip_available: true,
-            image_data_url: None,
         };
         let q = |s: &str| search_query(Some(s)).unwrap();
         let clip = entry(TimelineKind::Clip, "my password hunter2", "text");
