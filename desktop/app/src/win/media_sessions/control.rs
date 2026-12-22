@@ -86,7 +86,12 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }
     RECHECK.get().ok_or(MediaError::Unsupported)?;
-    let result = session_for(player).and_then(|session| run_on(&session, action, position));
+    let result = session_for(player).and_then(|session| {
+        let times = session.times();
+        let result = run_on(&session, action, position);
+        session.told(times);
+        result
+    });
     let state = match &result {
         Ok(how) => *how,
         Err(MediaError::NotFound) => "not_found",
