@@ -37,6 +37,8 @@ pub mod qobject {
         /// This copy updates itself (it's installed).
         #[qproperty(bool, can_update)]
         #[qproperty(bool, can_install_unattended)]
+        /// Another account on this PC keeps updates from installing by themselves.
+        #[qproperty(bool, off_for_another_account)]
         /// A newer version that's available ("" when none).
         #[qproperty(QString, update_version)]
         /// Checking for or installing an update.
@@ -84,6 +86,7 @@ pub struct UpdaterRust {
     whats_new_pending: bool,
     can_update: bool,
     can_install_unattended: bool,
+    off_for_another_account: bool,
     update_version: QString,
     update_busy: bool,
     update_progress: f64,
@@ -249,6 +252,8 @@ impl qobject::Updater {
         let version = crate::updater::available().map(|u| u.title()).unwrap_or_default();
         self.as_mut().set_update_version(QString::from(&version));
         self.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
+        let off = crate::updater::off_for_another_account();
+        self.as_mut().set_off_for_another_account(off);
     }
 
     pub fn check_for_updates(mut self: Pin<&mut Self>) {

@@ -115,7 +115,9 @@ SettingsSection {
                 opacity: enabled ? 1 : 0.5
                 iconPath: StrokeIcons.download
                 title: qsTranslate("SettingsPage", "Install updates automatically")
-                description: qsTranslate("SettingsPage", "When nobody is using the PC and nothing is in progress.")
+                description: Updater.offForAnotherAccount && Preferences.installUpdates
+                             ? qsTranslate("SettingsPage", "Another account on this PC turned this off for everyone.")
+                             : qsTranslate("SettingsPage", "When nobody is using the PC and nothing is in progress.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Install updates automatically")
                     checked: Preferences.installUpdates

@@ -22,15 +22,15 @@
 
 use windows::{
     Win32::{
-        Foundation::{ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree},
+        Foundation::{ERROR_NONE_MAPPED, ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree},
         Security::{
             ACCESS_ALLOWED_ACE, ACE_HEADER, ACL,
             Authorization::{
-                ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo, SDDL_REVISION_1,
-                SE_REGISTRY_KEY,
+                ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW,
+                GetSecurityInfo, SDDL_REVISION_1, SE_REGISTRY_KEY,
             },
-            DACL_SECURITY_INFORMATION, GetAce, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
-            SECURITY_ATTRIBUTES,
+            DACL_SECURITY_INFORMATION, GetAce, LookupAccountSidW, OWNER_SECURITY_INFORMATION,
+            PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, SID_NAME_USE,
         },
         System::Registry::{
             HKEY, HKEY_LOCAL_MACHINE, KEY_CREATE_SUB_KEY, KEY_READ, REG_CREATE_KEY_DISPOSITION,
@@ -179,9 +179,57 @@ pub fn is_set_up() -> bool {
 
 /// The installer's step ([`SET_UP_ARG`], with administrator rights): makes
 /// [`KEY`] with its permissions, or gives an existing one them again, keeping
-/// the markers in it.
+/// the markers in it, except those of accounts that are gone: nobody could
+/// turn their updates on again.
 pub fn set_up() -> Result<(), String> {
-    set_up_at(HKEY_LOCAL_MACHINE, KEY, "BA")
+    set_up_at(HKEY_LOCAL_MACHINE, KEY, "BA")?;
+    if let Some(key) = Key::open(HKEY_LOCAL_MACHINE, KEY, KEY_READ.0) {
+        clear_gone(&key, account_is_gone);
+    }
+    Ok(())
+}
+
+/// Whether an account other than this one keeps updates from installing by
+/// themselves here.
+pub fn another_account_off() -> bool {
+    let Some(me) = super::unlock::current_user_sid() else { return false };
+    Key::open(HKEY_LOCAL_MACHINE, KEY, KEY_READ.0).is_some_and(|key| has_others(&read_markers(&key), &me))
+}
+
+/// Whether a marker isn't `me`'s: one whose owner can't be read is another's.
+fn has_others(markers: &[Marker], me: &str) -> bool {
+    markers.iter().any(|marker| marker.owner.as_deref() != Some(me))
+}
+
+/// Whether Windows says no account has `sid` any more. Any other answer, such
+/// as a domain that can't be reached, isn't one. A work account from the cloud
+/// (`S-1-12-1-…`) is never taken for gone: its name may only be known online.
+fn account_is_gone(sid: &str) -> bool {
+    if sid.starts_with("S-1-12-") {
+        return false;
+    }
+    let mut raw = PSID::default();
+    // SAFETY: a valid wide string and out pointer; the SID is freed below.
+    if unsafe { ConvertStringSidToSidW(&HSTRING::from(sid), &mut raw) }.is_err() {
+        return false;
+    }
+    let (mut name, mut domain, mut kind) = (0u32, 0u32, SID_NAME_USE::default());
+    // SAFETY: `raw` is a valid SID; with no buffers, only the sizes are written.
+    let found =
+        unsafe { LookupAccountSidW(PCWSTR::null(), raw, None, &mut name, None, &mut domain, &mut kind) };
+    // SAFETY: allocated by ConvertStringSidToSidW with LocalAlloc.
+    let _ = unsafe { LocalFree(Some(HLOCAL(raw.0))) };
+    found.is_err_and(|e| e.code() == ERROR_NONE_MAPPED.to_hresult())
+}
+
+/// Deletes the markers whose owner is `gone`; one whose owner can't be read stays.
+fn clear_gone(key: &Key, gone: impl Fn(&str) -> bool) {
+    for marker in read_markers(key) {
+        if marker.owner.as_deref().is_some_and(&gone) {
+            // SAFETY: a live key and a valid wide string.
+            let _ = unsafe { RegDeleteKeyW(key.0, &HSTRING::from(marker.name.as_str())) };
+        }
+    }
 }
 
 /// An open registry key, closed when dropped.
@@ -371,16 +419,19 @@ fn set_at(root: HKEY, path: &str, sid: &str, off: bool) -> std::io::Result<()> {
     apply(&key, sid, off)
 }
 
-fn apply(key: &Key, sid: &str, off: bool) -> std::io::Result<()> {
-    let markers: Vec<Marker> = key
-        .markers()
+/// The markers in `key`, each with its owner when that can be read.
+fn read_markers(key: &Key) -> Vec<Marker> {
+    key.markers()
         .map(|name| {
             let owner =
                 Key::open(key.0, &name, READ_CONTROL).and_then(|m| m.security()).map(|(owner, _)| owner);
             Marker { name, owner }
         })
-        .collect();
-    let plan = plan(&markers, sid, off);
+        .collect()
+}
+
+fn apply(key: &Key, sid: &str, off: bool) -> std::io::Result<()> {
+    let plan = plan(&read_markers(key), sid, off);
     for name in &plan.remove {
         // SAFETY: a live key and a valid wide string.
         let status = unsafe { RegDeleteKeyW(key.0, &HSTRING::from(name.as_str())) };
@@ -690,6 +741,33 @@ mod tests {
         apply(&key, &me, false).unwrap();
         assert!(!state().anyone_off);
         assert_eq!(key.subkeys(), vec!["not-a-marker".to_owned()], "other subkeys stay");
+    }
+
+    #[test]
+    fn only_markers_of_accounts_that_are_gone_are_cleared() {
+        let test = TestKey::new("gone");
+        let me = me();
+        set_up_at(HKEY_CURRENT_USER, &test.0, &me).unwrap();
+        let key = Key::open(HKEY_CURRENT_USER, &test.0, KEY_READ.0 | KEY_CREATE_SUB_KEY.0).unwrap();
+        create_marker(&key, &me).unwrap();
+        clear_gone(&key, |_| false);
+        assert_eq!(key.markers().count(), 1);
+        clear_gone(&key, |sid| sid == me);
+        assert_eq!(key.markers().count(), 0);
+        assert!(!account_is_gone(&me));
+        assert!(!account_is_gone("not an account"));
+        assert!(!account_is_gone("S-1-12-1-1-2-3-4"));
+        // Of this PC's own accounts, one that was never made.
+        let (machine, _) = me.rsplit_once('-').unwrap();
+        assert!(account_is_gone(&format!("{machine}-4294967290")));
+    }
+
+    #[test]
+    fn another_accounts_marker_is_told_apart_from_ones_own() {
+        assert!(!has_others(&[], ME));
+        assert!(!has_others(&[marker("off-1111111111111111", Some(ME))], ME));
+        assert!(has_others(&[marker("off-1111111111111111", Some(OTHER))], ME));
+        assert!(has_others(&[marker("off-1111111111111111", None)], ME));
     }
 
     #[test]
