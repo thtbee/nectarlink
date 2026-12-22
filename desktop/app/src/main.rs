@@ -108,6 +108,8 @@ mod pointer_in;
 pub(crate) use nectarlink_desktop_logic::pointer_flow;
 #[cfg(test)]
 mod qml_hints;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod qt_image;
 pub(crate) use nectarlink_desktop_logic::qr;
 mod quit;
 pub(crate) use nectarlink_desktop_logic::quit_watchdog;

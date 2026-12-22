@@ -209,11 +209,12 @@ pub(super) fn shrink_to_fit(mime: &str, data: &[u8]) -> Option<Vec<u8>> {
     }
     for (side, quality) in STEPS {
         let jpeg = crate::bridge::native::ffi::shrink_image_jpeg(data, side, quality);
+        let jpeg = jpeg.as_ref()?.bytes();
         if jpeg.is_empty() {
             return None;
         }
         if jpeg.len() <= MAX_ATTACHMENT_BYTES {
-            return Some(jpeg);
+            return Some(jpeg.to_vec());
         }
     }
     None

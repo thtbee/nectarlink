@@ -3,6 +3,9 @@
 
 #include <rust/cxx.h>
 
+#include <QtCore/QByteArray>
+#include <QtGui/QImage>
+
 #include <cstdint>
 #include <memory>
 
@@ -111,18 +114,53 @@ rust::String translate(rust::Str context, rust::Str text);
 // Whether the app lays out right to left, as its language reads.
 bool app_layout_right_to_left();
 
-// Decodes image bytes (PNG, JPEG, WebP, BMP, etc.) into width, height and ARGB32 bytes.
-rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes);
+// What Qt made of a picture, for Rust to copy in one go: a rust::Vec only
+// takes bytes one at a time. Either decoded pixels (32-bit ARGB, rows without
+// gaps) or an encoded file. Empty when it failed.
+class ImageBytes {
+public:
+    ImageBytes() = default;
+    explicit ImageBytes(const QImage &pixels)
+        : m_pixels(pixels.convertToFormat(QImage::Format_ARGB32))
+    {
+    }
+    explicit ImageBytes(const QByteArray &file)
+        : m_file(file)
+    {
+    }
+    uint32_t width() const { return static_cast<uint32_t>(m_pixels.width()); }
+    uint32_t height() const { return static_cast<uint32_t>(m_pixels.height()); }
+    rust::Slice<const uint8_t> bytes() const
+    {
+        if (!m_pixels.isNull())
+            return { m_pixels.constBits(), static_cast<size_t>(m_pixels.sizeInBytes()) };
+        return { reinterpret_cast<const uint8_t *>(m_file.constData()), static_cast<size_t>(m_file.size()) };
+    }
+    void set_file(const QByteArray &file) { m_file = file; }
+
+private:
+    QImage m_pixels;
+    QByteArray m_file;
+};
+std::unique_ptr<ImageBytes> empty_image_bytes();
+
+// Decodes image bytes (PNG, JPEG, WebP, BMP, etc.) into pixels.
+std::unique_ptr<ImageBytes> decode_image(rust::Slice<const uint8_t> bytes);
+
+// Encodes `width` x `height` pixels (32-bit BGRA rows without gaps) as a JPEG
+// at `quality` (0 to 100), without their transparency, or as a PNG with it.
+std::unique_ptr<ImageBytes> encode_image(
+    rust::Slice<const uint8_t> bgra, uint32_t width, uint32_t height, bool jpeg, int32_t quality);
 
 // Re-encodes an image as a JPEG no more than `max_side` pixels on a side, at
 // `quality` (0 to 100), upright and on white where it was transparent. Empty
 // when it can't be read or written.
-rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality);
+std::unique_ptr<ImageBytes> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality);
 
 // Re-encodes an image as a `width` x `height` JPEG at `quality`: scaled to
 // cover that frame, its middle kept, upright and on black where it was
 // transparent. Empty when it can't be read or written, or is too big to.
-rust::Vec<uint8_t> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t width, int32_t height, int32_t quality);
+std::unique_ptr<ImageBytes> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t width, int32_t height, int32_t quality);
 
 // The image formats Qt can read here, as lowercase file extensions (`jpg`,
 // `png`). Run after the QGuiApplication exists, so the plugins are found.
@@ -195,7 +233,7 @@ bool linux_clipboard_read(
     rust::String &text,
     rust::String &html,
     rust::String &rtf,
-    rust::Vec<uint8_t> &png_bytes);
+    ImageBytes &png);
 rust::Vec<rust::String> linux_clipboard_read_files();
 bool linux_clipboard_write_text(rust::Str text, rust::Str html, rust::Str rtf, bool is_private);
 bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png, rust::Slice<const uint8_t> jpeg);
