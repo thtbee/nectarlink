@@ -212,6 +212,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::TOGGLES_DND, Unlock::Permission(Permission::DoNotDisturb)),
             desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),
         ],
         partial: None,
@@ -223,12 +224,14 @@ pub const FEATURES: &[FeatureDef] = &[
             phone(cap::TOGGLES_RINGER, UPDATE),
             phone(cap::TOGGLES_DND, Unlock::Permission(Permission::DoNotDisturb)),
             desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),
         ],
         partial: Some(PartialDef {
             requires: &[
                 phone(cap::TOGGLES_RINGER, UPDATE),
                 desktop(cap::TOGGLES_SHOW, UPDATE),
+                Requirement::PhoneAllows("toggles"),
                 DeviceToggle("toggles"),
             ],
             limit: "toggles.limit.silent",
@@ -240,6 +243,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::TOGGLES_FLASHLIGHT, Unlock::Power(PowerLevel::Basic)),
             desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),
         ],
         partial: None,
@@ -250,6 +254,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::TOGGLES_VOLUME, UPDATE),
             desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),
         ],
         partial: None,
@@ -260,6 +265,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::TOGGLES_BRIGHTNESS, Unlock::Permission(Permission::WriteSettings)),
             desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),
         ],
         partial: None,
@@ -270,6 +276,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::TOGGLES_WIFI, ELEVATED),
             desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),
         ],
         partial: None,
@@ -280,6 +287,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::TOGGLES_BLUETOOTH, ELEVATED),
             desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),
         ],
         partial: None,
@@ -290,6 +298,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::TOGGLES_LOCATION, ELEVATED),
             desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),
         ],
         partial: None,
@@ -300,6 +309,7 @@ pub const FEATURES: &[FeatureDef] = &[
         group: FeatureGroup::Notifications,
         requires: &[
             phone(cap::NOTIFY_MIRROR, Unlock::Permission(Permission::NotificationAccess)),
+            Requirement::PhoneAllows("notifications"),
             DeviceToggle("notifications"),
         ],
         partial: None,
@@ -309,6 +319,7 @@ pub const FEATURES: &[FeatureDef] = &[
         group: FeatureGroup::Notifications,
         requires: &[
             phone(cap::NOTIFY_REPLY, Unlock::Permission(Permission::NotificationAccess)),
+            Requirement::PhoneAllows("notifications"),
             DeviceToggle("notifications"),
         ],
         partial: None,
@@ -316,7 +327,11 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "notifications.sensitive",
         group: FeatureGroup::Notifications,
-        requires: &[phone(cap::NOTIFY_SENSITIVE, ELEVATED), DeviceToggle("notifications")],
+        requires: &[
+            phone(cap::NOTIFY_SENSITIVE, ELEVATED),
+            Requirement::PhoneAllows("notifications"),
+            DeviceToggle("notifications"),
+        ],
         partial: None,
     },
     // Messages & calls
@@ -326,6 +341,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::SMS_READ, Unlock::Permission(Permission::Sms)),
             phone(cap::SMS_SEND, Unlock::Permission(Permission::Sms)),
+            Requirement::PhoneAllows("messages"),
             DeviceToggle("messages"),
         ],
         partial: None,
@@ -345,7 +361,11 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "calls.alerts",
         group: FeatureGroup::Calls,
-        requires: &[phone(cap::CALL_STATE, Unlock::Permission(Permission::Phone)), DeviceToggle("calls")],
+        requires: &[
+            phone(cap::CALL_STATE, Unlock::Permission(Permission::Phone)),
+            Requirement::PhoneAllows("calls"),
+            DeviceToggle("calls"),
+        ],
         partial: None,
     },
     FeatureDef {
@@ -354,6 +374,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::CALL_STATE, Unlock::Permission(Permission::Phone)),
             phone(cap::CALL_CONTROL, Unlock::Permission(Permission::Phone)),
+            Requirement::PhoneAllows("calls"),
             DeviceToggle("calls"),
         ],
         partial: None,
@@ -361,13 +382,21 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "calls.log",
         group: FeatureGroup::Calls,
-        requires: &[phone(cap::CALL_LOG, Unlock::Permission(Permission::Phone)), DeviceToggle("calls")],
+        requires: &[
+            phone(cap::CALL_LOG, Unlock::Permission(Permission::Phone)),
+            Requirement::PhoneAllows("calls"),
+            DeviceToggle("calls"),
+        ],
         partial: None,
     },
     FeatureDef {
         id: "calls.dial",
         group: FeatureGroup::Calls,
-        requires: &[phone(cap::CALL_DIAL, Unlock::Permission(Permission::Phone)), DeviceToggle("calls")],
+        requires: &[
+            phone(cap::CALL_DIAL, Unlock::Permission(Permission::Phone)),
+            Requirement::PhoneAllows("calls"),
+            DeviceToggle("calls"),
+        ],
         partial: None,
     },
     FeatureDef {
@@ -378,6 +407,7 @@ pub const FEATURES: &[FeatureDef] = &[
             // Android 13 lets the shell take a call's sound; before it, no power level helps (#970).
             AndroidAtLeast(13),
             phone(cap::CALL_AUDIO, ELEVATED),
+            Requirement::PhoneAllows("calls"),
             DeviceToggle("calls"),
             DeviceToggle("call_audio"),
         ],
@@ -392,6 +422,7 @@ pub const FEATURES: &[FeatureDef] = &[
             AndroidAtLeast(13),
             phone(cap::CALL_AUDIO_APP, ELEVATED),
             desktop(cap::CALL_AUDIO_APP, UPDATE),
+            Requirement::PhoneAllows("calls"),
             DeviceToggle("calls"),
             DeviceToggle("call_audio"),
         ],
@@ -401,7 +432,12 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "calls.audio_test",
         group: FeatureGroup::Calls,
-        requires: &[phone(cap::CALL_AUDIO_TEST, UPDATE), DeviceToggle("calls"), DeviceToggle("call_audio")],
+        requires: &[
+            phone(cap::CALL_AUDIO_TEST, UPDATE),
+            Requirement::PhoneAllows("calls"),
+            DeviceToggle("calls"),
+            DeviceToggle("call_audio"),
+        ],
         partial: None,
     },
     FeatureDef {
@@ -409,6 +445,7 @@ pub const FEATURES: &[FeatureDef] = &[
         group: FeatureGroup::Calls,
         requires: &[
             phone(cap::CONTACTS_READ, Unlock::Permission(Permission::Contacts)),
+            Requirement::PhoneAllows("contacts"),
             DeviceToggle("contacts"),
         ],
         partial: None,
@@ -456,7 +493,11 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "files.recent_photos",
         group: FeatureGroup::Files,
-        requires: &[phone(cap::PHOTOS_READ, Unlock::Permission(Permission::Photos)), DeviceToggle("photos")],
+        requires: &[
+            phone(cap::PHOTOS_READ, Unlock::Permission(Permission::Photos)),
+            Requirement::PhoneAllows("photos"),
+            DeviceToggle("photos"),
+        ],
         partial: None,
     },
     FeatureDef {
@@ -500,6 +541,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::MIRROR_CAPTURE, UPDATE),
             desktop(cap::MIRROR_VIEW, UPDATE),
+            Requirement::PhoneAllows("mirroring"),
             DeviceToggle("mirroring"),
         ],
         partial: None,
@@ -524,6 +566,7 @@ pub const FEATURES: &[FeatureDef] = &[
             phone(cap::MIRROR_CAPTURE, UPDATE),
             phone(cap::MIRROR_INPUT, ASSIST),
             desktop(cap::MIRROR_VIEW, UPDATE),
+            Requirement::PhoneAllows("mirroring"),
             DeviceToggle("mirroring"),
         ],
         partial: None,
@@ -536,6 +579,7 @@ pub const FEATURES: &[FeatureDef] = &[
             PowerAtLeast(PowerLevel::Elevated),
             AndroidAtLeast(11),
             desktop(cap::MIRROR_VIEW, UPDATE),
+            Requirement::PhoneAllows("mirroring"),
             DeviceToggle("mirroring"),
         ],
         partial: None,
@@ -546,12 +590,14 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::MIRROR_AUDIO, ELEVATED),
             desktop(cap::MIRROR_LISTEN, UPDATE),
+            Requirement::PhoneAllows("mirroring"),
             DeviceToggle("mirroring"),
         ],
         partial: Some(PartialDef {
             requires: &[
                 phone(cap::MIRROR_AUDIO_PLAYBACK, UPDATE),
                 desktop(cap::MIRROR_LISTEN, UPDATE),
+                Requirement::PhoneAllows("mirroring"),
                 DeviceToggle("mirroring"),
             ],
             limit: "mirroring.limit.audio_some_apps",
@@ -561,7 +607,11 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "mirroring.app_uninstall",
         group: FeatureGroup::Mirroring,
-        requires: &[phone(cap::MIRROR_APPS_UNINSTALL, ELEVATED), DeviceToggle("mirroring")],
+        requires: &[
+            phone(cap::MIRROR_APPS_UNINSTALL, ELEVATED),
+            Requirement::PhoneAllows("mirroring"),
+            DeviceToggle("mirroring"),
+        ],
         partial: None,
     },
     // Looking after a phone's apps from the PC (#762): App info, force stop,
@@ -571,7 +621,11 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "mirroring.app_manage",
         group: FeatureGroup::Mirroring,
-        requires: &[phone(cap::MIRROR_APPS_MANAGE, ELEVATED), DeviceToggle("mirroring")],
+        requires: &[
+            phone(cap::MIRROR_APPS_MANAGE, ELEVATED),
+            Requirement::PhoneAllows("mirroring"),
+            DeviceToggle("mirroring"),
+        ],
         partial: None,
     },
     // Every app on the phone, preinstalled ones too, and removing an app for
@@ -580,7 +634,11 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "mirroring.app_list_all",
         group: FeatureGroup::Mirroring,
-        requires: &[phone(cap::MIRROR_APPS_ALL, ELEVATED), DeviceToggle("mirroring")],
+        requires: &[
+            phone(cap::MIRROR_APPS_ALL, ELEVATED),
+            Requirement::PhoneAllows("mirroring"),
+            DeviceToggle("mirroring"),
+        ],
         partial: None,
     },
     // Keys and mouse buttons as fingers on a mirrored game (#739): several at
@@ -592,6 +650,7 @@ pub const FEATURES: &[FeatureDef] = &[
             phone(cap::MIRROR_CAPTURE, UPDATE),
             phone(cap::MIRROR_TOUCH_MULTI, ELEVATED),
             desktop(cap::MIRROR_VIEW, UPDATE),
+            Requirement::PhoneAllows("mirroring"),
             DeviceToggle("mirroring"),
         ],
         partial: None,
@@ -603,6 +662,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::MIRROR_SOUND, UPDATE),
             desktop(cap::MIRROR_LISTEN_ASK, UPDATE),
+            Requirement::PhoneAllows("mirroring"),
             DeviceToggle("mirroring"),
         ],
         partial: None,
@@ -614,6 +674,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::MIRROR_SOUND, UPDATE),
             desktop(cap::MIRROR_LISTEN, UPDATE),
+            Requirement::PhoneAllows("mirroring"),
             DeviceToggle("mirroring"),
         ],
         partial: None,
@@ -625,6 +686,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::MEDIA_CONTROL, Unlock::Permission(Permission::NotificationAccess)),
             desktop(cap::MEDIA_REMOTE, UPDATE),
+            Requirement::PhoneAllows("media"),
             DeviceToggle("media"),
         ],
         partial: None,
@@ -635,6 +697,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             desktop(cap::MEDIA_CONTROL, UPDATE),
             phone(cap::MEDIA_REMOTE, UPDATE),
+            Requirement::PhoneAllows("media"),
             DeviceToggle("media"),
         ],
         partial: None,
@@ -645,6 +708,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             desktop(cap::MEDIA_STREAM, UPDATE),
             phone(cap::MEDIA_WATCH, UPDATE),
+            Requirement::PhoneAllows("media"),
             DeviceToggle("media"),
         ],
         partial: None,
@@ -664,6 +728,7 @@ pub const FEATURES: &[FeatureDef] = &[
             desktop(cap::CAMERA_VIRTUAL, UPDATE),
             desktop(cap::ADDON_VCAM, Unlock::Addon("vcam")),
             WindowsBuildAtLeast(19041),
+            Requirement::PhoneAllows("webcam"),
             DeviceToggle("webcam"),
         ],
         partial: None,
@@ -680,7 +745,9 @@ pub const FEATURES: &[FeatureDef] = &[
             desktop(cap::CAMERA_SCREEN, UPDATE),
             desktop(cap::CAMERA_VIRTUAL, UPDATE),
             desktop(cap::MIRROR_VIEW, UPDATE),
+            Requirement::PhoneAllows("webcam"),
             DeviceToggle("webcam"),
+            Requirement::PhoneAllows("mirroring"),
             DeviceToggle("mirroring"),
         ],
         partial: None,
@@ -702,6 +769,7 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[
             phone(cap::CAMERA_CAPTURE, Unlock::Permission(Permission::Camera)),
             desktop(cap::CAMERA_CONTINUITY, UPDATE),
+            Requirement::PhoneAllows("photos"),
             DeviceToggle("photos"),
         ],
         partial: None,

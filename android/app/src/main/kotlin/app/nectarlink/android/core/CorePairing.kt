@@ -46,14 +46,30 @@ internal class CorePairing(
     internal val multicastHeldForTest: Boolean get() = multicast?.isHeld == true
 
     /**
-     * Pairs with a link that arrived before the core finished starting (the
-     * app was launched by opening the link).
+     * Pairs with the device of a link opened from outside the app (which may have
+     * launched it, so the core may still be starting). Any page or app can send one,
+     * so both devices show a code to compare, as nearby pairing does.
      */
-    fun joinWhenReady(link: String) {
+    fun joinFromOutside(link: String) {
         host.scope.launch {
             host.awaitStart()
-            joinWithLink(link)
+            host.command {
+                host.updateState { it.copy(pairing = PairingState.Joining) }
+                try {
+                    it.pairingJoinCompared(link)
+                } catch (e: NectarlinkException) {
+                    // Once the code was shown, the reason comes as an event.
+                    val failed = PairingState.Failed(joinFailure(e))
+                    host.updateState { s -> if (s.pairing == PairingState.Joining) s.copy(pairing = failed) else s }
+                }
+            }
         }
+    }
+
+    private fun joinFailure(e: NectarlinkException): PairingFailure = when (e) {
+        is NectarlinkException.InvalidPairingLink -> PairingFailure.Other("not a NectarLink code")
+        is NectarlinkException.Denied -> PairingFailure.Rejected
+        else -> PairingFailure.Unreachable
     }
 
     /** Pairs with the PC whose QR code was scanned. */
@@ -62,12 +78,7 @@ internal class CorePairing(
         try {
             it.pairingJoin(link)
         } catch (e: NectarlinkException) {
-            val failure = when (e) {
-                is NectarlinkException.InvalidPairingLink -> PairingFailure.Other("not a NectarLink code")
-                is NectarlinkException.Denied -> PairingFailure.Rejected
-                else -> PairingFailure.Unreachable
-            }
-            host.updateState { s -> s.copy(pairing = PairingState.Failed(failure)) }
+            host.updateState { s -> s.copy(pairing = PairingState.Failed(joinFailure(e))) }
         }
     }
 
@@ -108,12 +119,26 @@ internal class CorePairing(
         }
         host.scope.launch(Dispatchers.IO) {
             // The result comes as an event; with no answer sent there won't be one.
-            val sent = runCatching { node?.pairingConfirm(matches) != null }.getOrDefault(false)
+            val sent = runCatching { node?.pairingAnswer(comparing.peer, comparing.code, matches) != null }
+                .getOrDefault(false)
             if (matches && !sent) {
                 val failed = PairingState.Failed(PairingFailure.Other("the answer didn't reach the core"))
                 host.updateState { s -> if (s.pairing is PairingState.Confirmed) s.copy(pairing = failed) else s }
             }
         }
+    }
+
+    /** Shows the code of the device that asked to pair. */
+    fun compareAsk() = host.updateState {
+        val ask = it.pairingAsk ?: return@updateState it
+        it.copy(pairing = PairingState.Comparing(ask.peer, ask.code, ask.name, ask.kind), pairingAsk = null)
+    }
+
+    /** Turns the device that asked to pair down; the pairing screen goes on as it was. */
+    fun ignoreAsk() {
+        val ask = host.state.value.pairingAsk ?: return
+        host.updateState { if (it.pairingAsk == ask) it.copy(pairingAsk = null) else it }
+        host.scope.launch(Dispatchers.IO) { runCatching { node?.pairingAnswer(ask.peer, ask.code, false) } }
     }
 
     /**
@@ -143,12 +168,13 @@ internal class CorePairing(
             runCatching { node.pairingStartQr() }.onFailure { Log.w(TAG, "can't accept pairing", it) }
         } else if (host.state.value.pairing !is PairingState.Comparing && host.state.value.pairing !is PairingState.Confirmed) {
             // Left mid-comparison, the screen comes back to it; otherwise stop accepting.
+            host.updateState { it.copy(pairingAsk = null) }
             runCatching { node.pairingCancel() }
         }
     }
 
     fun resetPairing() {
-        host.updateState { it.copy(pairing = PairingState.Idle) }
+        host.updateState { it.copy(pairing = PairingState.Idle, pairingAsk = null) }
         host.scope.launch(Dispatchers.IO) { runCatching { node?.pairingCancel() } }
     }
 

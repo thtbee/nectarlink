@@ -100,7 +100,9 @@ Your phone can keep its notifications from a PC while you're away from it, so th
    - **On the same network**: near while the phone reaches the PC on your local network or a USB cable. Works on any phone and PC.
    - **At the desk**: like the same room, but closer. Tap **Measure where I sit** with the phone where you usually keep it.
 
-While you're away, the PC's Home says **Notifications held while <phone> is away**, and pop-ups already on screen go. Nothing is lost: when you're back, the feed fills in with what's on the phone, without pop-ups. If the phone **can't tell** whether it's near (Bluetooth off on the phone, no permission, or the PC isn't sending its signal), it counts as away and says why on both devices. **I'm at <PC>** on the phone counts as near for an hour.
+While you're away, the PC's Home says **Notifications held while <phone> is away**, and pop-ups already on screen go. New texts, calls and photos stay on the phone the same way: the PC still shows older ones. Nothing is lost: when you're back, the feed, **Messages**, **Calls** and **Photos** fill in with what's on the phone, without pop-ups.
+
+The other switch there, **Mirroring and control only while I'm near**, also covers photos, sending texts and calling from the PC. If the phone **can't tell** whether it's near (Bluetooth off on the phone, no permission, or the PC isn't sending its signal), it counts as away and says why on both devices. **I'm at <PC>** on the phone counts as near for an hour.
 
 On the PC, **Settings › Notifications › Don't receive while your phone is away** shows what the phone is set to. Only the phone can change it; **Ask on phone** opens the setting there.
 

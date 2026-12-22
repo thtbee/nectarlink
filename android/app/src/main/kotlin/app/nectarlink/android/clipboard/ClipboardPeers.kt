@@ -8,33 +8,25 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Per device, whether this phone's clipboard goes to it by itself and whether its
- * clipboard is taken here (#453). Both are on for every device unless the user turns
- * one off, so the clipboard works as it always has. Only the exceptions are kept.
+ * Per device, whether this phone's clipboard goes to it by itself (#453). On for every
+ * device unless the user turns it off, so the clipboard works as it always has. Only the
+ * exceptions are kept. It only affects what's sent by itself: sending the clipboard by
+ * hand still goes where the user picks.
  *
- * Accepting is enforced by the core (the `clipboard_receive` device toggle); this keeps
- * the same choice for showing it. Sharing only affects what's sent by itself: sending
- * the clipboard by hand still goes where the user picks.
+ * Whether a device's clipboard is taken here is the core's `clipboard_receive` device
+ * toggle, and shown from there ([app.nectarlink.android.core.Device.accessOff]).
  */
 object ClipboardPeers {
     private const val PREFS = "clipboard_peers"
     private const val NOT_SHARED = "not_shared"
-    private const val NOT_ACCEPTED = "not_accepted"
 
     @Volatile private var loaded = false
     private val _notShared = MutableStateFlow(emptySet<String>())
-    private val _notAccepted = MutableStateFlow(emptySet<String>())
 
     /** Devices this phone's copies don't go to by themselves. */
     fun notShared(context: Context): StateFlow<Set<String>> {
         load(context)
         return _notShared.asStateFlow()
-    }
-
-    /** Devices whose clipboard this phone doesn't take. */
-    fun notAccepted(context: Context): StateFlow<Set<String>> {
-        load(context)
-        return _notAccepted.asStateFlow()
     }
 
     fun shares(context: Context, deviceId: String): Boolean = deviceId !in notShared(context).value
@@ -47,20 +39,11 @@ object ClipboardPeers {
         _notShared.value = next
     }
 
-    @Synchronized
-    fun setAccepted(context: Context, deviceId: String, on: Boolean) {
-        load(context)
-        val next = if (on) _notAccepted.value - deviceId else _notAccepted.value + deviceId
-        prefs(context).edit { putStringSet(NOT_ACCEPTED, next) }
-        _notAccepted.value = next
-    }
-
     /** Forgets an unpaired device. */
     @Synchronized
     fun forget(context: Context, deviceId: String) {
         load(context)
         if (deviceId in _notShared.value) setShared(context, deviceId, true)
-        if (deviceId in _notAccepted.value) setAccepted(context, deviceId, true)
     }
 
     @Synchronized
@@ -68,7 +51,6 @@ object ClipboardPeers {
         if (loaded) return
         val prefs = prefs(context)
         _notShared.value = prefs.getStringSet(NOT_SHARED, emptySet()).orEmpty().toSet()
-        _notAccepted.value = prefs.getStringSet(NOT_ACCEPTED, emptySet()).orEmpty().toSet()
         loaded = true
     }
 

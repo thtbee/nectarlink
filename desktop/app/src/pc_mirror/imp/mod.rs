@@ -340,6 +340,19 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
         if previous.peer != peer && send_stop {
             notify_stopped(previous.peer, previous.camera);
         }
+        // From the screen to the webcam or back: a one-time allow for what it
+        // viewed before ended with that view.
+        if previous.peer == peer
+            && !previous.watching
+            && previous.camera != options.camera
+            && let Some(node) = core_host::node()
+        {
+            if previous.camera {
+                node.set_pc_camera_session_allowed(peer, false);
+            } else {
+                node.set_pc_mirror_session_allowed(peer, false);
+            }
+        }
     }
     // The core learns which view this is also when this PC's Allow started
     // it, so the phone's stop ends the right one-time allow.
@@ -630,7 +643,6 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
         }
         nectarlink_core::NodeEvent::PcMirrorRequested { .. } => {
             core_host::host().hub.update(|s| s.apply(event));
-            crate::bridge::app::request_activation();
         }
         _ => {}
     }
@@ -2245,16 +2257,45 @@ impl Drop for SoundToPhone {
     }
 }
 
+/// How long a phone whose view just ended may come back to it on a one-time
+/// allow: a phone that turns starts its view anew.
+const COMES_BACK: Duration = Duration::from_secs(10);
+
+/// A one-time allow ends with its view, also when the phone only closed the
+/// stream and never said it stopped.
+fn end_one_time_allow_later(peer: DeviceId, camera: bool) {
+    core_host::spawn(async move {
+        tokio::time::sleep(COMES_BACK).await;
+        let viewing = ACTIVE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .is_some_and(|s| s.peer == peer && s.camera == camera && !s.watching);
+        if viewing {
+            return;
+        }
+        let Some(node) = core_host::node() else { return };
+        if camera {
+            node.set_pc_camera_session_allowed(peer, false);
+        } else {
+            node.set_pc_mirror_session_allowed(peer, false);
+        }
+    });
+}
+
 fn cleanup_session(stop: &Arc<AtomicBool>) -> bool {
     let removed = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         if guard.as_ref().is_some_and(|s| Arc::ptr_eq(&s.stop, stop)) {
-            guard.take().map(|s| s.peer)
+            guard.take().map(|s| (s.peer, s.camera, s.watching))
         } else {
             None
         }
     };
-    if let Some(peer) = removed {
+    if let Some((peer, camera, watching)) = removed {
+        if !watching {
+            end_one_time_allow_later(peer, camera);
+        }
         #[cfg(windows)]
         platform::input::set_absolute_area(None);
         release_held_input(peer);

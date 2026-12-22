@@ -399,8 +399,12 @@ impl Shared {
         self.we_offer(PC_RADIOS)
     }
 
+    /// Whether `peer` gets the Deck: a phone, with the Deck or this PC's
+    /// controls on for it. Its layout goes out before pressing is allowed, as
+    /// the first press is what asks.
     fn deck_allowed(&self, peer: &DeviceId) -> bool {
-        self.toggle_on(peer, INPUT_TOGGLE) || self.toggle_on(peer, crate::actions::POWER_TOGGLE)
+        self.takes_message(peer, types::DECK_PRESS)
+            && (self.toggle_on(peer, INPUT_TOGGLE) || self.toggle_on(peer, crate::actions::POWER_TOGGLE))
     }
 
     /// Sends this PC's Deck layout and live state to `session` if this device

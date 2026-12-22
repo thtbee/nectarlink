@@ -238,7 +238,7 @@ async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
         let ev = wait_for(&mut pc, "pc discovered + sas code", |e| Some(e.clone())).await;
         match ev {
             NodeEvent::Discovered(d) if d.id == phone_id => pc_saw_discovered = true,
-            NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) if peer == phone_id => {
+            NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if peer == phone_id => {
                 pc_code = Some(code);
             }
             _ => {}
@@ -251,7 +251,7 @@ async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
         let ev = wait_for(&mut phone, "phone discovered + sas code", |e| Some(e.clone())).await;
         match ev {
             NodeEvent::Discovered(d) if d.id == pc_id => phone_saw_discovered = true,
-            NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) if peer == pc_id => {
+            NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if peer == pc_id => {
                 phone_code = Some(code);
             }
             _ => {}
@@ -301,12 +301,14 @@ async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
     phone.node.pairing_start_qr().await.expect("phone pairing mode");
     pc.node.refresh().await;
     let code_pc_2 = wait_for(&mut pc, "pc second sas code", |e| match e {
-        NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) if *peer == phone_id => Some(code.clone()),
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if *peer == phone_id => {
+            Some(code.clone())
+        }
         _ => None,
     })
     .await;
     let code_phone_2 = wait_for(&mut phone, "phone second sas code", |e| match e {
-        NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) if *peer == pc_id => Some(code.clone()),
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if *peer == pc_id => Some(code.clone()),
         _ => None,
     })
     .await;
@@ -404,12 +406,14 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
     usb_tunnel_from_adb(&pc, &phone).await;
 
     let code_pc = wait_for(&mut pc, "pc sas code", |e| match e {
-        NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) if *peer == phone_id => Some(code.clone()),
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if *peer == phone_id => {
+            Some(code.clone())
+        }
         _ => None,
     })
     .await;
     let code_phone = wait_for(&mut phone, "phone sas code", |e| match e {
-        NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) if *peer == pc_id => Some(code.clone()),
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. }) if *peer == pc_id => Some(code.clone()),
         _ => None,
     })
     .await;

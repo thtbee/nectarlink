@@ -55,6 +55,15 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
             continue;
         }
+        // By what kind of device asks, before any switch: texts are for a PC, say.
+        if !shared.takes_message(&session.peer, &env.t) {
+            tracing::debug!(peer = %session.peer.short(), t = %env.t, "not for this kind of device");
+            if env.id.is_some() {
+                let reply = Envelope::error(ErrorCode::Denied, "not for this kind of device");
+                let _ = session.send(reply.reply_to(env.id)).await;
+            }
+            continue;
+        }
         // The opted-in platform schedules capture without waiting for permission.
         let ordered_start = env.t == types::MIRROR_START
             && shared.platform.ordered_pc_mirror_control()

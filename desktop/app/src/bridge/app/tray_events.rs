@@ -188,6 +188,8 @@ pub(super) fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tra
         tray::TrayEvent::ShowIsland => {
             let _ = qt.queue(|object| object.island_show_requested());
         }
+        #[cfg(any(windows, target_os = "linux"))]
+        tray::TrayEvent::StopSharing => crate::pc_mirror::stop_all(),
         tray::TrayEvent::Quit => {
             let _ = qt.queue(|object| object.quit_asked());
         }

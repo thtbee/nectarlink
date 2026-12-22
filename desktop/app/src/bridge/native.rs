@@ -237,6 +237,11 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_tray_set_badge(waiting: bool);
 
+        /// Marks the tray icon and shows `stop_label` in its menu while a phone
+        /// views this PC; an empty label takes both away.
+        #[allow(dead_code)]
+        fn linux_tray_set_sharing(stop_label: &str);
+
         #[allow(dead_code)]
         fn linux_tray_set_pause_label(label: &str);
 

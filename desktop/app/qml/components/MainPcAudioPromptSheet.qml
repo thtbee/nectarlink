@@ -3,14 +3,12 @@ import QtQuick
 import app.nectarlink
 
 // Asks whether a phone may play this PC's sound.
-Sheet {
+AskSheet {
+    id: sheet
 
-    opened: Prompts.pcAudioPromptDeviceId.length > 0
+    askKey: Prompts.pcAudioPromptDeviceId.length > 0 ? String(Prompts.askId) : ""
     cardWidth: 460
-    onOpenedChanged: {
-        if (!opened && Prompts.pcAudioPromptDeviceId.length > 0)
-            Prompts.dismissPcAudioPrompt()
-    }
+    onRefused: Prompts.dismissPcAudioPrompt()
     Column {
         width: parent.width
         spacing: 16
@@ -45,12 +43,14 @@ Sheet {
             }
             Button {
                 variant: "tonal"
-                text: qsTranslate("MainWindow", "Allow")
-                onClicked: Prompts.allowPcAudioOnce(Prompts.pcAudioPromptDeviceId)
-            }
-            Button {
+                enabled: sheet.answerReady
                 text: qsTranslate("MainWindow", "Allow for this device")
                 onClicked: Prompts.allowPcAudioDevice(Prompts.pcAudioPromptDeviceId)
+            }
+            Button {
+                enabled: sheet.answerReady
+                text: qsTranslate("MainWindow", "Allow once")
+                onClicked: Prompts.allowPcAudioOnce(Prompts.pcAudioPromptDeviceId)
             }
         }
     }

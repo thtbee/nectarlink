@@ -66,6 +66,7 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalAppFonts
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.DiscoveredDevice
 import app.nectarlink.core.PairingFailure
 import kotlinx.coroutines.delay
@@ -77,11 +78,18 @@ interface PairingActions {
     fun join(link: String)
     fun pairNearby(id: String)
     fun confirm(matches: Boolean)
+
+    /** Shows the code of a device that asked to pair, or turns it down. */
+    fun compareAsk()
+    fun ignoreAsk()
     fun reset()
 
     /** A pairing link for another phone or tablet to scan, or null. */
     suspend fun showCode(): String?
 }
+
+/** How long "Paired", with what the other device is, stays up before the screen leaves. */
+private const val PAIRED_SHOWN_MS = 2_000L
 
 internal enum class PairingLayoutMode {
     Portrait,
@@ -167,12 +175,16 @@ fun PairingScreen(
 
     LaunchedEffect(live) {
         if (live is PairingState.Paired) {
-            delay(1_400)
+            delay(PAIRED_SHOWN_MS)
             leaving = true
             actions.reset()
             onDone()
         }
     }
+
+    // On the nearby list a code is what the user came for.
+    val ask = state.pairingAsk
+    LaunchedEffect(ask, nearby) { if (ask != null && nearby) actions.compareAsk() }
 
     val toggleNearby: () -> Unit = { nearby = !nearby }
     val toggleShowing: () -> Unit = {
@@ -507,7 +519,14 @@ private fun PairingAnimatedContent(
         label = "pairing",
     ) { (current, showNearby, showCode) ->
         when (current) {
-            PairingState.Idle -> idleContent(showNearby, showCode)
+            // One column with and without an ask, so the camera goes on under it.
+            PairingState.Idle -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                state.pairingAsk?.let {
+                    PairingAskCard(it, actions)
+                    Spacer(Modifier.height(16.dp))
+                }
+                idleContent(showNearby, showCode)
+            }
             PairingState.Joining -> Working(stringResource(R.string.pair_joining))
             is PairingState.Connecting ->
                 Working(stringResource(R.string.pair_connecting, state.nameOf(current.peer) ?: ""))
@@ -516,9 +535,9 @@ private fun PairingAnimatedContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (showCompareHint) {
-                    Compare(state.nameOf(current.peer), current.code, actions::confirm)
+                    Compare(state.comparedName(current), current, actions::confirm)
                 } else {
-                    CompareActions(current.code, actions::confirm)
+                    CompareActions(current, actions::confirm)
                 }
             }
             is PairingState.Confirmed -> Column(
@@ -529,7 +548,7 @@ private fun PairingAnimatedContent(
                 Spacer(Modifier.height(24.dp))
                 Working(stringResource(R.string.pair_waiting, state.nameOf(current.peer) ?: ""))
             }
-            is PairingState.Paired -> Outcome(true, stringResource(R.string.pair_done, current.name))
+            is PairingState.Paired -> Outcome(true, stringResource(R.string.pair_done, current.name), pairedAs(current.kind))
             is PairingState.Failed -> Column(
                 modifier = nonIdleModifier,
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -590,7 +609,7 @@ private fun pairingHint(
         else -> stringResource(R.string.pair_scan_hint)
     }
     is PairingState.Comparing ->
-        stringResource(R.string.pair_compare_hint, state.nameOf(pairing.peer) ?: stringResource(R.string.your_pc))
+        stringResource(R.string.pair_compare_hint, state.comparedName(pairing) ?: stringResource(R.string.your_pc))
     else -> null
 }
 
@@ -817,7 +836,7 @@ private fun NearbyDeviceCards(devices: List<DiscoveredDevice>, onPair: (String) 
 }
 
 @Composable
-private fun Compare(peerName: String?, code: String, onConfirm: (Boolean) -> Unit) {
+private fun Compare(peerName: String?, comparing: PairingState.Comparing, onConfirm: (Boolean) -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             stringResource(R.string.pair_compare_hint, peerName ?: stringResource(R.string.your_pc)),
@@ -826,15 +845,24 @@ private fun Compare(peerName: String?, code: String, onConfirm: (Boolean) -> Uni
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        CompareActions(code, onConfirm)
+        CompareActions(comparing, onConfirm)
     }
 }
 
 @Composable
-private fun CompareActions(code: String, onConfirm: (Boolean) -> Unit) {
-    CodeDigits(code)
-    Spacer(Modifier.height(32.dp))
-    Button(onClick = { onConfirm(true) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+private fun CompareActions(comparing: PairingState.Comparing, onConfirm: (Boolean) -> Unit) {
+    KeepUncovered()
+    val ready = rememberAnswerReady(comparing)
+    CodeDigits(comparing.code)
+    Spacer(Modifier.height(24.dp))
+    Text(
+        pairedDeviceMeans(comparing.kind),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(24.dp))
+    Button(onClick = { onConfirm(true) }, enabled = ready, modifier = Modifier.fillMaxWidth().height(52.dp)) {
         Text(stringResource(R.string.action_codes_match))
     }
     Spacer(Modifier.height(8.dp))
@@ -895,7 +923,7 @@ private fun Working(text: String) {
 }
 
 @Composable
-private fun Outcome(success: Boolean, text: String) {
+private fun Outcome(success: Boolean, text: String, detail: String? = null) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             shape = CircleShape,
@@ -913,8 +941,29 @@ private fun Outcome(success: Boolean, text: String) {
         }
         Spacer(Modifier.height(16.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        if (detail != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
+
+/** What the paired device says it is, or null when it didn't. */
+@Composable
+private fun pairedAs(kind: DeviceKind): String? = when {
+    kind == DeviceKind.UNKNOWN -> null
+    isPhoneKind(kind) -> stringResource(R.string.pair_done_as_phone)
+    else -> stringResource(R.string.pair_done_as_pc)
+}
+
+/** The name to show beside a code: what the device calls itself, or the name it's known by here. */
+internal fun CoreState.comparedName(comparing: PairingState.Comparing): String? =
+    comparing.name.ifEmpty { null } ?: nameOf(comparing.peer)
 
 @Composable
 private fun failureText(failure: PairingFailure): String = when (failure) {

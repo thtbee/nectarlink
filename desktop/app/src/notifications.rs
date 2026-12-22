@@ -738,6 +738,14 @@ pub fn on_toast(event: ToastEvent) {
             return;
         }
         ToastEvent::Dismissed { device, .. } if device == crate::send_to::TOAST_GROUP => return,
+        // A phone views this PC: Stop sharing, or open the app.
+        ToastEvent::Action { device, action, .. } if device == crate::sharing_sign::TOAST_GROUP => {
+            return crate::sharing_sign::on_toast(Some(action.as_str()));
+        }
+        ToastEvent::Opened { device, .. } if device == crate::sharing_sign::TOAST_GROUP => {
+            return crate::sharing_sign::on_toast(None);
+        }
+        ToastEvent::Dismissed { device, .. } if device == crate::sharing_sign::TOAST_GROUP => return,
         // "Update" on the update notice.
         ToastEvent::Action { device, .. } if device == crate::updater::TOAST_GROUP => {
             return crate::bridge::updater::install_update_in_background();

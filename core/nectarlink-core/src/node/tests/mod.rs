@@ -23,6 +23,7 @@ mod wake_tests;
 /// on Cancel, whatever the sender knows of it (#1055).
 #[cfg(test)]
 mod stuck_incoming_tests;
+mod switch_read_tests;
 
 /// Editing a clip changes what its Timeline row shows and matches.
 #[cfg(test)]

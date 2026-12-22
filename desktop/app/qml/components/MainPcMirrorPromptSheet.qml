@@ -3,14 +3,12 @@ import QtQuick
 import app.nectarlink
 
 // Asks whether a phone may view this PC's screen or webcam.
-Sheet {
+AskSheet {
+    id: sheet
 
-    opened: Prompts.pcMirrorPromptDeviceId.length > 0
+    askKey: Prompts.pcMirrorPromptDeviceId.length > 0 ? String(Prompts.askId) : ""
     cardWidth: 460
-    onOpenedChanged: {
-        if (!opened && Prompts.pcMirrorPromptDeviceId.length > 0)
-            Prompts.dismissPcMirrorPrompt()
-    }
+    onRefused: Prompts.dismissPcMirrorPrompt()
     Column {
         width: parent.width
         spacing: 16
@@ -34,7 +32,7 @@ Sheet {
             horizontalAlignment: Text.AlignHCenter
             text: Prompts.pcMirrorPromptCamera
                 ? qsTranslate("MainWindow", "%1 wants to see the video from this PC's webcam. It can only watch: no sound, no control.").arg(Prompts.pcMirrorPromptDeviceName)
-                : qsTranslate("MainWindow", "%1 wants to view this PC's screen. Control needs Remote mouse, keyboard & Deck in Settings.").arg(Prompts.pcMirrorPromptDeviceName)
+                : qsTranslate("MainWindow", "%1 wants to view this PC's screen. It can also play this PC's sound, calls included. Control needs Remote mouse, keyboard & Deck in Settings.").arg(Prompts.pcMirrorPromptDeviceName)
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
@@ -49,12 +47,14 @@ Sheet {
             }
             Button {
                 variant: "tonal"
-                text: qsTranslate("MainWindow", "Allow")
-                onClicked: Prompts.allowPcMirrorOnce(Prompts.pcMirrorPromptDeviceId)
+                enabled: sheet.answerReady
+                text: qsTranslate("MainWindow", "Allow for this device")
+                onClicked: Prompts.allowPcMirrorDevice(Prompts.pcMirrorPromptDeviceId, Prompts.pcMirrorPromptCamera)
             }
             Button {
-                text: qsTranslate("MainWindow", "Allow for this device")
-                onClicked: Prompts.allowPcMirrorDevice(Prompts.pcMirrorPromptDeviceId)
+                enabled: sheet.answerReady
+                text: qsTranslate("MainWindow", "Allow once")
+                onClicked: Prompts.allowPcMirrorOnce(Prompts.pcMirrorPromptDeviceId, Prompts.pcMirrorPromptCamera)
             }
         }
     }

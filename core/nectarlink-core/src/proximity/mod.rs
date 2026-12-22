@@ -51,8 +51,47 @@ pub use wire::{
     ASK_CAP, BEACON as BEACON_CAP, BEACON_UUID as BEACON_UUID_CAP, CAP, NOTICE_PHONE_AWAY, PHONE_AWAY,
 };
 
+/// Now, for the judge's timers: the Unix time this was first asked at, plus
+/// the time since by a clock that also runs while the device sleeps and that
+/// nothing sets back. A time from outside (a text's) is on the wall clock.
 fn now_ms() -> u64 {
+    static START: std::sync::OnceLock<(u64, u64)> = std::sync::OnceLock::new();
+    let up = uptime_ms();
+    let (unix, start) = *START.get_or_init(|| (wall_ms(), up));
+    unix.saturating_add(up.saturating_sub(start))
+}
+
+fn wall_ms() -> u64 {
     u64::try_from(crate::now_unix_ms()).unwrap_or(0)
+}
+
+/// Milliseconds since some fixed point, time asleep included. The standard
+/// library's `Instant` stops while a phone sleeps.
+#[cfg(unix)]
+#[allow(unsafe_code)]
+fn uptime_ms() -> u64 {
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    const CLOCK: libc::clockid_t = libc::CLOCK_BOOTTIME;
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    const CLOCK: libc::clockid_t = libc::CLOCK_MONOTONIC;
+    let mut now = std::mem::MaybeUninit::<libc::timespec>::zeroed();
+    // SAFETY: `now` is a valid place for one `timespec`, which all zeroes is
+    // too, so it's initialised whether or not the call fills it.
+    let now = unsafe {
+        libc::clock_gettime(CLOCK, now.as_mut_ptr());
+        now.assume_init()
+    };
+    let part = |n| u64::try_from(n).unwrap_or(0);
+    #[allow(clippy::useless_conversion)]
+    let (secs, nanos) = (part(i64::from(now.tv_sec)), part(i64::from(now.tv_nsec)));
+    secs.saturating_mul(1000).saturating_add(nanos / 1_000_000)
+}
+
+/// Windows counts sleep in `Instant` already.
+#[cfg(not(unix))]
+fn uptime_ms() -> u64 {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    u64::try_from(START.get_or_init(std::time::Instant::now).elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
 mod pc;
@@ -183,8 +222,12 @@ pub enum Trusted {
     Camera,
     Microphone,
     Storage,
+    Photos,
     PhotoDelete,
     PhoneToggle,
+    /// Sending a text through the phone, or deleting its texts.
+    Texts,
+    Dial,
 }
 
 impl Trusted {
@@ -198,8 +241,11 @@ impl Trusted {
             Trusted::Camera => "camera",
             Trusted::Microphone => "microphone",
             Trusted::Storage => "storage",
+            Trusted::Photos => "photos",
             Trusted::PhotoDelete => "photo_delete",
             Trusted::PhoneToggle => "phone_toggle",
+            Trusted::Texts => "texts",
+            Trusted::Dial => "dial",
         }
     }
 }

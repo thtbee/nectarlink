@@ -167,6 +167,18 @@ both end, it sends one `notify.snapshot`, which never alerts. No new message
 is needed, so a PC that doesn't know proximity still gets notifications by
 the phone's hold.
 
+New texts, calls and photos go by the same hold, from the moment the phone
+stopped being near (kept across sessions and restarts):
+
+- no `sms.changed`, `call.log.changed`, `photos.new` or `photos.changed`, and
+  a `call.state` only when a call ends, without who it was;
+- `sms.threads` and `sms.messages` leave out texts that came in since, and
+  `call.log` and `photos.list` start before that moment;
+- `backup.list` and `backup.part` get `PHONE_AWAY`.
+
+When the hold ends, the phone sends `sms.changed` with no thread,
+`call.log.changed`, `photos.changed` and the current `call.state`.
+
 ### 6.2 Trusted actions
 
 While `gates.control` is on and the phone isn't near, the phone refuses
@@ -176,13 +188,15 @@ these requests from that PC with `error { code: "PHONE_AWAY" }`:
 - input on a mirror (`mirror.input`, pointer and keys);
 - the phone's camera and microphone;
 - browsing its storage;
-- deleting its photos;
+- reading its photos, and deleting them;
+- sending or deleting texts, and placing calls;
 - changing its quick settings, except the PC's own activity hint.
 
 `device.ring` ("Find my phone") always works.
 
 While the phone can't tell (`unknown`), it asks its user "Allow once?"
-before refusing. An answer allows that request, and the sessions it starts
+before refusing. Listing photos (`photos.albums`, `photos.list`,
+`photos.thumbs`) is refused without asking, as PCs do it on their own. An answer allows that request, and the sessions it starts
 keep going until the verdict changes.
 
 When the phone moves away, it ends what's running. For a mirror session it

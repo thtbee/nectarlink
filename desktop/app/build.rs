@@ -28,6 +28,7 @@ const QML: &[&str] = &[
     "qml/MirrorWindow.qml",
     "qml/ShelfWindow.qml",
     "qml/components/AgentConfirmSheet.qml",
+    "qml/components/AskSheet.qml",
     "qml/components/AgentsSection.qml",
     "qml/components/AppsSheet.qml",
     "qml/components/Avatar.qml",

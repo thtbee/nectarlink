@@ -14,14 +14,35 @@ impl Shared {
     }
 
     /// Whether a device toggle (see [`features::DEVICE_TOGGLES`]) is on for
-    /// `peer`; unknown toggles are off.
+    /// `peer`; unknown toggles are off, and so is one that can't be read: the
+    /// user may have turned it off.
     pub fn toggle_on(&self, peer: &DeviceId, toggle: &str) -> bool {
-        self.store
-            .toggle(peer, toggle)
-            .ok()
-            .flatten()
-            .or_else(|| features::toggle_default(toggle))
-            .unwrap_or(false)
+        match self.store.toggle(peer, toggle) {
+            Ok(set) => set.or_else(|| features::toggle_default(toggle)).unwrap_or(false),
+            Err(e) => {
+                tracing::warn!(peer = %peer.short(), toggle, error = %e, "can't read a switch; taking it as off");
+                false
+            }
+        }
+    }
+
+    /// What this device and `peer` are to each other: a phone or a PC.
+    fn roles(&self, peer: &DeviceId) -> (Option<features::Role>, Option<features::Role>) {
+        let here = features::role_of(&self.local.read().unwrap_or_else(|e| e.into_inner()).device);
+        let there = self.store.peer(peer).ok().flatten().and_then(|p| features::role_of(&p.info));
+        (here, there)
+    }
+
+    /// Whether this device takes message `t` from a device of `peer`'s kind.
+    pub(crate) fn takes_message(&self, peer: &DeviceId, t: &str) -> bool {
+        let (here, there) = self.roles(peer);
+        features::takes_message(here, there, t)
+    }
+
+    /// Whether this device takes a stream of service `svc` from a device of `peer`'s kind.
+    pub(crate) fn takes_stream(&self, peer: &DeviceId, svc: &str) -> bool {
+        let (here, there) = self.roles(peer);
+        features::takes_stream(here, there, svc)
     }
 
     /// The capabilities this device offers right now.

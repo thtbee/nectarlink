@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What paired devices ask this PC's user: to control it, to view its screen or
+//! webcam, to play its sound. One question shows at a time and the first one
+//! stays: later ones wait their turn. Each has a time limit, an answer counts
+//! only for the question it was given to, and after a no the device that asked
+//! is quiet for a while.
+
+use std::{
+    collections::{HashMap, VecDeque},
+    time::{Duration, Instant},
+};
+
+use nectarlink_core::{DeviceId, MirrorStart};
+
+/// How long a question stays open. The device asking gives up about then.
+pub const OPEN_FOR: Duration = Duration::from_secs(60);
+/// A question that waited longer than this isn't shown any more.
+const WAITS_AT_MOST: Duration = Duration::from_secs(40);
+/// How long a device's questions are dropped after a no, or after nobody answered.
+pub const QUIET_FOR: Duration = Duration::from_secs(60);
+/// Questions kept at most, the open one included.
+const MAX_ASKS: usize = 8;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AskKind {
+    /// Use this PC's mouse and keyboard.
+    Control,
+    /// View this PC's screen, or a window on it.
+    Screen,
+    /// View this PC's webcam.
+    Webcam,
+    /// Play this PC's sound.
+    Sound,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ask {
+    /// Differs for every question.
+    pub id: u32,
+    pub device: DeviceId,
+    pub kind: AskKind,
+    /// What a device wants to view, for [`AskKind::Screen`] and [`AskKind::Webcam`].
+    pub options: Option<MirrorStart>,
+    asked: Instant,
+    /// When it came up, once it did.
+    shown: Option<Instant>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Asks {
+    last_id: u32,
+    /// The open question first, then those that wait.
+    asks: VecDeque<Ask>,
+    quiet: HashMap<DeviceId, Instant>,
+}
+
+impl Asks {
+    /// The question to show now.
+    pub fn open(&self) -> Option<&Ask> {
+        self.asks.front()
+    }
+
+    /// Takes in a question. False when it changes nothing: the device is quiet,
+    /// it asks this already, or too much waits.
+    pub fn add(
+        &mut self,
+        device: DeviceId,
+        kind: AskKind,
+        options: Option<MirrorStart>,
+        now: Instant,
+    ) -> bool {
+        let expired = self.expire(now);
+        if self.quiet.contains_key(&device)
+            || self.asks.iter().any(|a| a.device == device && a.kind == kind)
+            || self.asks.len() >= MAX_ASKS
+        {
+            return expired;
+        }
+        // Never 0, which QML reads as "none"; fits its int.
+        self.last_id = self.last_id % 0x3FFF_FFFF + 1;
+        self.asks.push_back(Ask { id: self.last_id, device, kind, options, asked: now, shown: None });
+        self.show_next(now);
+        true
+    }
+
+    /// The answer to the open question, if that's still `device`'s about
+    /// `kind`: takes and returns it. Any other answer changes nothing.
+    pub fn answer(&mut self, device: DeviceId, kind: AskKind, yes: bool, now: Instant) -> Option<Ask> {
+        let ask = self.asks.pop_front_if(|a| a.device == device && a.kind == kind)?;
+        if yes {
+            self.quiet.remove(&device);
+        } else {
+            self.hush(device, now);
+        }
+        self.show_next(now);
+        Some(ask)
+    }
+
+    /// Takes away what `device` asks (about `kind`, or everything): it's gone, or
+    /// the user allowed it in Settings.
+    pub fn withdraw(&mut self, device: DeviceId, kind: Option<AskKind>, now: Instant) -> bool {
+        let before = self.asks.len();
+        self.asks.retain(|a| a.device != device || kind.is_some_and(|k| a.kind != k));
+        self.show_next(now);
+        self.asks.len() != before
+    }
+
+    /// Takes away the open question once its time is over.
+    pub fn expire(&mut self, now: Instant) -> bool {
+        self.quiet.retain(|_, until| now < *until);
+        let over = self.open().filter(|a| a.shown.is_some_and(|at| now.duration_since(at) >= OPEN_FOR));
+        let Some(device) = over.map(|a| a.device) else { return false };
+        self.asks.pop_front();
+        self.hush(device, now);
+        self.show_next(now);
+        true
+    }
+
+    fn hush(&mut self, device: DeviceId, now: Instant) {
+        self.asks.retain(|a| a.device != device);
+        self.quiet.insert(device, now + QUIET_FOR);
+    }
+
+    fn show_next(&mut self, now: Instant) {
+        self.asks.retain(|a| a.shown.is_some() || now.duration_since(a.asked) < WAITS_AT_MOST);
+        if let Some(open) = self.asks.front_mut() {
+            open.shown.get_or_insert(now);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const A: DeviceId = DeviceId([1; 32]);
+    const B: DeviceId = DeviceId([2; 32]);
+
+    fn open(asks: &Asks) -> Option<(DeviceId, AskKind)> {
+        asks.open().map(|a| (a.device, a.kind))
+    }
+
+    #[test]
+    fn the_first_question_stays_and_later_ones_wait() {
+        let (mut asks, t) = (Asks::default(), Instant::now());
+        assert!(asks.add(A, AskKind::Screen, None, t));
+        let first = asks.open().unwrap().id;
+        asks.add(B, AskKind::Screen, None, t);
+        asks.add(A, AskKind::Webcam, None, t);
+        assert!(!asks.add(A, AskKind::Screen, None, t), "asked already");
+        assert_eq!(asks.open().unwrap().id, first);
+
+        assert!(asks.answer(A, AskKind::Screen, true, t).is_some());
+        assert_eq!(open(&asks), Some((B, AskKind::Screen)));
+        assert_ne!(asks.open().unwrap().id, first, "the next question is another one");
+    }
+
+    #[test]
+    fn an_answer_counts_only_for_the_question_it_was_given_to() {
+        let (mut asks, t) = (Asks::default(), Instant::now());
+        assert_eq!(asks.answer(A, AskKind::Screen, true, t), None, "nothing was asked");
+        asks.add(A, AskKind::Screen, None, t);
+        assert_eq!(asks.answer(A, AskKind::Webcam, true, t), None);
+        assert_eq!(asks.answer(B, AskKind::Screen, true, t), None);
+        assert_eq!(open(&asks), Some((A, AskKind::Screen)));
+    }
+
+    #[test]
+    fn after_a_no_the_device_is_quiet_for_a_while() {
+        let (mut asks, t) = (Asks::default(), Instant::now());
+        asks.add(A, AskKind::Screen, None, t);
+        asks.add(A, AskKind::Webcam, None, t);
+        asks.add(B, AskKind::Control, None, t);
+        assert!(asks.answer(A, AskKind::Screen, false, t).is_some());
+        assert_eq!(open(&asks), Some((B, AskKind::Control)), "its other question goes too");
+        assert!(!asks.add(A, AskKind::Sound, None, t + QUIET_FOR / 2));
+        asks.answer(B, AskKind::Control, true, t);
+        assert!(asks.add(A, AskKind::Sound, None, t + QUIET_FOR));
+    }
+
+    #[test]
+    fn a_question_ends_by_itself_and_an_old_one_never_comes_up() {
+        let (mut asks, t) = (Asks::default(), Instant::now());
+        asks.add(A, AskKind::Screen, None, t);
+        asks.add(B, AskKind::Screen, None, t);
+        assert!(!asks.expire(t + OPEN_FOR / 2));
+        assert!(asks.expire(t + OPEN_FOR));
+        assert_eq!(asks.open(), None, "B's gave up long ago");
+        assert!(!asks.add(A, AskKind::Screen, None, t + OPEN_FOR), "nobody answered: quiet for a while");
+    }
+
+    #[test]
+    fn a_device_that_leaves_takes_its_questions_along() {
+        let (mut asks, t) = (Asks::default(), Instant::now());
+        asks.add(A, AskKind::Screen, None, t);
+        asks.add(A, AskKind::Sound, None, t);
+        asks.add(B, AskKind::Control, None, t);
+        assert!(asks.withdraw(A, Some(AskKind::Screen), t));
+        assert_eq!(open(&asks), Some((A, AskKind::Sound)));
+        assert!(asks.withdraw(A, None, t));
+        assert_eq!(open(&asks), Some((B, AskKind::Control)));
+        assert!(!asks.withdraw(A, None, t));
+    }
+}

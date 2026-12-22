@@ -199,16 +199,7 @@ impl Shared {
         self.session_ends.record(ended, current);
         if current {
             sessions.remove(&ended.peer);
-            self.clear_remote_ring(ended.peer, None);
-            lock(&self.pc_mirror_sessions).remove(&ended.peer);
-            lock(&self.pc_camera_sessions).remove(&ended.peer);
-            lock(&self.pc_camera_views).remove(&ended.peer);
-            lock(&self.watch_offers).remove(&ended.peer);
-            lock(&self.pens).remove_peer(&ended.peer);
-            lock(&self.storage).remove_peer(&ended.peer);
-            self.toggles.remove_peer(&ended.peer);
-            self.deck.remove_peer(&ended.peer);
-            self.proximity_session_ended(&ended.peer);
+            self.forget_session_state(&ended.peer);
             if paired {
                 // Why, as QUIC tells it: timed out, closed by the other side...
                 let reason = ended.conn.close_reason().map(|r| r.to_string()).unwrap_or_default();
@@ -219,19 +210,40 @@ impl Shared {
                 self.set_link(ended.peer, LinkState::Offline { last_seen: Some(crate::now_unix()) });
             }
             drop(sessions);
-            self.stop_showing_all(&ended.peer);
-            self.stop_webcam(&ended.peer);
-            self.stop_mic(&ended.peer);
-            // A PC gone while its mouse was here can't send it back.
-            if self.we_offer(crate::MIRROR_POINTER) {
-                let peer = ended.peer;
-                let platform = self.platform.clone();
-                tokio::task::spawn_blocking(move || platform.pointer_leave(&peer));
-            }
-            self.stop_outgoing_mirrors(ended.peer);
+            self.stop_session_streams(&ended.peer);
             let _ = self.store.clear_send_queue_retry_delays(&ended.peer);
             self.queue_notify.notify_waiters();
         }
+    }
+
+    /// The session with `peer` is over, by a lost connection or unpairing:
+    /// forgets what was only for it.
+    pub(in crate::node) fn forget_session_state(&self, peer: &DeviceId) {
+        self.clear_remote_ring(*peer, None);
+        lock(&self.pc_mirror_sessions).remove(peer);
+        lock(&self.pc_camera_sessions).remove(peer);
+        lock(&self.pc_camera_views).remove(peer);
+        lock(&self.watch_offers).remove(peer);
+        lock(&self.pens).remove_peer(peer);
+        lock(&self.storage).remove_peer(peer);
+        self.toggles.remove_peer(peer);
+        self.deck.remove_peer(peer);
+        self.proximity_session_ended(peer);
+    }
+
+    /// The other half of [`Self::forget_session_state`]: ends what ran over
+    /// the session, on the platform's side too.
+    pub(in crate::node) fn stop_session_streams(&self, peer: &DeviceId) {
+        self.stop_showing_all(peer);
+        self.stop_webcam(peer);
+        self.stop_mic(peer);
+        // A PC gone while its mouse was here can't send it back.
+        if self.we_offer(crate::MIRROR_POINTER) {
+            let peer = *peer;
+            let platform = self.platform.clone();
+            tokio::task::spawn_blocking(move || platform.pointer_leave(&peer));
+        }
+        self.stop_outgoing_mirrors(*peer);
     }
 
     /// Ends what this device was sending `peer` (its screen, app windows,

@@ -103,6 +103,8 @@ pub enum TrayEvent {
     OpenLinkOnPhone,
     ToggleNotificationsPause,
     ShowIsland,
+    /// A phone views this PC: end it.
+    StopSharing,
     Quit,
     /// The PC woke from sleep.
     Resumed,
@@ -171,6 +173,7 @@ const CMD_SHELF: u32 = 8;
 const CMD_PAUSE_NOTIFICATIONS: u32 = 9;
 const CMD_NOW_PLAYING: u32 = 10;
 const CMD_SHOW_ISLAND: u32 = 11;
+const CMD_STOP_SHARING: u32 = 12;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 const PBT_APMPOWERSTATUSCHANGE: usize = 0x0A;
 /// NIN_SELECT | NINF_KEY (shellapi.h): the icon was activated with the keyboard.

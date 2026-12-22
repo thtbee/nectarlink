@@ -1125,8 +1125,12 @@ impl qobject::Preferences {
         // An unpaired device left the sidebar (core_host): show it, and save
         // it here, in order with this object's other saves.
         let rail = rail_devices_json(&crate::settings::rail_devices());
-        if *self.rail_devices() != rail {
+        let unpinned = *self.rail_devices() != rail;
+        if unpinned {
             self.as_mut().set_rail_devices(rail);
+        }
+        // Nor does it start this PC's sound on its own any more.
+        if unpinned || disk.pc_audio_phones.len() > crate::settings::pc_audio_phones().len() {
             self.as_mut().save();
         }
         // The phone beside this PC was paired again: its handler saves it.

@@ -148,6 +148,27 @@ pub(crate) fn set_badge(waiting: bool) {
     }
 }
 
+/// The menu's Stop sharing, while a phone views this PC: the icon wears the live mark.
+static SHARING: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Marks the tray icon and offers `stop` in its menu while a phone views this
+/// PC; `None` when none does.
+pub(crate) fn set_sharing(stop: Option<String>) {
+    *SHARING.lock().unwrap_or_else(|e| e.into_inner()) = stop;
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: as in `set_one_colour`.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_REFRESH_ICON, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+/// The menu's text for Stop sharing, while it's offered.
+pub(super) fn sharing() -> Option<String> {
+    SHARING.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
 /// The main window, when it's up: the one the taskbar button is for.
 pub(crate) fn main_window() -> Option<HWND> {
     find_own_window_by_title("NectarLink")
@@ -155,12 +176,13 @@ pub(crate) fn main_window() -> Option<HWND> {
 
 /// What the tray icon looks like: its size in pixels, the ink of the
 /// one-colour glyph (`None`: the coloured tile), and whether it wears the
-/// unread dot.
+/// unread dot and the live mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct IconLook {
     pub(super) size: usize,
     ink: Option<[u8; 3]>,
     badge: bool,
+    live: bool,
 }
 
 impl IconLook {
@@ -168,7 +190,12 @@ impl IconLook {
     /// glyph in the theme's text colour, whichever style is picked.
     pub(super) fn current() -> Self {
         let ink = super::high_contrast_ink().or_else(|| ONE_COLOUR.load(Ordering::Acquire).then(taskbar_ink));
-        IconLook { size: tray_icon_size(), ink, badge: BADGE.load(Ordering::Acquire) }
+        IconLook {
+            size: tray_icon_size(),
+            ink,
+            badge: BADGE.load(Ordering::Acquire),
+            live: sharing().is_some(),
+        }
     }
 }
 
@@ -249,6 +276,9 @@ pub(super) fn create_icon(look: IconLook) -> windows::core::Result<HICON> {
     };
     if look.badge {
         crate::mark::draw_badge_dot(&mut rgba, size);
+    }
+    if look.live {
+        crate::mark::draw_live_mark(&mut rgba, size);
     }
     ICON_LOOK.with(|l| l.set(Some(look)));
     icon_from_rgba(&rgba, size)

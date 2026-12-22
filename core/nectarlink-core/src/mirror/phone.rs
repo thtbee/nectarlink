@@ -133,14 +133,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
                     Ok(()) => {
+                        let replaces = shared.has_outgoing_mirror_session(&peer, requested_session);
                         shared.record_outgoing_mirror_session(peer, requested_session);
                         if desktop && requested_session == mirror::SCREEN {
-                            let mut views = shared.pc_camera_views.lock().unwrap_or_else(|e| e.into_inner());
-                            if camera {
-                                views.insert(peer);
-                            } else {
-                                views.remove(&peer);
-                            }
+                            shared.pc_view_is(peer, camera, replaces);
                         }
                         Envelope::empty(types::OK)
                     }
@@ -474,6 +470,21 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+impl Shared {
+    /// `peer` views this PC's webcam now (`camera`), or its screen. With `replaces`
+    /// it viewed something before: a one-time allow for the other one ends with it.
+    fn pc_view_is(&self, peer: DeviceId, camera: bool, replaces: bool) {
+        let was_camera = {
+            let mut views = self.pc_camera_views.lock().unwrap_or_else(|e| e.into_inner());
+            if camera { !views.insert(peer) } else { views.remove(&peer) }
+        };
+        if replaces && was_camera != camera {
+            let left = if camera { &self.pc_mirror_sessions } else { &self.pc_camera_sessions };
+            left.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+        }
+    }
 }
 
 /// Whether this device takes `peer`'s mouse: a phone with mirroring on for

@@ -707,8 +707,10 @@ fn evaluate(def: &FeatureDef, ctx: &Context<'_>) -> FeatureState {
 }
 
 mod registry;
+mod roles;
 
 pub use registry::*;
+pub(crate) use roles::*;
 
 #[cfg(test)]
 mod tests;

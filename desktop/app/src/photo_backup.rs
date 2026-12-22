@@ -1173,7 +1173,7 @@ fn gave_up(seen: Option<Instant>, since: Instant) -> bool {
 fn stopped(device: DeviceId, e: &Error) {
     let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     let activity = match e {
-        Error::Offline | Error::Timeout => Activity::Waiting,
+        Error::Offline | Error::Timeout | Error::PhoneAway => Activity::Waiting,
         Error::Denied => {
             Activity::Problem(tr!("PhotoBackup", "Photos are turned off for this PC on %1.", name))
         }

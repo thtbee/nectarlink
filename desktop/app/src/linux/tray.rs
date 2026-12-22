@@ -46,6 +46,8 @@ pub enum TrayEvent {
     OpenLinkOnPhone,
     ToggleNotificationsPause,
     ShowIsland,
+    /// A phone views this PC: end it.
+    StopSharing,
     Quit,
     /// The PC woke from sleep.
     Resumed,
@@ -453,6 +455,14 @@ pub fn set_one_colour(on: bool) {
     crate::bridge::native::ffi::linux_tray_set_one_colour(on, ONE_COLOUR_ICON, &icon_path);
 }
 
+/// Marks the tray icon and offers `stop` in its menu while a phone views this
+/// PC; `None` when none does.
+pub(crate) fn set_sharing(stop: Option<String>) {
+    if !cfg!(test) {
+        crate::bridge::native::ffi::linux_tray_set_sharing(stop.as_deref().unwrap_or_default());
+    }
+}
+
 /// Puts the icon in the user's hicolor theme, where the panel finds it by
 /// name, whatever way NectarLink was installed.
 fn install_one_colour_icon() -> Result<()> {
@@ -533,6 +543,7 @@ pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
         "OPEN_LINK" => Some(TrayEvent::OpenLinkOnPhone),
         "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
         "SHOW_ISLAND" => Some(TrayEvent::ShowIsland),
+        "STOP_SHARING" => Some(TrayEvent::StopSharing),
         "QUIT" => Some(TrayEvent::Quit),
         _ => None,
     }

@@ -33,6 +33,16 @@ class NotificationActionsTest {
     )
 
     @Test
+    fun theAppsOwnNotificationsAreToldFromOthers() {
+        val own = "app.nectarlink"
+        assertTrue(NotificationActions.isOwn(own, "0|app.nectarlink|1|proximity_ask|10216"))
+        assertTrue(NotificationActions.isOwn(own, "10|app.nectarlink|7|null|1010216|g:group"))
+        assertFalse(NotificationActions.isOwn(own, "0|com.whatsapp|1|app.nectarlink|10001"))
+        assertFalse(NotificationActions.isOwn(own, "0|app.nectarlink.other|1|null|10001"))
+        assertFalse(NotificationActions.isOwn(own, "nonsense"))
+    }
+
+    @Test
     fun actionSendAlwaysPassesActionStartsOptions() {
         var sentOptions: Bundle? = null
         val sentinel = Bundle()

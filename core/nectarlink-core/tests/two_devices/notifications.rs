@@ -62,6 +62,38 @@ async fn notifications_mirror_to_the_pc_and_actions_reach_the_phone() {
     assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
 }
 
+/// A PC acts on the notifications the phone sent it, not on others in the
+/// phone's shade.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_acts_only_on_notifications_it_was_sent() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    grant_notification_access(&phone).await;
+    pc.node.set_hidden_notification_apps(["com.hidden".to_owned()].into()).await;
+    phone
+        .node
+        .notifications_reset(vec![note("a", "com.chat", "Sam", true), note("h", "com.hidden", "Al", true)])
+        .await;
+    wait_for(&mut pc, "the list without the hidden app", |e| match e {
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 1 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    for key in ["never-sent", "h"] {
+        let action = pc.node.run_notification_action(phone_id, key.into(), "0".into(), None);
+        let action = with_timeout("action", action).await;
+        assert!(matches!(action, Err(Error::NotFound)), "{key}: {action:?}");
+        with_timeout("dismiss", pc.node.dismiss_notification(phone_id, key.into())).await.expect("taken");
+    }
+    assert!(phone.platform.actions.lock().unwrap().is_empty(), "never reached the phone's shade");
+    assert!(phone.platform.dismissed.lock().unwrap().is_empty());
+}
+
 /// A progress notification posted again and again with the same picture: the
 /// phone sends the picture once, and the PC still shows it with every update.
 #[tokio::test(flavor = "multi_thread")]
@@ -126,6 +158,8 @@ async fn clearing_a_long_list_at_once_dismisses_every_notification_on_the_phone(
     grant_notification_access(&phone).await;
     // Slow enough that requests sent together would all be running together.
     phone.platform.dismiss_ms.store(20, std::sync::atomic::Ordering::SeqCst);
+    let showing = (0..100).map(|i| note(&format!("n{i}"), "com.chat", "Sam", false)).collect();
+    phone.node.notifications_reset(showing).await;
 
     let mut all = tokio::task::JoinSet::new();
     for i in 0..100 {

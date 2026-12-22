@@ -3,14 +3,12 @@ import QtQuick
 import app.nectarlink
 
 // Asks whether a phone may use this PC's mouse and keyboard.
-Sheet {
+AskSheet {
+    id: sheet
 
-    opened: Prompts.remotePromptDeviceId.length > 0
+    askKey: Prompts.remotePromptDeviceId.length > 0 ? String(Prompts.askId) : ""
     cardWidth: 420
-    onOpenedChanged: {
-        if (!opened && Prompts.remotePromptDeviceId.length > 0)
-            Prompts.dismissRemotePrompt()
-    }
+    onRefused: Prompts.dismissRemotePrompt()
     Column {
         width: parent.width
         spacing: 16
@@ -30,7 +28,7 @@ Sheet {
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTranslate("MainWindow", "%1 wants to use this PC's mouse and keyboard. You can change this in Settings.").arg(Prompts.remotePromptDeviceName)
+            text: qsTranslate("MainWindow", "%1 wants to use this PC's mouse and keyboard. It can then do anything you can do here. You can change this in Settings.").arg(Prompts.remotePromptDeviceName)
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
@@ -44,6 +42,7 @@ Sheet {
                 onClicked: Prompts.dismissRemotePrompt()
             }
             Button {
+                enabled: sheet.answerReady
                 text: qsTranslate("MainWindow", "Allow")
                 onClicked: Prompts.allowRemoteInput(Prompts.remotePromptDeviceId)
             }

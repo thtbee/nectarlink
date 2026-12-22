@@ -134,7 +134,7 @@ impl Node {
                 battery: None,
                 adb: config.adb_server.is_some(),
             }),
-            pairing: PairingState::default(),
+            pairing: PairingState::new(config.pair_other_devices_only),
             cancel: CancellationToken::new(),
             events,
             latest: Mutex::default(),

@@ -32,6 +32,7 @@ Item {
         Pairing.setNearbyShown(running)
         if (running && state_ !== "comparing" && state_ !== "confirmed" && state_ !== "connecting")
             Pairing.start()
+        armAnswer()
     }
     Component.onDestruction: {
         Pairing.setNearbyShown(false)
@@ -44,9 +45,29 @@ Item {
             Pairing.cancel()
     }
 
+    // On the nearby list a code is what the user came for.
+    readonly property bool takesAsk: Pairing.asking && showNearby
+    onTakesAskChanged: if (takesAsk) Pairing.compareAsk()
+
+    // "Codes match" waits a moment after the code comes up, so a click meant
+    // for what was there before can't answer it.
+    property bool answerReady: false
+    readonly property bool comparing: state_ === "comparing"
+    onComparingChanged: {
+        answerReady = false
+        armAnswer()
+    }
+    function armAnswer() {
+        if (comparing)
+            answerDelay.restart()
+        else
+            answerDelay.stop()
+    }
+    Timer { id: answerDelay; interval: 1000; onTriggered: panel.answerReady = true }
+
     // Leave the success message up briefly, then close.
     Timer {
-        interval: 1400
+        interval: 2000
         running: panel.state_ === "paired" && panel.running
         onTriggered: panel.finished()
     }
@@ -85,6 +106,38 @@ Item {
                 case "failed": return qsTr("Pairing didn't work")
                 default: return panel.showNearby ? qsTr("Pair nearby") : qsTr("Scan with your phone")
                 }
+            }
+        }
+
+        // ---- A device that asks to pair ----
+        Rectangle {
+            objectName: "pairingAsk"
+            width: parent.width
+            height: askText.implicitHeight + askButtons.height + 34
+            radius: Theme.radiusMd
+            color: Theme.tileColor
+            border.width: Theme.graphite ? 1 : 0
+            border.color: Theme.outlineVariant
+            visible: Pairing.asking && !panel.showNearby
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: askText.text
+            Txt {
+                id: askText
+                anchors.left: parent.left; anchors.leftMargin: 14
+                anchors.right: parent.right; anchors.rightMargin: 14
+                anchors.top: parent.top; anchors.topMargin: 12
+                role: "title"
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: qsTr("%1 wants to pair").arg(Pairing.askName.length > 0 ? Pairing.askName : qsTr("Another device"))
+            }
+            Row {
+                id: askButtons
+                anchors.right: parent.right; anchors.rightMargin: 10
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 10
+                spacing: 8
+                Button { variant: "text"; size: "sm"; text: qsTr("Ignore"); onClicked: Pairing.ignoreAsk() }
+                Button { variant: "tonal"; size: "sm"; text: qsTr("Compare codes"); onClicked: Pairing.compareAsk() }
             }
         }
 
@@ -322,16 +375,27 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: qsTr("Make sure %1 shows the same code. This keeps anyone else from pairing in between.")
+                text: qsTr("Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.")
                       .arg(Pairing.peerName.length > 0 ? Pairing.peerName : qsTr("your phone"))
             }
             CodeDigits { anchors.horizontalCenter: parent.horizontalCenter; code: Pairing.code }
+            Txt {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                role: "bodySmall"
+                muted: true
+                visible: panel.comparing && Pairing.peerKind.length > 0
+                text: Pairing.peerKind === "pc"
+                    ? qsTr("It says it's a PC. Once paired, it can send files and links here and share the clipboard.")
+                    : qsTr("It says it's a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC's media, volume and power.")
+            }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
                 visible: panel.state_ === "comparing"
                 Button { variant: "outline"; text: qsTr("They don't match"); onClicked: Pairing.confirm(false) }
-                Button { text: qsTr("Codes match"); onClicked: Pairing.confirm(true) }
+                Button { objectName: "codesMatch"; enabled: panel.answerReady; text: qsTr("Codes match"); onClicked: Pairing.confirm(true) }
             }
         }
 
@@ -354,7 +418,9 @@ Item {
                 muted: panel.state_ === "failed"
                 text: {
                     if (panel.state_ === "paired")
-                        return qsTr("%1 is paired with this PC.").arg(Pairing.peerName)
+                        return Pairing.peerKind === "pc" ? qsTr("%1 is paired with this PC, as a PC.").arg(Pairing.peerName)
+                            : Pairing.peerKind === "phone" ? qsTr("%1 is paired with this PC, as a phone or tablet.").arg(Pairing.peerName)
+                            : qsTr("%1 is paired with this PC.").arg(Pairing.peerName)
                     switch (Pairing.failure) {
                     // The other device's "They don't match" and Cancel look the same from here.
                     case "rejected": return qsTr("Pairing was cancelled or the codes didn't match, so nothing was paired. Try again.")

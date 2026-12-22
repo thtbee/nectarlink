@@ -64,7 +64,7 @@ object DeviceControlRequest {
         override fun onReceive(context: Context, intent: Intent) {
             val deviceId = intent.getStringExtra(EXTRA_DEVICE) ?: return
             when (intent.action) {
-                ACTION_ALLOW -> (context.applicationContext as NectarlinkApplication).core.setControlAllowed(deviceId, true)
+                ACTION_ALLOW -> if (!app.nectarlink.android.mirror.PcInput.answeredByPc(context)) (context.applicationContext as NectarlinkApplication).core.setControlAllowed(deviceId, true)
                 else -> dismiss(context, deviceId)
             }
         }

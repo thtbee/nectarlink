@@ -859,6 +859,10 @@ class MirrorService : Service() {
             }.isSuccess
         }
 
+        /** Whether [pcId] is being shown this phone's screen now, not only its sound. */
+        fun sharesScreenWith(pcId: String): Boolean =
+            _session.value.let { it.active && !it.soundOnly && it.pcId == pcId }
+
         /** The PC stopped watching. */
         fun stop(pcId: String) {
             val service = current ?: return

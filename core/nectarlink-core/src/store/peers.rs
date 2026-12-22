@@ -138,12 +138,26 @@ impl Store {
     ///
     /// Never its install ID: that is recorded only when the user pairs the
     /// device, so a paired device can't later claim to be another one and
-    /// take over its pairing and history.
+    /// take over its pairing and history. Nor whether it's a phone or a PC,
+    /// which decides what it may ask for: it stays what it was when the user
+    /// paired it. A phone may still turn out a tablet, or a PC a server.
     pub fn update_info(&self, id: &DeviceId, info: &DeviceInfo) -> Result<()> {
         let screen = encode_screen(info.screen.as_ref());
         // The device and its timeline name change together.
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
+            let paired_as = tx
+                .prepare_cached(&format!("{SELECT} WHERE id = ?1"))?
+                .query_row([id.as_bytes().as_slice()], row_to_peer)
+                .optional()?;
+            let mut info = info.clone();
+            if let Some(was) = paired_as.map(|p| p.info)
+                && let Some(role) = crate::features::role_of(&was)
+                && crate::features::role_of(&info) != Some(role)
+            {
+                tracing::warn!(peer = %id.short(), "a paired device says it's another kind of device now; ignored");
+                (info.kind, info.os, info.os_ver) = (was.kind, was.os, was.os_ver);
+            }
             tx.execute(
                 "UPDATE peers SET name = ?2, kind = ?3, os = ?4, os_ver = ?5, model = ?6,
                     accent = COALESCE(?7, accent),
@@ -221,6 +235,12 @@ impl Store {
     /// callers apply the defaults.
     pub fn toggles(&self, id: &DeviceId) -> Result<HashMap<String, bool>> {
         Ok((*self.cached_toggles(id)?).clone())
+    }
+
+    /// Tests: makes every later read of `table` fail.
+    #[cfg(test)]
+    pub fn break_table(&self, table: &str) {
+        self.with(|c| c.execute_batch(&format!("DROP TABLE {table}"))).unwrap();
     }
 
     /// One toggle as the user set it, or `None` if they never did.
@@ -380,6 +400,36 @@ impl Store {
         })
     }
 
+    /// Phone side: since when (Unix ms) this phone is away from `pc`, as
+    /// [`Store::set_away_since`] kept it.
+    pub(crate) fn away_since(&self, pc: &DeviceId) -> Result<Option<u64>> {
+        self.with(|c| {
+            let since: Option<String> = c
+                .query_row(
+                    "SELECT value FROM meta WHERE key = ?1",
+                    [crate::proximity::away_since_key(pc)],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Ok(since.and_then(|s| s.parse().ok()))
+        })
+    }
+
+    pub(crate) fn set_away_since(&self, pc: &DeviceId, since: Option<u64>) -> Result<()> {
+        let key = crate::proximity::away_since_key(pc);
+        self.with(|c| {
+            match since {
+                Some(since) => c.execute(
+                    "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    params![key, since.to_string()],
+                )?,
+                None => c.execute("DELETE FROM meta WHERE key = ?1", [key])?,
+            };
+            Ok(())
+        })
+    }
+
     /// Removes a device. Returns whether it existed.
     /// The device alone; the app unpairs with [`Store::remove_peer_with_queue`].
     #[cfg(test)]
@@ -392,6 +442,7 @@ impl Store {
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             // Its toggles went with it.
             self.toggle_cache().remove(id);
@@ -420,6 +471,7 @@ impl Store {
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             tx.commit()?;
             // Before `conn` is let go: an unpaired device is never paired again

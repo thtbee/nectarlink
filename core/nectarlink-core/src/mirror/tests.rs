@@ -140,6 +140,9 @@ fn a_pcs_sound_comes_with_its_screen_only_where_it_is_sent() {
     assert!(pc_sound_if_offered(screen_view(true), true).audio);
     assert!(!pc_sound_if_offered(screen_view(true), false).audio, "a PC from before it");
     assert!(!pc_sound_if_offered(screen_view(false), true).audio, "not asked for");
+    // One window comes without the whole PC's sound.
+    let window = MirrorStart { window: Some("42".into()), ..screen_view(true) };
+    assert!(!pc_sound_if_offered(window, true).audio);
     // Play on phone always has its sound; a phone's own sound isn't the PC's.
     let watch = MirrorStart { watch: Some("chrome".into()), ..screen_view(true) };
     assert!(pc_sound_if_offered(watch, false).audio);

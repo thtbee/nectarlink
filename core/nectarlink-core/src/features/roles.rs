@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: MPL-2.0
+//! Which kind of device each request is for. A phone gives its texts, calls,
+//! contacts, photos, screen, camera and microphone to a PC only: a paired
+//! phone or tablet shares files, links, the clipboard, notifications and
+//! control with it ([`super::ANDROID_PAIR_FEATURES`]). A PC's power, sound,
+//! radios, media and Deck answer a phone, not another PC
+//! ([`super::DESKTOP_PAIR_FEATURES`]). The switches per device come after this.
+
+use nectarlink_protocol::messages::types;
+
+use super::Role;
+
+/// What a phone or tablet takes from a PC only, by the start of the type.
+/// `storage.*` isn't here: a phone's storage has its own switch, off until
+/// turned on, for a paired phone too.
+const PC_TO_PHONE: &[&str] = &[
+    "sms.",
+    "call.",
+    "contacts.",
+    "photos.",
+    "backup.",
+    "mirror.",
+    "pointer.",
+    "webcam.",
+    "mic.",
+    "camera.",
+    "wallpaper.",
+    "phone.toggle",
+    "media.",
+    "deck.",
+    "unlock.",
+];
+
+/// What a PC takes from a phone or tablet only.
+const PHONE_TO_PC: &[&str] = &[
+    types::PC_POWER,
+    types::PC_AUDIO_SET,
+    types::PC_RADIO_SET,
+    types::MEDIA_COMMAND,
+    types::DECK_PRESS,
+    types::DECK_IMAGE,
+];
+
+/// The services a phone opens streams for with a PC only.
+const PC_SERVICES: &[&str] = &[
+    nectarlink_protocol::messages::mirror::SERVICE,
+    nectarlink_protocol::messages::media_watch::SERVICE,
+    nectarlink_protocol::messages::mic::SERVICE,
+    nectarlink_protocol::messages::calls::AUDIO_SERVICE,
+    nectarlink_protocol::messages::webcam::SERVICE,
+    nectarlink_protocol::messages::continuity_camera::SERVICE,
+];
+
+/// Whether a device that plays `here` takes message `t` from one that plays
+/// `peer` (as it was when they paired). One whose role isn't known counts as
+/// no PC.
+pub(crate) fn takes_message(here: Option<Role>, peer: Option<Role>, t: &str) -> bool {
+    match here {
+        Some(Role::Phone) => {
+            peer == Some(Role::Desktop) || !PC_TO_PHONE.iter().any(|start| t.starts_with(start))
+        }
+        Some(Role::Desktop) => peer != Some(Role::Desktop) || !PHONE_TO_PC.contains(&t),
+        None => true,
+    }
+}
+
+/// [`takes_message`] for a stream of service `svc`.
+pub(crate) fn takes_stream(here: Option<Role>, peer: Option<Role>, svc: &str) -> bool {
+    here != Some(Role::Phone) || peer == Some(Role::Desktop) || !PC_SERVICES.contains(&svc)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PHONE: Option<Role> = Some(Role::Phone);
+    const PC: Option<Role> = Some(Role::Desktop);
+
+    #[test]
+    fn a_phone_gives_its_own_data_to_a_pc_only() {
+        for t in [
+            types::SMS_THREADS,
+            types::SMS_SEND,
+            types::CALL_LOG,
+            types::CALL_DIAL,
+            types::CALL_AUDIO_START,
+            types::CONTACTS_LIST,
+            types::PHOTOS_LIST,
+            types::PHOTOS_DELETE,
+            types::BACKUP_LIST,
+            types::MIRROR_START,
+            types::MIRROR_INPUT,
+            types::MIRROR_APPS,
+            types::POINTER_ENTER,
+            types::WEBCAM_START,
+            types::MIC_START,
+            types::CAMERA_CAPTURE_REQUEST,
+            types::WALLPAPER_WATCH,
+            types::PHONE_TOGGLE_SET,
+            types::MEDIA_COMMAND,
+            types::UNLOCK_REQUEST,
+            types::LINUX_UNLOCK_SIGN,
+        ] {
+            assert!(takes_message(PHONE, PC, t), "{t} from a PC");
+            assert!(!takes_message(PHONE, PHONE, t), "{t} from a phone");
+            assert!(!takes_message(PHONE, None, t), "{t} from a device of unknown kind");
+        }
+        for svc in PC_SERVICES {
+            assert!(takes_stream(PHONE, PC, svc) && !takes_stream(PHONE, PHONE, svc), "{svc}");
+        }
+    }
+
+    #[test]
+    fn two_phones_share_what_they_did() {
+        for t in [
+            types::PING,
+            types::EVENT_BATTERY,
+            types::DEVICE_RING,
+            types::NOTIFY_POSTED,
+            types::NOTIFY_ACTION,
+            types::CLIP_SET,
+            types::LINK_OPEN,
+            types::CHAT_MESSAGE,
+            types::REMOTE_INPUT,
+            types::STORAGE_LIST,
+            types::FILES_CANCEL,
+            types::PAIR_REVOKE,
+        ] {
+            assert!(takes_message(PHONE, PHONE, t), "{t}");
+        }
+        assert!(takes_stream(PHONE, PHONE, "files") && takes_stream(PHONE, PHONE, "clip"));
+    }
+
+    #[test]
+    fn a_pc_isnt_switched_off_by_another_pc() {
+        for t in PHONE_TO_PC {
+            assert!(takes_message(PC, PHONE, t), "{t} from a phone");
+            assert!(!takes_message(PC, PC, t), "{t} from a PC");
+        }
+        for t in
+            [types::LINK_OPEN, types::CLIP_SET, types::DEVICE_RING, types::POINTER_ENTER, types::STORAGE_LIST]
+        {
+            assert!(takes_message(PC, PC, t), "{t}");
+        }
+    }
+}

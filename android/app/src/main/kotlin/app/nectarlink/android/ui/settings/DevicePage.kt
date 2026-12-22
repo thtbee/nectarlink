@@ -27,6 +27,7 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.ClipboardPeers
+import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.mirror.AppManage
 import app.nectarlink.android.mirror.MirrorAsk
@@ -63,6 +64,8 @@ internal fun DevicePage(
         bottomPadding = env.bottomPadding,
         header = { DeviceHeader(device) },
     ) {
+        DeviceAccessGroup(device) { toggle, allowed -> core.setDeviceAccess(device.id, toggle, allowed) }
+
         SettingsGroup(stringResource(R.string.settings_device_files)) {
             SwitchRow(
                 key = SettingRow.DEV_STORAGE.key,
@@ -152,7 +155,6 @@ internal fun DevicePage(
 
         SettingsGroup(stringResource(R.string.settings_device_clipboard_links)) {
             val notShared by ClipboardPeers.notShared(context).collectAsStateWithLifecycle()
-            val notAccepted by ClipboardPeers.notAccepted(context).collectAsStateWithLifecycle()
             SwitchRow(
                 key = SettingRow.DEV_CLIP_SHARE.key,
                 title = stringResource(R.string.clip_share_toggle),
@@ -165,7 +167,7 @@ internal fun DevicePage(
                 key = SettingRow.DEV_CLIP_ACCEPT.key,
                 title = stringResource(R.string.clip_accept_toggle),
                 hint = stringResource(R.string.clip_accept_hint),
-                checked = device.id !in notAccepted,
+                checked = Core.CLIPBOARD_RECEIVE_TOGGLE !in device.accessOff,
                 icon = NectarIcons.Pref.Clipboard,
                 onCheckedChange = { on -> env.onSetClipboardAccepted(device.id, on) },
             )

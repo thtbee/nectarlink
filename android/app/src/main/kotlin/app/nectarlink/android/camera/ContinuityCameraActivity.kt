@@ -145,10 +145,17 @@ class ContinuityCameraActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (!readIntent(intent)) {
+        val asked = requestOf(intent)
+        if (asked == null) {
             finish()
             return
         }
+        if (!ContinuityCameraRequests.takeScreen(asked.pcId)) {
+            refuse(asked)
+            finish()
+            return
+        }
+        use(asked)
         ContinuityCameraRequests.dismissNotification(this, pcId)
 
         val hasPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
@@ -165,12 +172,12 @@ class ContinuityCameraActivity : ComponentActivity() {
 
         setContent {
             val appearance by preferences.appearance.collectAsStateWithLifecycle()
-            val activeRequest by ContinuityCameraRequests.active.collectAsStateWithLifecycle()
+            val open by ContinuityCameraRequests.open.collectAsStateWithLifecycle()
             val hasCamera by cameraPermissionGranted
 
             // Close automatically if the PC cancelled this capture request.
-            LaunchedEffect(activeRequest) {
-                if (activeRequest == null && !completedOrCancelled) {
+            LaunchedEffect(open, pcId) {
+                if (pcId !in open && !completedOrCancelled) {
                     completedOrCancelled = true
                     finish()
                 }
@@ -189,8 +196,7 @@ class ContinuityCameraActivity : ComponentActivity() {
                                     edits = edits,
                                     pcName = pcName,
                                     onSendResult = { mode, fileName, width, height, jpegBytes ->
-                                        val active = ContinuityCameraRequests.active.value
-                                        if (active?.pcId != edits.pc || active.requestId != edits.request ||
+                                        if (!ContinuityCameraRequests.isOpen(edits.pc, edits.request) ||
                                             pcId != edits.pc || requestId != edits.request || completedOrCancelled
                                         ) {
                                             // Another request took this one's place, so nobody waits for
@@ -200,7 +206,7 @@ class ContinuityCameraActivity : ComponentActivity() {
                                             return@ContinuityCameraScreen
                                         }
                                         completedOrCancelled = true
-                                        ContinuityCameraRequests.clearActive(pcId, requestId)
+                                        ContinuityCameraRequests.clear(pcId, requestId)
                                         ContinuityCameraRequests.dismissNotification(this@ContinuityCameraActivity, pcId)
                                         app.core.sendCameraCaptureResult(
                                             pcId = pcId,
@@ -251,17 +257,23 @@ class ContinuityCameraActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
-        if (readIntent(intent)) {
-            completedOrCancelled = false
-            ContinuityCameraRequests.dismissNotification(this, pcId)
+        val asked = requestOf(intent) ?: return
+        // This screen stays with the PC it was opened for until that's done.
+        if (!ContinuityCameraRequests.takeScreen(asked.pcId)) {
+            refuse(asked)
+            return
         }
+        setIntent(intent)
+        use(asked)
+        completedOrCancelled = false
+        ContinuityCameraRequests.dismissNotification(this, pcId)
     }
 
     override fun onDestroy() {
+        if (isFinishing) ContinuityCameraRequests.leaveScreen(pcId)
         if (isFinishing && !completedOrCancelled && pcId.isNotEmpty() && requestId.isNotEmpty()) {
             completedOrCancelled = true
-            ContinuityCameraRequests.clearActive(pcId, requestId)
+            ContinuityCameraRequests.clear(pcId, requestId)
             (application as? NectarlinkApplication)?.core?.cancelCameraCapture(
                 pcId = pcId,
                 requestId = requestId,
@@ -271,17 +283,36 @@ class ContinuityCameraActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun readIntent(intent: Intent?): Boolean {
-        val i = intent ?: return false
+    private fun requestOf(intent: Intent?): ContinuityCameraRequest? {
+        val i = intent ?: return null
         val id = i.getStringExtra(ContinuityCameraRequests.EXTRA_PC_ID).orEmpty()
         val req = i.getStringExtra(ContinuityCameraRequests.EXTRA_REQUEST_ID).orEmpty()
-        if (id.isEmpty() || req.isEmpty()) return false
-        pcId = id
-        requestId = req
-        initialMode = if (i.getStringExtra(ContinuityCameraRequests.EXTRA_MODE) == "scan") "scan" else "photo"
-        pcName = i.getStringExtra(ContinuityCameraRequests.EXTRA_PC_NAME).orEmpty()
-            .ifEmpty { getString(R.string.your_pc) }
-        return true
+        if (id.isEmpty() || req.isEmpty()) return null
+        return ContinuityCameraRequest(
+            pcId = id,
+            requestId = req,
+            mode = if (i.getStringExtra(ContinuityCameraRequests.EXTRA_MODE) == "scan") "scan" else "photo",
+            pcName = i.getStringExtra(ContinuityCameraRequests.EXTRA_PC_NAME).orEmpty()
+                .ifEmpty { getString(R.string.your_pc) },
+        )
+    }
+
+    private fun use(request: ContinuityCameraRequest) {
+        pcId = request.pcId
+        requestId = request.requestId
+        initialMode = request.mode
+        pcName = request.pcName
+    }
+
+    /** Tells a PC that its request won't be taken now, as the screen is another PC's. */
+    private fun refuse(request: ContinuityCameraRequest) {
+        ContinuityCameraRequests.clear(request.pcId, request.requestId)
+        ContinuityCameraRequests.dismissNotification(this, request.pcId)
+        (application as? NectarlinkApplication)?.core?.cancelCameraCapture(
+            pcId = request.pcId,
+            requestId = request.requestId,
+            reason = getString(R.string.continuity_camera_cancelled),
+        )
     }
 
     private fun giveUp(edits: CaptureEdits, picture: ByteArray) {
@@ -297,7 +328,7 @@ class ContinuityCameraActivity : ComponentActivity() {
     private fun cancelAndFinish(reason: String) {
         if (!completedOrCancelled && pcId.isNotEmpty() && requestId.isNotEmpty()) {
             completedOrCancelled = true
-            ContinuityCameraRequests.clearActive(pcId, requestId)
+            ContinuityCameraRequests.clear(pcId, requestId)
             ContinuityCameraRequests.dismissNotification(this, pcId)
             (application as? NectarlinkApplication)?.core?.cancelCameraCapture(
                 pcId = pcId,

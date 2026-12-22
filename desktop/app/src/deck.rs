@@ -507,14 +507,7 @@ pub fn handle_set_audio(peer: &DeviceId, volume: Option<u8>, muted: Option<bool>
             // Everything the PC plays, a call's other side too, would go to the
             // phone: one this PC hasn't allowed asks here first. Stopping never asks.
             if on && !crate::settings::pc_audio_phones().contains(&peer.to_string()) {
-                core_host::host().hub.update(|s| {
-                    if s.pc_audio_prompt == Some(*peer) {
-                        return Changes::NONE;
-                    }
-                    s.pc_audio_prompt = Some(*peer);
-                    Changes::REMOTE
-                });
-                crate::bridge::app::request_activation();
+                core_host::host().hub.update(|s| s.ask(*peer, crate::state::AskKind::Sound, None));
                 return Ok(());
             }
             play_on_phone(on.then_some(*peer));

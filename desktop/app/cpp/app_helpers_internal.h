@@ -141,6 +141,9 @@ struct LinuxTrayState {
     QPointer<QAction> openLinkAction;
     QPointer<QAction> pauseAction;
     QPointer<QAction> showIslandAction;
+    QPointer<QAction> stopSharingAction;
+    // Stop sharing, while a phone views this PC; empty otherwise.
+    QString stopSharingLabel;
     bool phoneActionsEnabled = false;
     bool islandHidden = false;
     // The icon is hidden in Settings (#1514): the menu stays, ready to show

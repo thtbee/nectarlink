@@ -269,7 +269,11 @@ fn re_pairing_with_an_install_id_replaces_the_old_entry() {
     store.set_toggle(&old, "clipboard", false).unwrap();
     store.set_toggle(&old, "remote_input", true).unwrap();
     store.set_toggle(&old, "unlock", true).unwrap();
+    let limits = crate::proximity::Settings { notify: true, control: true, ..Default::default() };
+    store.set_proximity_settings(&old, &limits).unwrap();
     store.upsert_peer(&new, &phone, 200).unwrap();
+    assert_eq!(store.proximity_settings(&new).unwrap(), limits, "the limits come along with the switches");
+    assert_eq!(store.proximity_settings(&old).unwrap(), Default::default());
     let ids: Vec<DeviceId> = store.list_peers().unwrap().into_iter().map(|p| p.id).collect();
     assert_eq!(ids, vec![new], "the new pairing wins");
     assert_eq!(
@@ -318,6 +322,31 @@ fn a_device_reinstalled_twice_leads_from_each_identity_to_the_last() {
     store.remove_peer(&third).unwrap();
     store.upsert_peer(&DeviceId([0x09; 32]), &info("Another"), 400).unwrap();
     assert_eq!(store.replaced_devices().unwrap().len(), 2);
+}
+
+#[test]
+fn a_device_stays_the_phone_or_pc_it_was_paired_as() {
+    let store = Store::in_memory().unwrap();
+    let (phone, pc) = (DeviceId([0x21; 32]), DeviceId([0x22; 32]));
+    store.upsert_peer(&phone, &info("Pixel"), 100).unwrap();
+    // Paired by an app from before servers: known by its system only.
+    let server = DeviceInfo { kind: DeviceKind::Unknown, os: "linux".into(), ..info("Box") };
+    store.upsert_peer(&pc, &server, 100).unwrap();
+    let kind = |id: &DeviceId| {
+        let info = store.get_peer(id).unwrap().unwrap().info;
+        (info.kind, info.os, info.name)
+    };
+
+    let says_pc = DeviceInfo { kind: DeviceKind::Desktop, os: "windows".into(), ..info("Pixel 2") };
+    store.update_info(&phone, &says_pc).unwrap();
+    assert_eq!(kind(&phone), (DeviceKind::Phone, "android".into(), "Pixel 2".into()));
+    store.update_info(&phone, &DeviceInfo { kind: DeviceKind::Tablet, ..info("Fold") }).unwrap();
+    assert_eq!(kind(&phone).0, DeviceKind::Tablet, "a phone may turn out a tablet");
+
+    store.update_info(&pc, &info("Box")).unwrap();
+    assert_eq!(kind(&pc).0, DeviceKind::Unknown, "a PC doesn't become a phone");
+    store.update_info(&pc, &DeviceInfo { kind: DeviceKind::Server, ..server.clone() }).unwrap();
+    assert_eq!(kind(&pc).0, DeviceKind::Server);
 }
 
 #[test]

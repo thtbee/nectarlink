@@ -205,6 +205,42 @@ fn online_devices_sort_before_offline_devices() {
 }
 
 #[test]
+fn a_second_ask_doesnt_replace_the_one_on_screen() {
+    let mut s = AppState::default();
+    let (mine, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    s.set_devices(vec![paired(1, 10), paired(2, 20)]);
+    let control = |device| NodeEvent::RemoteInputRequested { device };
+    assert_eq!(s.apply(&control(mine)), Changes::REMOTE);
+    assert_eq!(s.apply(&control(mine)), Changes::NONE);
+    s.apply(&control(other));
+    assert_eq!(s.asks.open().map(|a| (a.device, a.kind)), Some((mine, AskKind::Control)));
+    s.apply(&NodeEvent::DeviceRemoved(mine));
+    assert_eq!(s.asks.open().map(|a| a.device), Some(other));
+}
+
+#[test]
+fn devices_with_one_name_are_told_apart_in_a_question() {
+    let mut s = AppState::default();
+    let named = |n: u8, name: &str, model: Option<&str>| {
+        let mut d = paired(n, i64::from(n));
+        d.info.name = name.into();
+        d.info.model = model.map(str::to_owned);
+        d
+    };
+    s.set_devices(vec![
+        named(1, "Pixel", Some("Pixel 9")),
+        named(2, "pixel", Some("Pixel Tablet")),
+        named(3, "Fold", None),
+        named(4, "Fold", None),
+        named(5, "Galaxy", None),
+    ]);
+    let shown = |n: u8| s.distinct_name(&DeviceId([n; 32]));
+    assert_eq!([shown(1), shown(2)], ["Pixel (Pixel 9)", "pixel (Pixel Tablet)"]);
+    assert_eq!([shown(3), shown(4)], ["Fold", "Fold (2)"]);
+    assert_eq!(shown(5), "Galaxy");
+}
+
+#[test]
 fn pairing_flow() {
     let mut s = AppState::default();
     let peer = DeviceId([3; 32]);
@@ -212,17 +248,48 @@ fn pairing_flow() {
     assert_eq!(s.apply(&NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Rejected))), Changes::NONE);
 
     s.set_pairing(PairingView::Starting);
-    let code = PairingEvent::SasCode { peer, code: "123456".into() };
+    let phone = nectarlink_core::DeviceInfo {
+        name: "Pixel".into(),
+        kind: DeviceKind::Phone,
+        os: "android".into(),
+        os_ver: "16".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+    };
+    let code = PairingEvent::SasCode { peer, code: "123456".into(), device: phone.clone(), asked: false };
     assert_eq!(s.apply(&NodeEvent::Pairing(code)), Changes::PAIRING);
-    assert_eq!(s.pairing, PairingView::Comparing { peer, code: "123456".into() });
+    assert_eq!(s.pairing, PairingView::Comparing { peer, code: "123456".into(), kind: DeviceKind::Phone });
 
     let mut device = paired(3, 30);
     device.info.name = "Pixel".into();
     s.apply(&NodeEvent::Pairing(PairingEvent::Paired(device)));
-    assert_eq!(s.pairing, PairingView::Paired { device: peer, name: "Pixel".into() });
+    assert_eq!(
+        s.pairing,
+        PairingView::Paired { device: peer, name: "Pixel".into(), kind: DeviceKind::Phone }
+    );
 
     s.apply(&NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Expired)));
     assert_eq!(s.pairing, PairingView::Failed(PairingFailure::Expired));
+
+    // While the QR code shows, a device that asks waits beside it.
+    let hosting =
+        PairingView::Hosting { uri: "nectarlink://pair".into(), expires_at: SystemTime::UNIX_EPOCH };
+    s.set_pairing(hosting.clone());
+    let asks =
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code: "654321".into(), device: phone, asked: true });
+    assert_eq!(s.apply(&asks), Changes::PAIRING);
+    assert_eq!(s.pairing, hosting);
+    assert_eq!(s.pairing_ask.as_ref().map(|a| a.code.as_str()), Some("654321"));
+    // It gives up: the QR code stays. What follows a "no" here changes nothing.
+    let over = |why| NodeEvent::Pairing(PairingEvent::Failed(why));
+    s.apply(&over(PairingFailure::Unreachable));
+    assert_eq!((&s.pairing, &s.pairing_ask), (&hosting, &None));
+    assert_eq!(s.apply(&over(PairingFailure::Declined)), Changes::NONE);
+    // Pairing mode itself ended: the code on screen wouldn't work any more.
+    s.apply(&over(PairingFailure::Rejected));
+    assert_eq!(s.pairing, PairingView::Failed(PairingFailure::Rejected));
 }
 
 #[test]

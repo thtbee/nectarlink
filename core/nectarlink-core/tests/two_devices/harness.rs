@@ -57,6 +57,8 @@ pub(super) struct RecordingPlatform {
     pub(super) calls: Mutex<Vec<(String, nectarlink_core::CallCommand)>>,
     pub(super) dialed: Mutex<Vec<String>>,
     pub(super) texts: Mutex<Vec<(Vec<String>, String)>>,
+    /// The date of a text newer than the usual ones in every conversation; 0 for none.
+    pub(super) newest_text: std::sync::atomic::AtomicI64,
     pub(super) mms_sent: Mutex<Vec<MmsRecord>>,
     pub(super) marked_read: Mutex<Vec<String>>,
     pub(super) marked_unread: Mutex<Vec<(String, Option<String>)>>,
@@ -572,8 +574,10 @@ impl Platform for RecordingPlatform {
             parts: vec![nectarlink_core::SmsPart { id: "p1".into(), mime: "image/jpeg".into(), size: 3 }],
             sim: None,
         };
-        let newest = before.unwrap_or(100);
-        Ok((0..newest).rev().take(limit as usize).map(message).collect())
+        let late = self.newest_text.load(std::sync::atomic::Ordering::SeqCst);
+        let late = (late > 0 && before.is_none_or(|b| late < b)).then_some(late);
+        let older = (0..before.unwrap_or(100).min(100)).rev();
+        Ok(late.into_iter().chain(older).take(limit as usize).map(message).collect())
     }
     fn sms_send(&self, to: &[String], body: &str) -> Result<(), String> {
         self.texts.lock().unwrap().push((to.to_vec(), body.to_owned()));

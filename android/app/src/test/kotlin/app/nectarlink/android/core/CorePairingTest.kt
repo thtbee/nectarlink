@@ -2,6 +2,7 @@
 package app.nectarlink.android.core
 
 import android.app.Application
+import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.PairingFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -57,6 +58,21 @@ class CorePairingTest {
     }
 
     @Test
+    fun anAskIsTakenUpOrTurnedDownWithoutLosingTheScreen() {
+        val ask = PairingAsk("tab", "654321", "Tab", DeviceKind.TABLET)
+        host.updateState { it.copy(pairingAsk = ask) }
+        pairing.ignoreAsk()
+        host.settle()
+        assertNull(host.state.value.pairingAsk)
+        assertEquals(PairingState.Idle, host.state.value.pairing)
+
+        host.updateState { it.copy(pairingAsk = ask) }
+        pairing.compareAsk()
+        assertNull(host.state.value.pairingAsk)
+        assertEquals(PairingState.Comparing("tab", "654321", "Tab", DeviceKind.TABLET), host.state.value.pairing)
+    }
+
+    @Test
     fun theScreensMulticastLockGoesWhenTheRunStops() {
         pairing.setPairingScreenOpen(true)
         host.settle()
@@ -75,10 +91,11 @@ class CorePairingTest {
         pairing.acceptPairing(true)
         pairing.joinWithLink("nectarlink://pair")
         pairing.pairNearby("pc")
+        pairing.joinFromOutside("nectarlink://pair")
         host.settle()
 
         // Core drops a command while no node runs, before it changes anything.
-        assertEquals(2, host.commands)
+        assertEquals(3, host.commands)
         assertEquals(0, host.stateUpdates)
         assertEquals(emptyList<String>(), host.messages)
     }

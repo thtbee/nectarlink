@@ -21,21 +21,30 @@ use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session, tr
 pub(crate) const TOGGLE: &str = "photos";
 
 impl Shared {
-    /// PCs that show photos and are allowed them.
+    /// PCs that show photos and are allowed them, now: not one the phone is
+    /// away from while it holds what's new.
     fn photo_targets(&self) -> Vec<Arc<Session>> {
         self.live_sessions()
             .into_iter()
-            .filter(|s| {
-                self.is_desktop(&s.peer)
-                    && self.toggle_on(&s.peer, TOGGLE)
-                    && self
-                        .store
-                        .get_peer(&s.peer)
-                        .ok()
-                        .flatten()
-                        .is_some_and(|p| p.caps.contains(photos::SHOW))
-            })
+            .filter(|s| self.photo_target(s) && !self.holds_new_things(s))
             .collect()
+    }
+
+    fn photo_target(&self, session: &Session) -> bool {
+        let peer = &session.peer;
+        self.is_desktop(peer)
+            && self.toggle_on(peer, TOGGLE)
+            && self.store.get_peer(peer).ok().flatten().is_some_and(|p| p.caps.contains(photos::SHOW))
+    }
+
+    /// The phone is back near `session`'s PC: its photos can be read again,
+    /// the ones taken since too.
+    pub(crate) async fn send_photos_changed(&self, session: &Session) {
+        if self.photo_target(session)
+            && let Ok(env) = Envelope::new(types::PHOTOS_CHANGED, &PhotosChanged {})
+        {
+            let _ = session.send(env).await;
+        }
     }
 
     pub(crate) async fn photo_taken(&self, photo: PhotoNew) -> Result<()> {
@@ -278,6 +287,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::PHOTOS_GET => {
             let get: PhotoGet = env.body()?;
+            if shared.toggle_on(&peer, TOGGLE)
+                && let Err(refusal) =
+                    crate::proximity::check(shared, session, crate::proximity::Trusted::Photos).await
+            {
+                session.send(refusal.reply_to(env.id)).await?;
+                return Ok(true);
+            }
             let mut start_transfer = None;
             let reply = match send_photos(shared, peer, get.requested_ids(), get.shown_formats()).await {
                 Ok((transfer, ready)) => {
@@ -317,12 +333,25 @@ async fn answer_query(shared: &Arc<Shared>, peer: DeviceId, env: &Envelope) -> R
     if !shared.we_offer(photos::READ) {
         return Ok(Envelope::error(ErrorCode::Unsupported, "this phone doesn't share photos"));
     }
+    // Refused without a question on the phone: the PC's Home and Photos read
+    // these on their own. Opening one asks.
+    if !shared.proximity_allows_now(&peer) {
+        return Ok(crate::proximity::away());
+    }
+    // Photos from then on stay on this phone while it's away.
+    let away_since = shared.away_since(&peer);
     let platform = shared.platform.clone();
     let result = match env.t.as_str() {
         types::PHOTOS_ALBUMS => {
             let PhotoAlbumsGet {} = env.body()?;
             tokio::task::spawn_blocking(move || {
-                let albums = sanitize_albums(platform.photo_albums()?);
+                let mut albums = sanitize_albums(platform.photo_albums()?);
+                if let Some(since) = away_since {
+                    for album in albums.iter_mut().filter(|a| a.cover.is_some()) {
+                        let older = platform.photo_list(Some(&album.id), Some((since, "")), 1)?;
+                        album.cover = sanitize_items(older).into_iter().next().map(|item| item.id);
+                    }
+                }
                 crate::sms::fit(albums, |albums| {
                     Envelope::new(types::PHOTOS_ALBUMS_LIST, &PhotoAlbumsList { albums })
                 })
@@ -338,7 +367,11 @@ async fn answer_query(shared: &Arc<Shared>, peer: DeviceId, env: &Envelope) -> R
             // was on its pages.
             let before_id = before_id.filter(|id| is_valid_photo_id(id)).unwrap_or_default();
             tokio::task::spawn_blocking(move || {
-                let before = before.map(|date| (date, before_id.as_str()));
+                let before = match (before, away_since) {
+                    (Some(date), Some(since)) if date >= since => Some((since, "")),
+                    (None, Some(since)) => Some((since, "")),
+                    (before, _) => before.map(|date| (date, before_id.as_str())),
+                };
                 let items = sanitize_items(platform.photo_list(album.as_deref(), before, limit)?);
                 crate::sms::fit(items, |items| Envelope::new(types::PHOTOS_ITEMS, &PhotoItems { items }))
             })

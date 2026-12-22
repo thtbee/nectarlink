@@ -70,6 +70,7 @@ class LogAnswerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pc = intent.getStringExtra(LogRequests.EXTRA_PC) ?: return
         val share = intent.getBooleanExtra(LogRequests.EXTRA_SHARE, false)
+        if (share && app.nectarlink.android.mirror.PcInput.answeredByPc(context)) return
         LogRequests.dismiss(context, pc)
         (context.applicationContext as NectarlinkApplication).core.answerLogRequest(pc, share)
     }

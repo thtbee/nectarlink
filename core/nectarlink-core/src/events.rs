@@ -92,6 +92,12 @@ pub enum PairingEvent {
     SasCode {
         peer: DeviceId,
         code: String,
+        /// What the other device says it is, for the question.
+        device: DeviceInfo,
+        /// The other device started this over the network while a pairing
+        /// screen was open here: say who asks first, rather than put the code
+        /// over what the user is doing (scanning, showing a QR code).
+        asked: bool,
     },
     Paired(PairedDevice),
     Failed(PairingFailure),

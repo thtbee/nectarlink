@@ -792,7 +792,9 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
             set_link_news(*device, true);
             // An unpaired device leaves the sidebar (#873). Preferences shows
             // and saves that on the UI thread: no file work on this one.
-            if crate::settings::unpin_rail_device(&device.to_string()) {
+            let id = device.to_string();
+            let unpinned = crate::settings::unpin_rail_device(&id);
+            if crate::settings::forget_pc_audio_phone(&id) || unpinned {
                 host.hub.changed(crate::state::Changes::PREFS);
             }
             None

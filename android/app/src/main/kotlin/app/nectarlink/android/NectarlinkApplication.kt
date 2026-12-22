@@ -104,6 +104,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
         // After Quit, opening NectarLink in any way starts it again.
         registerActivityLifecycleCallbacks(ResumeOnOpen(::resumeAfterQuit))
+        // What a PC's taps may reach (its own screens are for the phone's owner).
+        registerActivityLifecycleCallbacks(app.nectarlink.android.mirror.PcInput.Screens)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         getSharedPreferences("appearance", Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(prefListener)

@@ -11,9 +11,9 @@ use std::{
 };
 
 use nectarlink_core::{
-    Battery, CapabilityMatrix, DeviceId, DeviceInfo, DiscoveredDevice, LinkState, LocalSendPeer, MediaPlayer,
-    NodeEvent, Notification, PairedDevice, PairingEvent, PairingFailure, PhoneToggles, PowerLevel, Transfer,
-    TransferState,
+    Battery, CapabilityMatrix, DeviceId, DeviceInfo, DeviceKind, DiscoveredDevice, LinkState, LocalSendPeer,
+    MediaPlayer, NodeEvent, Notification, PairedDevice, PairingEvent, PairingFailure, PhoneToggles,
+    PowerLevel, Transfer, TransferState,
 };
 
 /// Which parts of the state changed, so listeners refresh only what they show.
@@ -116,6 +116,7 @@ impl std::ops::BitOrAssign for Changes {
 }
 
 mod app;
+mod asks;
 mod events;
 mod history;
 mod hub;
@@ -125,6 +126,7 @@ mod transfers;
 mod views;
 
 pub use app::*;
+pub use asks::*;
 pub use history::*;
 pub use hub::*;
 pub use phones::*;

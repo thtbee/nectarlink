@@ -251,6 +251,17 @@ mod tests {
         latest.note(&NodeEvent::Pairing(PairingEvent::SasCode {
             peer: DeviceId([3; 32]),
             code: "123456".into(),
+            device: nectarlink_protocol::messages::DeviceInfo {
+                name: "Pixel".into(),
+                kind: nectarlink_protocol::messages::DeviceKind::Phone,
+                os: "android".into(),
+                os_ver: "16".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            asked: false,
         }));
         assert_eq!(latest.snapshot().len(), 1);
         if let Some((_, at)) = latest.pairing.as_mut() {

@@ -90,6 +90,19 @@ class CoreStateTest {
     }
 
     @Test
+    fun twoDevicesWithOneNameAreToldApartInAQuestion() {
+        var state = CoreState().reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
+        assertEquals("Desk", state.distinctName("a"))
+        state = state.reduce(Event.DeviceAdded(pc("b", "desk", 20)))
+        val model = { m: String? -> state.copy(devices = state.devices.map { if (it.id == "b") it.copy(model = m) else it.copy(model = "One") }) }
+        assertEquals("desk (Two)", model("Two").distinctName("b"))
+        assertEquals("Desk (One)", model("Two").distinctName("a"))
+        assertEquals("the later one is numbered", "desk (2)", model("One").distinctName("b"))
+        assertEquals("Desk", model("One").distinctName("a"))
+        assertEquals("", state.distinctName("gone"))
+    }
+
+    @Test
     fun stopReconnectingIsShownPerPcAndCleared() {
         var state = CoreState().reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
         assertTrue("on unless turned off", state.device("a")!!.reconnect)
@@ -145,14 +158,25 @@ class CoreStateTest {
         assertEquals(PairingState.Idle, state.pairing)
 
         state = state.copy(pairing = PairingState.Connecting("a"))
-            .reduce(Event.PairingCode("a", "123456"))
-        assertEquals(PairingState.Comparing("a", "123456"), state.pairing)
+            .reduce(Event.PairingCode("a", "123456", pc("a", "Desk", 1).info, false))
+        assertEquals(PairingState.Comparing("a", "123456", "Desk", pc("a", "Desk", 1).info.kind), state.pairing)
 
         state = state.reduce(Event.Paired(pc("a", "Desk", 1)))
-        assertEquals(PairingState.Paired("Desk"), state.pairing)
+        assertEquals(PairingState.Paired("Desk", pc("a", "Desk", 1).info.kind), state.pairing)
 
         state = state.copy(pairing = PairingState.Joining).reduce(Event.PairingFailed(PairingFailure.Expired))
         assertEquals(PairingState.Failed(PairingFailure.Expired), state.pairing)
+    }
+
+    @Test
+    fun whatAPcMayUseIsKeptPerPc() {
+        val both = listOf(pc("a", "Desk", 1), pc("b", "Work", 2))
+        var state = CoreState().withDevices(both, accessOff = mapOf("b" to setOf("messages")))
+        assertEquals(emptySet<String>(), state.device("a")!!.accessOff)
+        assertEquals(setOf("messages"), state.device("b")!!.accessOff)
+        state = state.withDeviceAccess("b", "photos", false).withDeviceAccess("b", "messages", true)
+        assertEquals(setOf("photos"), state.device("b")!!.accessOff)
+        assertEquals(emptySet<String>(), state.device("a")!!.accessOff)
     }
 
     @Test

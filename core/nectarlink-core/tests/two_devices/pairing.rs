@@ -52,20 +52,70 @@ async fn pairing_requires_pairing_mode() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn too_many_wrong_attempts_end_pairing_mode() {
-    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+async fn wrong_codes_leave_the_qr_code_usable() {
+    let pc = device("Desktop", DeviceKind::Desktop).await;
     let phone = device("Pixel", DeviceKind::Phone).await;
-    let mut uri = pc.node.pairing_start_qr().await.unwrap();
-    uri.secret[3] ^= 1;
-    for _ in 0..5 {
-        let _ = with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await;
+    let uri = pc.node.pairing_start_qr().await.unwrap();
+    let mut wrong = uri.clone();
+    wrong.secret[3] ^= 1;
+    for _ in 0..10 {
+        let result = with_timeout("join", phone.node.pairing_join(&wrong.to_uri())).await;
+        assert!(matches!(result, Err(Error::Denied)), "got {result:?}");
     }
-    wait_for(&mut pc, "pairing failure", |e| match e {
-        NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Rejected)) => Some(()),
+    assert!(pc.node.is_pairing());
+    with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("the right code still pairs");
+}
+
+/// A link from outside the app pairs by comparing codes, although it has the secret.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_from_outside_the_app_compares_codes() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let link = pc.node.pairing_start_qr().await.unwrap().to_uri();
+    phone.node.add_known_addrs(pc_id, &pc.node.direct_addrs().await);
+    let joiner = phone.node.clone();
+    let task = tokio::spawn(async move { joiner.pairing_join_compared(&link).await });
+
+    let code = |dev: &NodeEvent| match dev {
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code, device, asked }) => {
+            Some((*peer, code.clone(), device.kind, asked.to_owned()))
+        }
         _ => None,
-    })
-    .await;
-    assert!(!pc.node.is_pairing());
+    };
+    let at_phone = wait_for(&mut phone, "the phone's code", code).await;
+    let at_pc = wait_for(&mut pc, "the PC's code", code).await;
+    assert_eq!(at_phone.1, at_pc.1, "both show the same code");
+    assert_eq!((at_phone.0, at_phone.2, at_phone.3), (pc_id, DeviceKind::Desktop, false));
+    assert_eq!((at_pc.0, at_pc.2, at_pc.3), (phone_id, DeviceKind::Phone, true), "the PC was asked");
+
+    assert!(
+        matches!(pc.node.pairing_answer(&pc_id, &at_pc.1, true), Err(Error::NotPairing)),
+        "an answer about another device changes nothing"
+    );
+    phone.node.pairing_answer(&pc_id, &at_phone.1, true).unwrap();
+    pc.node.pairing_answer(&phone_id, &at_pc.1, true).unwrap();
+    with_timeout("pairing", task).await.unwrap().expect("pairing succeeds");
+    wait_online(&mut phone, pc_id).await;
+}
+
+/// A phone pairs only with another device: one reached at its own address is another app there.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_doesnt_pair_with_an_app_on_itself() {
+    init_logging();
+    let other = device("Desktop", DeviceKind::Desktop).await;
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = NodeConfig::new(dir.path(), info("Pixel", DeviceKind::Phone), "0.0.1-test");
+    config.lan_discovery = false;
+    config.key_protector = Some(Arc::new(PlainKeyProtector));
+    config.pair_other_devices_only = true;
+    let phone = Node::start(config, Arc::new(RecordingPlatform::default())).await.expect("node starts");
+    let uri = other.node.pairing_start_qr().await.unwrap();
+    let result = with_timeout("join", phone.pairing_join(&uri.to_uri())).await;
+    assert!(matches!(result, Err(Error::Denied)), "got {result:?}");
+    assert!(phone.paired_devices().unwrap().is_empty());
+    assert!(other.node.paired_devices().unwrap().is_empty());
+    phone.shutdown().await;
 }
 
 async fn sas_code(dev: &mut TestDevice) -> String {

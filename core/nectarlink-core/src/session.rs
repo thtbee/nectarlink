@@ -548,6 +548,11 @@ impl Session {
         self.notifications_held.load(Ordering::Acquire) || self.proximity_held.load(Ordering::Acquire)
     }
 
+    /// Phone side: held because this phone is away, not because the PC asked.
+    pub(crate) fn held_while_away(&self) -> bool {
+        self.proximity_held.load(Ordering::Acquire)
+    }
+
     pub(crate) fn hold_for_proximity(&self, held: bool) {
         self.proximity_held.store(held, Ordering::Release);
     }

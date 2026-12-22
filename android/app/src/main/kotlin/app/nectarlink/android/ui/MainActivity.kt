@@ -11,7 +11,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -21,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +33,7 @@ import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.service.ConnectionService
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
+import app.nectarlink.android.ui.pairing.PairingLinkDialog
 import app.nectarlink.android.ui.remote.LocalPhysicalGamepadHost
 import app.nectarlink.android.ui.remote.PhysicalGamepadEventHandler
 import app.nectarlink.android.ui.remote.PhysicalGamepadInputHost
@@ -56,8 +55,8 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
 
     /**
      * A pairing link that arrived from outside the app (a web page, another app, the system
-     * camera). Pairing waits for the user to confirm: any app or site can send such a link,
-     * and pairing grants that PC this phone's notifications and messages.
+     * camera). Pairing waits for the user to confirm, and then to compare a code: any app or
+     * site can send such a link, and pairing lets that PC use much of this phone.
      */
     private var pendingPairingLink by mutableStateOf<String?>(null)
     private var requestedWebcamPc by mutableStateOf<String?>(null)
@@ -92,10 +91,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
             pendingPairingLink = savedInstanceState.getString(STATE_PENDING_PAIRING_LINK)
         } else {
             handlePairingLink(intent)
-            handleRemoteIntent(intent)
-            handleDeckIntent(intent)
-            handleRecordIntent(intent)
-            handleWebcamIntent(intent)
+            handleScreenIntent(intent)
             handleReportsIntent(intent)
             handleChatIntent(intent)
             handlePermissionAskIntent(intent)
@@ -201,9 +197,6 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                     }
                     pendingPairingLink?.let { link ->
                         var confirmed by rememberSaveable(link) { mutableStateOf(false) }
-                        val pcName = remember(link) {
-                            android.net.Uri.parse(link).getQueryParameter("n")?.trim()?.takeIf { it.isNotEmpty() }
-                        } ?: stringResource(R.string.pair_link_unknown_pc)
                         val clearPending = {
                             pendingPairingLink = null
                             if (intent?.action == Intent.ACTION_VIEW) {
@@ -214,24 +207,16 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                             if (!askingForNetwork(core::refreshNotificationAccess, hold = disclosure != null)) {
                                 LaunchedEffect(link) {
                                     clearPending()
-                                    if (PairingLinks(this@MainActivity).consume(link)) core.joinWhenReady(link)
+                                    if (PairingLinks(this@MainActivity).consume(link)) core.joinFromOutside(link)
                                 }
                             }
-                        } else if (prompt == StartupPrompt.PairingLink) androidx.compose.material3.AlertDialog(
-                            onDismissRequest = clearPending,
-                            title = { Text(stringResource(R.string.pair_link_title, pcName)) },
-                            text = { Text(stringResource(R.string.pair_link_body)) },
-                            confirmButton = {
-                                androidx.compose.material3.TextButton(onClick = {
-                                    confirmed = true
-                                }) { Text(stringResource(R.string.pair_link_confirm)) }
-                            },
-                            dismissButton = {
-                                androidx.compose.material3.TextButton(onClick = clearPending) {
-                                    Text(stringResource(R.string.pair_link_cancel))
-                                }
-                            },
-                        )
+                        } else if (prompt == StartupPrompt.PairingLink) {
+                            PairingLinkDialog(
+                                name = remember(link) { pairingLinkName(link) },
+                                onPair = { confirmed = true },
+                                onCancel = clearPending,
+                            )
+                        }
                     }
                 }
                 }
@@ -301,10 +286,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
         super.onNewIntent(intent)
         setIntent(intent)
         handlePairingLink(intent)
-        handleRemoteIntent(intent)
-        handleDeckIntent(intent)
-        handleRecordIntent(intent)
-        handleWebcamIntent(intent)
+        handleScreenIntent(intent)
         handleReportsIntent(intent)
         handleChatIntent(intent)
         handlePermissionAskIntent(intent)
@@ -390,6 +372,15 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
         return super.onKeyUp(keyCode, event)
     }
 
+    /** A screen one of the app's own notifications, tiles or shortcuts opens. A link says nothing about it. */
+    private fun handleScreenIntent(intent: Intent?) {
+        if (intent == null || intent.action == Intent.ACTION_VIEW) return
+        handleRemoteIntent(intent)
+        handleDeckIntent(intent)
+        handleRecordIntent(intent)
+        handleWebcamIntent(intent)
+    }
+
     private fun handleRemoteIntent(intent: Intent?) {
         val pc = intent?.getStringExtra("remote_pc") ?: return
         val mode = intent.getStringExtra("remote_mode")
@@ -417,6 +408,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
         val pc = intent?.getStringExtra("webcam_pc") ?: return
         // Auto-start only for our own request notification (see WebcamRequests).
         requestedWebcamAutoStart = intent.getBooleanExtra("webcam_auto_start", false) &&
+            !app.nectarlink.android.mirror.PcInput.answeredByPc(this) &&
             app.nectarlink.android.webcam.WebcamRequests.consumeAutoStartToken(intent.getStringExtra("webcam_token"))
         requestedWebcamHeight = intent.getIntExtra("webcam_height", 0).takeIf { it > 0 }
         requestedWebcamCamera = intent.getStringExtra("webcam_camera")

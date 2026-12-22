@@ -120,8 +120,11 @@ fun allowOnceText(what: String): Int? = when (what) {
     "camera" -> R.string.proximity_ask_camera
     "microphone" -> R.string.proximity_ask_microphone
     "storage" -> R.string.proximity_ask_storage
+    "photos" -> R.string.proximity_ask_photos
     "photo_delete" -> R.string.proximity_ask_photo_delete
     "phone_toggle" -> R.string.proximity_ask_phone_toggle
+    "texts" -> R.string.proximity_ask_texts
+    "dial" -> R.string.proximity_ask_dial
     else -> null
 }
 

@@ -19,6 +19,19 @@ impl Node {
         pairing::join_qr(&self.shared, &uri).await
     }
 
+    /// Pairs with the device a pairing link names by comparing codes, as
+    /// nearby pairing does: for a link that came from outside the app, where
+    /// having the link doesn't show the user is at that device. It must still
+    /// be showing its pairing screen.
+    pub async fn pairing_join_compared(&self, uri: &str) -> Result<()> {
+        let uri = PairingUri::parse(uri)?;
+        if uri.id == self.shared.id {
+            return Err(Error::Protocol("cannot pair a device with itself".into()));
+        }
+        self.shared.remember_addrs(&uri.id, &uri.addrs);
+        pairing::start_nearby(&self.shared, uri.id).await
+    }
+
     /// Starts nearby pairing with a discovered device. The other device must
     /// be in pairing mode (showing its pairing screen). The 6-digit code
     /// arrives as [`PairingEvent::SasCode`] on both devices.
@@ -27,7 +40,23 @@ impl Node {
     }
 
     /// Answers the 6-digit code comparison shown via
-    /// [`PairingEvent::SasCode`].
+    /// [`PairingEvent::SasCode`]: for that device and code only. An answer to
+    /// a comparison that's over is [`Error::NotPairing`].
+    pub fn pairing_answer(&self, peer: &DeviceId, code: &str, codes_match: bool) -> Result<()> {
+        self.shared.pairing.answer(peer, code, codes_match)
+    }
+
+    /// Tests only (`test-support`): sends `peer` a request as it is, without
+    /// what this node checks before it asks, and gives its refusal.
+    #[cfg(feature = "test-support")]
+    pub async fn request_for_test(&self, peer: DeviceId, env: Envelope) -> Result<()> {
+        let session = self.shared.session(&peer).ok_or(Error::Offline)?;
+        session.request(env, REQUEST_TIMEOUT).await?.expect(types::OK)?;
+        Ok(())
+    }
+
+    /// Tests only (`test-support`): answers whichever comparison is open.
+    #[cfg(feature = "test-support")]
     pub fn pairing_confirm(&self, codes_match: bool) -> Result<()> {
         self.shared.pairing.decide(codes_match)
     }

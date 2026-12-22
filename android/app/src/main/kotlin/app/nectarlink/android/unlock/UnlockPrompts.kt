@@ -186,6 +186,12 @@ object UnlockPrompts {
             .putExtra(UnlockPromptActivity.EXTRA_ID, id)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         if (request.confirmed == null) open.addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+        // Another PC's prompt is up or on its way: this one waits in a notification rather
+        // than take the screen from it.
+        if (pending.any { (other, asked) -> other != id && !asked.result.isDone }) {
+            notify(context, id, request, open, overAnother = true)
+            return
+        }
         // Straight to the prompt when Android lets this app open a screen now (the app is in
         // front, may display over other apps, or is the PC's companion app); the notification
         // otherwise. Android drops a blocked start silently, so when it may well have worked the
@@ -233,7 +239,7 @@ object UnlockPrompts {
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun notify(context: Context, id: Int, request: Pending, open: Intent) {
+    private fun notify(context: Context, id: Int, request: Pending, open: Intent, overAnother: Boolean = false) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -253,7 +259,7 @@ object UnlockPrompts {
             .apply { if (showsAccount) setContentText(context.getString(R.string.unlock_request_text, request.userName)) }
             .setContentIntent(tap)
             // Not on Play, which allows full-screen intents only to calling and alarm apps.
-            .apply { if (!BuildConfig.PLAY) setFullScreenIntent(tap, true) }
+            .apply { if (!BuildConfig.PLAY && !overAnother) setFullScreenIntent(tap, true) }
             .setAutoCancel(true)
             // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
             .setCategory(NotificationCompat.CATEGORY_STATUS)

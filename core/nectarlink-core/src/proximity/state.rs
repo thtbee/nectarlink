@@ -35,6 +35,8 @@ pub(super) struct HubState {
 /// Phone side: one PC.
 pub(super) struct PcEntry {
     pub(super) settings: Settings,
+    /// They couldn't be read, so `settings` has every limit on until they can.
+    pub(super) settings_unread: bool,
     pub(super) judge: Judge,
     pub(super) pc_beacon: Option<PcBeacon>,
     pub(super) watch: ProximityWatch,
@@ -56,6 +58,13 @@ pub(super) struct PcEntry {
     /// again. Kept when the session ends, so the PC can't clear it by
     /// reconnecting.
     refused_at_ms: Option<u64>,
+    /// Since when the phone hasn't been near, while its notifications are held
+    /// for that: what came in since stays on the phone. Kept when the session
+    /// ends (the phone leaving is often what ends it).
+    pub(super) away_since_ms: Option<u64>,
+    /// While near: when that may have stopped being true with nothing new
+    /// coming in, as of the last look.
+    near_until_ms: Option<u64>,
     /// Trusted sessions were ended for this time away.
     stopped: bool,
     /// A session runs with this PC.
@@ -68,6 +77,7 @@ impl PcEntry {
     pub(super) fn new(settings: Settings, now: u64) -> Self {
         Self {
             settings,
+            settings_unread: false,
             judge: Judge::new(now),
             pc_beacon: None,
             watch: ProximityWatch::default(),
@@ -78,6 +88,8 @@ impl PcEntry {
             allowed_once: false,
             asking: None,
             refused_at_ms: None,
+            away_since_ms: None,
+            near_until_ms: None,
             stopped: false,
             connected: false,
             path: Path::Remote,
@@ -157,10 +169,36 @@ impl PcEntry {
         }
     }
 
+    /// The state at `now`, for a request that can't wait for the evaluator:
+    /// its timer can come late (a phone that slept), so a near from earlier is
+    /// checked again. Only [`PcEntry::evaluate`] makes a phone near.
+    pub(super) fn state_now(&self, radio: Radio, now: u64) -> Option<State> {
+        let judged = self.verdict?.state;
+        if judged != State::Near {
+            return Some(judged);
+        }
+        Some(self.judge.clone().verdict(self.inputs(radio), now).state)
+    }
+
+    /// Since when what comes in stays on this phone, if it's held for being
+    /// away at `now`.
+    pub(super) fn held_since(&self, radio: Radio, now: u64) -> Option<u64> {
+        if !self.settings.notify || self.state_now(radio, now) == Some(State::Near) {
+            return None;
+        }
+        Some(self.away_since_ms.unwrap_or_else(|| self.left_at(now)))
+    }
+
+    /// When the phone stopped being near, seen at `now`.
+    fn left_at(&self, now: u64) -> u64 {
+        self.near_until_ms.map_or(now, |until| until.min(now))
+    }
+
     /// Judges again; says what to do about it.
     pub(super) fn evaluate(&mut self, radio: Radio, now: u64) -> Outcome {
         let verdict = self.judge.verdict(self.inputs(radio), now);
         let changed = self.verdict.is_none_or(|v| v.state != verdict.state);
+        let back = changed && self.verdict.is_some() && verdict.state == State::Near;
         if changed {
             if verdict.state != State::Unknown {
                 self.allowed_once = false;
@@ -176,6 +214,10 @@ impl PcEntry {
 
         let not_near = verdict.state != State::Near;
         let hold = self.settings.notify && not_near;
+        self.away_since_ms =
+            if hold { Some(self.away_since_ms.unwrap_or_else(|| self.left_at(now))) } else { None };
+        self.near_until_ms =
+            if not_near { None } else { Some(self.judge.next_deadline(now).unwrap_or(u64::MAX)) };
         let stop = self.settings.control
             && not_near
             && !self.stopped
@@ -216,16 +258,18 @@ impl PcEntry {
         };
         let emit = (self.view.as_ref() != Some(&view)).then(|| view.clone());
         self.view = Some(view);
-        Outcome { hold, send, stop, emit }
+        Outcome { hold, back, send, stop, emit }
     }
 
     /// The session ended: start over, the override included, but not a
-    /// recent refusal of "Allow once?".
+    /// recent refusal of "Allow once?" nor since when it's away.
     pub(super) fn disconnected(&mut self, now: u64) -> Option<View> {
         let settings = self.settings;
         let refused_at_ms = self.refused_at_ms;
+        let away_since_ms = settings.notify.then(|| self.away_since_ms.unwrap_or_else(|| self.left_at(now)));
         *self = PcEntry::new(settings, now);
         self.refused_at_ms = refused_at_ms;
+        self.away_since_ms = away_since_ms;
         let view = View {
             state: State::Away,
             reason: Some(Reason::Relay),
@@ -243,6 +287,8 @@ impl PcEntry {
 
 pub(super) struct Outcome {
     pub(super) hold: bool,
+    /// Near again after a time it wasn't.
+    pub(super) back: bool,
     pub(super) send: Option<ProximityState>,
     pub(super) stop: bool,
     pub(super) emit: Option<View>,
@@ -274,10 +320,23 @@ impl Hub {
         self.wake.notify_one();
     }
 
+    /// `pc` was unpaired: paired again, it starts from what's stored.
+    pub(crate) fn forget(&self, pc: &DeviceId) {
+        let mut st = self.lock();
+        st.pcs.remove(pc);
+        st.dirty.remove(pc);
+    }
+
     /// A PC's beacon key changed: make the frames again.
     pub(crate) fn keys_changed(&self) {
         self.lock().frames = None;
     }
+}
+
+/// Where a phone keeps since when it's away from a PC (Unix ms), so an app
+/// restarted meanwhile still knows.
+pub(crate) fn away_since_key(pc: &DeviceId) -> String {
+    format!("away_since:{pc}")
 }
 
 /// Where a phone keeps its settings for a PC.
