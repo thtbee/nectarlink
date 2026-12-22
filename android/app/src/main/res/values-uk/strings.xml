@@ -186,6 +186,9 @@
     <string name="transfer_resume">Продовжити</string>
     <string name="transfer_paused_progress">Призупинено · %1$s / %2$s</string>
     <string name="transfer_received_from">Від %1$s · у Download/Nectarlink</string>
+    <string name="transfer_unsaved">Файл отримано, але зберегти його в «Завантаження» не вдалося.</string>
+    <string name="transfer_unsaved_some">Отримано файлів: %1$d із %2$d, але зберегти їх у «Завантаження» не вдалося.</string>
+    <string name="transfer_unsaved_no_space">На телефоні замало місця. Звільніть місце та спробуйте ще раз.</string>
     <string name="transfer_app_received_from">Від %1$s · натисніть, щоб встановити</string>
     <string name="transfer_install">Встановити</string>
     <string name="transfer_sent_to">Надіслано на %1$s</string>
@@ -322,6 +325,7 @@
     <string name="update_damaged">Завантаження пошкоджене, тому його не встановлено. Спробуйте ще раз.</string>
     <string name="update_offline">Не вдалося завантажити оновлення. Спробуйте ще раз, коли будете в мережі.</string>
     <string name="update_install_failed">Android не встановив оновлення. Спробуйте ще раз.</string>
+    <string name="update_withdrawn">Ця версія більше недоступна.</string>
     <string name="update_whats_new">Що нового</string>
     <string name="update_check">Перевірити оновлення</string>
     <string name="update_checking">Перевірка оновлень…</string>
@@ -940,6 +944,7 @@
     <string name="widget_power_off">Вимкнути</string>
     <string name="widget_power_off_title">Вимкнути %1$s?</string>
     <string name="widget_choose_pc">Виберіть ПК</string>
+    <string name="widget_app_off">NectarLink вимкнено. Відкрийте його, щоб увімкнути.</string>
     <string name="widget_power_offline">Керування живленням з\'являється, поки %1$s підключено.</string>
     <string name="widget_pc_no_pc">Немає спареного ПК</string>
     <string name="widget_pc_tap_to_pair">Натисніть, щоб відкрити NectarLink і спарити ПК</string>
@@ -973,7 +978,6 @@
     <string name="pc_files_empty">Ця папка порожня.</string>
     <string name="pc_files_loading">Завантаження файлів…</string>
     <string name="pc_files_downloading">Завантаження %1$s…</string>
-    <string name="pc_files_saved">%1$s збережено в «Завантаження»</string>
     <string name="pc_files_failed">Не вдалося завантажити %1$s</string>
     <string name="pc_files_not_shared">Увімкніть «Ваш ПК у кишені» в налаштуваннях NectarLink на %1$s.</string>
     <string name="pc_files_offline">%1$s не підключено.</string>
@@ -1607,7 +1611,7 @@
     <string name="update_done_title">NectarLink оновлено до %1$s</string>
     <string name="update_done_text">Натисніть, щоб відкрити. ПК перепідключаться самі.</string>
     <string name="update_auto_title">Встановлювати оновлення автоматично</string>
-    <string name="update_auto_text">Нові версії з GitHub встановлюються у фоні.</string>
+    <string name="update_auto_text">Нові версії з GitHub встановлюються у фоні через Wi-Fi. На мобільних даних надійде сповіщення.</string>
     <string name="update_check_auto_title">Перевіряти оновлення автоматично</string>
     <string name="update_check_auto_text">Шукає нову версію на GitHub раз на день, а на каналі Nightly щогодини.</string>
     <string name="update_nightly">Nightly %1$d</string>

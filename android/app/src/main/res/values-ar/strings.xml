@@ -184,6 +184,9 @@
     <string name="transfer_resume">استئناف</string>
     <string name="transfer_paused_progress">متوقف مؤقتًا · %1$s / %2$s</string>
     <string name="transfer_received_from">من %1$s · في Download/Nectarlink</string>
+    <string name="transfer_unsaved">وصل، لكن تعذّر حفظه في التنزيلات.</string>
+    <string name="transfer_unsaved_some">وصل %1$d من %2$d من الملفات، لكن تعذّر حفظها في التنزيلات.</string>
+    <string name="transfer_unsaved_no_space">الهاتف ممتلئ جدًا. أفرغ بعض المساحة، ثم حاول مرة أخرى.</string>
     <string name="transfer_app_received_from">من %1$s · انقر للتثبيت</string>
     <string name="transfer_install">تثبيت</string>
     <string name="transfer_sent_to">تم الإرسال إلى %1$s</string>
@@ -318,6 +321,7 @@
     <string name="update_damaged">كان الملف الذي تم تنزيله تالفًا، لذا لم يُثبَّت. حاول مرة أخرى.</string>
     <string name="update_offline">تعذّر تنزيل التحديث. حاول مرة أخرى عند الاتصال بالإنترنت.</string>
     <string name="update_install_failed">لم يثبّت Android التحديث. حاول مرة أخرى.</string>
+    <string name="update_withdrawn">لم يعد هذا الإصدار متاحًا.</string>
     <string name="update_whats_new">ما الجديد</string>
     <string name="update_check">التحقق من وجود تحديثات</string>
     <string name="update_checking">جارٍ التحقق من وجود تحديثات…</string>
@@ -903,6 +907,7 @@
     <string name="widget_power_off">إيقاف التشغيل</string>
     <string name="widget_power_off_title">إيقاف تشغيل %1$s؟</string>
     <string name="widget_choose_pc">اختر جهاز كمبيوتر</string>
+    <string name="widget_app_off">NectarLink متوقف. افتحه لتشغيله.</string>
     <string name="widget_power_offline">تظهر خيارات الطاقة عندما يكون %1$s متصلاً.</string>
     <string name="widget_pc_no_pc">لا يوجد جهاز كمبيوتر مقترن</string>
     <string name="widget_pc_tap_to_pair">انقر لفتح NectarLink وإقران جهاز كمبيوتر</string>
@@ -930,7 +935,6 @@
     <string name="pc_files_empty">هذا المجلد فارغ.</string>
     <string name="pc_files_loading">جارٍ تحميل الملفات…</string>
     <string name="pc_files_downloading">جارٍ تنزيل %1$s…</string>
-    <string name="pc_files_saved">تم حفظ %1$s في التنزيلات</string>
     <string name="pc_files_failed">تعذّر تنزيل %1$s</string>
     <string name="pc_files_not_shared">فعّل \"جهاز الكمبيوتر الخاص بك في جيبك\" في إعدادات NectarLink على %1$s.</string>
     <string name="pc_files_offline">\u200F%1$s غير متصل.</string>
@@ -1484,7 +1488,7 @@
     <string name="update_done_title">تم تحديث NectarLink إلى %1$s</string>
     <string name="update_done_text">انقر لفتحه. سيُعاد اتصال أجهزة الكمبيوتر تلقائيًا.</string>
     <string name="update_auto_title">تثبيت التحديثات تلقائيًا</string>
-    <string name="update_auto_text">تُثبَّت الإصدارات الجديدة من GitHub في الخلفية.</string>
+    <string name="update_auto_text">تُثبَّت الإصدارات الجديدة من GitHub في الخلفية عبر Wi-Fi. وعند استخدام بيانات الجوّال يصلك إشعار.</string>
     <string name="update_check_auto_title">التحقق من التحديثات تلقائيًا</string>
     <string name="update_check_auto_text">يبحث عن إصدار جديد على GitHub مرة يوميًا، أو كل ساعة على Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>

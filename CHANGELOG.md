@@ -8,6 +8,8 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Smaller phone updates.** Each release now also has an APK for just your phone's processor, about
+  half the size. NectarLink picks the right one when it updates.
 - **Hide pages from the sidebar.** In **Settings › Appearance › Sidebar pages › Edit pages**, or
   **Reorder pages…** from a right-click in the sidebar, each page has a switch. Turn it off and the
   page's button leaves the sidebar, keeping its place for later; the page still opens from the
@@ -235,6 +237,18 @@ change things that need a step from you, and its notes say so.
   something, and a very large copy from the PC no longer interrupts Elevated.
 - **Saying no to a permission stays a no.** NectarLink no longer opens Android's settings after it, and
   **Allow camera** works again after you've refused twice.
+- **Saving over a file in a folder you picked on the phone keeps the old file** until the new one is
+  complete. A copy that broke off could leave neither.
+- **The phone says when a received file can't be saved to Downloads,** and can try again. The file
+  used to disappear without a message.
+- **Phone updates wait for Wi-Fi and a quiet moment.** They no longer interrupt a transfer, a call or
+  mirroring, ask again every hour, or stay on "Checking".
+- **With the screen off, your phone looks less often for a PC that's off,** and right away when you
+  turn the screen on.
+- **Files you get from your PC show their progress and can be cancelled.**
+- **Files another app shares through NectarLink are saved on the PC** without replacing its clipboard
+  or opening by themselves.
+- **Widget buttons are easier to tap,** and say when NectarLink is off.
 - **Apps opens at the top again.** Opening Apps showed the page already scrolled down to All
   apps, with the pinned and recent apps above it out of view until you scrolled up. It happened
   each time the apps loaded and each time you came back to the page. Apps now opens at the top,

@@ -184,6 +184,9 @@
     <string name="transfer_resume">Sürdür</string>
     <string name="transfer_paused_progress">Duraklatıldı · %1$s / %2$s</string>
     <string name="transfer_received_from">Kaynak: %1$s · Download/Nectarlink klasöründe</string>
+    <string name="transfer_unsaved">Ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>
+    <string name="transfer_unsaved_some">%2$d dosyadan %1$d tanesi ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>
+    <string name="transfer_unsaved_no_space">Telefon çok dolu. Biraz yer açıp tekrar deneyin.</string>
     <string name="transfer_app_received_from">%1$s kaynağından · yüklemek için dokun</string>
     <string name="transfer_install">Yükle</string>
     <string name="transfer_sent_to">%1$s cihazına gönderildi</string>
@@ -320,6 +323,7 @@
     <string name="update_damaged">İndirilen dosya bozuk olduğu için kurulmadı. Tekrar deneyin.</string>
     <string name="update_offline">Güncelleme indirilemedi. İnternete bağlandığınızda tekrar deneyin.</string>
     <string name="update_install_failed">Android güncellemeyi kurmadı. Tekrar deneyin.</string>
+    <string name="update_withdrawn">Bu sürüm artık mevcut değil.</string>
     <string name="update_whats_new">Yenilikler</string>
     <string name="update_check">Güncellemeleri denetle</string>
     <string name="update_checking">Güncellemeler denetleniyor…</string>
@@ -926,6 +930,7 @@
     <string name="widget_power_off">Kapat</string>
     <string name="widget_power_off_title">%1$s kapatılsın mı?</string>
     <string name="widget_choose_pc">Bir bilgisayar seç</string>
+    <string name="widget_app_off">NectarLink kapalı. Açmak için uygulamayı başlatın.</string>
     <string name="widget_power_offline">Güç seçenekleri %1$s bağlıyken görünür.</string>
     <string name="widget_pc_no_pc">Eşleştirilmiş bilgisayar yok</string>
     <string name="widget_pc_tap_to_pair">NectarLink\'i açıp bir bilgisayar eşleştirmek için dokunun</string>
@@ -959,7 +964,6 @@
     <string name="pc_files_empty">Bu klasör boş.</string>
     <string name="pc_files_loading">Dosyalar yükleniyor…</string>
     <string name="pc_files_downloading">İndiriliyor: %1$s…</string>
-    <string name="pc_files_saved">%1$s, İndirilenler klasörüne kaydedildi</string>
     <string name="pc_files_failed">%1$s indirilemedi</string>
     <string name="pc_files_not_shared">%1$s üzerindeki NectarLink Ayarları\'nda “Bilgisayarınız cebinizde” seçeneğini açın.</string>
     <string name="pc_files_offline">%1$s bağlı değil.</string>
@@ -1593,7 +1597,7 @@
     <string name="update_done_title">NectarLink %1$s sürümüne güncellendi</string>
     <string name="update_done_text">Açmak için dokunun. Bilgisayarlarınız kendiliğinden yeniden bağlanır.</string>
     <string name="update_auto_title">Güncellemeleri otomatik kur</string>
-    <string name="update_auto_text">GitHub\'daki yeni sürümler arka planda kurulur.</string>
+    <string name="update_auto_text">GitHub\'daki yeni sürümler Wi-Fi üzerinden arka planda yüklenir. Mobil veride bir bildirim alırsınız.</string>
     <string name="update_check_auto_title">Güncellemeleri otomatik denetle</string>
     <string name="update_check_auto_text">GitHub\'da günde bir kez, Nightly\'de saatte bir yeni sürüm arar.</string>
     <string name="update_nightly">Nightly %1$d</string>

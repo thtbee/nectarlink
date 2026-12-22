@@ -183,6 +183,9 @@
     <string name="transfer_resume">再開</string>
     <string name="transfer_paused_progress">一時停止中 · %1$s / %2$s</string>
     <string name="transfer_received_from">%1$s から · Download/Nectarlink 内</string>
+    <string name="transfer_unsaved">届きましたが、ダウンロードに保存できませんでした。</string>
+    <string name="transfer_unsaved_some">%2$d 個中 %1$d 個のファイルは届きましたが、ダウンロードに保存できませんでした。</string>
+    <string name="transfer_unsaved_no_space">スマートフォンの空き容量が足りません。空きを作ってから、もう一度お試しください。</string>
     <string name="transfer_app_received_from">%1$s から · タップしてインストール</string>
     <string name="transfer_install">インストール</string>
     <string name="transfer_sent_to">%1$s に送信済み</string>
@@ -319,6 +322,7 @@
     <string name="update_damaged">ダウンロードファイルが破損していたため、インストールできませんでした。もう一度お試しください。</string>
     <string name="update_offline">アップデートをダウンロードできませんでした。オンラインのときにもう一度お試しください。</string>
     <string name="update_install_failed">Androidでアップデートがインストールされませんでした。もう一度お試しください。</string>
+    <string name="update_withdrawn">このバージョンは利用できなくなりました。</string>
     <string name="update_whats_new">新機能</string>
     <string name="update_check">アップデートを確認</string>
     <string name="update_checking">アップデートを確認中…</string>
@@ -919,6 +923,7 @@
     <string name="widget_power_off">電源オフ</string>
     <string name="widget_power_off_title">%1$s の電源をオフにしますか？</string>
     <string name="widget_choose_pc">PCを選択</string>
+    <string name="widget_app_off">NectarLink はオフです。開くとオンになります。</string>
     <string name="widget_power_offline">電源オプションは %1$s の接続中に表示されます。</string>
     <string name="widget_pc_no_pc">ペアリング済みのPCなし</string>
     <string name="widget_pc_tap_to_pair">タップしてNectarLinkを開き、PCとペアリングする</string>
@@ -952,7 +957,6 @@
     <string name="pc_files_empty">このフォルダは空です。</string>
     <string name="pc_files_loading">ファイルを読み込み中…</string>
     <string name="pc_files_downloading">%1$sをダウンロード中…</string>
-    <string name="pc_files_saved">%1$s をダウンロードフォルダに保存しました</string>
     <string name="pc_files_failed">%1$s をダウンロードできませんでした</string>
     <string name="pc_files_not_shared">%1$sのNectarLink設定で「ポケットの中のPC」をオンにしてください。</string>
     <string name="pc_files_offline">%1$s は接続されていません。</string>
@@ -1586,7 +1590,7 @@
     <string name="update_done_title">NectarLinkが%1$sに更新されました</string>
     <string name="update_done_text">タップして開きます。PCは自動的に再接続されます。</string>
     <string name="update_auto_title">アップデートを自動的にインストールする</string>
-    <string name="update_auto_text">GitHubからの新バージョンはバックグラウンドでインストールされます。</string>
+    <string name="update_auto_text">GitHubからの新バージョンは、Wi-Fi 接続時にバックグラウンドでインストールされます。モバイルデータ通信では通知でお知らせします。</string>
     <string name="update_check_auto_title">アップデートを自動的に確認する</string>
     <string name="update_check_auto_text">GitHubで新しいバージョンを1日1回（Nightlyでは1時間ごとに）確認します。</string>
     <string name="update_nightly">Nightly %1$d</string>

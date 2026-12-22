@@ -263,6 +263,7 @@
     <string name="update_damaged">Unduhan rusak sehingga tidak diinstal. Coba lagi.</string>
     <string name="update_offline">Pembaruan tidak dapat diunduh. Coba lagi saat Anda online.</string>
     <string name="update_install_failed">Android tidak menginstal pembaruan. Coba lagi.</string>
+    <string name="update_withdrawn">Versi ini sudah tidak tersedia.</string>
     <string name="update_whats_new">Yang baru</string>
     <string name="update_check">Periksa pembaruan</string>
     <string name="update_checking">Memeriksa pembaruan…</string>
@@ -323,7 +324,7 @@
     <string name="update_done_title">NectarLink diperbarui ke %1$s</string>
     <string name="update_done_text">Ketuk untuk membukanya. PC Anda tersambung kembali dengan sendirinya.</string>
     <string name="update_auto_title">Instal pembaruan otomatis</string>
-    <string name="update_auto_text">Versi baru dari GitHub diinstal di latar belakang.</string>
+    <string name="update_auto_text">Versi baru dari GitHub dipasang di latar belakang lewat Wi-Fi. Saat memakai data seluler, Anda diberi tahu lewat notifikasi.</string>
     <string name="update_check_auto_title">Periksa pembaruan otomatis</string>
     <string name="update_check_auto_text">Mencari versi baru di GitHub sekali sehari, atau setiap jam di Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
@@ -666,7 +667,6 @@
     <string name="pc_files_empty">Folder ini kosong.</string>
     <string name="pc_files_loading">Memuat file…</string>
     <string name="pc_files_downloading">Mengunduh %1$s…</string>
-    <string name="pc_files_saved">%1$s disimpan ke Unduhan</string>
     <string name="pc_files_failed">Tidak dapat mengunduh %1$s</string>
     <string name="pc_files_not_shared">Aktifkan “PC Anda di saku Anda” di Pengaturan NectarLink pada %1$s.</string>
     <string name="pc_files_offline">%1$s tidak terhubung.</string>
@@ -1551,6 +1551,9 @@
     <string name="transfer_resume">Lanjutkan</string>
     <string name="transfer_paused_progress">Dijeda · %1$s / %2$s</string>
     <string name="transfer_received_from">Dari %1$s · di Download/Nectarlink</string>
+    <string name="transfer_unsaved">Sudah tiba, tetapi tidak bisa disimpan ke Download.</string>
+    <string name="transfer_unsaved_some">%1$d dari %2$d file sudah tiba, tetapi tidak bisa disimpan ke Download.</string>
+    <string name="transfer_unsaved_no_space">Ponsel terlalu penuh. Kosongkan sedikit ruang, lalu coba lagi.</string>
     <string name="transfer_app_received_from">Dari %1$s · ketuk untuk memasang</string>
     <string name="transfer_install">Pasang</string>
     <string name="transfer_sent_to">Terkirim ke %1$s</string>
@@ -1771,6 +1774,7 @@
     <string name="widget_power_off">Matikan</string>
     <string name="widget_power_off_title">Matikan %1$s?</string>
     <string name="widget_choose_pc">Pilih PC</string>
+    <string name="widget_app_off">NectarLink mati. Buka untuk menyalakannya.</string>
     <string name="widget_power_offline">Opsi daya muncul selama %1$s terhubung.</string>
     <string name="widget_pc_no_pc">Belum ada PC yang dipasangkan</string>
     <string name="widget_pc_tap_to_pair">Ketuk untuk membuka NectarLink dan memasangkan PC</string>
