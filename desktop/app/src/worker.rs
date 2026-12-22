@@ -7,7 +7,7 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{
         Mutex, OnceLock,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc::{self, Sender},
     },
     time::{Duration, Instant},
@@ -63,6 +63,34 @@ pub fn guard(name: &'static str, job: impl FnOnce()) -> bool {
     ended
 }
 
+/// What a page shows, worked out on a thread of its own from what's on disk or
+/// in the database. Answers come in the order they were asked for, and an ask
+/// that a newer one has overtaken isn't worked out at all.
+pub struct Latest {
+    worker: Worker,
+    asked: AtomicU64,
+}
+
+impl Latest {
+    pub const fn new(name: &'static str) -> Self {
+        Self { worker: Worker::new(name), asked: AtomicU64::new(0) }
+    }
+
+    /// Works out `compute` and hands it to `show` (on the worker's thread).
+    pub fn ask<R: 'static>(
+        &'static self,
+        compute: impl FnOnce() -> R + Send + 'static,
+        show: impl FnOnce(R) + Send + 'static,
+    ) {
+        let ask = self.asked.fetch_add(1, Ordering::AcqRel) + 1;
+        self.worker.run(move || {
+            if self.asked.load(Ordering::Acquire) == ask {
+                show(compute());
+            }
+        });
+    }
+}
+
 /// A job asked for more often than it needs to run: asks made while one is
 /// waiting are answered by that one, and runs start at least `gap` apart.
 pub struct Coalesced {
@@ -114,6 +142,31 @@ mod tests {
         }
         let ran: Vec<i32> = (0..4).map(|_| rx.recv_timeout(Duration::from_secs(10)).unwrap()).collect();
         assert_eq!(ran, [0, 1, 3, 4]);
+    }
+
+    #[test]
+    fn asks_overtaken_before_their_turn_are_left_out() {
+        static LATEST: Latest = Latest::new("test-latest");
+        let (tx, rx) = mpsc::channel();
+        let (go, wait) = mpsc::channel::<()>();
+        let first = tx.clone();
+        LATEST.ask(
+            move || {
+                let _ = wait.recv_timeout(Duration::from_secs(10));
+                0
+            },
+            move |n| first.send(n).unwrap(),
+        );
+        // The first is being worked out; of these only the last is.
+        std::thread::sleep(Duration::from_millis(50));
+        for n in 1..=5 {
+            let tx = tx.clone();
+            LATEST.ask(move || n, move |n| tx.send(n).unwrap());
+        }
+        go.send(()).unwrap();
+        drop(tx);
+        let shown: Vec<i32> = std::iter::from_fn(|| rx.recv_timeout(Duration::from_secs(10)).ok()).collect();
+        assert_eq!(shown, [0, 5]);
     }
 
     #[test]

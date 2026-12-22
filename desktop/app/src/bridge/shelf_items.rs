@@ -181,6 +181,39 @@ pub(super) struct Shelf {
     pub(super) recent_files: Vec<ShelfFile>,
 }
 
+/// The parts of the Shelf that come from the disk, found away from the GUI
+/// thread.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub(super) struct ShelfOnDisk {
+    /// The device they're for.
+    pub(super) device_id: String,
+    pub(super) latest_photo: Option<ShelfMedia>,
+    pub(super) latest_screenshot: Option<ShelfMedia>,
+    pub(super) recent_files: Vec<ShelfFile>,
+}
+
+impl ShelfOnDisk {
+    /// Puts these on `shelf`. For another device than the one they were found
+    /// for only the files, which come from every device.
+    fn onto(&self, mut shelf: Shelf) -> Shelf {
+        shelf.recent_files.clone_from(&self.recent_files);
+        if self.device_id == shelf.device_id {
+            shelf.latest_photo.clone_from(&self.latest_photo);
+            shelf.latest_screenshot.clone_from(&self.latest_screenshot);
+        }
+        shelf
+    }
+}
+
+/// What was last found on the disk: the Shelf opens with it, and shows what's
+/// new a moment later.
+static ON_DISK: Mutex<Option<ShelfOnDisk>> = Mutex::new(None);
+static FILES: crate::worker::Latest = crate::worker::Latest::new("shelf-files");
+
+fn on_disk() -> std::sync::MutexGuard<'static, Option<ShelfOnDisk>> {
+    ON_DISK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 #[derive(Default)]
 pub struct ShelfItemsRust {
     count: i32,
@@ -414,13 +447,38 @@ fn items_of(files: &[ShelfFile]) -> QList<QVariant> {
 }
 
 impl qobject::ShelfItems {
-    /// What the Shelf shows now while it's open, else nothing.
+    /// What the Shelf shows now while it's open, else nothing. The files and
+    /// photos are the ones found last, until a look at the disk says otherwise.
     fn refresh(self: Pin<&mut Self>) {
-        let shelf = if super::clipboard_overlays::is_shelf_open() {
-            super::clipboard_overlays::compute_shelf_items(super::app::current_device())
-        } else {
-            Shelf::default()
-        };
+        if !super::clipboard_overlays::is_shelf_open() {
+            self.show(Shelf::default());
+            return;
+        }
+        let now = super::clipboard_overlays::shelf_now(super::app::current_device());
+        let last = on_disk().clone().unwrap_or_default();
+        let qt = self.qt_thread();
+        let asked = now.clone();
+        FILES.ask(
+            move || super::clipboard_overlays::shelf_files(&asked),
+            move |found| {
+                *on_disk() = Some(found);
+                let _ = qt.queue(Self::show_found);
+            },
+        );
+        self.show(last.onto(now));
+    }
+
+    /// Shows what was just found on the disk.
+    fn show_found(self: Pin<&mut Self>) {
+        if !super::clipboard_overlays::is_shelf_open() {
+            return;
+        }
+        let shown = Shelf { recent_files: Vec::new(), ..self.shown.clone() };
+        let found = on_disk().clone().unwrap_or_default();
+        self.show(found.onto(shown));
+    }
+
+    fn show(self: Pin<&mut Self>, shelf: Shelf) {
         // QML may react to a change it shows by asking for a refresh_now:
         // that one is queued, not run inside this one.
         let outer = REFRESHING.with(|r| r.replace(true));
