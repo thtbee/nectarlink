@@ -60,6 +60,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -105,6 +108,9 @@ internal val HOME_CARD_RADIUS = 28.dp
 
 /** How far the title row's press highlight reaches past the title, each side. */
 private val HEADER_OUTSET = 8.dp
+
+/** What presses a button from a keyboard or remote: while arranging, a card's own buttons do nothing. */
+private val PRESS_KEYS = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
 
 /** Makes what follows [by] wider on each side than the place it takes. */
 private fun Modifier.outset(by: Dp): Modifier = layout { measurable, constraints ->
@@ -597,7 +603,7 @@ internal fun HomeCardFrame(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .then(if (editing) Modifier.clearAndSetSemantics {} else Modifier),
+                                .then(if (editing) Modifier.clearAndSetSemantics {}.onPreviewKeyEvent { it.key in PRESS_KEYS } else Modifier),
                         ) {
                             content()
                         }

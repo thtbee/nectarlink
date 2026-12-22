@@ -3,6 +3,7 @@ package app.nectarlink.android.ui.home
 
 import android.app.Application
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,7 +11,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -21,8 +30,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
@@ -84,6 +96,41 @@ class HomeCardFrameTest {
         compose.runOnIdle { assertFalse(tapped) }
         body.performTouchInput { swipeUp() }
         compose.runOnIdle { assertTrue(list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0) }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun keysReachingTheBody(editing: Boolean): List<Key> {
+        val focus = FocusRequester()
+        val keys = mutableListOf<Key>()
+        compose.setContent {
+            HomeCardFrame(
+                entry = HomeCardEntry(HomeCardIds.PC),
+                spec = CardSpec(HomeCardIds.PC, listOf(CardSize.M), CardSize.M),
+                title = "PC", position = 0, totalVisible = 1, editing = editing,
+                canMoveUp = false, canMoveDown = false, onMoveUp = {}, onMoveDown = {},
+                onResize = {}, onToggleFold = {}, onEnterEdit = {},
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().height(240.dp).focusRequester(focus)
+                        .onKeyEvent { if (it.type == KeyEventType.KeyDown) keys += it.key; true }
+                        .focusable(),
+                )
+            }
+        }
+        compose.runOnIdle { focus.requestFocus() }
+        compose.onRoot().performKeyInput { listOf(Key.Enter, Key.Spacebar, Key.DirectionCenter, Key.A).forEach { pressKey(it) } }
+        compose.waitForIdle()
+        return keys
+    }
+
+    @Test
+    fun whileArrangingAKeyboardPressesNothingOnACard() {
+        assertEquals(listOf(Key.A), keysReachingTheBody(editing = true))
+    }
+
+    @Test
+    fun otherwiseAKeyboardPressesACardsButtons() {
+        assertEquals(listOf(Key.Enter, Key.Spacebar, Key.DirectionCenter, Key.A), keysReachingTheBody(editing = false))
     }
 
     @Test
