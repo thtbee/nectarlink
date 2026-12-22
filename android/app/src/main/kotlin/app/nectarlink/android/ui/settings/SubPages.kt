@@ -54,7 +54,6 @@ internal fun SubPage(
                             device = device,
                             settings = env.state.proximitySettings[device.id] ?: PROXIMITY_OFF,
                             view = env.state.proximity[device.id],
-                            showTitle = false,
                         )
                     }
                 }

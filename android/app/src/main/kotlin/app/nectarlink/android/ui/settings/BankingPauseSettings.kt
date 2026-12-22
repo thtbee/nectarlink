@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -395,7 +394,10 @@ private fun AppPicker(initial: Set<String>, onDone: (Set<String>) -> Unit, onCan
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { selected = if (on) selected - app.pkg else selected + app.pkg }
+                                .toggleable(value = on, role = Role.Checkbox) { now ->
+                                    selected = if (now) selected + app.pkg else selected - app.pkg
+                                }
+                                .heightIn(min = 48.dp)
                                 .padding(vertical = 4.dp),
                         ) {
                             Checkbox(checked = on, onCheckedChange = null)

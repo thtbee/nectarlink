@@ -92,6 +92,13 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun theBestMatchComesFirst() {
+        assertEquals(SettingRow.RING_SOUND, search("ring").first().row)
+        assertEquals(SettingRow.USB_ONLY, search("usb").first().row)
+        assertEquals(SettingRow.BATTERY_LIMITS, search("battery").first().row)
+    }
+
+    @Test
     fun anyCaseEveryWordAndNothingForBlankOrNonsense() {
         assertEquals(search("RELAY servers").map { it.row }, search("relay SERVERS").map { it.row })
         assertTrue(search("relay servers").any { it.row == SettingRow.RELAY })

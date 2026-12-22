@@ -13,17 +13,19 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.derivedStateOf
 import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.CircularProgressIndicator
 import app.nectarlink.android.ui.kit.FilledTonalButton
@@ -33,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -171,7 +174,8 @@ fun ReportScreen(
     var peers by rememberSaveable { mutableStateOf<Map<String, ReportPeer>>(emptyMap()) }
 
     LaunchedEffect(Unit) {
-        if (area == null) area = withContext(Dispatchers.IO) { runCatching { reportGuessArea() }.getOrDefault("other") }
+        // No guess is not an answer: then nothing is picked yet.
+        if (area == null) area = withContext(Dispatchers.IO) { runCatching { reportGuessArea() }.getOrNull() }.takeIf { it != "other" }
     }
 
     /** Asks each connected device for its part of a new report. */
@@ -230,186 +234,181 @@ fun ReportScreen(
         }
     }
 
-    BackHandler { if (step == 1) step = 0 else onBack() }
+    BackHandler(enabled = step == 1) { step = 0 }
 
+    val scroll = rememberScrollState()
+    val lifted by remember { derivedStateOf { scroll.value > 0 } }
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            TextButton(
-                onClick = { if (step == 1) step = 0 else onBack() },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                modifier = Modifier.weight(1f, fill = false),
-            ) {
-                Text(stringResource(R.string.report_back))
-            }
-            Spacer(Modifier.weight(1f))
+        SettingsTopBar(
+            title = stringResource(if (step == 0) R.string.report_title else R.string.report_your_report),
+            onBack = { if (step == 1) step = 0 else onBack() },
+            lifted = lifted,
+            actions = {
+                if (step == 0) TextButton(onClick = onYourReports) { Text(stringResource(R.string.your_reports_title)) }
+                if (busy) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(horizontal = 12.dp).size(24.dp))
+            },
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .widthIn(max = PAGE_MAX_WIDTH)
+                .fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             if (step == 0) {
-                TextButton(onClick = onYourReports) { Text(stringResource(R.string.your_reports_title)) }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                stringResource(if (step == 0) R.string.report_title else R.string.report_your_report),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f),
-            )
-            if (busy) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(4.dp))
-        }
-
-        if (step == 0) {
-            Text(stringResource(R.string.report_about), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AREAS.forEach { (id, label) ->
-                    FilterChip(selected = area == id, onClick = { area = id }, label = { Text(stringResource(label)) })
+                Text(stringResource(R.string.report_about), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AREAS.forEach { (id, label) ->
+                        FilterChip(selected = area == id, onClick = { area = id }, label = { Text(stringResource(label)) })
+                    }
                 }
-            }
-            if (area == "other") {
+                if (area == "other") {
+                    OutlinedTextField(
+                        value = otherArea,
+                        onValueChange = { otherArea = it.take(60) },
+                        label = { Text(stringResource(R.string.report_other_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Text(stringResource(R.string.report_what), style = MaterialTheme.typography.titleSmall)
                 OutlinedTextField(
-                    value = otherArea,
-                    onValueChange = { otherArea = it.take(60) },
-                    label = { Text(stringResource(R.string.report_other_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    value = text,
+                    onValueChange = { text = it.take(MAX_TEXT) },
+                    placeholder = { Text(stringResource(R.string.report_what_hint)) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
                 )
-            }
-            Text(stringResource(R.string.report_what), style = MaterialTheme.typography.titleSmall)
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(MAX_TEXT) },
-                placeholder = { Text(stringResource(R.string.report_what_hint)) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
-            )
-            val justNowTitle = stringResource(R.string.report_just_now)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(justNowTitle, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = justNow,
-                    onCheckedChange = { justNow = it },
-                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                    modifier = Modifier.semantics { contentDescription = justNowTitle },
-                )
-            }
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                Button(
-                    enabled = text.isNotBlank() || area != "other",
-                    onClick = {
-                        step = 1
-                        copied = false
-                        Sending.state = SendState.Idle
-                        askDevices()
-                        makeReport()
-                    },
-                ) {
-                    Text(stringResource(R.string.report_next))
+                val justNowTitle = stringResource(R.string.report_just_now)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(justNowTitle, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = justNow,
+                        onCheckedChange = { justNow = it },
+                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                        modifier = Modifier.semantics { contentDescription = justNowTitle },
+                    )
                 }
-            }
-        } else {
-            val ready = !busy && preview.isNotEmpty()
-            Text(stringResource(R.string.report_public), style = MaterialTheme.typography.bodyMedium)
-            if (reportLooksLikeContact(text) || reportLooksLikeContact(otherArea)) {
-                Text(
-                    stringResource(R.string.report_contact_warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                PARTS.forEach { (bit, label) ->
-                    FilterChip(
-                        selected = parts and bit != 0,
-                        enabled = send !is SendState.Sending,
+                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        enabled = text.isNotBlank() || (area != null && area != "other"),
                         onClick = {
-                            parts = parts xor bit
+                            step = 1
+                            copied = false
                             Sending.state = SendState.Idle
+                            askDevices()
                             makeReport()
                         },
-                        label = { Text(stringResource(label)) },
+                    ) {
+                        Text(stringResource(R.string.report_next))
+                    }
+                }
+            } else {
+                val ready = !busy && preview.isNotEmpty()
+                Text(stringResource(R.string.report_public), style = MaterialTheme.typography.bodyMedium)
+                if (reportLooksLikeContact(text) || reportLooksLikeContact(otherArea)) {
+                    Text(
+                        stringResource(R.string.report_contact_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
-            }
-            if (failed) {
-                Text(
-                    stringResource(R.string.report_not_made),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp),
-            ) {
-                SelectionContainer {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    PARTS.forEach { (bit, label) ->
+                        FilterChip(
+                            selected = parts and bit != 0,
+                            enabled = send !is SendState.Sending,
+                            onClick = {
+                                parts = parts xor bit
+                                Sending.state = SendState.Idle
+                                makeReport()
+                            },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                }
+                if (failed) {
                     Text(
-                        preview,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
-                        modifier = Modifier.padding(12.dp),
+                        stringResource(R.string.report_not_made),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
-            }
-            peers.forEach { (id, peer) ->
-                val name = state.nameOf(id).orEmpty().ifEmpty { stringResource(R.string.your_pc) }
-                val note = when (peer) {
-                    ReportPeer.ASKING -> R.string.report_peer_asking
-                    ReportPeer.BUSY -> R.string.report_peer_busy
-                    ReportPeer.OFFLINE -> R.string.report_peer_offline
-                    ReportPeer.UNSUPPORTED -> R.string.report_peer_old
-                    ReportPeer.INCLUDED -> null
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp),
+                ) {
+                    SelectionContainer {
+                        Text(
+                            preview,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
                 }
-                if (note != null) {
+                peers.forEach { (id, peer) ->
+                    val name = state.nameOf(id).orEmpty().ifEmpty { stringResource(R.string.your_pc) }
+                    val note = when (peer) {
+                        ReportPeer.ASKING -> R.string.report_peer_asking
+                        ReportPeer.BUSY -> R.string.report_peer_busy
+                        ReportPeer.OFFLINE -> R.string.report_peer_offline
+                        ReportPeer.UNSUPPORTED -> R.string.report_peer_old
+                        ReportPeer.INCLUDED -> null
+                    }
+                    if (note != null) {
+                        Text(
+                            stringResource(note, name),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (copied) {
                     Text(
-                        stringResource(note, name),
+                        // The Play build has no GitHub page to paste it on.
+                        stringResource(if (StoreLinks.ISSUES.isEmpty()) R.string.report_copied_play else R.string.report_copied),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            if (copied) {
-                Text(
-                    // The Play build has no GitHub page to paste it on.
-                    stringResource(if (StoreLinks.ISSUES.isEmpty()) R.string.report_copied_play else R.string.report_copied),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                SendStatus(
+                    send,
+                    // Not in the Google Play build, which doesn't link GitHub.
+                    onView = { issue: ULong ->
+                        issueUrl(issue)?.let { url -> runCatching { uriHandler.openUri(url) } }
+                        Unit
+                    }.takeIf { StoreLinks.ISSUES.isNotEmpty() },
                 )
-            }
-            SendStatus(
-                send,
-                // Not in the Google Play build, which doesn't link GitHub.
-                onView = { issue: ULong ->
-                    issueUrl(issue)?.let { url -> runCatching { uriHandler.openUri(url) } }
-                    Unit
-                }.takeIf { StoreLinks.ISSUES.isNotEmpty() },
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                TextButton(enabled = ready, onClick = {
-                    copyReport(context, preview)
-                    copied = true
-                }) {
-                    Text(stringResource(R.string.report_copy))
-                }
-                // The Google Play build doesn't link GitHub: Send is the way there.
-                if (StoreLinks.ISSUES.isNotEmpty()) {
-                    FilledTonalButton(enabled = ready, onClick = {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    TextButton(enabled = ready, onClick = {
                         copyReport(context, preview)
                         copied = true
-                        reportIssueUrl()?.let { url -> runCatching { uriHandler.openUri(url) } }
                     }) {
-                        Text(stringResource(R.string.report_open_github))
+                        Text(stringResource(R.string.report_copy))
                     }
-                }
-                Button(enabled = ready && send.canSend, onClick = Sending::send) {
-                    Text(stringResource(R.string.report_send))
+                    // The Google Play build doesn't link GitHub: Send is the way there.
+                    if (StoreLinks.ISSUES.isNotEmpty()) {
+                        FilledTonalButton(enabled = ready, onClick = {
+                            copyReport(context, preview)
+                            copied = true
+                            reportIssueUrl()?.let { url -> runCatching { uriHandler.openUri(url) } }
+                        }) {
+                            Text(stringResource(R.string.report_open_github))
+                        }
+                    }
+                    Button(enabled = ready && send.canSend, onClick = Sending::send) {
+                        Text(stringResource(R.string.report_send))
+                    }
                 }
             }
         }
