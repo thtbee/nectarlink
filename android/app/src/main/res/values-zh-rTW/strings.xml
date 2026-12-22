@@ -176,6 +176,9 @@
     <string name="transfer_resume">繼續</string>
     <string name="transfer_paused_progress">已暫停 · %1$s / %2$s</string>
     <string name="transfer_received_from">來自 %1$s · 位於 Download/Nectarlink</string>
+    <string name="transfer_unsaved">已收到，但無法儲存到「下載」。</string>
+    <string name="transfer_unsaved_some">%2$d 個檔案中有 %1$d 個已收到，但無法儲存到「下載」。</string>
+    <string name="transfer_unsaved_no_space">手機空間不足。請騰出一些空間，然後重試。</string>
     <string name="transfer_app_received_from">來自 %1$s · 輕觸即可安裝</string>
     <string name="transfer_install">安裝</string>
     <string name="transfer_sent_to">已傳送到 %1$s</string>
@@ -309,6 +312,7 @@
     <string name="update_damaged">下載檔案已損壞，因此未安裝。請重試。</string>
     <string name="update_offline">無法下載更新。請連上網路後重試。</string>
     <string name="update_install_failed">Android 未能安裝更新。請重試。</string>
+    <string name="update_withdrawn">此版本已不再提供。</string>
     <string name="update_whats_new">新功能</string>
     <string name="update_check">檢查更新</string>
     <string name="update_checking">正在檢查更新…</string>
@@ -872,6 +876,7 @@
     <string name="widget_power_off">關機</string>
     <string name="widget_power_off_title">要關閉 %1$s 嗎？</string>
     <string name="widget_choose_pc">選擇電腦</string>
+    <string name="widget_app_off">NectarLink 已關閉。開啟它即可啟用。</string>
     <string name="widget_power_offline">%1$s 連線後會顯示電源選項。</string>
     <string name="widget_pc_no_pc">未配對電腦</string>
     <string name="widget_pc_tap_to_pair">輕觸開啟 NectarLink 並配對電腦</string>
@@ -899,7 +904,6 @@
     <string name="pc_files_empty">此資料夾為空。</string>
     <string name="pc_files_loading">正在載入檔案…</string>
     <string name="pc_files_downloading">正在下載 %1$s…</string>
-    <string name="pc_files_saved">已將 %1$s 儲存到「下載」</string>
     <string name="pc_files_failed">無法下載 %1$s</string>
     <string name="pc_files_not_shared">在 %1$s 上的 NectarLink 設定中開啟「口袋裡的電腦」。</string>
     <string name="pc_files_offline">%1$s 未連線。</string>
@@ -1453,7 +1457,7 @@
     <string name="update_done_title">NectarLink 已更新至 %1$s</string>
     <string name="update_done_text">輕觸開啟。你的電腦會自動重新連線。</string>
     <string name="update_auto_title">自動安裝更新</string>
-    <string name="update_auto_text">來自 GitHub 的新版本會在背景安裝。</string>
+    <string name="update_auto_text">來自 GitHub 的新版本會透過 Wi-Fi 在背景安裝。使用行動數據時會以通知提醒你。</string>
     <string name="update_check_auto_title">自動檢查更新</string>
     <string name="update_check_auto_text">每天在 GitHub 上尋找一次新版本，Nightly 頻道每小時一次。</string>
     <string name="update_nightly">Nightly %1$d</string>

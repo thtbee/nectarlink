@@ -175,6 +175,9 @@
     <string name="transfer_resume">Reprendre</string>
     <string name="transfer_paused_progress">En pause · %1$s / %2$s</string>
     <string name="transfer_received_from">De %1$s · dans Download/Nectarlink</string>
+    <string name="transfer_unsaved">Arrivé, mais impossible de l’enregistrer dans Téléchargements.</string>
+    <string name="transfer_unsaved_some">%1$d fichiers sur %2$d sont arrivés, mais n’ont pas pu être enregistrés dans Téléchargements.</string>
+    <string name="transfer_unsaved_no_space">Le téléphone est trop plein. Libérez de la place, puis réessayez.</string>
     <string name="transfer_app_received_from">De %1$s · touchez pour installer</string>
     <string name="transfer_install">Installer</string>
     <string name="transfer_sent_to">Envoyé à %1$s</string>
@@ -308,6 +311,7 @@
     <string name="update_damaged">Le fichier téléchargé est endommagé et n\'a pas été installé. Réessayez.</string>
     <string name="update_offline">Impossible de télécharger la mise à jour. Réessayez lorsque vous serez connecté.</string>
     <string name="update_install_failed">Android n\'a pas installé la mise à jour. Réessayez.</string>
+    <string name="update_withdrawn">Cette version n’est plus disponible.</string>
     <string name="update_whats_new">Nouveautés</string>
     <string name="update_check">Rechercher des mises à jour</string>
     <string name="update_checking">Recherche de mises à jour…</string>
@@ -843,6 +847,7 @@
     <string name="widget_power_off">Éteindre</string>
     <string name="widget_power_off_title">Éteindre %1$s ?</string>
     <string name="widget_choose_pc">Choisir un PC</string>
+    <string name="widget_app_off">NectarLink est arrêté. Ouvrez-le pour l’activer.</string>
     <string name="widget_power_offline">Les options d\'alimentation s\'affichent lorsque %1$s est connecté.</string>
     <string name="widget_pc_no_pc">Aucun PC associé</string>
     <string name="widget_pc_tap_to_pair">Touchez pour ouvrir NectarLink et associer un PC</string>
@@ -866,7 +871,6 @@
     <string name="pc_files_empty">Ce dossier est vide.</string>
     <string name="pc_files_loading">Chargement des fichiers…</string>
     <string name="pc_files_downloading">Téléchargement de %1$s…</string>
-    <string name="pc_files_saved">%1$s enregistré dans Téléchargements</string>
     <string name="pc_files_failed">Impossible de télécharger %1$s</string>
     <string name="pc_files_not_shared">Activez « Votre PC dans votre poche » dans les Paramètres de NectarLink sur %1$s.</string>
     <string name="pc_files_offline">%1$s n\'est pas connecté.</string>
@@ -1420,7 +1424,7 @@
     <string name="update_done_title">NectarLink est mis à jour vers %1$s</string>
     <string name="update_done_text">Touchez pour l\'ouvrir. Vos PC se reconnectent d\'eux-mêmes.</string>
     <string name="update_auto_title">Installer les mises à jour automatiquement</string>
-    <string name="update_auto_text">Les nouvelles versions depuis GitHub s\'installent en arrière-plan.</string>
+    <string name="update_auto_text">Les nouvelles versions depuis GitHub s’installent en arrière-plan en Wi-Fi. En données mobiles, une notification vous prévient.</string>
     <string name="update_check_auto_title">Rechercher les mises à jour automatiquement</string>
     <string name="update_check_auto_text">Recherche une nouvelle version sur GitHub une fois par jour, ou toutes les heures sur Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>

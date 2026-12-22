@@ -981,7 +981,6 @@
     <string name="pc_files_empty">This folder is empty.</string>
     <string name="pc_files_loading">Loading files…</string>
     <string name="pc_files_downloading">Downloading %1$s…</string>
-    <string name="pc_files_saved">Saved %1$s to Downloads</string>
     <string name="pc_files_failed">Couldn’t download %1$s</string>
     <string name="pc_files_not_shared">Turn on “Your PC in your pocket” in NectarLink’s Settings on %1$s.</string>
     <string name="pc_files_offline">%1$s isn’t connected.</string>
