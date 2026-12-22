@@ -212,7 +212,6 @@ pub fn is_laptop() -> bool {
     false
 }
 
-/// Whether power-saver mode is active (`/sys/firmware/acpi/platform_profile` or `powerprofilesctl`).
 /// Whether this PC runs on its battery right now: it has one, and no mains
 /// supply says it's online.
 pub fn on_battery() -> bool {
@@ -233,21 +232,36 @@ pub fn on_battery() -> bool {
     battery
 }
 
+/// Whether power-saver mode is active: the firmware's own profile, or the one
+/// power-profiles-daemon holds (GNOME's and KDE's power settings).
 pub fn power_saver() -> bool {
     if let Ok(profile) = fs::read_to_string("/sys/firmware/acpi/platform_profile")
         && profile.trim().eq_ignore_ascii_case("low-power")
     {
         return true;
     }
-    if let Ok(output) = Command::new("powerprofilesctl").arg("get").output()
-        && output.status.success()
-    {
-        let text = String::from_utf8_lossy(&output.stdout);
-        if text.trim().eq_ignore_ascii_case("power-saver") {
-            return true;
-        }
-    }
-    false
+    // The name since 2024, then the one before.
+    let services = [
+        ("org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles"),
+        ("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles"),
+    ];
+    non_tokio(|| {
+        let Ok(conn) = system_bus() else { return false };
+        services.iter().any(|(service, path)| {
+            dbus_name_has_owner(&conn, service)
+                && conn
+                    .call_method(
+                        Some(*service),
+                        *path,
+                        Some("org.freedesktop.DBus.Properties"),
+                        "Get",
+                        &(service, "ActiveProfile"),
+                    )
+                    .ok()
+                    .and_then(|reply| reply.body().deserialize::<zbus::zvariant::OwnedValue>().ok())
+                    .is_some_and(|value| <&str>::try_from(&value).is_ok_and(|v| v == "power-saver"))
+        })
+    })
 }
 
 /// Parses GTK_THEME, gsettings color-scheme, and kdeglobals ColorScheme to decide dark mode.
@@ -514,7 +528,8 @@ fn dbus_name_owner(conn: &zbus::blocking::Connection, bus_name: &str) -> Option<
 
 /// Runs a short-lived helper command with `PR_SET_PDEATHSIG(SIGTERM)` and a
 /// strict wall-clock timeout, killing and reaping the child if it does not
-/// finish within `timeout`.
+/// finish within `timeout`. It answers in English (`LC_ALL=C`), whatever the
+/// PC's language: the answers are read here, not by the user.
 #[allow(unsafe_code)]
 pub(crate) fn run_cmd_timeout(
     bin: &str,
@@ -525,7 +540,7 @@ pub(crate) fn run_cmd_timeout(
     use std::process::Stdio;
 
     let mut cmd = Command::new(bin);
-    cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.args(args).env("LC_ALL", "C").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     // SAFETY: `prctl(PR_SET_PDEATHSIG, SIGTERM)` is async-signal-safe.
     unsafe {
         cmd.pre_exec(|| {
@@ -534,30 +549,14 @@ pub(crate) fn run_cmd_timeout(
         });
     }
     let mut child = cmd.spawn().ok()?;
-    let mut stdout_pipe = child.stdout.take();
-    let mut stderr_pipe = child.stderr.take();
-    let out_handle = std::thread::spawn(move || {
-        let mut buf = Vec::new();
-        if let Some(mut s) = stdout_pipe.take() {
-            let _ = s.read_to_end(&mut buf);
-        }
-        buf
-    });
-    let err_handle = std::thread::spawn(move || {
-        let mut buf = Vec::new();
-        if let Some(mut s) = stderr_pipe.take() {
-            let _ = s.read_to_end(&mut buf);
-        }
-        buf
-    });
+    let stdout = Collected::from(child.stdout.take());
+    let stderr = Collected::from(child.stderr.take());
 
     let deadline = std::time::Instant::now() + timeout;
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                let stdout = out_handle.join().unwrap_or_default();
-                let stderr = err_handle.join().unwrap_or_default();
-                return Some(std::process::Output { status, stdout, stderr });
+                return Some(std::process::Output { status, stdout: stdout.take(), stderr: stderr.take() });
             }
             Ok(None) => {
                 if std::time::Instant::now() >= deadline {
@@ -574,6 +573,74 @@ pub(crate) fn run_cmd_timeout(
             }
         }
     }
+}
+
+/// What a program writes to a pipe, read as it comes so it never blocks on a
+/// full one.
+struct Collected {
+    bytes: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+    done: std::sync::mpsc::Receiver<()>,
+}
+
+impl Collected {
+    fn from(pipe: Option<impl Read + Send + 'static>) -> Self {
+        let bytes = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let (sender, done) = std::sync::mpsc::channel();
+        let into = bytes.clone();
+        std::thread::spawn(move || {
+            let mut chunk = [0u8; 8192];
+            if let Some(mut pipe) = pipe {
+                while let Ok(n @ 1..) = pipe.read(&mut chunk) {
+                    into.lock().unwrap_or_else(|e| e.into_inner()).extend_from_slice(&chunk[..n]);
+                }
+            }
+            let _ = sender.send(());
+        });
+        Self { bytes, done }
+    }
+
+    /// All of it, once the program has ended. Something it left running can
+    /// keep the pipe open: that isn't waited for.
+    fn take(self) -> Vec<u8> {
+        let _ = self.done.recv_timeout(std::time::Duration::from_millis(500));
+        std::mem::take(&mut *self.bytes.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
+
+/// How long one GSettings answer is used again: several parts of the app ask
+/// for the same few as it starts.
+const GSETTINGS_KEPT: std::time::Duration = std::time::Duration::from_secs(10);
+
+type GsettingsAnswers = std::collections::HashMap<(String, String), (std::time::Instant, Option<String>)>;
+static GSETTINGS: std::sync::Mutex<Option<GsettingsAnswers>> = std::sync::Mutex::new(None);
+
+/// `gsettings get`: GNOME's settings and those of desktops made from it.
+/// `None` when there's no such setting or no `gsettings`.
+pub(crate) fn gsettings_get(schema: &str, key: &str) -> Option<String> {
+    let mut kept = GSETTINGS.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = kept.get_or_insert_with(Default::default);
+    let name = (schema.to_owned(), key.to_owned());
+    if let Some((at, value)) = kept.get(&name)
+        && at.elapsed() < GSETTINGS_KEPT
+    {
+        return value.clone();
+    }
+    let value = run_cmd_timeout("gsettings", &["get", schema, key], std::time::Duration::from_secs(2))
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned());
+    kept.insert(name, (std::time::Instant::now(), value.clone()));
+    value
+}
+
+/// The desktop said a setting changed: ask again.
+pub(crate) fn forget_gsettings() {
+    *GSETTINGS.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// Whether `XDG_CURRENT_DESKTOP` names one of `desktops` (lower case).
+pub(crate) fn desktop_is(desktops: &[&str]) -> bool {
+    let current = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_ascii_lowercase();
+    current.split(':').any(|name| desktops.contains(&name))
 }
 
 /// Queries the XDG Desktop Portal (`org.freedesktop.portal.Settings`) for an
@@ -608,12 +675,12 @@ fn read_portal_appearance_u32(key: &str) -> Option<u32> {
     })
 }
 
-/// Whether the desktop prefers a dark color scheme.
 /// No system accent to follow here: the Fluent theme uses its own blue.
 pub fn accent_colors() -> Option<([u8; 3], [u8; 3])> {
     None
 }
 
+/// Whether the desktop prefers a dark color scheme.
 pub fn system_dark() -> bool {
     // XDG Desktop Portal `color-scheme`: 1 = prefer dark, 2 = prefer light, 0 = no preference.
     match read_portal_appearance_u32("color-scheme") {
@@ -622,12 +689,12 @@ pub fn system_dark() -> bool {
         _ => {}
     }
     let gtk_theme = std::env::var("GTK_THEME").ok();
-    let gsettings = Command::new("gsettings")
-        .args(["get", "org.gnome.desktop.interface", "color-scheme"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+    // On KDE, GNOME's setting says "default" whatever KDE's own colors are.
+    let gsettings = if desktop_is(&["kde"]) {
+        None
+    } else {
+        gsettings_get("org.gnome.desktop.interface", "color-scheme")
+    };
     let kdeglobals = dirs::config_dir().and_then(|c| fs::read_to_string(c.join("kdeglobals")).ok());
     parse_system_dark_sources(gtk_theme.as_deref(), gsettings.as_deref(), kdeglobals.as_deref())
 }
@@ -644,16 +711,7 @@ pub fn reduce_motion() -> bool {
     {
         return true;
     }
-    if let Ok(output) =
-        Command::new("gsettings").args(["get", "org.gnome.desktop.interface", "enable-animations"]).output()
-        && output.status.success()
-    {
-        let text = String::from_utf8_lossy(&output.stdout);
-        if text.trim() == "false" {
-            return true;
-        }
-    }
-    false
+    gsettings_get("org.gnome.desktop.interface", "enable-animations").as_deref() == Some("false")
 }
 
 /// Returns the usable desktop work area `(x, y, width, height)` in physical pixels.
@@ -772,6 +830,21 @@ mod tests {
         let _ = system_dark();
         let _ = reduce_motion();
         assert!(work_area().is_some());
+    }
+
+    #[test]
+    fn a_helper_that_leaves_something_running_isnt_waited_for() {
+        let started = std::time::Instant::now();
+        // The background sleep keeps the output open.
+        let out = run_cmd_timeout("sh", &["-c", "echo ok; sleep 5 &"], std::time::Duration::from_secs(3));
+        assert_eq!(out.unwrap().stdout, b"ok\n");
+        assert!(started.elapsed() < std::time::Duration::from_secs(3));
+    }
+
+    #[test]
+    fn helpers_answer_in_english() {
+        let out = run_cmd_timeout("sh", &["-c", "echo $LC_ALL"], std::time::Duration::from_secs(3)).unwrap();
+        assert_eq!(out.stdout, b"C\n");
     }
 
     #[test]

@@ -82,6 +82,7 @@ pub(super) fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: A
                     msg.body().deserialize::<(String, String, zbus::zvariant::OwnedValue)>()
                 && is_portal_appearance_setting(&namespace, &key)
             {
+                crate::platform::forget_gsettings();
                 handler.emit(TrayEvent::AppearanceChanged);
             }
         }

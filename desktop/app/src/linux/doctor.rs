@@ -407,19 +407,12 @@ fn interfaces_with_ipv4() -> (Vec<String>, Option<String>) {
 }
 
 pub fn networks() -> Result<Vec<Network>> {
-    if let Ok(active_out) = Command::new("nmcli")
-        .args(["-t", "-f", "DEVICE,NAME,TYPE,STATE", "connection", "show", "--active"])
-        .output()
-        && active_out.status.success()
-    {
-        let zones = Command::new("nmcli")
-            .args(["-t", "-f", "GENERAL.CONNECTION,GENERAL.ZONE", "device", "show"])
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| parse_nmcli_device_zones(&String::from_utf8_lossy(&o.stdout)))
+    let nmcli = |args: &[&str]| super::wifi::nmcli(args, std::time::Duration::from_secs(5));
+    let active = nmcli(&["-t", "-f", "DEVICE,NAME,TYPE,STATE", "connection", "show", "--active"]);
+    if let Some(active_str) = active {
+        let zones = nmcli(&["-t", "-f", "GENERAL.CONNECTION,GENERAL.ZONE", "device", "show"])
+            .map(|out| parse_nmcli_device_zones(&out))
             .unwrap_or_default();
-        let active_str = String::from_utf8_lossy(&active_out.stdout);
         let parsed = parse_nmcli_active_networks(&active_str, &zones);
         if !parsed.is_empty() {
             return Ok(parsed);
