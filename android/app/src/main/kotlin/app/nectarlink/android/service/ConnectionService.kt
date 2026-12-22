@@ -14,6 +14,7 @@ import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -172,6 +173,7 @@ class ConnectionService : LifecycleService() {
             val power = getSystemService(PowerManager::class.java)
             var decider = PauseDecider()
             var foreground: BankingPause.Foreground? = null
+            var readyUntilMs = 0L
             while (true) {
                 if (BankingPause.apps(context).isEmpty()) {
                     // Nothing chosen: wait for a choice rather than look every 15 s.
@@ -180,7 +182,12 @@ class ConnectionService : LifecycleService() {
                     BankingPause.awaitAppsChange(context)
                     continue
                 }
-                if (!BankingPause.isReady(context)) {
+                // The permissions change rarely, so not on every look at the app in front.
+                val nowMs = SystemClock.elapsedRealtime()
+                val lookAgain = nowMs >= readyUntilMs
+                if (lookAgain) readyUntilMs = nowMs + BANKING_READY_EVERY_MS
+                if (lookAgain && !BankingPause.isReady(context)) {
+                    readyUntilMs = 0L
                     if (BankingPause.isPaused(context)) BankingPause.resume(context)
                     // Chosen, but a permission is missing: wait for Usage Access,
                     // Elevated, a choice change, or a screen return instead of polling,
@@ -551,6 +558,8 @@ class ConnectionService : LifecycleService() {
         private const val BANKING_POLL_MS = 800L
         /** Screen off while a banking pause is on, so the pause still ends after the screen goes off. */
         private const val BANKING_IDLE_MS = 15_000L
+        /** How often the permissions behind Pause for banking apps are looked at again while it works. */
+        private const val BANKING_READY_EVERY_MS = 10_000L
         /** Screen-on fallback while waiting for a missing banking-pause permission (e.g. `adb shell pm grant`). */
         private const val BANKING_READY_FALLBACK_MS = 180_000L
         private const val ONGOING_ID = 1

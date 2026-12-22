@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 
 /**
  * Brings the connection back after the phone restarts or NectarLink is
@@ -21,14 +22,19 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class StartupReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (Preferences.isAppQuit(context)) return
         val updated = when (intent.action) {
             Intent.ACTION_MY_PACKAGE_REPLACED -> true
             Intent.ACTION_BOOT_COMPLETED -> false
             else -> return
         }
+        if (Preferences.isAppQuit(context)) {
+            // Stays off, and says nothing, but the update's download goes.
+            if (updated) runCatching { File(context.cacheDir, "updates").deleteRecursively() }
+            return
+        }
         val app = context.applicationContext as NectarlinkApplication
-        if (!Preferences.isBackgroundServiceEnabled(context)) {
+        // With USB only, the PC starts it when it finds the phone on the cable.
+        if (!Preferences.canReconnectInBackground(context)) {
             if (updated) app.updater.onUpdated()
             return
         }
