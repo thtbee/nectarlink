@@ -90,6 +90,9 @@ impl AppState {
                 changes | self.set_media(*id, Vec::new())
             }
             NodeEvent::ReconnectChanged { device, on } => self.update_device(device, |d| d.reconnect = *on),
+            NodeEvent::RemovedByPeer { device, removed } => {
+                self.update_device(device, |d| d.removed_by_peer = *removed)
+            }
             NodeEvent::LinkChanged { device, link } => {
                 let tier_or_path_changed = self.device(device).is_some_and(|d| {
                     !matches!(

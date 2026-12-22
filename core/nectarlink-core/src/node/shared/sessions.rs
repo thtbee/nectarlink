@@ -107,6 +107,7 @@ impl Shared {
         }
         lock(&self.dial_failures).remove(&peer);
         lock(&self.declined_by_peer).remove(&peer);
+        self.dialed_as_paired(peer);
 
         tracing::info!(peer = %peer.short(), path = ?session.path(), "connected");
         let allow_wan = self.away_mode();
@@ -407,10 +408,33 @@ impl Shared {
 
     /// Remembers that `peer` turned this dial away because reconnecting to
     /// this device is off on it (`reconnect off`, from its accept or its
-    /// `register_session`).
+    /// `register_session`), or because this device was removed there.
     fn note_dial_refusal(&self, peer: DeviceId, conn: &Connection) {
         if closed_as_reconnect_off(conn) {
             lock(&self.declined_by_peer).insert(peer);
+        } else if closed_as_unpaired(conn) {
+            let refused = {
+                let mut all = lock(&self.removed_by_peer);
+                let refused = all.entry(peer).or_insert(0);
+                *refused += 1;
+                *refused
+            };
+            if refused == REMOVED_AFTER {
+                tracing::info!(peer = %peer.short(), "it removed this device: not dialing it any more");
+                self.emit(NodeEvent::RemovedByPeer { device: peer, removed: true });
+            }
+        }
+    }
+
+    /// Whether `peer` removed this device ([`PairedDevice::removed_by_peer`]).
+    pub(in crate::node) fn removed_by_peer(&self, peer: &DeviceId) -> bool {
+        lock(&self.removed_by_peer).get(peer).is_some_and(|refused| *refused >= REMOVED_AFTER)
+    }
+
+    /// `peer` has this device in its list again, or still.
+    pub(in crate::node) fn dialed_as_paired(&self, peer: DeviceId) {
+        if lock(&self.removed_by_peer).remove(&peer).is_some() {
+            self.emit(NodeEvent::RemovedByPeer { device: peer, removed: false });
         }
     }
 

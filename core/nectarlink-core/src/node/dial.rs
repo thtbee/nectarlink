@@ -194,7 +194,8 @@ pub(super) fn session_ended(lived: Duration, backoff: Duration, replaced: bool) 
 /// once at the top of a pass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct DialView {
-    /// Reconnecting to the peer is on ([`Shared::reconnects`]).
+    /// Reconnecting to the peer is on ([`Shared::reconnects`]), and it hasn't removed this
+    /// device.
     pub(super) reconnects: bool,
     /// No network or cable a dial could reach ([`Shared::nothing_to_dial`]).
     pub(super) nothing_to_dial: bool,
@@ -380,7 +381,7 @@ pub(super) async fn maintain(
             waited_for_usb = false;
         }
         let view = DialView {
-            reconnects: node.reconnects(&peer),
+            reconnects: node.reconnects(&peer) && !node.removed_by_peer(&peer),
             nothing_to_dial: node.nothing_to_dial(&peer),
             usb_inbound,
             waited_for_usb,
@@ -542,6 +543,16 @@ pub(super) fn dial_failed(
     }
     tracing::info!(peer = %peer.short(), saved_addrs = saved.len(), ?mdns_seen_ago_secs,
         mdns_addrs = mdns.len(), addresses_match, interfaces, "restarted mDNS after LAN dial timeouts");
+}
+
+/// Whether the other device closed `conn` because this one isn't paired with it any more.
+/// The connection proved who the other device is, so nobody else can say this.
+pub(super) fn closed_as_unpaired(conn: &Connection) -> bool {
+    matches!(
+        conn.close_reason(),
+        Some(iroh::endpoint::ConnectionError::ApplicationClosed(close))
+            if close.error_code == VarInt::from_u32(ErrorCode::Unpaired.close_code())
+    )
 }
 
 /// Whether the other device closed `conn` because reconnecting to this one is

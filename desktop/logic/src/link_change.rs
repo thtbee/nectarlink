@@ -157,6 +157,7 @@ mod tests {
             link,
             can_wake: false,
             reconnect: true,
+            removed_by_peer: false,
         }
     }
 

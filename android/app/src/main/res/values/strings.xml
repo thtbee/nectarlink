@@ -61,6 +61,7 @@
     <string name="link_offline_now">Offline · seen just now</string>
     <string name="link_never">Not connected yet</string>
     <string name="link_not_reconnecting">Not reconnecting</string>
+    <string name="link_removed_there">Removed on %1$s. Pair again or remove it.</string>
     <string name="battery_level">%1$d%%</string>
     <string name="battery_charging">%1$d%% · charging</string>
     <string name="ringing_title">%1$s is ringing your phone</string>

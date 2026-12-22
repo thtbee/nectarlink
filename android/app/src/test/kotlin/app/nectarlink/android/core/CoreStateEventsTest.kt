@@ -170,6 +170,7 @@ class CoreStateEventsTest {
         Event.Proximity(PC, proximityView),
         Event.WakeInfoChanged(PC, true),
         Event.ReconnectChanged(PC, false),
+        Event.RemovedByPeer(PC, true),
         Event.DeckLayout(PC, DeckLayout(emptyList())),
         Event.DeckState(PC, deckState),
         Event.StorageRequested(PC),

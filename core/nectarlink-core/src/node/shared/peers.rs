@@ -246,7 +246,10 @@ impl Shared {
             link: LinkState::Offline { last_seen: None },
             can_wake: false,
             reconnect: true,
+            removed_by_peer: false,
         };
+        // It may have removed this device before; now they're paired again.
+        self.dialed_as_paired(peer);
         self.emit(NodeEvent::DeviceAdded(device.clone()));
         self.emit(NodeEvent::Pairing(PairingEvent::Paired(device)));
         if reassigned_queue {
@@ -258,6 +261,7 @@ impl Shared {
             self.emit(NodeEvent::DiscoveryExpired(peer));
         }
         self.start_supervisor(peer);
+        self.wake_supervisor(&peer);
         self.queue_notify.notify_waiters();
         Ok(())
     }
@@ -373,6 +377,7 @@ impl Shared {
         lock(&self.mdns_retried).remove(peer);
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
+        lock(&self.removed_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);

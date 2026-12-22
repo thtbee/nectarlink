@@ -45,6 +45,38 @@ async fn reconnects_after_a_restart() {
     assert_ne!(second_session, first_session, "a new connection is a new session");
 }
 
+/// Removed on the phone while the PC was off: the PC keeps the device, says it was removed
+/// there and stops dialing, until they're paired again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_that_removed_this_one_is_not_dialed_any_more() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.shutdown().await;
+    wait_for(&mut phone, "PC offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    phone.node.unpair(pc_id).await.unwrap();
+
+    let TestDevice { node: old_node, dir, .. } = pc;
+    drop(old_node);
+    let mut pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    wait_for(&mut pc, "removed on the phone", |e| match e {
+        NodeEvent::RemovedByPeer { device, removed: true } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let row = pc.node.paired_devices().unwrap();
+    assert!(row[0].removed_by_peer && row[0].reconnect, "kept, with its settings: {row:?}");
+    assert!(pc.node.peer_diagnostics(&phone_id).removed_by_peer);
+
+    pair_qr(&mut pc, &mut phone).await;
+    assert!(!pc.node.paired_devices().unwrap()[0].removed_by_peer, "paired again");
+}
+
 /// "Stop reconnecting" (GitHub #48): the device disconnects and stays
 /// disconnected, though the other side keeps dialing, across a restart too,
 /// until it's turned back on.

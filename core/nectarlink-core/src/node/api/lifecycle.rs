@@ -171,6 +171,7 @@ impl Node {
             incoming_turns: Mutex::new(HashMap::new()),
             dial_failures: Mutex::new(HashMap::new()),
             declined_by_peer: Mutex::new(std::collections::HashSet::new()),
+            removed_by_peer: Mutex::new(HashMap::new()),
             handshakes: Mutex::new(HashMap::new()),
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),

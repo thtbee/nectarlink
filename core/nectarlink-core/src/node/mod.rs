@@ -302,6 +302,10 @@ pub(crate) struct Shared {
     /// Peers whose last answer to a dial was "reconnect off": the user
     /// turned reconnecting to this device off on that one.
     declined_by_peer: Mutex<std::collections::HashSet<DeviceId>>,
+    /// How many dials in a row a paired device turned away because this one isn't in its
+    /// list. From [`REMOVED_AFTER`] on it isn't dialed any more. Not kept across a
+    /// restart: the first dials then ask again.
+    removed_by_peer: Mutex<HashMap<DeviceId, u32>>,
     /// Session connections per peer whose handshake is under way, from just before
     /// this device greets the other until the session is registered (or isn't).
     /// Turning reconnecting off closes them ([`Shared::begin_handshake`]).
@@ -625,6 +629,10 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// The reason a device gives when it turns away one it isn't reconnecting to.
 const RECONNECT_OFF: &[u8] = b"reconnect off";
+/// This many dials in a row turned away as unpaired mean the other device removed this
+/// one. Not the first: just after pairing, one device can dial before the other has
+/// stored it.
+const REMOVED_AFTER: u32 = 3;
 /// The reason a device shutting down gives for a connection it turns away:
 /// the same as for the sessions it closes ([`Node::shutdown`]).
 const SHUTTING_DOWN: &[u8] = b"shutdown";
@@ -754,6 +762,9 @@ pub struct PeerDiagnostics {
     /// is off on it.
     #[serde(default)]
     pub declined_by_peer: bool,
+    /// It turned this device away because it was removed there.
+    #[serde(default)]
+    pub removed_by_peer: bool,
     /// The peer is this device's router right now: this device is on its
     /// hotspot, so no router in between can be keeping them apart.
     #[serde(default)]

@@ -171,6 +171,10 @@ impl Node {
     pub async fn refresh(&self) {
         self.shared.usb_poke.notify_one();
         self.shared.retry_usb_auto_pair();
+        // The user asks, so one that removed this device gets one more try too.
+        for refused in lock(&self.shared.removed_by_peer).values_mut() {
+            *refused = (*refused).min(REMOVED_AFTER - 1);
+        }
         self.network_changed().await;
         self.shared.refresh_all_capabilities();
         self.shared.localsend.refresh(&self.shared);
@@ -250,6 +254,7 @@ impl Node {
                 link: self.shared.link(&p.id, p.last_seen),
                 can_wake: p.wake_info.as_ref().is_some_and(|w| !w.macs.is_empty()),
                 reconnect: self.shared.reconnects(&p.id),
+                removed_by_peer: self.shared.removed_by_peer(&p.id),
                 id: p.id,
                 info: p.info,
                 paired_at: p.paired_at,

@@ -155,6 +155,8 @@ data class Device(
     val wakeState: WakeState = WakeState.Idle,
     /** Whether this phone reconnects to it by itself; off after "Stop reconnecting". */
     val reconnect: Boolean = true,
+    /** It removed this phone over there: nothing dials it until they're paired again. */
+    val removedByPeer: Boolean = false,
     val battery: app.nectarlink.core.Battery? = null,
     val power: PowerLevel = PowerLevel.NOT_APPLICABLE,
     val features: List<Feature> = emptyList(),
@@ -540,6 +542,7 @@ data class CoreState(
             )
         }
         is Event.ReconnectChanged -> update(event.id) { it.copy(reconnect = event.on) }
+        is Event.RemovedByPeer -> update(event.id) { it.copy(removedByPeer = event.removed) }
         is Event.Proximity -> {
             val view = event.view
             if (view == null) copy(proximity = proximity - event.id) else copy(proximity = proximity + (event.id to view))
@@ -746,6 +749,7 @@ internal fun PairedDevice.toDevice() = Device(
     link = link,
     canWake = canWake,
     reconnect = reconnect,
+    removedByPeer = removedByPeer,
 )
 
 /** Why the phone holds back from looking for its PCs on a network it has (#397). */

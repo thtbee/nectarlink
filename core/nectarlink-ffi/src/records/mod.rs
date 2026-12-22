@@ -198,6 +198,11 @@ pub enum Event {
         id: String,
         on: bool,
     },
+    /// A paired device was found to have removed this one, or connected again after that.
+    RemovedByPeer {
+        id: String,
+        removed: bool,
+    },
     /// A paired PC's Deck layout arrived or changed (phones only).
     DeckLayout {
         id: String,

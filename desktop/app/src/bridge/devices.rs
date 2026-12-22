@@ -244,6 +244,9 @@ fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
     if old.reconnect != new.reconnect {
         push("reconnect");
     }
+    if old.removed_by_peer != new.removed_by_peer {
+        push("removedByPeer");
+    }
     if old.proximity != new.proximity {
         let op = old.proximity.as_ref();
         let np = new.proximity.as_ref();
@@ -316,6 +319,8 @@ const ROLES: &[&str] = &[
     "accent",
     "screen",
     "reconnect",
+    // It removed this PC: nothing dials it until they're paired again.
+    "removedByPeer",
     // What the phone says about being near this PC (#862): "near", "away",
     // "unknown", or "" when it hasn't said.
     "proximity",
@@ -398,6 +403,7 @@ fn role_value(device: &Row, role: &str) -> QVariant {
         }),
         "pairedAt" => QVariant::from(&(device.paired_at as f64)),
         "reconnect" => QVariant::from(&device.reconnect),
+        "removedByPeer" => QVariant::from(&device.removed_by_peer),
         "accent" => {
             text(&device.info.accent.map(|argb| format!("#{:06X}", argb & 0x00FF_FFFF)).unwrap_or_default())
         }
@@ -559,6 +565,7 @@ mod tests {
             battery: None,
             power: PowerLevel::Basic,
             reconnect: true,
+            removed_by_peer: false,
             proximity: None,
         }
     }
@@ -707,6 +714,7 @@ mod tests {
             ("power", Box::new(|d: &mut DeviceView| d.power = PowerLevel::Elevated)),
             ("paired at", Box::new(|d: &mut DeviceView| d.paired_at += 1)),
             ("reconnect", Box::new(|d: &mut DeviceView| d.reconnect = false)),
+            ("removed there", Box::new(|d: &mut DeviceView| d.removed_by_peer = true)),
         ];
         for (what, change) in &changes {
             let mut other = full.clone();

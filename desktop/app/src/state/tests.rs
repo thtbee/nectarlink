@@ -23,6 +23,7 @@ fn paired(n: u8, at: i64) -> PairedDevice {
         link: LinkState::Offline { last_seen: None },
         can_wake: false,
         reconnect: true,
+        removed_by_peer: false,
     }
 }
 
