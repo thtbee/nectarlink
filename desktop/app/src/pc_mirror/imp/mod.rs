@@ -718,6 +718,8 @@ pub(crate) fn bgra_to_nv12(bgra: &[u8], width: usize, height: usize, nv12: &mut 
     }
 }
 
+mod still;
+
 #[cfg(windows)]
 mod win;
 
@@ -954,6 +956,15 @@ struct ScreenShare<'a> {
     encoder: Option<ScreenEncoder>,
     #[cfg(target_os = "linux")]
     drawn_pointer: DrawnPointer,
+    /// The pictures sent, so one that stays the same goes out less often.
+    #[cfg(windows)]
+    still: still::Still<u64>,
+    #[cfg(target_os = "linux")]
+    still: still::Still<(Instant, Option<((i32, i32), (u32, u32))>)>,
+    /// A keyframe was asked for, or a new encoder started, and no picture
+    /// went out since.
+    #[cfg(windows)]
+    keyframe_owed: bool,
     stream_dims: Option<(u32, u32)>,
     nv12: Vec<u8>,
     bgra: Vec<u8>,
@@ -1283,6 +1294,9 @@ impl<'a> ScreenShare<'a> {
             encoder,
             #[cfg(target_os = "linux")]
             drawn_pointer,
+            still: still::Still::new(),
+            #[cfg(windows)]
+            keyframe_owed: false,
             stream_dims,
             nv12,
             bgra,
@@ -1691,6 +1705,16 @@ impl<'a> ScreenShare<'a> {
     #[cfg(target_os = "linux")]
     fn capture_wayland_or_camera(&mut self) -> FrameStep {
         if let (Some(caster), Some(portal)) = (self.wayland.as_mut(), self.portal.as_deref()) {
+            // Nothing changed on the screen, and the phone has it: not copied,
+            // converted and encoded again just yet.
+            if let Some(received) = caster.latest_at() {
+                let pointer = portal.draws_pointer().then(x11_pointer).flatten();
+                let wanted = self.encoder.is_none() || self.force_keyframe.load(Ordering::Relaxed);
+                if !self.still.send((received, pointer), wanted, Instant::now()) {
+                    std::thread::sleep(self.frame_interval);
+                    return FrameStep::Skip;
+                }
+            }
             match caster.capture(self.runtime, portal, &mut self.bgra) {
                 Ok(true) => {
                     if portal.draws_pointer() {
@@ -1764,6 +1788,10 @@ impl<'a> ScreenShare<'a> {
                 && !keyframe_in_place
                 && self.last_reinit.elapsed() >= Duration::from_millis(1400));
 
+        #[cfg(windows)]
+        {
+            self.keyframe_owed |= requested_kf || need_reinit;
+        }
         if need_reinit {
             #[cfg(windows)]
             let init_result = if let Some((ref dev, luid)) = *gpu_device {
@@ -1870,9 +1898,17 @@ impl<'a> ScreenShare<'a> {
             } else if let Some(dxgi) = self.dxgi_capture.as_mut() {
                 let dev = dxgi.device().clone();
                 match dxgi.acquire_texture() {
-                    Ok(Some(src_tex)) => {
+                    // Nothing changed on the screen, and the phone has it.
+                    Ok(Some(picture))
+                        if !self.still.send(picture.number, self.keyframe_owed, Instant::now()) =>
+                    {
                         self.dxgi_wait_started = None;
-                        match convert_to_gpu_nv12(&mut self.gpu_nv12, &dev, src_tex, dst_w, dst_h) {
+                        wait_for_frame = true;
+                    }
+                    Ok(Some(picture)) => {
+                        self.dxgi_wait_started = None;
+                        self.keyframe_owed = false;
+                        match convert_to_gpu_nv12(&mut self.gpu_nv12, &dev, picture.texture, dst_w, dst_h) {
                             Ok(frame) => {
                                 let time_us = self.started.elapsed().as_micros() as u64;
                                 let hns = (time_us * 10) as i64;
