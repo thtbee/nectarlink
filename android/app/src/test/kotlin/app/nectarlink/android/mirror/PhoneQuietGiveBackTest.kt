@@ -3,6 +3,7 @@ package app.nectarlink.android.mirror
 
 import android.app.Application
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -11,8 +12,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadows.AudioDeviceInfoBuilder
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -64,6 +67,32 @@ class PhoneQuietGiveBackTest {
 
         PhoneQuiet.end(context)
         assertFalse(PhoneQuiet.quiet(context))
+        assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+
+    private fun play(audio: AudioManager, type: Int) =
+        shadowOf(audio).setOutputDevices(listOf(AudioDeviceInfoBuilder.newBuilder().setType(type).build()))
+
+    @Test
+    @Config(sdk = [32])
+    fun `headphones plugged in meanwhile don't cost the speaker its volume`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val audio = context.getSystemService(AudioManager::class.java)!!
+        play(audio, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
+        PhoneQuiet.start(context)
+
+        // Headphones have a volume of their own, which stays.
+        play(audio, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 7, 0)
+        PhoneQuiet.end(context)
+        assertEquals(7, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+        assertFalse(PhoneQuiet.quiet(context))
+
+        // Out again: the speaker is still where it was turned down to.
+        play(audio, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+        PhoneQuiet.end(context)
         assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
     }
 }

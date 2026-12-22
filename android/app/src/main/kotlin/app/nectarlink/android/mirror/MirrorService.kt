@@ -441,31 +441,21 @@ class MirrorService : Service() {
         elevatedSocket?.requestKeyframe()
     }
 
-    /** The phone's own rotation settings before the PC turned it, to put back. */
-    private var ownRotation: Pair<Int, Int>? = null
+    /** Whether the PC turned the phone in this session ([PhoneRotation]). */
+    private var rotationHeld = false
 
     /** Holds the screen in landscape or portrait while it's mirrored. */
     private fun holdRotation(landscape: Boolean) {
         if (!app.nectarlink.android.elevated.Elevated.running) return
-        val resolver = contentResolver
-        if (ownRotation == null) {
-            ownRotation = Pair(
-                android.provider.Settings.System.getInt(resolver, android.provider.Settings.System.ACCELEROMETER_ROTATION, 1),
-                android.provider.Settings.System.getInt(resolver, android.provider.Settings.System.USER_ROTATION, 0),
-            )
-        }
-        val elevated = app.nectarlink.android.elevated.Elevated
-        elevated.runCommand("settings put system accelerometer_rotation 0")
-        elevated.runCommand("settings put system user_rotation ${if (landscape) 1 else 0}")
+        rotationHeld = true
+        PhoneRotation.hold(this, landscape)
     }
 
     /** Lets the phone's own rotation take over again. */
     private fun releaseRotation() {
-        val (auto, rotation) = ownRotation ?: return
-        ownRotation = null
-        val elevated = app.nectarlink.android.elevated.Elevated
-        elevated.runCommand("settings put system user_rotation ${rotation.coerceIn(0, 3)}")
-        elevated.runCommand("settings put system accelerometer_rotation ${if (auto != 0) 1 else 0}")
+        if (!rotationHeld) return
+        rotationHeld = false
+        PhoneRotation.release(this)
     }
 
     private fun applyPower() {
