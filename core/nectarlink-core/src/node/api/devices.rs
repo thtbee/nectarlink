@@ -88,7 +88,8 @@ impl Node {
     /// (the reconnect loop is about to wait `DEFER_DIAL` before a dial),
     /// `supervisor.session_ended` (the reconnect loop saw its session end and
     /// has done nothing about it yet), `files.saved` (a received transfer is saved
-    /// and its sender not told yet) and `shutdown.sessions_closed`
+    /// and its sender not told yet), `photos.read` (photos a PC asked for are about to
+    /// be read, the PC answered already) and `shutdown.sessions_closed`
     /// ([`Node::shutdown`] closed the sessions and is about to stop accepting
     /// connections).
     #[cfg(feature = "test-support")]

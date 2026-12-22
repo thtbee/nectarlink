@@ -103,9 +103,14 @@ items currently visible in the grid.
 ### 2.5 `photos.get`
 
 Asks for one (`id`) or several (`ids`, up to 200) photos or videos. The
-phone starts sending them as a files transfer ([files](files.md) §2) and
-answers with that transfer's `id`; the PC finds the file(s) there when the
-transfer is done.
+phone answers with the `id` of a files transfer ([files](files.md) §2) and
+then reads and sends them in it; the PC finds the file(s) there when the
+transfer is done. The answer **MUST NOT** wait for the files to be read, which
+takes minutes for many videos.
+
+Items that are gone or can't be read are left out, so fewer files can come than
+were asked for. With none to send, the phone answers `NOT_FOUND`, or, when it
+only finds out while reading them, sends `files.cancel` with the transfer's `id`.
 
 `shows` (since 0.1.6) says the PC asks to show the items, not to keep them,
 and lists the still image formats it can show, as lowercase file extensions

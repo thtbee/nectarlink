@@ -32,6 +32,9 @@ pub(crate) const RECORDINGS_TOGGLE: &str = "recordings";
 
 /// How long a sender keeps trying to reach the device before giving up.
 const RETRY_FOR: Duration = Duration::from_secs(10 * 60);
+/// How long an asked-for transfer keeps its mark as a photo or a quiet one. The phone
+/// may read many videos before it starts, and the transfer can be interrupted.
+const MARKED_FOR: Duration = Duration::from_secs(24 * 60 * 60);
 /// Waiting for a stream's first messages, which are sent at once.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 /// The longest wait for the receiver's answer or confirmation. It checks and saves the
@@ -431,7 +434,7 @@ pub(crate) fn mark_photo_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
     {
         let mut guard = PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(std::collections::HashMap::new);
-        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.insert((peer, transfer_id.to_owned()), now);
     }
     if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
@@ -463,7 +466,7 @@ pub(crate) fn mark_quiet_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
     {
         let mut guard = QUIET_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(std::collections::HashMap::new);
-        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.insert((peer, transfer_id.to_owned()), now);
     }
     if shared.store.delete_timeline_by_ref(transfer_id).unwrap_or(false) {
@@ -478,7 +481,7 @@ pub(crate) fn mark_quiet_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
 pub(crate) fn take_quiet_transfer(peer: DeviceId, transfer_id: &str) -> bool {
     let now = Instant::now();
     QUIET_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
-        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.remove(&(peer, transfer_id.to_owned())).is_some()
     })
 }
@@ -486,7 +489,7 @@ pub(crate) fn take_quiet_transfer(peer: DeviceId, transfer_id: &str) -> bool {
 pub(crate) fn take_photo_transfer(peer: DeviceId, transfer_id: &str) -> bool {
     let now = Instant::now();
     PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
-        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.remove(&(peer, transfer_id.to_owned())).is_some()
     })
 }

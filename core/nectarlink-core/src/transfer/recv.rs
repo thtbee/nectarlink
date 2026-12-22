@@ -161,7 +161,7 @@ pub(super) struct HashStop {
 }
 
 impl HashStop {
-    fn is_stopped(&self) -> bool {
+    pub(super) fn is_stopped(&self) -> bool {
         self.cancel.is_cancelled() || self.shutdown.is_cancelled()
     }
 }
@@ -180,7 +180,7 @@ pub(super) fn hash_file(
     hash_file_with_stop(file, path, threads, None)
 }
 
-fn hash_file_with_stop(
+pub(super) fn hash_file_with_stop(
     file: &std::fs::File,
     path: Option<&Path>,
     threads: usize,

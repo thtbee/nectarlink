@@ -419,6 +419,28 @@ impl Shared {
         } else {
             paused.or_else(|| self.unfinished_incoming(id).filter(|t| t.device == peer))
         };
+        // Photos this device asked for, which the phone then couldn't read: no offer
+        // comes, and whoever asked still waits for them.
+        let asked_for = !found_active_incoming && {
+            let photo = transfer::take_photo_transfer(peer, id);
+            transfer::take_quiet_transfer(peer, id) || photo
+        };
+        let paused = paused.or_else(|| {
+            asked_for.then(|| transfer::Transfer {
+                id: id.to_owned(),
+                device: peer,
+                direction: transfer::Direction::Incoming,
+                names: Vec::new(),
+                files: 0,
+                total: 0,
+                done: 0,
+                state: transfer::TransferState::Cancelled,
+                recording: false,
+                markers: Vec::new(),
+                open_on_arrival: false,
+                share_on_arrival: false,
+            })
+        });
         if !found_active_incoming {
             self.remove_incoming_staging_for(peer, id).await;
         }

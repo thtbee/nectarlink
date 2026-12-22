@@ -57,6 +57,11 @@ mod tests {
         assert_eq!(get.requested_ids(), ["a", "b", "c"]);
         assert_eq!(PhotoGet { ids: vec!["b".into()], ..Default::default() }.requested_ids(), ["b"]);
         assert!(PhotoGet::default().requested_ids().is_empty());
+        // A list longer than any PC sends is read only as far as it counts.
+        let long = PhotoGet { ids: (0..260_000).map(|n| format!("{n:x}")).collect(), ..Default::default() };
+        let taken = long.requested_ids();
+        assert_eq!(taken.len(), photos::MAX_GET_ITEMS);
+        assert_eq!(taken.last().map(String::as_str), Some("c7"));
 
         // Dialled numbers: pauses and waits are fine, control characters aren't.
         assert!(CallDial { number: "+1 555 0100,,23#".into(), sim: None }.is_valid());
