@@ -936,7 +936,19 @@ pub(crate) async fn deliver_queued_files(
         return;
     }
     let digests = match hashed {
-        Ok(digests) => digests,
+        Ok(digests) => {
+            // Kept for the next try, after a dropped connection say: reading it all again
+            // for each one costs a phone minutes and battery.
+            if specs.iter().any(|spec| !spec.has_lasting_digest()) {
+                let mut noted = payload.clone();
+                if noted.note_digests(&digests)
+                    && let Err(e) = shared.store.note_queue_digests(&item.id, &noted)
+                {
+                    tracing::debug!(error = %e, "can't keep the digests of a queued send");
+                }
+            }
+            digests
+        }
         Err(reason) => {
             let _ = shared.store.mark_queue_failed(&item.id, &reason);
             shared.emit(NodeEvent::QueueChanged);

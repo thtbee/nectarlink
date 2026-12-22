@@ -288,7 +288,6 @@ pub(super) fn save_files(
     entries: &[FileEntry],
     parts: Vec<PathBuf>,
 ) -> std::io::Result<Vec<PathBuf>> {
-    let _saving = saving();
     std::fs::create_dir_all(target)?;
     // A sent folder lands under a name of its own: `Trip`, or
     // `Trip (2)` when there already is one.
@@ -301,7 +300,10 @@ pub(super) fn save_files(
             let at = match entry.folder.as_deref() {
                 None => target.to_path_buf(),
                 Some(folder) => {
-                    let at = place_folder(target, folder, &mut folders)?;
+                    let at = {
+                        let _saving = saving();
+                        place_folder(target, folder, &mut folders)?
+                    };
                     let top = folder.split('/').next().unwrap_or(folder);
                     if saved_tops.insert(top.to_owned())
                         && let Some(path) = folders.get(top)
@@ -311,8 +313,7 @@ pub(super) fn save_files(
                     at
                 }
             };
-            let to = unique_path(&at, &storable_name(&entry.name));
-            move_file(&part, &to)?;
+            let to = put_under_free_name(&at, &storable_name(&entry.name), &part)?;
             mark_from_elsewhere(&to);
             moved.push((to.clone(), part));
             if entry.folder.is_none() {
@@ -1041,37 +1042,109 @@ pub(crate) fn free_space(path: &Path) -> Option<u64> {
     }
 }
 
-/// Moves `from` to `to`, copying when they're on different volumes. A copy
-/// is on disk before the original goes, and leaves nothing if it fails.
-pub(crate) fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
-    if std::fs::rename(from, to).is_err() {
-        let copied = std::fs::copy(from, to)
-            .and_then(|_| std::fs::OpenOptions::new().write(true).open(to)?.sync_all());
-        if let Err(e) = copied {
-            let _ = std::fs::remove_file(to);
-            return Err(e);
+/// Moves `from` into `dir` as `name`, or as `name (2)` and so on when that's taken,
+/// and returns where it went. Only finding the name happens under [`saving`]: the copy
+/// to another volume, minutes for a large file, holds up nobody else's save.
+pub(crate) fn put_under_free_name(dir: &Path, name: &str, from: &Path) -> std::io::Result<PathBuf> {
+    let to = {
+        let _saving = saving();
+        let to = unique_path(dir, name);
+        if std::fs::rename(from, &to).is_ok() {
+            return Ok(to);
         }
-        std::fs::remove_file(from)?;
+        // Holds the name until the copy fills it.
+        std::fs::OpenOptions::new().write(true).create_new(true).open(&to)?;
+        to
+    };
+    copy_over(from, &to)?;
+    Ok(to)
+}
+
+/// Moves `from` to `to`, copying when they're on different volumes.
+fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    if std::fs::rename(from, to).is_err() {
+        copy_over(from, to)?;
     }
     Ok(())
 }
 
+/// Copies `from` over `to` and removes it. The copy is on disk before the original
+/// goes, and nothing is left of it if it fails.
+fn copy_over(from: &Path, to: &Path) -> std::io::Result<()> {
+    let copied =
+        std::fs::copy(from, to).and_then(|_| std::fs::OpenOptions::new().write(true).open(to)?.sync_all());
+    if let Err(e) = copied {
+        let _ = std::fs::remove_file(to);
+        return Err(e);
+    }
+    std::fs::remove_file(from)
+}
+
+/// Makes room in the staging folder `root` by removing transfers nobody goes on with
+/// right now, the ones untouched for longest first, until `enough` says so. `in_use`
+/// tells the device's and the transfer's ID that stay.
+pub(crate) fn make_room(root: &Path, in_use: impl Fn(&str, &str) -> bool, enough: impl Fn() -> bool) {
+    let root_lock = staging_lock_for(root);
+    let _guard = root_lock.lock().unwrap_or_else(|e| e.into_inner());
+    if !is_real_dir(root) {
+        return;
+    }
+    let dirs = |dir: &Path| -> Vec<(PathBuf, String)> {
+        std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| Some((e.path(), e.file_name().into_string().ok()?)))
+            .filter(|(path, _)| is_real_dir(path))
+            .collect()
+    };
+    let mut left: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+    for (peer_dir, peer) in dirs(root) {
+        if peer.parse::<DeviceId>().is_err() {
+            continue;
+        }
+        for (dir, id) in dirs(&peer_dir) {
+            if in_use(&peer, &id) {
+                continue;
+            }
+            let touched = std::fs::read_dir(&dir)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter_map(|e| e.metadata().ok()?.modified().ok())
+                .max();
+            left.push((touched.unwrap_or(std::time::UNIX_EPOCH), dir));
+        }
+    }
+    left.sort();
+    for (_, dir) in left {
+        if enough() {
+            return;
+        }
+        tracing::info!("removing an old unfinished transfer to make room for a new one");
+        let _ = std::fs::remove_dir_all(&dir);
+        if let Some(peer_dir) = dir.parent() {
+            let _ = std::fs::remove_dir(peer_dir);
+        }
+    }
+}
+
 /// Whether a staged entry, or for a folder everything directly in it, is
-/// older than [`KEEP_PARTIAL`]. Never follows symlinks or Windows reparse points.
-fn is_stale_incoming(entry: &std::fs::DirEntry) -> bool {
+/// older than `keep`. Never follows symlinks or Windows reparse points.
+fn is_stale_incoming(entry: &std::fs::DirEntry, keep: Duration) -> bool {
     let is_stale_path = |path: &Path| {
         std::fs::symlink_metadata(path)
             .ok()
             .filter(|m| !is_symlink_or_redirect_path(path, m))
             .and_then(|m| m.modified().ok())
-            .is_some_and(|t| t.elapsed().unwrap_or_default() > KEEP_PARTIAL)
+            .is_some_and(|t| t.elapsed().unwrap_or_default() > keep)
     };
     let path = entry.path();
     let Ok(meta) = std::fs::symlink_metadata(&path) else { return false };
     if is_symlink_or_redirect_path(&path, &meta) {
         return false;
     }
-    if !meta.modified().is_ok_and(|t| t.elapsed().unwrap_or_default() > KEEP_PARTIAL) {
+    if !meta.modified().is_ok_and(|t| t.elapsed().unwrap_or_default() > keep) {
         return false;
     }
     if !meta.is_dir() {
@@ -1136,7 +1209,7 @@ fn clean_incoming_locked(dir: &Path) {
                     continue;
                 }
                 for part in std::fs::read_dir(&sp).into_iter().flatten().flatten() {
-                    if is_stale_incoming(&part) {
+                    if is_stale_incoming(&part, KEEP_OTHER_PARTIAL) {
                         remove_stale_entry(&part.path());
                     }
                 }
@@ -1150,7 +1223,7 @@ fn clean_incoming_locked(dir: &Path) {
                 continue;
             }
             for session in std::fs::read_dir(&path).into_iter().flatten().flatten() {
-                if is_stale_incoming(&session) {
+                if is_stale_incoming(&session, KEEP_OTHER_PARTIAL) {
                     remove_stale_entry(&session.path());
                 }
             }
@@ -1159,7 +1232,7 @@ fn clean_incoming_locked(dir: &Path) {
         }
         // Transfers from before they were kept per peer: `incoming/<offer>`.
         if peer.file_name().to_str().and_then(|n| n.parse::<DeviceId>().ok()).is_none() {
-            if is_stale_incoming(&peer) {
+            if is_stale_incoming(&peer, KEEP_OTHER_PARTIAL) {
                 remove_stale_entry(&path);
             }
             continue;
@@ -1169,7 +1242,7 @@ fn clean_incoming_locked(dir: &Path) {
         }
         if let Ok(offers) = std::fs::read_dir(&path) {
             for offer in offers.flatten() {
-                if is_stale_incoming(&offer) {
+                if is_stale_incoming(&offer, KEEP_PARTIAL) {
                     remove_stale_entry(&offer.path());
                 }
             }

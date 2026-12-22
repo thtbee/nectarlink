@@ -138,7 +138,7 @@ async fn incoming_staging_keeps_original_folder_across_downloads_dir_change_and_
     std::fs::create_dir_all(&second_dir).unwrap();
 
     node.set_downloads_dir(first_dir.clone());
-    let (save1, staging1) = node.shared.prepare_incoming_staging(SENDER, "offer-mid").unwrap();
+    let (save1, staging1) = node.shared.prepare_incoming_staging_async(SENDER, "offer-mid").await.unwrap();
     assert_eq!(save1, first_dir);
     assert!(staging1.on_destination);
     assert!(staging1.dir.starts_with(first_dir.join(transfer::INCOMING_STAGING_DIR)));
@@ -146,13 +146,15 @@ async fn incoming_staging_keeps_original_folder_across_downloads_dir_change_and_
 
     // User changes save folder mid-transfer; resuming `offer-mid` keeps `first_dir` and its `.part`.
     node.set_downloads_dir(second_dir.clone());
-    let (save_resumed, staging_resumed) = node.shared.prepare_incoming_staging(SENDER, "offer-mid").unwrap();
+    let (save_resumed, staging_resumed) =
+        node.shared.prepare_incoming_staging_async(SENDER, "offer-mid").await.unwrap();
     assert_eq!(save_resumed, first_dir);
     assert_eq!(staging_resumed.dir, staging1.dir);
     assert!(staging_resumed.dir.join("0.part").exists());
 
     // A new transfer uses the new `second_dir`.
-    let (save_new, staging_new) = node.shared.prepare_incoming_staging(SENDER, "offer-new").unwrap();
+    let (save_new, staging_new) =
+        node.shared.prepare_incoming_staging_async(SENDER, "offer-new").await.unwrap();
     assert_eq!(save_new, second_dir);
     assert!(staging_new.on_destination);
     assert!(staging_new.dir.starts_with(second_dir.join(transfer::INCOMING_STAGING_DIR)));
@@ -161,7 +163,8 @@ async fn incoming_staging_keeps_original_folder_across_downloads_dir_change_and_
     let custom_dir = dir.path().join("photos-custom");
     std::fs::create_dir_all(&custom_dir).unwrap();
     node.shared.set_incoming_save_to(SENDER, "offer-photo", custom_dir.clone());
-    let (save_photo, staging_photo) = node.shared.prepare_incoming_staging(SENDER, "offer-photo").unwrap();
+    let (save_photo, staging_photo) =
+        node.shared.prepare_incoming_staging_async(SENDER, "offer-photo").await.unwrap();
     assert_eq!(save_photo, custom_dir);
     assert!(staging_photo.on_destination);
     assert!(staging_photo.dir.starts_with(custom_dir.join(transfer::INCOMING_STAGING_DIR)));
@@ -186,7 +189,8 @@ async fn incoming_targets_are_isolated_by_peer_and_wait_for_pending_photo_target
 
     // Peer A gets a custom save folder for `shared-offer`; Peer B cannot claim it.
     node.shared.set_incoming_save_to(SENDER, "shared-offer", dir_a.clone());
-    let (save_a, staging_a) = node.shared.prepare_incoming_staging(SENDER, "shared-offer").unwrap();
+    let (save_a, staging_a) =
+        node.shared.prepare_incoming_staging_async(SENDER, "shared-offer").await.unwrap();
     assert_eq!(save_a, dir_a);
     std::fs::write(staging_a.dir.join("0.part"), b"peer-a-data").unwrap();
 
@@ -195,7 +199,8 @@ async fn incoming_targets_are_isolated_by_peer_and_wait_for_pending_photo_target
     assert!(staging_a.dir.join("0.part").exists(), "Peer B cancel must not delete Peer A's staging");
 
     node.shared.set_incoming_save_to(OTHER_PEER, "shared-offer", dir_b.clone());
-    let (save_b, staging_b) = node.shared.prepare_incoming_staging(OTHER_PEER, "shared-offer").unwrap();
+    let (save_b, staging_b) =
+        node.shared.prepare_incoming_staging_async(OTHER_PEER, "shared-offer").await.unwrap();
     assert_eq!(save_b, dir_b);
     assert_ne!(staging_a.dir, staging_b.dir);
     assert!(staging_a.dir.join("0.part").exists());
@@ -207,7 +212,7 @@ async fn incoming_targets_are_isolated_by_peer_and_wait_for_pending_photo_target
     let shared_rx = node.shared.clone();
     let waiter = tokio::spawn(async move {
         shared_rx.wait_for_pending_photo_target(SENDER, "photo-race").await;
-        shared_rx.prepare_incoming_staging(SENDER, "photo-race").unwrap()
+        shared_rx.prepare_incoming_staging_async(SENDER, "photo-race").await.unwrap()
     });
     tokio::time::sleep(Duration::from_millis(40)).await;
     node.shared.set_incoming_save_to(SENDER, "photo-race", custom_photo.clone());
@@ -233,7 +238,8 @@ async fn remembered_staging_roots_survive_unplugged_drives_and_resume_after_rest
     {
         let first = node(&data_dir).await;
         first.shared.set_incoming_save_to(SENDER, "offer-restart", custom_dir.clone());
-        let (save, staging) = first.shared.prepare_incoming_staging(SENDER, "offer-restart").unwrap();
+        let (save, staging) =
+            first.shared.prepare_incoming_staging_async(SENDER, "offer-restart").await.unwrap();
         assert_eq!(save, custom_dir);
         std::fs::write(staging.dir.join("0.part"), b"halfway").unwrap();
         first.shared.remember_staging_root(unplugged_root.clone());
@@ -265,7 +271,7 @@ async fn remembered_staging_roots_survive_unplugged_drives_and_resume_after_rest
 
     // Resuming `offer-restart` after restart finds its partial in `custom_dir` (not `downloads_dir`).
     let (resumed_save, resumed_staging) =
-        second.shared.prepare_incoming_staging(SENDER, "offer-restart").unwrap();
+        second.shared.prepare_incoming_staging_async(SENDER, "offer-restart").await.unwrap();
     assert_eq!(resumed_save, custom_dir);
     assert!(resumed_staging.on_destination);
     assert_eq!(std::fs::read(resumed_staging.dir.join("0.part")).unwrap(), b"halfway");

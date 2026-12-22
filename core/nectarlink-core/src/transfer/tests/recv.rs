@@ -147,3 +147,35 @@ fn hash_queued_cancellable_stops_immediately_when_cancelled() {
         hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop_shutdown));
     assert!(err_shutdown.is_err(), "shutdown token must also stop hashing immediately");
 }
+
+#[test]
+fn a_queued_file_with_a_known_digest_is_not_read_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.bin");
+    std::fs::write(&path, b"content").unwrap();
+    let meta = std::fs::metadata(&path).unwrap();
+    let spec = crate::QueuedFileSpec {
+        path,
+        uri: None,
+        name: "a.bin".into(),
+        folder: None,
+        size: meta.len(),
+        mtime_ms: crate::file_mtime_ms(&meta),
+        staged: false,
+        blake3: None,
+    };
+    let mut payload = crate::QueuePayload::Files { files: vec![spec.clone()], share_on_arrival: false };
+    let first = hash_queued(&payload.files_vec(), &crate::NoopPlatform).unwrap();
+    assert_eq!(first, [(7, blake3::hash(b"content").to_hex().to_string())]);
+    assert!(payload.note_digests(&first));
+
+    // The next try takes what's noted; `verify_integrity` has seen that the file is the same.
+    std::fs::remove_file(&spec.path).unwrap();
+    assert_eq!(hash_queued(&payload.files_vec(), &crate::NoopPlatform).unwrap(), first);
+    // Without a time to check, it could be another file: read again.
+    let mut undated = payload.files_vec();
+    undated[0].mtime_ms = 0;
+    assert!(hash_queued(&undated, &crate::NoopPlatform).is_err());
+    // It grew while it was read: not the queued file's digest.
+    assert!(!payload.note_digests(&[(8, "x".into())]));
+}

@@ -709,3 +709,65 @@ fn a_part_longer_than_the_offered_file_starts_over() {
     assert_eq!(received_lengths(dir.path(), &file(None)), [0]);
     assert_eq!(received_lengths(dir.path(), &file(Some(blake3::hash(b"too").to_hex().to_string()))), [0]);
 }
+
+#[test]
+fn a_transfer_stopped_yesterday_can_go_on_and_other_leftovers_go() {
+    let dir = tempfile::tempdir().unwrap();
+    let offer = dir.path().join(DeviceId([7; 32]).to_string()).join("offer");
+    let session = dir.path().join("localsend").join("session");
+    let yesterday = std::time::SystemTime::now() - Duration::from_secs(24 * 60 * 60);
+    for folder in [&offer, &session] {
+        std::fs::create_dir_all(folder).unwrap();
+        std::fs::write(folder.join("0.part"), b"half").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(folder.join("0.part"))
+            .unwrap()
+            .set_modified(yesterday)
+            .unwrap();
+        filetime_backdate_dir(folder, yesterday).unwrap();
+    }
+    clean_incoming(dir.path());
+    assert!(offer.join("0.part").exists(), "its sender still has it queued");
+    assert!(!session.exists(), "nobody goes on with this one");
+}
+
+#[test]
+fn making_room_removes_the_oldest_unused_transfer_first_and_only_as_needed() {
+    let root = tempfile::tempdir().unwrap();
+    let peer = DeviceId([8; 32]).to_string();
+    let part = |id: &str, hours: u64| {
+        let dir = root.path().join(&peer).join(id);
+        std::fs::create_dir_all(&dir).unwrap();
+        let part = dir.join("0.part");
+        std::fs::write(&part, b"half").unwrap();
+        let time = std::time::SystemTime::now() - Duration::from_secs(hours * 3600);
+        std::fs::File::options().write(true).open(&part).unwrap().set_modified(time).unwrap();
+        part
+    };
+    let (receiving, oldest, older, newest) =
+        (part("receiving", 90), part("oldest", 80), part("older", 40), part("newest", 2));
+    let in_use = |of: &str, id: &str| of == peer && id == "receiving";
+    // Room comes with the second one gone.
+    make_room(root.path(), in_use, || !older.exists());
+    assert!(!oldest.exists() && !older.exists());
+    assert!(newest.exists() && receiving.exists());
+    // Never enough: the one being received stays all the same.
+    make_room(root.path(), in_use, || false);
+    assert!(!newest.exists() && receiving.exists());
+}
+
+#[test]
+fn a_saved_file_gets_a_free_name_and_leaves_nothing_where_it_was() {
+    let (from, to) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::write(to.path().join("a.txt"), b"there").unwrap();
+    let part = from.path().join("0.part");
+    std::fs::write(&part, b"new").unwrap();
+    let saved = put_under_free_name(to.path(), "a.txt", &part).unwrap();
+    assert_eq!(saved, to.path().join("a (2).txt"));
+    assert_eq!(std::fs::read(&saved).unwrap(), b"new");
+    assert!(!part.exists());
+    // One that can't be moved leaves no empty file with its name.
+    assert!(put_under_free_name(to.path(), "b.txt", &from.path().join("gone")).is_err());
+    assert!(!to.path().join("b.txt").exists());
+}

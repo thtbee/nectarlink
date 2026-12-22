@@ -265,8 +265,8 @@ fn hash_range(
 }
 
 /// Each queued file's size and digest, in order, several files at once; the
-/// first that can't be read says why. A staged copy's digest is the one taken
-/// while it was made (its size and time were checked before this).
+/// first that can't be read says why. One whose digest is known isn't read (its
+/// size and time were checked before this).
 #[cfg_attr(not(test), allow(dead_code))]
 pub(super) fn hash_queued(
     specs: &[crate::QueuedFileSpec],
@@ -284,7 +284,7 @@ pub(super) fn hash_queued_cancellable(
         if stop.is_some_and(HashStop::is_stopped) {
             return Err("Transfer cancelled".into());
         }
-        if spec.staged
+        if spec.has_lasting_digest()
             && let Some(digest) = &spec.blake3
         {
             return Ok((spec.size, digest.clone()));
@@ -572,19 +572,29 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         .total_size()
         .saturating_sub(have.iter().sum())
         .saturating_add(room_to_copy_out(&offer.files, cfg!(target_os = "android")));
-    let (staging_free, dest_free) = {
-        let dir = dir.clone();
-        let save = save_to.clone();
-        let on_dest = staging.on_destination;
+    let has_room = {
+        let (dir, save, on_dest) = (dir.clone(), save_to.clone(), staging.on_destination);
+        let shared = shared.clone();
         tokio::task::spawn_blocking(move || {
-            let s_free = free_space(&dir);
-            let d_free = if on_dest { s_free } else { free_space(&save) };
-            (s_free, d_free)
+            let has_room = || {
+                let s_free = free_space(&dir);
+                let d_free = if on_dest { s_free } else { free_space(&save) };
+                has_space_for_incoming(s_free, d_free, on_dest, to_come)
+            };
+            if !has_room()
+                && let Some(root) = dir.parent().and_then(Path::parent)
+            {
+                let in_use = |peer: &str, id: &str| {
+                    peer.parse::<DeviceId>().is_ok_and(|peer| shared.is_receiving(&peer, id))
+                };
+                make_room(root, in_use, &has_room);
+            }
+            has_room()
         })
         .await
-        .unwrap_or((None, None))
+        .unwrap_or(true)
     };
-    if !has_space_for_incoming(staging_free, dest_free, staging.on_destination, to_come) {
+    if !has_room {
         cleanup_empty_incoming_staging(&shared, peer, &offer.id, &dir, &have).await;
         tracing::warn!(
             bytes = to_come,

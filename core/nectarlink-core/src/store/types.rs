@@ -222,7 +222,8 @@ pub struct QueuedFileSpec {
     /// `true` if the file was copied into `<data_dir>/queue_staging/<id>/` from an ephemeral FD/URI.
     #[serde(default)]
     pub staged: bool,
-    /// BLAKE3 digest (hex) of a staged copy, taken while it was made.
+    /// BLAKE3 digest (hex): of a staged copy, taken while it was made; of a file read
+    /// from where it is, once a first try at sending it worked it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blake3: Option<String>,
 }
@@ -237,6 +238,12 @@ impl QueuedFileSpec {
             return Err(format!("File was modified before sending: {}", self.name));
         }
         Ok(())
+    }
+
+    /// Whether [`blake3`](Self::blake3) can stand in for reading the file again, once
+    /// its size and time were checked. One whose time isn't known could be another.
+    pub(crate) fn has_lasting_digest(&self) -> bool {
+        self.blake3.is_some() && (self.staged || self.mtime_ms > 0)
     }
 
     /// Like [`verify_integrity`](Self::verify_integrity), also supporting
@@ -364,6 +371,29 @@ impl QueuePayload {
             }
             _ => Vec::new(),
         }
+    }
+
+    fn files_mut(&mut self) -> &mut [QueuedFileSpec] {
+        match self {
+            QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => files,
+            QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
+                std::slice::from_mut(file)
+            }
+            _ => &mut [],
+        }
+    }
+
+    /// Notes the digest each file was found to have, in order; `false` when they aren't
+    /// the files this names (one changed size since).
+    pub(crate) fn note_digests(&mut self, found: &[(u64, String)]) -> bool {
+        let files = self.files_mut();
+        if files.len() != found.len() || files.iter().zip(found).any(|(file, (size, _))| file.size != *size) {
+            return false;
+        }
+        for (file, (_, digest)) in files.iter_mut().zip(found) {
+            file.blake3 = Some(digest.clone());
+        }
+        true
     }
 
     #[must_use]

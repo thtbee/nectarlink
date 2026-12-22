@@ -54,6 +54,12 @@ impl Shared {
         lock(&self.transfers).get(id).is_some_and(|ctrl| ctrl.peer != peer)
     }
 
+    /// Whether an incoming `(peer, id)` is being received, or takes over from an attempt
+    /// that is, so what arrived of it stays.
+    pub(crate) fn is_receiving(&self, peer: &DeviceId, id: &str) -> bool {
+        lock(&self.incoming_turns).contains_key(&(*peer, id.to_owned()))
+    }
+
     /// Returns whether `(peer, id)` was cancelled by either side.
     pub(crate) fn is_transfer_cancelled(&self, peer: DeviceId, id: &str) -> bool {
         if peer == DeviceId([0; 32]) || id.is_empty() {

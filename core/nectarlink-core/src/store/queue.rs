@@ -13,7 +13,7 @@ pub const MAX_QUEUE_ACTIVE_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 pub const MAX_QUEUE_CLIPBOARD_IMAGE_BYTES: usize = 50 * 1024 * 1024;
 /// How long cancelled transfer IDs are remembered on disk so a reconnect or
 /// restart never revives a cancelled transfer (30 days; queued file sends expire
-/// after 7 days and partial downloads after 1 hour).
+/// and partial downloads after 7 days).
 pub const CANCELLED_TRANSFER_RETENTION_SECS: i64 = 30 * 24 * 60 * 60;
 /// How long a received transfer's ID is remembered: as long as its sender keeps trying
 /// to send it ([`QueueKind::ttl_ms`] of files), and a day.
@@ -932,6 +932,18 @@ impl Store {
                 [id],
             )
             .map(|n| n > 0)
+        })
+    }
+
+    /// Keeps the digests worked out for a send of files, so the next try doesn't read
+    /// all of them again first.
+    pub(crate) fn note_queue_digests(&self, id: &str, payload: &QueuePayload) -> Result<()> {
+        if payload.kind().is_sealed() {
+            return Ok(());
+        }
+        let json = serde_json::to_string(payload).map_err(|e| Error::Internal(e.to_string()))?;
+        self.with(|c| {
+            c.execute("UPDATE send_queue SET payload_json = ?2 WHERE id = ?1", params![id, json]).map(|_| ())
         })
     }
 

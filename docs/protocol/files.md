@@ -124,8 +124,8 @@ either as long as the session lives, not for a fixed short time.
   to immediately re-offer from the saved byte offset.
 - A transfer interrupted any other way (the connection dropped) is resumed
   by offering it again with the **same `id`** when the devices reconnect.
-  The receiver keeps partly received files for a transfer for at least an
-  hour and reports their length in `have` (if a `.part` file's length already
+  The receiver keeps partly received files for a transfer for 7 days (less
+  when the drive has no room for a newer one) and reports their length in `have` (if a `.part` file's length already
   equals `size` and `blake3` is present, the receiver verifies its digest
   before reporting `have[i] = size`, reporting `0` on mismatch so the file is
   re-sent). A sender **MUST** use a new `id` if any file changed in between.

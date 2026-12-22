@@ -547,14 +547,11 @@ async fn finalize_uploaded_file(
 ) -> std::io::Result<()> {
     let session_arc = session_arc.clone();
     tokio::task::spawn_blocking(move || {
-        // Saves finishing at once, here or elsewhere, could pick the same
-        // free name.
-        let _saving = crate::transfer::saving();
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
         let downloads_dir = guard.downloads_dir.clone();
         fs::create_dir_all(&downloads_dir)?;
-        // Cancelled meanwhile: nothing more is saved. Checked under the same
-        // lock that ending the session takes, so it's one or the other.
+        // Cancelled meanwhile: nothing more is saved. Looked at again once the file is
+        // in place, under the same lock that ending the session takes.
         if guard.cancel.is_cancelled() {
             return Err(std::io::Error::new(ErrorKind::Interrupted, "the transfer was cancelled"));
         }
@@ -570,6 +567,8 @@ async fn finalize_uploaded_file(
                 let mut at = match guard.folder_roots.get(&top) {
                     Some(existing) => existing.clone(),
                     None => {
+                        // Saves finishing at once could pick the same free name.
+                        let _saving = crate::transfer::saving();
                         let root = unique_path(&downloads_dir, &top);
                         fs::create_dir_all(&root)?;
                         guard.folder_roots.insert(top, root.clone());
@@ -583,10 +582,15 @@ async fn finalize_uploaded_file(
             }
         };
 
-        let dest = unique_path(&target_dir, &storable_name(&safe_name));
-        // A copy that fails partway (another volume) leaves nothing behind.
-        crate::transfer::move_file(&part_path, &dest)?;
+        // Not while this session is locked: a copy to another volume takes a while.
+        drop(guard);
+        let dest = crate::transfer::put_under_free_name(&target_dir, &storable_name(&safe_name), &part_path)?;
         crate::transfer::mark_from_elsewhere(&dest);
+        let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.cancel.is_cancelled() {
+            let _ = fs::remove_file(&dest);
+            return Err(std::io::Error::new(ErrorKind::Interrupted, "the transfer was cancelled"));
+        }
         if folder.is_none() {
             guard.saved_items.push(dest);
         }

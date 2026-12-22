@@ -46,10 +46,15 @@ const ANSWER_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 const NOTE_CHECKED_MIN: u64 = 1024 * 1024;
 /// Progress events, at most this often per transfer.
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
-/// Queue progress updates and `QueueChanged` events, at most this often per transfer.
+/// The queue's own copy of the progress is written at most this often per transfer.
 const QUEUE_PROGRESS_EVERY: Duration = Duration::from_millis(1000);
-/// Partly received files are kept this long for resuming.
-const KEEP_PARTIAL: Duration = Duration::from_secs(60 * 60);
+/// Partly received files are kept this long for resuming: as long as their sender's
+/// queue keeps the send ([`crate::QueueKind::ttl_ms`]). When the drive has no room for
+/// another transfer, the oldest go first ([`make_room`]).
+const KEEP_PARTIAL: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+/// What a nearby device, a guest or a write to this phone's storage left half done:
+/// nobody goes on with those later.
+const KEEP_OTHER_PARTIAL: Duration = Duration::from_secs(60 * 60);
 /// The sender reads ahead in blocks of this size, this many at a time, so
 /// the disk is read while the network sends.
 const BLOCK: usize = 1024 * 1024;
@@ -280,8 +285,9 @@ pub fn safe_file_name(name: &str) -> String {
 
 /// Taken by everything that saves into the user's folders (transfers,
 /// LocalSend, Continuity Camera, agents' copies) while it picks a free name
-/// and puts its file there. One at a time: two saving `photo.jpg` together
-/// would both find the same name free, and the second would replace the first.
+/// and puts its file there, or holds the name for it ([`put_under_free_name`]). One at
+/// a time: two saving `photo.jpg` together would both find the same name free, and the
+/// second would replace the first.
 pub(crate) fn saving() -> std::sync::MutexGuard<'static, ()> {
     static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
     SAVING.lock().unwrap_or_else(|e| e.into_inner())
@@ -292,10 +298,8 @@ pub(crate) fn saving() -> std::sync::MutexGuard<'static, ()> {
 /// system can store, one save at a time, and marked as from elsewhere.
 /// Returns where it went.
 pub fn save_received(dir: &Path, name: &str, from: &Path) -> std::io::Result<PathBuf> {
-    let _saving = saving();
     std::fs::create_dir_all(dir)?;
-    let to = unique_path(dir, &storable_name(&safe_file_name(name)));
-    move_file(from, &to)?;
+    let to = put_under_free_name(dir, &storable_name(&safe_file_name(name)), from)?;
     mark_from_elsewhere(&to);
     Ok(to)
 }
@@ -411,8 +415,9 @@ impl Reporter {
         if advanced && self.last.elapsed() >= PROGRESS_EVERY {
             if self.update_queue && self.last_queue.elapsed() >= QUEUE_PROGRESS_EVERY {
                 let files_done = self.files_completed(done);
+                // No `QueueChanged`: an app would read every file of every queued send again
+                // each second, for what the transfer below tells it.
                 let _ = self.shared.store.update_queue_progress(&self.transfer.id, done, files_done);
-                self.shared.emit(NodeEvent::QueueChanged);
                 self.last_queue = Instant::now();
             }
             self.shared.emit(NodeEvent::Transfer(self.transfer.clone()));
