@@ -16,6 +16,13 @@ QtObject {
     property int unplugAt: -1
     property int plugInAt: -1
 
+    // Low, and not on its way up: at the phone's own lower limit, or 20%.
+    readonly property bool low: {
+        if (battery < 0 || charging)
+            return false
+        return plugInAt > 0 ? !plugged && battery <= plugInAt : battery <= 20
+    }
+
     readonly property string text: {
         if (battery < 0)
             return ""
@@ -24,8 +31,8 @@ QtObject {
             return qsTr("Unplug · %1%").arg(battery)
         if (charging)
             return chargeEta.length > 0 ? chargeEta : qsTr("Charging")
-        if (plugInAt > 0)
-            return !power && battery <= plugInAt ? qsTr("Low · %1%").arg(battery) : ""
-        return battery <= 20 ? qsTr("Low") : ""
+        if (!low)
+            return ""
+        return plugInAt > 0 ? qsTr("Low · %1%").arg(battery) : qsTr("Low")
     }
 }

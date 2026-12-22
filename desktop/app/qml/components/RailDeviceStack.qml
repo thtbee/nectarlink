@@ -112,6 +112,17 @@ Item {
     readonly property string shownKey: shownIds.join("\n")
     readonly property int shownCount: fitted.pins
     readonly property int itemCount: shownCount + (fitted.more ? 1 : 0)
+    // Goes up when a device's row changes in place, such as one connecting:
+    // the list's revision counts only names, and rows that come, go or move.
+    property int rowChanges: 0
+    Connections {
+        target: DeviceList
+        function onDataChanged() { stack.rowChanges++ }
+    }
+    function isOnline(row) {
+        return rowChanges >= 0 && DeviceList.revision >= 0 && row >= 0 && Boolean(DeviceList.roleAt(row, "online"))
+    }
+
     // From the bottom, just above the pair button.
     readonly property real contentTop: height - need(itemCount, itemHeight)
 
@@ -232,7 +243,8 @@ Item {
             // Read through the revision: a rename or a status change keeps the row.
             name: DeviceList.revision >= 0 && row >= 0 ? DeviceList.deviceNameAt(row) : ""
             kind: DeviceList.revision >= 0 && row >= 0 ? String(DeviceList.roleAt(row, "kind") || "") : ""
-            online: DeviceList.revision >= 0 && row >= 0 && Boolean(DeviceList.roleAt(row, "online"))
+            online: stack.isOnline(row)
+            deviceRow: row
             selected: row >= 0 && row === stack.currentIndex
             badge: selected ? 0 : (stack.badges[modelData] || 0)
             compact: stack.compact
@@ -286,7 +298,8 @@ Item {
         deviceId: showsDevice ? stack.currentId : ""
         name: showsDevice && DeviceList.revision >= 0 ? DeviceList.deviceNameAt(stack.currentIndex) : ""
         kind: showsDevice && DeviceList.revision >= 0 ? String(DeviceList.roleAt(stack.currentIndex, "kind") || "") : ""
-        online: showsDevice && DeviceList.revision >= 0 && Boolean(DeviceList.roleAt(stack.currentIndex, "online"))
+        online: showsDevice && stack.isOnline(stack.currentIndex)
+        deviceRow: showsDevice ? stack.currentIndex : -1
         selected: showsDevice
         badge: stack.moreBadge
         compact: stack.compact

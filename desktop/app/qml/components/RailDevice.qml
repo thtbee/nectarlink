@@ -10,6 +10,8 @@ import app.nectarlink
 FocusScope {
     id: item
     property string deviceId
+    // Its row in DeviceList, for its battery (#1019); -1 for none.
+    property int deviceRow: -1
     property string name
     property string kind
     property bool online: false
@@ -51,12 +53,14 @@ FocusScope {
     implicitHeight: compact ? 38 : 52 + (twoLines ? label.lineHeight : 0)
     activeFocusOnTab: true
 
-    readonly property string statusLine: online
+    readonly property string statusLine: (online
         ? qsTr("%1 · Connected", "Sidebar device tooltip; %1 is the device name").arg(name)
-        : qsTr("%1 · Not connected", "Sidebar device tooltip; %1 is the device name").arg(name)
-    readonly property string spokenStatus: online
+        : qsTr("%1 · Not connected", "Sidebar device tooltip; %1 is the device name").arg(name))
+        + (battery.shown ? " · " + battery.description : "")
+    readonly property string spokenStatus: (online
         ? qsTr("%1, connected").arg(name)
-        : qsTr("%1, not connected").arg(name)
+        : qsTr("%1, not connected").arg(name))
+        + (battery.shown ? ", " + battery.description : "")
     readonly property string tip: more
         ? (showsDevice
             ? qsTr("More devices · %1", "Sidebar tooltip; %1 is a device name and its status").arg(statusLine)
@@ -157,6 +161,16 @@ FocusScope {
             anchors.bottomMargin: -3
             online: item.online
         }
+    }
+    // Across from the badge; it reaches over the circle's edge no further
+    // than its icon.
+    BatteryMark {
+        id: battery
+        objectName: "railDeviceBattery"
+        readonly property real ltrX: Math.max(-5, circle.x + 6 - width)
+        x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
+        y: circle.y - 1
+        deviceRow: item.showingDevice ? item.deviceRow : -1
     }
     Badge {
         objectName: "railDeviceBadge"

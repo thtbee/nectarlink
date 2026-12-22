@@ -139,6 +139,88 @@ pub(crate) fn format_tray_device_summary(name: &str, b: &nectarlink_core::Batter
     parts.join(" · ")
 }
 
+/// How much a tray tooltip holds here, in UTF-16 units: `szTip` without its
+/// terminator on Windows. Elsewhere there's no limit.
+pub(super) const TOOLTIP_ROOM: usize = if cfg!(windows) { 127 } else { usize::MAX };
+
+/// A name isn't cut shorter than this for the tooltip; devices past what
+/// fits then are counted instead.
+const SHORTEST_NAME: usize = 8;
+
+/// What the tray's tooltip says of the connected devices' batteries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TrayBatteries {
+    /// The only one connected, with its signal strength.
+    One(String),
+    /// Several (#1019), a line each: the name, and the level and whether it's
+    /// charging where the device has a battery.
+    Many(Vec<(String, Option<(u8, bool)>)>),
+}
+
+/// The tray's tooltip. `sharing` says a device views this PC, and comes
+/// before anything about batteries.
+pub(super) fn tray_tooltip(
+    devices: usize,
+    online: usize,
+    batteries: Option<TrayBatteries>,
+    sharing: Option<String>,
+    waiting: usize,
+    room: usize,
+) -> String {
+    let with_waiting = |text: String| {
+        if waiting > 0 { tr!("App", "%1 · %2 waiting", text, waiting) } else { text }
+    };
+    if let Some(sharing) = sharing {
+        return with_waiting(sharing);
+    }
+    with_waiting(match (devices, online, batteries) {
+        (0, _, _) => tr!("App", "NectarLink · no devices paired"),
+        (_, 0, _) => tr!("App", "NectarLink · not connected"),
+        (_, 1, Some(TrayBatteries::One(battery))) => tr!("App", "NectarLink · %1", battery),
+        (_, 1, _) => tr!("App", "NectarLink · 1 device connected"),
+        // What waits goes on the first line: at the end it would read as the
+        // last device's.
+        (_, _, Some(TrayBatteries::Many(lines))) => {
+            return battery_lines(&with_waiting("NectarLink".into()), &lines, room);
+        }
+        (_, n, _) => tr!("App", "NectarLink · %1 devices connected", n),
+    })
+}
+
+/// `header`, then a line for each device. When that's more than `room`, long
+/// names are cut, and only then are the last devices left out, with how many.
+fn battery_lines(header: &str, devices: &[(String, Option<(u8, bool)>)], room: usize) -> String {
+    let line = |(name, battery): &(String, Option<(u8, bool)>), longest: usize| {
+        let name = if name.chars().count() > longest {
+            let cut: String = name.chars().take(longest.saturating_sub(1)).collect();
+            format!("{}…", cut.trim_end())
+        } else {
+            name.clone()
+        };
+        match battery {
+            Some((level, true)) => tr!("App", "%1 · %2%, charging", name, level),
+            Some((level, false)) => format!("{name} · {level}%"),
+            None => name,
+        }
+    };
+    let text = |shown: usize, longest: usize| {
+        let mut lines = vec![header.to_owned()];
+        lines.extend(devices[..shown].iter().map(|d| line(d, longest)));
+        if shown < devices.len() {
+            lines.push(format!("+{}", devices.len() - shown));
+        }
+        lines.join("\n")
+    };
+    let fits = |text: &String| text.encode_utf16().count() <= room;
+    let longest = devices.iter().map(|(name, _)| name.chars().count()).max().unwrap_or(0).max(SHORTEST_NAME);
+    (SHORTEST_NAME..=longest)
+        .rev()
+        .map(|longest| text(devices.len(), longest))
+        .chain((0..devices.len()).rev().map(|shown| text(shown, SHORTEST_NAME)))
+        .find(fits)
+        .unwrap_or_else(|| header.to_owned())
+}
+
 pub(super) fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEvent) {
     match event {
         tray::TrayEvent::Open => {
@@ -357,16 +439,21 @@ pub(super) fn screen_phone(current_device_idx: i32) -> Option<DeviceId> {
     })
 }
 
-/// With one phone connected, the tray shows its battery and signal strength.
+/// The connected devices' batteries for the tray's tooltip: with one device,
+/// its signal strength too. `None` when no device says its battery.
 pub(super) fn tray_battery(
     s: &crate::state::AppState,
     connected: &[&crate::state::DeviceView],
-) -> Option<String> {
+) -> Option<TrayBatteries> {
+    let name = |d: &crate::state::DeviceView| s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone());
     match connected {
-        [one] => one.battery.as_ref().map(|b| {
-            let name = s.name_of(&one.id).unwrap_or_else(|| one.info.name.clone());
-            format_tray_device_summary(&name, b)
-        }),
+        [one] => one.battery.as_ref().map(|b| TrayBatteries::One(format_tray_device_summary(&name(one), b))),
+        several if several.iter().any(|d| d.battery.is_some()) => Some(TrayBatteries::Many(
+            several
+                .iter()
+                .map(|d| (name(d), d.battery.as_ref().map(|b| (b.level.min(100), b.charging))))
+                .collect(),
+        )),
         _ => None,
     }
 }

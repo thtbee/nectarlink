@@ -169,6 +169,8 @@ The device at the bottom of the sidebar, above the **+** button, is the one the 
 
 In a shorter window the pinned devices drop their names (hover one to see its name and whether it's connected), and when even that doesn't fit, the last ones move to the top of the **More** list. Up to 8 devices can be pinned. Unpairing a device unpins it.
 
+A small battery on each connected device's button shows its level, with a bolt while it charges. When it's low (20%, or the phone's own lower limit from **Battery limit alerts**), the battery is filled in and has a **!** before the number. The list of devices shows it for the ones that aren't pinned. To see every connected device's battery without opening NectarLink, rest the pointer on the tray icon. To hide the batteries in the sidebar and the list, turn off **Settings › Appearance › Battery on device buttons**.
+
 ### Reordering Sidebar Pages
 
 You can arrange the page buttons in the left rail (**Notifications**, **Messages**, **Calls**, **Photos**, **Apps**, **Deck** and **Guide**) to match how you use the app. **Home** stays first and **Settings** stays last.

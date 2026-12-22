@@ -86,6 +86,60 @@ fn tray_summary_includes_battery_and_signal_strength() {
     assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Mobile signal 2/4");
 }
 
+fn many(devices: &[(&str, Option<(u8, bool)>)]) -> Option<TrayBatteries> {
+    Some(TrayBatteries::Many(devices.iter().map(|&(name, battery)| (name.to_owned(), battery)).collect()))
+}
+
+#[test]
+fn the_tray_lists_every_connected_devices_battery() {
+    let three = many(&[("Pixel 9", Some((64, false))), ("Tab S9", Some((100, true))), ("Desk PC", None)]);
+    assert_eq!(
+        tray_tooltip(4, 3, three.clone(), None, 0, 127),
+        "NectarLink\nPixel 9 · 64%\nTab S9 · 100%, charging\nDesk PC"
+    );
+    // What waits isn't read as the last device's.
+    assert_eq!(
+        tray_tooltip(4, 3, three.clone(), None, 2, 127).lines().next(),
+        Some("NectarLink · 2 waiting")
+    );
+    // A device viewing this PC comes first.
+    let sharing = Some("NectarLink · sharing the screen with Pixel 9".to_owned());
+    assert_eq!(tray_tooltip(4, 3, three, sharing.clone(), 0, 127), sharing.unwrap());
+}
+
+#[test]
+fn the_tray_says_the_rest_as_it_did() {
+    let one = || Some(TrayBatteries::One("Pixel 9 · 64%".into()));
+    assert_eq!(tray_tooltip(0, 0, None, None, 0, 127), "NectarLink · no devices paired");
+    assert_eq!(tray_tooltip(2, 0, None, None, 0, 127), "NectarLink · not connected");
+    assert_eq!(tray_tooltip(2, 1, None, None, 0, 127), "NectarLink · 1 device connected");
+    assert_eq!(tray_tooltip(2, 1, one(), None, 0, 127), "NectarLink · Pixel 9 · 64%");
+    assert_eq!(tray_tooltip(2, 1, one(), None, 3, 127), "NectarLink · Pixel 9 · 64% · 3 waiting");
+    assert_eq!(tray_tooltip(2, 2, None, None, 0, 127), "NectarLink · 2 devices connected");
+}
+
+#[test]
+fn a_full_tray_tooltip_cuts_names_before_it_leaves_devices_out() {
+    let long = "The living room tablet with a very long name";
+    let batteries = many(&[(long, Some((9, false))), (long, Some((80, true))), ("Pixel", Some((50, false)))]);
+    let text = tray_tooltip(3, 3, batteries.clone(), None, 0, 127);
+    assert!(text.encode_utf16().count() <= 127, "{text}");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 4, "{text}");
+    assert!(lines[1].starts_with("The living") && lines[1].ends_with("… · 9%"), "{text}");
+    assert!(lines[2].ends_with("… · 80%, charging"), "{text}");
+    assert_eq!(lines[3], "Pixel · 50%");
+    // Where there's no limit nothing is cut.
+    assert!(tray_tooltip(3, 3, batteries, None, 0, usize::MAX).contains(long));
+
+    let crowd: Vec<_> = (0..12).map(|_| (long, Some((55, false)))).collect();
+    let text = tray_tooltip(12, 12, many(&crowd), None, 0, 127);
+    assert!(text.encode_utf16().count() <= 127, "{text}");
+    let shown = text.lines().filter(|l| l.contains('%')).count();
+    assert!(shown > 4, "{text}");
+    assert_eq!(text.lines().last(), Some(format!("+{}", 12 - shown).as_str()));
+}
+
 // ---- What AppController shows QML ----
 //
 // The JSON shapes and the list models' roles, which qmllint can't see. That

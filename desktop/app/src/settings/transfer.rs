@@ -34,6 +34,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     // Appearance
     "amoled",
     "backdrop",
+    "batteryOnDevices",
     "colorMode",
     "combMotion",
     "fluentBackdrop",

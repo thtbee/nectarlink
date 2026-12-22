@@ -691,24 +691,17 @@ impl qobject::AppController {
         mut self: Pin<&mut Self>,
         devices: usize,
         online: usize,
-        battery: Option<String>,
+        battery: Option<TrayBatteries>,
         waiting_count: usize,
     ) {
-        let mut tooltip = match (devices, online) {
-            (0, _) => tr!("App", "NectarLink · no devices paired"),
-            (_, 0) => tr!("App", "NectarLink · not connected"),
-            (_, 1) => battery.map_or_else(
-                || tr!("App", "NectarLink · 1 device connected"),
-                |b| tr!("App", "NectarLink · %1", b),
-            ),
-            (_, n) => tr!("App", "NectarLink · %1 devices connected", n),
-        };
-        if let Some(sharing) = crate::sharing_sign::tooltip() {
-            tooltip = sharing;
-        }
-        if waiting_count > 0 {
-            tooltip = tr!("App", "%1 · %2 waiting", tooltip, waiting_count);
-        }
+        let tooltip = tray_tooltip(
+            devices,
+            online,
+            battery,
+            crate::sharing_sign::tooltip(),
+            waiting_count,
+            TOOLTIP_ROOM,
+        );
         let tooltip_changed = self.rust().last_tray_tooltip != tooltip;
         if let Some(tray) = self.rust().tray.as_ref() {
             tray.set_find_phone_enabled(devices > 0);
