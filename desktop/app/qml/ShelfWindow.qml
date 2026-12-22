@@ -44,8 +44,11 @@ Window {
     // trigger. Once it takes focus (a click in the search box), it closes like
     // a Shelf opened any other way, so typing doesn't depend on the pointer.
     readonly property bool edgeCanDismiss: edgeOpened && !wasActive && !keepOpen && !nativeDragActive
-        && !deviceMenu.opened && !clipMenu.opened && !sendClipMenu.opened && !clearMenu.opened
-        && !clearSheet.opened && !editSheet.opened && !headerMove.active && !resizeGrip.pressed
+        && !anyMenuOpen && !headerMove.active && !resizeGrip.pressed
+    // A menu or a sheet is open over it: Escape, Ctrl+F and the way out at the
+    // edge are that one's until it closes.
+    readonly property bool anyMenuOpen: deviceMenu.opened || clipMenu.opened || sendClipMenu.opened
+        || incognitoMenu.opened || clearMenu.opened || clearSheet.opened || editSheet.opened
     property bool trackingGeometry: false
     property bool geometryDirty: false
     readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
@@ -279,28 +282,16 @@ Window {
     readonly property var recentClips: history.filter(clip => !clip.pinned)
     readonly property var liveClip: history.length === 0 && ShelfItems.currentClip
         && !ShelfItems.currentClip.id ? ShelfItems.currentClip : null
-    readonly property var historyRows: {
-        if (filter === "files")
-            return []
-        const rows = []
-        if (visiblePinnedClips.length > 0) {
-            rows.push({ heading: qsTranslate("HomePage", "Pinned") })
-            if (!pinnedCollapsed) {
-                for (const clip of visiblePinnedClips)
-                    rows.push({ clip: clip })
-            }
-        }
-        if (visibleRecentClips.length > 0) {
-            rows.push({ heading: qsTranslate("AppsPage", "Recent") })
-            for (const clip of visibleRecentClips)
-                rows.push({ clip: clip })
-        }
-        if (visibleLiveClips.length > 0) {
-            rows.push({ heading: qsTr("Current clipboard") })
-            for (const clip of visibleLiveClips)
-                rows.push({ clip: clip })
-        }
-        return rows
+    readonly property bool historyEmpty: visiblePinnedClips.length === 0 && visibleRecentClips.length === 0
+        && visibleLiveClips.length === 0
+
+    // Whether a press on a card that moved to `mouse` takes the card along, out
+    // of the Shelf. A finger going up or down scrolls instead.
+    function dragsOut(mouse, from) {
+        const dx = mouse.x - from.x
+        const dy = mouse.y - from.y
+        return dx * dx + dy * dy > 64
+            && (mouse.source === Qt.MouseEventNotSynthesized || Math.abs(dx) > Math.abs(dy))
     }
 
     function matches(value) {
@@ -727,7 +718,7 @@ Window {
 
     Shortcut {
         sequences: [StandardKey.Find]
-        enabled: !deviceMenu.opened && !clipMenu.opened && !sendClipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
+        enabled: !shelfWin.anyMenuOpen
         onActivated: {
             pickerAndSearch.search.forceActiveFocus()
             pickerAndSearch.search.selectAll()
@@ -737,7 +728,7 @@ Window {
     Shortcut {
         objectName: "shelfCancelShortcut"
         sequences: [StandardKey.Cancel]
-        enabled: !deviceMenu.opened && !clipMenu.opened && !sendClipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
+        enabled: !shelfWin.anyMenuOpen
         onActivated: shelfWin.dismiss()
     }
 
@@ -830,11 +821,12 @@ Window {
             x: 0
         }
 
+        // In from the edge it opens at.
         NumberAnimation {
             id: slideAnim
             target: slideTransform
             property: "x"
-            from: 24
+            from: shelfWin.edgeOnLeft ? -24 : 24
             to: 0
             duration: Theme.reduceMotion ? 0 : 180
             easing.type: Easing.OutCubic
@@ -1093,51 +1085,13 @@ Window {
                                     // has just a thumbnail here, which isn't the picture.
                                     readonly property string sendUrl: hasItem && itemData.localPath ? itemData.localPath : ""
 
-                                    property real flickOffsetX: 0
-                                    property real flickOffsetY: 0
-
                                     visible: pickerAndSearch.search.query.length === 0 || (hasItem && shelfWin.matches(itemData.name))
                                     width: Math.floor((cardsColumn.width - 8) / 2)
                                     height: 152
                                     radius: Theme.radiusMd
                                     color: Theme.surfaceContainer
-                                    border.width: mediaDragArea.flicking ? 1.5 : (Theme.graphite ? 1 : 0)
-                                    border.color: mediaDragArea.flicking ? Theme.primary : Theme.outlineVariant
-                                    z: (flickOffsetY !== 0 || mediaDragArea.flicking) ? 10 : 0
-
-                                    transform: Translate {
-                                        x: mediaCard.flickOffsetX
-                                        y: mediaCard.flickOffsetY
-                                    }
-
-                                    Behavior on flickOffsetX {
-                                        enabled: !Theme.reduceMotion && !mediaDragArea.pressed
-                                        SpringAnimation { spring: 4.5; damping: 0.35; epsilon: 0.25 }
-                                    }
-
-                                    Behavior on flickOffsetY {
-                                        enabled: !Theme.reduceMotion && !mediaDragArea.pressed && !mediaFlickAnim.running
-                                        SpringAnimation { spring: 4.5; damping: 0.35; epsilon: 0.25 }
-                                    }
-
-                                    SequentialAnimation {
-                                        id: mediaFlickAnim
-                                        NumberAnimation {
-                                            target: mediaCard
-                                            property: "flickOffsetY"
-                                            to: -54
-                                            duration: Theme.reduceMotion ? 0 : 140
-                                            easing.type: Easing.OutBack
-                                        }
-                                        SpringAnimation {
-                                            target: mediaCard
-                                            property: "flickOffsetY"
-                                            to: 0
-                                            spring: 4.5
-                                            damping: 0.35
-                                            epsilon: 0.25
-                                        }
-                                    }
+                                    border.width: Theme.graphite ? 1 : 0
+                                    border.color: Theme.outlineVariant
 
                                     Column {
                                         anchors.fill: parent
@@ -1203,13 +1157,8 @@ Window {
                                                 hoverEnabled: true
                                                 cursorShape: enabled ? Qt.OpenHandCursor : Qt.ArrowCursor
 
-                                                property real pressX: 0
-                                                property real pressY: 0
-                                                property real lastY: 0
-                                                property double lastTime: 0
-                                                property real velY: 0
+                                                property point pressedAt
                                                 property bool dragged: false
-                                                property bool flicking: false
 
                                                 Accessible.role: Accessible.Button
                                                 Accessible.name: mediaCard.hasItem
@@ -1221,62 +1170,14 @@ Window {
                                                 }
 
                                                 onPressed: (mouse) => {
-                                                    pressX = mouse.x
-                                                    pressY = mouse.y
-                                                    lastY = mouse.y
-                                                    lastTime = Date.now()
-                                                    velY = 0
+                                                    pressedAt = Qt.point(mouse.x, mouse.y)
                                                     dragged = false
-                                                    flicking = false
                                                 }
-
                                                 onPositionChanged: (mouse) => {
-                                                    if (!pressed || dragged || !mediaCard.hasItem)
+                                                    if (!pressed || dragged || !mediaCard.hasItem || !shelfWin.dragsOut(mouse, pressedAt))
                                                         return
-                                                    const dx = mouse.x - pressX
-                                                    const dy = mouse.y - pressY
-                                                    const now = Date.now()
-                                                    const dt = Math.max(1, now - lastTime)
-                                                    velY = ((mouse.y - lastY) * 1000.0) / dt
-                                                    lastY = mouse.y
-                                                    lastTime = now
-
-                                                    if (dy < -8 && Math.abs(dy) >= Math.abs(dx) * 0.75) {
-                                                        flicking = true
-                                                        mediaCard.flickOffsetX = dx * 0.2
-                                                        mediaCard.flickOffsetY = Math.max(-68, dy * 0.65)
-                                                    } else if (!flicking && (dx * dx + dy * dy > 64)) {
-                                                        dragged = true
-                                                        mediaCard.flickOffsetX = 0
-                                                        mediaCard.flickOffsetY = 0
-                                                        shelfWin.nativeDrag(
-                                                            modelData.slotKind,
-                                                            mediaCard.targetRef,
-                                                            mediaCard.itemData.name
-                                                        )
-                                                    }
-                                                }
-
-                                                onReleased: (mouse) => {
-                                                    if (!flicking)
-                                                        return
-                                                    const dy = mouse.y - pressY
-                                                    const shouldSend = (dy < -24 && velY < -280) || (dy < -48)
-                                                    flicking = false
                                                     dragged = true
-                                                    mediaCard.flickOffsetX = 0
-                                                    if (shouldSend && mediaCard.sendUrl.length > 0) {
-                                                        mediaFlickAnim.restart()
-                                                        shelfWin.queueSendToPhone([mediaCard.sendUrl], "", mediaCard.itemData.name)
-                                                    } else {
-                                                        mediaCard.flickOffsetY = 0
-                                                    }
-                                                }
-
-                                                onCanceled: {
-                                                    flicking = false
-                                                    mediaCard.flickOffsetX = 0
-                                                    mediaCard.flickOffsetY = 0
+                                                    shelfWin.nativeDrag(modelData.slotKind, mediaCard.targetRef, mediaCard.itemData.name)
                                                 }
 
                                                 onClicked: {
@@ -1314,6 +1215,17 @@ Window {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 spacing: 2
                                                 visible: mediaCard.hasItem
+
+                                                IconButton {
+                                                    width: 24
+                                                    height: 24
+                                                    visible: mediaCard.sendUrl.length > 0
+                                                    iconPath: Icons.send
+                                                    label: ShelfItems.deviceIsPc
+                                                        ? qsTr("Send to %1").arg(shelfWin.targetPhoneName)
+                                                        : qsTr("Send to phone")
+                                                    onClicked: shelfWin.queueSendToPhone([mediaCard.sendUrl], "", mediaCard.itemData.name)
+                                                }
 
                                                 IconButton {
                                                     width: 24
@@ -1806,7 +1718,7 @@ Window {
 
                             Txt {
                                 width: parent.width
-                                visible: shelfWin.historyRows.length === 0
+                                visible: shelfWin.historyEmpty
                                 horizontalAlignment: Text.AlignHCenter
                                 role: "bodySmall"
                                 muted: true
@@ -1876,8 +1788,8 @@ Window {
                                 }
 
                                 Repeater {
-                                    // The rows stay as files come and go: a flick or drag on
-                                    // one isn't cut short by a change elsewhere.
+                                    // The rows stay as files come and go: a drag on one isn't
+                                    // cut short by a change elsewhere.
                                     model: ShelfItems
 
                                     delegate: Rectangle {
@@ -1890,46 +1802,6 @@ Window {
                                         height: 44
                                         radius: Theme.radiusSm
                                         color: Theme.surfaceContainerHigh
-                                        border.width: fileRowDrag.flicking ? 1.5 : 0
-                                        border.color: Theme.primary
-                                        z: (flickOffsetY !== 0 || fileRowDrag.flicking) ? 10 : 0
-
-                                        property real flickOffsetX: 0
-                                        property real flickOffsetY: 0
-
-                                        transform: Translate {
-                                            x: fileRowCard.flickOffsetX
-                                            y: fileRowCard.flickOffsetY
-                                        }
-
-                                        Behavior on flickOffsetX {
-                                            enabled: !Theme.reduceMotion && !fileRowDrag.pressed
-                                            SpringAnimation { spring: 4.5; damping: 0.35; epsilon: 0.25 }
-                                        }
-
-                                        Behavior on flickOffsetY {
-                                            enabled: !Theme.reduceMotion && !fileRowDrag.pressed && !fileFlickAnim.running
-                                            SpringAnimation { spring: 4.5; damping: 0.35; epsilon: 0.25 }
-                                        }
-
-                                        SequentialAnimation {
-                                            id: fileFlickAnim
-                                            NumberAnimation {
-                                                target: fileRowCard
-                                                property: "flickOffsetY"
-                                                to: -54
-                                                duration: Theme.reduceMotion ? 0 : 140
-                                                easing.type: Easing.OutBack
-                                            }
-                                            SpringAnimation {
-                                                target: fileRowCard
-                                                property: "flickOffsetY"
-                                                to: 0
-                                                spring: 4.5
-                                                damping: 0.35
-                                                epsilon: 0.25
-                                            }
-                                        }
 
                                         MouseArea {
                                             id: fileRowDrag
@@ -1940,71 +1812,22 @@ Window {
                                             hoverEnabled: true
                                             cursorShape: Qt.OpenHandCursor
 
-                                            property real pressX: 0
-                                            property real pressY: 0
-                                            property real lastY: 0
-                                            property double lastTime: 0
-                                            property real velY: 0
+                                            property point pressedAt
                                             property bool dragged: false
-                                            property bool flicking: false
 
                                             Accessible.role: Accessible.Button
                                             Accessible.name: fileRowCard.name
                                             Accessible.onPressAction: ClipboardOverlays.activateShelfItem("file", "open", fileRowCard.path)
 
                                             onPressed: (mouse) => {
-                                                pressX = mouse.x
-                                                pressY = mouse.y
-                                                lastY = mouse.y
-                                                lastTime = Date.now()
-                                                velY = 0
+                                                pressedAt = Qt.point(mouse.x, mouse.y)
                                                 dragged = false
-                                                flicking = false
                                             }
-
                                             onPositionChanged: (mouse) => {
-                                                if (!pressed || dragged)
+                                                if (!pressed || dragged || !shelfWin.dragsOut(mouse, pressedAt))
                                                     return
-                                                const dx = mouse.x - pressX
-                                                const dy = mouse.y - pressY
-                                                const now = Date.now()
-                                                const dt = Math.max(1, now - lastTime)
-                                                velY = ((mouse.y - lastY) * 1000.0) / dt
-                                                lastY = mouse.y
-                                                lastTime = now
-
-                                                if (dy < -8 && Math.abs(dy) >= Math.abs(dx) * 0.75) {
-                                                    flicking = true
-                                                    fileRowCard.flickOffsetX = dx * 0.2
-                                                    fileRowCard.flickOffsetY = Math.max(-68, dy * 0.65)
-                                                } else if (!flicking && (dx * dx + dy * dy > 64)) {
-                                                    dragged = true
-                                                    fileRowCard.flickOffsetX = 0
-                                                    fileRowCard.flickOffsetY = 0
-                                                    shelfWin.nativeDrag("file", fileRowCard.path, fileRowCard.name)
-                                                }
-                                            }
-
-                                            onReleased: (mouse) => {
-                                                if (!flicking)
-                                                    return
-                                                const dy = mouse.y - pressY
-                                                const shouldSend = (dy < -24 && velY < -280) || (dy < -48)
-                                                flicking = false
                                                 dragged = true
-                                                fileRowCard.flickOffsetX = 0
-                                                if (shouldSend && fileRowCard.path && fileRowCard.path.length > 0) {
-                                                    fileFlickAnim.restart()
-                                                    shelfWin.queueSendToPhone([fileRowCard.path], "", fileRowCard.name)
-                                                } else {
-                                                    fileRowCard.flickOffsetY = 0
-                                                }
-                                            }
-
-                                            onCanceled: {
-                                                flicking = false
-                                                fileRowCard.flickOffsetX = 0
-                                                fileRowCard.flickOffsetY = 0
+                                                shelfWin.nativeDrag("file", fileRowCard.path, fileRowCard.name)
                                             }
 
                                             onClicked: {
@@ -2063,10 +1886,7 @@ Window {
                                                 label: ShelfItems.deviceIsPc
                                                     ? qsTr("Send to %1").arg(shelfWin.targetPhoneName)
                                                     : qsTr("Send to phone")
-                                                onClicked: {
-                                                    fileFlickAnim.restart()
-                                                    shelfWin.queueSendToPhone([fileRowCard.path], "", fileRowCard.name)
-                                                }
+                                                onClicked: shelfWin.queueSendToPhone([fileRowCard.path], "", fileRowCard.name)
                                             }
 
                                             IconButton {
@@ -2098,9 +1918,7 @@ Window {
                             size: 11
                             muted: true
                             wrapMode: Text.WordWrap
-                            text: ShelfItems.deviceIsPc
-                                ? qsTr("Flick any card up to send to %1, drag out to use, or drop files in").arg(shelfWin.targetPhoneName)
-                                : qsTr("Flick any card up to send to phone, drag out to use, or drop files in")
+                            text: qsTr("Drag a card out to use it, or drop files here to send them.")
                         }
                     }
                 }

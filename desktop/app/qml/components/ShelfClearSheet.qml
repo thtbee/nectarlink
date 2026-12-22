@@ -11,7 +11,12 @@ Sheet {
     Column {
         width: parent.width
         spacing: 12
-        Txt { text: qsTranslate("ShelfWindow", "Clear all clipboard history?"); role: "headline" }
+        Txt {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTranslate("ShelfWindow", "Clear all clipboard history?")
+            role: "headline"
+        }
         Txt {
             width: parent.width
             wrapMode: Text.WordWrap
@@ -34,9 +39,11 @@ Sheet {
             anchors.right: parent.right
             spacing: 6
             Button { text: qsTranslate("HomePage", "Cancel"); variant: "text"; onClicked: clearSheet.close() }
+            // The title says what; a longer name doesn't fit beside Cancel in every language.
             Button {
+                variant: "danger"
                 iconPath: Icons.trash
-                text: qsTranslate("ShelfWindow", "Clear all history")
+                text: qsTranslate("SettingsPage", "Clear")
                 onClicked: {
                     if (clearSheet.removePinned)
                         ClipboardOverlays.clearClipboardHistory()
