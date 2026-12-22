@@ -415,8 +415,7 @@ pub fn clear_held_ownership() {
 }
 
 /// What `nectarlink_core::input_drops` calls a phone's touchpad, keys and remote.
-#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
-const DROP_KIND: &str = "control";
+pub(crate) const DROP_KIND: &str = "control";
 
 pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
     // Nothing from here reaches Windows' secure desktop (a UAC prompt, the

@@ -12,6 +12,7 @@ pub mod motion;
 pub mod new_settings;
 pub mod palette;
 pub mod photo_exif;
+pub mod pointer_desk;
 pub mod pointer_flow;
 pub mod qr;
 pub mod quit_watchdog;

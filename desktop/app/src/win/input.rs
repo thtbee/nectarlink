@@ -14,6 +14,7 @@ use nectarlink_core::{ButtonAction, KeyMod, MouseButton, PowerAction, SlideActio
 use windows::Win32::{
     Foundation::{GetLastError, LPARAM, RECT, WPARAM},
     UI::{
+        HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
         Input::{
             Ime::ImmGetDefaultIMEWnd,
             KeyboardAndMouse::{
@@ -37,6 +38,8 @@ use windows::Win32::{
         },
     },
 };
+
+use crate::pointer_desk::Screen;
 
 /// Fractional remainders for sub-pixel pointer motion and sub-notch scrolling,
 /// plus which mouse buttons are currently held down by remote input.
@@ -229,22 +232,49 @@ pub fn move_absolute(x: f32, y: f32) {
     send_inputs(&[mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | desk)]);
 }
 
-/// The main screen's size in pixels, where another PC's mouse moves (D432).
-pub fn main_screen_size() -> Option<(i32, i32)> {
-    // SAFETY: plain system metrics.
-    let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
-    (w > 0 && h > 0).then_some((w, h))
+/// The screens another PC's mouse moves over (D432, #1450), the main one
+/// first, in physical pixels of the virtual desktop.
+pub fn pointer_screens() -> Vec<Screen> {
+    super::browser::use_physical_pixels();
+    super::displays::list()
+        .into_iter()
+        .map(|display| {
+            let r = display.rect;
+            let (mut dpi_x, mut dpi_y) = (0u32, 0u32);
+            // SAFETY: Windows validates the monitor and writes the two values.
+            let read =
+                unsafe { GetDpiForMonitor(display.monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) };
+            let scale = if read.is_ok() && dpi_x > 0 { dpi_x as f32 / 96.0 } else { 1.0 };
+            Screen::new(r.left, r.top, r.right - r.left, r.bottom - r.top, scale)
+        })
+        .collect()
 }
 
-/// Moves the cursor to `(x, y)` (`0.0..=1.0`) of the main screen, whatever
+/// Puts the cursor on the pixel (`x`, `y`) of the virtual desktop, whatever
 /// screen a phone is viewing (D432).
-pub fn move_to_main(x: f32, y: f32) {
-    if !x.is_finite() || !y.is_finite() {
-        return;
-    }
-    let (ax, ay) =
-        ((x.clamp(0.0, 1.0) * 65535.0).round() as i32, (y.clamp(0.0, 1.0) * 65535.0).round() as i32);
-    send_inputs(&[mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE)]);
+pub fn put_pointer_at(x: i32, y: i32) {
+    super::browser::use_physical_pixels();
+    // SAFETY: plain system metrics.
+    let (left, top, width, height) = unsafe {
+        (
+            GetSystemMetrics(SM_XVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN),
+            GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            GetSystemMetrics(SM_CYVIRTUALSCREEN),
+        )
+    };
+    let (ax, ay) = (on_axis(x, left, width), on_axis(y, top, height));
+    let flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    send_inputs(&[mouse_input(ax, ay, 0, flags)]);
+}
+
+/// The middle of pixel `at` along a desktop `size` pixels long from `from`,
+/// in `SendInput`'s 0 to 65535: its edge could round to the pixel before,
+/// which may be on another screen.
+fn on_axis(at: i32, from: i32, size: i32) -> i32 {
+    let size = i64::from(size.max(1));
+    let pixel = (i64::from(at) - i64::from(from)).clamp(0, size - 1);
+    (((pixel * 2 + 1) * 65536) / (size * 2)).min(65535) as i32
 }
 
 /// Gap between button-down and button-up in a synthesized click, so shells
@@ -983,6 +1013,21 @@ mod tests {
         assert_eq!(on_desktop(left, desktop, 0.0, 0.0), (0, 0));
         let (x, _) = on_desktop(left, desktop, 1.0, 0.5);
         assert!(x < 65535 * 1280 / 3200 + 1, "still on the left screen: {x}");
+    }
+
+    #[test]
+    fn each_pixel_of_the_desktop_is_the_one_the_cursor_lands_on() {
+        for size in [1, 1080, 1920, 4480, 7680, 16_384] {
+            for pixel in 0..size {
+                let sent = on_axis(pixel - 1280, -1280, size);
+                // Windows takes the pixel this falls on, of 65536 or 65535.
+                for whole in [65_536.0, 65_535.0] {
+                    let landed = (f64::from(sent) * f64::from(size) / whole).floor() as i32;
+                    assert_eq!(landed.min(size - 1), pixel, "of {size}");
+                }
+            }
+        }
+        assert_eq!(on_axis(9000, 0, 1920), on_axis(1919, 0, 1920), "never off the desktop");
     }
 
     #[test]

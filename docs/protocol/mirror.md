@@ -362,6 +362,16 @@ t = "pointer.leave"          b = {}
   speed doesn't change the distances counted, and lets go of any held button
   on `pointer.leave` or when the session ends. A phone does too, and lifts any
   finger that PC had down.
+- A PC with several screens works out where the pointer goes on them itself
+  (#1450), so the other PC needs nothing new: `width` and `height` are all its
+  screens together, at most 16384 each way, and `y` is that far down them. The
+  pointer comes in on the outermost screen at that height, or the nearest one,
+  and a count is a pixel of the main screen, more or less on one with other
+  scaling. `pointer.where` answers with the edge facing the other PC only when
+  no screen is further out at that height, and never with the same place twice
+  in a row elsewhere: that would read as a pointer that's stuck. The screens
+  can change while the mouse is there; the answers stay on the `width` and
+  `height` it came in with.
 
 ### 4.2 A phone's stylus as the PC's pen (`mirror.pen`)
 

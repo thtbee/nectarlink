@@ -137,8 +137,10 @@ The same works between two paired PCs, with no phone needed: your mouse goes ove
 
 1. On the PC whose mouse and keyboard you'll use (Windows), open **Settings › Control** and, on the other PC's card, set **Beside this PC** to **Left** or **Right**.
 2. Push the mouse past that edge. The first time, the other PC asks whether to allow it; you can also turn on **Remote mouse, keyboard and Deck** (**Remote mouse and keyboard** on a Mac) for this PC in its **Settings › Control**.
-3. The mouse moves, clicks, drags and scrolls on the other PC's main screen. Keys go with your modifiers and keyboard layout: Shift+arrows, Ctrl+C and other shortcuts, Alt+F4, the function keys, and the Windows key on its own opens Start there. A mouse's back button is Alt+Left.
+3. The mouse moves, clicks, drags and scrolls on the other PC. Keys go with your modifiers and keyboard layout: Shift+arrows, Ctrl+C and other shortcuts, Alt+F4, the function keys, and the Windows key on its own opens Start there. A mouse's back button is Alt+Left.
 4. Move the mouse back past the other PC's edge facing this one to return, or press **Ctrl+Alt+Esc**.
+
+With several monitors on the other PC, the mouse reaches all of them. It comes in on the outermost monitor at that height and goes from one to the next as they're arranged in that PC's display settings, about as fast on each whatever its scaling. It comes back only where no other monitor is further out at that height. Plug in, remove or rearrange a monitor meanwhile, and the mouse goes on from the nearest one. Only the other PC needs NectarLink 0.1.8 or later for this. On Linux it needs X11: with Wayland, or in Steam's Game Mode, the mouse stays on the main screen.
 
 The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink under **System Settings › Privacy & Security › Accessibility** the first time (NectarLink notifies you with a button to open it, or click **Allow…** under **Settings › Control**). One device at a time can be beside a PC, a phone or another PC. This PC's cursor is out of sight while the mouse is over there, as with a phone. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
 

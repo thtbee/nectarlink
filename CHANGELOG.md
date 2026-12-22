@@ -245,6 +245,10 @@ change things that need a step from you, and its notes say so.
   Your phones, this PC's folders and devices, passwords and access for other programs stay out of
   the file. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1607](https://github.com/thtbee/nectarlink/issues/1607)).
+- **Another PC's mouse reaches all of a PC's monitors,** not only the main one. The PC with the
+  monitors needs this version. Linux with Wayland keeps to the main one. Thanks to
+  [@ildrosos](https://github.com/ildrosos) for the idea
+  ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
 
 ### Changed
 

@@ -120,6 +120,7 @@ mod idle;
 mod keys;
 mod pointer;
 mod portal;
+mod randr;
 mod uinput;
 
 use super::{
@@ -129,6 +130,7 @@ pub use idle::*;
 pub use keys::*;
 pub use pointer::*;
 pub(crate) use portal::*;
+use randr::x11_screens;
 pub use uinput::prepare;
 pub(crate) use uinput::*;
 

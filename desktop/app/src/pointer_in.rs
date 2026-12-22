@@ -1,30 +1,48 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Another PC's mouse on this one (D432): it comes in at the edge facing that
-//! PC, moves this PC's cursor across the main screen, clicks and scrolls, and
-//! goes back when it's pushed against that edge again (the other PC decides,
-//! from where this one says the cursor is).
+//! PC, moves this PC's cursor across its screens (#1450), clicks and scrolls,
+//! and goes back when it's pushed against that edge again (the other PC
+//! decides, from where this one says the cursor is). `pointer_desk` has the
+//! arithmetic of the screens.
 //!
 //! The cursor is placed where it should be rather than nudged, so this PC's
 //! pointer speed and acceleration don't change the distances the other PC
 //! counts. Its keys come as remote input (`remote.input`), like a phone's
 //! keyboard.
 
-use std::sync::Mutex;
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use nectarlink_core::{
     ButtonAction, DeviceId, MouseButton, PointerAt, PointerEdge, PointerMove, PointerScreen,
 };
 
-use crate::platform;
+use crate::{
+    platform,
+    pointer_desk::{Desk, Point},
+};
+
+/// How often the screens are looked at again while the mouse is here: one can
+/// be plugged in, removed or moved.
+const LOOK_EVERY: Duration = Duration::from_millis(500);
 
 /// The other PC's mouse while it's here.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Here {
     from: DeviceId,
-    width: i32,
-    height: i32,
-    x: f32,
-    y: f32,
+    /// The edge facing that PC.
+    edge: PointerEdge,
+    desk: Desk,
+    looked_at: Instant,
+    /// The one screen that PC was told of as its mouse came in.
+    told: PointerScreen,
+    /// Where it was last told the pointer is.
+    last_told: Option<PointerAt>,
+    at: Point,
+    /// The cursor may not be at `at`: it's put there before anything is pressed.
+    adrift: bool,
     /// Bits: 1 left, 2 right, 4 middle.
     buttons: u8,
 }
@@ -35,10 +53,54 @@ fn here() -> std::sync::MutexGuard<'static, Option<Here>> {
     HERE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Where `(x, y)` lands on a `width` by `height` screen, as `move_absolute` takes it.
-fn fraction(x: f32, y: f32, width: i32, height: i32) -> (f32, f32) {
-    let span = |n: i32| ((n - 1).max(1)) as f32;
-    ((x / span(width)).clamp(0.0, 1.0), (y / span(height)).clamp(0.0, 1.0))
+/// This PC's screens now.
+fn desk() -> Option<Desk> {
+    Desk::new(platform::input::pointer_screens())
+}
+
+/// Whether input reaches this PC now: not while Windows shows its secure
+/// desktop (a UAC prompt, Ctrl+Alt+Del, the lock screen).
+fn input_ready() -> bool {
+    #[cfg(windows)]
+    {
+        platform::input::desktop_ready()
+    }
+    #[cfg(not(windows))]
+    {
+        true
+    }
+}
+
+/// Lets go of `button`, or has it let go once the secure desktop is gone: a
+/// release now would be lost, and the button would stay down.
+fn let_go(button: MouseButton) {
+    #[cfg(windows)]
+    if !input_ready() {
+        let_go_when_ready();
+        return;
+    }
+    platform::input::release_button(button);
+}
+
+/// Waits for the secure desktop to go. `desktop_ready` lets go of what was
+/// held before it as soon as it sees that.
+#[cfg(windows)]
+fn let_go_when_ready() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static WAITING: AtomicBool = AtomicBool::new(false);
+    if WAITING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    nectarlink_core::threads::spawn("pointer-let-go", || {
+        loop {
+            std::thread::sleep(LOOK_EVERY);
+            // Cleared first: a release that comes in from here on waits anew.
+            WAITING.store(false, Ordering::Release);
+            if platform::input::desktop_ready() || WAITING.swap(true, Ordering::AcqRel) {
+                return;
+            }
+        }
+    });
 }
 
 /// The other PC's mouse comes in at `edge`, `y` of the way down.
@@ -49,9 +111,9 @@ pub fn enter(from: &DeviceId, edge: PointerEdge, y: f32) -> Result<PointerScreen
         y,
         crate::remote::input_permission_ready,
         crate::remote::notify_accessibility_needed_once,
-        platform::input::main_screen_size,
-        platform::input::release_button,
-        platform::input::move_to_main,
+        desk,
+        let_go,
+        platform::input::put_pointer_at,
     )
 }
 
@@ -62,56 +124,100 @@ fn enter_with(
     y: f32,
     has_permission: impl FnOnce() -> bool,
     on_missing_permission: impl FnOnce(),
-    screen_size: impl FnOnce() -> Option<(i32, i32)>,
+    desk: impl FnOnce() -> Option<Desk>,
     release_button: impl FnMut(MouseButton),
-    move_to: impl FnOnce(f32, f32),
+    move_to: impl FnOnce(i32, i32),
 ) -> Result<PointerScreen, String> {
     if !has_permission() {
         on_missing_permission();
         return Err(nectarlink_core::ACCESSIBILITY_REQUIRED.into());
     }
     // Read screen geometry before taking any lock (avoids Qt lock-order inversion on Linux).
-    let (width, height) = screen_size().ok_or("this PC can't place its cursor")?;
-    if width <= 0 || height <= 0 {
-        return Err("no screen".into());
-    }
-    let x = match edge {
-        PointerEdge::Left => 0.0,
-        PointerEdge::Right => (width - 1) as f32,
-    };
-    let y = y.clamp(0.0, 1.0) * (height - 1) as f32;
+    let desk = desk().ok_or("this PC can't place its cursor")?;
+    let told = desk.told();
+    let at = desk.entry(edge, y);
+    let (px, py) = desk.pixel(at);
     let prev_to_release = {
         let mut guard = here();
         let prev = guard.take().map(|s| crate::remote::take_pointer_buttons_to_release(s.from)).unwrap_or(0);
-        *guard = Some(Here { from: *from, width, height, x, y, buttons: 0 });
+        *guard = Some(Here {
+            from: *from,
+            edge,
+            desk,
+            looked_at: Instant::now(),
+            told,
+            last_told: None,
+            at,
+            adrift: true,
+            buttons: 0,
+        });
         prev
     };
     // Perform OS/portal release and cursor placement outside all locks.
     crate::remote::release_button_mask(prev_to_release, release_button);
-    let (fx, fy) = fraction(x, y, width, height);
-    move_to(fx, fy);
-    Ok(PointerScreen { width: width as u32, height: height as u32, scale: 1.0 })
+    move_to(px, py);
+    Ok(told)
 }
 
 /// The other PC's mouse moved, pressed or let go of a button, or scrolled.
 pub fn moved(from: &DeviceId, moved: PointerMove) {
-    if at(from).is_some() {
-        crate::remote::note_pointer_peer(*from);
+    if !here().as_ref().is_some_and(|s| s.from == *from) {
+        return;
     }
+    look_again(from, Instant::now(), desk);
+    if !input_ready() {
+        // The pointer still goes where it's moved, so its mouse can leave.
+        follow(from, moved);
+        nectarlink_core::input_drops::dropped(from, crate::remote::DROP_KIND, "secure_desktop");
+        return;
+    }
+    crate::remote::note_pointer_peer(*from);
     moved_with(
         from,
         moved,
-        platform::input::move_to_main,
+        platform::input::put_pointer_at,
         platform::input::mouse_button,
         platform::input::scroll,
-        platform::input::release_button,
+        let_go,
     );
+}
+
+/// Reads the screens again when it's time. When they changed, the pointer
+/// stays where it is, or goes to the nearest screen.
+fn look_again(from: &DeviceId, now: Instant, desk: impl FnOnce() -> Option<Desk>) {
+    {
+        let mut guard = here();
+        let Some(state) = guard.as_mut().filter(|s| s.from == *from) else { return };
+        if now.saturating_duration_since(state.looked_at) < LOOK_EVERY {
+            return;
+        }
+        state.looked_at = now;
+    }
+    // Outside the lock, as in `enter_with`. Without any screen (they can all
+    // be off for a moment) the ones it had stay.
+    let Some(desk) = desk() else { return };
+    let mut guard = here();
+    if let Some(state) = guard.as_mut().filter(|s| s.from == *from && s.desk != desk) {
+        state.at = desk.nearest(state.at);
+        state.desk = desk;
+        state.adrift = true;
+        tracing::debug!("the screens changed while another PC's mouse is here");
+    }
+}
+
+/// Moves the pointer without the cursor, while input doesn't reach this PC.
+/// Buttons wait: one still held once it does is pressed then.
+fn follow(from: &DeviceId, moved: PointerMove) {
+    if let Some(state) = here().as_mut().filter(|s| s.from == *from) {
+        state.at = state.desk.moved(state.at, moved.dx, moved.dy);
+        state.adrift = true;
+    }
 }
 
 fn moved_with(
     from: &DeviceId,
     moved: PointerMove,
-    move_to: impl FnOnce(f32, f32),
+    move_to: impl FnOnce(i32, i32),
     mut button: impl FnMut(MouseButton, ButtonAction),
     scroll: impl FnOnce(f32, f32),
     release_button: impl FnMut(MouseButton),
@@ -120,10 +226,10 @@ fn moved_with(
         let mut guard = here();
         let Some(state) = guard.as_mut().filter(|s| s.from == *from) else { return };
         let mut place = None;
-        if moved.dx != 0 || moved.dy != 0 {
-            state.x = (state.x + moved.dx as f32).clamp(0.0, (state.width - 1) as f32);
-            state.y = (state.y + moved.dy as f32).clamp(0.0, (state.height - 1) as f32);
-            place = Some(fraction(state.x, state.y, state.width, state.height));
+        if moved.dx != 0 || moved.dy != 0 || state.adrift {
+            state.at = state.desk.moved(state.at, moved.dx, moved.dy);
+            state.adrift = false;
+            place = Some(state.desk.pixel(state.at));
         }
         let next_buttons = moved.buttons & crate::remote::KNOWN_BUTTONS_MASK;
         let changed = state.buttons ^ next_buttons;
@@ -144,8 +250,8 @@ fn moved_with(
     };
     // Perform OS/portal I/O outside `HERE` and `HELD_BUTTONS`.
     // Moved first, so a press lands where the cursor is now.
-    if let Some((fx, fy)) = place {
-        move_to(fx, fy);
+    if let Some((x, y)) = place {
+        move_to(x, y);
     }
     for (btn, action) in presses.into_iter().flatten() {
         button(btn, action);
@@ -162,9 +268,13 @@ fn moved_with(
     }
 }
 
-/// Where the other PC's mouse is, in pixels of the screen it was given.
+/// Where the other PC's mouse is, in pixels of the screen it was told of.
 pub fn at(from: &DeviceId) -> Option<PointerAt> {
-    here().filter(|s| s.from == *from).map(|s| PointerAt { x: s.x, y: s.y })
+    let mut guard = here();
+    let state = guard.as_mut().filter(|s| s.from == *from)?;
+    let at = state.desk.report(state.at, state.edge, state.told, state.last_told);
+    state.last_told = Some(at);
+    Some(at)
 }
 
 /// Clears recorded held-button bits after Windows secure-desktop recovery.
@@ -177,14 +287,14 @@ pub fn clear_held_buttons() {
 
 /// The other PC's mouse went back: nothing stays held.
 pub fn leave(from: &DeviceId) {
-    leave_with(from, platform::input::release_button);
+    leave_with(from, let_go);
     crate::remote::forget_pointer_peer(*from);
 }
 
 fn leave_with(from: &DeviceId, release_button: impl FnMut(MouseButton)) {
     let to_release = {
         let mut guard = here();
-        if !guard.is_some_and(|s| s.from == *from) {
+        if !guard.as_ref().is_some_and(|s| s.from == *from) {
             return;
         }
         guard.take();
@@ -197,6 +307,7 @@ fn leave_with(from: &DeviceId, release_button: impl FnMut(MouseButton)) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pointer_desk::Screen;
 
     static TEST_LOCK: Mutex<()> = Mutex::new(());
 
@@ -205,13 +316,17 @@ mod tests {
         crate::remote::clear_held_ownership();
     }
 
-    #[test]
-    fn positions_land_on_the_screen() {
-        assert_eq!(fraction(0.0, 0.0, 1920, 1080), (0.0, 0.0));
-        assert_eq!(fraction(1919.0, 1079.0, 1920, 1080), (1.0, 1.0));
-        assert_eq!(fraction(5000.0, -3.0, 1920, 1080), (1.0, 0.0));
-        let (x, _) = fraction(959.5, 0.0, 1920, 1080);
-        assert!((x - 0.5).abs() < 0.001);
+    fn screen(left: i32, top: i32, width: i32, height: i32) -> Screen {
+        Screen::new(left, top, width, height, 1.0)
+    }
+
+    /// A PC with one screen of this size.
+    fn one(width: i32, height: i32) -> Option<Desk> {
+        Desk::new(vec![screen(0, 0, width, height)])
+    }
+
+    fn step(dx: i32, dy: i32, buttons: u8) -> PointerMove {
+        PointerMove { dx, dy, buttons, wheel: 0 }
     }
 
     #[test]
@@ -227,7 +342,7 @@ mod tests {
             0.5,
             || false,
             || notified = true,
-            || Some((1920, 1080)),
+            || one(1920, 1080),
             |_| {},
             |_, _| moved = true,
         )
@@ -251,16 +366,14 @@ mod tests {
             0.5,
             || true,
             || notified = true,
-            || Some((1440, 900)),
+            || one(1440, 900),
             |_| {},
-            |fx, fy| landed = Some((fx, fy)),
+            |x, y| landed = Some((x, y)),
         )
         .unwrap();
         assert!(!notified);
         assert_eq!(screen, PointerScreen { width: 1440, height: 900, scale: 1.0 });
-        let (fx, fy) = landed.expect("cursor should move");
-        assert!((fx - 1.0).abs() < 0.001);
-        assert!((fy - 0.5).abs() < 0.001);
+        assert_eq!(landed, Some((1439, 450)));
         assert!(at(&peer).is_some());
         leave_with(&peer, |_| {});
         assert_eq!(at(&peer), None);
@@ -273,7 +386,7 @@ mod tests {
         let peer_a = DeviceId([0xA1; 32]);
         let peer_b = DeviceId([0xB2; 32]);
 
-        enter_with(&peer_a, PointerEdge::Left, 0.5, || true, || {}, || Some((1000, 500)), |_| {}, |_, _| {})
+        enter_with(&peer_a, PointerEdge::Left, 0.5, || true, || {}, || one(1000, 500), |_| {}, |_, _| {})
             .unwrap();
         let mut presses = Vec::new();
         moved_with(
@@ -300,7 +413,7 @@ mod tests {
             0.25,
             || true,
             || {},
-            || Some((1000, 500)),
+            || one(1000, 500),
             |btn| {
                 assert!(HERE.try_lock().is_ok(), "HERE must not be held across release_button I/O");
                 assert!(
@@ -342,7 +455,7 @@ mod tests {
         assert!(at(&peer_b).is_none());
 
         // Leaving with a button held releases it with no lock held.
-        enter_with(&peer_a, PointerEdge::Left, 0.5, || true, || {}, || Some((1000, 500)), |_| {}, |_, _| {})
+        enter_with(&peer_a, PointerEdge::Left, 0.5, || true, || {}, || one(1000, 500), |_| {}, |_, _| {})
             .unwrap();
         moved_with(
             &peer_a,
@@ -368,7 +481,7 @@ mod tests {
         let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         reset_test_state();
         let peer = DeviceId([0xE3; 32]);
-        enter_with(&peer, PointerEdge::Left, 0.5, || true, || {}, || Some((1000, 500)), |_| {}, |_, _| {})
+        enter_with(&peer, PointerEdge::Left, 0.5, || true, || {}, || one(1000, 500), |_| {}, |_, _| {})
             .unwrap();
 
         let mut leave_released = Vec::new();
@@ -391,5 +504,101 @@ mod tests {
         assert_eq!(leave_released, vec![MouseButton::Left]);
         assert_eq!(post_io_released, vec![MouseButton::Left]);
         assert_eq!(at(&peer), None);
+    }
+
+    #[test]
+    fn a_drag_goes_from_one_screen_to_the_next() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        reset_test_state();
+        let peer = DeviceId([0x14; 32]);
+        let two = || Desk::new(vec![screen(0, 0, 1920, 1080), screen(-1280, 0, 1280, 1080)]);
+        let mut landed = Vec::new();
+        let told = enter_with(
+            &peer,
+            PointerEdge::Left,
+            0.0,
+            || true,
+            || {},
+            two,
+            |_| {},
+            |x, y| landed.push((x, y)),
+        )
+        .unwrap();
+        assert_eq!(told, PointerScreen { width: 3200, height: 1080, scale: 1.0 });
+        let mut presses = Vec::new();
+        let mut go = |moved| {
+            moved_with(
+                &peer,
+                moved,
+                |x, y| landed.push((x, y)),
+                |b, a| presses.push((b, a)),
+                |_, _| {},
+                |_| panic!("nothing is let go on the way"),
+            );
+        };
+        go(step(1200, 5, 0));
+        go(step(0, 0, 1));
+        go(step(100, 0, 1));
+        go(step(0, 0, 0));
+        assert_eq!(landed, vec![(-1280, 0), (-80, 5), (20, 5)]);
+        assert_eq!(
+            presses,
+            vec![(MouseButton::Left, ButtonAction::Down), (MouseButton::Left, ButtonAction::Up)]
+        );
+        // The edge between them isn't the way back.
+        assert_eq!(at(&peer), Some(PointerAt { x: 1300.0, y: 5.0 }));
+        leave_with(&peer, |_| {});
+    }
+
+    #[test]
+    fn a_screen_taken_away_under_the_mouse_moves_it_to_the_nearest() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        reset_test_state();
+        let peer = DeviceId([0x15; 32]);
+        let two = || Desk::new(vec![screen(0, 0, 1000, 500), screen(1000, 0, 1000, 500)]);
+        enter_with(&peer, PointerEdge::Right, 0.0, || true, || {}, two, |_| {}, |_, _| {}).unwrap();
+        let start = Instant::now();
+        look_again(&peer, start, || panic!("not looked at again so soon"));
+        // Every screen off for a moment changes nothing.
+        look_again(&peer, start + LOOK_EVERY * 2, || None);
+        assert_eq!(at(&peer).unwrap().x, 1999.0);
+        look_again(&peer, start + LOOK_EVERY * 4, || one(1000, 500));
+        // The cursor is put there before the button goes down.
+        let done = std::cell::RefCell::new(Vec::new());
+        moved_with(
+            &peer,
+            step(0, 0, 1),
+            |x, y| done.borrow_mut().push(format!("{x},{y}")),
+            |_, action| done.borrow_mut().push(format!("{action:?}")),
+            |_, _| {},
+            |_| {},
+        );
+        assert_eq!(*done.borrow(), ["999,0", "Down"]);
+        assert_eq!(at(&peer).unwrap().x, 1999.0, "still the edge of the screen the other PC knows");
+        leave_with(&peer, |_| {});
+    }
+
+    #[test]
+    fn behind_the_secure_desktop_the_pointer_moves_and_buttons_wait() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        reset_test_state();
+        let peer = DeviceId([0x16; 32]);
+        enter_with(&peer, PointerEdge::Left, 0.0, || true, || {}, || one(1000, 500), |_| {}, |_, _| {})
+            .unwrap();
+        follow(&peer, step(300, 20, 1));
+        assert_eq!(at(&peer), Some(PointerAt { x: 300.0, y: 20.0 }));
+        let mut landed = None;
+        let mut presses = Vec::new();
+        moved_with(
+            &peer,
+            step(0, 0, 1),
+            |x, y| landed = Some((x, y)),
+            |b, a| presses.push((b, a)),
+            |_, _| {},
+            |_| {},
+        );
+        assert_eq!(landed, Some((300, 20)));
+        assert_eq!(presses, vec![(MouseButton::Left, ButtonAction::Down)]);
+        leave_with(&peer, |_| {});
     }
 }

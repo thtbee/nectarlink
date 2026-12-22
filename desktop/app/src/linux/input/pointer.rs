@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::pointer_desk::Screen;
 
 /// Moves the mouse cursor relatively by `(dx, dy)` pixels, keeping sub-pixel
 /// fractions for the next move.
@@ -36,15 +37,43 @@ pub fn move_relative(dx: f32, dy: f32) {
     }
 }
 
-/// The main screen's size in pixels, where another PC's mouse moves (D432).
-pub fn main_screen_size() -> Option<(i32, i32)> {
-    let (w, h) = display_dimensions();
-    (w > 0 && h > 0).then_some((w, h))
+/// Whether the cursor can be put anywhere on X11's one desktop. On Wayland
+/// the Remote Desktop portal places it only on screens that are being shared,
+/// and Gamescope shows one screen.
+fn x11_desktop() -> bool {
+    !has_wayland_display() && !gamescope_session()
 }
 
-/// Moves the cursor to `(x, y)` (`0.0..=1.0`) of the main screen (D432).
-pub fn move_to_main(x: f32, y: f32) {
-    move_absolute(x, y);
+/// The screens another PC's mouse moves over (D432, #1450), the main one
+/// first: all of them on X11 in pixels of its desktop, else the main one.
+pub fn pointer_screens() -> Vec<Screen> {
+    if x11_desktop() {
+        let screens = x11_screens();
+        if !screens.is_empty() {
+            return screens;
+        }
+    }
+    let (w, h) = display_dimensions();
+    vec![Screen::new(0, 0, w, h, 1.0)]
+}
+
+/// Puts the cursor on the pixel (`x`, `y`) of [`pointer_screens`] (D432).
+pub fn put_pointer_at(x: i32, y: i32) {
+    if !x11_desktop() {
+        let (w, h) = display_dimensions();
+        let along = |at: i32, size: i32| at as f32 / (size - 1).max(1) as f32;
+        return move_absolute(along(x, w), along(y, h));
+    }
+    // SAFETY: `dpy` is the open display `with_xtest` holds.
+    if with_xtest(|api, dpy| unsafe {
+        let _ = (api.fake_motion)(dpy, -1, x, y, 0);
+    }) {
+        return;
+    }
+    let (sx, sy) = (x.to_string(), y.to_string());
+    if !run_quiet("xdotool", &["mousemove", "--", &sx, &sy]) {
+        let _ = run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy]);
+    }
 }
 
 /// Moves the mouse cursor to normalized coordinates `(x, y)` on the primary

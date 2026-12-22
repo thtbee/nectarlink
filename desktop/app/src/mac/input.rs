@@ -24,6 +24,7 @@ use crate::mac_input::{
     Rect, SCROLL_UNIT_LINE, TextSegment, VK_RETURN, active_within_ms, button_event_type, clamp_to_displays,
     display_size_points, motion_event_type, normalized_on_rect, resolve_key, slide_key, split_text_chunks,
 };
+use crate::pointer_desk::Screen;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -319,23 +320,28 @@ fn post_unicode_chunk(units: &[u16]) {
     });
 }
 
-/// The main display's size in points, where another PC's mouse moves (D432).
-pub fn main_screen_size() -> Option<(i32, i32)> {
-    display_size_points(main_display_bounds()?)
+/// The displays another PC's mouse moves over (D432, #1450), the main one
+/// first, in points. A point is as large to the eye on each of them.
+pub fn pointer_screens() -> Vec<Screen> {
+    active_display_bounds()
+        .into_iter()
+        .filter_map(|bounds| {
+            let (width, height) = display_size_points(bounds)?;
+            Some(Screen::new(bounds.x.round() as i32, bounds.y.round() as i32, width, height, 1.0))
+        })
+        .collect()
 }
 
-/// Moves the cursor to `(x, y)` (`0.0..=1.0`) of the main display (D432).
-/// Posts drag events while a button is held so window/text dragging works in apps.
-pub fn move_to_main(x: f32, y: f32) {
-    if !x.is_finite() || !y.is_finite() || !can_inject() {
-        return;
+/// Puts the cursor on the point (`x`, `y`) of the displays' shared space (D432).
+pub fn put_pointer_at(x: i32, y: i32) {
+    if can_inject() {
+        move_to((f64::from(x), f64::from(y)));
     }
-    let Some(bounds) = main_display_bounds() else {
-        return;
-    };
-    let Some((tx, ty)) = normalized_on_rect(bounds, x, y) else {
-        return;
-    };
+}
+
+/// Moves the cursor there. Posts drag events while a button is held so
+/// window/text dragging works in apps.
+fn move_to((tx, ty): (f64, f64)) {
     let prev = current_cursor_location();
     let now = Instant::now();
     let (held, click_state, delta) = {
@@ -357,7 +363,12 @@ pub fn move_to_main(x: f32, y: f32) {
 /// Moves the cursor to normalized coordinates `(x, y)` (`0.0..=1.0`) on the main display.
 #[allow(dead_code)]
 pub fn move_absolute(x: f32, y: f32) {
-    move_to_main(x, y);
+    if !x.is_finite() || !y.is_finite() || !can_inject() {
+        return;
+    }
+    if let Some(to) = main_display_bounds().and_then(|bounds| normalized_on_rect(bounds, x, y)) {
+        move_to(to);
+    }
 }
 
 /// Moves the cursor relatively by `(dx, dy)` points from its current position,
