@@ -46,7 +46,9 @@ impl Worker {
                     guard(self.name, unsent.0);
                 }
             }
-            None => guard(self.name, job),
+            None => {
+                guard(self.name, job);
+            }
         }
     }
 }

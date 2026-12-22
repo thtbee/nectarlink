@@ -422,7 +422,7 @@ fn installed_versions(name: &str) -> windows::core::Result<Vec<String>> {
     let mut versions = Vec::new();
     for package in packages {
         let id = package.Id()?;
-        if id.Name()?.to_string() == name {
+        if id.Name()?.to_string_lossy() == name {
             let v = id.Version()?;
             versions.push(format!("{}.{}.{}.{}", v.Major, v.Minor, v.Build, v.Revision));
         }

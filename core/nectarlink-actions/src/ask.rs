@@ -248,7 +248,7 @@ pub(crate) async fn add_names(id: &str, shown: &mut Shown, device: Option<Device
     let looked_up = async {
         match id {
             "sms.send" | "call.dial" => {
-                let Some(to) = shown.target.first().map(|(_, to)| to.clone()) else { return None };
+                let to = shown.target.first().map(|(_, to)| to.clone())?;
                 let mut named = Vec::new();
                 for number in to.lines() {
                     let found =

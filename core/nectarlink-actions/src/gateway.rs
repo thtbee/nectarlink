@@ -423,14 +423,14 @@ impl Gateway {
         {
             return Err(ActionError::new(Code::NotFound, "No notification with that key."));
         }
-        if def.id == "chat.reply" {
-            if let Some(id) = device {
-                let node = node.ok_or_else(not_ready)?;
-                check_toggle(node, id, Scope::Notifications)?;
-                let thread = args.get("thread").and_then(Value::as_str).unwrap_or_default();
-                if node.chat_thread(id, thread).is_none_or(|t| self.host.is_app_hidden(&t.app)) {
-                    return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
-                }
+        if def.id == "chat.reply"
+            && let Some(id) = device
+        {
+            let node = node.ok_or_else(not_ready)?;
+            check_toggle(node, id, Scope::Notifications)?;
+            let thread = args.get("thread").and_then(Value::as_str).unwrap_or_default();
+            if node.chat_thread(id, thread).is_none_or(|t| self.host.is_app_hidden(&t.app)) {
+                return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
             }
         }
         if def.id == "transfer.accept" && client.devices.is_some() {

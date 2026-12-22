@@ -101,14 +101,12 @@ pub fn one_line(text: &str, max: usize) -> String {
 /// (marking the cut).
 pub fn clean(text: &str, max: usize) -> String {
     let mut out = String::with_capacity(text.len().min(max * 4));
-    let mut count = 0usize;
-    for c in seen(text) {
+    for (count, c) in seen(text).enumerate() {
         if count == max {
             out.push_str(" [cut]");
             break;
         }
         out.push(c);
-        count += 1;
     }
     out
 }
