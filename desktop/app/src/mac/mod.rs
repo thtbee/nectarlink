@@ -55,43 +55,51 @@ pub(crate) fn spawn_and_reap(mut cmd: std::process::Command) -> std::io::Result<
     Ok(())
 }
 
-/// Machine GUID on macOS: derived from IOPlatformSerialNumber.
+/// Machine GUID on macOS: the Mac's serial number.
+#[allow(unsafe_code)]
 pub fn machine_guid() -> Option<String> {
-    let output =
-        std::process::Command::new("ioreg").args(["-rd1", "-c", "IOPlatformExpertDevice"]).output().ok()?;
-    let text = String::from_utf8_lossy(&output.stdout);
-    for line in text.lines() {
-        if line.contains("IOPlatformSerialNumber")
-            && let Some(pos) = line.find('=')
-        {
-            let val = line[pos + 1..].trim().trim_matches('"');
-            if !val.is_empty() {
-                return Some(val.to_string());
-            }
-        }
+    let mut buffer = [0u8; 256];
+    // SAFETY: writes a NUL-terminated string of at most the length passed.
+    if !unsafe { nl_mac_serial_number(buffer.as_mut_ptr().cast(), buffer.len()) } {
+        return None;
     }
-    None
+    let serial = std::ffi::CStr::from_bytes_until_nul(&buffer).ok()?.to_str().ok()?.trim();
+    (!serial.is_empty()).then(|| serial.to_owned())
 }
 
-/// The macOS version as "<major>.<minor>.<patch>".
+/// The macOS version as `sw_vers` writes it: "26.6", or "14.4.1".
+#[allow(unsafe_code)]
 pub fn os_version() -> String {
-    let output = std::process::Command::new("sw_vers").arg("-productVersion").output().ok();
-    if let Some(out) = output {
-        let ver = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        if !ver.is_empty() {
-            return ver;
-        }
-    }
-    "15.0.0".to_string()
+    let (mut major, mut minor, mut patch) = (0, 0, 0);
+    // SAFETY: writes three integers through the pointers to our own locals.
+    unsafe { nl_mac_os_version(&mut major, &mut minor, &mut patch) };
+    version_text(major, minor, patch)
 }
 
-/// Whether this Mac runs on a battery (MacBook).
+fn version_text(major: i64, minor: i64, patch: i64) -> String {
+    if patch == 0 { format!("{major}.{minor}") } else { format!("{major}.{minor}.{patch}") }
+}
+
+/// Whether this Mac runs on its battery now, and whether it has one built in.
+#[allow(unsafe_code)]
+fn power() -> (bool, bool) {
+    let (mut on_battery, mut has_battery) = (false, false);
+    // SAFETY: writes two flags through the pointers to our own locals.
+    unsafe { nl_mac_power(&mut on_battery, &mut has_battery) };
+    (on_battery, has_battery)
+}
+
 /// Whether this Mac runs on its battery right now.
 pub fn on_battery() -> bool {
-    std::process::Command::new("pmset")
-        .args(["-g", "batt"])
-        .output()
-        .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains("'Battery Power'"))
+    power().0
+}
+
+/// Starts watching the keyboard layout, the look, Low Power Mode and waking
+/// up. On the main thread, once, after the app object is made.
+#[allow(unsafe_code)]
+pub fn watch_system() {
+    // SAFETY: the callback matches the type and lives as long as the app.
+    unsafe { nl_mac_system_watch(input::layout_changed) };
 }
 
 /// Whether CoreGraphics says this session is locked, or `None` when the
@@ -226,49 +234,58 @@ fn dictionary_bool(dictionary: CFTypeRef, key: &str) -> Option<bool> {
     Some(unsafe { CFBooleanGetValue(value) != 0 })
 }
 
+/// Whether this Mac has a battery built in (a MacBook).
 pub fn is_laptop() -> bool {
-    let output = std::process::Command::new("pmset").arg("-g").arg("batt").output().ok();
-    if let Some(out) = output {
-        let text = String::from_utf8_lossy(&out.stdout);
-        text.contains("InternalBattery")
-    } else {
-        false
-    }
+    power().1
 }
 
 /// Whether Low Power Mode is on.
+#[allow(unsafe_code)]
 pub fn power_saver() -> bool {
-    let output = std::process::Command::new("pmset").arg("-g").output().ok();
-    if let Some(out) = output {
-        let text = String::from_utf8_lossy(&out.stdout);
-        for line in text.lines() {
-            if line.contains("lowpowermode") {
-                return line.contains('1');
-            }
-        }
-    }
-    false
+    // SAFETY: reads a setting; no arguments.
+    unsafe { nl_mac_low_power() }
 }
 
-/// Whether macOS is set to dark mode.
 /// No system accent to follow here: the Fluent theme uses its own blue.
 pub fn accent_colors() -> Option<([u8; 3], [u8; 3])> {
     None
 }
 
+/// Whether macOS is in dark mode.
+#[allow(unsafe_code)]
 pub fn system_dark() -> bool {
-    let output =
-        std::process::Command::new("defaults").args(["read", "-g", "AppleInterfaceStyle"]).output().ok();
-    if let Some(out) = output { String::from_utf8_lossy(&out.stdout).trim() == "Dark" } else { false }
+    // SAFETY: reads a setting; no arguments.
+    unsafe { nl_mac_dark() }
 }
 
 /// Whether Reduce Motion is enabled.
+#[allow(unsafe_code)]
 pub fn reduce_motion() -> bool {
-    let output = std::process::Command::new("defaults")
-        .args(["read", "com.apple.universalaccess", "reduceMotion"])
-        .output()
-        .ok();
-    if let Some(out) = output { String::from_utf8_lossy(&out.stdout).trim() == "1" } else { false }
+    // SAFETY: reads a setting; no arguments.
+    unsafe { nl_mac_reduce_motion() }
+}
+
+#[allow(unsafe_code)]
+unsafe extern "C" {
+    /// `mac_system.mm`: reads the keyboard layout into `layout_changed` and
+    /// watches it, the look, the power mode and waking up. Main thread.
+    fn nl_mac_system_watch(layout_changed: unsafe extern "C" fn(*const u16, usize));
+    /// `mac_system.mm`: calls `changed` on any thread when the network changes.
+    pub(crate) fn nl_mac_net_watch(changed: extern "C" fn());
+    /// `mac_system.mm`: ends that watch.
+    pub(crate) fn nl_mac_net_stop();
+    /// `mac_system.mm`: whether macOS is in dark mode. Any thread.
+    fn nl_mac_dark() -> bool;
+    /// `mac_system.mm`: whether Reduce motion is on.
+    fn nl_mac_reduce_motion() -> bool;
+    /// `mac_system.mm`: whether Low Power Mode is on.
+    fn nl_mac_low_power() -> bool;
+    /// `mac_system.mm`: the macOS version.
+    fn nl_mac_os_version(major: *mut i64, minor: *mut i64, patch: *mut i64);
+    /// `mac_system.mm`: the serial number, NUL-terminated in `out`.
+    fn nl_mac_serial_number(out: *mut std::ffi::c_char, size: usize) -> bool;
+    /// `mac_system.mm`: on battery now, and has a battery.
+    fn nl_mac_power(on_battery: *mut bool, has_battery: *mut bool);
 }
 
 #[allow(unsafe_code)]
@@ -354,6 +371,21 @@ mod tests {
         if let Some((x, y, w, h)) = work_area() {
             assert!(x >= 0 && y >= 0 && w > 0 && h > 0, "{x},{y} {w}x{h}");
         }
+    }
+
+    #[test]
+    fn the_version_reads_as_macos_writes_it() {
+        assert_eq!(version_text(26, 6, 0), "26.6");
+        assert_eq!(version_text(14, 4, 1), "14.4.1");
+        let (major, _) = os_version().split_once('.').map(|(a, b)| (a.to_owned(), b.to_owned())).unwrap();
+        assert!(major.parse::<u32>().unwrap() >= 14);
+    }
+
+    #[test]
+    fn the_macs_own_facts_answer() {
+        assert!(machine_guid().is_none_or(|id| !id.is_empty() && !id.contains('"')));
+        assert!(!on_battery() || is_laptop(), "only a Mac with a battery runs on it");
+        let _ = (system_dark(), reduce_motion(), power_saver());
     }
 
     #[test]
