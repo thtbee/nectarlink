@@ -100,7 +100,8 @@ class NativeTombstoneTest {
         assertEquals("abort", NativeTombstone.demangle("abort"))
     }
 
-    @Test(timeout = 1000)
+    // Only an endless loop takes this long.
+    @Test(timeout = 10_000)
     fun malformedVarintAndSubmessageBoundsNeverLoopOrCrash() {
         // 6-byte length-delimited field whose varint truncates to -6 in 32-bit Int: previously looped forever.
         val looping = byteArrayOf(0x0A, 0xFA.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x0F)

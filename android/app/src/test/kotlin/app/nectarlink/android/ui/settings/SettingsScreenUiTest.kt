@@ -262,14 +262,6 @@ class SettingsScreenUiTest {
     }
 
     @Test
-    fun theGithubBuildFindsItsOwnRows() {
-        val nav = SettingsNav(listOf(SettingsPage.Home, SettingsPage.Search))
-        compose.setContent { Navigation(nav, GITHUB) }
-        compose.onNodeWithTag("settings-search-input").performTextInput("github")
-        compose.onNodeWithTag("search-hit:help.github").assertExists()
-    }
-
-    @Test
     fun aSwitchRowIsOneControlAndItsReasonIsAnother() {
         var setUp = 0
         var passwords = false

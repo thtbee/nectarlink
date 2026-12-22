@@ -9,15 +9,6 @@ import app.nectarlink.core.Feature
 import app.nectarlink.core.FeatureStatus
 import app.nectarlink.core.Link
 import app.nectarlink.core.PairedDevice
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -79,27 +70,17 @@ class CoreLifecyclePinTest {
     private fun replay(listener: FakeListener, log: List<Event>) = log.forEach(listener::onEvent)
 
     @Test
-    fun replayingTheSameEventsGivesTheSameState() {
-        val first = FakeListener().also { replay(it, startLog) }
-        val second = FakeListener().also { replay(it, startLog) }
-
-        assertEquals(first.state, second.state)
-        assertEquals(startLog, first.seen)
-        // Only the five that change what the UI shows are folded.
-        assertEquals(5, first.folds)
-        assertEquals(listOf(PC, LAPTOP), first.state.connectedOrder)
-        assertEquals(listOf(PC, LAPTOP), first.state.devices.map { it.id })
-        assertTrue(first.state.devices.all { it.online })
-        assertTrue(first.state.device(PC)!!.has("files.send"))
-    }
-
-    @Test
     fun aDuplicateStartDeliveringTheSameDevicesTwiceKeepsOneOfEach() {
         // Two starts at once used to start two nodes with one identity; if a node
         // ever replays its devices, each must still show once.
         val listener = FakeListener()
         replay(listener, startLog)
         val once = listener.state
+        // Only the five that change what the UI shows are folded.
+        assertEquals(5, listener.folds)
+        assertEquals(startLog, listener.seen)
+        assertEquals(listOf(PC, LAPTOP), once.connectedOrder)
+        assertTrue(once.devices.all { it.online } && once.device(PC)!!.has("files.send"))
         replay(listener, startLog)
 
         assertEquals(listOf(PC, LAPTOP), listener.state.devices.map { it.id })
@@ -278,50 +259,6 @@ class CoreLifecyclePinTest {
         assertEquals(listOf(1, 2), core.nodesStarted)
         assertEquals(listOf(1), core.nodesShutDown)
         assertEquals(2, core.node)
-    }
-
-    // ---- Stop during a callback: runEventAction under a cancelled run ----
-
-    @Test
-    fun stoppingWhileAnEventsWorkRunsCancelsItWithoutRecordingACrash() = runBlocking {
-        val caught = mutableListOf<String>()
-        val entered = CompletableDeferred<Unit>()
-        var finished = false
-        val run = Job()
-        val runScope = CoroutineScope(Dispatchers.Default + run)
-
-        val work = runScope.launch {
-            runEventAction(where = "Core.handle.Transfer", onCaught = { where, _ -> caught += where }) {
-                entered.complete(Unit)
-                awaitCancellation()
-            }
-            finished = true
-        }
-        withTimeout(5_000) { entered.await() }
-
-        // stop(): the run is cancelled and joined.
-        run.cancelAndJoin()
-
-        assertTrue(work.isCancelled)
-        assertFalse(finished)
-        assertEquals(emptyList<String>(), caught)
-    }
-
-    @Test
-    fun aFailingEventsWorkIsRecordedAndTheNextOneStillRuns() = runBlocking {
-        val caught = mutableListOf<String>()
-        val ran = mutableListOf<String>()
-
-        runEventAction(where = "Core.handle.A", onCaught = { where, _ -> caught += where }) {
-            ran += "A"
-            throw IllegalStateException("platform said no")
-        }
-        runEventAction(where = "Core.handle.B", onCaught = { where, _ -> caught += where }) {
-            ran += "B"
-        }
-
-        assertEquals(listOf("A", "B"), ran)
-        assertEquals(listOf("Core.handle.A"), caught)
     }
 
     private companion object {

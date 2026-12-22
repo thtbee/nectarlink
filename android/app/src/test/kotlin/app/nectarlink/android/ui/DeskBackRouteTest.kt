@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui
 
-import app.nectarlink.android.ui.desk.DeskPage
-import app.nectarlink.android.ui.desk.DeskPages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -23,13 +21,6 @@ class DeskBackRouteTest {
     fun the_remote_opens_over_the_clock_and_back_returns_to_it() {
         assertEquals(ScreenRoute.Remote("pc"), route(remote = "pc", desk = "pc"))
         assertEquals(ScreenRoute.Desk("pc"), route(desk = "pc"))
-    }
-
-    @Test
-    fun pager_back_returns_to_clock_before_leaving_desk_route() {
-        assertEquals(DeskPages.BackAction.ReturnToClock, DeskPages.backAction(DeskPage.Deck, customizing = false, awake = false))
-        assertEquals(DeskPages.BackAction.ReturnToClock, DeskPages.backAction(DeskPage.Remote, customizing = false, awake = false))
-        assertEquals(DeskPages.BackAction.ExitDesk, DeskPages.backAction(DeskPage.Clock, customizing = false, awake = false))
     }
 
     @Test

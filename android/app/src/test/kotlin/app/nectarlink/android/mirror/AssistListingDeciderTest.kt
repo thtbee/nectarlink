@@ -99,6 +99,8 @@ class AssistListingDeciderTest {
         assertEquals(Wait.KEEP_WAITING, AssistListingDecider.waitStep(ready = false, nowMs = start, deadlineMs = deadline))
         assertEquals(Wait.WRITE, AssistListingDecider.waitStep(ready = true, nowMs = start + 300, deadlineMs = deadline))
         assertEquals(Wait.GIVE_UP, AssistListingDecider.waitStep(ready = false, nowMs = deadline, deadlineMs = deadline))
+        // Opening Android's settings waits too, but briefly, and looks more than once.
+        assertTrue(AssistListingDecider.SETUP_POLL_MS in 1L..AssistListingDecider.SETUP_WAIT_MS)
         // Listed on the last look still counts.
         assertEquals(Wait.WRITE, AssistListingDecider.waitStep(ready = true, nowMs = deadline + 50, deadlineMs = deadline))
     }
@@ -117,22 +119,6 @@ class AssistListingDeciderTest {
                 }
             }
         }
-    }
-
-    @Test
-    fun hiddenAgainAfterGivingUpUnlessOn() {
-        assertEquals(Listing.HIDE, decide(turnedOn = false, waiting = false))
-        assertEquals(Listing.SHOW, decide(turnedOn = true, waiting = false))
-    }
-
-    @Test
-    fun openingSettingsWaitsBrieflyForAndroidToListAssist() {
-        val start = 5_000L
-        val deadline = start + AssistListingDecider.SETUP_WAIT_MS
-        assertTrue(AssistListingDecider.SETUP_POLL_MS in 1L..AssistListingDecider.SETUP_WAIT_MS)
-        assertEquals(Wait.KEEP_WAITING, AssistListingDecider.waitStep(ready = false, nowMs = start, deadlineMs = deadline))
-        assertEquals(Wait.WRITE, AssistListingDecider.waitStep(ready = true, nowMs = start + 150, deadlineMs = deadline))
-        assertEquals(Wait.GIVE_UP, AssistListingDecider.waitStep(ready = false, nowMs = deadline, deadlineMs = deadline))
     }
 
     @Test

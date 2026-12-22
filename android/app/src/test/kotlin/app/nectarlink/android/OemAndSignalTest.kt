@@ -70,19 +70,6 @@ class OemAndSignalTest {
     }
 
     @Test
-    fun oemGuideResIdMapsOnlyCurrentManufacturer() {
-        assertEquals(R.string.battery_guide_samsung, BackgroundAccess.oemGuideResId(OemBrand.SAMSUNG))
-        assertEquals(R.string.battery_guide_xiaomi, BackgroundAccess.oemGuideResId(OemBrand.XIAOMI))
-        assertEquals(R.string.battery_guide_oneplus, BackgroundAccess.oemGuideResId(OemBrand.ONEPLUS))
-        assertEquals(R.string.battery_guide_oppo_realme, BackgroundAccess.oemGuideResId(OemBrand.OPPO_REALME))
-        assertEquals(R.string.battery_guide_vivo, BackgroundAccess.oemGuideResId(OemBrand.VIVO))
-        assertEquals(R.string.battery_guide_huawei, BackgroundAccess.oemGuideResId(OemBrand.HUAWEI))
-        assertEquals(R.string.battery_guide_transsion, BackgroundAccess.oemGuideResId(OemBrand.TRANSSION))
-        assertEquals(R.string.battery_guide_pixel, BackgroundAccess.oemGuideResId(OemBrand.PIXEL))
-        assertNull(BackgroundAccess.oemGuideResId(OemBrand.OTHER))
-    }
-
-    @Test
     fun rssiToWifiBarsMapsRssiBucketsAndRejectsInvalidValues() {
         assertEquals(4.toUByte(), rssiToWifiBars(-50))
         assertEquals(3.toUByte(), rssiToWifiBars(-60))

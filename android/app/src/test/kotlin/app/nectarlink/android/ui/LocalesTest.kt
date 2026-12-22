@@ -31,8 +31,8 @@ class LocalesTest {
         return if (parts.size == 1) "values-${parts[0]}" else "values-${parts[0]}-r${parts[1]}"
     }
 
-    /** Translatable string and plural names in a strings.xml. */
-    private fun names(file: File): Pair<Map<String, String>, Set<String>> {
+    /** The translatable strings of a strings.xml, and its plurals by quantity. */
+    private fun texts(file: File): Pair<Map<String, String>, Map<String, Map<String, String>>> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val strings = linkedMapOf<String, String>()
         val stringNodes = doc.getElementsByTagName("string")
@@ -41,12 +41,14 @@ class LocalesTest {
             if (el.getAttribute("translatable") == "false") continue
             strings[el.getAttribute("name")] = el.textContent
         }
-        val plurals = linkedSetOf<String>()
+        val plurals = linkedMapOf<String, Map<String, String>>()
         val pluralNodes = doc.getElementsByTagName("plurals")
         for (i in 0 until pluralNodes.length) {
             val el = pluralNodes.item(i) as Element
             if (el.getAttribute("translatable") == "false") continue
-            plurals += el.getAttribute("name")
+            val items = el.getElementsByTagName("item")
+            plurals[el.getAttribute("name")] = (0 until items.length).map { items.item(it) as Element }
+                .associate { it.getAttribute("quantity") to it.textContent }
         }
         return strings to plurals
     }
@@ -91,15 +93,43 @@ class LocalesTest {
 
     @Test
     fun `every offered language is fully translated`() {
-        val (englishStrings, englishPlurals) = names(File(res, "values/strings.xml"))
+        val (englishStrings, englishPlurals) = texts(File(res, "values/strings.xml"))
         for (tag in offered().filter { it != "en" }) {
             val file = File(res, "${valuesFolder(tag)}/strings.xml")
             assertTrue("$tag is offered but has no ${file.path}", file.isFile)
-            val (strings, plurals) = names(file)
+            val (strings, plurals) = texts(file)
             val missing = englishStrings.keys.filter { strings[it].isNullOrBlank() }
             assertTrue("$tag is offered but misses ${missing.size} strings: ${missing.take(20)}", missing.isEmpty())
-            val missingPlurals = englishPlurals - plurals
+            val missingPlurals = englishPlurals.keys - plurals.keys
             assertTrue("$tag is offered but misses plurals: $missingPlurals", missingPlurals.isEmpty())
         }
+    }
+
+    private val placeholder = Regex("""%(?:\d+\$)?(?:\.\d+)?[sdf]""")
+
+    private fun placeholders(text: String): Set<String> =
+        placeholder.findAll(text.replace("%%", "")).map { it.value }.toSet()
+
+    @Test
+    fun `every translation has the placeholders of the English text`() {
+        val (englishStrings, englishPlurals) = texts(File(res, "values/strings.xml"))
+        val wrong = mutableListOf<String>()
+        for (tag in offered().filter { it != "en" }) {
+            val (strings, plurals) = texts(File(res, "${valuesFolder(tag)}/strings.xml"))
+            for ((name, english) in englishStrings) {
+                val text = strings[name] ?: continue
+                if (placeholders(text) != placeholders(english)) wrong += "$tag $name"
+            }
+            for ((name, english) in englishPlurals) {
+                val expected = english.values.flatMap { placeholders(it) }.toSet()
+                for ((quantity, text) in plurals[name].orEmpty()) {
+                    val found = placeholders(text)
+                    // "One file" and "two files" may spell the number out, as Arabic does.
+                    val spelled = quantity in setOf("zero", "one", "two") && expected.containsAll(found)
+                    if (text.isBlank() || (found != expected && !spelled)) wrong += "$tag $name ($quantity)"
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), wrong)
     }
 }

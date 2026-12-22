@@ -9,7 +9,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
 class RemoteMathTest {
     @Test
@@ -133,11 +132,8 @@ class RemoteMathTest {
         assertTrue(joiner.hasTypedUtterance)
 
         // Subsequent utterances get a single leading space.
-        assertEquals("This is NectarLink.", joiner.next("This is NectarLink.").removePrefix(" ").also {
-            // Verify the actual returned string had the single leading space:
-        })
-        val third = joiner.next("How are you?")
-        assertEquals(" How are you?", third)
+        assertEquals(" This is NectarLink.", joiner.next("This is NectarLink."))
+        assertEquals(" How are you?", joiner.next("How are you?"))
 
         // Reset clears utterance history.
         joiner.reset()
@@ -161,8 +157,7 @@ class RemoteMathTest {
         assertEquals(emojis, emojiChunks.joinToString(""))
         // Verify no unpaired surrogates in any chunk.
         for (chunk in emojiChunks) {
-            assertFalse(chunk.any { it.isSurrogate() && !Character.isDefined(Character.codePointAt(chunk, 0)) })
-            assertEquals(0, abs(chunk.length % 2))
+            assertTrue(chunk.codePoints().noneMatch { it in 0xD800..0xDFFF })
         }
     }
 

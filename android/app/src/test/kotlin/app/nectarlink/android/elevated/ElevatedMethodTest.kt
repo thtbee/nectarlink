@@ -16,6 +16,10 @@ class ElevatedMethodTest {
             ElevatedMethod.available(shizukuInstalled = true, rooted = false),
         )
         assertEquals(
+            listOf(ElevatedMethod.WirelessDebugging, ElevatedMethod.Root),
+            ElevatedMethod.available(shizukuInstalled = false, rooted = true),
+        )
+        assertEquals(
             listOf(ElevatedMethod.WirelessDebugging, ElevatedMethod.Shizuku, ElevatedMethod.Root),
             ElevatedMethod.available(shizukuInstalled = true, rooted = true),
         )

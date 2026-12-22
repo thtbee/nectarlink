@@ -199,61 +199,59 @@ class WalkthroughStateTest {
             File("app/src/main/res/values/strings.xml"),
             File("android/app/src/main/res/values/strings.xml"),
         )
-        val stringsXml = stringsXmlCandidates.firstOrNull { it.exists() }
-        if (stringsXml != null) {
-            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(stringsXml)
-            val nodeList = doc.getElementsByTagName("string")
-            val stringMap = mutableMapOf<String, String>()
-            for (i in 0 until nodeList.length) {
-                val node = nodeList.item(i)
-                val name = node.attributes?.getNamedItem("name")?.nodeValue ?: continue
-                val value = node.textContent ?: ""
-                stringMap[name] = value
-                if (name.startsWith("walkthrough_") || name.startsWith("guide_")) {
-                    assertCleanCopy("strings.xml[$name]", value)
-                }
-                if (name.endsWith("_needs") && name.startsWith("guide_")) {
-                    assertFalse(
-                        "strings.xml[$name] should not list baseline Standard power level: $value",
-                        value.contains("Standard power level", ignoreCase = true),
-                    )
-                }
+        val stringsXml = checkNotNull(stringsXmlCandidates.firstOrNull { it.exists() }) { "no strings.xml to check" }
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(stringsXml)
+        val nodeList = doc.getElementsByTagName("string")
+        val stringMap = mutableMapOf<String, String>()
+        for (i in 0 until nodeList.length) {
+            val node = nodeList.item(i)
+            val name = node.attributes?.getNamedItem("name")?.nodeValue ?: continue
+            val value = node.textContent ?: ""
+            stringMap[name] = value
+            if (name.startsWith("walkthrough_") || name.startsWith("guide_")) {
+                assertCleanCopy("strings.xml[$name]", value)
             }
-
-            val expectedTitles = listOf(
-                "Notifications",
-                "Clipboard",
-                "Send files",
-                "Send queue",
-                "Now playing",
-                "Messages",
-                "Calls",
-                "Photos",
-                "Screen mirroring",
-                "App streams",
-                "Phone as webcam",
-                "Continuity camera",
-                "Voice recorder",
-                "Control PC",
-                "Deck",
-                "Desk Mode",
-                "Quick actions",
-                "Browse PC files",
-                "Wake PC",
-                "Elevated",
-                "Assist",
-                "Connection Doctor",
-            )
-            val actualGuideTitles = stringMap
-                .filterKeys { it.startsWith("guide_") && it.endsWith("_title") }
-                .values
-                .toSet()
-            for (expected in expectedTitles) {
-                assertTrue(
-                    "Missing exact in-app feature title '$expected' in guide_*_title strings",
-                    expected in actualGuideTitles,
+            if (name.endsWith("_needs") && name.startsWith("guide_")) {
+                assertFalse(
+                    "strings.xml[$name] should not list baseline Standard power level: $value",
+                    value.contains("Standard power level", ignoreCase = true),
                 )
             }
+        }
+
+        val expectedTitles = listOf(
+            "Notifications",
+            "Clipboard",
+            "Send files",
+            "Send queue",
+            "Now playing",
+            "Messages",
+            "Calls",
+            "Photos",
+            "Screen mirroring",
+            "App streams",
+            "Phone as webcam",
+            "Continuity camera",
+            "Voice recorder",
+            "Control PC",
+            "Deck",
+            "Desk Mode",
+            "Quick actions",
+            "Browse PC files",
+            "Wake PC",
+            "Elevated",
+            "Assist",
+            "Connection Doctor",
+        )
+        val actualGuideTitles = stringMap
+            .filterKeys { it.startsWith("guide_") && it.endsWith("_title") }
+            .values
+            .toSet()
+        for (expected in expectedTitles) {
+            assertTrue(
+                "Missing exact in-app feature title '$expected' in guide_*_title strings",
+                expected in actualGuideTitles,
+            )
         }
     }
 

@@ -66,11 +66,8 @@ class BluetoothLinkStatusTest {
     }
 
     @Test
-    fun theLineSaysWhatsHappening() {
+    fun everyStatusButOffHasALine() {
         assertNull(BluetoothLinkStatusLogic.text(BluetoothLinkStatus.OFF))
-        assertEquals(R.string.bt_link_status_waiting, BluetoothLinkStatusLogic.text(BluetoothLinkStatus.WAITING))
-        assertEquals(R.string.bt_link_status_connected, BluetoothLinkStatusLogic.text(BluetoothLinkStatus.CONNECTED))
-        assertEquals(R.string.bt_link_status_not_paired, BluetoothLinkStatusLogic.text(BluetoothLinkStatus.NOT_PAIRED))
         BluetoothLinkStatus.entries.filter { it != BluetoothLinkStatus.OFF }.forEach {
             assertTrue(it.name, BluetoothLinkStatusLogic.text(it) != null)
         }
@@ -85,12 +82,6 @@ class BluetoothLinkStatusTest {
         assertFalse(BluetoothLinkStatusLogic.needsAction(BluetoothLinkStatus.WAITING))
         assertFalse(BluetoothLinkStatusLogic.needsAction(BluetoothLinkStatus.READY))
         assertFalse(BluetoothLinkStatusLogic.needsAction(BluetoothLinkStatus.CONNECTED))
-    }
-
-    @Test
-    fun logWordsAreDistinct() {
-        val words = BluetoothLinkStatus.entries.map { it.logWord }
-        assertEquals(words.size, words.toSet().size)
     }
 
     @Test

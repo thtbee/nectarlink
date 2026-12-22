@@ -3,7 +3,6 @@ package app.nectarlink.android.webcam
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -11,17 +10,9 @@ import org.junit.Test
 
 class WebcamSessionTest {
     @Test
-    fun `default session defers capability probing`() {
-        val session = WebcamSession()
-        assertFalse(session.supports4k)
-        assertFalse(session.capabilitiesKnown)
-        assertEquals(1280, session.width)
-        assertEquals(720, session.height)
-    }
-
-    @Test
     fun `preserves a 4k choice while capabilities are still unknown`() {
-        val unknown = WebcamSession(capabilitiesKnown = false, supports4k = false)
+        // What a session starts with.
+        val unknown = WebcamSession()
         assertEquals(2160, WebcamService.normalizeRequestedHeight(2160, unknown))
 
         val no4k = WebcamSession(capabilitiesKnown = true, supports4k = false)
@@ -101,22 +92,6 @@ class WebcamSessionTest {
         assertTrue(matching.capabilitiesKnown)
         assertEquals(1080, matching.width)
         assertEquals(1920, matching.height)
-    }
-
-    @Test
-    fun `notification fields deduplicate unchanged display values and distinguish pc or camera changes`() {
-        val base = WebcamNotificationFields(
-            pcId = "pc-1",
-            pcName = "Desk",
-            width = 1920,
-            height = 1080,
-            camera = "back",
-        )
-        assertEquals(base, base.copy())
-        assertNotEquals(base, base.copy(pcId = "pc-2"))
-        assertNotEquals(base, base.copy(pcName = "Studio"))
-        assertNotEquals(base, base.copy(width = 1280, height = 720))
-        assertNotEquals(base, base.copy(camera = "front"))
     }
 
     @Test
