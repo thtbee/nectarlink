@@ -90,7 +90,11 @@ What each side holds:
   they reach a phone on mobile data too, and neither does an address announced
   here once but reached later from elsewhere. Away mode doesn't widen it, and a
   session with no selected path is refused. Both sides check before the phone
-  asks its owner, and the PC checks again before opening the password.
+  asks its owner, and the PC checks again before opening the password. The
+  check is of the address packets come from: two devices, one on each side's
+  network, can pass the encrypted packets on and look local to both. They
+  can't read or change them, and the phone still asks for the biometric, so
+  what's left is a question its owner didn't expect.
   Optionally, BLE proximity (the beacon already in `ble_beacon`).
 - **Rate limit:** 5 failed attempts in 15 minutes locks the feature for 15
   minutes, and the tile says so. A failed attempt is a key that doesn't open

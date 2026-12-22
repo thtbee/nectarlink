@@ -166,9 +166,9 @@ You can clear any individual store or click **Clear everything...** at any time 
 
 ## 8. What "Away from the PC" Protects Against
 
-A phone can hold its notifications, refuse mirroring and control, and pause clipboard sync while it's away from a PC (see [Notifications](notifications.md#holding-notifications-while-youre-away-from-the-pc)). The phone does the measuring and the refusing; the PC only broadcasts its signal and shows what the phone says. Signal readings stay on the phone, and the phone broadcasts nothing.
+A phone can hold its notifications and new texts, calls and photos, refuse mirroring, control, files, photos, sending texts and calling, and pause clipboard sync while it's away from a PC (see [Notifications](notifications.md#holding-notifications-while-youre-away-from-the-pc)). The phone does the measuring and the refusing; the PC only broadcasts its signal and shows what the phone says. Signal readings stay on the phone, and the phone broadcasts nothing.
 
-It protects against casual access: someone at a PC you walked away from doesn't see your notifications or open your phone's screen. It doesn't protect against a targeted attacker with radio equipment. A live Bluetooth relay next to your phone makes it think it's near the PC, and nothing at the Bluetooth level can tell, because desktop PCs can't measure distance precisely. Bluetooth signal strength also varies with pockets, walls and bodies, so the limits wait 30 seconds before counting you as away. Phone unlock keeps its own biometric check either way.
+It protects against casual access: someone at a PC you walked away from doesn't see your notifications or open your phone's screen. It doesn't protect against a targeted attacker with radio equipment. A live Bluetooth relay next to your phone makes it think it's near the PC, and nothing at the Bluetooth level can tell, because desktop PCs can't measure distance precisely. **On the same network** can be fooled the same way: a device on the PC's network and one next to your phone can pass the encrypted traffic on between them, and each end then sees an address on its own network. Bluetooth signal strength also varies with pockets, walls and bodies, so the limits wait 30 seconds before counting you as away. Phone unlock keeps its own biometric check either way.
 
 ## 9. Keeping NectarLink Out of Screen Shares
 
