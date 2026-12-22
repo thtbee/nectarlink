@@ -1183,14 +1183,11 @@ internal fun PcMirrorView(
     } else {
         leftActions to rightActions
     }
-    val overlayActions = (if (customFullscreen) activeActions else ScreenControls.defaultOverlay).filter { it in buttons }
     // Upright (the card, or full screen without room for side rails) the full-screen rails'
     // buttons sit in a bar of icons under the picture, with the screen switch, the phone's
     // clipboard, rotate (in full screen) and full screen: nothing sits over the picture's top
     // edge, where a camera cutout may be. Sideways with room for them, the rails stay.
     val useIconBar = controlsEnabled && !captureFailed && (!isFullScreen || (!useRails && !controlsHidden))
-    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && !useRails &&
-        overlayActions.isNotEmpty() && !useIconBar
     // What has no button of its own goes in the ⋮ menu: the default buttons the screen
     // controls hide and, from the card, playing the PC's sound here.
     val menuActions = if (controlsEnabled && !captureFailed) {
@@ -1467,6 +1464,8 @@ internal fun PcMirrorView(
                     PcMirrorStatusCard(
                         pcName = pcName,
                         captureFailed = captureFailed,
+                        pcOnline = watch != null || pcInfo.online,
+                        onWake = if (pcInfo.canWake) ({ core.wake(pcId) }) else null,
                         secureScreen = secureScreen,
                         chooseAfterFailure = chooseAfterFailure,
                         isFullScreen = isFullScreen,
@@ -1492,7 +1491,6 @@ internal fun PcMirrorView(
                         }
 
                         // Which screen shows, at the top of the picture.
-                        val pillTopExtra = if (showOverlayControls && overlayVisible) 58.dp else 10.dp
                         ScreenPill(
                             visible = swipe.pill && showScreens,
                             screens = displays.mapIndexed { i, screen ->
@@ -1516,7 +1514,7 @@ internal fun PcMirrorView(
                                 layout(constraints.maxWidth, constraints.maxHeight) {
                                     placeable.place(
                                         (constraints.maxWidth - placeable.width) / 2,
-                                        (vp.top + pillTopExtra.toPx()).roundToInt(),
+                                        (vp.top + 10.dp.toPx()).roundToInt(),
                                     )
                                 }
                             },
@@ -1534,25 +1532,14 @@ internal fun PcMirrorView(
                         controlsHidden = controlsHidden,
                         iconBar = useIconBar,
                         hiddenActions = menuActions,
-                        showOverlayControls = showOverlayControls,
-                        overlayVisible = overlayVisible,
-                        touchExplorationEnabled = touchExplorationEnabled,
-                        overlayActions = overlayActions,
-                        buttons = buttons,
                         safeDrawing = safeDrawing,
                         fullScreenLabel = fullScreenLabel,
                         exitFullScreenLabel = exitFullScreenLabel,
                         hideControlsLabel = hideControlsLabel,
                         penTaken = { currentPenTaken },
-                        onBumpOverlay = { bumpOverlay() },
                         onHideControls = {
                             controlsHidden = true
                             autoHiddenControls = false
-                        },
-                        onHideOverlay = {
-                            controlsHidden = true
-                            autoHiddenControls = false
-                            overlayVisible = false
                         },
                         onRevealControls = {
                             controlsHidden = false

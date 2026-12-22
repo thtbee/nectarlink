@@ -266,12 +266,6 @@ internal class ScreenSwipeState(private val scope: CoroutineScope) {
         cancel(dragOffset, 0f)
     }
 
-    /** The Screen button: the next screen, round to the first after the last. */
-    fun cycle() {
-        if (count < 2 || dragging) return
-        switchTo((anchor + 1) % count, 1, offset, 0f)
-    }
-
     /** A screen picked from the list: straight to it, sliding in from the side it lies on. */
     fun goTo(target: Int) {
         if (count < 2 || dragging || target == anchor || target !in 0 until count) return

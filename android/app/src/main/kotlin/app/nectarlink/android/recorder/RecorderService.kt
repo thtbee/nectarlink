@@ -122,14 +122,7 @@ class RecorderService : Service() {
             ACTION_STOP -> if (running) {
                 running = false
             } else {
-                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false)) {
-                    stopAfterForeground("")
-                } else {
-                    stopSelf()
-                }
-            }
-            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true && !running) {
-                stopAfterForeground("")
+                stopSelf()
             }
         }
         return START_NOT_STICKY

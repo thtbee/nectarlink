@@ -198,7 +198,12 @@ internal fun TouchpadView(
     val activeMods = remember { mutableStateListOf<String>() }
 
     LaunchedEffect(core, pcId) {
-        core.typingLost.collect { if (it == pcId) typed = TextFieldValue("") }
+        core.typingLost.collect {
+            if (it == pcId) {
+                typed = TextFieldValue("")
+                utteranceJoiner.reset()
+            }
+        }
     }
 
     val focusRequester = remember { FocusRequester() }
@@ -400,6 +405,8 @@ internal fun TouchpadView(
                             core.remoteKey(pcId, "enter", activeMods.toList(), onStatus)
                             activeMods.clear()
                             typed = TextFieldValue("")
+                            // A new line: what's said next doesn't start with a space.
+                            utteranceJoiner.reset()
                         },
                     ),
                     modifier = Modifier

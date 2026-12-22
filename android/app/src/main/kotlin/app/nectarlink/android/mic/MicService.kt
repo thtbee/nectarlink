@@ -81,10 +81,6 @@ class MicService : Service() {
                 }
             }
             ACTION_STOP -> {
-                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) && !running) {
-                    stopAfterForeground("")
-                    return START_NOT_STICKY
-                }
                 val pcId = _streaming.value
                 running = false
                 // The phone's user stopped it: tell the PC.
@@ -92,9 +88,6 @@ class MicService : Service() {
                     (application as NectarlinkApplication).core.micStop(pcId)
                 }
                 if (job == null) stopSelf(startId)
-            }
-            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true && !running) {
-                stopAfterForeground("")
             }
         }
         return START_NOT_STICKY
