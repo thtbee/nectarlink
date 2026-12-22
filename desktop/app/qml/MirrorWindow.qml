@@ -844,6 +844,31 @@ Window {
             }
         }
 
+        property string typed: ""
+        property double lastFlush: 0
+        function typeText(text) {
+            if (typed.length === 0 && text.charCodeAt(0) < 128 && Date.now() - lastFlush > 120) {
+                Mirror.text(win.mirrorKey, text)
+                return
+            }
+            typed += text
+            typedTimer.restart()
+        }
+        function flushTyped() {
+            typedTimer.stop()
+            if (typed.length === 0)
+                return
+            const text = typed
+            typed = ""
+            lastFlush = Date.now()
+            Mirror.text(win.mirrorKey, text)
+        }
+        Timer {
+            id: typedTimer
+            interval: 30
+            onTriggered: video.flushTyped()
+        }
+
         // The keyboard: shortcuts for screenshots and recording work even
         // without remote control; text and navigation keys go to the phone.
         Keys.onPressed: (event) => {
@@ -895,6 +920,10 @@ Window {
             }
             if (!win.canControl)
                 return
+            const special = [Qt.Key_Escape, Qt.Key_Back, Qt.Key_Home, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Backspace,
+                             Qt.Key_Delete, Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab]
+            if (special.indexOf(event.key) >= 0 || (event.modifiers & Qt.ControlModifier))
+                flushTyped()
             if (Preferences.enterSends && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
                 // A plain Enter presses the app's Send; with a modifier, a new line.
                 if (event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))
@@ -941,7 +970,7 @@ Window {
                            // Qt gives Ctrl+Alt+2 the text "2" even without AltGr.
                            || ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.AltModifier)
                                && !/^[A-Za-z0-9 ]$/.test(event.text)))) {
-                Mirror.text(win.mirrorKey, event.text)
+                typeText(event.text)
                 event.accepted = true
             }
         }
