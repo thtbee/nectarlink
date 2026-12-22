@@ -112,6 +112,13 @@ Item {
                 compare(Mirror.texts, ["\u01b0\u01a1n", "\u1ee3"], "sent before the next Backspace")
             }
 
+            function test_a_click_sends_the_held_text_first() {
+                video().typeText("\u01b0")
+                compare(Mirror.texts, [], "held for a moment")
+                mouseClick(video(), video().width / 2, video().height / 2)
+                compare(Mirror.texts, ["\u01b0"], "sent before the click")
+            }
+
             function test_the_windows_own_shortcuts_still_work_while_composing() {
                 video().preedit = "ni"
                 const hidden = Preferences.hideMirrorToolbar

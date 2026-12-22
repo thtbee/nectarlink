@@ -745,6 +745,7 @@ Window {
                         Mirror.requestControl(win.mirrorKey)
                     return
                 }
+                video.flushTyped()
                 if (win.mappingOn && Keymap.keyDown(win.mirrorKey, Keymap.buttonName(mouse.button), false)) {
                     mappedButtons |= mouse.button
                     return
@@ -1476,7 +1477,10 @@ Window {
                     iconPath: Icons.lock
                     iconColor: "white"
                     label: qsTr("Lock phone")
-                    onClicked: Mirror.press(win.mirrorKey, "lock")
+                    onClicked: {
+                        video.flushTyped()
+                        Mirror.press(win.mirrorKey, "lock")
+                    }
                 }
                 IconButton {
                     id: pinBtn
