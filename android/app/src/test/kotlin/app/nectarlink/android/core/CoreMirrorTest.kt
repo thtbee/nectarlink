@@ -2,6 +2,7 @@
 package app.nectarlink.android.core
 
 import android.app.Application
+import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -52,6 +53,15 @@ class CoreMirrorTest {
         window = null,
         camera = false,
     )
+
+    @Test
+    fun onlyAnErrorNoPictureCanFollowIsAFailure() {
+        assertFalse(startMayStillCome(NectarlinkException.Denied(), camera = false))
+        assertTrue(startMayStillCome(NectarlinkException.Denied(), camera = true))
+        assertTrue(startMayStillCome(NectarlinkException.Offline(), camera = false))
+        assertFalse(startMayStillCome(NectarlinkException.Offline(), camera = true))
+        assertFalse(startMayStillCome(NectarlinkException.Unsupported(), camera = false))
+    }
 
     @Test
     fun withNoRunUpARequestGoesNowhere() {

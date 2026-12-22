@@ -1292,6 +1292,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PcMirrorConfig -> {
                 val display = event.display?.toInt()
                 pcMirrorConfigDisplay = display
+                // Refused at first, then allowed on the PC: here it is after all.
+                _pcMirrorCaptureFailed.compareAndSet(event.id, null)
                 if (lastPcMirrorKeyframe?.pcId == event.id) lastPcMirrorKeyframe = null
                 _pcMirrorConfig.value = PcMirrorConfigState(
                     pcId = event.id,

@@ -112,11 +112,7 @@ internal class CoreMirror(
                 camera,
             )
         } catch (e: NectarlinkException) {
-            // A webcam the PC hasn't allowed yet is waiting on its prompt, not failed:
-            // once allowed there, the stream arrives without asking again.
-            if (window != null || (camera && e !is NectarlinkException.Denied)) {
-                captureFailed.value = id
-            }
+            if (window != null || !startMayStillCome(e, camera)) captureFailed.value = id
             host.message(host.describe(e))
         }
     }
@@ -180,3 +176,11 @@ internal class CoreMirror(
         const val TAG = "Nectarlink"
     }
 }
+
+/**
+ * Whether [e] isn't a failure yet: a webcam the PC hasn't allowed is waiting on its prompt, and a
+ * screen says itself that its PC is away. Once allowed, the stream arrives without asking again,
+ * and that ends a failure shown for a screen too.
+ */
+internal fun startMayStillCome(e: NectarlinkException, camera: Boolean): Boolean =
+    if (camera) e is NectarlinkException.Denied else e is NectarlinkException.Offline
