@@ -292,6 +292,13 @@ fn main() -> ExitCode {
     // apartment (#1099).
     #[cfg(windows)]
     platform::keep_mta();
+    // Before any thread: programs started from here mustn't get this app's Qt.
+    #[cfg(target_os = "linux")]
+    // SAFETY: nothing above starts a thread on Linux.
+    #[allow(unsafe_code)]
+    unsafe {
+        platform::launch_env::take();
+    }
     #[cfg(linux_gst_nvenc)]
     if let Some(code) = platform::gst_nvenc::worker_main() {
         return code;
