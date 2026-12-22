@@ -61,7 +61,7 @@ Item {
         function test_both_buttons_stay_inside_a_narrow_panel() {
             panel.width = 240
             const b = button("Try again")
-            verify(b.mapToItem(panel, b.width, 0).x <= 241)
+            tryVerify(() => b.mapToItem(panel, b.width, 0).x <= 241)
             panel.width = root.width
         }
     }
