@@ -532,6 +532,23 @@ fn only_the_last_queued_picture_waits_for_the_window() {
 }
 
 #[test]
+fn a_controller_lets_go_in_the_window_it_leaves() {
+    use super::{GamepadState, PadLine, Window};
+    let device = nectarlink_core::DeviceId([9; 32]);
+    let [a, b] = [0, 3].map(|session| Window { device, session });
+    let (free, held) = (GamepadState::default(), GamepadState { lx: 20_000, ..GamepadState::default() });
+    let mut line = PadLine::default();
+    assert!(line.step(Some(a), free).is_empty());
+    assert_eq!(line.step(Some(a), held), [(a, held)]);
+    assert!(line.step(Some(a), held).is_empty(), "told once");
+    // Another mirror window comes to the front with the stick still held.
+    assert_eq!(line.step(Some(b), held), [(a, free), (b, held)]);
+    // A game comes to the front: nothing for the phone any more.
+    assert_eq!(line.step(None, held), [(b, free)]);
+    assert!(line.step(None, held).is_empty());
+}
+
+#[test]
 fn packets_the_decoder_refuses_are_counted_until_the_next_log() {
     // A picture frozen on undecodable packets logged nothing before (#1113).
     let window = super::Window { device: nectarlink_core::DeviceId([4; 32]), session: 3 };

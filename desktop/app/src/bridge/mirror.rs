@@ -255,6 +255,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "syncClipboardOnFocus"]
         fn sync_clipboard_on_focus(self: &Mirror, key: &QString);
+        /// A mirror window came to the front of this PC's windows, or left it:
+        /// the PC's controller is for the one in front.
+        #[qinvokable]
+        #[cxx_name = "setInFront"]
+        fn set_in_front(self: &Mirror, key: &QString, in_front: bool);
         /// Requests remote input control from the phone for a mirror window.
         #[qinvokable]
         #[cxx_name = "requestControl"]
@@ -1000,6 +1005,12 @@ impl qobject::Mirror {
     pub fn sync_clipboard_on_focus(&self, key: &QString) {
         if let Some(window) = Window::parse(&String::from(key)) {
             mirror::sync_clipboard_on_focus(window);
+        }
+    }
+
+    pub fn set_in_front(&self, key: &QString, in_front: bool) {
+        if let Some(window) = Window::parse(&String::from(key)) {
+            mirror::set_in_front(window, in_front);
         }
     }
 

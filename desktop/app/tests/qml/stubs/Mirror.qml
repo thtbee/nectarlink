@@ -80,6 +80,7 @@ QtObject {
     function zoomDisplay(key, w, h) {}
     function relaunch(device, pkg) { return "" }
     function syncClipboardOnFocus(key) {}
+    function setInFront(key, inFront) {}
     function dropFiles(key, urls) { return true }
     function enterWindow(key) {}
     function leaveWindow() {}

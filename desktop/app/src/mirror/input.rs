@@ -119,16 +119,29 @@ pub fn input(window: Window, input: nectarlink_core::MirrorInput) {
     let _ = queue.send((window, input));
 }
 
-/// Resolves the currently active or showing mirror window.
-fn active_or_showing_window() -> Option<Window> {
-    state(|s| {
-        if let Some(active) = s.active_window
-            && s.windows.get(&active).is_some_and(|w| matches!(w.phase, Phase::Showing))
-        {
-            return Some(active);
+/// The mirror window in front of everything else, if one is: this PC's
+/// controller is for that one, and for a game or another app otherwise.
+static IN_FRONT: Mutex<Option<Window>> = Mutex::new(None);
+/// The window in front changed, or a window shows a picture now.
+static PAD_TARGET_CHANGED: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// `window` came to the front, or isn't there any more.
+pub fn set_in_front(window: Window, in_front: bool) {
+    {
+        let mut current = IN_FRONT.lock().unwrap_or_else(|e| e.into_inner());
+        if in_front {
+            *current = Some(window);
+        } else if *current == Some(window) {
+            *current = None;
         }
-        s.windows.iter().find(|(_, shown)| matches!(shown.phase, Phase::Showing)).map(|(w, _)| *w)
-    })
+    }
+    PAD_TARGET_CHANGED.notify_one();
+}
+
+/// The window the controller drives: the one in front, while it shows a picture.
+fn pad_target() -> Option<Window> {
+    let window = *IN_FRONT.lock().unwrap_or_else(|e| e.into_inner());
+    window.filter(|w| matches!(phase(w), Some(Phase::Showing)))
 }
 
 pub(super) fn dropped_paths(urls: &QStringList) -> Vec<PathBuf> {
@@ -230,9 +243,6 @@ pub fn request_control(key: &str) {
 /// Notifies PC-to-phone cursor/keyboard Flow when the mouse enters `key`.
 pub fn enter_window(key: &str) {
     if let Some(win) = Window::parse(key) {
-        state(|s| {
-            s.active_window = Some(win);
-        });
         crate::input_share::enter_remote(win.device);
     }
 }
@@ -288,9 +298,6 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
 /// Sends the PC's clipboard to the phone when `window` gains focus, if
 /// "Clipboard follows control" is on.
 pub fn sync_clipboard_on_focus(window: Window) {
-    state(|s| {
-        s.active_window = Some(window);
-    });
     if crate::settings::flow_follow_clipboard() {
         sync_clipboard_for_device(window.device);
     }
@@ -357,10 +364,14 @@ pub fn normalize_gamepad_state(raw: GamepadState) -> GamepadState {
 #[allow(unsafe_code)]
 fn poll_xinput_gamepad() -> Option<GamepadState> {
     use windows::Win32::UI::Input::XboxController::{XINPUT_STATE, XInputGetState};
-    for user_index in 0..4u32 {
+    // The slot the controller was in last: asking an empty one is slow.
+    static SLOT: AtomicU32 = AtomicU32::new(0);
+    let last = SLOT.load(Ordering::Relaxed);
+    for user_index in (0..4u32).map(|n| (last + n) % 4) {
         let mut xstate = XINPUT_STATE::default();
         // SAFETY: xstate is a valid stack-allocated XINPUT_STATE for slot 0..3.
         if unsafe { XInputGetState(user_index, &mut xstate) } == 0 {
+            SLOT.store(user_index, Ordering::Relaxed);
             let gp = xstate.Gamepad;
             return Some(normalize_gamepad_state(GamepadState {
                 buttons: gp.wButtons.0,
@@ -623,40 +634,74 @@ fn poll_gamepad() -> Option<GamepadState> {
     None
 }
 
+/// Which window has the controller, and what it was last told.
+#[derive(Debug, Default)]
+pub(super) struct PadLine {
+    window: Option<Window>,
+    state: GamepadState,
+}
+
+impl PadLine {
+    /// The controller is `state` now and `target` the window it's for: what
+    /// to tell which window. One that loses the controller hears that
+    /// everything was let go, or a held stick would go on there.
+    pub(super) fn step(
+        &mut self,
+        target: Option<Window>,
+        state: GamepadState,
+    ) -> Vec<(Window, GamepadState)> {
+        let mut tell = Vec::new();
+        if target != self.window {
+            if let Some(old) = self.window
+                && self.state != GamepadState::default()
+            {
+                tell.push((old, GamepadState::default()));
+            }
+            *self = PadLine { window: target, state: GamepadState::default() };
+        }
+        if let Some(window) = target
+            && state != self.state
+        {
+            self.state = state;
+            tell.push((window, state));
+        }
+        tell
+    }
+}
+
+/// How often a controller is looked for while there's none. Asking for one
+/// that isn't there is slow, so not on the threads everything else shares.
+const LOOK_FOR_PAD_EVERY: Duration = Duration::from_secs(3);
+
+/// Sends this PC's controller to the mirror window in front from now on; asleep
+/// while there's none. Called whenever a window starts showing its picture.
 pub(super) fn ensure_gamepad_loop() {
     static RUNNING: AtomicBool = AtomicBool::new(false);
+    PAD_TARGET_CHANGED.notify_one();
     if RUNNING.swap(true, Ordering::AcqRel) {
         return;
     }
     core_host::spawn(async move {
-        let mut last_state = GamepadState::default();
+        let mut line = PadLine::default();
+        let mut connected = false;
         loop {
-            let target = active_or_showing_window().filter(|w| matches!(phase(w), Some(Phase::Showing)));
-            let Some(window) = target else {
-                RUNNING.store(false, Ordering::Release);
-                // A window that started showing just now found the loop still
-                // running and left it to this one.
-                let showing =
-                    active_or_showing_window().is_some_and(|w| matches!(phase(&w), Some(Phase::Showing)));
-                if showing && !RUNNING.swap(true, Ordering::AcqRel) {
-                    continue;
-                }
-                break;
+            let target = pad_target();
+            let current = if target.is_none() {
+                None
+            } else if connected {
+                poll_gamepad()
+            } else {
+                tokio::task::spawn_blocking(poll_gamepad).await.ok().flatten()
             };
-            match poll_gamepad() {
-                Some(current) => {
-                    if current != last_state {
-                        last_state = current;
-                        input(window, current.to_mirror_input());
-                    }
-                    tokio::time::sleep(Duration::from_millis(16)).await;
-                }
-                None => {
-                    if last_state != GamepadState::default() {
-                        last_state = GamepadState::default();
-                        input(window, last_state.to_mirror_input());
-                    }
-                    tokio::time::sleep(Duration::from_millis(250)).await;
+            connected = current.is_some();
+            for (window, state) in line.step(target, current.unwrap_or_default()) {
+                input(window, state.to_mirror_input());
+            }
+            match (target, connected) {
+                (None, _) => PAD_TARGET_CHANGED.notified().await,
+                (Some(_), true) => tokio::time::sleep(Duration::from_millis(16)).await,
+                (Some(_), false) => {
+                    let _ = tokio::time::timeout(LOOK_FOR_PAD_EVERY, PAD_TARGET_CHANGED.notified()).await;
                 }
             }
         }

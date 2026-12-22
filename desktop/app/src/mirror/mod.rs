@@ -669,6 +669,7 @@ pub fn stop(window: Window) {
     if window.session == MIRROR_SCREEN {
         crate::hdc::window_closed(window.device);
     }
+    set_in_front(window, false);
     stop_recording(window);
     clear_window_buffers(&window);
     state(|s| {

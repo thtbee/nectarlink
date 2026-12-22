@@ -206,8 +206,6 @@ pub(super) struct State {
     pub(super) windows: HashMap<Window, Shown>,
     /// See [`take_focus_request`].
     pub(super) focus_requested: Option<Window>,
-    /// Most recently focused or interacted-with mirror window.
-    pub(super) active_window: Option<Window>,
     /// Last clipboard text synced on window focus so unchanged text isn't resent.
     pub(super) last_focus_clip: Option<String>,
     /// Phones whose sound is coming in.
@@ -316,7 +314,6 @@ impl Default for State {
         Self {
             windows: HashMap::new(),
             focus_requested: None,
-            active_window: None,
             last_focus_clip: None,
             sound: HashSet::new(),
             stay_awake: HashSet::new(),
@@ -348,18 +345,9 @@ pub(super) fn set_phase(window: Window, phase: Phase) {
         stop_recording(window);
     }
     let (showing, pending_notification) = state(|s| {
-        // A share with no window here (the phone's sound on its own, or the
-        // webcam's) never becomes the active window.
+        // Not a share with no window here (the phone's sound on its own, or
+        // the webcam's).
         let showing = showing && s.windows.contains_key(&window);
-        if showing && s.active_window.is_none() {
-            s.active_window = Some(window);
-        } else if !showing && s.active_window == Some(window) {
-            s.active_window = s
-                .windows
-                .iter()
-                .find(|(w, shown)| **w != window && matches!(shown.phase, Phase::Showing))
-                .map(|(w, _)| *w);
-        }
         let pending = s.windows.get_mut(&window).and_then(|shown| {
             shown.phase = phase;
             shown.pending_notification.take()
