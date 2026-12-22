@@ -32,4 +32,5 @@ QtObject {
     function confirm(match) { record("confirm|" + match) }
     function cancel() { record("cancel") }
     function setNearbyShown(shown) {}
+    function installQr() { return JSON.stringify({ path: "M0 0h1v1h-1z", size: 29 }) }
 }

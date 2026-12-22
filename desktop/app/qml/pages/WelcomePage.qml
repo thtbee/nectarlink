@@ -2,8 +2,8 @@
 import QtQuick
 import app.nectarlink
 
-// First run: pair a phone. Also covers the moment before the core is ready
-// and the (rare) case where it failed to start.
+// Shown until the core is ready, and in the rare case where it can't start.
+// Pairing is the walkthrough's and Home's.
 Item {
     id: page
 
@@ -45,17 +45,6 @@ Item {
                 text: page.status === "failed"
                       ? qsTr("NectarLink couldn't start.")
                       : qsTr("Your phone and this PC, together. Pair once and they find each other from then on.")
-            }
-        }
-
-        Card {
-            width: parent.width
-            padding: 24
-            visible: page.status === "ready"
-            PairingPanel {
-                width: parent.width
-                cancellable: false
-                running: page.visible && page.status === "ready"
             }
         }
 

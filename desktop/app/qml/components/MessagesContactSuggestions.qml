@@ -65,17 +65,9 @@ Rectangle {
                     anchors.leftMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34; height: 34
-                    RoundedImage {
-                        anchors.fill: parent
-                        radius: width / 2
-                        visible: srow.modelData.photo.length > 0 && status === Image.Ready
-                        source: srow.modelData.photo
-                        sourceSize: Qt.size(68, 68)
-                        fillMode: Image.PreserveAspectCrop
-                    }
                     Avatar {
                         anchors.fill: parent
-                        visible: srow.modelData.photo.length === 0
+                        photo: srow.modelData.photo
                         name: srow.modelData.name
                         hue: page.hueOf(srow.modelData.name)
                     }
@@ -103,7 +95,7 @@ Rectangle {
                         elide: Text.ElideRight
                     }
                 }
-                HoverHandler { id: sHover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: sHover; cursorShape: Theme.controlCursor }
                 TapHandler { onTapped: srow.choose() }
             }
         }

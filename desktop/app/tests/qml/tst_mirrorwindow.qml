@@ -516,6 +516,36 @@ Item {
             }
         }
 
+        function test_a_maximized_size_is_not_remembered() {
+            Mirror.savedGeometry = null
+            mirror.rememberGeometry()
+            verify(Mirror.savedGeometry !== null)
+            try {
+                mirror.showMaximized()
+                tryCompare(mirror, "visibility", Window.Maximized)
+                Mirror.savedGeometry = null
+                mirror.rememberGeometry()
+                compare(Mirror.savedGeometry, null)
+            } finally {
+                mirror.showNormal()
+                tryCompare(mirror, "visibility", Window.Windowed)
+            }
+        }
+
+        // A press Windows takes away (the lock screen) never gets its release.
+        function test_a_press_that_ends_early_lifts_the_finger() {
+            const pointer = find(mirror.contentItem, (i) => i.letGo !== undefined)
+            verify(pointer)
+            Mirror.touches = []
+            pointer.letGo()
+            compare(Mirror.touches, [], "no finger was down")
+            pointer.down = true
+            pointer.lastPoint = { x: 0.5, y: 0.5 }
+            pointer.canceled()
+            compare(Mirror.touches, ["up"])
+            verify(!pointer.down)
+        }
+
         function test_app_window_resize_passes_device_pixel_ratio() {
             const windows = Mirror.windows
             const info = JSON.parse(windows)[0]

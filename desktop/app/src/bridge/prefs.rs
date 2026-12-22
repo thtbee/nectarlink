@@ -273,6 +273,9 @@ pub mod qobject {
         #[qproperty(bool, type_otp_hotkey_on, cxx_name = "typeOtpHotkeyOn")]
         /// Its keys (e.g. `"Ctrl+Alt+O"`).
         #[qproperty(QString, type_otp_hotkey, cxx_name = "typeOtpHotkey")]
+        /// The global shortcuts Windows refused because another app has
+        /// them, one a line. Not a setting.
+        #[qproperty(QString, taken_hotkeys)]
         /// AI agents may use NectarLink (MCP, the CLI, the v2 API). Off by default.
         #[qproperty(bool, agent_access_enabled)]
         /// Every agent is read-only.
@@ -949,6 +952,7 @@ pub struct PreferencesRust {
     shelf_geometry: QString,
     type_otp_hotkey_on: bool,
     type_otp_hotkey: QString,
+    taken_hotkeys: QString,
     agent_access_enabled: bool,
     agent_read_only: bool,
     local_api_enabled: bool,
@@ -1103,6 +1107,10 @@ impl qobject::Preferences {
     fn refresh_runtime_flags(mut self: Pin<&mut Self>) {
         // The folder for received files may have gone away or come back.
         self.as_mut().show_received_folder();
+        let taken = QString::from(&crate::hotkey_keys::taken().join("\n"));
+        if *self.taken_hotkeys() != taken {
+            self.as_mut().set_taken_hotkeys(taken);
+        }
         let on = crate::pc_audio_stream::speaker_on();
         if *self.stream_pc_audio_to_phone() != on {
             self.as_mut().set_stream_pc_audio_to_phone(on);
@@ -1912,16 +1920,24 @@ impl qobject::Preferences {
         if trig.is_empty() || act.is_empty() {
             return;
         }
+        let arg = String::from(param).trim().to_owned();
         let mut rules = crate::settings::automation_rules();
-        let next_id = new_rule_id("auto", rules.iter().map(|r| r.id.as_str()));
-        rules.push(crate::automations::AutomationRule {
-            id: next_id,
-            name: format!("{trig} → {act}"),
-            enabled: true,
-            trigger: trig,
-            action_kind: act,
-            action_arg: String::from(param).trim().to_owned(),
-        });
+        // The same rule twice would act twice: the one there is turned on.
+        if let Some(same) =
+            rules.iter_mut().find(|r| r.trigger == trig && r.action_kind == act && r.action_arg == arg)
+        {
+            same.enabled = true;
+        } else {
+            let next_id = new_rule_id("auto", rules.iter().map(|r| r.id.as_str()));
+            rules.push(crate::automations::AutomationRule {
+                id: next_id,
+                name: format!("{trig} → {act}"),
+                enabled: true,
+                trigger: trig,
+                action_kind: act,
+                action_arg: arg,
+            });
+        }
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
         crate::settings::set_automation_rules(rules);
         self.as_mut().set_automation_rules_json(QString::from(&json));

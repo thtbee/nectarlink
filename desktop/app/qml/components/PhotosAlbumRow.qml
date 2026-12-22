@@ -16,7 +16,9 @@ Item {
     height: 54
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: albumRow.title
+    Accessible.name: albumRow.title + ", " + albumRow.count
+    Accessible.selectable: true
+    Accessible.selected: albumRow.selected
     Accessible.onPressAction: albumRow.clicked()
     Keys.onReturnPressed: albumRow.clicked()
     Keys.onEnterPressed: albumRow.clicked()
@@ -54,12 +56,10 @@ Item {
                     color: Theme.surfaceContentVariant
                     visible: coverImg.status !== Image.Ready
                 }
-                Image {
+                RoundedImage {
                     id: coverImg
-                    autoTransform: true
                     anchors.fill: parent
-                    asynchronous: true
-                    fillMode: Image.PreserveAspectCrop
+                    radius: Theme.radiusSm
                     sourceSize: Qt.size(72, 72)
                     source: albumRow.thumbUrl
                     visible: status === Image.Ready
@@ -86,11 +86,11 @@ Item {
                 role: "caption"
                 muted: !albumRow.selected
                 color: albumRow.selected ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
-                text: qsTranslate("PhotosPage", "%1").arg(albumRow.count)
+                text: Qt.locale().toString(albumRow.count)
             }
         }
     }
 
-    HoverHandler { id: albumHover; cursorShape: Qt.PointingHandCursor }
+    HoverHandler { id: albumHover; cursorShape: Theme.controlCursor }
     TapHandler { onTapped: albumRow.clicked() }
 }

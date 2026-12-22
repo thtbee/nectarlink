@@ -138,8 +138,27 @@ Item {
             tryVerify(() => other.active && !shelf.active)
         }
 
+        // What the list shows, top to bottom: the headings and the clips under them.
+        function historyRows() {
+            const rows = []
+            const add = (heading, clips, folded) => {
+                if (clips.length === 0)
+                    return
+                rows.push({ heading: heading })
+                if (!folded) {
+                    for (const clip of clips)
+                        rows.push({ clip: clip })
+                }
+            }
+            add("Pinned", shelf.visiblePinnedClips, shelf.pinnedCollapsed)
+            add("Recent", shelf.visibleRecentClips, false)
+            add("Current clipboard", shelf.visibleLiveClips, false)
+            compare(shelf.historyEmpty, rows.length === 0)
+            return rows
+        }
+
         function rowIds() {
-            return shelf.historyRows.map(row => row.clip ? row.clip.id : "#" + row.heading)
+            return historyRows().map(row => row.clip ? row.clip.id : "#" + row.heading)
         }
 
         function test_pinned_then_recent() {
@@ -172,7 +191,7 @@ Item {
             compare(rowIds(), ["#Pinned", "p1", "p2", "p3", "#Recent", "r1"])
             verify(shelf.canReorder)
             shelf.filter = "files"
-            compare(shelf.historyRows.length, 0)
+            compare(historyRows().length, 0)
             verify(!shelf.canReorder)
         }
 
@@ -183,7 +202,7 @@ Item {
             compare(rowIds(), ["#Pinned", "p2"])
             verify(!shelf.canReorder)
             field.text = "nothing like this"
-            compare(shelf.historyRows.length, 0)
+            compare(historyRows().length, 0)
             field.text = ""
             verify(shelf.canReorder)
         }
@@ -244,7 +263,7 @@ Item {
             menu.close()
             compare(root.calls("clearAll").length, 0)
             compare(root.calls("clearUnpinned").length, 0)
-            const confirm = root.buttons(shelf.contentItem, "Clear all history")
+            const confirm = root.buttons(shelf.contentItem, "Clear")
             compare(confirm.length, 1)
             confirm[0].clicked()
             // Pinned clips stay unless asked (#1303).
@@ -263,7 +282,7 @@ Item {
             verify(!removePinned.selected, "off by default")
             removePinned.clicked()
             verify(removePinned.selected)
-            root.buttons(shelf.contentItem, "Clear all history")[0].clicked()
+            root.buttons(shelf.contentItem, "Clear")[0].clicked()
             compare(root.calls("clearAll").length, 1)
             compare(root.calls("clearUnpinned").length, 0)
             // It's off again the next time it asks.
@@ -271,6 +290,29 @@ Item {
             menu.chosen("all")
             menu.close()
             verify(!removePinned.selected)
+        }
+
+        // Two Escape shortcuts at once run neither (tst_escapeshortcuts).
+        function test_escape_closes_the_incognito_menu_only() {
+            const menu = findChild(shelf, "shelfIncognitoMenu")
+            findChild(shelf, "shelfIncognito").clicked()
+            verify(menu.opened)
+            verify(shelf.anyMenuOpen)
+            verify(!findChild(shelf, "shelfCancelShortcut").enabled)
+            menu.close()
+            verify(!shelf.anyMenuOpen)
+            verify(findChild(shelf, "shelfCancelShortcut").enabled)
+        }
+
+        // Up and down is how a finger scrolls the list; a mouse has its wheel.
+        function test_a_finger_going_up_scrolls_and_does_not_take_the_card() {
+            const from = Qt.point(50, 50)
+            const finger = (x, y) => ({ x: x, y: y, source: Qt.MouseEventSynthesizedByQt })
+            const mouse = (x, y) => ({ x: x, y: y, source: Qt.MouseEventNotSynthesized })
+            verify(!shelf.dragsOut(finger(52, 10), from))
+            verify(shelf.dragsOut(finger(80, 45), from))
+            verify(shelf.dragsOut(mouse(52, 10), from))
+            verify(!shelf.dragsOut(mouse(54, 52), from), "not yet")
         }
 
         function test_incognito_toggle_indicates_when_recording_paused() {
@@ -515,9 +557,9 @@ Item {
 
             const field = root.findAll(shelf.contentItem, item => item.objectName === "shelfSearch")[0]
             field.text = "Pixel"
-            compare(shelf.historyRows.length, 0, "hidden device names don't match search")
+            compare(historyRows().length, 0, "hidden device names don't match search")
             Preferences.shelfControls = '{"showClipDevice":true}'
-            verify(shelf.historyRows.length > 0)
+            verify(historyRows().length > 0)
             field.text = ""
         }
 

@@ -126,6 +126,7 @@ Column {
             && AppController.unlockSetUp(deviceCard.deviceId)
         property bool busy: false
         property string message: ""
+        property bool failed: false
         visible: Qt.platform.os === "windows" && switchOn
         width: parent.width
         // Lined up with the row's text above (icon 20 + 14).
@@ -152,6 +153,9 @@ Column {
                     needs_program_files: qsTranslate("SettingsPage", "Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.")
                 }
                 unlockSetup.message = messages[result] !== undefined ? messages[result] : ""
+                unlockSetup.failed = result !== "done"
+                if (unlockSetup.message.length > 0)
+                    unlockMessage.Accessible.announce(unlockSetup.message)
                 unlockSetup.resultRevision++
             }
         }
@@ -174,20 +178,14 @@ Column {
                 color: Theme.surfaceContainerHighest
                 border.width: unlockPassword.activeFocus ? 2 : 1
                 border.color: unlockPassword.activeFocus ? Theme.primary : Theme.outlineVariant
-                TextInput {
+                Field {
                     id: unlockPassword
                     objectName: "unlockPassword"
                     anchors.fill: parent
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
                     verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(12)
-                    renderType: Theme.textRenderType
                     echoMode: TextInput.Password
                     passwordCharacter: "•"
                     enabled: !unlockSetup.busy
@@ -217,10 +215,12 @@ Column {
             }
         }
         Txt {
+            id: unlockMessage
             visible: unlockSetup.message.length > 0
             width: parent.width - unlockSetup.leftPadding
             wrapMode: Text.WordWrap
             role: "bodySmall"
+            color: unlockSetup.failed ? Theme.error : Theme.surfaceContent
             text: unlockSetup.message
         }
     }

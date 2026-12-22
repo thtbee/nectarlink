@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Window
 import app.nectarlink
 
-// The banner at the foot of the Shelf: drop or flick items here to send,
+// The banner at the foot of the Shelf: drop items here to send,
 // what was just sent, and Undo while a send can still be cancelled.
 Rectangle {
     id: dropBanner
@@ -51,6 +51,7 @@ Rectangle {
         Txt {
             id: dropLabel
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, dropBanner.width - 18 - 8 - 24)
             role: "bodySmall"
             weight: 600
             color: shelfDropArea.containsDrag
@@ -68,7 +69,7 @@ Rectangle {
                             : qsTranslate("ShelfWindow", "Queued for %1").arg(shelfWin.sendDeviceName)))
                     : (shelfWin.undoCancelled
                         ? qsTranslate("ShelfWindow", "Send cancelled")
-                        : qsTranslate("ShelfWindow", "Drop or flick items here to send")))
+                        : qsTranslate("ShelfWindow", "Drop items here to send")))
         }
     }
 

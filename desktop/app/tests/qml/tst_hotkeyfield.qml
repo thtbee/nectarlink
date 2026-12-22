@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// The box that records a global shortcut: what it takes, what it leaves to
+// the apps, and what it says when a shortcut can't work.
+Item {
+    id: root
+    width: 500
+    height: 200
+
+    Component {
+        id: component
+        HotkeyField {
+            value: "Ctrl+Alt+S"
+            fallback: "Ctrl+Alt+S"
+            label: "Shelf shortcut"
+            property var saved: []
+            onRecorded: (keys) => { saved = saved.concat([keys]); value = keys }
+        }
+    }
+
+    TestCase {
+        name: "HotkeyField"
+        when: windowShown
+
+        function init() { Preferences.takenHotkeys = "" }
+
+        function make() {
+            const field = createTemporaryObject(component, root)
+            verify(field !== null)
+            findChild(field, "hotkeyInput").forceActiveFocus()
+            return field
+        }
+
+        function test_records_the_keys_pressed() {
+            const field = make()
+            keyClick(Qt.Key_K, Qt.ControlModifier | Qt.AltModifier)
+            compare(field.saved, ["Ctrl+Alt+K"])
+            compare(findChild(field, "hotkeyInput").text, "Ctrl+Alt+K")
+            keyClick(Qt.Key_F9, Qt.ControlModifier)
+            compare(field.value, "Ctrl+F9")
+            compare(field.problem, "")
+        }
+
+        function test_leaves_typing_and_editing_keys_to_the_apps_data() {
+            return [
+                { tag: "Ctrl+B", key: Qt.Key_B, mods: Qt.ControlModifier },
+                { tag: "Ctrl+Space", key: Qt.Key_Space, mods: Qt.ControlModifier },
+                { tag: "Shift+H", key: Qt.Key_H, mods: Qt.ShiftModifier },
+                { tag: "Shift+/", key: Qt.Key_Question, mods: Qt.ShiftModifier }
+            ]
+        }
+        function test_leaves_typing_and_editing_keys_to_the_apps(data) {
+            const field = make()
+            keyClick(data.key, data.mods)
+            compare(field.saved, [])
+            compare(findChild(field, "hotkeyInput").text, "Ctrl+Alt+S")
+            verify(field.problem.indexOf(data.tag) >= 0, field.problem)
+            // Said until the next keys, and not for a shortcut that's fine.
+            keyClick(Qt.Key_J, Qt.ControlModifier | Qt.AltModifier)
+            compare(field.problem, "")
+        }
+
+        function test_editing_keys_work_on_the_box() {
+            const field = make()
+            const input = findChild(field, "hotkeyInput")
+            keyClick(Qt.Key_A, Qt.ControlModifier)
+            compare(input.selectedText, "Ctrl+Alt+S")
+            keyClick(Qt.Key_C, Qt.ControlModifier)
+            compare(field.saved, [])
+            compare(field.problem, "")
+            keyClick(Qt.Key_X, Qt.ControlModifier)
+            compare(field.saved, [""])
+            keyClick(Qt.Key_V, Qt.ControlModifier)
+            compare(field.saved, ["", "Ctrl+Alt+S"])
+        }
+
+        function test_words_that_are_not_a_shortcut_are_not_saved() {
+            const field = make()
+            field.take("hello")
+            compare(field.saved, [])
+            compare(field.problem, field.notOne)
+            field.take(" ctrl + shift + f10 ")
+            compare(field.saved, ["Ctrl+Shift+F10"])
+            keyClick(Qt.Key_H)
+            compare(field.saved.length, 1)
+            compare(field.problem, field.notOne)
+        }
+
+        function test_backspace_turns_it_off_and_reset_brings_it_back() {
+            const field = make()
+            keyClick(Qt.Key_Backspace)
+            compare(field.value, "")
+            compare(field.problem, "")
+            field.take(field.fallback)
+            compare(field.value, "Ctrl+Alt+S")
+        }
+
+        function test_says_when_another_app_or_shortcut_has_the_keys() {
+            const field = make()
+            field.others = [{ name: "Take photo", keys: "ctrl+alt+s" }]
+            verify(field.problem.indexOf("Take photo") >= 0)
+            field.others = []
+            compare(field.problem, "")
+            Preferences.takenHotkeys = "Ctrl+Alt+C\nCtrl+Alt+S"
+            verify(field.problem.length > 0)
+            compare(field.saved, [])
+        }
+
+        // The boxes write punctuation keys as the PC's parser reads them
+        // (#1281): by the US key without Shift.
+        function test_punctuation_keys_are_written_without_shift() {
+            const field = make()
+            const press = (key, modifiers) => field.comboOf({ key: key, modifiers: modifiers })
+            compare(press(Qt.Key_QuoteLeft, Qt.ControlModifier), "Ctrl+`")
+            compare(press(Qt.Key_AsciiTilde, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+`")
+            compare(press(Qt.Key_Slash, Qt.ControlModifier | Qt.AltModifier), "Ctrl+Alt+/")
+            compare(press(Qt.Key_Question, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+/")
+            compare(press(Qt.Key_Plus, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+=")
+            compare(press(Qt.Key_Bar, Qt.AltModifier | Qt.ShiftModifier), "Alt+Shift+\\")
+            compare(press(Qt.Key_BracketLeft, Qt.ControlModifier), "Ctrl+[")
+            compare(press(Qt.Key_Semicolon, Qt.ControlModifier), "Ctrl+;")
+            compare(press(Qt.Key_Apostrophe, Qt.ControlModifier), "Ctrl+'")
+            compare(press(Qt.Key_Comma, Qt.ControlModifier), "Ctrl+,")
+            compare(press(Qt.Key_Period, Qt.ControlModifier), "Ctrl+.")
+            compare(press(Qt.Key_Minus, Qt.ControlModifier), "Ctrl+-")
+            // Letters, a key without a modifier, and keys it can't use.
+            compare(press(Qt.Key_S, Qt.ControlModifier | Qt.AltModifier), "Ctrl+Alt+S")
+            compare(press(Qt.Key_QuoteLeft, Qt.NoModifier), "")
+            compare(press(Qt.Key_At, Qt.ControlModifier), "")
+            compare(press(Qt.Key_Odiaeresis, Qt.ControlModifier), "")
+            field.take("Ctrl+`")
+            compare(field.value, "Ctrl+`", "Ctrl with a punctuation key is fine")
+        }
+    }
+}

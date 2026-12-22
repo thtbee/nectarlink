@@ -70,11 +70,12 @@ Item {
             return chronoText()
         if (!liveData.indeterminate && Number(liveData.max) > 0) {
             const pct = Math.min(100, Math.max(0, Math.round(Number(liveData.progress) * 100 / Number(liveData.max))))
-            return pct + "%"
+            return Format.percent(pct)
         }
         return ""
     }
     property bool replying: false
+    property alias replyText: input.text
     property bool canOpenApp: false
     // A text or call the app shows itself (Messages, Calls) when that's turned
     // on: clickable even where the phone's app can't open in a window.
@@ -210,7 +211,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: item.clickable && !item.replying ? Qt.LeftButton : Qt.NoButton
-        cursorShape: item.clickable && !item.replying ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: item.clickable && !item.replying ? Theme.controlCursor : Qt.ArrowCursor
         onClicked: if (item.clickable && !item.replying) item.openApp()
     }
 
@@ -351,7 +352,8 @@ Item {
                         }
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
-                            role: "mono"
+                            role: "body"
+                            font.features: ({ "tnum": 1 })
                             size: 10
                             weight: Font.Bold
                             color: Theme.graphite ? Theme.primary : Theme.primaryContainerContent
@@ -374,7 +376,8 @@ Item {
                     Txt {
                         id: groupCountLabel
                         anchors.centerIn: parent
-                        role: "mono"
+                        role: "body"
+                        font.features: ({ "tnum": 1 })
                         size: 10
                         weight: Font.DemiBold
                         color: Theme.surfaceContentVariant
@@ -403,7 +406,8 @@ Item {
                 visible: item.liveRightLabel.length > 0
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                role: "mono"
+                role: "body"
+                font.features: ({ "tnum": 1 })
                 size: 11
                 weight: Font.DemiBold
                 color: Theme.primary
@@ -541,7 +545,19 @@ Item {
             visible: item.imageUrl.length > 0 && status === Image.Ready
             source: item.imageUrl
             sourceSize.width: 640
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Open the picture")
+            Accessible.onPressAction: item.imageClicked(item.imageUrl)
+            Keys.onPressed: (event) => {
+                if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                    return
+                event.accepted = true
+                if (!event.isAutoRepeat)
+                    item.imageClicked(item.imageUrl)
+            }
+            FocusRing {}
+            HoverHandler { cursorShape: Theme.controlCursor }
             TapHandler {
                 onTapped: {
                     if (item.imageUrl.length > 0)
@@ -623,7 +639,7 @@ Item {
             border.width: input.activeFocus ? 2 : 1
             border.color: input.activeFocus ? Theme.primary : Theme.outlineVariant
 
-            TextInput {
+            Field {
                 id: input
                 objectName: "replyInput"
                 anchors.left: parent.left
@@ -631,27 +647,12 @@ Item {
                 anchors.right: sendButton.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
-                font.pixelSize: Theme.textPx(14)
-                renderType: Theme.textRenderType
-                color: Theme.surfaceContent
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
-                clip: true
                 Keys.onReturnPressed: item.send()
                 Keys.onEnterPressed: item.send()
                 Keys.onEscapePressed: { text = ""; item.replying = false }
                 Accessible.name: qsTr("Reply to %1").arg(item.title)
 
-                Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    visible: Theme.hintShown(input)
-                    role: "body"
-                    muted: true
-                    text: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)
-                }
+                hint: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)
             }
             IconButton {
                 id: sendButton

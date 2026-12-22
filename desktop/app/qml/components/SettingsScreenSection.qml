@@ -85,7 +85,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.keyboard
                     title: qsTranslate("SettingsPage", "Enter sends messages")
-                    description: qsTranslate("SettingsPage", "When you type on the phone from this PC, Enter presses the app's Send and Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone.")
+                    description: Format.withKeys(qsTranslate("SettingsPage", "When you type on the phone from this PC, Enter presses the app's Send and Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone."))
                     Toggle {
                         label: qsTranslate("SettingsPage", "Enter sends messages")
                         checked: Preferences.enterSends
@@ -113,7 +113,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.eyeOff
                     title: qsTranslate("SettingsPage", "Toolbar in mirroring and app windows")
-                    description: qsTranslate("SettingsPage", "Shows when the pointer is near the top of the window. Off, Ctrl+Shift+T in a window shows it again.")
+                    description: Format.withKeys(qsTranslate("SettingsPage", "Shows when the pointer is near the top of the window. Off, Ctrl+Shift+T in a window shows it again."))
                     Toggle {
                         label: qsTranslate("SettingsPage", "Toolbar in mirroring and app windows")
                         checked: !Preferences.hideMirrorToolbar

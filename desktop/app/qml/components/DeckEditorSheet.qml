@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import QtQuick.Dialogs
 import app.nectarlink
 
 // The sheet to add or edit a Deck tile: what it can do on the left, in groups,
@@ -9,8 +8,8 @@ import app.nectarlink
 Sheet {
     id: editorSheet
     required property Item page
-    required property FileDialog imagePicker
-    required property FileDialog appFilePicker
+    required property FilePicker imagePicker
+    required property FilePicker appFilePicker
 
     cardWidth: 780
 
@@ -55,6 +54,12 @@ Sheet {
             steps.push(step)
         }
         setSteps(steps)
+    }
+    // A step's box, as it's typed in: changed in place, because new steps
+    // rebuild the rows and the box with them.
+    function typeStep(i, field, value) {
+        macroSteps[i][field] = value
+        paramValue = JSON.stringify(macroSteps)
     }
     function changeStep(i, field, value) {
         const steps = macroSteps.slice()
@@ -375,20 +380,15 @@ Sheet {
                                 border.width: paramInput.activeFocus ? 2 : 1
                                 border.color: paramInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
-                                TextInput {
+                                Field {
                                     id: paramInput
                                     anchors.fill: parent
                                     anchors.leftMargin: 12
                                     anchors.rightMargin: 12
                                     verticalAlignment: TextInput.AlignVCenter
-                                    clip: true
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
                                     font.family: editorSheet.actionKind === "run_command"
                                         ? Theme.fontMono : Theme.fontUi
                                     font.pixelSize: Theme.textPx(13)
-                                    renderType: Theme.textRenderType
                                     text: editorSheet.paramValue
                                     onTextEdited: editorSheet.paramValue = text
                                     Accessible.name: qsTranslate("DeckPage", "Action parameter")
@@ -538,25 +538,17 @@ Sheet {
                                             color: Theme.surfaceContainer
                                             border.width: stepParam.activeFocus ? 2 : 1
                                             border.color: stepParam.activeFocus ? Theme.primary : Theme.outlineVariant
-                                            TextInput {
+                                            Field {
                                                 id: stepParam
                                                 anchors.fill: parent
                                                 anchors.leftMargin: 10
                                                 anchors.rightMargin: 10
                                                 verticalAlignment: TextInput.AlignVCenter
-                                                clip: true
-                                                color: Theme.surfaceContent
-                                                selectionColor: Theme.primaryContainer
-                                                selectedTextColor: Theme.primaryContainerContent
                                                 font.family: stepRow.kind === "run_command" || stepRow.kind === "shortcut"
                                                     ? Theme.fontMono : Theme.fontUi
                                                 font.pixelSize: Theme.textPx(13)
-                                                renderType: Theme.textRenderType
                                                 text: stepRow.modelData.param || ""
-                                                onEditingFinished: {
-                                                    if (text !== (stepRow.modelData.param || ""))
-                                                        editorSheet.changeStep(stepRow.index, "param", text)
-                                                }
+                                                onTextEdited: editorSheet.typeStep(stepRow.index, "param", text)
                                                 Accessible.name: qsTranslate("DeckPage", "Step %1 value").arg(stepRow.index + 1)
                                             }
                                         }
@@ -577,27 +569,22 @@ Sheet {
                                                 color: Theme.surfaceContainer
                                                 border.width: waitInput.activeFocus ? 2 : 1
                                                 border.color: waitInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                                                TextInput {
+                                                Field {
                                                     id: waitInput
                                                     anchors.fill: parent
                                                     anchors.leftMargin: 8
                                                     anchors.rightMargin: 8
                                                     verticalAlignment: TextInput.AlignVCenter
                                                     horizontalAlignment: TextInput.AlignRight
-                                                    color: Theme.surfaceContent
-                                                    font.family: Theme.fontUi
-                                                    font.variableAxes: Theme.fieldAxes
                                                     font.pixelSize: Theme.textPx(13)
-                                                    renderType: Theme.textRenderType
                                                     text: ((stepRow.modelData.delay || 0) / 1000).toString()
-                                                    onEditingFinished: {
+                                                    onTextEdited: {
                                                         const seconds = Number(text.replace(",", "."))
-                                                        const ms = Math.round(Math.min(10, Math.max(0, isNaN(seconds) ? 0 : seconds)) * 1000)
-                                                        if (ms !== (stepRow.modelData.delay || 0))
-                                                            editorSheet.changeStep(stepRow.index, "delay", ms)
-                                                        else
-                                                            text = (ms / 1000).toString()
+                                                        editorSheet.typeStep(stepRow.index, "delay",
+                                                            Math.round(Math.min(10, Math.max(0, isNaN(seconds) ? 0 : seconds)) * 1000))
                                                     }
+                                                    // What was taken: 0 for a word, 10 for more.
+                                                    onEditingFinished: text = ((editorSheet.macroSteps[stepRow.index].delay || 0) / 1000).toString()
                                                     Accessible.name: qsTranslate("DeckPage", "Seconds to wait after step %1").arg(stepRow.index + 1)
                                                 }
                                             }
@@ -667,20 +654,12 @@ Sheet {
                             border.width: labelInput.activeFocus ? 2 : 1
                             border.color: labelInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
-                            TextInput {
+                            Field {
                                 id: labelInput
                                 anchors.fill: parent
                                 anchors.leftMargin: 12
                                 anchors.rightMargin: 12
                                 verticalAlignment: TextInput.AlignVCenter
-                                clip: true
-                                color: Theme.surfaceContent
-                                selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.primaryContainerContent
-                                font.family: Theme.fontUi
-                                font.variableAxes: Theme.fieldAxes
-                                font.pixelSize: Theme.textPx(14)
-                                renderType: Theme.textRenderType
                                 text: editorSheet.tileLabel
                                 onTextEdited: {
                                     editorSheet.tileLabel = text
@@ -712,7 +691,8 @@ Sheet {
                                     border.width: chosen || Theme.focusVisible(iconCell) ? 2 : 0
                                     border.color: Theme.primary
                                     Accessible.role: Accessible.RadioButton
-                                    Accessible.name: modelData
+                                    // "mic_off" as words.
+                                    Accessible.name: modelData.replace(/_/g, " ")
                                     Accessible.checked: chosen
                                     Accessible.onPressAction: editorSheet.tileIcon = modelData
                                     Keys.onPressed: (event) => {
@@ -798,6 +778,7 @@ Sheet {
                 size: "sm"
                 iconPath: Icons.trash
                 text: editorSheet.confirmDelete ? qsTranslate("DeckPage", "Delete this tile") : qsTranslate("DeckPage", "Delete")
+                armAfterMs: editorSheet.confirmDelete ? 500 : 0
                 onClicked: {
                     if (!editorSheet.confirmDelete) {
                         editorSheet.confirmDelete = true

@@ -132,6 +132,21 @@ Item {
             compare(Messages.lastAsk("sendTo"), "+15550100, +15550109")
         }
 
+        // Off to Calls for a number, and back.
+        function test_an_unsent_message_keeps_its_people_when_the_page_changes() {
+            page.startNew()
+            page.addRecipient("+15550100", "Alice")
+            page.active = false
+            page.active = true
+            verify(page.composing)
+            compare(page.composeRecipients.length, 1)
+            page.closeChat()
+            page.startNew()
+            page.active = false
+            page.active = true
+            verify(!page.composing, "an empty one closes")
+        }
+
         function test_compose_to_populates_one_or_multiple_chips() {
             Messages.composeName = "Alice"
             Messages.composeTo = "+15550100"

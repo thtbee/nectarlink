@@ -130,20 +130,15 @@ FocusScope {
         color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
         border.width: input.activeFocus ? 2 : 1
         border.color: input.activeFocus ? Theme.primary : Theme.outlineVariant
-        TextInput {
+        Field {
             id: input
             objectName: "deckKeyInput"
             anchors.fill: parent
             anchors.leftMargin: 12
             anchors.rightMargin: 12
             verticalAlignment: TextInput.AlignVCenter
-            clip: true
-            color: Theme.surfaceContent
-            selectionColor: Theme.primaryContainer
-            selectedTextColor: Theme.primaryContainerContent
             font.family: Theme.fontMono
             font.pixelSize: Theme.textPx(13)
-            renderType: Theme.textRenderType
             text: field.key
             onTextEdited: field.typed(text)
             Accessible.name: qsTranslate("DeckPage", "Key (e.g. c, v, z, f5, tab, enter, space, escape, up, down):")

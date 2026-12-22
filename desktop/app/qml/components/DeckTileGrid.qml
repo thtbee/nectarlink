@@ -112,6 +112,7 @@ Grid {
                             anchors.centerIn: parent
                             text: tileSlot.live.status || ""
                             role: "caption"
+                            font.features: ({ "tnum": 1 })
                             size: 11
                             color: tileSlot.highlighted ? Theme.primaryContainerContent : Theme.surfaceContentVariant
                         }
@@ -171,7 +172,6 @@ Grid {
                     anchors.fill: parent
                     z: -1
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    pressAndHoldInterval: 180
                     property point pressPos: Qt.point(0, 0)
                     property bool dragging: false
 
@@ -189,7 +189,9 @@ Grid {
                         }
                         if (dragging) {
                             const inGrid = tileSlot.mapToItem(tileGrid, mouse.x, mouse.y)
-                            const col = Math.floor(inGrid.x / (tileGrid.cellWidth + tileGrid.spacing))
+                            // The first column is on the right in a right-to-left language.
+                            const fromStart = tileGrid.LayoutMirroring.enabled ? tileGrid.width - inGrid.x : inGrid.x
+                            const col = Math.floor(fromStart / (tileGrid.cellWidth + tileGrid.spacing))
                             const row = Math.floor(inGrid.y / (tileSlot.height + tileGrid.spacing))
                             const targetIdx = row * tileGrid.columns + col
                             const inside = col >= 0 && col < tileGrid.columns && row >= 0

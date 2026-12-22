@@ -81,6 +81,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setNearbyShown"]
         fn set_nearby_shown(self: &Pairing, shown: bool);
+        /// The QR code of the page to download the Android app from:
+        /// `{ path, size }`, as `qrPath` and `qrSize` are for pairing.
+        #[qinvokable]
+        fn install_qr(self: &Pairing) -> QString;
     }
 
     impl cxx_qt::Threading for Pairing {}
@@ -126,6 +130,18 @@ fn kind_word(kind: DeviceKind) -> &'static str {
         DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Server => "pc",
         DeviceKind::Unknown => "",
     }
+}
+
+/// The download page's QR code, or an empty path if it can't be made.
+fn install_qr_json() -> String {
+    let (path, size) = match qr::encode(crate::setup::ANDROID_URL) {
+        Ok(code) => (code.path, code.size),
+        Err(e) => {
+            tracing::error!(error = %e, "can't encode the download link");
+            (String::new(), 0)
+        }
+    };
+    serde_json::json!({ "path": path, "size": size }).to_string()
 }
 
 /// Asks the core for a fresh pairing link and shows it.
@@ -319,10 +335,26 @@ impl qobject::Pairing {
         }
     }
 
+    pub fn install_qr(&self) -> QString {
+        QString::from(&install_qr_json())
+    }
+
     pub fn cancel(self: Pin<&mut Self>) {
         if let Some(node) = core_host::node() {
             node.pairing_cancel();
         }
         hub().update(|s| s.set_pairing(PairingView::Idle));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::install_qr_json;
+
+    #[test]
+    fn the_download_page_has_a_code() {
+        let code: serde_json::Value = serde_json::from_str(&install_qr_json()).unwrap();
+        assert!(code["path"].as_str().unwrap().starts_with('M'));
+        assert!(code["size"].as_u64().unwrap() >= 21);
     }
 }

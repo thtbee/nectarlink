@@ -94,7 +94,7 @@ Rectangle {
         id: quitMouse
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: Theme.controlCursor
         onClicked: AppController.quitApp()
     }
 }

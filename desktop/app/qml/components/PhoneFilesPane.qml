@@ -189,10 +189,7 @@ Item {
         return ms > 0 ? new Date(ms).toLocaleString(Qt.locale(), Locale.ShortFormat) : ""
     }
     function bytesText(bytes) {
-        if (bytes < 1024) return qsTr("%1 B").arg(Math.round(bytes))
-        if (bytes < 1024 * 1024) return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
-        if (bytes < 1024 * 1024 * 1024) return qsTr("%1 MB").arg((bytes / (1024 * 1024)).toFixed(1))
-        return qsTr("%1 GB").arg((bytes / (1024 * 1024 * 1024)).toFixed(1))
+        return Format.bytes(bytes)
     }
     // The place the folder shown is in: the deepest one it's at or under.
     readonly property string currentPlace: {

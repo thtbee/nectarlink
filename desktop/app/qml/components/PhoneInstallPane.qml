@@ -459,6 +459,8 @@ Column {
         clip: true
         Rectangle {
             visible: !line.indeterminate
+            // Fills from where reading starts.
+            anchors.left: parent.left
             height: parent.height
             radius: parent.radius
             width: parent.width * Math.max(0, Math.min(1, line.value))
@@ -675,8 +677,7 @@ Column {
                 ProgressLine {
                     width: parent.width
                     indeterminate: row.mine.kind === "installing" || row.mine.kind === "uninstalling" || !(row.mine.total > 0)
-                    value: row.mine.kind === "sending" ? pane.percent(row.mine.done, row.mine.total) / 100
-                        : pane.percent(row.mine.done, row.mine.total) / 100
+                    value: pane.percent(row.mine.done, row.mine.total) / 100
                 }
             }
 

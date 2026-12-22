@@ -80,8 +80,8 @@ Item {
         anchors.margins: 4
         radius: Theme.radiusSm
         color: Theme.surfaceContainerHigh
-        border.width: tile.selected ? 3 : (Theme.focusVisible(tile) ? 2 : (Theme.graphite ? 1 : 0))
-        border.color: (tile.selected || Theme.focusVisible(tile)) ? Theme.primary : Theme.outlineVariant
+        border.width: tile.selected ? 3 : 0
+        border.color: Theme.primary
         clip: true
 
         Icon {
@@ -113,6 +113,18 @@ Item {
                 : (tileHover.hovered ? Qt.rgba(0, 0, 0, 0.14) : "transparent")
         }
 
+        // The keyboard's focus and Graphite's outline, over the picture:
+        // the card's own border is behind it.
+        Rectangle {
+            objectName: "tileOutline"
+            anchors.fill: parent
+            visible: Theme.focusVisible(tile) || (Theme.graphite && !tile.selected)
+            radius: cellCard.radius
+            color: "transparent"
+            border.width: Theme.focusVisible(tile) ? 3 : 1
+            border.color: Theme.focusVisible(tile) ? Theme.primary : Theme.outlineVariant
+        }
+
         // Day group pill on the first tile of each subsequent day.
         Rectangle {
             anchors.top: parent.top
@@ -134,7 +146,7 @@ Item {
                 size: 11
                 color: "#ffffff"
                 text: (tile.firstOfDay && tile.index > 0 && tile.date > 0)
-                    ? page.shortDayLabel(tile.date) : ""
+                    ? Format.shortDay(tile.date) : ""
             }
         }
 
@@ -238,7 +250,7 @@ Item {
             }
         }
 
-        HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
+        HoverHandler { id: tileHover; cursorShape: Theme.controlCursor }
         // Under the selection circle (its z is higher). A MouseArea, as
         // a TapHandler's event point doesn't carry the keyboard modifiers.
         MouseArea {
@@ -256,7 +268,8 @@ Item {
                 boxes = held || (!tile.selected && (page.selectMode || page.selectedCount > 0))
                 // A mouse drags; a finger still scrolls the grid.
                 preventStealing = ev.source === Qt.MouseEventNotSynthesized
-                if (!tile.isVideo && tile.fullUrl.length === 0)
+                // Ready for dragging it out: not for a press that only selects.
+                if (!boxes && !tile.isVideo && tile.fullUrl.length === 0)
                     Photos.ensureFull(tile.itemId)
             }
             onPositionChanged: (ev) => {

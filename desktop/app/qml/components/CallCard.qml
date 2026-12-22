@@ -356,6 +356,9 @@ Card {
 
         Grid {
             id: keys
+            // 1 2 3 from the left in every language, as on a phone.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             visible: !card.ringing && PhoneCall.controls && card.keypad
             anchors.horizontalCenter: parent.horizontalCenter
             columns: 3
@@ -383,7 +386,8 @@ Card {
                     Accessible.onPressAction: press()
                     Keys.onPressed: (event) => {
                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                            key.press()
+                            if (!event.isAutoRepeat)
+                                key.press()
                             event.accepted = true
                         }
                     }

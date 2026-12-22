@@ -94,6 +94,11 @@ SettingsSection {
             id: obsCard
             width: parent.width
             property bool hasPassword: Preferences.obsHasPassword()
+            function saveTyped() {
+                Preferences.saveObs(parseInt(obsPortEdit.text), obsPasswordEdit.text, obsPasswordEdit.text.length > 0)
+                obsPasswordEdit.text = ""
+                obsCard.hasPassword = Preferences.obsHasPassword()
+            }
             Column {
                 width: parent.width
                 spacing: 12
@@ -119,19 +124,15 @@ SettingsSection {
                         color: Theme.surfaceContainerHighest
                         border.width: obsPortEdit.activeFocus ? 2 : 1
                         border.color: obsPortEdit.activeFocus ? Theme.primary : Theme.outlineVariant
-                        TextInput {
+                        Field {
                             id: obsPortEdit
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 8
                             verticalAlignment: TextInput.AlignVCenter
                             horizontalAlignment: TextInput.AlignHCenter
-                            color: Theme.surfaceContent
-                            selectionColor: Theme.primaryContainer
-                            selectedTextColor: Theme.primaryContainerContent
                             font.family: Theme.fontMono
                             font.pixelSize: Theme.textPx(12)
-                            renderType: Theme.textRenderType
                             text: String(Preferences.obsPort())
                             validator: IntValidator { bottom: 1024; top: 65535 }
                             Accessible.name: qsTranslate("SettingsPage", "OBS WebSocket port")
@@ -151,19 +152,13 @@ SettingsSection {
                         color: Theme.surfaceContainerHighest
                         border.width: obsPasswordEdit.activeFocus ? 2 : 1
                         border.color: obsPasswordEdit.activeFocus ? Theme.primary : Theme.outlineVariant
-                        TextInput {
+                        Field {
                             id: obsPasswordEdit
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 8
                             verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.surfaceContent
-                            selectionColor: Theme.primaryContainer
-                            selectedTextColor: Theme.primaryContainerContent
-                            font.family: Theme.fontUi
-                            font.variableAxes: Theme.fieldAxes
                             font.pixelSize: Theme.textPx(12)
-                            renderType: Theme.textRenderType
                             echoMode: TextInput.Password
                             passwordCharacter: "\u2022"
                             Accessible.name: qsTranslate("SettingsPage", "OBS WebSocket password")
@@ -178,23 +173,34 @@ SettingsSection {
                         }
                     }
                 }
+                Txt {
+                    objectName: "obsPortProblem"
+                    width: parent.width
+                    visible: !obsPortEdit.acceptableInput
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    color: Theme.error
+                    text: qsTranslate("SettingsPage", "The port is a number from 1024 to 65535.")
+                }
                 Row {
                     spacing: 8
                     Button {
+                        objectName: "obsSave"
                         size: "sm"
                         text: qsTranslate("SettingsPage", "Save")
-                        onClicked: {
-                            Preferences.saveObs(parseInt(obsPortEdit.text) || Preferences.obsPort(),
-                                                obsPasswordEdit.text, obsPasswordEdit.text.length > 0)
-                            obsPasswordEdit.text = ""
-                            obsCard.hasPassword = Preferences.obsHasPassword()
-                        }
+                        enabled: obsPortEdit.acceptableInput
+                        onClicked: obsCard.saveTyped()
                     }
                     Button {
                         size: "sm"
                         variant: "tonal"
                         text: qsTranslate("SettingsPage", "Test connection")
-                        onClicked: Preferences.testObs()
+                        enabled: obsPortEdit.acceptableInput
+                        // It tests what's typed, so that's saved first.
+                        onClicked: {
+                            obsCard.saveTyped()
+                            Preferences.testObs()
+                        }
                     }
                     Button {
                         size: "sm"

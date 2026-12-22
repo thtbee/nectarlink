@@ -34,7 +34,10 @@ pub mod qobject {
         #[base = QAbstractListModel]
         #[qml_element]
         #[qml_singleton]
+        /// Everything kept, whatever `search` leaves out of the rows.
         #[qproperty(i32, count)]
+        /// Only rows with this in their app, title or text, ignoring case ("": all).
+        #[qproperty(QString, search)]
         type NotificationHistory = super::NotificationHistoryRust;
     }
 
@@ -104,6 +107,7 @@ struct Row {
 #[derive(Default)]
 pub struct NotificationHistoryRust {
     count: i32,
+    search: QString,
     rows: Vec<Row>,
 }
 
@@ -131,7 +135,8 @@ fn role_value(row: &Row, role: &str) -> QVariant {
 }
 
 impl cxx_qt::Initialize for qobject::NotificationHistory {
-    fn initialize(self: Pin<&mut Self>) {
+    fn initialize(mut self: Pin<&mut Self>) {
+        self.as_mut().on_search_changed(|h| h.refresh()).release();
         // Active notification updates don't touch history; app icon updates emit Changes::APPS.
         super::subscribe(
             self.qt_thread(),
@@ -141,12 +146,28 @@ impl cxx_qt::Initialize for qobject::NotificationHistory {
     }
 }
 
+/// Whether an entry with these fields (app name, title, text) has `query`
+/// (trimmed, in lower case) in them.
+fn matches(fields: [Option<&str>; 4], query: &str) -> bool {
+    query.is_empty()
+        || fields.into_iter().flatten().collect::<Vec<_>>().join(" ").to_lowercase().contains(query)
+}
+
 impl qobject::NotificationHistory {
     fn refresh(mut self: Pin<&mut Self>) {
+        let query = String::from(self.search()).trim().to_lowercase();
+        let mut kept = 0;
         let new: Vec<Row> = core_host::host().hub.read(|s| {
             s.history
                 .iter()
                 .filter(|h| s.app_rule(&h.notification.app) != AppRule::Hidden)
+                .inspect(|_| kept += 1)
+                .filter(|h| {
+                    let n = &h.notification;
+                    let fields =
+                        [Some(n.app_name.as_str()), n.title.as_deref(), n.text.as_deref(), n.sub.as_deref()];
+                    matches(fields, &query)
+                })
                 .map(|h| Row {
                     device_name: s.name_of(&h.device).unwrap_or_default(),
                     icon_url: s
@@ -187,8 +208,7 @@ impl qobject::NotificationHistory {
                 }
             }
         }
-        let count = self.rows.len() as i32;
-        self.set_count(count);
+        self.set_count(kept);
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
@@ -210,5 +230,20 @@ impl qobject::NotificationHistory {
 
     pub fn row_count(&self, _parent: &QModelIndex) -> i32 {
         self.rows.len() as i32
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::matches;
+
+    #[test]
+    fn search_looks_in_every_field_and_ignores_case() {
+        let fields = [Some("Signal"), Some("Émile"), None, Some("2 new messages")];
+        assert!(matches(fields, ""));
+        assert!(matches(fields, "émile"));
+        assert!(matches(fields, "signal ém"), "across two fields");
+        assert!(matches(fields, "new mess"));
+        assert!(!matches(fields, "whatsapp"));
     }
 }

@@ -22,7 +22,9 @@ Item {
     height: 72
     activeFocusOnTab: true
     Accessible.role: Accessible.ListItem
-    Accessible.name: thread.title + (isChat && thread.appName ? " (" + thread.appName + ")" : "") + ". " + thread.snippet
+    Accessible.name: thread.title + (isChat && thread.appName ? " (" + thread.appName + ")" : "")
+        + (unread > 0 ? ", " + qsTranslate("MessagesPage", "%n unread", "", unread) : "") + ". " + thread.snippet
+    Accessible.selected: selected
     Accessible.onPressAction: open()
     function open() {
         page.composing = false
@@ -62,17 +64,9 @@ Item {
         anchors.leftMargin: 20
         anchors.verticalCenter: parent.verticalCenter
         width: 40; height: 40
-        RoundedImage {
-            anchors.fill: parent
-            radius: width / 2
-            visible: row.thread.photo.length > 0 && status === Image.Ready
-            source: row.thread.photo
-            sourceSize: Qt.size(80, 80)
-            fillMode: Image.PreserveAspectCrop
-        }
         Avatar {
             anchors.fill: parent
-            visible: row.thread.photo.length === 0
+            photo: row.thread.photo
             // A contact's initial; a number (no letter to show) or a group gets an icon.
             readonly property bool named: !/^[\d+(#*]/.test(row.thread.title)
             name: row.thread.group || !named ? "" : row.thread.title
@@ -162,7 +156,7 @@ Item {
                 id: when
                 anchors.right: parent.right
                 anchors.baseline: name.baseline
-                text: page.shortTime(row.thread.date)
+                text: Format.shortTime(row.thread.date)
                 role: "bodySmall"
                 color: row.unread > 0 ? Theme.primary : Theme.surfaceContentVariant
             }

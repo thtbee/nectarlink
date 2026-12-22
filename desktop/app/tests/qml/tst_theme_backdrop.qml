@@ -29,6 +29,28 @@ Item {
     TestCase {
         name: "ThemeBackdrop"
 
+        // The bars over the mirror and the camera are near black in every
+        // theme: "on" and "recording" have to show there in light mode too.
+        function luminance(color) {
+            const part = (v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+            return 0.2126 * part(color.r) + 0.7152 * part(color.g) + 0.0722 * part(color.b)
+        }
+        function test_colors_on_dark_bars_show_in_every_theme_data() {
+            const rows = []
+            for (const theme of ["bloom", "hive", "glass", "graphite", "fluent"]) {
+                for (const mode of ["light", "dark"])
+                    rows.push({ tag: theme + " " + mode, theme: theme, mode: mode })
+            }
+            return rows
+        }
+        function test_colors_on_dark_bars_show_in_every_theme(data) {
+            Preferences.theme = data.theme
+            Preferences.colorMode = data.mode
+            const bar = luminance(Qt.color("#121212"))
+            for (const color of [Theme.primaryOnDark, Theme.errorOnDark, Theme.overlayInk])
+                verify((luminance(color) + 0.05) / (bar + 0.05) >= 4.5, data.tag + ": " + color)
+        }
+
         function test_graphite_button_shadow() {
             Preferences.theme = "graphite"
             Preferences.colorMode = "light"

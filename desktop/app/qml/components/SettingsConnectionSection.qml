@@ -43,6 +43,7 @@ SettingsSection {
                 title: qsTranslate("SettingsPage", "Connect over mobile data")
                 description: qsTranslate("SettingsPage", "Stay connected over LTE/5G or relay when away from Wi-Fi.")
                 Toggle {
+                    label: qsTranslate("SettingsPage", "Connect over mobile data")
                     checked: Preferences.awayMode
                     onToggled: function(v) { Preferences.awayMode = v }
                 }
@@ -178,7 +179,7 @@ SettingsSection {
                         color: Theme.surfaceContainerHighest
                         border.width: localApiPortEdit.activeFocus ? 2 : 1
                         border.color: localApiPortEdit.activeFocus ? Theme.primary : Theme.outlineVariant
-                        TextInput {
+                        Field {
                             id: localApiPortEdit
                             objectName: "localApiPortEdit"
                             anchors.fill: parent
@@ -186,12 +187,8 @@ SettingsSection {
                             anchors.rightMargin: 8
                             verticalAlignment: TextInput.AlignVCenter
                             horizontalAlignment: TextInput.AlignHCenter
-                            color: Theme.surfaceContent
-                            selectionColor: Theme.primaryContainer
-                            selectedTextColor: Theme.primaryContainerContent
                             font.family: Theme.fontMono
                             font.pixelSize: Theme.textPx(12)
-                            renderType: Theme.textRenderType
                             Accessible.name: qsTranslate("SettingsPage", "Local automation API port")
                             text: String(Preferences.localApiPort)
                             validator: IntValidator { bottom: 1024; top: 65535 }

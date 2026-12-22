@@ -19,10 +19,6 @@ Item {
         radius: card.showExpandedControls ? Theme.radiusMd : Theme.radiusSm
         color: (card.art.length > 0 && artwork.status === Image.Ready) ? "transparent" : Theme.secondaryContainer
         scale: card.playing ? 1.0 : 0.95
-        Behavior on width {
-            enabled: !Theme.reduceMotion
-            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-        }
         Behavior on scale {
             enabled: !Theme.reduceMotion
             NumberAnimation { duration: 200; easing.type: Easing.OutBack }
@@ -47,7 +43,24 @@ Item {
             ? card.openAppLabel
             : (card.expandedShown ? qsTranslate("NowPlaying", "Compact player") : qsTranslate("NowPlaying", "More controls"))
         Accessible.onPressAction: card.canOpenSourceApp ? card.openSourceApp() : card.toggleExpanded()
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        activeFocusOnTab: true
+        Keys.onPressed: (event) => {
+            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                return
+            event.accepted = true
+            if (!event.isAutoRepeat)
+                card.canOpenSourceApp ? card.openSourceApp() : card.toggleExpanded()
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: cover.radius + 3
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.primary
+            visible: Theme.focusVisible(cover)
+        }
+        HoverHandler { cursorShape: Theme.controlCursor }
         TapHandler {
             gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: card.canOpenSourceApp ? card.openSourceApp() : card.toggleExpanded()
@@ -78,7 +91,7 @@ Item {
 
         HoverHandler {
             enabled: card.canOpenSourceApp
-            cursorShape: card.canOpenSourceApp ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: card.canOpenSourceApp ? Theme.controlCursor : Qt.ArrowCursor
         }
         TapHandler {
             enabled: card.canOpenSourceApp

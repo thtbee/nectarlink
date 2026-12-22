@@ -356,6 +356,7 @@ pub(super) const BEFORE_SPLIT_PROPERTIES: &[&str] = &[
     "remotePromptDeviceName: QString",
     "pcMirrorPromptDeviceId: QString",
     "pcMirrorPromptDeviceName: QString",
+    "askId: i32",
     "pcMirrorPromptCamera: bool",
     "pcAudioPromptDeviceId: QString",
     "pcAudioPromptDeviceName: QString",
@@ -488,7 +489,7 @@ pub(super) const BEFORE_SPLIT_INVOKABLES: &[&str] = &[
     "sectionStatuses(&QString, &QString) -> QMap_QString_QVariant",
     "missingPermissions(&QString) -> i32",
     "askPeer(&QString, &QString)",
-    "wifiNetworks() -> QString",
+    "findWifiNetworks()",
     "hotspotNetwork(&QString) -> QString",
     "setHotspotNetwork(&QString, &QString)",
     "setDeviceToggle(&QString, &QString, bool)",
@@ -534,7 +535,7 @@ pub(super) const BEFORE_SPLIT_INVOKABLES: &[&str] = &[
     "checkForUpdates()",
     "installUpdate()",
     "logsUrl() -> QString",
-    "readLog(&QString) -> QString",
+    "findLog(&QString)",
     "openPhoneStorage(&QString)",
     "watchHomeSummary(&QString)",
     "watchBadges(&QString)",
@@ -566,6 +567,7 @@ pub(super) const BEFORE_SPLIT_SIGNALS: &[&str] = &[
     "toast(QString)",
     "shelfPressedAway()",
     "unlockResult(QString, QString)",
+    "wifiNetworksFound(QString)",
     "phoneToggleFailed(QString, QString)",
     "deviceToggleFailed(QString, QString, QString)",
     "toastWithAction(QString, QString)",
@@ -577,6 +579,7 @@ pub(super) const BEFORE_SPLIT_SIGNALS: &[&str] = &[
     "islandPanelToggled()",
     "islandPanelDismissed()",
     "doctorRequested()",
+    "logFound(QString, QString)",
     "webShareRequested()",
     "whatsNewRequested()",
     "filePickerRequested()",
@@ -615,8 +618,9 @@ fn the_split_keeps_every_member_qml_uses() {
     assert_eq!(
         (BEFORE_SPLIT_PROPERTIES.len(), BEFORE_SPLIT_INVOKABLES.len(), BEFORE_SPLIT_SIGNALS.len()),
         // 91, 140 and 21 at the split, then localsendPairedHidden, onHyprland and placeIslandOnHyprland,
-        // startIncognito (#1611), contrastColors and tintTitleBars.
-        (94, 143, 21)
+        // startIncognito (#1611), contrastColors, askId, tintTitleBars, clipboardBlocked,
+        // openClipboardSettings, wifiNetworksFound and logFound.
+        (95, 145, 23)
     );
     for gone in BECAME_MODELS {
         assert!(BEFORE_SPLIT_PROPERTIES.contains(gone), "{gone} wasn't AppController's");

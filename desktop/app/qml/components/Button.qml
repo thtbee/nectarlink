@@ -4,7 +4,7 @@ import app.nectarlink
 
 // A pill button. Variants: "fill" (primary action), "tonal", "outline",
 // "text". Sizes: "md" (40 px) and "sm" (32 px). Works with mouse, touch and
-// keyboard (Tab to focus, Enter or Space to press).
+// keyboard (Tab to focus, Enter or Space to press). A held key presses once.
 FocusScope {
     id: button
     property string text
@@ -16,10 +16,37 @@ FocusScope {
     property bool busy: false
     // The tonal variant's fill, for a surface the usual one doesn't show on.
     property color tonalColor: Theme.secondaryContainer
+    // Takes no press for this long (ms) after it appears, is enabled, gets
+    // this set, or arm() is called, so a click or a key meant for what was
+    // there a moment ago can't answer a question. 0: ready at once.
+    property int armAfterMs: 0
     signal clicked
 
     readonly property bool small: size === "sm"
-    readonly property bool interactive: enabled && !busy
+    readonly property bool arming: armTimer.running
+    readonly property bool interactive: enabled && !busy && !arming
+
+    // Starts the wait again: the button stayed, but asks something new.
+    function arm() {
+        if (armAfterMs > 0 && visible && enabled)
+            armTimer.restart()
+        else
+            armTimer.stop()
+    }
+    function pressKey(event) {
+        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+            return
+        if (!interactive && !arming)
+            return
+        event.accepted = true
+        if (interactive && !event.isAutoRepeat)
+            clicked()
+    }
+    onArmAfterMsChanged: arm()
+    onVisibleChanged: arm()
+    onEnabledChanged: arm()
+    Component.onCompleted: arm()
+    Timer { id: armTimer; interval: button.armAfterMs }
     readonly property color background: {
         // A destructive choice: filled in the error color, in every look.
         if (variant === "danger")
@@ -73,17 +100,12 @@ FocusScope {
     // room than this ends its label in "…" instead of growing past it.
     implicitWidth: lead + label.implicitWidth + padding
     activeFocusOnTab: true
-    opacity: enabled ? 1 : 0.38
+    opacity: enabled && !arming ? 1 : 0.38
 
     Accessible.role: Accessible.Button
     Accessible.name: text
     Accessible.onPressAction: if (interactive) button.clicked()
-    Keys.onPressed: (event) => {
-        if (interactive && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
-            button.clicked()
-            event.accepted = true
-        }
-    }
+    Keys.onPressed: (event) => button.pressKey(event)
 
     // Hive: a soft honey halo around a filled button under the pointer.
     Rectangle {

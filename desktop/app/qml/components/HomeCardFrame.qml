@@ -244,7 +244,7 @@ FocusScope {
             property: "opacity"
             from: 1
             to: 0
-            duration: Theme.reduceMotion ? 600 : 1100
+            duration: Theme.reduceMotion ? 600 : 700
             easing.type: Easing.InQuad
         }
     }

@@ -109,19 +109,15 @@ Column {
             activeFocusOnTab: true
             Accessible.role: Accessible.Slider
             Accessible.name: qsTranslate("NowPlaying", "Volume")
-            Accessible.description: card.currentVolume + "%"
+            Accessible.description: qsTranslate("HomePage", "%1%").arg(card.currentVolume)
+            Accessible.onIncreaseAction: card.setVolume(card.currentVolume + 5)
+            Accessible.onDecreaseAction: card.setVolume(card.currentVolume - 5)
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Left || event.key === Qt.Key_Down) {
-                    const next = Math.max(0, card.currentVolume - 5)
-                    card.dragVolume = next
-                    card.send("volume", next)
-                    volSettleTimer.restart()
+                    card.setVolume(card.currentVolume - 5)
                     event.accepted = true
                 } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Up) {
-                    const next = Math.min(100, card.currentVolume + 5)
-                    card.dragVolume = next
-                    card.send("volume", next)
-                    volSettleTimer.restart()
+                    card.setVolume(card.currentVolume + 5)
                     event.accepted = true
                 }
             }
@@ -133,7 +129,7 @@ Column {
                 height: volMouse.containsMouse || volMouse.pressed || Theme.focusVisible(volBar) ? 6 : 4
                 radius: height / 2
                 color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.16 : 0.12)
-                Behavior on height { NumberAnimation { duration: 120 } }
+                Behavior on height { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
 
                 Rectangle {
                     width: parent.width * volBar.volFraction
@@ -153,30 +149,37 @@ Column {
                 visible: Theme.focusVisible(volBar)
             }
 
+            // Heard while dragging, ten times a second.
             Timer {
-                id: volSettleTimer
-                interval: 400
-                onTriggered: card.dragVolume = -1
+                id: volSend
+                interval: 100
+                onTriggered: if (card.volume.dragging) card.send("volume", card.currentVolume)
             }
 
             MouseArea {
                 id: volMouse
                 anchors.fill: parent
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                cursorShape: Theme.controlCursor
                 function levelAt(x) { return Math.round(Math.max(0, Math.min(1, x / volBar.width)) * 100) }
                 onPressed: (mouse) => {
-                    volSettleTimer.stop()
-                    card.dragVolume = levelAt(mouse.x)
+                    card.volume.drag(levelAt(mouse.x))
+                    if (!volSend.running) volSend.start()
                 }
-                onPositionChanged: (mouse) => { if (pressed) card.dragVolume = levelAt(mouse.x) }
+                onPositionChanged: (mouse) => {
+                    if (!pressed)
+                        return
+                    card.volume.drag(levelAt(mouse.x))
+                    if (!volSend.running) volSend.start()
+                }
                 onReleased: (mouse) => {
-                    const lvl = levelAt(mouse.x)
-                    card.dragVolume = lvl
-                    card.send("volume", lvl)
-                    volSettleTimer.restart()
+                    volSend.stop()
+                    card.setVolume(levelAt(mouse.x))
                 }
-                onCanceled: card.dragVolume = -1
+                onCanceled: {
+                    volSend.stop()
+                    card.volume.drop()
+                }
             }
         }
 
@@ -224,7 +227,7 @@ Column {
                     text: Preferences.streamPcAudioToPhone ? qsTranslate("NowPlaying", "Phone speaker") : qsTranslate("NowPlaying", "PC speaker")
                 }
             }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            HoverHandler { cursorShape: Theme.controlCursor }
             TapHandler { onTapped: Preferences.streamPcAudioToPhone = !Preferences.streamPcAudioToPhone }
         }
     }

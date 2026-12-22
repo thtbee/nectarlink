@@ -716,7 +716,7 @@ Item {
             scale: Math.max(0.5, Math.min(1, phoneArt.centerRoom / height))
 
             readonly property color ringAccentColor: (root.battery <= 20 && !root.charging)
-                ? Theme.error
+                ? (phoneArt.lightScreen ? Theme.error : Theme.errorOnDark)
                 : (root.charging ? phoneArt.screenAccent : phoneArt.screenInk)
 
             Txt {
@@ -725,7 +725,7 @@ Item {
                 size: 8
                 weight: Font.Bold
                 color: inPhoneBatteryWidget.ringAccentColor
-                text: root.battery + "%"
+                text: Format.percent(root.battery)
             }
 
             Item {
@@ -796,7 +796,7 @@ Item {
                         size: 11
                         weight: Font.Bold
                         color: phoneArt.screenInk
-                        text: root.battery + "%"
+                        text: Format.percent(root.battery)
                     }
                 }
             }

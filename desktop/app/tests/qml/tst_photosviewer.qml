@@ -364,6 +364,52 @@ Item {
             verify(page.selectedIds.indexOf("p500") < 0)
         }
 
+        function test_ctrl_a_and_delete_work_in_the_grid() {
+            page.forceActiveFocus()
+            const before = Photos.deleted.length
+            keyClick(Qt.Key_A, Qt.ControlModifier)
+            compare(page.selectedCount, 3)
+            keyClick(Qt.Key_Delete)
+            verify(page.confirmDelete)
+            compare(Photos.deleted.length, before)
+            keyClick(Qt.Key_Delete)
+            compare(Photos.deleted.length, before + 3)
+            compare(page.selectedCount, 0)
+        }
+
+        function test_tab_stays_in_the_open_viewer() {
+            page.forceActiveFocus()
+            page.openViewer(0)
+            const viewer = find(page, "viewerDelete")
+            tryVerify(() => viewer.visible)
+            for (let i = 0; i < 20; i++) {
+                keyClick(Qt.Key_Tab)
+                const at = root.Window.window.activeFocusItem
+                let inGrid = false
+                for (let p = at; p; p = p.parent)
+                    inGrid = inGrid || p.objectName === "photosGrid"
+                verify(!inGrid, "Tab " + i + " went behind the viewer")
+            }
+            page.viewerIndex = -1
+        }
+
+        function test_moving_a_turned_photo_keeps_the_turn() {
+            page.openViewer(0)
+            find(page, "stageImage").rotateRight()
+            const turns = page.viewerRotationTurns([page.viewedItem.id])
+            verify(turns !== 0)
+            const sheet = moveSheetOf(page)
+            sheet.ask([page.viewedItem.id])
+            compare(sheet.turns, turns)
+            sheet.close()
+        }
+        function moveSheetOf(item) {
+            for (const kid of item.children)
+                if (kid.turns !== undefined && kid.ask !== undefined)
+                    return kid
+            return null
+        }
+
         function test_rotate_buttons_turn_photo_and_reset_on_next_photo() {
             page.openViewer(0)
             const stage = find(page, "stageImage")

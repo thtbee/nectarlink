@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma Singleton
+import QtQuick
+import app.nectarlink
+
+// How the app writes days, sizes, keys and links, in one place, so no two
+// pages differ.
+QtObject {
+    id: format
+
+    // The locale's long date without its year: whole, with the word a
+    // language joins it with (es "3 de marzo de 2026", ru "3 марта 2026 г.",
+    // ko "2026년 3월 3일").
+    function withoutYear(pattern) {
+        return pattern.replace(/^y+\s*['\u2019]?[\u5e74\ub144]?['\u2019]?\s*|(?:[\s,\u202f]+'[^']*')?[\s,\u202f]+y+(?:[\s\u202f]*'[^']*'\.?)?(?=\s|$)/g, "")
+    }
+
+    // How many days before `now` a time is, by the calendar: 0 today, 1 yesterday.
+    function daysAgo(ms, now) {
+        const then = new Date(ms)
+        const today = now === undefined ? new Date() : new Date(now)
+        // By the date alone in UTC, so a day the clocks changed counts as one.
+        return Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+                           - Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())) / 86400000)
+    }
+
+    // "Today", "Yesterday", or the long date, with the year only when it
+    // isn't this one: for the separators between days.
+    function day(ms) {
+        return _day(ms, (pattern) => pattern)
+    }
+    // The same with a short month and no weekday: "3 Mar".
+    function shortDay(ms) {
+        return _day(ms, (pattern) => pattern.replace(/dddd[,\s]*|[,\s]*dddd/g, "").replace(/MMMM/g, "MMM"))
+    }
+    function _day(ms, shorten) {
+        if (!ms || ms <= 0)
+            return ""
+        const ago = daysAgo(ms)
+        if (ago === 0)
+            return qsTranslate("MessagesPage", "Today")
+        if (ago === 1)
+            return qsTranslate("MessagesPage", "Yesterday")
+        const date = new Date(ms)
+        const locale = Qt.locale()
+        let pattern = shorten(locale.dateFormat(Locale.LongFormat))
+        if (date.getFullYear() === new Date().getFullYear())
+            pattern = withoutYear(pattern)
+        return date.toLocaleDateString(locale, pattern)
+    }
+
+    // "14:05", "Yesterday", "Tue", or a date: when something happened, in a list.
+    function shortTime(ms) {
+        const date = new Date(ms)
+        const locale = Qt.locale()
+        const ago = daysAgo(ms)
+        if (ago === 0)
+            return date.toLocaleTimeString(locale, Locale.ShortFormat)
+        if (ago === 1)
+            return qsTranslate("MessagesPage", "Yesterday")
+        return ago > 1 && ago < 7 ? date.toLocaleDateString(locale, "ddd") : date.toLocaleDateString(locale, Locale.ShortFormat)
+    }
+
+    // "820 B", "12 KB", "3.4 MB": in the language's own number format.
+    function bytes(count) {
+        const n = Math.max(0, Number(count) || 0)
+        if (n < 1024)
+            return qsTranslate("TransferItem", "%1 B").arg(Math.round(n))
+        const units = [qsTranslate("TransferItem", "%1 KB"), qsTranslate("TransferItem", "%1 MB"),
+                       qsTranslate("TransferItem", "%1 GB"), qsTranslate("TransferItem", "%1 TB")]
+        let value = n / 1024
+        let unit = 0
+        while (value >= 1024 && unit < units.length - 1) {
+            value /= 1024
+            unit++
+        }
+        return units[unit].arg(unit > 0 && value < 10 ? Qt.locale().toString(value, "f", 1) : Math.round(value))
+    }
+
+    // A shortcut as this system writes it: "Ctrl+Shift+Z", or "⇧⌘Z" on a
+    // Mac, where Qt's Ctrl is the Command key.
+    function keys(shortcut) {
+        return Qt.platform.os === "osx" ? macKeys(shortcut) : shortcut
+    }
+    function macKeys(shortcut) {
+        const parts = shortcut.split("+")
+        const key = parts.pop()
+        return (parts.indexOf("Alt") >= 0 ? "\u2325" : "") + (parts.indexOf("Shift") >= 0 ? "\u21e7" : "")
+            + (parts.indexOf("Ctrl") >= 0 ? "\u2318" : "") + key
+    }
+
+    // A text with shortcuts in it, such as "Undo (Ctrl+Z)", as this system
+    // writes them.
+    function withKeys(text) {
+        return Qt.platform.os === "osx" ? withMacKeys(text) : text
+    }
+    function withMacKeys(text) {
+        return text.replace(/\b(?:(?:Ctrl|Alt|Shift)\+)+[A-Za-z0-9]+/g, (keys) => macKeys(keys))
+    }
+
+    // "42%", with the sign where the language puts it.
+    function percent(value) {
+        return qsTr("%1%").arg(value)
+    }
+
+    // Text as HTML with its web links clickable. Quotes are escaped and end a
+    // link, so a text can't add attributes to the link it makes. Each link is
+    // matched once and trimmed after, so a long one takes no longer than its length.
+    function linkified(text) {
+        const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, "<br>")
+        return escaped.replace(/\bhttps?:\/\/[^\s<]+/g, (run) => {
+            const quote = run.search(/&quot;|&#39;/)
+            let end = quote >= 0 ? quote : run.length
+            while (end > 0 && ".,;:!?)]".indexOf(run[end - 1]) >= 0)
+                end--
+            const url = run.slice(0, end)
+            return /^https?:\/\/./.test(url) ? "<a href=\"" + url + "\">" + url + "</a>" + run.slice(end) : run
+        })
+    }
+
+    // How many texts a message takes: 160 characters of the SMS alphabet in
+    // one and 153 in each part of a longer one, where the ones it has to
+    // escape count twice; 70 and 67 as soon as there's any other.
+    readonly property string _gsm: "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+    readonly property string _gsmEscaped: "^{}\\[~]|€\f"
+    function smsCount(text) {
+        let size = 0
+        let one = 160
+        let each = 153
+        for (let i = 0; i < text.length; i++) {
+            if (_gsm.indexOf(text[i]) >= 0)
+                size += 1
+            else if (_gsmEscaped.indexOf(text[i]) >= 0)
+                size += 2
+            else {
+                size = text.length
+                one = 70
+                each = 67
+                break
+            }
+        }
+        return size <= one ? 1 : Math.ceil(size / each)
+    }
+}

@@ -301,37 +301,6 @@ Item {
             && da.getFullYear() === db.getFullYear()
     }
 
-    function dayLabel(ms) {
-        if (!ms || ms <= 0) return ""
-        const date = new Date(ms)
-        const today = new Date()
-        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-        if (date.toDateString() === today.toDateString()) return qsTr("Today")
-        if (date.toDateString() === yesterday.toDateString()) return qsTr("Yesterday")
-        const locale = Qt.locale()
-        if (date.getFullYear() !== today.getFullYear())
-            return date.toLocaleDateString(locale, Locale.LongFormat)
-        const pattern = locale.dateFormat(Locale.LongFormat)
-            .replace(/\s*yyyy\s*(?:'年'|年)\s*|[,\s]+yyyy\b|\byyyy[,\s]+/g, "")
-        return date.toLocaleDateString(locale, pattern)
-    }
-
-    function shortDayLabel(ms) {
-        if (!ms || ms <= 0) return ""
-        const date = new Date(ms)
-        const today = new Date()
-        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-        if (date.toDateString() === today.toDateString()) return qsTr("Today")
-        if (date.toDateString() === yesterday.toDateString()) return qsTr("Yesterday")
-        const locale = Qt.locale()
-        let pattern = locale.dateFormat(Locale.LongFormat)
-            .replace(/dddd[,\s]*|[,\s]*dddd/g, "")
-            .replace(/MMMM/g, "MMM")
-        if (date.getFullYear() === today.getFullYear())
-            pattern = pattern.replace(/\s*yyyy\s*(?:'年'|年)\s*|[,\s]+yyyy\b|\byyyy[,\s]+/g, "")
-        return date.toLocaleDateString(locale, pattern)
-    }
-
     function formatVideoDuration(ms) {
         if (!ms || ms <= 0) return "0:00"
         const totalSec = Math.max(1, Math.round(ms / 1000))
@@ -341,16 +310,6 @@ Item {
         if (h > 0)
             return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0")
         return m + ":" + String(s).padStart(2, "0")
-    }
-
-    function formatBytes(bytes) {
-        if (!bytes || bytes <= 0) return ""
-        if (bytes < 1024) return qsTr("%1 B").arg(Math.round(bytes))
-        const units = [qsTr("%1 KB"), qsTr("%1 MB"), qsTr("%1 GB"), qsTr("%1 TB")]
-        let value = bytes / 1024
-        let unit = 0
-        while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++ }
-        return units[unit].arg(unit === 0 ? Math.round(value) : (value < 10 ? Qt.locale().toString(value, "f", 1) : Math.round(value)))
     }
 
     function isSelected(id) {
@@ -512,6 +471,21 @@ Item {
         }
     }
 
+    // The grid's shortcuts: not with the viewer, a menu or a sheet over it.
+    readonly property bool gridKeys: photosActive && viewerIndex < 0 && !actionDialogOpen
+        && !ModalStack.top(page.Window.window)
+
+    // The grid's Delete: the first press asks, the next moves them to the
+    // phone's trash.
+    function deleteSelected() {
+        if (!confirmDelete) {
+            confirmDelete = true
+            return
+        }
+        Photos.deleteItems(selectedIds)
+        clearSelection()
+    }
+
     // The viewer's Delete: the first press asks, the next moves the photo to
     // the phone's trash, as the grid's does. The viewer goes on to the next
     // photo (the one before at the end), or closes on the last one.
@@ -628,6 +602,18 @@ Item {
         onActivated: page.deleteViewed()
     }
     Shortcut {
+        sequences: [StandardKey.Delete]
+        autoRepeat: false
+        enabled: page.gridKeys && page.selectedCount > 0 && !Photos.saving
+        onActivated: page.deleteSelected()
+    }
+    Shortcut {
+        sequences: [StandardKey.SelectAll]
+        autoRepeat: false
+        enabled: page.gridKeys && Photos.photoCount > 0
+        onActivated: page.selectAllLoaded()
+    }
+    Shortcut {
         id: copyShortcut
         sequences: [StandardKey.Copy]
         enabled: page.photosActive && !page.actionDialogOpen && page.canCopy(page.actionIds)
@@ -678,14 +664,16 @@ Item {
         readonly property GridView photoGrid: grid
     }
 
-    FolderDialog {
+    FolderPicker {
         id: defaultFolderPicker
+        what: "photo_folder"
         title: qsTr("Choose default folder for saved photos")
         onAccepted: Photos.chooseSaveFolder(selectedFolder.toString())
     }
 
-    FolderDialog {
+    FolderPicker {
         id: saveToFolderPicker
+        what: "save_photos"
         property var pendingIds: []
         property string phone: ""
         property int pendingRotationTurns: 0
@@ -728,6 +716,8 @@ Item {
     // ---- Left pane: Albums list ----
     Item {
         id: albumPane
+        // Tab stays in the viewer while it covers this.
+        enabled: !viewer.covers
         anchors.left: parent.left
         visible: !page.phoneOffline && !page.showingFiles
         width: page.width < 760 ? 200 : 248
@@ -822,6 +812,7 @@ Item {
     // ---- Right pane: Toolbar + Virtualized GridView ----
     Item {
         id: gridPane
+        enabled: !viewer.covers
         visible: !page.phoneOffline && !page.showingFiles
         anchors.left: albumPane.right
         anchors.right: parent.right
@@ -862,7 +853,7 @@ Item {
                     muted: true
                     text: Photos.more
                         ? qsTr("%1+ items").arg(Photos.photoCount)
-                        : (Photos.photoCount === 1 ? qsTr("1 item") : qsTr("%1 items").arg(Photos.photoCount))
+                        : (Photos.photoCount === 1 ? qsTr("1 item") : qsTr("%n items", "", Photos.photoCount))
                 }
             }
 
@@ -899,8 +890,8 @@ Item {
                     size: 15
                     text: page.selectedCount > 0
                         ? (page.selectedCount === page.selectionLimit
-                            ? qsTr("%1 selected · limit reached").arg(page.selectionLimit)
-                            : qsTr("%1 selected").arg(page.selectedCount))
+                            ? qsTr("%n selected · limit reached", "", page.selectionLimit)
+                            : qsTr("%n selected", "", page.selectedCount))
                         : (gridPane.compactBar ? qsTr("Select items") : qsTr("Click items to select"))
                 }
                 Button {
@@ -994,14 +985,7 @@ Item {
                     text: page.confirmDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
                     Accessible.description: page.confirmDelete ? page.gridDeletePrompt : ""
                     enabled: !Photos.saving
-                    onClicked: {
-                        if (!page.confirmDelete) {
-                            page.confirmDelete = true
-                            return
-                        }
-                        Photos.deleteItems(page.selectedIds)
-                        page.clearSelection()
-                    }
+                    onClicked: page.deleteSelected()
                 }
 
                 // Rotate, move, save to a folder, open in the PC's photos app.
@@ -1119,7 +1103,7 @@ Item {
                 readonly property string stickyDay: {
                     if (Photos.revision < 0 || stickyRow < 0) return ""
                     const ms = Photos.dateAt(stickyRow)
-                    return ms > 0 ? page.dayLabel(ms) : ""
+                    return ms > 0 ? Format.day(ms) : ""
                 }
 
                 delegate: PhotoTile {
@@ -1261,6 +1245,24 @@ Item {
         color: Theme.surface
         z: 10
 
+        // What had the keyboard before it opened gets it back.
+        property Item returnFocusTo: null
+        // Set by hand: the panes behind go off only once that's known.
+        property bool covers: false
+        onOpenedChanged: {
+            if (opened) {
+                const window = page.Window.window
+                returnFocusTo = window ? window.activeFocusItem : null
+                covers = true
+                closeViewerBtn.forceActiveFocus()
+            } else {
+                covers = false
+                if (returnFocusTo && returnFocusTo.visible)
+                    returnFocusTo.forceActiveFocus()
+                returnFocusTo = null
+            }
+        }
+
         // Absorb background clicks, hover, and wheel events so they do not
         // pass through to the album sidebar or photo grid underneath.
         MouseArea {
@@ -1313,12 +1315,12 @@ Item {
                         parts.push(Photos.ordinal(page.viewerIndex) + " / " + Photos.photoCount)
                         if (page.viewedItem.date > 0) {
                             const d = new Date(page.viewedItem.date)
-                            parts.push(page.dayLabel(page.viewedItem.date) + " " + d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
+                            parts.push(Format.day(page.viewedItem.date) + " " + d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
                         }
                         if (page.viewedItem.width > 0 && page.viewedItem.height > 0)
                             parts.push(page.viewedItem.width + " × " + page.viewedItem.height)
                         if (page.viewedItem.size > 0)
-                            parts.push(page.formatBytes(page.viewedItem.size))
+                            parts.push(Format.bytes(page.viewedItem.size))
                         return parts.join(" · ")
                     }
                 }

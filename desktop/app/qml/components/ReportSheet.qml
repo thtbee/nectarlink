@@ -131,7 +131,7 @@ Sheet {
                     muted: true
                     visible: Theme.hintShown(otherArea)
                 }
-                TextInput {
+                Field {
                     id: otherArea
                     anchors.fill: parent
                     anchors.margins: 10
@@ -170,7 +170,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                         visible: Theme.hintShown(description)
                     }
-                    TextEdit {
+                    FieldArea {
                         id: description
                         objectName: "reportDescription"
                         width: descriptionScroll.width

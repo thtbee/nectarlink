@@ -392,11 +392,11 @@ These never go in the file, and are left out if a file has them: anything about 
 
 ### 17. Shortcuts and rules
 
-Hotkeys and automations. A shortcut is Ctrl, Alt, Shift or Win with one key: a letter, a digit, F1 to F12, Space, or a punctuation key such as `` ` ``, `-`, `=`, `[`, `]`, `\`, `;`, `'`, `,`, `.` or `/`. A punctuation key shows as what it types on a US keyboard, and NectarLink finds the key that types it on your keyboard layout.
+Hotkeys and automations. A shortcut is Ctrl, Alt, Shift or Win with one key: a letter, a digit, F1 to F12, Space, or a punctuation key such as `` ` ``, `-`, `=`, `[`, `]`, `\`, `;`, `'`, `,`, `.` or `/`. A punctuation key shows as what it types on a US keyboard, and NectarLink finds the key that types it on your keyboard layout. Ctrl alone or Shift alone with a letter, a digit or Space isn't taken, because apps need those for typing and editing: in the box, Ctrl+A, C, X and V select, copy, cut and paste the shortcut. Backspace turns a shortcut off. If another app already uses one, the row says so.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Command palette** | `Ctrl+Alt+Space` | Global shortcut on Windows and Linux to open the `Command Palette` from any app. Click the box and press a new key combination to change it, or click **Reset**. |
+| **Command palette** | `Ctrl+Alt+Space` | Global shortcut on Windows and Linux to open the `Command Palette` from any app. Click the box and press a new key combination to change it, or click the arrow beside it to go back to this one. |
 | **File shelf** | `Ctrl+Alt+S` | Global shortcut on Windows and Linux to slide out the `Shelf` edge panel. |
 | **Take photo** | `Ctrl+Alt+C` | Global shortcut on Windows and Linux to trigger Continuity Camera in Photo mode on your phone. |
 | **Scan document** | `Ctrl+Alt+D` | Global shortcut on Windows and Linux to trigger Continuity Camera in Document Scan mode on your phone. |

@@ -264,7 +264,7 @@ SettingsSection {
                                     border.width: selected || Theme.focusVisible(swatch) ? 2 : 0
                                     border.color: Theme.focusVisible(swatch) ? Theme.primary : Theme.surfaceContent
                                     Accessible.role: Accessible.RadioButton
-                                    Accessible.name: modelData.charAt(0).toUpperCase() + modelData.slice(1)
+                                    Accessible.name: page.seedName(modelData)
                                     Accessible.checked: selected
                                     Accessible.onPressAction: Preferences.seed = modelData
                                     Keys.onPressed: (event) => {
@@ -570,14 +570,12 @@ SettingsSection {
                         iconPath: Icons.desktop
                         lightIcon: true
                         title: qsTranslate("SettingsPage", "Mica backdrop")
-                        description: Qt.platform.os === "windows"
-                            ? qsTranslate("SettingsPage", "Tint window with desktop wallpaper.")
-                            : qsTranslate("SettingsPage", "Only on Windows 11.")
+                        description: qsTranslate("SettingsPage", "Tint window with desktop wallpaper.")
                         readonly property bool blockedByAmoled: Theme.amoled
-                        opacity: Qt.platform.os === "windows" && !blockedByAmoled ? 1.0 : 0.5
+                        opacity: blockedByAmoled ? 0.5 : 1.0
                         Toggle {
                             label: qsTranslate("SettingsPage", "Mica backdrop")
-                            enabled: Qt.platform.os === "windows" && !micaRow.blockedByAmoled
+                            enabled: !micaRow.blockedByAmoled
                             checked: Preferences.backdrop && !micaRow.blockedByAmoled
                             onToggled: (on) => Preferences.backdrop = on
                         }

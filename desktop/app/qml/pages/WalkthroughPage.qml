@@ -9,16 +9,10 @@ FocusScope {
     id: walkthrough
     focus: true
 
-    property bool active: true
-    property string deviceId: ""
-    property string deviceName: ""
-
     signal completed()
     signal openGuideRequested()
 
     readonly property int totalSteps: 7
-    // Matches the APK name on the GitHub release (see .github/workflows/release.yml).
-    readonly property string adbCommand: "adb install -r Nectarlink-" + AppController.version + "-android.apk"
     property int step: Math.max(0, Math.min(totalSteps - 1, Preferences.walkthroughStep))
     property alias currentStep: walkthrough.step
 
@@ -70,7 +64,7 @@ FocusScope {
     readonly property var stepSubtitles: [
         qsTr("Your Android phone and your PC, working together on your local network."),
         qsTr("No accounts and no cloud servers. Only a daily count, which you can turn off."),
-        qsTr("Get the Android app from GitHub Releases or install the APK over USB."),
+        qsTr("Download it on the phone, or install it from this PC with a cable."),
         qsTr("Scan the QR code from the NectarLink Android app, or pick your phone from nearby devices."),
         qsTr("Switch off anything you don't want. You can change it later in Settings."),
         qsTr("Three quick checks so notifications and discovery work reliably on your PC."),
@@ -418,7 +412,7 @@ FocusScope {
                 iconPath: walkthrough.step === walkthrough.totalSteps - 1 ? Icons.check : Icons.chevronRight
                 variant: "fill"
                 size: "md"
-                Accessible.name: walkthrough.step === walkthrough.totalSteps - 1 ? qsTr("Finish walkthrough") : qsTr("Next step")
+                Accessible.name: text
                 onClicked: walkthrough.goNext()
             }
         }

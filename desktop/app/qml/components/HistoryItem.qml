@@ -2,7 +2,7 @@
 import QtQuick
 import app.nectarlink
 
-// A notification from the last day that's no longer on the phone: app,
+// A notification from the last days that's no longer on the phone: app,
 // when it arrived, title and text. Read-only.
 Item {
     id: item
@@ -29,10 +29,13 @@ Item {
     }
 
     function timeText() {
-        const date = new Date(when)
-        const today = new Date().toDateString() === date.toDateString()
-        return today ? date.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-                     : qsTr("Yesterday %1").arg(date.toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
+        const time = new Date(when).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+        const ago = Format.daysAgo(when)
+        if (ago === 0)
+            return time
+        if (ago === 1)
+            return qsTr("Yesterday %1").arg(time)
+        return (ago > 1 && ago < 7 ? new Date(when).toLocaleDateString(Qt.locale(), "ddd") : Format.shortDay(when)) + " " + time
     }
 
     Rectangle {
@@ -56,7 +59,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: item.canOpenApp ? Qt.LeftButton : Qt.NoButton
-        cursorShape: item.canOpenApp ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: item.canOpenApp ? Theme.controlCursor : Qt.ArrowCursor
         onClicked: if (item.canOpenApp) item.openAppRequested()
     }
 

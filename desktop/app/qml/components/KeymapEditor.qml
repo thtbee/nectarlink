@@ -292,6 +292,13 @@ FocusScope {
         }
         refusal = ""
         const by = (event.modifiers & Qt.ShiftModifier) ? 0.05 : 0.01
+        // Ctrl and an arrow: the joystick's size.
+        const grow = event.key === Qt.Key_Right || event.key === Qt.Key_Up ? by
+            : event.key === Qt.Key_Left || event.key === Qt.Key_Down ? -by : 0
+        if ((event.modifiers & Qt.ControlModifier) && grow !== 0 && selected >= 0 && items[selected].type === "joystick") {
+            change(selected, { r: Math.max(0.02, Math.min(0.5, items[selected].r + grow)) })
+            return
+        }
         if (event.key === Qt.Key_Tab)
             step(1)
         else if (event.key === Qt.Key_Backtab)
@@ -371,7 +378,9 @@ FocusScope {
             property real dragY: -1
             readonly property real fx: dragX >= 0 ? dragX : modelData.x
             readonly property real fy: dragY >= 0 ? dragY : modelData.y
-            readonly property real reach: stick ? modelData.r * editor.picture.width : 0
+            // Its size while the edge is dragged, or -1.
+            property real dragR: -1
+            readonly property real reach: stick ? (dragR > 0 ? dragR : modelData.r) * editor.picture.width : 0
             readonly property real size: stick ? Math.max(44, reach * 2) : 44
             x: editor.picture.x + fx * editor.picture.width - width / 2
             y: editor.picture.y + fy * editor.picture.height - height / 2
@@ -505,23 +514,24 @@ FocusScope {
                 border.width: 2
                 border.color: "white"
                 Accessible.role: Accessible.Grip
-                Accessible.name: qsTr("Drag to resize the joystick")
+                Accessible.name: qsTr("Drag to resize the joystick, or press Ctrl and an arrow key")
                 MouseArea {
                     anchors.fill: parent
                     anchors.margins: -6
                     cursorShape: Qt.SizeHorCursor
-                    property real reachNow: -1
                     onPositionChanged: (mouse) => {
                         const p = mapToItem(spot, mouse.x, mouse.y)
                         const centre = Qt.point(spot.width / 2, spot.height / 2)
                         const d = Math.sqrt(Math.pow(p.x - centre.x, 2) + Math.pow(p.y - centre.y, 2))
-                        reachNow = Math.max(0.02, Math.min(0.5, d / Math.max(1, editor.picture.width)))
+                        spot.dragR = Math.max(0.02, Math.min(0.5, d / Math.max(1, editor.picture.width)))
                     }
                     onReleased: {
-                        if (reachNow > 0)
-                            editor.change(spot.index, { r: reachNow })
-                        reachNow = -1
+                        const r = spot.dragR
+                        spot.dragR = -1
+                        if (r > 0)
+                            editor.change(spot.index, { r: r })
                     }
+                    onCanceled: spot.dragR = -1
                 }
             }
         }
@@ -567,7 +577,7 @@ FocusScope {
                     color: Qt.rgba(1, 1, 1, 0.1)
                     border.width: nameInput.activeFocus ? 2 : 0
                     border.color: Theme.primary
-                    TextInput {
+                    Field {
                         id: nameInput
                         anchors.fill: parent
                         anchors.leftMargin: 10
@@ -575,7 +585,6 @@ FocusScope {
                         verticalAlignment: TextInput.AlignVCenter
                         color: "white"
                         selectionColor: Theme.primary
-                        clip: true
                         maximumLength: 64
                         text: editor.name
                         onTextEdited: editor.name = text

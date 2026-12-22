@@ -34,15 +34,6 @@ Item {
 
     implicitHeight: column.height + 20
 
-    function size(bytes) {
-        if (bytes < 1024) return qsTr("%1 B").arg(Math.round(bytes))
-        const units = [qsTr("%1 KB"), qsTr("%1 MB"), qsTr("%1 GB"), qsTr("%1 TB")]
-        let value = bytes / 1024
-        let unit = 0
-        while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++ }
-        return units[unit].arg(value < 10 ? Qt.locale().toString(value, "f", 1) : Math.round(value))
-    }
-
     // What's coming, by its ending; a name without one is a folder.
     function kindIcon() {
         if (item.recording)
@@ -77,27 +68,27 @@ Item {
         case "requested":
             return qsTr("%1 wants to send this · %2")
                 .arg(item.deviceName.length > 0 ? item.deviceName : qsTr("Nearby device"))
-                .arg(size(total))
+                .arg(Format.bytes(total))
         case "waiting":
             return item.incoming ? qsTr("Paused; continues when %1 is back").arg(item.deviceName)
                                  : qsTr("Waiting for %1").arg(item.deviceName)
         case "running": {
             const left = timeLeft()
-            const parts = [qsTr("%1 of %2").arg(size(done)).arg(size(total))]
+            const parts = [qsTr("%1 of %2").arg(Format.bytes(done)).arg(Format.bytes(total))]
             // Whose file it is comes first: two phones can send at once.
             if (item.deviceName.length > 0)
                 parts.unshift(item.incoming ? qsTr("From %1").arg(item.deviceName) : qsTr("To %1").arg(item.deviceName))
             if (left.length > 0)
                 parts.push(left)
             if (rate > 0)
-                parts.push(qsTr("%1/s", "a transfer's speed, such as 12 MB/s").arg(size(rate)))
+                parts.push(qsTr("%1/s", "a transfer's speed, such as 12 MB/s").arg(Format.bytes(rate)))
             return parts.join(" · ")
         }
         case "paused":
-            return qsTr("Paused · %1 of %2").arg(size(done)).arg(size(total))
+            return qsTr("Paused · %1 of %2").arg(Format.bytes(done)).arg(Format.bytes(total))
         case "done":
-            return item.incoming ? qsTr("From %1 · %2").arg(item.deviceName).arg(size(total))
-                                 : qsTr("Sent to %1 · %2").arg(item.deviceName).arg(size(total))
+            return item.incoming ? qsTr("From %1 · %2").arg(item.deviceName).arg(Format.bytes(total))
+                                 : qsTr("Sent to %1 · %2").arg(item.deviceName).arg(Format.bytes(total))
         case "cancelled":
             return qsTr("Cancelled")
         default:
@@ -199,6 +190,8 @@ Item {
                 Item {
                     id: fill
                     anchors.fill: track
+                    // Fills from where reading starts, highlight included.
+                    transform: Scale { origin.x: fill.width / 2; xScale: fill.LayoutMirroring.enabled ? -1 : 1 }
                     readonly property real reach: item.shown <= 0 ? 0 : Math.max(track.height, track.width * item.shown)
                     readonly property real breath: breathClock.running ? 0.4 + 0.4 * breathClock.wave : 0.55
                     opacity: item.status === "waiting" ? breath : item.status === "paused" ? 0.45 : 1

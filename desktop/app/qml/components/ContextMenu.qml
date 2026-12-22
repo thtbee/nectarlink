@@ -209,7 +209,7 @@ Item {
                         opacity: entry.pickable ? 1 : 0.45
                         text: entry.separator ? "" : (entry.modelData.hint || "")
                     }
-                    HoverHandler { id: hover; enabled: entry.pickable; cursorShape: Qt.PointingHandCursor }
+                    HoverHandler { id: hover; enabled: entry.pickable; cursorShape: Theme.controlCursor }
                     TapHandler { enabled: entry.pickable; onTapped: entry.choose() }
                 }
             }

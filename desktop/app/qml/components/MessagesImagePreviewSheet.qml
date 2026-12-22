@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import QtQuick.Dialogs
 import app.nectarlink
 
 // The Messages lightbox for an MMS picture.
 Sheet {
     id: msgImagePreviewSheet
-    required property FileDialog saveImageDialog
+    required property FilePicker saveImageDialog
 
     objectName: "imageSheet"
     property string imageUrl: ""
@@ -89,7 +88,7 @@ Sheet {
                 iconPath: Icons.download
                 text: qsTranslate("MessagesPage", "Save as…")
                 onClicked: {
-                    saveImageDialog.currentFile = Messages.imageSaveSuggestion(msgImagePreviewSheet.imageUrl)
+                    saveImageDialog.selectedFile = Messages.imageSaveSuggestion(msgImagePreviewSheet.imageUrl)
                     saveImageDialog.open()
                 }
             }

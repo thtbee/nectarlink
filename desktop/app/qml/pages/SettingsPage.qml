@@ -224,7 +224,7 @@ Item {
         const out = settingsLogic.sectionStatuses(page.chipRows)
         const n = settingsLogic.missingPermissions()
         out.permissions = n > 0
-            ? { kind: "need", text: n === 1 ? qsTr("1 to allow") : qsTr("%1 to allow").arg(n) }
+            ? { kind: "need", text: n === 1 ? qsTr("1 to allow") : qsTr("%n to allow", "", n) }
             : { kind: "", text: "" }
         return out
     }
@@ -495,6 +495,19 @@ Item {
     // The Camera section's preview, once that section is built (it registers
     // itself: the section loads lazily, so its ids aren't visible from here).
     property Item webcamPreview: null
+    // The phone whose signal is shown while "At the desk" is on screen, or "".
+    property string measuredDevice: ""
+    // Bloom's colors by name, for screen readers.
+    function seedName(seed) {
+        switch (seed) {
+        case "honey": return qsTr("Honey")
+        case "sage": return qsTr("Sage")
+        case "lavender": return qsTr("Lavender")
+        case "ocean": return qsTr("Ocean")
+        case "black": return qsTr("Black")
+        default: return seed
+        }
+    }
 
     function syncWebcamPreview() {
         Webcam.setPreviewVisible("settings", page.active && page.sectionShown("camera")
@@ -542,55 +555,6 @@ Item {
         case "notify":
         case "show_toast": return qsTr("Show notification")
         default: return (a || "").replace(/_/g, " ")
-        }
-    }
-
-    function formatKeyCombo(event) {
-        if (event.key === Qt.Key_Control || event.key === Qt.Key_Shift
-            || event.key === Qt.Key_Alt || event.key === Qt.Key_Meta
-            || event.key === Qt.Key_unknown)
-            return ""
-        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
-            return ""
-        const mods = []
-        if (event.modifiers & Qt.ControlModifier) mods.push("Ctrl")
-        if (event.modifiers & Qt.AltModifier) mods.push("Alt")
-        if (event.modifiers & Qt.ShiftModifier) mods.push("Shift")
-        if (event.modifiers & Qt.MetaModifier) mods.push(Qt.platform.os === "linux" ? "Super" : "Win")
-        if (mods.length === 0)
-            return ""
-        let keyName = ""
-        if (event.key === Qt.Key_Space) keyName = "Space"
-        else if (event.key >= Qt.Key_A && event.key <= Qt.Key_Z)
-            keyName = String.fromCharCode(event.key)
-        else if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9)
-            keyName = String.fromCharCode(event.key)
-        else if (event.key >= Qt.Key_F1 && event.key <= Qt.Key_F12)
-            keyName = "F" + (event.key - Qt.Key_F1 + 1)
-        else
-            keyName = page.punctuationKeyName(event.key)
-        if (keyName.length === 0)
-            return ""
-        return mods.join("+") + "+" + keyName
-    }
-
-    // A punctuation key by what it types on a US keyboard without Shift, as
-    // the PC's shortcut parser reads it (hotkey_keys.rs): Ctrl+` (#1281), and
-    // Ctrl+Shift+` rather than Ctrl+Shift+~. "" for any other key.
-    function punctuationKeyName(key) {
-        switch (key) {
-        case Qt.Key_QuoteLeft: case Qt.Key_AsciiTilde: return "`"
-        case Qt.Key_Minus: case Qt.Key_Underscore: return "-"
-        case Qt.Key_Equal: case Qt.Key_Plus: return "="
-        case Qt.Key_BracketLeft: case Qt.Key_BraceLeft: return "["
-        case Qt.Key_BracketRight: case Qt.Key_BraceRight: return "]"
-        case Qt.Key_Backslash: case Qt.Key_Bar: return "\\"
-        case Qt.Key_Semicolon: case Qt.Key_Colon: return ";"
-        case Qt.Key_Apostrophe: case Qt.Key_QuoteDbl: return "'"
-        case Qt.Key_Comma: case Qt.Key_Less: return ","
-        case Qt.Key_Period: case Qt.Key_Greater: return "."
-        case Qt.Key_Slash: case Qt.Key_Question: return "/"
-        default: return ""
         }
     }
 
@@ -691,7 +655,7 @@ Item {
             return
         }
         const title = doomed === 1 ? qsTr("Delete 1 chat note?")
-            : doomed > 1 ? qsTr("Delete %1 chat notes?").arg(doomed)
+            : doomed > 1 ? qsTr("Delete %n chat notes?", "", doomed)
             : qsTr("Delete older chat notes?")
         const detail = n === 1
             ? qsTr("Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.")
@@ -725,27 +689,11 @@ Item {
             return
         }
         const title = doomed === 1 ? qsTr("Delete 1 clip?")
-            : doomed > 1 ? qsTr("Delete %1 clips?").arg(doomed)
+            : doomed > 1 ? qsTr("Delete %n clips?", "", doomed)
             : qsTr("Delete older clips?")
         clearOneSheet.load().ask(title,
             qsTr("Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay."),
             apply, qsTr("Delete"))
-    }
-
-    function formatRetentionBytes(bytes) {
-        const b = Number(bytes || 0)
-        const locale = Qt.locale()
-        if (b <= 0)
-            return qsTr("%1 B").arg(0)
-        if (b < 1024)
-            return qsTr("%1 B").arg(b)
-        if (b < 1024 * 1024)
-            return qsTr("%1 KB").arg(Math.max(1, Math.round(b / 1024)))
-        if (b < 1024 * 1024 * 1024)
-            return qsTr("%1 MB").arg(locale.toString(b / (1024 * 1024), "f", 1))
-        if (b < 1024 * 1024 * 1024 * 1024)
-            return qsTr("%1 GB").arg(locale.toString(b / (1024 * 1024 * 1024), "f", 1))
-        return qsTr("%1 TB").arg(locale.toString(b / (1024 * 1024 * 1024 * 1024), "f", 1))
     }
 
     visible: active
@@ -778,7 +726,8 @@ Item {
 
     OnDemand {
         id: textsBackupSaver
-        FileDialog {
+        FilePicker {
+            what: "export_texts"
             property string deviceId
             title: qsTr("Save texts and calls as")
             fileMode: FileDialog.SaveFile
@@ -790,7 +739,8 @@ Item {
 
     OnDemand {
         id: photoBackupFolderPicker
-        FolderDialog {
+        FolderPicker {
+            what: "backup_photos"
         property string deviceId
         title: qsTr("Back up photos to")
         onAccepted: PhotoBackup.chooseFolder(deviceId, selectedFolder.toString())
@@ -799,7 +749,8 @@ Item {
 
     OnDemand {
         id: folderSyncPcPicker
-        FolderDialog {
+        FolderPicker {
+            what: "sync_folder"
         title: qsTr("Sync into")
             onAccepted: folderSyncSheet.load().pcBase = Preferences.localFolder(selectedFolder.toString())
         }
@@ -809,17 +760,19 @@ Item {
     // on where the picker ended up if it names no folder of its own (#1102).
     OnDemand {
         id: recordingsFolderPicker
-        FolderDialog {
+        FolderPicker {
             id: picker
+            what: "recordings_folder"
         title: qsTr("Save recordings in")
         currentFolder: Preferences.folderUrl(Preferences.recordingsFolder)
-            onAccepted: Preferences.chooseRecordingsFolder(page.pickedFolder(picker))
+            onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
         }
     }
 
     OnDemand {
         id: ringSoundPicker
-        FileDialog {
+        FilePicker {
+            what: "ring_sound"
         title: qsTr("Choose a ring sound")
         fileMode: FileDialog.OpenFile
         nameFilters: [qsTr("Sounds (%1)").arg(Preferences.ringSoundPatterns())]
@@ -845,17 +798,19 @@ Item {
 
     OnDemand {
         id: receivedFolderPicker
-        FolderDialog {
+        FolderPicker {
             id: picker
+            what: "received_folder"
         title: qsTr("Save received files in")
         currentFolder: Preferences.folderUrl(Preferences.receivedFolder)
-            onAccepted: Preferences.chooseReceivedFolder(page.pickedFolder(picker))
+            onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
         }
     }
 
     OnDemand {
         id: webcamVideoPicker
-        FileDialog {
+        FilePicker {
+            what: "webcam_video"
             title: qsTr("Choose a video file")
             fileMode: FileDialog.OpenFile
             nameFilters: [
@@ -907,7 +862,8 @@ Item {
 
     OnDemand {
         id: settingsExporter
-        FileDialog {
+        FilePicker {
+            what: "export_settings"
             title: qsTr("Export settings")
             fileMode: FileDialog.SaveFile
             nameFilters: [qsTr("Settings files (*.json)")]
@@ -918,7 +874,8 @@ Item {
 
     OnDemand {
         id: settingsImporter
-        FileDialog {
+        FilePicker {
+            what: "import_settings"
             title: qsTr("Import settings")
             fileMode: FileDialog.OpenFile
             nameFilters: [qsTr("Settings files (*.json)"), qsTr("All files (*)")]
@@ -998,12 +955,6 @@ Item {
                 }
             }
         }
-    }
-
-    // The folder a FolderDialog was accepted with, as a URL string.
-    function pickedFolder(dialog) {
-        const picked = dialog.selectedFolder.toString()
-        return picked.length > 0 ? picked : dialog.currentFolder.toString()
     }
 
     // ---- The sidebar: the sections in their groups (wide windows, Sidebar layout) ----
@@ -1156,7 +1107,7 @@ Item {
                         path: StrokeIcons.search
                         color: Theme.surfaceContentVariant
                     }
-                    TextInput {
+                    Field {
                         id: searchInput
                         objectName: "settingsSearchInput"
                         anchors.left: searchIconSettings.right
@@ -1164,14 +1115,6 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        font.family: Theme.fontUi
-                        font.variableAxes: Theme.fieldAxes
-                        font.pixelSize: Theme.textPx(14)
-                        renderType: Theme.textRenderType
-                        color: Theme.surfaceContent
-                        selectionColor: Theme.primaryContainer
-                        selectedTextColor: Theme.primaryContainerContent
-                        clip: true
                         Accessible.name: qsTr("Search settings")
                         Timer {
                             id: searchDelay
@@ -1195,14 +1138,7 @@ Item {
                         Keys.onReturnPressed: openFirst()
                         Keys.onEnterPressed: openFirst()
                         Keys.onEscapePressed: text = ""
-                        Txt {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            visible: Theme.hintShown(searchInput)
-                            role: "body"
-                            muted: true
-                            text: qsTr("Search settings")
-                        }
+                        hint: qsTr("Search settings")
                     }
                 }
 
@@ -1995,7 +1931,7 @@ Item {
                 color: Theme.surfaceContainerHighest
                 border.width: phoneFolderInput.activeFocus ? 2 : 1
                 border.color: phoneFolderInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                TextInput {
+                Field {
                     id: phoneFolderInput
                     anchors.fill: parent
                     anchors.margins: 10
@@ -2170,7 +2106,7 @@ Item {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollRail { flick: ignoreFlick; parent: ignoreFlick }
-                    TextEdit {
+                    FieldArea {
                         id: ignorePatternsInput
                         objectName: "folderSyncIgnoreInput"
                         width: ignoreFlick.width
@@ -2340,6 +2276,21 @@ Item {
         property string deviceId
         property var row: null
         property var networks: []
+        // Still asking the system which it has.
+        property bool looking: false
+        function show() {
+            networks = []
+            looking = true
+            open()
+            AppController.findWifiNetworks()
+        }
+        Connections {
+            target: AppController
+            function onWifiNetworksFound(networks) {
+                sheet.networks = JSON.parse(networks || "[]")
+                sheet.looking = false
+            }
+        }
         cardWidth: 420
         Column {
             width: parent.width
@@ -2349,6 +2300,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 role: "body"
+                visible: !sheet.looking
                 muted: true
                 text: Qt.platform.os === "linux"
                         ? (sheet.networks.length > 0
@@ -2357,6 +2309,10 @@ Item {
                         : (sheet.networks.length > 0
                         ? qsTr("Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.")
                         : qsTr("This PC hasn't saved any Wi-Fi networks yet. Join the phone's hotspot once from Windows' Wi-Fi list first."))
+            }
+            Spinner {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: sheet.looking
             }
             // A PC can have saved dozens of networks: the list scrolls.
             ListView {
@@ -2470,21 +2426,13 @@ Item {
                     path: StrokeIcons.search
                     color: Theme.surfaceContentVariant
                 }
-                TextInput {
+                Field {
                     id: fontSearch
                     anchors.left: fontSearchIcon.right
                     anchors.leftMargin: 10
                     anchors.right: parent.right
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
                     Accessible.name: qsTr("Search fonts")
                     onTextChanged: {
                             sheet.query = text
@@ -2495,14 +2443,7 @@ Item {
                     Keys.onUpPressed: fontList.decrementCurrentIndex()
                         Keys.onReturnPressed: sheet.pick(sheet.shown[Math.max(0, fontList.currentIndex)])
                         Keys.onEnterPressed: sheet.pick(sheet.shown[Math.max(0, fontList.currentIndex)])
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        visible: Theme.hintShown(fontSearch)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Search fonts")
-                    }
+                    hint: qsTr("Search fonts")
                 }
             }
 
@@ -2599,7 +2540,24 @@ Item {
             refresh()
             open()
         }
-        function refresh() { text = Diagnostics.readLog(logFilter.text) }
+        // Not while some of it is selected, to be copied: new text would drop that.
+        function refresh() {
+            if (logText.selectedText.length === 0)
+                Diagnostics.findLog(logFilter.text)
+        }
+        Connections {
+            target: Diagnostics
+            function onLogFound(filter, text) {
+                if (filter === logFilter.text && logText.selectedText.length === 0)
+                    sheet.text = text
+            }
+        }
+        // A moment after the last letter, not at each.
+        Timer {
+            id: filterDelay
+            interval: 150
+            onTriggered: Diagnostics.findLog(logFilter.text)
+        }
 
         // New lines come in while it's open.
         Timer {
@@ -2629,30 +2587,18 @@ Item {
                     color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
                     border.width: logFilter.activeFocus ? 2 : (Theme.graphite ? 1 : 0)
                     border.color: logFilter.activeFocus ? Theme.primary : Theme.outlineVariant
-                    TextInput {
+                    Field {
                         id: logFilter
                         anchors.fill: parent
                         anchors.leftMargin: 14
                         anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
-                        font.family: Theme.fontUi
-                        font.variableAxes: Theme.fieldAxes
-                        font.pixelSize: Theme.textPx(14)
-                        renderType: Theme.textRenderType
-                        color: Theme.surfaceContent
-                        selectionColor: Theme.primaryContainer
-                        selectedTextColor: Theme.primaryContainerContent
-                        clip: true
                         Accessible.name: qsTr("Show only lines with")
-                            onTextChanged: sheet.refresh()
-                        Txt {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            visible: Theme.hintShown(logFilter)
-                            role: "body"
-                            muted: true
-                            text: qsTr("Only lines with…")
-                        }
+                            onTextChanged: {
+                                logText.deselect()
+                                filterDelay.restart()
+                            }
+                        hint: qsTr("Only lines with…")
                     }
                 }
                 Txt {
@@ -2852,54 +2798,7 @@ Item {
     // Asks before clearing one kind of history: it can't be brought back.
     OnDemand {
         id: clearOneSheet
-        Sheet {
-            id: sheet
-        cardWidth: 420
-        property string title: ""
-        property string detail: ""
-        property var action: null
-        property string confirmText: ""
-        // `confirmText` names the button ("Clear" when left out).
-        function ask(title, detail, action, confirmText) {
-                sheet.title = title
-                sheet.detail = detail
-                sheet.action = action
-                sheet.confirmText = confirmText || ""
-            open()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Txt {
-                width: parent.width
-                    text: sheet.title
-                role: "headline"
-                wrapMode: Text.WordWrap
-            }
-            Txt {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                role: "body"
-                muted: true
-                    text: sheet.detail
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 10
-                    Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
-                Button {
-                    variant: "danger"
-                    iconPath: Icons.trash
-                    text: sheet.confirmText.length > 0 ? sheet.confirmText : qsTr("Clear")
-                    onClicked: {
-                            if (sheet.action)
-                                sheet.action()
-                            sheet.close()
-                        }
-                    }
-                }
-            }
-        }
+        ConfirmSheet {}
     }
 
     OnDemand {

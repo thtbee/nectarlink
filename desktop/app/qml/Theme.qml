@@ -170,6 +170,11 @@ QtObject {
             : (fluent ? Tokens.data.themes.fluent.variants.dark : seedColors.dark))
     readonly property color primaryOnDark: fluent && systemAccent ? systemAccent.dark : darkPalette.primary
     readonly property color primaryContentOnDark: darkPalette.onPrimary
+    // Drawn on pictures and video, which stay dark in every theme: the fill
+    // of a bar, its ink, and an error or a recording (primaryOnDark is on).
+    readonly property color overlayFill: Qt.rgba(0, 0, 0, 0.68)
+    readonly property color overlayInk: "#FFFFFF"
+    readonly property color errorOnDark: darkPalette.error || Tokens.data.themes.bloom.status.dark.error
     // Fluent: a light wash of the accent, so it follows the system accent too.
     readonly property color primaryContainer: fluent
         ? Qt.tint(palette.surfaceContainer, Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.18 : 0.12))
@@ -515,7 +520,6 @@ QtObject {
     readonly property int fadeNormal: Tokens.data.motion.fade.normal
     readonly property int moveLarge: 240
     // Fluent controls don't move or shrink: they change fill.
-    readonly property real hoverLift: reduceMotion || fluent ? 0 : Tokens.data.motion.hoverLift
     readonly property real pressScale: reduceMotion || fluent ? 1 : Tokens.data.motion.pressScale
     // Windows uses the arrow over controls; the hand is for links.
     readonly property int controlCursor: fluent ? Qt.ArrowCursor : Qt.PointingHandCursor

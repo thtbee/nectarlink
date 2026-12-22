@@ -4,4 +4,5 @@ import QtQuick
 
 // Stands in for the Rust NotificationHistory in QML tests.
 ListModel {
+    property string search: ""
 }

@@ -40,7 +40,7 @@ Sheet {
             border.width: pageNameInput.activeFocus ? 2 : 1
             border.color: pageNameInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
-            TextInput {
+            Field {
                 id: pageNameInput
                 anchors.fill: parent
                 anchors.leftMargin: 12

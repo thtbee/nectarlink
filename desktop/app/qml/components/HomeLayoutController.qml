@@ -533,15 +533,15 @@ QtObject {
         const s = spec(id)
         const entries = []
         const step = dir => stepTarget(layout, id, dir) !== null
-        entries.push({ key: "up", label: qsTr("Move up"), icon: Icons.arrowUp, hint: qsTr("Alt+Up"), enabled: step("up") })
-        entries.push({ key: "down", label: qsTr("Move down"), icon: Icons.arrowDown, hint: qsTr("Alt+Down"), enabled: step("down") })
+        entries.push({ key: "up", label: qsTr("Move up"), icon: Icons.arrowUp, hint: Format.withKeys(qsTr("Alt+Up")), enabled: step("up") })
+        entries.push({ key: "down", label: qsTr("Move down"), icon: Icons.arrowDown, hint: Format.withKeys(qsTr("Alt+Down")), enabled: step("down") })
         if (!stacked) {
-            entries.push({ key: "left", label: qsTr("Move left"), hint: qsTr("Alt+Left"), enabled: step("left") })
-            entries.push({ key: "right", label: qsTr("Move right"), hint: qsTr("Alt+Right"), enabled: step("right") })
+            entries.push({ key: "left", label: qsTr("Move left"), hint: Format.withKeys(qsTr("Alt+Left")), enabled: step("left") })
+            entries.push({ key: "right", label: qsTr("Move right"), hint: Format.withKeys(qsTr("Alt+Right")), enabled: step("right") })
             entries.push({ separator: true })
-            entries.push({ key: "wider", label: qsTr("Wider"), icon: Icons.wide, hint: qsTr("Shift+Right"),
+            entries.push({ key: "wider", label: qsTr("Wider"), icon: Icons.wide, hint: Format.withKeys(qsTr("Shift+Right")),
                            enabled: resizeTarget(layout, id, "right") !== null })
-            entries.push({ key: "narrower", label: qsTr("Narrower"), hint: qsTr("Shift+Left"),
+            entries.push({ key: "narrower", label: qsTr("Narrower"), hint: Format.withKeys(qsTr("Shift+Left")),
                            enabled: resizeTarget(layout, id, "left") !== null })
         }
         if (s.sizes.length > 1) {
@@ -560,7 +560,7 @@ QtObject {
         if (s.hideable)
             entries.push({ key: "hide", label: qsTr("Hide from Home"), icon: Icons.eyeOff, hint: qsTr("Del") })
         if (!editing)
-            entries.push({ key: "customize", label: qsTr("Customize Home…"), icon: Icons.edit, hint: "Ctrl+E" })
+            entries.push({ key: "customize", label: qsTr("Customize Home…"), icon: Icons.edit, hint: Format.keys("Ctrl+E") })
         return entries
     }
     function runMenu(id, key) {

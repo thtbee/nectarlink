@@ -30,6 +30,11 @@ FocusScope {
     property bool dot: false
     // A count badge at the top right: e.g. pending offline sends (#1300). Hidden at 0.
     property int badgeCount: 0
+    // A held Enter or Space presses again and again: for steps, such as volume.
+    property bool keyRepeats: false
+    // On, in a bar over a picture or video: a patch of its own color behind
+    // the icon, so it isn't told by color alone.
+    property bool lit: false
     property color iconColor: danger ? Theme.errorContent : filled ? (Theme.graphite ? Theme.surface : Theme.primaryContent)
         : (tonal ? Theme.secondaryContainerContent : Theme.surfaceContentVariant)
     signal clicked
@@ -38,6 +43,8 @@ FocusScope {
     readonly property real textWidth: contentRow.implicitWidth + 24
     readonly property string effectiveTip: label.length > 0 ? label : text
     property bool _tipShown: false
+    // Clicked: no tip again until the pointer comes back.
+    property bool _tipDone: false
     property bool _tipLoaded: false
 
     implicitWidth: hasText ? textWidth : (compact ? 32 : 36)
@@ -45,8 +52,8 @@ FocusScope {
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.38
     Component.onDestruction: _tipShown = false
-    onVisibleChanged: if (!visible) { _tipShown = false; tipAutoHide.stop() }
-    onEnabledChanged: if (!enabled) { _tipShown = false; tipAutoHide.stop() }
+    onVisibleChanged: if (!visible) { _tipShown = false }
+    onEnabledChanged: if (!enabled) { _tipShown = false }
 
     Accessible.role: Accessible.Button
     Accessible.name: hasText ? text : label
@@ -54,12 +61,14 @@ FocusScope {
         : (dot ? qsTr("New changes")
             : (hasText && label.length > 0 && label !== text ? label : ""))
     Accessible.onPressAction: if (enabled) button.clicked()
-    Keys.onPressed: (event) => {
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-            button.clicked()
-            event.accepted = true
-        }
+    function pressKey(event) {
+        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+            return
+        event.accepted = true
+        if (!event.isAutoRepeat || keyRepeats)
+            clicked()
     }
+    Keys.onPressed: (event) => button.pressKey(event)
 
     Rectangle {
         id: body
@@ -77,6 +86,12 @@ FocusScope {
         scale: mouse.pressed ? Theme.pressScale : 1
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
+        Rectangle {
+            anchors.fill: parent
+            visible: button.lit
+            radius: parent.radius
+            color: Qt.rgba(button.iconColor.r, button.iconColor.g, button.iconColor.b, 0.22)
+        }
         GlassRim {
             visible: Theme.glass && (button.tonal || button.filled) && width > 0 && height > 0
             radius: body.radius
@@ -167,23 +182,15 @@ FocusScope {
         id: tipTimer
         interval: 450
         repeat: false
-        running: mouse.containsMouse && !mouse.pressed && button.enabled && button.visible && button.effectiveTip.length > 0 && !button._tipShown
+        running: mouse.containsMouse && !mouse.pressed && button.enabled && button.visible && button.effectiveTip.length > 0 && !button._tipShown && !button._tipDone
         onTriggered: {
             if (mouse.containsMouse && button.visible) {
                 button._tipLoaded = true
                 if (tooltipLoader.item)
                     tooltipLoader.item.reposition()
                 button._tipShown = true
-                tipAutoHide.restart()
             }
         }
-    }
-
-    Timer {
-        id: tipAutoHide
-        interval: 2400
-        repeat: false
-        onTriggered: button._tipShown = false
     }
 
     Loader {
@@ -242,10 +249,11 @@ FocusScope {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onContainsMouseChanged: if (!containsMouse) button._tipShown = false
+        cursorShape: Theme.controlCursor
+        onContainsMouseChanged: if (!containsMouse) { button._tipShown = false; button._tipDone = false }
         onClicked: {
             button._tipShown = false
+            button._tipDone = true
             button.clicked()
         }
     }

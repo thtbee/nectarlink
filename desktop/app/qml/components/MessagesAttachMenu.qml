@@ -9,7 +9,7 @@ Item {
     id: attachMenu
     required property Item page
     required property Item composer
-    required property FileDialog imageFileDialog
+    required property FilePicker imageFileDialog
     required property PhonePickerSheet phonePicker
 
     anchors.fill: parent
@@ -101,7 +101,7 @@ Item {
                             text: attachItem.modelData.label
                         }
                     }
-                    HoverHandler { id: attachHover; cursorShape: Qt.PointingHandCursor }
+                    HoverHandler { id: attachHover; cursorShape: Theme.controlCursor }
                     TapHandler { onTapped: attachItem.choose() }
                 }
             }

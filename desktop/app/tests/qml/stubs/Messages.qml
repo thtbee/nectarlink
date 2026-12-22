@@ -71,8 +71,11 @@ QtObject {
     function attachFile(path) { return false }
     function pasteClipboardImage() { return false }
     function clearAttachment() {}
-    function saveDraft(key, text) {}
-    function draft(key) { return "" }
+    // Chat's drafts are kept, for tst_chatpage; conversations' aren't, so
+    // each test starts with an empty box.
+    property var chatDrafts: ({})
+    function saveDraft(key, text) { if (key.indexOf("chat|") === 0) chatDrafts[key] = text }
+    function draft(key) { return chatDrafts[key] || "" }
     function takeComposeBody() { const body = composeBody; composeBody = ""; return body }
     function chooseSim(sim) {}
     function startChat(device, number, name) {}

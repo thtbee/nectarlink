@@ -71,6 +71,8 @@ fn parse_hotkey_rejects_missing_modifier_or_key() {
     assert!(parse_hotkey("Ctrl+UnknownKey").is_none());
     assert!(parse_hotkey("`").is_none(), "punctuation needs a modifier too");
     assert!(parse_hotkey("Ctrl+`+C").is_none());
+    assert!(parse_hotkey("Ctrl+C").is_none(), "copying stays with the apps");
+    assert!(parse_hotkey("Shift+H").is_none());
 }
 
 #[test]

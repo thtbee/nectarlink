@@ -165,7 +165,16 @@ Item {
         }
     }
 
+    // Reads the clock again each minute, so "just now" doesn't stay for an hour.
+    property int minutesShown: 0
+    Timer {
+        interval: 60000
+        repeat: true
+        running: page.visible
+        onTriggered: page.minutesShown++
+    }
     function relativeTime(unixSeconds) {
+        void page.minutesShown
         if (!unixSeconds)
             return qsTr("never")
         const minutes = Math.round((Date.now() / 1000 - unixSeconds) / 60)

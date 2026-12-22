@@ -18,7 +18,9 @@ Card {
     readonly property bool active: stage === "starting" || stage === "running" || stage === "recording" || stage === "playing"
     readonly property var source: t.source || ({})
     readonly property var latency: t.latency_ms || null
-    readonly property var hints: t.hints || []
+    // By their words: each poll makes a new list, and new rows with it.
+    readonly property string hintKeys: (t.hints || []).join(",")
+    readonly property var hints: hintKeys.length > 0 ? hintKeys.split(",") : []
 
     readonly property bool windowShown: Window.window !== null
         && Window.window.visible
@@ -26,7 +28,8 @@ Card {
         && Window.window.visibility !== Window.Minimized
 
     Timer {
-        interval: 100
+        // Ten times a second for the meters; at rest only to notice a start.
+        interval: card.active ? 100 : 1000
         repeat: true
         running: card.visible && card.windowShown
         triggeredOnStart: true
@@ -322,7 +325,10 @@ Card {
                 iconPath: Icons.play
                 iconFilled: true
                 text: card.stage === "idle" ? qsTr("Start test") : qsTr("Test again")
-                onClicked: PhoneCall.startCallAudioTest()
+                onClicked: {
+                    PhoneCall.startCallAudioTest()
+                    PhoneCall.pollCallAudioTest()
+                }
             }
             Button {
                 visible: card.active

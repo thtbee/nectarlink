@@ -93,6 +93,29 @@ Item {
         }
     }
 
+    Component { id: codeComponent; CodeDigits { code: "123456" } }
+    Component { id: progressComponent; ProgressBar { width: 200; value: 0.25 } }
+    Component {
+        id: tilesComponent
+        DeckTileGrid {
+            width: 800
+            page: Item {
+                property var currentTiles: ["a", "b", "c", "d"].map((id) => ({ id: id, label: id, kind: "volume_up", icon: "" }))
+                property var currentPage: ({ id: "main" })
+                property var tileStates: ({})
+                property int draggedTileIndex: -1
+                property int dropTargetIndex: -1
+                property bool onMac: false
+                function isTileHighlighted(kind, on) { return false }
+                function canTest(tile) { return false }
+                function iconPathFor(name, kind, on) { return Icons.deck }
+                function choiceLabel(kind) { return kind }
+                function openEditTile(tile) {}
+                function openAddTile() {}
+            }
+        }
+    }
+
     function find(item, name) {
         if (!item) return null
         if (item.objectName === name) return item
@@ -141,6 +164,47 @@ Item {
             verify(question.left >= pill.left, JSON.stringify([question, pill]))
             verify(question.right <= pill.right, JSON.stringify([question, pill]))
             verify(root.edges(star).right <= pill.right)
+        }
+
+        // The code has to match the other device's, whatever its language.
+        function test_the_pairing_code_reads_from_the_left() {
+            const code = createTemporaryObject(codeComponent, mirrored)
+            waitForRendering(code)
+            const tiles = []
+            for (const child of code.children) {
+                if (child.modelData !== undefined)
+                    tiles.push(child)
+            }
+            tiles.sort((a, b) => a.mapToItem(root, 0, 0).x - b.mapToItem(root, 0, 0).x)
+            compare(tiles.map((t) => t.modelData).join(""), "123456")
+        }
+
+        function test_a_progress_bar_fills_from_the_right() {
+            const bar = createTemporaryObject(progressComponent, mirrored)
+            const fill = root.find(bar, "progressFill")
+            tryCompare(fill, "width", 50)
+            fuzzyCompare(fill.x, 150, 0.5)
+        }
+
+        function test_a_deck_tile_lands_where_it_was_dropped() {
+            const grid = createTemporaryObject(tilesComponent, mirrored)
+            waitForRendering(grid)
+            const slots = []
+            for (const child of grid.children) {
+                if (child.modelData !== undefined)
+                    slots.push(child)
+            }
+            verify(slots[0].x > slots[1].x, "the first tile is on the right")
+            const from = slots[1].mapToItem(root, slots[1].width / 2, 70)
+            const to = slots[0].mapToItem(root, slots[0].width / 2, 70)
+            mousePress(root, from.x, from.y)
+            for (let i = 1; i <= 8; i++)
+                mouseMove(root, from.x + (to.x - from.x) * i / 8, from.y)
+            compare(grid.page.draggedTileIndex, 1)
+            compare(grid.page.dropTargetIndex, 0)
+            DeckController.moves = []
+            mouseRelease(root, to.x, to.y)
+            compare(DeckController.moves, ["main|1|0"])
         }
 
         function test_a_settings_row_puts_its_control_on_the_left() {

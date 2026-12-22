@@ -90,8 +90,8 @@ Item {
                 weight: Font.Bold
                 color: islandWin.ink
                 text: islandWin.transferJustFinished
-                    ? (islandWin.transferFailed ? "!" : "100%")
-                    : (Math.round(islandWin.activeTransferProgress * 100) + "%")
+                    ? (islandWin.transferFailed ? "!" : Format.percent(100))
+                    : Format.percent(Math.round(islandWin.activeTransferProgress * 100))
             }
         }
 

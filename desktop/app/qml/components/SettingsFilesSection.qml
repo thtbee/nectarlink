@@ -138,7 +138,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.copy
                     title: qsTranslate("SettingsPage", "Copy received files")
-                    description: qsTranslate("SettingsPage", "Ready to Ctrl+V incoming files anywhere.")
+                    description: Format.withKeys(qsTranslate("SettingsPage", "Ready to Ctrl+V incoming files anywhere."))
                     Toggle {
                         label: qsTranslate("SettingsPage", "Copy received files")
                         checked: Preferences.clipboardAutoCopyReceivedFiles
@@ -164,17 +164,18 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
-                Txt { text: qsTranslate("SettingsPage", "Phone storage on this PC"); role: "label"; muted: true; bottomPadding: 4 }
+                Txt { text: qsTranslate("SettingsPage", "Saved from the phone"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
+                    id: recordingsRow
                     width: parent.width
                     stackBelow: true
                     iconPath: StrokeIcons.mic
                     title: qsTranslate("SettingsPage", "Voice recordings")
                     description: Preferences.recordingsFolder
-                    Row {
+                    Flow {
+                        width: recordingsRow.fullRoom
                         spacing: 8
                         Segmented {
-                            anchors.verticalCenter: parent.verticalCenter
                             options: [
                                 { value: "m4a", label: "M4A" },
                                 { value: "mp3", label: "MP3" },
@@ -185,7 +186,6 @@ SettingsSection {
                             onPicked: (value) => Preferences.recordingsFormat = value
                         }
                         Button {
-                            anchors.verticalCenter: parent.verticalCenter
                             visible: !Preferences.recordingsFolderIsDefault
                             variant: "text"
                             size: "sm"
@@ -193,7 +193,6 @@ SettingsSection {
                             onClicked: Preferences.resetRecordingsFolder()
                         }
                         Button {
-                            anchors.verticalCenter: parent.verticalCenter
                             variant: "tonal"
                             size: "sm"
                             text: qsTranslate("SettingsPage", "Choose folder")
@@ -259,7 +258,7 @@ SettingsSection {
                             readonly property int ignoreCount: (syncRuleDelegate.rule.ignorePatterns || []).filter(p => String(p).trim().length > 0 && !String(p).trim().startsWith("#")).length
                             readonly property bool includesDotfiles: Boolean(syncRuleDelegate.rule.includeDotfiles)
                             description: baseDescription
-                                + (ignoreCount > 0 ? " · " + qsTranslate("SettingsPage", "%1 ignore pattern(s)").arg(ignoreCount) : "")
+                                + (ignoreCount > 0 ? " · " + (ignoreCount === 1 ? qsTranslate("SettingsPage", "1 ignore pattern") : qsTranslate("SettingsPage", "%n ignore patterns", "", ignoreCount)) : "")
                                 + (includesDotfiles ? " · " + qsTranslate("SettingsPage", "dotfiles included") : "")
                             reason: syncRuleDelegate.note.text || ""
                             reasonMuted: !syncRuleDelegate.note.warn

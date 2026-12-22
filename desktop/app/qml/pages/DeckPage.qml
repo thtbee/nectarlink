@@ -278,8 +278,9 @@ Item {
     }
 
     // A picture for the tile instead of its icon (#490).
-    FileDialog {
+    FilePicker {
         id: imagePicker
+        what: "deck_picture"
         title: qsTr("Choose a picture")
         nameFilters: [qsTr("Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)")]
         onAccepted: {
@@ -304,8 +305,9 @@ Item {
         }
     }
 
-    FileDialog {
+    FilePicker {
         id: appFilePicker
+        what: "deck_app"
         title: qsTr("Choose an application or shortcut")
         nameFilters: page.onMac ? [qsTr("All files (*)")] : Qt.platform.os === "linux"
             ? [qsTr("Applications and launchers (*.desktop *.AppImage *)"), qsTr("All files (*)")]

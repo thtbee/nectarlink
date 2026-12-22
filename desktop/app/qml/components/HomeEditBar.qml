@@ -66,7 +66,7 @@ Rectangle {
                     objectName: "homeUndo"
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.undo
-                    label: qsTr("Undo (Ctrl+Z)")
+                    label: Format.withKeys(qsTr("Undo (Ctrl+Z)"))
                     enabled: Preferences.homeCanUndo
                     onClicked: bar.controller.undo()
                 }
@@ -74,7 +74,7 @@ Rectangle {
                     objectName: "homeRedo"
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.redo
-                    label: qsTr("Redo (Ctrl+Shift+Z)")
+                    label: Format.withKeys(qsTr("Redo (Ctrl+Shift+Z)"))
                     enabled: Preferences.homeCanRedo
                     onClicked: bar.controller.redo()
                 }

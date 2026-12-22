@@ -54,7 +54,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         role: "label"
         muted: true
-        text: bubble.newDay ? page.dayLabel(bubble.message.date) : ""
+        text: bubble.newDay ? Format.day(bubble.message.date) : ""
     }
     // Who wrote it, in a group.
     Txt {
@@ -151,6 +151,20 @@ Item {
                     height: 44
                     radius: 14
                     color: "transparent"
+                    readonly property bool playable: Boolean(modelData.url) && modelData.url.length > 0
+                    function play() { if (playable) Qt.openUrlExternally(modelData.url) }
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTranslate("MessagesPage", "Voice note") + (modelData.size ? ", " + modelData.size : "")
+                    Accessible.onPressAction: play()
+                    Keys.onPressed: (event) => {
+                        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                            return
+                        event.accepted = true
+                        if (!event.isAutoRepeat)
+                            play()
+                    }
+                    FocusRing {}
                     Row {
                         anchors.left: parent.left
                         anchors.leftMargin: 12
@@ -185,12 +199,7 @@ Item {
                         }
                     }
                     HoverHandler { cursorShape: audioPill.modelData.url && audioPill.modelData.url.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor }
-                    TapHandler {
-                        onTapped: {
-                            if (audioPill.modelData.url && audioPill.modelData.url.length > 0)
-                                Qt.openUrlExternally(audioPill.modelData.url)
-                        }
-                    }
+                    TapHandler { onTapped: audioPill.play() }
                 }
             }
         }
@@ -203,7 +212,7 @@ Item {
             width: Math.min(implicitWidth, bubble.maxWidth - 28)
             visible: bubble.message.body.length > 0 || bubble.message.attachments > 0
             text: bubble.message.body.length > 0
-                ? (bubble.hasUrl ? page.linkified(bubble.message.body) : bubble.message.body)
+                ? (bubble.hasUrl ? Format.linkified(bubble.message.body) : bubble.message.body)
                 : qsTranslate("MessagesPage", "Attachment (open it on the phone)")
             readOnly: true
             selectByMouse: !msgSel.active
@@ -326,13 +335,21 @@ Item {
     // Copy the text (shown while hovered).
     IconButton {
         id: copyButton
+        // A finger's first tap here shows it (it can't hover).
+        property bool tapped: false
+        Timer { interval: 4000; running: copyButton.tapped; onTriggered: copyButton.tapped = false }
+        MouseArea {
+            anchors.fill: parent
+            enabled: copyButton.opacity === 0
+            onPressed: copyButton.tapped = true
+        }
         anchors.verticalCenter: content.verticalCenter
         anchors.left: bubble.mine ? undefined : content.right
         anchors.right: bubble.mine ? content.left : undefined
         anchors.margins: 4
         width: 32; height: 32
         visible: bubble.message.body.length > 0
-        opacity: bubbleHover.hovered || activeFocus ? 1 : 0
+        opacity: bubbleHover.hovered || activeFocus || tapped ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
         iconPath: Icons.copy
         label: qsTranslate("MessagesPage", "Copy text")

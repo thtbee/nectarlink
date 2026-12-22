@@ -30,8 +30,9 @@ Sheet {
             wrapMode: Text.WordWrap
             role: "body"
             muted: true
-            text: deleteSheet.phoneToo ? qsTranslate("MessagesPage", "Choose where to delete. Deleting on the phone can't be undone.")
-                : deleteSheet.count > 1 ? qsTranslate("MessagesPage", "Removes them from this PC. They stay on your phone.")
+            // With two choices, each says it under its button.
+            visible: !deleteSheet.phoneToo
+            text: deleteSheet.count > 1 ? qsTranslate("MessagesPage", "Removes them from this PC. They stay on your phone.")
                 : qsTranslate("MessagesPage", "Removes it from this PC. It stays on your phone.")
         }
         // The phone can delete too: two clear choices.

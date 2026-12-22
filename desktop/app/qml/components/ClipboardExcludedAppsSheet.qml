@@ -75,8 +75,9 @@ Sheet {
             picking = false
     }
 
-    FileDialog {
+    FilePicker {
         id: exePicker
+        what: "choose_app"
         title: qsTr("Choose an app")
         fileMode: FileDialog.OpenFile
         nameFilters: [qsTr("Programs (*.exe)")]

@@ -101,12 +101,12 @@ Sheet {
             width: parent.width
             wrapMode: Text.Wrap
             muted: true
-            text: qsTr("The switches control which servers iroh can select as a home relay for this device.")
+            text: qsTr("When your devices can't reach each other directly, a relay passes their traffic along, still encrypted. The switches choose which ones this PC may use.")
         }
-        Txt { role: "label"; text: qsTr("Home relays") }
+        Txt { role: "label"; text: qsTr("In use now") }
         Txt {
             visible: !sheet.snapshot || sheet.snapshot.home.length === 0
-            text: qsTr("No home relay selected")
+            text: qsTr("No relay in use")
             muted: true
         }
         Repeater {
@@ -161,18 +161,11 @@ Sheet {
                     muted: true
                     visible: Theme.hintShown(address)
                 }
-                TextInput {
+                Field {
                     id: address
                     anchors.fill: parent
                     anchors.margins: 10
-                    color: Theme.surfaceContent
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
                     maximumLength: 1024
-                    selectByMouse: true
-                    clip: true
                     Accessible.name: qsTr("Custom relay address")
                     onAccepted: sheet.addRelay()
                 }

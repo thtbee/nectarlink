@@ -252,8 +252,9 @@ Item {
     }
 
     // An app file sent to the phone, which offers to install it (#442).
-    FileDialog {
+    FilePicker {
         id: apkPicker
+        what: "install_apk"
         title: qsTr("Install an app on %1").arg(page.deviceName)
         fileMode: FileDialog.OpenFiles
         nameFilters: [qsTr("Android apps (*.apk)")]
@@ -312,33 +313,18 @@ Item {
                     name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
-                TextInput {
+                Field {
                     id: search
                     anchors.left: searchIcon.right
                     anchors.leftMargin: 10
                     anchors.right: parent.right
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
                     Accessible.name: qsTr("Search apps")
                     Keys.onReturnPressed: if (page.shown.length > 0) page.activate(page.shown[0])
                     Keys.onEnterPressed: if (page.shown.length > 0) page.activate(page.shown[0])
                     Keys.onEscapePressed: text = ""
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        visible: Theme.hintShown(search)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Search %1's apps").arg(page.deviceName)
-                    }
+                    hint: qsTr("Search %1's apps").arg(page.deviceName)
                 }
             }
             // Every app on the phone, preinstalled ones too (#762).
@@ -537,7 +523,7 @@ Item {
                         }
                     }
                 }
-                Divider { visible: page.pinned.length > 0 && page.recentShown.length > 0 }
+                Divider { width: grid.width; visible: page.pinned.length > 0 && page.recentShown.length > 0 }
                 Txt {
                     visible: page.recentShown.length > 0
                     role: "label"
@@ -558,7 +544,7 @@ Item {
                         }
                     }
                 }
-                Divider {}
+                Divider { width: grid.width }
                 Txt {
                     topPadding: 4
                     role: "label"

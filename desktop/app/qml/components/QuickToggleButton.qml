@@ -113,7 +113,9 @@ FocusScope {
     Accessible.name: label
     Accessible.description: tip
     Accessible.checked: shownActive
+    Accessible.checkable: true
     Accessible.onPressAction: if (qbtn.enabled) qbtn.press()
+    Accessible.onToggleAction: if (qbtn.enabled) qbtn.press()
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
             event.accepted = true

@@ -95,7 +95,7 @@ Window {
     readonly property color accentContent: light ? Theme.primaryContent : Theme.primaryContentOnDark
     // Errors (a muted microphone, a failed transfer) in the theme's red for
     // the pill's own lightness.
-    readonly property color danger: light ? Theme.error : Tokens.data.themes.bloom.status.dark.error
+    readonly property color danger: light ? Theme.error : Theme.errorOnDark
     // Icons on the dark pill get the lighter grade (light ink looks heavier).
     readonly property real iconGrade: light ? Theme.iconGradeLight : Theme.iconGradeDark
     function wash(alpha) { return light ? Qt.rgba(0, 0, 0, alpha * 0.7) : Qt.rgba(1, 1, 1, alpha) }
@@ -775,8 +775,8 @@ Window {
         const b = Number(bytesPerSec) || 0
         if (b <= 0) return ""
         if (b < 1024 * 1024)
-            return Math.round(b / 1024) + " KB/s"
-        return Qt.locale().toString(b / (1024 * 1024), "f", 1) + " MB/s"
+            return qsTr("%1 KB/s").arg(Math.round(b / 1024))
+        return qsTr("%1 MB/s").arg(Qt.locale().toString(b / (1024 * 1024), "f", 1))
     }
 
     readonly property bool hasMediaCandidate: mediaTitle.length > 0 && (mediaPlaying || hasPlayingMedia || pausedKeep.running)
@@ -1803,7 +1803,8 @@ Window {
                 return transferFailed ? qsTr("Transfer failed") : qsTr("Transfer complete")
             return activeTransferTitle.length > 0
                 ? activeTransferTitle
-                : qsTr("Transferring %1 file(s)…").arg(TransferList.active)
+                : TransferList.active === 1 ? qsTr("Transferring 1 file…")
+                : qsTr("Transferring %n files…", "", TransferList.active)
         }
         if (mode === "media")
             return mediaTitle.length > 0 ? mediaTitle : (mediaApp.length > 0 ? mediaApp : qsTr("Now playing"))
@@ -1812,7 +1813,8 @@ Window {
                 ? NotificationList.latestTitle
                 : (NotificationList.latestApp.length > 0
                     ? NotificationList.latestApp
-                    : qsTr("%1 phone notification(s)").arg(NotificationList.alertCount))
+                    : NotificationList.alertCount === 1 ? qsTr("1 phone notification")
+                    : qsTr("%n phone notifications", "", NotificationList.alertCount))
         if (mode === "waiting")
             return qsTr("%1 waiting").arg(TransferList.waitingCount)
         // At rest: the phone and its battery.
@@ -1858,7 +1860,7 @@ Window {
         if (mode === "transfer") {
             if (transferJustFinished && TransferList.active === 0)
                 return finishedTransferTitle
-            const pct = Math.round(activeTransferProgress * 100) + "%"
+            const pct = Format.percent(Math.round(activeTransferProgress * 100))
             const spd = formatRate(activeTransferRate)
             const base = spd.length > 0 ? (pct + " · " + spd) : pct
             return TransferList.waitingCount > 0
@@ -1878,11 +1880,12 @@ Window {
             if (NotificationList.latestApp.length === 0)
                 return qsTr("Click to view in NectarLink")
             return NotificationList.alertCount > 1
-                ? qsTr("%1 · %n notification(s)", "", NotificationList.alertCount).arg(NotificationList.latestApp)
+                ? qsTr("%1 · %n notifications", "", NotificationList.alertCount).arg(NotificationList.latestApp)
                 : NotificationList.latestApp
         }
         if (mode === "waiting") {
-            return DeviceList.count > 0
+            // With several devices it may wait for any of them.
+            return DeviceList.revision >= 0 && DeviceList.count === 1
                 ? qsTr("Will send when %1 is back").arg(DeviceList.deviceNameAt(0))
                 : qsTr("Will send when connected")
         }
@@ -2047,7 +2050,7 @@ Window {
             // unless wlr-layer-shell anchors it to the chosen screen edge.
             DragHandler {
                 target: null
-                enabled: Qt.platform.pluginName === "wayland" && !islandWin.layerShellActive
+                enabled: Qt.platform.pluginName.startsWith("wayland") && !islandWin.layerShellActive
                     && !islandWin.placedByHyprland
                 onActiveChanged: if (active) islandWin.startSystemMove()
             }
@@ -2063,6 +2066,11 @@ Window {
                         const p2 = expandedView.expandedControlsRow.mapFromItem(pillBg, eventPoint.position)
                         if (p2.x >= 0 && p2.y >= 0 && p2.x <= expandedView.expandedControlsRow.width && p2.y <= expandedView.expandedControlsRow.height)
                             return
+                    }
+                    // A notification opens where it is, as the menu's Open does.
+                    if (islandWin.mode === "notification") {
+                        islandWin.runMenuAction("notification:open")
+                        return
                     }
                     islandWin.closePanel()
                     AppController.activateRequested()

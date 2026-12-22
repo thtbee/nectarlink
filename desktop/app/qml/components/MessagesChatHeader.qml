@@ -223,6 +223,14 @@ Item {
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTranslate("MessagesPage", "Remove %1").arg(rcChip.labelText)
                         Accessible.onPressAction: page.removeRecipient(rcChip.index)
+                        Keys.onPressed: (event) => {
+                            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                                return
+                            event.accepted = true
+                            if (!event.isAutoRepeat)
+                                page.removeRecipient(rcChip.index)
+                        }
+                        FocusRing { radius: 9 }
                         Icon {
                             anchors.centerIn: parent
                             size: 16
@@ -234,6 +242,8 @@ Item {
                         MouseArea {
                             id: rcRemoveMouse
                             anchors.fill: parent
+                            // The cross is small; what takes the click isn't.
+                            anchors.margins: -6
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: page.removeRecipient(rcChip.index)
@@ -242,7 +252,7 @@ Item {
                 }
             }
 
-            TextInput {
+            Field {
                 id: toField
                 objectName: "toField"
                 width: page.composeRecipients.length === 0
@@ -250,14 +260,7 @@ Item {
                     : Math.min(composeHeaderFlow.width, 220)
                 height: Math.max(28, implicitHeight + 6)
                 verticalAlignment: TextInput.AlignVCenter
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
                 font.pixelSize: Theme.textPx(15)
-                renderType: Theme.textRenderType
-                color: Theme.surfaceContent
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
-                clip: true
                 readOnly: !page.canAddRecipient && text.length === 0
                 Accessible.name: toHint.text
                 onTextChanged: {

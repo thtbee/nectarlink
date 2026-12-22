@@ -271,12 +271,30 @@ Item {
     function ask(deviceId, what) {
         AppController.askPeer(deviceId, what)
         const next = Object.assign({}, asked)
-        next[deviceId + "|" + what] = true
+        next[deviceId + "|" + what] = Date.now()
         asked = next
+        askedAgain.restart()
     }
 
     function wasAsked(deviceId, what) {
-        return asked[deviceId + "|" + what] === true
+        return asked[deviceId + "|" + what] !== undefined
+    }
+
+    // A minute later it can be asked again: the phone may have been missed,
+    // or never got it.
+    property int askAgainMs: 60000
+    readonly property Timer askedAgain: Timer {
+        interval: Math.max(1, logic.askAgainMs)
+        onTriggered: {
+            const recent = {}
+            for (const key in logic.asked) {
+                if (Date.now() - logic.asked[key] < logic.askAgainMs)
+                    recent[key] = logic.asked[key]
+            }
+            logic.asked = recent
+            if (Object.keys(recent).length > 0)
+                restart()
+        }
     }
 
     // Where a link's section and row ("settings:<section>[:<row>]") live

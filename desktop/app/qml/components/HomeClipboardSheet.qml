@@ -57,7 +57,7 @@ Sheet {
                 name: Icons.search
                 color: Theme.surfaceContentVariant
             }
-            TextInput {
+            Field {
                 id: clipboardSearch
                 readonly property string query: text.trim().toLocaleLowerCase()
                 function matches(fields) {

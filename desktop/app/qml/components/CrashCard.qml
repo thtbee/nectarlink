@@ -21,9 +21,10 @@ Rectangle {
     color: Theme.surfaceContainerHigh
     border.width: 1
     border.color: Theme.outlineVariant
-    visible: eligible && Report.crash !== ""
-    opacity: visible ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
+    readonly property bool shown: eligible && Report.crash !== ""
+    visible: opacity > 0
+    opacity: shown ? 1 : 0
+    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal } }
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: title.text
@@ -36,6 +37,18 @@ Rectangle {
         running: card.sent
         interval: 2500
         onTriggered: Report.crashDone(false)
+    }
+
+    // Holds clicks, so they don't reach the page underneath.
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.AllButtons
+        onWheel: (wheel) => wheel.accepted = true
+    }
+    TapHandler {
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.WithinBounds
     }
 
     Column {
@@ -110,6 +123,15 @@ Rectangle {
             Accessible.role: Accessible.Link
             Accessible.name: text
             Accessible.onPressAction: Report.crashOff()
+            activeFocusOnTab: true
+            Keys.onPressed: (event) => {
+                if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                    return
+                event.accepted = true
+                if (!event.isAutoRepeat)
+                    Report.crashOff()
+            }
+            FocusRing {}
         }
     }
 }

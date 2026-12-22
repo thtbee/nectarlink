@@ -264,7 +264,7 @@ Sheet {
                                     muted: true
                                     visible: Theme.hintShown(replyText)
                                 }
-                                TextEdit {
+                                FieldArea {
                                     id: replyText
                                     objectName: "replyText:" + conv.rid
                                     width: replyScroll.width

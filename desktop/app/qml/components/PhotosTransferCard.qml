@@ -108,8 +108,8 @@ Rectangle {
                             }
                             return transferCard.job.total === 1
                                 ? (transferCard.job.moving ? qsTranslate("PhotosPage", "Moving 1 item") : qsTranslate("PhotosPage", "Saving 1 item"))
-                                : transferCard.job.moving ? qsTranslate("PhotosPage", "Moving %1 items").arg(transferCard.job.total)
-                                                          : qsTranslate("PhotosPage", "Saving %1 items").arg(transferCard.job.total)
+                                : transferCard.job.moving ? qsTranslate("PhotosPage", "Moving %n items", "", transferCard.job.total)
+                                                          : qsTranslate("PhotosPage", "Saving %n items", "", transferCard.job.total)
                         }
                     }
                     Txt {
@@ -239,8 +239,8 @@ Rectangle {
                             text: transfer.status === "paused" ? qsTranslate("PhotosPage", "Paused")
                                 : transfer.status === "waiting" ? qsTranslate("PhotosPage", "Waiting for %1").arg(page.deviceName)
                                 : qsTranslate("PhotosPage", "%1% · %2 / %3").arg(Math.round(transfer.progress * 100))
-                                    .arg(page.formatBytes(transfer.done) || qsTranslate("PhotosPage", "0 B")).arg(page.formatBytes(transfer.total) || qsTranslate("PhotosPage", "0 B"))
-                                    + (transfer.rate > 0 ? " · " + qsTranslate("PhotosPage", "%1/s").arg(page.formatBytes(transfer.rate)) : "")
+                                    .arg(Format.bytes(transfer.done)).arg(Format.bytes(transfer.total))
+                                    + (transfer.rate > 0 ? " · " + qsTranslate("PhotosPage", "%1/s").arg(Format.bytes(transfer.rate)) : "")
                         }
                         Row {
                             spacing: 4
@@ -261,20 +261,12 @@ Rectangle {
                             }
                         }
                     }
-                    Rectangle {
+                    ProgressBar {
                         width: parent.width
-                        height: 4
-                        radius: 2
                         color: Theme.outlineVariant
-                        Accessible.role: Accessible.ProgressBar
-                        Accessible.name: qsTranslate("PhotosPage", "Transfer progress")
-                        Accessible.description: qsTranslate("PhotosPage", "%1%").arg(Math.round(transfer.progress * 100))
-                        Rectangle {
-                            width: parent.width * Math.max(0, Math.min(1, transfer.progress))
-                            height: parent.height
-                            radius: parent.radius
-                            color: transfer.status === "paused" ? Theme.surfaceContentVariant : Theme.primary
-                        }
+                        value: transfer.progress
+                        fill: transfer.status === "paused" ? Theme.surfaceContentVariant : Theme.primary
+                        label: qsTranslate("PhotosPage", "Transfer progress")
                     }
                 }
             }

@@ -10,9 +10,8 @@ Rectangle {
     id: qr
     property string path
     property int modules: 21
-    // Quiet zone around the code, in modules (the spec's minimum is 4; the
-    // tile's own margin adds to it).
-    readonly property int quietZone: 2
+    // Quiet zone around the code, in modules: the spec's minimum.
+    readonly property int quietZone: 4
 
     readonly property int cell: Math.max(1, Math.floor(width / (modules + quietZone * 2)))
 

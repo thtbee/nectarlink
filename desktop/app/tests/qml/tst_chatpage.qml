@@ -44,6 +44,8 @@ Item {
         function init() {
             ChatModel.reset()
             Messages.asked = []
+            page.deviceId = ""
+            Messages.chatDrafts = ({})
             page.deviceId = "phone-1"
             page.deviceName = "Pixel 9"
             ChatModel.deviceName = "Pixel 9"
@@ -136,6 +138,46 @@ Item {
             tryVerify(() => !sheet.opened)
             compare(page.editingId, "")
             compare(ChatModel.count, 0)
+        }
+
+        function box() { return findChild(page, "chatInput") }
+
+        function test_each_device_keeps_its_own_draft() {
+            box().text = "for the first"
+            page.deviceId = "phone-2"
+            compare(box().text, "")
+            box().text = "for the second"
+            page.deviceId = "phone-1"
+            compare(box().text, "for the first")
+            page.deviceId = "phone-2"
+            compare(box().text, "for the second")
+        }
+
+        function test_a_failed_note_goes_back_to_its_own_device() {
+            box().text = "hello"
+            page.submit()
+            compare(box().text, "")
+            page.deviceId = "phone-2"
+            box().text = "something else"
+            ChatModel.sendFailed("phone-1", "hello")
+            compare(box().text, "something else")
+            page.deviceId = "phone-1"
+            compare(box().text, "hello")
+            // What was typed since comes after it.
+            page.submit()
+            box().text = "and this"
+            ChatModel.sendFailed("phone-1", "hello")
+            compare(box().text, "hello\nand this")
+        }
+
+        function test_changing_a_note_keeps_the_new_one() {
+            box().text = "half a note"
+            page.startEditing("n1", "Old text")
+            compare(box().text, "Old text")
+            ChatModel.sendFailed("phone-1", "lost")
+            compare(box().text, "Old text", "not into the note being changed")
+            page.submit()
+            compare(box().text, "lost\nhalf a note")
         }
 
         function test_switching_device_closes_delete_sheet_and_menu() {

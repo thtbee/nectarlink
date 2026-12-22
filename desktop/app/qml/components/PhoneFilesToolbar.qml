@@ -185,7 +185,7 @@ Item {
                 border.width: 2
                 border.color: pane.pathMessage.length > 0 ? Theme.error : Theme.primary
             }
-            TextInput {
+            Field {
                 id: pathField
                 objectName: "filesPathField"
                 anchors.left: parent.left
@@ -296,7 +296,7 @@ Item {
                 Accessible.name: qsTranslate("PhoneFilesPane", "Search this folder")
                 onClicked: searchBox.open()
             }
-            TextInput {
+            Field {
                 id: searchField
                 objectName: "filesSearch"
                 visible: searchBox.expanded

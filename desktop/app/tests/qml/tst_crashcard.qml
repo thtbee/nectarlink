@@ -43,9 +43,9 @@ Item {
         }
 
         function test_shows_for_a_crash_only() {
-            verify(card.visible)
+            tryVerify(() => card.visible)
             Report.crash = ""
-            verify(!card.visible)
+            tryVerify(() => !card.visible)
         }
 
         function test_send() {
@@ -61,7 +61,7 @@ Item {
             press("Look first")
             Report.requested.disconnect(listener)
             compare(opened, 1)
-            verify(!card.visible)
+            tryVerify(() => !card.visible)
         }
 
         function test_not_now_sends_nothing() {
@@ -72,7 +72,7 @@ Item {
 
         function test_off() {
             press("Don't ask about crashes")
-            verify(!card.visible)
+            tryVerify(() => !card.visible)
         }
     }
 }

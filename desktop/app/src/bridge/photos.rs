@@ -160,7 +160,7 @@ pub mod qobject {
         fn save_rotated(self: &Photos, id: &QString, folder_url: &QString, quarter_turns: i32);
         #[qinvokable]
         #[cxx_name = "moveItems"]
-        fn move_items(self: &Photos, ids: &QStringList, phone: &QString) -> bool;
+        fn move_items(self: &Photos, ids: &QStringList, phone: &QString, quarter_turns: i32) -> bool;
         #[qinvokable]
         #[cxx_name = "chooseSaveFolder"]
         fn choose_save_folder(self: &Photos, folder_url: &QString);
@@ -514,10 +514,10 @@ impl qobject::Photos {
         photos::save_rotated(String::from(id), folder, quarter_turns);
     }
 
-    pub fn move_items(&self, ids: &QStringList, phone: &QString) -> bool {
+    pub fn move_items(&self, ids: &QStringList, phone: &QString, quarter_turns: i32) -> bool {
         let Ok(phone) = String::from(phone).parse() else { return false };
         let ids = QList::<QString>::from(ids).iter().map(String::from).collect();
-        photos::move_items(ids, phone)
+        photos::move_items(ids, phone, quarter_turns)
     }
 
     pub fn choose_save_folder(&self, folder_url: &QString) {

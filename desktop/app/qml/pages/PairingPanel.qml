@@ -164,15 +164,17 @@ Item {
                     width: 28; height: 28
                 }
             }
-            Row {
+            // One under the other: in a row they don't fit in most languages.
+            Column {
+                objectName: "pairingSteps"
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 14
+                spacing: 6
                 Repeater {
                     model: [qsTr("Install NectarLink"), qsTr("Tap “Pair with PC”"), qsTr("Scan this code")]
                     delegate: Row {
                         required property int index
                         required property string modelData
-                        spacing: 6
+                        spacing: 8
                         Rectangle {
                             width: 20; height: 20; radius: Theme.graphite ? Theme.radiusXs : 10
                             color: Theme.graphite ? "transparent" : Theme.secondaryContainer
@@ -180,7 +182,14 @@ Item {
                             border.color: Theme.outlineVariant
                             Txt { anchors.centerIn: parent; text: index + 1; role: "caption"; weight: 700 }
                         }
-                        Txt { anchors.verticalCenter: parent.verticalCenter; text: modelData; role: "bodySmall"; muted: true }
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, panel.width - 28)
+                            wrapMode: Text.WordWrap
+                            text: modelData
+                            role: "bodySmall"
+                            muted: true
+                        }
                     }
                 }
             }

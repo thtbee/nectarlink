@@ -112,8 +112,22 @@ SettingsSection {
                         readonly property bool noSignal: Diagnostics.pcBeacon === "no_adapter" || Diagnostics.pcBeacon === "cant_advertise"
                         // "At the desk": the phone's signal while this is on screen.
                         readonly property bool measuring: shown && page.active && proximityLevel === "desk"
-                        onMeasuringChanged: AppController.setProximityCalibrating(measuring ? deviceId : "")
-                        Component.onDestruction: if (measuring) AppController.setProximityCalibrating("")
+                        // One phone is measured at a time: only the one that is lets go.
+                        onMeasuringChanged: {
+                            if (measuring) {
+                                page.measuredDevice = deviceId
+                                AppController.setProximityCalibrating(deviceId)
+                            } else {
+                                stopMeasuring()
+                            }
+                        }
+                        function stopMeasuring() {
+                            if (page.measuredDevice !== deviceId)
+                                return
+                            page.measuredDevice = ""
+                            AppController.setProximityCalibrating("")
+                        }
+                        Component.onDestruction: stopMeasuring()
                         width: parent.width
                         visible: shown
                         Divider { width: parent.width }
@@ -299,7 +313,7 @@ SettingsSection {
                         title: qsTranslate("SettingsPage", "Low battery at")
                         description: qsTranslate("SettingsPage", "Alert once when a phone gets down to this level.")
                         Segmented {
-                            options: [5, 10, 15, 20, 30].map(v => ({ value: v, label: v + "%" }))
+                            options: [5, 10, 15, 20, 30].map(v => ({ value: v, label: Format.percent(v) }))
                             value: Preferences.batteryLowThreshold
                             onPicked: (val) => Preferences.batteryLowThreshold = val
                         }

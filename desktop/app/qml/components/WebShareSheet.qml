@@ -57,12 +57,6 @@ Sheet {
         }
     }
 
-    function bytesText(bytes) {
-        if (bytes < 1024) return qsTr("%1 B").arg(Math.round(bytes))
-        if (bytes < 1024 * 1024) return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
-        if (bytes < 1024 * 1024 * 1024) return qsTr("%1 MB").arg((bytes / (1024 * 1024)).toFixed(1))
-        return qsTr("%1 GB").arg((bytes / (1024 * 1024 * 1024)).toFixed(1))
-    }
     function timeLeftText() {
         const left = (share.expiresAt || 0) - now
         if (left < 60000)
@@ -71,7 +65,7 @@ Sheet {
     }
     function activityText(item) {
         if (item.state === "running")
-            return qsTr("%1 of %2").arg(bytesText(item.done)).arg(bytesText(item.total))
+            return qsTr("%1 of %2").arg(Format.bytes(item.done)).arg(Format.bytes(item.total))
         if (item.state === "failed")
             return qsTr("Didn't finish")
         return item.way === "in" ? qsTr("Received") : qsTr("Downloaded")
@@ -84,8 +78,8 @@ Sheet {
         if (item.kind === "text")
             return qsTr("Text")
         if (item.kind === "folder")
-            return qsTr("%1 · %2").arg(qsTr("%n files", "", item.count || 0)).arg(bytesText(item.size))
-        return bytesText(item.size)
+            return qsTr("%1 · %2").arg(qsTr("%n files", "", item.count || 0)).arg(Format.bytes(item.size))
+        return Format.bytes(item.size)
     }
     function rejectedText(item) {
         return item.why === "tooMany"
@@ -144,25 +138,29 @@ Sheet {
         onTriggered: sheet.now = Date.now()
     }
 
-    FileDialog {
+    FilePicker {
         id: startPicker
+        what: "share_files"
         title: qsTr("Choose files to share")
         fileMode: FileDialog.OpenFiles
         onAccepted: WebShare.start(sheet.urlsOf(startPicker), [], sheet.receive)
     }
-    FileDialog {
+    FilePicker {
         id: addPicker
+        what: "share_files"
         title: qsTr("Add files to share")
         fileMode: FileDialog.OpenFiles
         onAccepted: WebShare.addFiles(sheet.urlsOf(addPicker))
     }
-    FolderDialog {
+    FolderPicker {
         id: startFolderPicker
+        what: "share_folder"
         title: qsTr("Choose a folder to share")
         onAccepted: WebShare.start([selectedFolder.toString()], [], sheet.receive)
     }
-    FolderDialog {
+    FolderPicker {
         id: addFolderPicker
+        what: "share_folder"
         title: qsTr("Add a folder to share")
         onAccepted: WebShare.addFiles([selectedFolder.toString()])
     }
@@ -302,7 +300,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                         visible: Theme.hintShown(textBox)
                     }
-                    TextEdit {
+                    FieldArea {
                         id: textBox
                         objectName: "webShareTextBox"
                         width: textScroll.width
@@ -662,20 +660,13 @@ Sheet {
                                 elide: Text.ElideRight
                                 text: sheet.activityText(activityRow.transfer)
                             }
-                            Rectangle {
+                            ProgressBar {
                                 width: parent.width
                                 height: 3
-                                radius: 1.5
                                 visible: activityRow.transfer.state === "running"
                                 color: Theme.surfaceContainerHigh
-                                Rectangle {
-                                    width: activityRow.transfer.total > 0
-                                           ? parent.width * Math.min(1, activityRow.transfer.done / activityRow.transfer.total) : 0
-                                    height: parent.height
-                                    radius: parent.radius
-                                    color: Theme.primary
-                                    Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                                }
+                                value: activityRow.transfer.total > 0 ? activityRow.transfer.done / activityRow.transfer.total : 0
+                                label: activityRow.transfer.name
                             }
                         }
                         Row {

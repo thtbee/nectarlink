@@ -49,7 +49,8 @@ FocusScope {
     Keys.onPressed: (event) => {
         if (tile.available && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                                || event.key === Qt.Key_Space)) {
-            tile.clicked()
+            if (!event.isAutoRepeat)
+                tile.clicked()
             event.accepted = true
         }
     }
@@ -84,7 +85,7 @@ FocusScope {
         scale: tap.pressed && tile.available ? Theme.pressScale : 1
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 170; easing.type: Easing.OutBack } }
+        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
 
         // Hover and press: a light wash of the ink.
         Rectangle {

@@ -21,6 +21,11 @@ FocusScope {
 
     readonly property bool opened: index >= 0 && index < pictures.length
     readonly property var current: opened ? pictures[index] : null
+    // What's drawn: the last picture stays while the viewer fades out.
+    readonly property var shown: current || last
+    property var last: null
+    onCurrentChanged: if (current) last = current
+    onVisibleChanged: if (!visible) last = null
 
     function openAt(i) {
         if (i < 0 || i >= pictures.length)
@@ -125,7 +130,7 @@ FocusScope {
                 role: "title"
                 size: 15
                 elide: Text.ElideMiddle
-                text: viewer.current ? viewer.current.title : ""
+                text: viewer.shown ? viewer.shown.title : ""
             }
             Txt {
                 objectName: "caption"
@@ -134,7 +139,7 @@ FocusScope {
                 muted: true
                 elide: Text.ElideRight
                 text: {
-                    const p = viewer.current
+                    const p = viewer.shown
                     if (!p) return ""
                     const parts = []
                     if (viewer.pictures.length > 1)
@@ -162,12 +167,12 @@ FocusScope {
             Button {
                 objectName: "copyButton"
                 anchors.verticalCenter: parent.verticalCenter
-                visible: viewer.current !== null && !!viewer.current.canCopy
+                visible: viewer.shown !== null && !!viewer.shown.canCopy
                 variant: "tonal"
                 size: "sm"
                 iconPath: Icons.copy
                 text: qsTr("Copy")
-                onClicked: viewer.copyRequested(viewer.current.entryId)
+                onClicked: if (viewer.current) viewer.copyRequested(viewer.current.entryId)
             }
             Button {
                 objectName: "openButton"
@@ -176,7 +181,7 @@ FocusScope {
                 size: "sm"
                 iconPath: Icons.openExternal
                 text: qsTr("Open in app")
-                onClicked: viewer.openRequested(viewer.current.entryId)
+                onClicked: if (viewer.current) viewer.openRequested(viewer.current.entryId)
             }
             Button {
                 objectName: "saveAsButton"
@@ -184,7 +189,7 @@ FocusScope {
                 size: "sm"
                 iconPath: Icons.download
                 text: qsTr("Save as…")
-                onClicked: viewer.saveAsRequested(viewer.current.entryId, viewer.current.url)
+                onClicked: if (viewer.current) viewer.saveAsRequested(viewer.current.entryId, viewer.current.url)
             }
         }
 
@@ -201,8 +206,8 @@ FocusScope {
             id: stage
             objectName: "stage"
             anchors.fill: parent
-            resetKey: viewer.current ? viewer.current.entryId : ""
-            source: viewer.current ? viewer.current.url : ""
+            resetKey: viewer.shown ? viewer.shown.entryId : ""
+            source: viewer.shown ? viewer.shown.url : ""
         }
 
         Rectangle {

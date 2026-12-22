@@ -74,7 +74,7 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
     }
 
     let vk = key_vk?;
-    if mods == 0 {
+    if mods == 0 || crate::hotkey_keys::needed_for_typing(mods, vk) {
         return None;
     }
     Some((mods | MOD_NOREPEAT, vk))

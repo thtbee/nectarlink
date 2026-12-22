@@ -49,7 +49,7 @@ Window {
         if (ClipboardOverlays.edgeDropSent) {
             const n = ClipboardOverlays.edgeDropFileCount
             return n > 1
-                ? qsTr("Sending %1 items to %2").arg(n).arg(phoneName)
+                ? qsTr("Sending %n items to %1", "", n).arg(phoneName)
                 : qsTr("Sending to %1").arg(phoneName)
         }
         if (!ClipboardOverlays.edgeDropOnline) {

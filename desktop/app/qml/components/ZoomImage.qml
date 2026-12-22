@@ -20,7 +20,7 @@ Item {
     readonly property int rotationDegrees: rotationTurns * 90
     // Animated angle and fit scale (unbounded angle so 270° -> 360° turns forward).
     readonly property alias visualRotation: angleSpring.value
-    readonly property alias visualFitScale: fitScaleSpring.value
+
     readonly property alias targetFitScale: image.targetFitScale
     // Off: the picture stays fitted and upright (a video's still, say).
     property bool zoomable: true
@@ -28,10 +28,17 @@ Item {
     property var resetKey
     // Room around the fitted picture.
     property real margins: 32
+    // The picture is read no larger than this on its longer side: enough for
+    // the whole screen, quick to read, and within what Qt opens at all (a
+    // 108 megapixel photo isn't). Zoomed in close, it's read again whole.
+    readonly property int readSize: Math.max(2560, Math.ceil(Math.max(Screen.width, Screen.height) * Screen.devicePixelRatio))
+    property bool closeUp: false
+    readonly property bool reduced: Math.max(image.implicitWidth, image.implicitHeight) >= readSize - 1
 
     onResetKeyChanged: reset()
 
     function reset() {
+        closeUp = false
         image.rotationSteps = 0
         angleSpring.jump(0)
         fitScaleSpring.jump(1)
@@ -123,6 +130,12 @@ Item {
         objectName: "zoomImage"
         autoTransform: true
         property real zoom: 1
+        onZoomChanged: {
+            if (zoom > 2)
+                root.closeUp = true
+            else if (zoom === 1)
+                root.closeUp = false
+        }
         property real panX: 0
         property real panY: 0
         property int rotationSteps: 0
@@ -179,8 +192,22 @@ Item {
         anchors.fill: parent
         anchors.margins: root.margins
         asynchronous: true
+        sourceSize: Qt.size(root.readSize, root.readSize)
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
+
+        // The whole picture over the reduced one while it's looked at up
+        // close; one too large to open just stays reduced.
+        Image {
+            objectName: "zoomImageWhole"
+            anchors.fill: parent
+            visible: status === Image.Ready
+            autoTransform: true
+            asynchronous: true
+            source: root.closeUp && root.reduced && image.status === Image.Ready ? image.source : ""
+            fillMode: Image.PreserveAspectFit
+            mipmap: true
+        }
     }
 }

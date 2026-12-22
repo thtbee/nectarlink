@@ -134,7 +134,7 @@ Item {
                         text: playerChip.name
                     }
                 }
-                HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: chipHover; cursorShape: Theme.controlCursor }
                 TapHandler { onTapped: card.playerSelected(playerChip.modelData.id) }
             }
         }

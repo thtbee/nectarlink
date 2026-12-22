@@ -23,20 +23,16 @@ Item {
 
     readonly property real maxWidth: Math.min(width * 0.72, 560)
     readonly property bool hasUrl: text.indexOf("http://") >= 0 || text.indexOf("https://") >= 0
-    readonly property bool showActions: hover.hovered || copyButton.activeFocus || editButton.activeFocus
+    // A finger doesn't hover: its first tap beside the bubble shows the
+    // buttons for a while, rather than press one nobody can see.
+    property bool tapped: false
+    Timer { interval: 4000; running: note.tapped; onTriggered: note.tapped = false }
+    readonly property bool showActions: hover.hovered || tapped || copyButton.activeFocus || editButton.activeFocus
                                         || deleteButton.activeFocus
     readonly property string timeText: new Date(timestamp * 1000).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
 
     implicitHeight: day.height + bubble.height + meta.height + 7
     height: implicitHeight
-
-    // Text as HTML with its web links clickable. Quotes are escaped and end a
-    // link, so a text can't add attributes to the link it makes.
-    function linkified(text) {
-        const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, "<br>")
-        return escaped.replace(/\b(https?:\/\/(?:(?!&quot;|&#39;)[^\s<])+?)(?=[.,;:!?)\]]*(?:\s|<|&quot;|&#39;|$))/g, '<a href="$1">$1</a>')
-    }
 
     // Only web links open: a text is from anyone.
     function openWebLink(link) {
@@ -83,7 +79,7 @@ Item {
             anchors.leftMargin: 14
             y: 9
             width: Math.min(implicitWidth, note.maxWidth - 28)
-            text: note.hasUrl ? note.linkified(note.text) : note.text
+            text: note.hasUrl ? Format.linkified(note.text) : note.text
             readOnly: true
             selectByMouse: true
             wrapMode: TextEdit.Wrap
@@ -133,7 +129,15 @@ Item {
         }
     }
 
+    MouseArea {
+        objectName: "actionsCover"
+        anchors.fill: actions
+        z: 3
+        enabled: !note.showActions
+        onPressed: note.tapped = true
+    }
     Row {
+        id: actions
         objectName: "actions"
         z: 2
         anchors.verticalCenter: bubble.verticalCenter

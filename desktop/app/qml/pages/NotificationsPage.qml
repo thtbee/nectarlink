@@ -78,23 +78,23 @@ Item {
         if (!target)
             return
         target.forceActiveFocus(Qt.TabFocusReason)
-        const pos = target.mapToItem(pageFlick.contentItem, 0, 0)
-        if (pos.y < pageFlick.contentY) {
-            pageFlick.contentY = Math.max(0, pos.y - 12)
-        } else if (pos.y + target.height > pageFlick.contentY + pageFlick.height) {
-            const maxY = Math.max(0, pageFlick.contentHeight - pageFlick.height)
-            pageFlick.contentY = Math.min(maxY, pos.y + target.height - pageFlick.height + 12)
-        }
+        notificationList.positionViewAtIndex(target.index, ListView.Contain)
     }
+
+    // Replies being written, by "<device>|<key>": a row scrolled far away is
+    // let go of, and gets its text back when it's made again.
+    property var replyDrafts: ({})
 
     function moveFocus(index, delta) {
         const next = Math.max(0, Math.min(visibleRowCount - 1, index + delta))
-        focusItemAndReveal(listRepeater.itemAt(next))
+        // In view first: a row further away isn't made yet.
+        notificationList.positionViewAtIndex(next, ListView.Contain)
+        focusItemAndReveal(notificationList.itemAt(next))
     }
 
     function focusAfterDismiss(index) {
         // Resolve the neighbour before the model removes the current row.
-        const target = listRepeater.itemAt(index + 1) || listRepeater.itemAt(index - 1)
+        const target = notificationList.itemAt(index + 1) || notificationList.itemAt(index - 1)
         if (target)
             Qt.callLater(() => focusItemAndReveal(target))
         else
@@ -230,7 +230,7 @@ Item {
                     name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
-                TextInput {
+                Field {
                     id: searchInput
                     objectName: "searchInput"
                     anchors.left: searchIcon.right
@@ -238,14 +238,6 @@ Item {
                     anchors.right: clearSearchBtn.visible ? clearSearchBtn.left : parent.right
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
                     Accessible.role: Accessible.EditableText
                     Accessible.name: qsTr("Search notifications")
                     Keys.onEscapePressed: (event) => {
@@ -525,61 +517,77 @@ Item {
     }
 
     // ---- Notifications list ----
-    ScrollRail { flick: pageFlick }
-    Flickable {
-        id: pageFlick
+    // Only the rows in view are made: a phone can hold a thousand.
+    ScrollRail { flick: notificationList }
+    ListView {
+        id: notificationList
+        objectName: "notificationsRepeater"
         anchors.top: headerCol.bottom
         anchors.topMargin: 12
         anchors.bottom: parent.bottom
-        width: parent.width
-        contentHeight: listCard.height + Theme.contentPadding
+        width: headerCol.width
+        x: headerCol.x
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         visible: page.visibleRowCount > 0
+        spacing: 4
+        cacheBuffer: 800
+        model: page.notificationModel
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Notifications")
 
+        // The row at `index`, made now if it's near; null when it's far off.
+        function itemAt(index) {
+            forceLayout()
+            return itemAtIndex(index)
+        }
+
+        header: Item { width: 1; height: 8 }
+        footer: Item { width: 1; height: 8 + Theme.contentPadding }
+
+        // The card the rows sit on, scrolling with them.
         Card {
-            id: listCard
-            width: headerCol.width
-            x: headerCol.x
-            padding: 8
+            parent: notificationList.contentItem
+            z: -1
+            y: notificationList.originY
+            width: notificationList.width
+            height: Math.max(0, notificationList.contentHeight - Theme.contentPadding)
+        }
 
-            Column {
-                id: listColumn
-                objectName: "notificationsList"
-                width: parent.width
-                spacing: 4
-                Accessible.role: Accessible.List
-                Accessible.name: qsTr("Notifications")
+        displaced: Transition {
+            enabled: !Theme.reduceMotion
+            NumberAnimation { properties: "y"; duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
+            // One still fading in when it's moved on finishes that too.
+            NumberAnimation { property: "opacity"; to: 1; duration: Theme.fadeNormal }
+        }
+        add: Transition {
+            enabled: !Theme.reduceMotion
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
+        }
 
-                move: Transition {
-                    enabled: !Theme.reduceMotion
-                    NumberAnimation { properties: "y"; duration: 220; easing.type: Easing.OutCubic }
-                }
-                add: Transition {
-                    enabled: !Theme.reduceMotion
-                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
-                }
-
-                Repeater {
-                    id: listRepeater
-                    objectName: "notificationsRepeater"
-                    model: page.notificationModel
-
-                    delegate: NotificationItem {
-                        required property int index
-                        width: listColumn.width
-                        clock: feedClock.minutes
-                        showDeviceName: DeviceList.count > 1
-                        listNavigation: true
-                        canOpenApp: page.canOpenAppFor(deviceId, app)
-                        onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
-                        onOptionsRequested: appSheet.openFor(app, appName, title, text)
-                        onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
-                        onNavigateRequested: (delta) => page.moveFocus(index, delta)
-                        onDismissedByKey: page.focusAfterDismiss(index)
-                    }
-                }
+        delegate: NotificationItem {
+            required property int index
+            readonly property string draftKey: deviceId + "|" + key
+            x: 8
+            width: ListView.view ? ListView.view.width - 16 : 0
+            clock: feedClock.minutes
+            showDeviceName: DeviceList.count > 1
+            listNavigation: true
+            canOpenApp: page.canOpenAppFor(deviceId, app)
+            onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
+            onOptionsRequested: appSheet.openFor(app, appName, title, text)
+            onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
+            onNavigateRequested: (delta) => page.moveFocus(index, delta)
+            onDismissedByKey: page.focusAfterDismiss(index)
+            Component.onCompleted: {
+                const draft = page.replyDrafts[draftKey]
+                if (draft === undefined)
+                    return
+                delete page.replyDrafts[draftKey]
+                replying = true
+                replyText = draft
             }
+            Component.onDestruction: if (replying && page) page.replyDrafts[draftKey] = replyText
         }
     }
 
