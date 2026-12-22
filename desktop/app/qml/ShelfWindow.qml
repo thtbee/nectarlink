@@ -235,6 +235,18 @@ Window {
         }
     }
     readonly property var visibleRecentClips: filter === "files" ? [] : recentClips.filter(clipMatches)
+    // The recent clips a page at a time (#1391): only the pages at or near
+    // what's on screen build their rows, so opening the Shelf, a filter or a
+    // letter in search costs the same however long the history is.
+    readonly property int recentPageRows: 8
+    readonly property int clipRowHeight: 54
+    readonly property int clipRowGap: 6
+    readonly property var recentPages: {
+        const pages = []
+        for (let i = 0; i < visibleRecentClips.length; i += recentPageRows)
+            pages.push(visibleRecentClips.slice(i, i + recentPageRows))
+        return pages
+    }
     readonly property var visibleLiveClips: filter === "files" || !liveClip ? [] : [liveClip].filter(clipMatches)
     readonly property bool canReorder: visiblePinnedClips.length > 1
     // The clips as plain objects, read again whenever the model's rows change.
@@ -294,8 +306,14 @@ Window {
             && (mouse.source === Qt.MouseEventNotSynthesized || Math.abs(dx) > Math.abs(dy))
     }
 
+    // A text clip on its row's one line. Only its start, which is all the row
+    // has room for: a long clip isn't laid out whole to show that (#1391).
+    function clipLine(text) {
+        return String(text || "").slice(0, 2000).replace(/\s*\n\s*/g, " ").slice(0, 300)
+    }
+
     function matches(value) {
-        return String(value || "").toLocaleLowerCase().includes(pickerAndSearch.search.query)
+        return pickerAndSearch.search.query.length === 0 || String(value || "").toLocaleLowerCase().includes(pickerAndSearch.search.query)
     }
 
     function clipType(clip) {
@@ -1035,6 +1053,7 @@ Window {
                 // ---- Scrollable Shelf Content ----
                 Flickable {
                     id: contentFlick
+                    objectName: "shelfContent"
                     width: parent.width
                     height: Math.max(0, parent.height - 72 - filters.height - clearRecent.height - dropBanner.height - deviceDropZones.height - incognitoNotice.height
                         - mainColumn.spacing * (3 + (clearRecent.visible ? 1 : 0) + (dropBanner.visible ? 1 : 0) + (deviceDropZones.visible ? 1 : 0) + (incognitoNotice.visible ? 1 : 0)))
@@ -1042,6 +1061,26 @@ Window {
                     contentHeight: cardsColumn.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
+
+                    // Keyboard focus brings its card into view, which also
+                    // builds the clips after it for the next Tab.
+                    function reveal(item) {
+                        let inside = item
+                        while (inside && inside !== cardsColumn)
+                            inside = inside.parent
+                        if (!inside || !Theme.focusVisible(item))
+                            return
+                        const top = item.mapToItem(cardsColumn, 0, 0).y - 12
+                        const bottom = top + item.height + 24
+                        if (top < contentY)
+                            contentY = Math.max(0, top)
+                        else if (bottom > contentY + height)
+                            contentY = Math.max(0, Math.min(contentHeight - height, bottom - height))
+                    }
+                    Connections {
+                        target: shelfWin
+                        function onActiveFocusItemChanged() { contentFlick.reveal(shelfWin.activeFocusItem) }
+                    }
 
                     Column {
                         id: cardsColumn
@@ -1058,7 +1097,8 @@ Window {
                                 || pickerAndSearch.search.query.length === 0)
 
                             Repeater {
-                                model: [
+                                // Made with the Files tab, not for every opening.
+                                model: shelfWin.filter !== "files" ? [] : [
                                     {
                                         slotKind: "photo",
                                         title: qsTr("Latest photo"),
@@ -1293,7 +1333,7 @@ Window {
                                             || (!historyList.dropBeforeId && shelfWin.visiblePinnedClips.length > 0
                                                 && clip.id === shelfWin.visiblePinnedClips[shelfWin.visiblePinnedClips.length - 1].id)))
                                     width: historyList.width
-                                    height: 54
+                                    height: shelfWin.clipRowHeight
 
                                     Rectangle {
                                         id: clipCard
@@ -1430,7 +1470,7 @@ Window {
                                                     Accessible.role: Accessible.StaticText
                                                     Accessible.name: historyRow.accessibleClipName
                                                     text: !historyRow.clip ? "" : historyRow.clip.kind === "image"
-                                                        ? qsTranslate("HomePage", "Image") : historyRow.clip.text.replace(/\s*\n\s*/g, " ")
+                                                        ? qsTranslate("HomePage", "Image") : shelfWin.clipLine(historyRow.clip.text)
                                                 }
                                                 Txt {
                                                     id: clipDetails
@@ -1685,6 +1725,7 @@ Window {
                             }
 
                             Txt {
+                                id: recentHeading
                                 width: parent.width
                                 height: 23
                                 verticalAlignment: Text.AlignVCenter
@@ -1696,8 +1737,45 @@ Window {
                             }
 
                             Repeater {
-                                model: shelfWin.visibleRecentClips
-                                delegate: clipRowComponent
+                                model: shelfWin.recentPages
+                                delegate: Loader {
+                                    id: recentPage
+                                    required property var modelData
+                                    required property int index
+                                    readonly property int pitch: shelfWin.clipRowHeight + shelfWin.clipRowGap
+                                    // Worked out rather than read from y, which is 0 until the
+                                    // column is laid out: every page would look on screen.
+                                    readonly property real startsAt: historyList.y + recentHeading.y + recentHeading.height
+                                        + shelfWin.clipRowGap + index * shelfWin.recentPageRows * pitch
+                                    function within(margin) {
+                                        return startsAt < contentFlick.contentY + contentFlick.height + margin
+                                            && startsAt + height > contentFlick.contentY - margin
+                                    }
+                                    readonly property bool onScreen: within(0)
+                                    readonly property bool near: within(contentFlick.height)
+                                    // Once made, a page stays until the clips change.
+                                    property bool wanted: false
+                                    onNearChanged: if (near) wanted = true
+                                    Component.onCompleted: if (near) wanted = true
+
+                                    objectName: "shelfRecentPage_" + index
+                                    width: historyList.width
+                                    // Its place is kept before its rows are there.
+                                    height: modelData.length * pitch - shelfWin.clipRowGap
+                                    active: wanted
+                                    // The next screenful is made between frames; one that's
+                                    // scrolled to is finished at once.
+                                    asynchronous: !onScreen
+                                    sourceComponent: Component {
+                                        Column {
+                                            spacing: shelfWin.clipRowGap
+                                            Repeater {
+                                                model: recentPage.modelData
+                                                delegate: clipRowComponent
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
                             Txt {
@@ -1790,7 +1868,7 @@ Window {
                                 Repeater {
                                     // The rows stay as files come and go: a drag on one isn't
                                     // cut short by a change elsewhere.
-                                    model: ShelfItems
+                                    model: shelfWin.filter === "files" ? ShelfItems : null
 
                                     delegate: Rectangle {
                                         id: fileRowCard

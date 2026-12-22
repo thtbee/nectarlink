@@ -195,6 +195,81 @@ Item {
             verify(!shelf.canReorder)
         }
 
+        // The clips whose rows exist, by ID (#1391).
+        function builtRows() {
+            return root.findAll(shelf.contentItem, item => /^shelfClipPreview_/.test(item.objectName))
+                .map(item => item.objectName.slice("shelfClipPreview_".length))
+        }
+        function manyClips(count) {
+            const clips = []
+            for (let i = 0; i < count; i++)
+                clips.push(root.clip("c" + i, i % 2 ? "https://example.com/" + i : "note " + i))
+            return clips
+        }
+
+        // Opening it, a filter and search build a screenful or two, not the whole history.
+        function test_a_long_history_builds_only_the_rows_near_the_screen() {
+            ClipboardHistory.setClips(manyClips(500))
+            const flick = root.named(shelf, "shelfContent")
+            tryVerify(() => flick.contentHeight > 499 * 60, 5000, "the scroll bar knows the whole length")
+            compare(shelf.visibleRecentClips.length, 500)
+            // Near means within a screen of what shows, a page at a time.
+            const most = (Math.ceil(2 * flick.height / 480) + 1) * 8
+            verify(builtRows().indexOf("c0") >= 0, "the first ones are there at once")
+            wait(200)
+            verify(builtRows().length <= most, builtRows().length)
+            shelf.filter = "links"
+            verify(builtRows().indexOf("c1") >= 0)
+            compare(builtRows().indexOf("c0"), -1)
+            wait(200)
+            verify(builtRows().length <= most, builtRows().length)
+        }
+
+        function test_scrolling_builds_the_rows_it_reaches() {
+            ClipboardHistory.setClips(manyClips(200))
+            const flick = root.named(shelf, "shelfContent")
+            compare(builtRows().indexOf("c199"), -1)
+            tryVerify(() => flick.contentHeight > 199 * 60)
+            flick.contentY = flick.contentHeight - flick.height
+            verify(builtRows().indexOf("c199") >= 0, "on screen: there at once")
+            // The pages jumped over stay unbuilt.
+            compare(builtRows().indexOf("c100"), -1)
+        }
+
+        function test_keyboard_focus_scrolls_its_clip_into_view() {
+            ClipboardHistory.setClips(manyClips(60))
+            const flick = root.named(shelf, "shelfContent")
+            tryVerify(() => flick.contentHeight > 59 * 60)
+            tryVerify(() => builtRows().indexOf("c12") >= 0, 5000, "a screen ahead")
+            compare(flick.contentY, 0)
+            root.named(shelf, "shelfClipSend_c12").forceActiveFocus(Qt.TabFocusReason)
+            verify(flick.contentY > 0)
+            tryVerify(() => builtRows().indexOf("c20") >= 0, 5000, "more to Tab to")
+        }
+
+        function test_a_long_clip_shows_its_start_on_one_line() {
+            compare(shelf.clipLine("one\n   two"), "one two")
+            compare(shelf.clipLine(""), "")
+            const long = "word ".repeat(20000)
+            compare(shelf.clipLine(long), long.slice(0, 300))
+            // Search still reads all of it.
+            ClipboardHistory.setClips([root.clip("big", long + "needle")])
+            root.named(shelf, "shelfSearch").text = "needle"
+            compare(rowIds(), ["#Recent", "big"])
+        }
+
+        function test_the_files_tab_is_built_when_it_shows() {
+            const items = root.shelfItems("d1")
+            items.recentFiles = [{ name: "a.pdf", path: "C:/a.pdf", size: 10, deviceName: "Pixel" }]
+            ShelfItems.setShelf(items)
+            const cards = () => root.findAll(shelf.contentItem, item => item.label === "Show in folder").length
+            compare(cards(), 0)
+            shelf.filter = "files"
+            compare(cards(), 1)
+            shelf.filter = "all"
+            compare(cards(), 0)
+        }
+
         function test_search_matches_text_and_hides_reordering() {
             const field = root.findAll(shelf.contentItem, item => item.objectName === "shelfSearch")[0]
             verify(field)
