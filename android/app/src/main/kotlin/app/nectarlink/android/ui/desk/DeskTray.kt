@@ -41,6 +41,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -444,6 +445,25 @@ private fun RoundIcon(
     }
 }
 
+/**
+ * Reports a hold to [onHolding], and its end also when the control leaves the screen with
+ * the finger still on it: the tray stays up, and the pages stay put, only while it's true.
+ */
+@Composable
+internal fun rememberHoldReport(onHolding: (Boolean) -> Unit): (Boolean) -> Unit {
+    val report by rememberUpdatedState(onHolding)
+    val held = remember { booleanArrayOf(false) }
+    DisposableEffect(Unit) {
+        onDispose { if (held[0]) report(false) }
+    }
+    return remember {
+        { on ->
+            held[0] = on
+            report(on)
+        }
+    }
+}
+
 /** Mute, the PC's volume, and its level; the tray stays up while the slider is dragged. */
 @Composable
 private fun Volume(
@@ -459,6 +479,7 @@ private fun Volume(
     var dragging by remember { mutableStateOf<Float?>(null) }
     var lastSent by remember { mutableIntStateOf(-1) }
     val shown = (dragging ?: deck.volume.toFloat()).coerceIn(0f, 100f)
+    val hold = rememberHoldReport(onHolding)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
         RoundIcon(
             icon = NectarIcons.forMute(deck.muted),
@@ -473,7 +494,7 @@ private fun Volume(
         Slider(
             value = shown,
             onValueChange = { v ->
-                if (dragging == null) onHolding(true)
+                if (dragging == null) hold(true)
                 dragging = v
                 val rounded = v.roundToInt()
                 if (rounded != lastSent) {
@@ -484,7 +505,7 @@ private fun Volume(
             onValueChangeFinished = {
                 dragging = null
                 lastSent = -1
-                onHolding(false)
+                hold(false)
                 onTouch()
             },
             valueRange = 0f..100f,
@@ -538,7 +559,7 @@ private fun RowScope.ActionTile(icon: Int, label: String, onClick: () -> Unit) {
  * its action locks at once (a double tap is never a stray touch).
  */
 @Composable
-private fun RowScope.HoldToLock(onLock: () -> Unit, onLocked: () -> Unit, onHolding: (Boolean) -> Unit) {
+internal fun RowScope.HoldToLock(onLock: () -> Unit, onLocked: () -> Unit, onHolding: (Boolean) -> Unit) {
     val look = LocalDeskLook.current
     val colors = MaterialTheme.colorScheme
     val locale = LocalLocale.current.platformLocale
@@ -573,7 +594,7 @@ private fun RowScope.HoldToLock(onLock: () -> Unit, onLocked: () -> Unit, onHold
         else -> lockLabel
     }
     val currentOnLock by rememberUpdatedState(onLock)
-    val currentOnHolding by rememberUpdatedState(onHolding)
+    val hold = rememberHoldReport(onHolding)
     val lock = {
         currentOnLock()
         locked = true
@@ -599,18 +620,21 @@ private fun RowScope.HoldToLock(onLock: () -> Unit, onLocked: () -> Unit, onHold
                 detectTapGestures(
                     onPress = press@{
                         if (locked) return@press
-                        currentOnHolding(true)
-                        val run = scope.launch {
-                            fill.animateTo(1f, tween(HOLD_TO_LOCK_MS, easing = LinearEasing))
-                            lock()
+                        hold(true)
+                        try {
+                            val run = scope.launch {
+                                fill.animateTo(1f, tween(HOLD_TO_LOCK_MS, easing = LinearEasing))
+                                lock()
+                            }
+                            val released = tryAwaitRelease()
+                            if (run.isActive) {
+                                run.cancel()
+                                scope.launch { fill.animateTo(0f, tween(150)) }
+                                if (released) hint = true
+                            }
+                        } finally {
+                            hold(false)
                         }
-                        val released = tryAwaitRelease()
-                        if (run.isActive) {
-                            run.cancel()
-                            scope.launch { fill.animateTo(0f, tween(150)) }
-                            if (released) hint = true
-                        }
-                        currentOnHolding(false)
                     },
                 )
             }
