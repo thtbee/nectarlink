@@ -541,6 +541,18 @@ Item {
             visible: item.imageUrl.length > 0 && status === Image.Ready
             source: item.imageUrl
             sourceSize.width: 640
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Open the picture")
+            Accessible.onPressAction: item.imageClicked(item.imageUrl)
+            Keys.onPressed: (event) => {
+                if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                    return
+                event.accepted = true
+                if (!event.isAutoRepeat)
+                    item.imageClicked(item.imageUrl)
+            }
+            FocusRing {}
             HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler {
                 onTapped: {

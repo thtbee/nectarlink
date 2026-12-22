@@ -22,7 +22,9 @@ Item {
     height: 72
     activeFocusOnTab: true
     Accessible.role: Accessible.ListItem
-    Accessible.name: thread.title + (isChat && thread.appName ? " (" + thread.appName + ")" : "") + ". " + thread.snippet
+    Accessible.name: thread.title + (isChat && thread.appName ? " (" + thread.appName + ")" : "")
+        + (unread > 0 ? ", " + qsTranslate("MessagesPage", "%n unread", "", unread) : "") + ". " + thread.snippet
+    Accessible.selected: selected
     Accessible.onPressAction: open()
     function open() {
         page.composing = false

@@ -223,6 +223,14 @@ Item {
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTranslate("MessagesPage", "Remove %1").arg(rcChip.labelText)
                         Accessible.onPressAction: page.removeRecipient(rcChip.index)
+                        Keys.onPressed: (event) => {
+                            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                                return
+                            event.accepted = true
+                            if (!event.isAutoRepeat)
+                                page.removeRecipient(rcChip.index)
+                        }
+                        FocusRing { radius: 9 }
                         Icon {
                             anchors.centerIn: parent
                             size: 16
@@ -234,6 +242,8 @@ Item {
                         MouseArea {
                             id: rcRemoveMouse
                             anchors.fill: parent
+                            // The cross is small; what takes the click isn't.
+                            anchors.margins: -6
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: page.removeRecipient(rcChip.index)

@@ -151,6 +151,20 @@ Item {
                     height: 44
                     radius: 14
                     color: "transparent"
+                    readonly property bool playable: Boolean(modelData.url) && modelData.url.length > 0
+                    function play() { if (playable) Qt.openUrlExternally(modelData.url) }
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTranslate("MessagesPage", "Voice note") + (modelData.size ? ", " + modelData.size : "")
+                    Accessible.onPressAction: play()
+                    Keys.onPressed: (event) => {
+                        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                            return
+                        event.accepted = true
+                        if (!event.isAutoRepeat)
+                            play()
+                    }
+                    FocusRing {}
                     Row {
                         anchors.left: parent.left
                         anchors.leftMargin: 12
@@ -185,12 +199,7 @@ Item {
                         }
                     }
                     HoverHandler { cursorShape: audioPill.modelData.url && audioPill.modelData.url.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor }
-                    TapHandler {
-                        onTapped: {
-                            if (audioPill.modelData.url && audioPill.modelData.url.length > 0)
-                                Qt.openUrlExternally(audioPill.modelData.url)
-                        }
-                    }
+                    TapHandler { onTapped: audioPill.play() }
                 }
             }
         }

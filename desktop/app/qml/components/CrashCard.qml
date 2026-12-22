@@ -38,6 +38,18 @@ Rectangle {
         onTriggered: Report.crashDone(false)
     }
 
+    // Holds clicks, so they don't reach the page underneath.
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.AllButtons
+        onWheel: (wheel) => wheel.accepted = true
+    }
+    TapHandler {
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.WithinBounds
+    }
+
     Column {
         id: content
         anchors.left: parent.left
@@ -110,6 +122,15 @@ Rectangle {
             Accessible.role: Accessible.Link
             Accessible.name: text
             Accessible.onPressAction: Report.crashOff()
+            activeFocusOnTab: true
+            Keys.onPressed: (event) => {
+                if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                    return
+                event.accepted = true
+                if (!event.isAutoRepeat)
+                    Report.crashOff()
+            }
+            FocusRing {}
         }
     }
 }

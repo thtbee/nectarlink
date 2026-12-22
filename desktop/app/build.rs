@@ -164,6 +164,7 @@ const QML: &[&str] = &[
     "qml/components/FirstPhoneSharing.qml",
     "qml/components/Field.qml",
     "qml/components/FieldArea.qml",
+    "qml/components/FocusRing.qml",
     "qml/components/FoldHeader.qml",
     "qml/components/PermissionsSection.qml",
     "qml/components/RelatedLink.qml",
