@@ -214,6 +214,19 @@ private fun SetupItems(
             runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
         }
     }
+    if (HomeSetupPrompt.CLOSED in items) {
+        SetupCard(
+            title = stringResource(R.string.closed_often_title),
+            text = stringResource(R.string.closed_often_text),
+            guide = BackgroundAccess.oemGuideResId()?.let { stringResource(it) },
+            buttonLabel = stringResource(R.string.battery_open_oem_settings),
+        ) {
+            if (BackgroundAccess.openOemSettings(context)) {
+                app.nectarlink.android.diag.Crashes.forgetClosings(context)
+                onAccessChanged()
+            }
+        }
+    }
     // Google Play build: the installed apps list goes to PCs once allowed.
     if (HomeSetupPrompt.APPS in items) {
         DataCard(Disclosures.Kind.Apps, stringResource(R.string.disclosure_apps_title), stringResource(R.string.apps_share_off), onNotNow) {

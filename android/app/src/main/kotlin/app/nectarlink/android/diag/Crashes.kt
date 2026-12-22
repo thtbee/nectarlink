@@ -4,6 +4,7 @@ package app.nectarlink.android.diag
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
 import android.os.Debug
 import androidx.annotation.RequiresApi
@@ -24,7 +25,9 @@ import java.util.Locale
  * - [noteExits] reads, once per start, how Android ended the app's earlier
  *   runs: a native crash or "not responding" becomes a record, and being
  *   ended in the background to save memory or battery is counted, since
- *   that's what phone makers' battery savers do.
+ *   that's what phone makers' battery savers do. That count is of runs whose
+ *   connection service wasn't up; the phone closing the app under a running
+ *   one is kept only on the phone, to offer the maker's setting ([closedOften]).
  * - [fatal] keeps the record of a `VirtualMachineError` (running out of
  *   memory, mostly) thrown in one of the core's calls into the phone, which
  *   goes back to the core rather than to [install]'s handler.
@@ -37,6 +40,7 @@ object Crashes {
     private const val PREFS = "diag"
     private const val LAST_EXIT_SEEN = "last_exit_seen"
     private const val BACKGROUND_KILLS = "background_kills"
+    private const val CLOSED_AT = "closed_at"
 
     /** Where the diagnostics live: never backed up, never shared. */
     fun dir(context: Context): File = context.noBackupFilesDir.resolve("diag")
@@ -379,6 +383,7 @@ object Crashes {
             .filter { it.timestamp > seen && it.processName == context.packageName }
         if (exits.isEmpty()) return
         var killed = prefs.getInt(BACKGROUND_KILLS, 0)
+        val cuts = exits.filter { cutConnection(it.reason, it.importance, it.status) }.map { it.timestamp }
         for (exit in exits) {
             when (val outcome = outcome(exit.reason, exit.importance, exit.status)) {
                 is Outcome.Crash -> {
@@ -407,6 +412,7 @@ object Crashes {
         prefs.edit()
             .putLong(LAST_EXIT_SEEN, exits.maxOf { it.timestamp })
             .putInt(BACKGROUND_KILLS, killed)
+            .putString(CLOSED_AT, recentClosings(closings(prefs) + cuts, System.currentTimeMillis()).joinToString(","))
             .apply()
     }
 
@@ -447,6 +453,52 @@ object Crashes {
     /** How many times Android has ended the app in the background to save memory or battery. */
     fun backgroundKills(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(BACKGROUND_KILLS, 0)
+
+    /**
+     * Whether the phone closed the app under its running connection service several times
+     * lately: unrestricted battery isn't enough there, the maker has a setting of its own.
+     */
+    fun closedOften(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return recentClosings(closings(prefs), System.currentTimeMillis()).size >= OFTEN
+    }
+
+    /** The user went to the maker's setting: only what happens from now on counts. */
+    fun forgetClosings(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(CLOSED_AT).apply()
+    }
+
+    private fun closings(prefs: SharedPreferences): List<Long> =
+        prefs.getString(CLOSED_AT, null).orEmpty().split(',').mapNotNull(String::toLongOrNull)
+
+    /** The newest of [at] from the last week, [OFTEN] at most. */
+    internal fun recentClosings(at: List<Long>, now: Long): List<Long> =
+        at.filter { now - it in 0..CLOSED_FOR_MS }.sorted().takeLast(OFTEN)
+
+    internal const val OFTEN = 3
+    private const val CLOSED_FOR_MS = 7L * 24 * 3600 * 1000
+
+    /**
+     * Whether an exit is the phone ending the app while its connection service was in the
+     * foreground and it wasn't on screen. Many makers' savers just kill it (`SIGKILL`). A stop
+     * by the user (Force stop) isn't one, though some phones record their own the same way.
+     */
+    internal fun cutConnection(reason: Int, importance: Int, status: Int): Boolean {
+        val inService = importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND &&
+            importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE
+        if (!inService) return false
+        return when (reason) {
+            ApplicationExitInfo.REASON_SIGNALED -> status == SIGKILL
+            ApplicationExitInfo.REASON_LOW_MEMORY,
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+            REASON_FREEZER,
+            ApplicationExitInfo.REASON_OTHER,
+            -> true
+            else -> false
+        }
+    }
+
+    private const val SIGKILL = 9
 
     internal sealed interface Outcome {
         data class Crash(val kind: String, val location: String, val message: String) : Outcome

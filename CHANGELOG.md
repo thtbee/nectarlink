@@ -312,6 +312,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone app says when your phone keeps closing it in the background,** and opens the battery
+  setting of its maker that stops it.
 - **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
   tells you if it's on another network or the PC's firewall is in the way, and tries again without a new
   scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow

@@ -239,6 +239,7 @@ class SavedNamesTest {
             Triple("core.Ringer", "KEY_RING_SOUND", "ring_sound"),
             Triple("core.Ringer", "KEY_SAVED_ALARM_VOLUME", "saved_alarm_volume"),
             Triple("diag.Crashes", "BACKGROUND_KILLS", "background_kills"),
+            Triple("diag.Crashes", "CLOSED_AT", "closed_at"),
             Triple("diag.Crashes", "LAST_EXIT_SEEN", "last_exit_seen"),
             Triple("diag.Reports", "KEY_DAILY_COUNT", "daily_count"),
             Triple("diag.Reports", "KEY_DAILY_COUNT_STARTED", "daily_count_started"),

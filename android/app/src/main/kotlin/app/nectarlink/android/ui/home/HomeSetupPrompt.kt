@@ -13,6 +13,8 @@ import app.nectarlink.android.core.CoreState
 internal object HomeSetupPrompt {
     const val APPS = "apps"
     const val BACKGROUND = "background"
+    /** Unrestricted, and the phone still closes the app: the maker's own setting. */
+    const val CLOSED = "closed"
     const val NOTIFICATIONS = "notifications"
     const val CLIPBOARD = "clipboard"
     const val CONTROL = "control"
@@ -29,7 +31,7 @@ internal object HomeSetupPrompt {
      */
     fun missing(access: HomeAccessSlice, appsShared: Boolean = true): Set<String> = buildSet {
         if (!appsShared) add(APPS)
-        if (!access.backgroundUnrestricted) add(BACKGROUND)
+        if (!access.backgroundUnrestricted) add(BACKGROUND) else if (access.closedOften) add(CLOSED)
         if (!access.notificationAccess) add(NOTIFICATIONS)
         // Syncing in the background takes Elevated: not where the system can't have it.
         if (!access.clipboardSync && access.elevatedOffered) add(CLIPBOARD)
@@ -47,12 +49,12 @@ internal object HomeSetupPrompt {
      * The part of [missing] the user is asked for: without these the phone can't do its everyday
      * work with a PC. The rest is for features not everyone wants, and counts only once a paired
      * PC asked for it ([wanted], as `perm.ask` names them). It's what Settings goes by too
-     * (`needsYou`), so the two never disagree.
+     * (`needsYou`), so the two never disagree, except on [CLOSED], which is no permission.
      */
     fun needed(missing: Set<String>, wanted: Set<String> = emptySet()): Set<String> =
         missing.filterTo(LinkedHashSet()) { it in ESSENTIAL || ASKED_AS[it] in wanted }
 
-    private val ESSENTIAL = setOf(APPS, BACKGROUND, NOTIFICATIONS)
+    private val ESSENTIAL = setOf(APPS, BACKGROUND, CLOSED, NOTIFICATIONS)
 
     private val ASKED_AS = mapOf(SMS to "sms", CALLS to "phone", CONTACTS to "contacts", PHOTOS to "photos")
 

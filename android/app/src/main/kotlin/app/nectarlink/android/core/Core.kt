@@ -1091,6 +1091,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val storageSafFolders = PhoneStorage.safFolders(context).map { it.name }
                     if (!storageAllFilesAccess) storage.stopWatching()
                     val localNetwork = LocalNetwork.granted(context)
+                    val closedOften = BackgroundAccess.oemGuideResId() != null &&
+                        app.nectarlink.android.diag.Crashes.closedOften(context)
                     if (localNetwork && !_state.value.localNetwork) {
                         // Just allowed: reach the PCs now rather than at the next retry.
                         scope.launch { node?.networkChanged() }
@@ -1103,6 +1105,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         it.copy(
                             notificationAccess = granted,
                             backgroundUnrestricted = unrestricted,
+                            closedOften = closedOften,
                             companionAssociated = companionAssociated,
                             photoAccess = photoAccess,
                             photoPartialAccess = photoPartialAccess,

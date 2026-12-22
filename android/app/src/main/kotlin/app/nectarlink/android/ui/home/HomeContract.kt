@@ -54,6 +54,7 @@ data class HomeDevicesSlice(
 @Immutable
 data class HomeAccessSlice(
     val backgroundUnrestricted: Boolean = true,
+    val closedOften: Boolean = false,
     val notificationAccess: Boolean = false,
     val inputAccess: Boolean = false,
     val assistBlocked: Boolean = false,
@@ -185,6 +186,7 @@ fun homeUiState(state: CoreState): HomeUiState = HomeUiState(
 /** Selects what this phone may do, for the setup card and prompts. */
 fun homeAccessSlice(state: CoreState): HomeAccessSlice = HomeAccessSlice(
     backgroundUnrestricted = state.backgroundUnrestricted,
+    closedOften = state.closedOften,
     notificationAccess = state.notificationAccess,
     inputAccess = state.inputAccess,
     assistBlocked = state.assistBlocked,

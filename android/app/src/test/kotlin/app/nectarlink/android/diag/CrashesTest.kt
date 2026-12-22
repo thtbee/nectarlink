@@ -146,6 +146,35 @@ class CrashesTest {
         assertEquals(Crashes.Outcome.Nothing, Crashes.outcome(ApplicationExitInfo.REASON_USER_REQUESTED, background, 0))
     }
 
+    @Test
+    fun aPhoneEndingARunningConnectionIsToldFromTheUserAndFromIdleRuns() {
+        val service = RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE
+        val onScreen = RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        val idle = RunningAppProcessInfo.IMPORTANCE_CACHED
+        // Makers' savers just kill it.
+        assertTrue(Crashes.cutConnection(ApplicationExitInfo.REASON_SIGNALED, service, 9))
+        assertTrue(Crashes.cutConnection(ApplicationExitInfo.REASON_OTHER, service, 0))
+        assertTrue(Crashes.cutConnection(ApplicationExitInfo.REASON_LOW_MEMORY, service, 0))
+        // Force stop, another signal, a crash.
+        assertFalse(Crashes.cutConnection(ApplicationExitInfo.REASON_USER_REQUESTED, service, 0))
+        assertFalse(Crashes.cutConnection(ApplicationExitInfo.REASON_SIGNALED, service, 15))
+        assertFalse(Crashes.cutConnection(ApplicationExitInfo.REASON_CRASH, service, 0))
+        // On screen, or with nothing to cut.
+        assertFalse(Crashes.cutConnection(ApplicationExitInfo.REASON_SIGNALED, onScreen, 9))
+        assertFalse(Crashes.cutConnection(ApplicationExitInfo.REASON_OTHER, idle, 0))
+    }
+
+    @Test
+    fun onlyClosingsOfTheLastWeekCount() {
+        val day = 24L * 3600 * 1000
+        val now = 100 * day
+        assertEquals(listOf(now - day), Crashes.recentClosings(listOf(now - 8 * day, now - day), now))
+        val many = listOf(1L, 2, 3, 4).map { now - it * day }
+        assertEquals("the newest", many.take(Crashes.OFTEN).reversed(), Crashes.recentClosings(many, now))
+        // A clock set back.
+        assertEquals(emptyList<Long>(), Crashes.recentClosings(listOf(now + day), now))
+    }
+
     private class SystemGone : RuntimeException()
 
     @Test

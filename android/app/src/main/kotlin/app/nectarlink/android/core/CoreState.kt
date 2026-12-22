@@ -251,6 +251,8 @@ data class CoreState(
     val photoPartialAccess: Boolean = false,
     /** Whether Android lets NectarLink run unrestricted in the background. */
     val backgroundUnrestricted: Boolean = true,
+    /** The phone keeps closing NectarLink in the background, and its maker has a setting for that. */
+    val closedOften: Boolean = false,
     /** Whether Companion Device Manager association is active for waking when a PC BLE beacon is nearby. */
     val companionAssociated: Boolean = false,
     /** Whether the user allowed Do Not Disturb / silent mode control from a PC. */
