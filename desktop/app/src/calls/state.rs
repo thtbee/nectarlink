@@ -557,7 +557,7 @@ pub(super) fn caller_photo_in(dir: &Path, device: DeviceId, call: &CallState) ->
     // Telecom can switch the active caller without ending this call ID.
     let caller = format!("{} {}", key(device, &call.id), call.number.as_deref().unwrap_or_default());
     let path = dir.join(format!("call-{:016x}.jpg", crate::photos::fingerprint(&caller)));
-    let Some(photo) = call.photo.as_deref() else {
+    let Some(photo) = call.photo.as_deref().filter(|p| crate::icons::is_picture(p)) else {
         return path.exists().then_some(path);
     };
     match std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, photo)) {

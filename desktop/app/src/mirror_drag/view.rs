@@ -125,7 +125,7 @@ pub fn view() -> View {
                 continue;
             }
             let item = shared_item(path);
-            let thumb = if is_picture(path) { crate::icons::file_url(path) } else { String::new() };
+            let thumb = if is_picture(path) { crate::icons::picture_url(path) } else { String::new() };
             arrivals.insert(
                 device.to_string(),
                 json!({ "key": item.key, "name": item.name, "thumb": thumb, "serial": serial }),
@@ -164,7 +164,7 @@ pub fn view() -> View {
             if let Some((_, path)) = parse_key(&item.key)
                 && is_picture(Path::new(path))
             {
-                thumbs.insert(item.key.clone(), crate::icons::file_url(Path::new(path)).into());
+                thumbs.insert(item.key.clone(), crate::icons::picture_url(Path::new(path)).into());
             }
         }
         let mut states = Map::new();

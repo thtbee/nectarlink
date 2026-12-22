@@ -196,7 +196,7 @@ pub(super) fn show(device: DeviceId, photo: &Photo) {
 
 /// The preview as a file, for the notification.
 fn save_preview(device: DeviceId, photo: &Photo) -> Option<PathBuf> {
-    if photo.thumb.is_empty() {
+    if !crate::icons::is_picture(&photo.thumb) {
         return None;
     }
     let dir = crate::notifications::images_dir();

@@ -88,10 +88,13 @@ pub(super) fn message_json(
     pictures: &HashMap<String, PathBuf>,
     sender: Option<String>,
 ) -> Value {
+    // One that came but can't be shown counts with the other attachments.
+    let unshown = |p: &SmsPart| pictures.get(&p.id).is_some_and(|f| f.as_os_str().is_empty());
+    let is_image = |p: &SmsPart| p.mime.starts_with("image/") && !unshown(p);
     let images: Vec<Value> = m
         .parts
         .iter()
-        .filter(|p| p.mime.starts_with("image/"))
+        .filter(|p| is_image(p))
         .map(|p| json!(pictures.get(&p.id).map(|f| crate::icons::file_url(f)).unwrap_or_default()))
         .collect();
     let audios: Vec<Value> = m
@@ -106,8 +109,7 @@ pub(super) fn message_json(
             })
         })
         .collect();
-    let others =
-        m.parts.iter().filter(|p| !p.mime.starts_with("image/") && !p.mime.starts_with("audio/")).count();
+    let others = m.parts.iter().filter(|p| !is_image(p) && !p.mime.starts_with("audio/")).count();
     json!({
         "id": m.id,
         "body": m.body,

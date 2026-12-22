@@ -181,7 +181,8 @@ pub(super) fn attachment_bytes(name: String, mime: String, data: Vec<u8>) -> Sta
         "jpg"
     };
     let dir = files_dir();
-    let preview_path = std::fs::create_dir_all(&dir).ok().and_then(|()| {
+    let showable = is_audio || crate::icons::is_picture(&data);
+    let preview_path = showable.then(|| std::fs::create_dir_all(&dir).ok()).flatten().and_then(|()| {
         let p = dir.join(format!("mms-stage-{:016x}.{ext}", crate::photos::fingerprint_bytes(&data)));
         (p.exists() || std::fs::write(&p, &data).is_ok()).then_some(p)
     });

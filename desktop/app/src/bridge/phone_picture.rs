@@ -79,7 +79,7 @@ impl cxx_qt::Initialize for qobject::PhonePicture {
 
 impl qobject::PhonePicture {
     fn update_view(mut self: Pin<&mut Self>) {
-        let custom = phone_picture::custom().map(|p| crate::icons::file_url(&p)).unwrap_or_default();
+        let custom = phone_picture::custom().map(|p| crate::icons::picture_url(&p)).unwrap_or_default();
         let (busy, problem) = phone_picture::pick_state();
         self.as_mut().set_custom(QString::from(&custom));
         self.as_mut().set_busy(busy);
@@ -90,7 +90,7 @@ impl qobject::PhonePicture {
 
     pub fn source(&self, device: &QString) -> QString {
         let Some(device) = super::parse_device(device) else { return QString::default() };
-        let url = phone_picture::picture(&device).map(|p| crate::icons::file_url(&p)).unwrap_or_default();
+        let url = phone_picture::picture(&device).map(|p| crate::icons::picture_url(&p)).unwrap_or_default();
         QString::from(&url)
     }
 
