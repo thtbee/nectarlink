@@ -629,6 +629,11 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// The reason a device gives when it turns away one it isn't reconnecting to.
 const RECONNECT_OFF: &[u8] = b"reconnect off";
+/// A session this old isn't kept over one its own device greets with. A device greets only
+/// while it has no session, so the old one is over on its side (its app died without a
+/// word). Longer than a dial takes: one that began before the session came up can greet
+/// late.
+const KEPT_OVER_A_GREETING: Duration = Duration::from_secs(20);
 /// This many dials in a row turned away as unpaired mean the other device removed this
 /// one. Not the first: just after pairing, one device can dial before the other has
 /// stored it.

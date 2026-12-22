@@ -57,8 +57,33 @@ impl Shared {
             }
             return;
         };
-        let device = DiscoveredDevice { id, name: Some(name) };
-        let is_new = lock(&self.discovered).insert(id, device.clone()).as_ref() != Some(&device);
+        self.keep_discovered(DiscoveredDevice { id, name: Some(name) });
+    }
+
+    /// Puts `device` in the nearby list. Anything on the network can announce itself, so
+    /// past [`MAX_LAN_SIGHTINGS`] the one heard from longest ago leaves it, never one on
+    /// a cable.
+    pub(in crate::node) fn keep_discovered(&self, device: DiscoveredDevice) {
+        let id = device.id;
+        let (is_new, gone) = {
+            let heard = lock(&self.lan_heard).clone();
+            let mut all = lock(&self.discovered);
+            let gone = (!all.contains_key(&id) && all.len() >= MAX_LAN_SIGHTINGS)
+                .then(|| {
+                    all.keys()
+                        .filter(|id| self.usb_peer_addr(id).is_none())
+                        .min_by_key(|id| heard.get(id).copied())
+                        .copied()
+                })
+                .flatten();
+            if let Some(gone) = gone {
+                all.remove(&gone);
+            }
+            (all.insert(id, device.clone()).as_ref() != Some(&device), gone)
+        };
+        if let Some(gone) = gone {
+            self.emit(NodeEvent::DiscoveryExpired(gone));
+        }
         if is_new {
             self.emit(NodeEvent::Discovered(device));
         }

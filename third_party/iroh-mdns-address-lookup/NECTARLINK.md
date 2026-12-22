@@ -2,7 +2,7 @@
 
 This is [iroh-mdns-address-lookup](https://crates.io/crates/iroh-mdns-address-lookup)
 0.6.1 by the n0 team (MIT OR Apache-2.0, see `LICENSE-MIT` and
-`LICENSE-APACHE`), with four small changes, marked "NectarLink patch" in `src/lib.rs`.
+`LICENSE-APACHE`), with five small changes, marked "NectarLink patch" in `src/lib.rs`.
 
 ## The changes
 
@@ -35,6 +35,10 @@ This is [iroh-mdns-address-lookup](https://crates.io/crates/iroh-mdns-address-lo
 4. Each `resolve()` starts a timer task in a `JoinSet` that was never joined, so
    every finished timer stayed in the set for as long as the service ran. Finished
    ones are now let go before the next is added.
+
+5. At most 1,024 endpoints are cached, and an announcement that finds the channel to
+   the service full is dropped (it comes again) instead of waiting in a task of its
+   own: anyone on the network can announce any number of names.
 
 The tests in `src/lib.rs` are upstream's and need its dev-dependencies, so
 they aren't built here.

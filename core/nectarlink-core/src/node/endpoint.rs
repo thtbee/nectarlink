@@ -218,12 +218,6 @@ pub(super) async fn apply_internet_services(shared: &Arc<Shared>) {
     apply_relays(shared).await;
     if shared.usb_only() {
         stop_lan_discovery(shared);
-    } else if shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
-        && lock(&shared.lan_discovery).is_none()
-        && let Err(e) = start_lan_discovery(shared)
-    {
-        tracing::warn!(error = %e, "LAN discovery isn't available yet; trying again");
-        retry_lan_discovery(shared);
     }
     let lookups = {
         let _switch = lock(&shared.mdns_switch);
@@ -241,6 +235,14 @@ pub(super) async fn apply_internet_services(shared: &Arc<Shared>) {
     };
     if let Err(e) = lookups {
         tracing::warn!(error = %e, "can't update address lookups");
+    }
+    if !shared.usb_only()
+        && shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
+        && lock(&shared.lan_discovery).is_none()
+        && let Err(e) = start_lan_discovery(shared)
+    {
+        tracing::warn!(error = %e, "LAN discovery isn't available yet; trying again");
+        retry_lan_discovery(shared);
     }
     shared.endpoint.network_change().await;
     tracing::info!(on, "internet services updated");

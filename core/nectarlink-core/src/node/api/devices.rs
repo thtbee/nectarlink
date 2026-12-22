@@ -139,7 +139,23 @@ impl Node {
         }
         // A new network (a PC back from hibernate) may need mDNS again.
         lock(&self.shared.mdns_retried).clear();
+        let left_one = seen.as_deref().is_some_and(|seen| seen.iter().any(|net| !networks.contains(net)));
+        if left_one {
+            // What was announced on a network this device left says nothing about the next.
+            lock(&self.shared.lan_seen).clear();
+            lock(&self.shared.lan_heard).clear();
+        }
         self.shared.endpoint.network_change().await;
+        // An interface that went away can end mDNS for all of them without a word.
+        if left_one {
+            let _switch = lock(&self.shared.mdns_switch);
+            let running = lock(&self.shared.lan_discovery).as_ref().map(|(_, cadence)| *cadence);
+            if let Some(cadence) = running
+                && let Err(e) = install_mdns_locked(&self.shared, cadence, false)
+            {
+                tracing::debug!(error = %e, "can't start mDNS again after a network change");
+            }
+        }
         // A network that just came up may be what mDNS was waiting for (#466).
         if self.shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
             && !self.shared.usb_only()

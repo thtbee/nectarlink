@@ -687,8 +687,9 @@ async fn reconnect_times() {
 /// restarted PC's dial replaces that session when the duplicate tie-break
 /// lets it (`keeps_existing_session`): always from the lower ID, and from
 /// the higher only when the old session was its own dial. Pairing leaves the
-/// phone's dial, so with the higher ID the PC waits for the phone's idle
-/// timeout, then for its own backoff.
+/// phone's dial, so with the higher ID a session this young makes the PC wait for
+/// the phone's idle timeout, then for its own backoff
+/// ([`a_pc_whose_app_died_connects_again_at_once`] has the usual, older one).
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "measurement: prints how long a PC takes to connect after its app died and restarted"]
 async fn a_pc_back_after_its_app_died_without_a_word() {
@@ -706,6 +707,15 @@ async fn a_pc_back_after_its_app_died_without_a_word() {
             spread(&times)
         );
     }
+}
+
+/// Once a session is older than any dial, a greeting from its own device replaces it,
+/// whichever of the two has the higher ID: the PC doesn't wait for the phone to notice
+/// that the old one is dead.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_whose_app_died_connects_again_at_once() {
+    let back = back_after_dying(true, Duration::from_secs(21)).await;
+    assert!(back < Duration::from_secs(8), "back after {back:?}");
 }
 
 /// One run of [`a_pc_back_after_its_app_died_without_a_word`]: from the

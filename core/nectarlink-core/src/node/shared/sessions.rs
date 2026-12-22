@@ -48,7 +48,8 @@ impl Shared {
         }
         let mut replaced = false;
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
-            if keeps_existing_session(is_usb, existing, dialer) {
+            let over_there = !is_usb && dialer == peer && existing.started.elapsed() >= KEPT_OVER_A_GREETING;
+            if !over_there && keeps_existing_session(is_usb, existing, dialer) {
                 drop(sessions);
                 conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
                 return None;

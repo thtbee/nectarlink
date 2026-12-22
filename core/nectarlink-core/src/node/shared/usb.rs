@@ -221,11 +221,7 @@ impl Shared {
         if self.store.is_paired(&peer).unwrap_or(false) {
             return;
         }
-        let device = DiscoveredDevice { id: peer, name };
-        let is_new = lock(&self.discovered).insert(peer, device.clone()).as_ref() != Some(&device);
-        if is_new {
-            self.emit(NodeEvent::Discovered(device));
-        }
+        self.keep_discovered(DiscoveredDevice { id: peer, name });
     }
 
     /// Phone: a PC opened a tunnel into this phone; `from_adb` when its hello carried a

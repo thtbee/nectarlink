@@ -211,6 +211,7 @@ pub(super) fn install_mdns_locked(
     tokio::spawn(async move {
         use n0_future::StreamExt;
         let mut events = mdns.subscribe().await;
+        let mut names = std::collections::HashSet::new();
         loop {
             let event = tokio::select! {
                 _ = cancel.cancelled() => return,
@@ -229,9 +230,15 @@ pub(super) fn install_mdns_locked(
                 DiscoveryEvent::Heard { endpoint_id } => {
                     let id = crate::device_id(&endpoint_id);
                     remember_sighting(&mut lock(&shared.lan_heard), id, std::time::Instant::now(), |at| *at);
+                    if names.len() <= MAX_LAN_SIGHTINGS {
+                        names.insert(id);
+                    } else if forget_crowd(&shared, cadence) {
+                        return;
+                    }
                 }
                 DiscoveryEvent::Expired { endpoint_id } => {
                     let id = crate::device_id(&endpoint_id);
+                    names.remove(&id);
                     if shared.usb_peer_addr(&id).is_none() && lock(&shared.discovered).remove(&id).is_some() {
                         shared.emit(NodeEvent::DiscoveryExpired(id));
                     }
@@ -245,6 +252,19 @@ pub(super) fn install_mdns_locked(
         restore_internet_lookups(shared)?;
     }
     Ok(())
+}
+
+/// Starts mDNS afresh with only a few names again: the library asks less and less often
+/// the more devices it knows, so hundreds of names, whoever sent them, would leave it
+/// silent for hours. At most every two minutes. Whether it did.
+fn forget_crowd(shared: &Arc<Shared>, cadence: Duration) -> bool {
+    let mut last = lock(&shared.mdns_switch);
+    if last.is_some_and(|at| at.elapsed() < Duration::from_secs(120)) || shared.cancel.is_cancelled() {
+        return false;
+    }
+    *last = Some(std::time::Instant::now());
+    tracing::info!("too many names on this network; starting mDNS afresh");
+    install_mdns_locked(shared, cadence, false).is_ok()
 }
 
 /// Whether mDNS should run on the interface with this address: anything but
@@ -265,7 +285,13 @@ fn is_mdns_interface(ip: std::net::Ipv4Addr) -> bool {
 /// on every round.
 #[cfg(target_os = "linux")]
 fn carries_multicast(ip: std::net::Ipv4Addr) -> bool {
-    interface_carries_multicast(ip, &netdev::get_interfaces())
+    // Asked for each address in turn when they change: one reading does for all of them.
+    static READ: Mutex<Option<(std::time::Instant, Vec<netdev::Interface>)>> = Mutex::new(None);
+    let mut read = lock(&READ);
+    if read.as_ref().is_none_or(|(at, _)| at.elapsed() > Duration::from_secs(1)) {
+        *read = Some((std::time::Instant::now(), netdev::get_interfaces()));
+    }
+    read.as_ref().is_none_or(|(_, interfaces)| interface_carries_multicast(ip, interfaces))
 }
 
 #[cfg(all(not(target_os = "linux"), not(target_os = "android")))]
