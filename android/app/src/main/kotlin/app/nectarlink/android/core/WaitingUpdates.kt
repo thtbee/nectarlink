@@ -35,7 +35,9 @@ internal class WaitingUpdates<T>(private val merge: (earlier: T, later: T) -> T 
     }
 
     /** What waits stays as it is: for [key], or for every key. */
-    fun settle(key: String? = null): Unit = synchronized(places) {
-        if (key != null) places.remove(key) else places.clear()
+    fun settle(key: String? = null) {
+        synchronized(places) {
+            if (key != null) places.remove(key) else places.clear()
+        }
     }
 }
