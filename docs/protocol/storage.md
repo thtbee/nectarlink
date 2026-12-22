@@ -29,6 +29,13 @@ phone, and configurable per device on both sides). While `storage` is off on
 the phone for a PC, the phone rejects every `storage.*` request with `DENIED`
 and prompts the user once so they can allow that PC.
 
+A PC can offer `storage.read` for folders of its own (Downloads, Documents,
+Desktop and Pictures), so a phone can browse them and download from them. That
+is guarded by the PC's setting for it and by the `pc_folders` per-device toggle
+(**off by default**), not by `storage`. A PC's folders are read only: it doesn't
+offer `storage.write` and answers `storage.write`, `storage.mkdir`,
+`storage.rename` and `storage.delete` with `DENIED`.
+
 ## 2. Relative paths
 
 All paths in `storage.*` messages are UTF-8, `/`-separated, and relative to the

@@ -150,7 +150,7 @@ Anything running as your user can read `api-token.json`, so this API doesn't sep
 4. **Linux mount.** The FUSE mount at `~/Nectarlink/<Phone name>` uses `nosuid,nodev,default_permissions` and only your user can reach it.
 5. **Toggles.** Storage needs the `storage` toggle (off by default). Over a relay it also needs `remote_files` (off by default).
 6. **Photos.** A paired PC with the `photos` toggle on can move photos to the phone's trash (`photos.delete`), without a prompt on the phone, when the phone has All files access. It can't delete anything for good.
-7. **PC folders on the phone.** `pc_storage.rs` exposes only `Downloads`, `Documents`, `Desktop` and `Pictures`, only when **share_pc_storage** is turned on, and rejects `.` and `..` segments.
+7. **PC folders on the phone.** `pc_storage.rs` exposes only `Downloads`, `Documents`, `Desktop` and `Pictures`, only when **share_pc_storage** is turned on, only to devices whose `pc_folders` toggle is on (off by default), and rejects `.` and `..` segments. The folders are read only: a PC doesn't offer `storage.write`, and refuses writing, new folders, renaming and deleting.
 
 ---
 

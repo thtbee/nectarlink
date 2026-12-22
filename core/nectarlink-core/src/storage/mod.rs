@@ -45,6 +45,9 @@ pub const TOGGLE: &str = "storage";
 pub const MAX_LISTED: usize = 100_000;
 /// Per-device toggle name for away-mode / relay file access (off by default).
 pub const REMOTE_FILES_TOGGLE: &str = "remote_files";
+/// Per-device toggle name for looking at a PC's own shared folders (off by
+/// default). A PC's folders are read only, whatever this says.
+pub const PC_FOLDERS_TOGGLE: &str = "pc_folders";
 
 const STREAM_TIMEOUT: Duration = Duration::from_secs(30);
 /// How long a write the phone answers BUSY (still finishing the same file) is
@@ -315,14 +318,18 @@ fn check_phone_allowed(
     peer: &DeviceId,
     cap: &str,
 ) -> std::result::Result<(), (ErrorCode, String)> {
+    let phone = serves_phone_storage(shared);
+    if !phone && cap == STORAGE_WRITE {
+        return Err((ErrorCode::Denied, "a PC's folders are read only".into()));
+    }
     if !shared.we_offer(cap) {
         return Err((ErrorCode::Unsupported, format!("{cap} is not offered by this device")));
     }
     // The `storage` toggle is a phone's "let this PC browse my storage". On a
     // PC the same toggle means the opposite way (browse that phone here), so
-    // it doesn't gate the PC's own folders: the app's "share this PC's
-    // folders" setting does (`Platform::storage_list` and friends refuse).
-    if serves_phone_storage(shared) && !shared.toggle_on(peer, TOGGLE) {
+    // the PC's own folders have a toggle of their own, on top of the app's
+    // "share this PC's folders" setting (`Platform::storage_list` refuses).
+    if !shared.toggle_on(peer, own_storage_toggle(shared)) {
         let first_time = shared.storage.lock().unwrap_or_else(|e| e.into_inner()).mark_prompted(*peer);
         if first_time {
             shared.emit(NodeEvent::StorageRequested { device: *peer });
@@ -330,7 +337,7 @@ fn check_phone_allowed(
         return Err((ErrorCode::Denied, "storage access is turned off for this device".into()));
     }
     // "Mirroring and control only while I'm near" covers browsing (#862).
-    if serves_phone_storage(shared) && !shared.proximity_allows_now(peer) {
+    if phone && !shared.proximity_allows_now(peer) {
         return Err((
             ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),
             "this phone is away from the PC".into(),
@@ -353,6 +360,11 @@ pub(crate) fn serves_phone_storage(shared: &Shared) -> bool {
         shared.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
         nectarlink_protocol::messages::DeviceKind::Phone | nectarlink_protocol::messages::DeviceKind::Tablet
     )
+}
+
+/// The toggle that lets a device look at this device's own files.
+fn own_storage_toggle(shared: &Shared) -> &'static str {
+    if serves_phone_storage(shared) { TOGGLE } else { PC_FOLDERS_TOGGLE }
 }
 
 fn parent_dir_of(path: &str) -> &str {
@@ -378,10 +390,7 @@ pub(crate) async fn notify_changed(shared: &Arc<Shared>, path: String) {
         return;
     };
     for peer in peers {
-        // A phone's `storage` toggle gates access to the phone. On a PC the
-        // same toggle means browsing that phone here, so it must not silence
-        // changes in the PC folders the phone is allowed to browse.
-        if (!serves_phone_storage(shared) || shared.toggle_on(&peer, TOGGLE))
+        if shared.toggle_on(&peer, own_storage_toggle(shared))
             && let Some(session) = shared.session(&peer)
         {
             if session.path() == crate::ConnectionPath::Relay && !shared.toggle_on(&peer, REMOTE_FILES_TOGGLE)

@@ -275,23 +275,6 @@ impl Platform for DesktopPlatform {
     fn storage_open_read(&self, path: &str) -> Result<StorageReadFile, StorageError> {
         pc_storage::storage_open_read(path)
     }
-    fn storage_write(
-        &self,
-        path: &str,
-        staged: &std::path::Path,
-        modified: Option<i64>,
-    ) -> Result<StorageWriteDone, StorageError> {
-        pc_storage::storage_write(path, staged, modified)
-    }
-    fn storage_mkdir(&self, path: &str) -> Result<(), StorageError> {
-        pc_storage::storage_mkdir(path)
-    }
-    fn storage_rename(&self, from: &str, to: &str, replace: bool) -> Result<(), StorageError> {
-        pc_storage::storage_rename(from, to, replace)
-    }
-    fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), StorageError> {
-        pc_storage::storage_delete(path, confirmed)
-    }
 }
 
 /// Network changes come in bursts; tell the core once things settle.

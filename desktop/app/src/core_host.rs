@@ -257,7 +257,6 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         caps.push(cap::PC_AUDIO.into());
         caps.push(cap::STORAGE_MOUNT.into());
         caps.push(cap::STORAGE_READ.into());
-        caps.push(cap::STORAGE_WRITE.into());
         // Its beacon is a rotating service UUID (#862).
         caps.push(cap::BEACON_UUID.into());
     }
@@ -267,7 +266,6 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         caps.push(cap::MEDIA_CONTROL.into());
         caps.push(cap::STORAGE_MOUNT.into());
         caps.push(cap::STORAGE_READ.into());
-        caps.push(cap::STORAGE_WRITE.into());
         caps.push(cap::DECK_ACTIONS.into());
         caps.push(cap::PC_AUDIO.into());
         // Wi-Fi and Bluetooth for phones, where there are any (#636).
@@ -851,6 +849,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::disconnect_alerts::on_event(event);
     crate::update_relay::on_event(event);
     crate::storage::on_event(event);
+    crate::pc_storage::on_event(event);
     crate::webcam::on_event(event);
     crate::phone_mic::on_event(event);
     crate::report_requests::on_event(event);
@@ -1338,7 +1337,7 @@ mod tests {
         assert!(caps.contains(&nectarlink_core::PC_AUDIO.into()));
         assert!(caps.contains(&nectarlink_core::STORAGE_MOUNT.into()));
         assert!(caps.contains(&nectarlink_core::STORAGE_READ.into()));
-        assert!(caps.contains(&nectarlink_core::STORAGE_WRITE.into()));
+        assert!(!caps.contains(&nectarlink_core::STORAGE_WRITE.into()), "a PC's folders are read only");
         assert!(
             caps.contains(&nectarlink_core::MIRROR_POINTER.into()),
             "macOS must advertise mirror.pointer"
@@ -1394,7 +1393,7 @@ mod capability_tests {
         caps.push("call.audio.app");
         #[cfg(target_os = "macos")]
         {
-            caps.extend(["pc.audio", "storage.mount", "storage.read", "storage.write", "beacon.uuid"]);
+            caps.extend(["pc.audio", "storage.mount", "storage.read", "beacon.uuid"]);
             if crate::platform::vcam::is_available() {
                 caps.extend(["camera.virtual", "camera.screen"]);
             }
@@ -1408,7 +1407,6 @@ mod capability_tests {
                 "media.control",
                 "storage.mount",
                 "storage.read",
-                "storage.write",
                 "deck.actions",
                 "pc.audio",
             ]);

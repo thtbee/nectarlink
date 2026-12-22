@@ -242,8 +242,8 @@ pub use remote::{
 pub use resync::Resync;
 pub use session::is_lan_ip;
 pub use storage::{
-    FolderStorage, MAX_LISTED as MAX_STORAGE_LISTED, StorageError, StorageReadFile, StorageSaveStarted,
-    TOGGLE as STORAGE_TOGGLE,
+    FolderStorage, MAX_LISTED as MAX_STORAGE_LISTED, PC_FOLDERS_TOGGLE, StorageError, StorageReadFile,
+    StorageSaveStarted, TOGGLE as STORAGE_TOGGLE,
 };
 #[cfg(feature = "perf-tests")]
 pub use store::lock_timing;
