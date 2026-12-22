@@ -51,7 +51,7 @@ pub fn shutdown() {
     tracker(Tracker::clear);
 }
 
-fn quitting() -> bool {
+pub(crate) fn quitting() -> bool {
     SHUTTING_DOWN.load(Ordering::Acquire)
         || crate::bridge::app::is_quit_requested()
         || crate::bridge::native::ffi::app_quit_in_progress()

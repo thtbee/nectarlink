@@ -5,6 +5,7 @@
 use std::{
     collections::HashMap,
     sync::{Mutex, OnceLock},
+    time::Duration,
 };
 
 use nectarlink_core::{DeviceId, NodeEvent};
@@ -104,13 +105,117 @@ pub fn wants_walk_away(rules: &[AutomationRule]) -> bool {
     rules.iter().any(|r| r.enabled && walks.iter().any(|t| has_trigger(r, t)))
 }
 
-/// Whether `rule` may run for a phone's move: "Lock this PC" never runs
-/// while someone used the keyboard or mouse in the last 10 seconds, whatever
-/// the phone says (`user_active`), nor where this PC can't tell (`None`):
-/// locking someone out in the middle of a sentence is worse than not locking,
-/// and Settings says that it doesn't.
-fn may_run_on_move(rule: &AutomationRule, user_active: Option<bool>) -> bool {
-    rule.action_kind != ACTION_LOCK_PC || user_active == Some(false)
+/// How long a phone stays gone before "When phone disconnects" runs: as for
+/// disconnect alerts, a short drop or the phone's app restarting is neither a
+/// disconnect nor a connect.
+const GONE_FOR: Duration = Duration::from_secs(5);
+/// How often a lock rule held back by someone using the PC looks again.
+const LOOK_AGAIN: Duration = Duration::from_secs(5);
+
+/// What a "Lock this PC" rule does next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LockStep {
+    Lock,
+    /// Someone is using the PC: look again, until they stop or the phone is back.
+    LookAgain,
+    GiveUp,
+}
+
+/// Never locks while someone used the keyboard or mouse in the last 10 seconds
+/// (`active`). Where the PC can't tell (`None`), a phone that moved away
+/// doesn't lock it: locking someone out in the middle of a sentence is worse,
+/// and Settings says so. A phone that's gone altogether still does.
+fn lock_step(rule: &AutomationRule, active: Option<bool>) -> LockStep {
+    match active {
+        Some(false) => LockStep::Lock,
+        Some(true) => LockStep::LookAgain,
+        None if has_trigger(rule, TRIGGER_PHONE_MOVED_AWAY) => LockStep::GiveUp,
+        None => LockStep::Lock,
+    }
+}
+
+/// Phones that just went offline and lock rules held back, until the phone is
+/// back or they've run.
+struct Waiting {
+    last: u64,
+    gone: Vec<(DeviceId, u64)>,
+    held: Vec<Held>,
+}
+
+struct Held {
+    mark: u64,
+    rule: String,
+    trigger: String,
+    phone: DeviceId,
+}
+
+impl Waiting {
+    const fn new() -> Self {
+        Self { last: 0, gone: Vec::new(), held: Vec::new() }
+    }
+
+    fn mark(&mut self) -> u64 {
+        self.last += 1;
+        self.last
+    }
+
+    /// `phone` went offline: the mark to ask [`Waiting::still_gone`] with.
+    fn went(&mut self, phone: DeviceId) -> u64 {
+        let mark = self.mark();
+        self.gone.retain(|(id, _)| *id != phone);
+        self.gone.push((phone, mark));
+        mark
+    }
+
+    /// Whether `phone` stayed offline since `mark`; asked once.
+    fn still_gone(&mut self, phone: &DeviceId, mark: u64) -> bool {
+        let before = self.gone.len();
+        self.gone.retain(|gone| *gone != (*phone, mark));
+        self.gone.len() != before
+    }
+
+    /// `phone` is online again; whether it was only a short drop.
+    fn returned(&mut self, phone: &DeviceId) -> bool {
+        let before = self.gone.len();
+        self.gone.retain(|(id, _)| id != phone);
+        self.drop_held(TRIGGER_PHONE_DISCONNECTED, phone);
+        self.gone.len() != before
+    }
+
+    fn hold(&mut self, rule: &AutomationRule, phone: DeviceId) -> u64 {
+        let mark = self.mark();
+        self.held.retain(|h| !(h.rule == rule.id && h.phone == phone));
+        self.held.push(Held { mark, rule: rule.id.clone(), trigger: rule.trigger.clone(), phone });
+        mark
+    }
+
+    fn holds(&self, mark: u64) -> bool {
+        self.held.iter().any(|h| h.mark == mark)
+    }
+
+    fn drop_held(&mut self, trigger: &str, phone: &DeviceId) {
+        self.held.retain(|h| !(h.trigger == trigger && h.phone == *phone));
+    }
+
+    fn forget(&mut self, phone: &DeviceId) {
+        self.gone.retain(|(id, _)| id != phone);
+        self.held.retain(|h| h.phone != *phone);
+    }
+}
+
+#[cfg(not(test))]
+static WAITING: Mutex<Waiting> = Mutex::new(Waiting::new());
+
+fn waiting<T>(f: impl FnOnce(&mut Waiting) -> T) -> T {
+    // Tests run side by side: each has its own.
+    #[cfg(test)]
+    {
+        WAITING.with(|w| f(&mut w.borrow_mut()))
+    }
+    #[cfg(not(test))]
+    {
+        f(&mut WAITING.lock().unwrap_or_else(|e| e.into_inner()))
+    }
 }
 
 /// The phone whose signal Settings shows ("At the desk"), while it does.
@@ -139,21 +244,58 @@ pub fn sync_watch() {
 
 /// `phone` confirmed it moved away (`away`) or came back: runs those rules.
 fn on_phone_walked(phone: &DeviceId, away: bool) {
-    if is_pc(phone) {
+    if away {
+        fire_trigger(TRIGGER_PHONE_MOVED_AWAY, phone);
+    } else {
+        waiting(|w| {
+            w.drop_held(TRIGGER_PHONE_MOVED_AWAY, phone);
+            w.drop_held(TRIGGER_PHONE_WALKED_AWAY, phone);
+        });
+        fire_trigger(TRIGGER_PHONE_CAME_BACK, phone);
+    }
+}
+
+/// Runs a "Lock this PC" rule as soon as nobody is using the PC, on a thread
+/// of its own: that can take a while, and locking waits to see that it did.
+fn lock_when_free(rule: &AutomationRule, phone: &DeviceId) {
+    if crate::core_host::try_host().is_none() {
         return;
     }
-    let trigger = if away { TRIGGER_PHONE_MOVED_AWAY } else { TRIGGER_PHONE_CAME_BACK };
-    #[cfg(test)]
-    FIRED.with(|f| f.borrow_mut().push(trigger.to_owned()));
-    let rules = settings::automation_rules();
-    let mut user_active = None;
-    for rule in matching_rules(&rules, trigger, phone) {
-        let active = *user_active.get_or_insert_with(someone_active);
-        if may_run_on_move(rule, active) {
-            execute_rule(rule);
-        } else {
-            tracing::info!(rule = %rule.name, known = active.is_some(), "not locking: someone may be using this PC");
+    let mark = waiting(|w| w.hold(rule, *phone));
+    let rule = rule.clone();
+    let spawned = std::thread::Builder::new().name("lock-rule".into()).spawn(move || {
+        let mut told = false;
+        // The phone is back, or the rule was changed, turned off or removed.
+        let wanted = || {
+            waiting(|w| w.holds(mark))
+                && settings::automation_rules().contains(&rule)
+                && !crate::disconnect_alerts::quitting()
+        };
+        while wanted() {
+            match lock_step(&rule, someone_active()) {
+                LockStep::Lock => {
+                    // Locked by hand meanwhile: nothing to do or to say.
+                    if platform::session_lock_state() != Some(true) {
+                        execute_rule(&rule);
+                    }
+                    break;
+                }
+                LockStep::GiveUp => {
+                    tracing::info!(rule = %rule.name, "not locking: this desktop can't tell if the PC is in use");
+                    break;
+                }
+                LockStep::LookAgain => {
+                    if !std::mem::replace(&mut told, true) {
+                        tracing::info!(rule = %rule.name, "someone is using this PC; locking once they stop");
+                    }
+                    std::thread::sleep(LOOK_AGAIN);
+                }
+            }
         }
+        waiting(|w| w.held.retain(|h| h.mark != mark));
+    });
+    if let Err(e) = spawned {
+        tracing::warn!(error = %e, "can't start a lock rule");
     }
 }
 
@@ -166,9 +308,13 @@ fn someone_active() -> Option<bool> {
 /// moves away: Lock this PC" doesn't lock, and Settings says so.
 pub fn can_tell_if_used() -> bool {
     #[cfg(target_os = "linux")]
-    return platform::input::can_tell_if_used();
+    {
+        platform::input::can_tell_if_used()
+    }
     #[cfg(not(target_os = "linux"))]
-    true
+    {
+        true
+    }
 }
 
 fn execute_rule(rule: &AutomationRule) {
@@ -192,7 +338,7 @@ fn execute_rule(rule: &AutomationRule) {
             "NectarLink",
             &action_label(&rule.action_kind),
             &trigger_label(&rule.trigger),
-            std::time::Duration::from_secs(10),
+            Duration::from_secs(10),
         );
     }
 }
@@ -243,19 +389,49 @@ fn fire_trigger(trigger: &str, phone: &DeviceId) {
     FIRED.with(|f| f.borrow_mut().push(trigger.to_owned()));
     let rules = settings::automation_rules();
     for rule in matching_rules(&rules, trigger, phone) {
-        execute_rule(rule);
+        if rule.action_kind == ACTION_LOCK_PC {
+            lock_when_free(rule, phone);
+        } else {
+            execute_rule(rule);
+        }
     }
 }
 
-/// Fires the phone triggers on a real connect or disconnect only. A new
+/// Runs the disconnect rules if `phone` stayed gone since `mark`.
+fn settle(phone: &DeviceId, mark: u64) {
+    if waiting(|w| w.still_gone(phone, mark)) {
+        fire_trigger(TRIGGER_PHONE_DISCONNECTED, phone);
+    }
+}
+
+/// Fires the phone triggers on a real connect or disconnect only; a phone back
+/// within [`GONE_FOR`] was never gone. A new
 /// round-trip time is neither, and nor is a move to another path: leaving
 /// home moves the phone to the internet without it disconnecting, and a
 /// "When phone connects: Lock PC" rule mustn't lock the PC then.
 pub fn on_link_change(device: &DeviceId, change: LinkChange) {
     match change {
-        LinkChange::Connected => fire_trigger(TRIGGER_PHONE_CONNECTED, device),
-        LinkChange::Disconnected => fire_trigger(TRIGGER_PHONE_DISCONNECTED, device),
-        LinkChange::RoundTrip | LinkChange::Moved | LinkChange::StillOffline => {}
+        LinkChange::Connected => {
+            if !waiting(|w| w.returned(device)) {
+                fire_trigger(TRIGGER_PHONE_CONNECTED, device);
+            }
+        }
+        LinkChange::Disconnected => {
+            let device = *device;
+            let mark = waiting(|w| w.went(device));
+            if crate::core_host::try_host().is_some() {
+                crate::core_host::spawn(async move {
+                    tokio::time::sleep(GONE_FOR).await;
+                    if !crate::disconnect_alerts::quitting() {
+                        settle(&device, mark);
+                    }
+                });
+            }
+        }
+        LinkChange::Moved => {
+            waiting(|w| w.returned(device));
+        }
+        LinkChange::RoundTrip | LinkChange::StillOffline => {}
     }
 }
 
@@ -268,6 +444,7 @@ pub fn on_event(event: &NodeEvent) {
             "ended" => fire_trigger(TRIGGER_CALL_ENDED, device),
             _ => {}
         },
+        NodeEvent::DeviceRemoved(device) => waiting(|w| w.forget(device)),
         NodeEvent::PhoneWalked { device, away } => on_phone_walked(device, *away),
         NodeEvent::Battery { device, battery } => {
             let prev = battery_history()
@@ -287,9 +464,10 @@ pub fn on_event(event: &NodeEvent) {
     }
 }
 
-// The triggers fired on this thread, and the devices that are PCs (tests).
+// The triggers fired on this thread, the devices that are PCs, and what waits (tests).
 #[cfg(test)]
 thread_local! {
+    static WAITING: std::cell::RefCell<Waiting> = const { std::cell::RefCell::new(Waiting::new()) };
     static PCS: std::cell::RefCell<Vec<DeviceId>> = const { std::cell::RefCell::new(Vec::new()) };
     static FIRED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
@@ -325,7 +503,10 @@ mod tests {
         on_link_change(&OTHER, LinkChange::Disconnected);
         on_event(&NodeEvent::PhoneWalked { device: OTHER, away: true });
         assert!(FIRED.with(|f| f.borrow().is_empty()));
+        settle(&OTHER, waiting(|w| w.last));
+        assert!(FIRED.with(|f| f.borrow().is_empty()));
         on_link_change(&PHONE, LinkChange::Disconnected);
+        settle(&PHONE, waiting(|w| w.last));
         assert_eq!(FIRED.with(|f| f.borrow().clone()), [TRIGGER_PHONE_DISCONNECTED]);
         PCS.with(|pcs| pcs.borrow_mut().clear());
     }
@@ -346,6 +527,7 @@ mod tests {
     /// The triggers a run of links for one phone fires, as dispatch hands them on.
     fn fired_by(links: &[(LinkState, Option<u64>)]) -> Vec<String> {
         FIRED.with(|f| f.borrow_mut().clear());
+        waiting(|w| *w = Waiting::new());
         let mut tracker = LinkTracker::default();
         for (link, session) in links {
             let change = tracker.observe(PHONE, link, *session, false);
@@ -386,13 +568,43 @@ mod tests {
 
     #[test]
     fn lock_pc_never_runs_right_after_someone_used_the_pc() {
-        let lock = rule(TRIGGER_PHONE_MOVED_AWAY, ACTION_LOCK_PC);
-        assert!(!may_run_on_move(&lock, Some(true)));
-        assert!(may_run_on_move(&lock, Some(false)));
-        assert!(!may_run_on_move(&lock, None), "can't tell: don't lock someone out");
-        // Anything else runs either way.
-        assert!(may_run_on_move(&rule(TRIGGER_PHONE_MOVED_AWAY, ACTION_PAUSE_PC_MEDIA), Some(true)));
+        let away = rule(TRIGGER_PHONE_MOVED_AWAY, ACTION_LOCK_PC);
+        let old = rule(TRIGGER_PHONE_WALKED_AWAY, ACTION_LOCK_PC);
+        let gone = rule(TRIGGER_PHONE_DISCONNECTED, ACTION_LOCK_PC);
+        for rule in [&away, &old, &gone] {
+            assert_eq!(lock_step(rule, Some(true)), LockStep::LookAgain);
+            assert_eq!(lock_step(rule, Some(false)), LockStep::Lock);
+        }
+        // Can't tell: a phone that moved away doesn't lock, one that's gone does.
+        assert_eq!(lock_step(&away, None), LockStep::GiveUp);
+        assert_eq!(lock_step(&old, None), LockStep::GiveUp);
+        assert_eq!(lock_step(&gone, None), LockStep::Lock);
         assert_eq!(nectarlink_core::proximity::tuning::LOCK_INPUT_GUARD_MS, 10_000);
+    }
+
+    #[test]
+    fn a_held_lock_ends_when_its_phone_is_back() {
+        let gone = rule(TRIGGER_PHONE_DISCONNECTED, ACTION_LOCK_PC);
+        let away = rule(TRIGGER_PHONE_MOVED_AWAY, ACTION_LOCK_PC);
+        waiting(|w| *w = Waiting::new());
+        let mark = waiting(|w| w.hold(&gone, PHONE));
+        on_link_change(&OTHER, LinkChange::Connected);
+        assert!(waiting(|w| w.holds(mark)), "another phone");
+        on_link_change(&PHONE, LinkChange::Connected);
+        assert!(!waiting(|w| w.holds(mark)));
+
+        let mark = waiting(|w| w.hold(&away, PHONE));
+        on_link_change(&PHONE, LinkChange::Connected);
+        assert!(waiting(|w| w.holds(mark)), "online, and still away");
+        on_event(&NodeEvent::PhoneWalked { device: PHONE, away: false });
+        assert!(!waiting(|w| w.holds(mark)));
+
+        // Fired again, the newest one counts; unpaired, none does.
+        let first = waiting(|w| w.hold(&away, PHONE));
+        let second = waiting(|w| w.hold(&away, PHONE));
+        assert!(waiting(|w| !w.holds(first) && w.holds(second)));
+        on_event(&NodeEvent::DeviceRemoved(PHONE));
+        assert!(!waiting(|w| w.holds(second)));
     }
 
     #[test]
@@ -416,11 +628,25 @@ mod tests {
     }
 
     #[test]
-    fn a_reconnect_fires_once_each_way() {
+    fn a_short_drop_fires_nothing() {
         let offline = LinkState::Offline { last_seen: Some(1) };
         let links = [(lan(10), Some(1)), (offline, None), (lan(10), Some(2)), (lan(30), Some(2))];
+        assert_eq!(fired_by(&links), [TRIGGER_PHONE_CONNECTED]);
+        // The timer of that drop finds the phone back.
+        settle(&PHONE, waiting(|w| w.last));
+        assert_eq!(FIRED.with(|f| f.borrow().len()), 1);
+    }
+
+    #[test]
+    fn a_phone_that_stays_gone_fires_once_each_way() {
+        let offline = LinkState::Offline { last_seen: Some(1) };
+        assert_eq!(fired_by(&[(lan(10), Some(1)), (offline, None)]), [TRIGGER_PHONE_CONNECTED]);
+        let mark = waiting(|w| w.last);
+        settle(&PHONE, mark);
+        settle(&PHONE, mark);
+        on_link_change(&PHONE, LinkChange::Connected);
         assert_eq!(
-            fired_by(&links),
+            FIRED.with(|f| f.borrow().clone()),
             [TRIGGER_PHONE_CONNECTED, TRIGGER_PHONE_DISCONNECTED, TRIGGER_PHONE_CONNECTED]
         );
     }
