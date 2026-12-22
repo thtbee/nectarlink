@@ -978,9 +978,13 @@ async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
             tokio::time::sleep(DIAL_PAUSE).await;
             continue;
         }
+        // The networks as they are now: Wi-Fi may have gone or come since the last read.
+        let networks = shared.local_nets.clone();
+        let reading =
+            tokio::task::spawn_blocking(move || networks.get(crate::usb_net::LIVE_FRESH)).await.ok();
         let why = unreached(
             &shared.known_addrs(peer),
-            &shared.local_nets.recent().nets,
+            reading.as_ref().map_or(&[][..], |r| r.nets.as_slice()),
             shared.heard_on_lan(peer, HEARD_LATELY),
         );
         tracing::info!(peer = %peer.short(), error = %err, reason = ?why, "couldn't reach it to pair");
