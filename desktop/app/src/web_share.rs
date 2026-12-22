@@ -103,16 +103,15 @@ pub fn start(files: Vec<PathBuf>, texts: Vec<String>, receive: bool) {
     let config =
         WebShareConfig { files, texts, receive_dir, staging_dir: staging, text: page_text(), port: 0 };
     core_host::spawn(async move {
-        let (started, kept_out) = tokio::join!(
-            WebShare::start(config, Arc::new(changed)),
-            tokio::task::spawn_blocking(may_be_kept_out)
-        );
+        // Asking Windows about its networks and firewall can take seconds: the
+        // code shows as soon as the link works, and the note when it's known.
+        let asked = tokio::task::spawn_blocking(may_be_kept_out);
+        let started = WebShare::start(config, Arc::new(changed)).await;
         let unused = with_slot(|slot| {
             if slot.generation != generation {
                 return started.ok(); // stopped or restarted meanwhile; dropping it ends it
             }
             slot.starting = false;
-            slot.kept_out = kept_out.unwrap_or(false);
             match started {
                 Ok(share) => slot.share.replace(share),
                 Err(StartError::NoNetwork) => {
@@ -128,6 +127,16 @@ pub fn start(files: Vec<PathBuf>, texts: Vec<String>, receive: bool) {
         });
         drop(unused);
         changed();
+        let kept_out = asked.await.unwrap_or(false);
+        if kept_out
+            && with_slot(|slot| {
+                let current = slot.generation == generation;
+                slot.kept_out |= current;
+                current
+            })
+        {
+            changed();
+        }
     });
 }
 
