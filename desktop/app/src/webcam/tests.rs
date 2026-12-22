@@ -216,7 +216,7 @@ fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
     let phone = DeviceId([4; 32]);
     let mut s =
         State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: true, ..State::default() };
-    let (screen, local) = yield_to_camera(&mut s);
+    let (screen, local) = yield_to_camera(&mut s, phone);
     assert_eq!(screen, Some(RemoteStop::Screen(phone)));
     assert!(local.is_none());
     assert!(!s.owns_mirror);
@@ -224,12 +224,12 @@ fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
     // A mirror window's share isn't the webcam's to stop.
     let mut s =
         State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: false, ..State::default() };
-    assert_eq!(yield_to_camera(&mut s).0, None);
+    assert_eq!(yield_to_camera(&mut s, phone).0, None);
 
     let worker = StopSignal::new();
     let mut s =
         State { phase: streaming(Source::PcWindow, None), local_stop: Some(worker), ..State::default() };
-    let (screen, local) = yield_to_camera(&mut s);
+    let (screen, local) = yield_to_camera(&mut s, phone);
     assert_eq!(screen, None);
     assert!(local.is_some());
 }
@@ -259,4 +259,33 @@ fn a_pc_that_falls_behind_asks_for_a_keyframe_twice_a_second_at_most() {
     let asked = (0..60u64).filter(|n| asks.take(start + std::time::Duration::from_millis(n * 33))).count();
     // Two seconds at 30 packets a second.
     assert_eq!(asked, 4);
+}
+
+#[test]
+fn a_second_phones_camera_stops_the_first() {
+    let (first, second) = (DeviceId([6; 32]), DeviceId([7; 32]));
+    let mut s = State { phase: streaming(Source::Camera, Some(first)), ..State::default() };
+    assert_eq!(yield_to_camera(&mut s, second).0, Some(RemoteStop::Camera(first)));
+    // The same phone's stream at another size.
+    let mut s = State { phase: streaming(Source::Camera, Some(first)), ..State::default() };
+    assert_eq!(yield_to_camera(&mut s, first).0, None);
+}
+
+#[test]
+fn video_this_pc_cant_decode_stops_the_phone_once() {
+    let phone = DeviceId([8; 32]);
+    let mut s = State { phase: streaming(Source::Camera, Some(phone)), ..State::default() };
+    let stop = end_undecodable(&mut s, phone, Source::Camera, "no decoder".into());
+    assert_eq!(stop, Some(RemoteStop::Camera(phone)));
+    assert_eq!(s.phase, Phase::Ended { reason: "no decoder".into() });
+
+    let mut s =
+        State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: true, ..State::default() };
+    let stop = end_undecodable(&mut s, phone, Source::PhoneScreen, "no decoder".into());
+    assert_eq!(stop, Some(RemoteStop::Screen(phone)));
+    // A mirror window has the share now: that one goes on.
+    let mut s =
+        State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: false, ..State::default() };
+    assert_eq!(end_undecodable(&mut s, phone, Source::PhoneScreen, "no decoder".into()), None);
+    assert_eq!(s.phase, streaming(Source::PhoneScreen, Some(phone)));
 }

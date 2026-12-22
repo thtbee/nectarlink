@@ -378,10 +378,20 @@ pub fn stop() {
     core_host::host().hub.changed(Changes::WEBCAM);
 }
 
-/// The phone's camera stream started: a local source's worker or the
-/// webcam's own share of the phone's screen ends, so only one feeds the camera.
-pub(super) fn yield_to_camera(s: &mut State) -> (Option<RemoteStop>, Option<Arc<StopSignal>>) {
-    let screen = match s.phase {
+/// `device`'s camera stream started: another phone's camera, a local source's
+/// worker or the webcam's own share of the phone's screen ends, so only one
+/// feeds the camera.
+pub(super) fn yield_to_camera(
+    s: &mut State,
+    device: DeviceId,
+) -> (Option<RemoteStop>, Option<Arc<StopSignal>>) {
+    let other = match s.phase {
+        Phase::Asking { source: Source::Camera, device: Some(d) }
+        | Phase::Streaming { source: Source::Camera, device: Some(d), .. }
+            if d != device =>
+        {
+            Some(RemoteStop::Camera(d))
+        }
         Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
         | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
             if s.owns_mirror =>
@@ -391,7 +401,30 @@ pub(super) fn yield_to_camera(s: &mut State) -> (Option<RemoteStop>, Option<Arc<
         _ => None,
     };
     s.owns_mirror = false;
-    (screen, s.local_stop.take())
+    (other, s.local_stop.take())
+}
+
+/// `device`'s video from `source` can't be decoded here: the session ends with
+/// `reason`. What the phone has to be told to stop, also when it only just
+/// started and `s` doesn't say so yet.
+pub(super) fn end_undecodable(
+    s: &mut State,
+    device: DeviceId,
+    source: Source,
+    reason: String,
+) -> Option<RemoteStop> {
+    let ours = matches!(
+        s.phase,
+        Phase::Asking { source: cur, device: Some(d) } | Phase::Streaming { source: cur, device: Some(d), .. }
+            if cur == source && d == device
+    );
+    // A share of the screen a mirror window took over is that window's.
+    if ours && (source == Source::Camera || s.owns_mirror) {
+        let (remote, _) = take_active(s);
+        s.phase = Phase::Ended { reason };
+        return remote;
+    }
+    (source == Source::Camera).then_some(RemoteStop::Camera(device))
 }
 
 pub fn on_event(event: &NodeEvent) {
@@ -399,7 +432,7 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::Webcam { device, on: true } => {
             let (screen, local_stop) = state(|s| {
                 s.preferred_phone = Some(*device);
-                let yielded = yield_to_camera(s);
+                let yielded = yield_to_camera(s, *device);
                 if !matches!(
                     s.phase,
                     Phase::Streaming { source: Source::Camera, device: Some(d), .. } if d == *device

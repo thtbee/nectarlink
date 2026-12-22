@@ -317,6 +317,23 @@ impl MirrorSink for Sink {
     }
 }
 
+/// Why a phone's video in `codec` can't be shown, for the person.
+pub(crate) fn cant_decode(codec: &str) -> String {
+    // Windows N editions have no decoder until the Media Feature Pack is added (#883).
+    #[cfg(windows)]
+    if !crate::platform::h264::media_foundation_available() {
+        return tr!(
+            "Mirror",
+            "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."
+        );
+    }
+    match codec {
+        "h264" => tr!("Mirror", "This PC can't decode the phone's video."),
+        "h265" => tr!("Mirror", "This PC can't decode %1 video.", "H.265"),
+        other => tr!("Mirror", "This PC can't decode %1 video.", other.to_uppercase()),
+    }
+}
+
 /// The decoder thread: decodes everything (later pictures depend on
 /// earlier ones), shows the newest picture of each batch.
 pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waiting: &AtomicUsize) {
@@ -327,30 +344,9 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
     // to replace it at once.
     let mut decoder = match Decoder::new_gpu(codec) {
         Ok(decoder) => decoder,
-        Err(e) if codec != "h264" => {
-            tracing::error!(error = %e, %codec, "no decoder for codec");
-            set_phase(
-                window,
-                Phase::Ended(Some(format!("This PC can't decode {} video.", codec.to_uppercase()))),
-            );
-            return;
-        }
         Err(e) => {
-            tracing::error!(error = %e, "no H.264 decoder");
-            // Windows N editions have no decoder until the Media Feature Pack is added (#883).
-            #[cfg(windows)]
-            let needs_media_pack = !crate::platform::h264::media_foundation_available();
-            #[cfg(not(windows))]
-            let needs_media_pack = false;
-            let message = if needs_media_pack {
-                tr!(
-                    "Mirror",
-                    "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."
-                )
-            } else {
-                tr!("Mirror", "This PC can't decode the phone's video.")
-            };
-            set_phase(window, Phase::Ended(Some(message)));
+            tracing::error!(error = %e, %codec, "no decoder for codec");
+            set_phase(window, Phase::Ended(Some(cant_decode(codec))));
             return;
         }
     };
@@ -387,13 +383,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                         }
                         Err(e) => {
                             tracing::error!(error = %e, codec = %config.codec, "no decoder for codec");
-                            set_phase(
-                                window,
-                                Phase::Ended(Some(format!(
-                                    "This PC can't decode {} video.",
-                                    config.codec.to_uppercase()
-                                ))),
-                            );
+                            set_phase(window, Phase::Ended(Some(cant_decode(&config.codec))));
                             return;
                         }
                     }

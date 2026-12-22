@@ -281,8 +281,9 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         if crate::platform::shell::can_hibernate() {
             caps.push(cap::PC_POWER_HIBERNATE.into());
         }
+        // Without Media Foundation (Windows N) no phone's camera can be shown.
         #[cfg(windows)]
-        {
+        if crate::platform::h264::media_foundation_available() {
             caps.push(cap::CAMERA_VIRTUAL.into());
             caps.push(cap::CAMERA_SCREEN.into());
             if crate::webcam::supports_hevc() {

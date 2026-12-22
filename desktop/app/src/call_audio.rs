@@ -49,11 +49,32 @@ enum Source {
 #[derive(Default)]
 struct State {
     phase: Phase,
+    /// Counts the starts, so what's left of an older one can't finish or end
+    /// the one going on.
+    attempt: u64,
     source: Option<Source>,
     /// The PC's microphone, going into the call.
     #[cfg(any(windows, target_os = "macos"))]
     recorder: Option<crate::platform::audio_in::Recorder>,
     uplink: Option<Arc<nectarlink_core::MirrorStream>>,
+}
+
+impl State {
+    /// Takes the sound for `device`, unless it's taken: the new start's number.
+    fn claim(&mut self, device: DeviceId, source: Source) -> Option<u64> {
+        if self.phase != Phase::Off {
+            return None;
+        }
+        self.source = Some(source);
+        self.phase = Phase::Starting(device);
+        self.attempt += 1;
+        Some(self.attempt)
+    }
+
+    /// Whether start number `attempt` is the one going on.
+    fn is_current(&self, attempt: u64) -> bool {
+        self.phase != Phase::Off && self.attempt == attempt
+    }
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -206,25 +227,19 @@ fn begin(device: DeviceId, source: Source) {
     crate::call_audio_test::stop();
     let app = !matches!(source, Source::Call(_));
     // Taken in one go, so two asks at once can't both start.
-    let claimed = state(|s| {
-        if s.phase != Phase::Off {
-            return false;
-        }
-        s.source = Some(source.clone());
-        s.phase = Phase::Starting(device);
-        true
-    });
-    if !claimed {
-        return;
-    }
+    let Some(attempt) = state(|s| s.claim(device, source.clone())) else { return };
     core_host::host().hub.changed(Changes::CALLS);
     core_host::spawn(async move {
         // Ask for the microphone before the call's sound moves here: macOS asks the first time
         // and waits, and the other party would hear nothing meanwhile.
         if let Some(e) = microphone_refused().await {
             tracing::info!(error = %e, "the PC's microphone isn't allowed");
-            end(device);
-            show_message(mic_message(&e));
+            if end_attempt(device, Some(attempt)) {
+                show_message(mic_message(&e));
+            }
+            return;
+        }
+        if !state(|s| s.is_current(attempt)) {
             return;
         }
         let asked = match source {
@@ -234,7 +249,9 @@ fn begin(device: DeviceId, source: Source) {
         };
         if let Err(e) = asked {
             tracing::info!(error = %e, "the phone didn't move the call's sound");
-            end(device);
+            if !end_attempt(device, Some(attempt)) {
+                return;
+            }
             show_message(match e {
                 nectarlink_core::Error::Unsupported if app => {
                     tr!("Calls", "The phone couldn't move that app's sound here.")
@@ -247,35 +264,43 @@ fn begin(device: DeviceId, source: Source) {
             });
             return;
         }
+        if !state(|s| s.is_current(attempt)) {
+            return;
+        }
         // The call plays from these speakers now: not at a volume lowered for it (#1090).
         crate::calls::call_sound_here();
         let uplink = match node.call_audio_open(device, true).await {
             Ok(stream) => Arc::new(stream),
             Err(e) => {
                 tracing::warn!(error = %e, "can't send the PC's microphone into the call");
-                stop(device);
-                show_message(describe(&e));
+                if stop_attempt(device, Some(attempt)) {
+                    show_message(describe(&e));
+                }
                 return;
             }
         };
         // Sending on a MirrorStream and starting the recorder block: off the runtime's threads.
         let recording = uplink.clone();
-        let recorded = tokio::task::spawn_blocking(move || record_into(&recording, device))
+        let recorded = tokio::task::spawn_blocking(move || record_into(&recording, device, attempt))
             .await
             .unwrap_or_else(|e| Err(MicError::Other(e.to_string())));
         if let Err(e) = recorded {
             tracing::warn!(error = %e, "can't record the PC's microphone");
-            stop(device);
-            show_message(mic_message(&e));
+            uplink.close();
+            if stop_attempt(device, Some(attempt)) {
+                show_message(mic_message(&e));
+            }
             return;
         }
-        state(|s| {
-            if s.phase == Phase::Starting(device) {
+        let live = state(|s| {
+            let current = s.is_current(attempt);
+            if current {
                 s.uplink = Some(uplink.clone());
                 s.phase = Phase::Live(device);
             }
+            current
         });
-        if phase() != Phase::Live(device) {
+        if !live {
             // Stopped meanwhile.
             uplink.close();
         }
@@ -337,13 +362,17 @@ pub(crate) fn mic_message(e: &MicError) -> String {
 }
 
 #[cfg(any(windows, target_os = "macos"))]
-fn record_into(uplink: &Arc<nectarlink_core::MirrorStream>, device: DeviceId) -> Result<(), MicError> {
+fn record_into(
+    uplink: &Arc<nectarlink_core::MirrorStream>,
+    device: DeviceId,
+    attempt: u64,
+) -> Result<(), MicError> {
     let rate = nectarlink_core::CALLS_AUDIO_RATE;
     let config = MirrorAudioConfig { codec: nectarlink_core::MIRROR_PCM.into(), rate, channels: 1 };
     uplink.send(nectarlink_core::PacketKind::Config, 0, config.to_cbor());
-    let recorder = recorder(uplink)?;
+    let recorder = recorder(uplink, device, attempt)?;
     state(|s| {
-        if s.phase == Phase::Starting(device) {
+        if s.is_current(attempt) {
             s.recorder = Some(recorder);
         }
     });
@@ -354,11 +383,32 @@ fn record_into(uplink: &Arc<nectarlink_core::MirrorStream>, device: DeviceId) ->
 #[cfg(any(windows, target_os = "macos"))]
 fn recorder(
     uplink: &Arc<nectarlink_core::MirrorStream>,
+    device: DeviceId,
+    attempt: u64,
 ) -> Result<crate::platform::audio_in::Recorder, MicError> {
     let stream = uplink.clone();
+    let mut told = false;
     recorder_with(move |time_us, pcm| {
-        stream.send(nectarlink_core::PacketKind::Frame, time_us, pcm);
+        let sent = stream.send(nectarlink_core::PacketKind::Frame, time_us, pcm);
+        if matches!(sent, nectarlink_core::MirrorSend::Closed) && !std::mem::replace(&mut told, true) {
+            // Not here: ending the sound waits for this thread.
+            core_host::spawn(async move { line_closed(device, attempt) });
+        }
     })
+}
+
+/// The line that carries the microphone to the phone closed. If the sound is
+/// still here, the other party has stopped hearing this PC: it goes back.
+#[cfg(any(windows, target_os = "macos"))]
+fn line_closed(device: DeviceId, attempt: u64) {
+    if !state(|s| s.is_current(attempt)) {
+        return;
+    }
+    tracing::info!("the line for the PC's microphone closed during the call");
+    lost(device);
+    if let Some(node) = core_host::node() {
+        core_host::spawn(async move { node.call_audio_stop(device).await });
+    }
 }
 
 /// Records the chosen microphone as a call does: 16 kHz mono 16-bit, each
@@ -438,23 +488,27 @@ pub fn set_mic(id: String) {
     if let Err(e) = saved {
         tracing::warn!(error = %e, "can't save the call microphone");
     }
+    // Closing one microphone and opening another takes a moment.
     #[cfg(any(windows, target_os = "macos"))]
-    switch_mic();
+    nectarlink_core::threads::spawn("call-mic-switch", switch_mic);
     core_host::host().hub.changed(Changes::CALLS);
 }
 
 /// A call sounding here moves to the microphone just chosen.
 #[cfg(any(windows, target_os = "macos"))]
 fn switch_mic() {
-    let (old, uplink) = state(|s| match s.phase {
-        Phase::Live(_) => (s.recorder.take(), s.uplink.clone()),
+    // One at a time: the last one chosen is the one that stays.
+    static SWITCHING: Mutex<()> = Mutex::new(());
+    let _switching = SWITCHING.lock().unwrap_or_else(|e| e.into_inner());
+    let (old, live) = state(|s| match s.phase {
+        Phase::Live(device) => (s.recorder.take(), s.uplink.clone().map(|u| (u, device, s.attempt))),
         _ => (None, None),
     });
-    let Some(uplink) = uplink else { return };
+    let Some((uplink, device, attempt)) = live else { return };
     drop(old);
-    match recorder(&uplink) {
+    match recorder(&uplink, device, attempt) {
         Ok(recorder) => state(|s| {
-            if matches!(s.phase, Phase::Live(_)) && s.recorder.is_none() {
+            if s.is_current(attempt) && s.recorder.is_none() {
                 s.recorder = Some(recorder);
             }
         }),
@@ -466,28 +520,44 @@ fn switch_mic() {
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-fn record_into(_uplink: &Arc<nectarlink_core::MirrorStream>, _device: DeviceId) -> Result<(), MicError> {
+fn record_into(
+    _uplink: &Arc<nectarlink_core::MirrorStream>,
+    _device: DeviceId,
+    _attempt: u64,
+) -> Result<(), MicError> {
     Err(MicError::Other("not on this system".into()))
 }
 
 /// Gives the call's sound back to `device` and tells it.
 pub fn stop(device: DeviceId) {
-    if !end(device) {
-        return;
+    stop_attempt(device, None);
+}
+
+/// As [`stop`], only for start number `attempt` when given. Whether it was going on.
+fn stop_attempt(device: DeviceId, attempt: Option<u64>) -> bool {
+    if !end_attempt(device, attempt) {
+        return false;
     }
-    let Some(node) = core_host::node() else { return };
-    core_host::spawn(async move { node.call_audio_stop(device).await });
+    if let Some(node) = core_host::node() {
+        core_host::spawn(async move { node.call_audio_stop(device).await });
+    }
+    true
 }
 
 /// Ends the call's sound here (the call ended, the phone took it back or
 /// went away); whether it was `device`'s.
 pub fn end(device: DeviceId) -> bool {
+    end_attempt(device, None)
+}
+
+/// As [`end`], only for start number `attempt` when given.
+fn end_attempt(device: DeviceId, attempt: Option<u64>) -> bool {
     // The recorder stops when `_recorder` goes, at the end: outside the lock,
     // which its thread may be waiting on.
     let (_recorder, uplink) = {
         let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let s = guard.get_or_insert_default();
-        if s.phase.device() != Some(device) {
+        if s.phase.device() != Some(device) || attempt.is_some_and(|a| !s.is_current(a)) {
             return false;
         }
         s.phase = Phase::Off;
@@ -568,5 +638,27 @@ impl MicSink for Sink {
     fn ended(&self) {
         self.player.lock().unwrap_or_else(|e| e.into_inner()).take();
         end(self.peer);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_older_start_isnt_taken_for_the_one_going_on() {
+        let device = DeviceId([1; 32]);
+        let mut s = State::default();
+        let first = s.claim(device, Source::Call("1".into())).unwrap();
+        assert!(s.is_current(first));
+        assert_eq!(s.claim(device, Source::Call("1".into())), None, "one at a time");
+        // Stopped and started again for the same phone while the first still waits.
+        s.phase = Phase::Off;
+        assert!(!s.is_current(first));
+        let second = s.claim(device, Source::Call("1".into())).unwrap();
+        assert!(!s.is_current(first), "same phone, same state, another start");
+        assert!(s.is_current(second));
+        s.phase = Phase::Live(device);
+        assert!(s.is_current(second));
     }
 }

@@ -266,7 +266,21 @@ pub fn stop() {
 }
 
 pub fn on_event(event: &NodeEvent) {
-    set_phase(after(phase(), event));
+    let before = phase();
+    let now = after(before, event);
+    set_phase(now);
+    if let (Some(phone), Some(node)) = (replaced(before, now), core_host::node()) {
+        core_host::spawn(async move { node.mic_stop(phone).await });
+    }
+}
+
+/// The phone whose microphone another one's took the place of: it has to stop,
+/// or both would play here.
+fn replaced(before: Phase, now: Phase) -> Option<DeviceId> {
+    match (before, now) {
+        (Phase::Asking(old) | Phase::Live(old), Phase::Live(new)) if old != new => Some(old),
+        _ => None,
+    }
 }
 
 /// Where the microphone is after `event`.
@@ -432,6 +446,10 @@ mod tests {
         // Another phone stopping changes nothing here.
         assert_eq!(after(Phase::Asking(phone), &mic(other, false)), Phase::Asking(phone));
         assert_eq!(after(Phase::Live(phone), &NodeEvent::DeviceRemoved(phone)), Phase::Off);
+        // Another phone's microphone starts: the first one has to stop.
+        assert_eq!(replaced(Phase::Live(phone), Phase::Live(other)), Some(phone));
+        assert_eq!(replaced(Phase::Live(phone), Phase::Live(phone)), None);
+        assert_eq!(replaced(Phase::Live(phone), Phase::Off), None);
     }
 
     #[test]
