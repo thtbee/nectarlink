@@ -132,9 +132,7 @@ fun HomeScreen(
     // "Allow once?" while this phone can't tell if it's near the PC asking (#862).
     val proximityAsks by app.nectarlink.android.proximity.ProximityPrompts.asks.collectAsStateWithLifecycle()
 
-    val deviceCards = remember(devices, ui.devices.connectedOrder) {
-        homeDeviceCards(devices, ui.devices.connectedOrder)
-    }
+    val deviceCards = remember(devices) { homeDeviceCards(devices) }
     val activeDevice = remember(deviceCards, selectedDeviceId) {
         resolveHomeDevice(deviceCards, selectedDeviceId)
     }

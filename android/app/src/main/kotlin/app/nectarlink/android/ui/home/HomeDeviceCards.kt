@@ -4,16 +4,11 @@ package app.nectarlink.android.ui.home
 import app.nectarlink.android.core.Device
 
 /**
- * The order of the paired devices' cards on Home (#651): the connected ones first, the one
- * connected longest first ([connectedOrder]), then the rest as before, PCs first. A connected
- * device missing from [connectedOrder] comes after those in it, in the same order as the rest.
+ * The order of the paired devices' cards on Home: PCs first, each kind in the order it was paired.
+ * Who is connected doesn't change it, so the first card is the same one at every start.
  */
-internal fun homeDeviceCards(devices: List<Device>, connectedOrder: List<String>): List<Device> {
-    val placed = devices.filter { !it.isAndroid } + devices.filter { it.isAndroid }
-    val rank = connectedOrder.withIndex().associate { (i, id) -> id to i }
-    val (connected, rest) = placed.partition { it.online }
-    return connected.sortedBy { rank[it.id] ?: Int.MAX_VALUE } + rest
-}
+internal fun homeDeviceCards(devices: List<Device>): List<Device> =
+    devices.sortedWith(compareBy<Device> { it.isAndroid }.thenBy { it.pairedAt })
 
 /** The device Home shows: the saved choice while it's still paired, otherwise the first card (#1469). */
 internal fun resolveHomeDevice(deviceCards: List<Device>, selectedDeviceId: String?): Device? =

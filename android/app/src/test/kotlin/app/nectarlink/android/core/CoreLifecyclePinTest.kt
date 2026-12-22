@@ -79,12 +79,10 @@ class CoreLifecyclePinTest {
         // Only the five that change what the UI shows are folded.
         assertEquals(5, listener.folds)
         assertEquals(startLog, listener.seen)
-        assertEquals(listOf(PC, LAPTOP), once.connectedOrder)
         assertTrue(once.devices.all { it.online } && once.device(PC)!!.has("files.send"))
         replay(listener, startLog)
 
         assertEquals(listOf(PC, LAPTOP), listener.state.devices.map { it.id })
-        assertEquals(once.connectedOrder, listener.state.connectedOrder)
         assertEquals(once.devices, listener.state.devices)
     }
 
@@ -97,11 +95,9 @@ class CoreLifecyclePinTest {
         // What stop() does to the state: every device offline, nothing ringing.
         listener.state = listener.state.withDevicesOffline().copy(status = CoreStatus.Starting)
         assertTrue(listener.state.devices.none { it.online })
-        assertEquals(emptyList<String>(), listener.state.connectedOrder)
 
         replay(listener, startLog)
         assertEquals(before.devices, listener.state.devices)
-        assertEquals(before.connectedOrder, listener.state.connectedOrder)
     }
 
     @Test

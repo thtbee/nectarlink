@@ -255,7 +255,6 @@ class CoreStateEventsTest {
                 micRequestFrom = PC,
                 keyboardFromPc = setOf(PC, PHONE),
             )
-        assertEquals(listOf(PC), state.connectedOrder)
 
         val removed = state.reduce(Event.DeviceRemoved(PC))
         assertEquals(listOf(PHONE), removed.devices.map { it.id })
@@ -268,7 +267,6 @@ class CoreStateEventsTest {
         assertEquals(setOf(PHONE), removed.keyboardFromPc)
         assertTrue(removed.proximitySettings.isEmpty())
         assertTrue(removed.proximity.isEmpty())
-        assertTrue(removed.connectedOrder.isEmpty())
     }
 
     @Test
@@ -287,12 +285,10 @@ class CoreStateEventsTest {
         assertFalse(gone.device(PC)!!.online)
         assertTrue(gone.keyboardFromPc.isEmpty())
         assertNull(gone.micRequestFrom)
-        assertTrue(gone.connectedOrder.isEmpty())
 
         // Coming online ends a wake.
         val back = gone.withWakeState(PC, WakeState.Waking).reduce(Event.LinkChanged(PC, online()))
         assertEquals(WakeState.Idle, back.device(PC)!!.wakeState)
-        assertEquals(listOf(PC), back.connectedOrder)
     }
 
     @Test

@@ -30,7 +30,7 @@ class HomeDeviceCardsTest {
         paired("pc2", DeviceKind.DESKTOP, 40),
     ).fold(CoreState()) { state, device -> state.reduce(Event.DeviceAdded(device)) }
 
-    private fun CoreState.cards() = homeDeviceCards(devices, connectedOrder).map { it.id }
+    private fun CoreState.cards() = homeDeviceCards(devices).map { it.id }
 
     private fun CoreState.link(id: String, link: Link) = reduce(Event.LinkChanged(id, link))
 
@@ -40,66 +40,29 @@ class HomeDeviceCardsTest {
     }
 
     @Test
-    fun connectedDevicesComeFirstTheOneConnectedLongestFirst() {
-        var state = start.link("tablet", lan)
-        assertEquals(listOf("tablet", "pc1", "pc2", "phone1"), state.cards())
-        state = state.link("pc2", lan)
-        assertEquals(listOf("tablet", "pc2", "pc1", "phone1"), state.cards())
-        state = state.link("phone1", lan)
-        assertEquals(listOf("tablet", "pc2", "phone1", "pc1"), state.cards())
-
-        // A new round-trip time changes nothing; going offline puts it back in its place.
-        state = state.link("tablet", Link.Online(relayed = false, usb = false, rttMs = 40u))
-        assertEquals(listOf("tablet", "pc2", "phone1", "pc1"), state.cards())
-        state = state.link("tablet", Link.Offline(1L))
-        assertEquals(listOf("pc2", "phone1", "pc1", "tablet"), state.cards())
-
-        // Back again, it's the one connected most recently.
-        state = state.link("tablet", lan)
-        assertEquals(listOf("pc2", "phone1", "tablet", "pc1"), state.cards())
-        // Moving to another path isn't connecting again.
-        state = state.link("pc2", Link.Online(relayed = true, usb = false, rttMs = 90u))
-        assertEquals(listOf("pc2", "phone1", "tablet", "pc1"), state.cards())
+    fun connectingInAnyOrderLeavesTheCardsWhereTheyAre() {
+        val inPairingOrder = listOf("pc1", "pc2", "phone1", "tablet")
+        var state = start.link("pc2", lan)
+        assertEquals(inPairingOrder, state.cards())
+        state = state.link("tablet", lan).link("pc1", lan)
+        assertEquals(inPairingOrder, state.cards())
+        assertEquals(inPairingOrder, state.link("pc1", Link.Offline(1L)).cards())
+        assertEquals(inPairingOrder, state.withDevicesOffline().cards())
+        assertEquals(listOf("pc2", "phone1", "tablet"), state.reduce(Event.DeviceRemoved("pc1")).cards())
     }
 
     @Test
-    fun unpairedAndOfflineDevicesLeaveTheConnectedOrder() {
-        var state = start.link("pc1", lan).link("phone1", lan)
-        assertEquals(listOf("pc1", "phone1"), state.connectedOrder)
-        state = state.reduce(Event.DeviceRemoved("pc1"))
-        assertEquals(listOf("phone1"), state.connectedOrder)
-        assertEquals(listOf("phone1", "pc2", "tablet"), state.cards())
-        state = state.withDevicesOffline()
-        assertEquals(emptyList<String>(), state.connectedOrder)
-        assertEquals(listOf("pc2", "phone1", "tablet"), state.cards())
-    }
-
-    @Test
-    fun aReadBackListKeepsWhoConnectedFirst() {
-        val state = start.link("pc2", lan).link("tablet", lan)
-        // The core's list read again: pc1 came online meanwhile, pc2 still is.
-        val reloaded = state.withDevices(
-            listOf(
-                paired("phone1", DeviceKind.PHONE, 10),
-                paired("pc1", DeviceKind.DESKTOP, 20, online = true),
-                paired("tablet", DeviceKind.TABLET, 30, online = true),
-                paired("pc2", DeviceKind.DESKTOP, 40, online = true),
-            ),
-        )
-        assertEquals(listOf("pc2", "tablet", "pc1"), reloaded.connectedOrder)
-        assertEquals(listOf("pc2", "tablet", "pc1", "phone1"), reloaded.cards())
-    }
-
-    @Test
-    fun aConnectedDeviceTheOrderDoesntKnowYetComesAfterTheKnownOnes() {
-        val state = start.link("tablet", lan)
-        val devices = state.devices.map { if (it.id == "pc2") it.copy(link = lan) else it }
-        assertEquals(listOf("tablet", "pc2", "pc1", "phone1"), homeDeviceCards(devices, state.connectedOrder).map { it.id })
+    fun theSameDeviceShowsAtEveryStartWhicheverConnectsFirst() {
+        for (first in listOf("pc1", "pc2")) {
+            val cards = homeDeviceCards(start.link(first, lan).devices)
+            assertEquals("pc1", resolveHomeDevice(cards, null)?.id)
+            assertEquals("pc2", resolveHomeDevice(cards, "pc2")?.id)
+        }
     }
 
     @Test
     fun savedHomeDeviceSelectionSurvivesEmptyStartupAndReordering() {
-        val cards = homeDeviceCards(start.link("pc1", lan).devices, listOf("pc1"))
+        val cards = homeDeviceCards(start.link("pc1", lan).devices)
         // Before devices load, the saved choice is not overwritten.
         assertEquals("pc2", reconcileSelectedHomeDeviceId("pc2", emptyList()))
         assertEquals(null, resolveHomeDevice(emptyList(), "pc2"))

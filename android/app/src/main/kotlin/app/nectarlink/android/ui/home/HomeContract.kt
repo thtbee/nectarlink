@@ -39,7 +39,6 @@ import app.nectarlink.services.client.NectarlinkServiceContract
 @Immutable
 data class HomeDevicesSlice(
     val devices: List<Device> = emptyList(),
-    val connectedOrder: List<String> = emptyList(),
     val ringingDevices: Set<String> = emptySet(),
     /** The name of the device making this phone ring, "" if it has none; null when none is. */
     val ringingFrom: String? = null,
@@ -153,7 +152,6 @@ data class HomeSendQueueSlice(
 fun homeUiState(state: CoreState): HomeUiState = HomeUiState(
     devices = HomeDevicesSlice(
         devices = state.devices,
-        connectedOrder = state.connectedOrder,
         ringingDevices = state.ringingDevices,
         ringingFrom = state.ringingFrom,
         names = homeNames(state),
