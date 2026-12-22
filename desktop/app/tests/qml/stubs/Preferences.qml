@@ -644,6 +644,7 @@ QtObject {
     property bool trayOneColour: false
     property string typeOtpHotkey: ""
     property bool typeOtpHotkeyOn: false
+    property string takenHotkeys: ""
     function undoResetAllHomeLayouts() { return false }
     property string updateChannel: "stable"
     property bool updateChannelShared: false

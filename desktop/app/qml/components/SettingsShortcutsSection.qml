@@ -4,7 +4,19 @@ import app.nectarlink
 
 // Settings, Shortcuts and rules: hotkeys and automations.
 SettingsSection {
+    id: shortcuts
     required property Item page
+
+    // The shortcuts in use other than `setting`'s, with what each does.
+    function except(setting) {
+        return [
+            { setting: "commandPaletteHotkey", name: qsTranslate("SettingsPage", "Command palette") },
+            { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "File shelf") },
+            { setting: "continuityPhotoHotkey", name: qsTranslate("SettingsPage", "Take photo") },
+            { setting: "continuityScanHotkey", name: qsTranslate("SettingsPage", "Scan document") },
+            { setting: "typeOtpHotkey", name: qsTranslate("SettingsPage", "Type latest code"), off: !Preferences.typeOtpHotkeyOn }
+        ].filter((s) => s.setting !== setting && !s.off).map((s) => ({ name: s.name, keys: Preferences[s.setting] }))
+    }
 
     settingsSection: "shortcuts"
     iconPath: page.category("shortcuts").icon
@@ -51,55 +63,15 @@ SettingsSection {
                         iconPath: StrokeIcons.search
                         title: qsTranslate("SettingsPage", "Command palette")
                         description: qsTranslate("SettingsPage", "Open from any app.")
-                        Row {
-                            spacing: 6
-                            Button {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: Preferences.commandPaletteHotkey !== "Ctrl+Alt+Space"
-                                variant: "text"
-                                size: "sm"
-                                text: qsTranslate("SettingsPage", "Reset")
-                                onClicked: {
-                                    paletteHotkeyInput.text = "Ctrl+Alt+Space"
-                                    Preferences.commandPaletteHotkey = "Ctrl+Alt+Space"
-                                }
-                            }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 124
-                                height: 32
-                                radius: Theme.radiusSm
-                                color: Theme.surfaceContainerHighest
-                                border.width: paletteHotkeyInput.activeFocus ? 2 : 1
-                                border.color: paletteHotkeyInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                                TextInput {
-                                    id: paletteHotkeyInput
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    horizontalAlignment: TextInput.AlignHCenter
-                                    font.family: Theme.fontUi
-                                    font.variableAxes: Theme.fieldAxes
-                                    font.pixelSize: Theme.textPx(12)
-                                    renderType: Theme.textRenderType
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
-                                    clip: true
-                                    text: Preferences.commandPaletteHotkey
-                                    Keys.onPressed: (event) => {
-                                        const combo = page.formatKeyCombo(event)
-                                        if (combo.length > 0) {
-                                            text = combo
-                                            Preferences.commandPaletteHotkey = combo
-                                            event.accepted = true
-                                        }
-                                    }
-                                    onEditingFinished: Preferences.commandPaletteHotkey = text.trim()
-                                    Accessible.name: qsTranslate("SettingsPage", "Command palette shortcut")
-                                }
-                            }
+                        reason: paletteHotkey.problem
+                        HotkeyField {
+                            id: paletteHotkey
+                            objectName: "paletteHotkey"
+                            value: Preferences.commandPaletteHotkey
+                            fallback: "Ctrl+Alt+Space"
+                            label: qsTranslate("SettingsPage", "Command palette shortcut")
+                            others: shortcuts.except("commandPaletteHotkey")
+                            onRecorded: (keys) => Preferences.commandPaletteHotkey = keys
                         }
                     }
 
@@ -128,55 +100,15 @@ SettingsSection {
                         iconPath: StrokeIcons.folder
                         title: qsTranslate("SettingsPage", "File shelf")
                         description: qsTranslate("SettingsPage", "Toggle screen-edge shelf.")
-                        Row {
-                            spacing: 6
-                            Button {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: Preferences.shelfHotkey !== "Ctrl+Alt+S"
-                                variant: "text"
-                                size: "sm"
-                                text: qsTranslate("SettingsPage", "Reset")
-                                onClicked: {
-                                    shelfHotkeyInput.text = "Ctrl+Alt+S"
-                                    Preferences.shelfHotkey = "Ctrl+Alt+S"
-                                }
-                            }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 124
-                                height: 32
-                                radius: Theme.radiusSm
-                                color: Theme.surfaceContainerHighest
-                                border.width: shelfHotkeyInput.activeFocus ? 2 : 1
-                                border.color: shelfHotkeyInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                                TextInput {
-                                    id: shelfHotkeyInput
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    horizontalAlignment: TextInput.AlignHCenter
-                                    font.family: Theme.fontUi
-                                    font.variableAxes: Theme.fieldAxes
-                                    font.pixelSize: Theme.textPx(12)
-                                    renderType: Theme.textRenderType
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
-                                    clip: true
-                                    text: Preferences.shelfHotkey
-                                    Keys.onPressed: (event) => {
-                                        const combo = page.formatKeyCombo(event)
-                                        if (combo.length > 0) {
-                                            text = combo
-                                            Preferences.shelfHotkey = combo
-                                            event.accepted = true
-                                        }
-                                    }
-                                    onEditingFinished: Preferences.shelfHotkey = text.trim()
-                                    Accessible.name: qsTranslate("SettingsPage", "Shelf shortcut")
-                                }
-                            }
+                        reason: shelfHotkey.problem
+                        HotkeyField {
+                            id: shelfHotkey
+                            objectName: "shelfHotkey"
+                            value: Preferences.shelfHotkey
+                            fallback: "Ctrl+Alt+S"
+                            label: qsTranslate("SettingsPage", "Shelf shortcut")
+                            others: shortcuts.except("shelfHotkey")
+                            onRecorded: (keys) => Preferences.shelfHotkey = keys
                         }
                     }
                 }
@@ -204,55 +136,15 @@ SettingsSection {
                         iconPath: StrokeIcons.camera
                         title: qsTranslate("SettingsPage", "Take photo")
                         description: qsTranslate("SettingsPage", "Capture and paste photo.")
-                        Row {
-                            spacing: 6
-                            Button {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: Preferences.continuityPhotoHotkey !== "Ctrl+Alt+C"
-                                variant: "text"
-                                size: "sm"
-                                text: qsTranslate("SettingsPage", "Reset")
-                                onClicked: {
-                                    photoHotkeyInput.text = "Ctrl+Alt+C"
-                                    Preferences.continuityPhotoHotkey = "Ctrl+Alt+C"
-                                }
-                            }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 124
-                                height: 32
-                                radius: Theme.radiusSm
-                                color: Theme.surfaceContainerHighest
-                                border.width: photoHotkeyInput.activeFocus ? 2 : 1
-                                border.color: photoHotkeyInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                                TextInput {
-                                    id: photoHotkeyInput
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    horizontalAlignment: TextInput.AlignHCenter
-                                    font.family: Theme.fontUi
-                                    font.variableAxes: Theme.fieldAxes
-                                    font.pixelSize: Theme.textPx(12)
-                                    renderType: Theme.textRenderType
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
-                                    clip: true
-                                    text: Preferences.continuityPhotoHotkey
-                                    Keys.onPressed: (event) => {
-                                        const combo = page.formatKeyCombo(event)
-                                        if (combo.length > 0) {
-                                            text = combo
-                                            Preferences.continuityPhotoHotkey = combo
-                                            event.accepted = true
-                                        }
-                                    }
-                                    onEditingFinished: Preferences.continuityPhotoHotkey = text.trim()
-                                    Accessible.name: qsTranslate("SettingsPage", "Take photo shortcut")
-                                }
-                            }
+                        reason: photoHotkey.problem
+                        HotkeyField {
+                            id: photoHotkey
+                            objectName: "photoHotkey"
+                            value: Preferences.continuityPhotoHotkey
+                            fallback: "Ctrl+Alt+C"
+                            label: qsTranslate("SettingsPage", "Take photo shortcut")
+                            others: shortcuts.except("continuityPhotoHotkey")
+                            onRecorded: (keys) => Preferences.continuityPhotoHotkey = keys
                         }
                     }
 
@@ -281,55 +173,15 @@ SettingsSection {
                         iconPath: Icons.scan
                         title: qsTranslate("SettingsPage", "Scan document")
                         description: qsTranslate("SettingsPage", "Scan and paste document.")
-                        Row {
-                            spacing: 6
-                            Button {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: Preferences.continuityScanHotkey !== "Ctrl+Alt+D"
-                                variant: "text"
-                                size: "sm"
-                                text: qsTranslate("SettingsPage", "Reset")
-                                onClicked: {
-                                    scanHotkeyInput.text = "Ctrl+Alt+D"
-                                    Preferences.continuityScanHotkey = "Ctrl+Alt+D"
-                                }
-                            }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 124
-                                height: 32
-                                radius: Theme.radiusSm
-                                color: Theme.surfaceContainerHighest
-                                border.width: scanHotkeyInput.activeFocus ? 2 : 1
-                                border.color: scanHotkeyInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                                TextInput {
-                                    id: scanHotkeyInput
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    horizontalAlignment: TextInput.AlignHCenter
-                                    font.family: Theme.fontUi
-                                    font.variableAxes: Theme.fieldAxes
-                                    font.pixelSize: Theme.textPx(12)
-                                    renderType: Theme.textRenderType
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
-                                    clip: true
-                                    text: Preferences.continuityScanHotkey
-                                    Keys.onPressed: (event) => {
-                                        const combo = page.formatKeyCombo(event)
-                                        if (combo.length > 0) {
-                                            text = combo
-                                            Preferences.continuityScanHotkey = combo
-                                            event.accepted = true
-                                        }
-                                    }
-                                    onEditingFinished: Preferences.continuityScanHotkey = text.trim()
-                                    Accessible.name: qsTranslate("SettingsPage", "Scan document shortcut")
-                                }
-                            }
+                        reason: scanHotkey.problem
+                        HotkeyField {
+                            id: scanHotkey
+                            objectName: "scanHotkey"
+                            value: Preferences.continuityScanHotkey
+                            fallback: "Ctrl+Alt+D"
+                            label: qsTranslate("SettingsPage", "Scan document shortcut")
+                            others: shortcuts.except("continuityScanHotkey")
+                            onRecorded: (keys) => Preferences.continuityScanHotkey = keys
                         }
                     }
                 }
@@ -348,56 +200,19 @@ SettingsSection {
                         ? qsTranslate("SettingsPage", "Types the newest one-time code from the last 2 minutes into the field you're in. The clipboard isn't used.")
                         : qsTranslate("SettingsPage", "Typing a code with a shortcut works on Windows for now.")
                     opacity: supported ? 1.0 : 0.5
+                    reason: typeOtpHotkey.visible ? typeOtpHotkey.problem : ""
                     Row {
                         spacing: 6
-                        Button {
+                        HotkeyField {
+                            id: typeOtpHotkey
+                            objectName: "typeOtpHotkey"
                             anchors.verticalCenter: parent.verticalCenter
                             visible: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
-                                && Preferences.typeOtpHotkey !== "Ctrl+Alt+O"
-                            variant: "text"
-                            size: "sm"
-                            text: qsTranslate("SettingsPage", "Reset")
-                            onClicked: {
-                                typeOtpHotkeyInput.text = "Ctrl+Alt+O"
-                                Preferences.typeOtpHotkey = "Ctrl+Alt+O"
-                            }
-                        }
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
-                            width: 124
-                            height: 32
-                            radius: Theme.radiusSm
-                            color: Theme.surfaceContainerHighest
-                            border.width: typeOtpHotkeyInput.activeFocus ? 2 : 1
-                            border.color: typeOtpHotkeyInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                            TextInput {
-                                id: typeOtpHotkeyInput
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
-                                verticalAlignment: TextInput.AlignVCenter
-                                horizontalAlignment: TextInput.AlignHCenter
-                                font.family: Theme.fontUi
-                                font.variableAxes: Theme.fieldAxes
-                                font.pixelSize: Theme.textPx(12)
-                                renderType: Theme.textRenderType
-                                color: Theme.surfaceContent
-                                selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.primaryContainerContent
-                                clip: true
-                                text: Preferences.typeOtpHotkey
-                                Keys.onPressed: (event) => {
-                                    const combo = page.formatKeyCombo(event)
-                                    if (combo.length > 0) {
-                                        text = combo
-                                        Preferences.typeOtpHotkey = combo
-                                        event.accepted = true
-                                    }
-                                }
-                                onEditingFinished: Preferences.typeOtpHotkey = text.trim()
-                                Accessible.name: qsTranslate("SettingsPage", "Type latest code shortcut")
-                            }
+                            value: Preferences.typeOtpHotkey
+                            fallback: "Ctrl+Alt+O"
+                            label: qsTranslate("SettingsPage", "Type latest code shortcut")
+                            others: shortcuts.except("typeOtpHotkey")
+                            onRecorded: (keys) => Preferences.typeOtpHotkey = keys
                         }
                         Toggle {
                             anchors.verticalCenter: parent.verticalCenter
@@ -416,11 +231,14 @@ SettingsSection {
             Column {
                 width: parent.width
                 ListRow {
+                    id: rulesRow
                     width: parent.width
                     iconPath: Icons.bolt
                     title: qsTranslate("SettingsPage", "Trigger-action rules")
                     description: qsTranslate("SettingsPage", "Run actions when your phone connects, disconnects, moves away, or rings.")
-                    Row {
+                    Flow {
+                        objectName: "ruleButtons"
+                        width: rulesRow.fullRoom
                         spacing: 8
                         Button {
                             variant: "tonal"
@@ -476,7 +294,7 @@ SettingsSection {
                                 Toggle {
                                     objectName: "automationRuleToggle:" + autoRuleDelegate.rule.id
                                     anchors.verticalCenter: parent.verticalCenter
-                                    label: autoRuleDelegate.rule.trigger
+                                    label: page.formatTrigger(autoRuleDelegate.rule.trigger) + " → " + page.formatAction(autoRuleDelegate.rule.actionKind)
                                     checked: Boolean(autoRuleDelegate.rule.enabled)
                                     onToggled: (on) => Preferences.setAutomationRuleEnabled(autoRuleDelegate.rule.id, on)
                                 }

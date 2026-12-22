@@ -188,6 +188,7 @@ impl qobject::Preferences {
         ));
         self.as_mut().set_type_otp_hotkey_on(settings.type_otp_hotkey_on);
         self.as_mut().set_type_otp_hotkey(QString::from(&settings.type_otp_hotkey));
+        self.as_mut().set_taken_hotkeys(QString::from(&crate::hotkey_keys::taken().join("\n")));
         crate::otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
         self.as_mut().set_agent_access_enabled(settings.agent_access_enabled);
         self.as_mut().set_agent_read_only(settings.agent_read_only);

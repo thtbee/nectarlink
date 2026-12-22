@@ -21,6 +21,8 @@ fn parses_valid_and_invalid_hotkey_specs() {
     assert!(parse_hotkey("C").is_none());
     assert!(parse_hotkey("Ctrl+Alt").is_none());
     assert!(parse_hotkey("Ctrl+Alt+C+D").is_none());
+    assert!(parse_hotkey("Ctrl+C").is_none(), "copying stays with the apps");
+    assert!(parse_hotkey("Shift+H").is_none());
 }
 
 #[test]

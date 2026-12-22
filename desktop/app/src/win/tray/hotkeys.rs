@@ -59,7 +59,7 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
         }
     }
     let vk = key_vk?;
-    if mods == 0 {
+    if mods == 0 || crate::hotkey_keys::needed_for_typing(mods, vk) {
         return None;
     }
     Some((mods | MOD_NOREPEAT.0, vk))
@@ -132,33 +132,27 @@ pub(super) unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SHELF_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_OTP_ID);
-        if let Some((mods, vk)) = parse_hotkey(&photo_spec)
-            && let Err(e) =
-                RegisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
-        {
-            tracing::debug!(hotkey = %photo_spec, error = %e, "could not register Take Photo hotkey");
+    }
+    let mut taken = Vec::new();
+    for (id, name, spec) in [
+        (HOTKEY_PHOTO_ID, "take photo", photo_spec),
+        (HOTKEY_SCAN_ID, "scan document", scan_spec),
+        (HOTKEY_PALETTE_ID, "command palette", palette_spec),
+        (HOTKEY_SHELF_ID, "shelf", shelf_spec),
+        (HOTKEY_OTP_ID, "type code", otp_spec),
+    ] {
+        let Some((mods, vk)) = parse_hotkey(&spec) else { continue };
+        // SAFETY: on the thread that owns `hwnd`, as above.
+        let registered = unsafe { RegisterHotKey(Some(hwnd), id, HOT_KEY_MODIFIERS(mods), layout_vk(vk)) };
+        if let Err(e) = registered {
+            tracing::debug!(hotkey = %spec, action = name, error = %e, "could not register a global shortcut");
+            taken.push(spec);
         }
-        if let Some((mods, vk)) = parse_hotkey(&scan_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SCAN_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
-        {
-            tracing::debug!(hotkey = %scan_spec, error = %e, "could not register Scan Document hotkey");
-        }
-        if let Some((mods, vk)) = parse_hotkey(&palette_spec)
-            && let Err(e) =
-                RegisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
-        {
-            tracing::debug!(hotkey = %palette_spec, error = %e, "could not register Command Palette hotkey");
-        }
-        if let Some((mods, vk)) = parse_hotkey(&shelf_spec)
-            && let Err(e) =
-                RegisterHotKey(Some(hwnd), HOTKEY_SHELF_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
-        {
-            tracing::debug!(hotkey = %shelf_spec, error = %e, "could not register Shelf hotkey");
-        }
-        if let Some((mods, vk)) = parse_hotkey(&otp_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_OTP_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
-        {
-            tracing::debug!(hotkey = %otp_spec, error = %e, "could not register the type-code hotkey");
-        }
+    }
+    // Settings says so beside the shortcut.
+    if crate::hotkey_keys::set_taken(taken)
+        && let Some(host) = crate::core_host::try_host()
+    {
+        host.hub.changed(crate::state::Changes::PREFS);
     }
 }

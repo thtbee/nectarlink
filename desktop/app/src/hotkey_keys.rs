@@ -10,6 +10,45 @@
 //! first, see `win::tray`) and its X11 keysym, which is the character's own
 //! code for all of them.
 
+use std::sync::Mutex;
+
+/// The modifier bits a parsed shortcut carries (`MOD_*` in winuser.h; the
+/// Linux parser uses the same values).
+const MOD_CONTROL: u32 = 0x2;
+const MOD_SHIFT: u32 = 0x4;
+const MOD_ALL: u32 = 0xF;
+
+/// Whether typing and editing need these keys in every app: Ctrl alone with a
+/// letter, a digit or Space (Ctrl+C, Ctrl+A), or Shift alone with a key that
+/// types. As a global shortcut they'd stop working everywhere else, so
+/// neither parser takes them. The box in Settings (`HotkeyField.qml`) has the
+/// same rule and says why.
+pub fn needed_for_typing(mods: u32, vk: u32) -> bool {
+    let plain = vk == 0x20 || (0x30..=0x39).contains(&vk) || (0x41..=0x5A).contains(&vk);
+    match mods & MOD_ALL {
+        MOD_CONTROL => plain,
+        MOD_SHIFT => plain || us_char(vk).is_some(),
+        _ => false,
+    }
+}
+
+/// The shortcuts Windows refused when they were last registered, because
+/// another app has them, as they're written in the settings.
+static TAKEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+pub fn taken() -> Vec<String> {
+    TAKEN.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Replaces [`taken`]'s list; true if it changed.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+pub fn set_taken(specs: Vec<String>) -> bool {
+    let mut taken = TAKEN.lock().unwrap_or_else(|e| e.into_inner());
+    let changed = *taken != specs;
+    *taken = specs;
+    changed
+}
+
 /// One punctuation key: the character it types on a US keyboard, the one it
 /// types with Shift, its `VK_OEM_*` code, and its X11 keysym name.
 struct Punctuation {
@@ -94,6 +133,24 @@ mod tests {
         assert_eq!(vk("."), Some(0xBE));
         assert_eq!(vk("/"), Some(0xBF));
         assert_eq!(vk("?"), Some(0xBF));
+    }
+
+    #[test]
+    fn keys_every_app_types_and_edits_with_are_not_shortcuts() {
+        let (alt, win, norepeat) = (0x1, 0x8, 0x4000);
+        for vk in [u32::from(b'A'), u32::from(b'C'), u32::from(b'V'), u32::from(b'7'), 0x20] {
+            assert!(needed_for_typing(MOD_CONTROL | norepeat, vk));
+            assert!(needed_for_typing(MOD_SHIFT | norepeat, vk));
+            for mods in [alt, win, MOD_CONTROL | alt, MOD_CONTROL | MOD_SHIFT, MOD_SHIFT | alt] {
+                assert!(!needed_for_typing(mods | norepeat, vk));
+            }
+        }
+        // Shift+/ types a question mark; Ctrl+` is nobody's (#1281).
+        assert!(needed_for_typing(MOD_SHIFT, 0xBF));
+        assert!(!needed_for_typing(MOD_CONTROL, 0xC0));
+        // F keys type nothing.
+        assert!(!needed_for_typing(MOD_CONTROL, 0x78));
+        assert!(!needed_for_typing(MOD_SHIFT, 0x78));
     }
 
     #[test]

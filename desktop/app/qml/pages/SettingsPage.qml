@@ -545,55 +545,6 @@ Item {
         }
     }
 
-    function formatKeyCombo(event) {
-        if (event.key === Qt.Key_Control || event.key === Qt.Key_Shift
-            || event.key === Qt.Key_Alt || event.key === Qt.Key_Meta
-            || event.key === Qt.Key_unknown)
-            return ""
-        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
-            return ""
-        const mods = []
-        if (event.modifiers & Qt.ControlModifier) mods.push("Ctrl")
-        if (event.modifiers & Qt.AltModifier) mods.push("Alt")
-        if (event.modifiers & Qt.ShiftModifier) mods.push("Shift")
-        if (event.modifiers & Qt.MetaModifier) mods.push(Qt.platform.os === "linux" ? "Super" : "Win")
-        if (mods.length === 0)
-            return ""
-        let keyName = ""
-        if (event.key === Qt.Key_Space) keyName = "Space"
-        else if (event.key >= Qt.Key_A && event.key <= Qt.Key_Z)
-            keyName = String.fromCharCode(event.key)
-        else if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9)
-            keyName = String.fromCharCode(event.key)
-        else if (event.key >= Qt.Key_F1 && event.key <= Qt.Key_F12)
-            keyName = "F" + (event.key - Qt.Key_F1 + 1)
-        else
-            keyName = page.punctuationKeyName(event.key)
-        if (keyName.length === 0)
-            return ""
-        return mods.join("+") + "+" + keyName
-    }
-
-    // A punctuation key by what it types on a US keyboard without Shift, as
-    // the PC's shortcut parser reads it (hotkey_keys.rs): Ctrl+` (#1281), and
-    // Ctrl+Shift+` rather than Ctrl+Shift+~. "" for any other key.
-    function punctuationKeyName(key) {
-        switch (key) {
-        case Qt.Key_QuoteLeft: case Qt.Key_AsciiTilde: return "`"
-        case Qt.Key_Minus: case Qt.Key_Underscore: return "-"
-        case Qt.Key_Equal: case Qt.Key_Plus: return "="
-        case Qt.Key_BracketLeft: case Qt.Key_BraceLeft: return "["
-        case Qt.Key_BracketRight: case Qt.Key_BraceRight: return "]"
-        case Qt.Key_Backslash: case Qt.Key_Bar: return "\\"
-        case Qt.Key_Semicolon: case Qt.Key_Colon: return ";"
-        case Qt.Key_Apostrophe: case Qt.Key_QuoteDbl: return "'"
-        case Qt.Key_Comma: case Qt.Key_Less: return ","
-        case Qt.Key_Period: case Qt.Key_Greater: return "."
-        case Qt.Key_Slash: case Qt.Key_Question: return "/"
-        default: return ""
-        }
-    }
-
     // New settings (#656): the sections with some not looked at yet. A
     // section's lose their pill once the user moves on from it, or folds it.
     readonly property var newSections: {
