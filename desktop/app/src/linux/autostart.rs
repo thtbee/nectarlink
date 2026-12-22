@@ -579,12 +579,6 @@ pub fn set_default(exe: &Path) -> io::Result<bool> {
     )
 }
 
-/// Alias for enabling or disabling XDG autostart for the current executable.
-pub fn set_enabled(enabled: bool) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    set(enabled, &exe).map_err(|e| e.to_string())
-}
-
 /// Whether `exe` is installed in a standard Linux application location (rather
 /// than run directly from a `target/` build directory).
 pub fn is_installed_location(exe: &Path) -> bool {

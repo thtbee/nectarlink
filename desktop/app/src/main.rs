@@ -347,6 +347,15 @@ fn main() -> ExitCode {
             }
         };
     }
+    // Only Windows' installer opens these windows. Removing files here would go
+    // behind the package manager's back.
+    #[cfg(target_os = "linux")]
+    if options.setup.is_some() || options.remove {
+        eprintln!(
+            "nectarlink: use your package manager to install or remove NectarLink, or install.sh (--uninstall) if you installed it from the archive"
+        );
+        return ExitCode::FAILURE;
+    }
     if let Some(installer) = options.setup.clone().filter(|p| !p.as_os_str().is_empty()) {
         return run_setup_window(setup::Mode::Install { installer });
     }
