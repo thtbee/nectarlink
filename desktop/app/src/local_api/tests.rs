@@ -104,6 +104,7 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
     .await;
     assert_eq!(code, 200);
     assert_eq!(body["ok"], true);
+    assert_eq!(body["sent"], false, "no phone took it");
 
     let (code, body) = raw_http_call(
         addr,
@@ -234,7 +235,7 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
     assert_eq!(body["complete"], true);
 
     let notify_body = r#"{"title":"Build finished","body":"0 errors"}"#;
-    let (code, _) = raw_http_call(
+    let (code, body) = raw_http_call(
         addr,
         &format!(
             "POST /v1/notify HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{notify_body}",
@@ -242,10 +243,12 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
         ),
     )
     .await;
-    assert_eq!(code, 200);
+    // Nothing went out, and it says so.
+    assert_eq!(code, 409);
+    assert_eq!(body["error"], "unavailable");
 
     let send_body = r#"{"url":"https://nectarlink.dev"}"#;
-    let (code, _) = raw_http_call(
+    let (code, body) = raw_http_call(
         addr,
         &format!(
             "POST /v1/send HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{send_body}",
@@ -253,7 +256,9 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
         ),
     )
     .await;
-    assert_eq!(code, 200);
+    // Nothing went out, and it says so.
+    assert_eq!(code, 409);
+    assert_eq!(body["error"], "unavailable");
 
     let (code, body) = raw_http_call(
         addr,
@@ -291,6 +296,57 @@ fn a_named_phone_is_the_only_one_a_request_goes_to() {
     let pixels = [(pixel, "Pixel"), (home, "Pixel 9")];
     assert_eq!(match_device("pixel", pixels), Some(pixel));
     assert_eq!(match_device("pixel 9", pixels), Some(home));
+    // The name the user gave a phone finds it, and so does its own.
+    let renamed = [(pixel, "SM-S911B"), (pixel, "Mum's phone"), (home, "Pixel 9")];
+    assert_eq!(match_device("mum's phone", renamed), Some(pixel));
+    assert_eq!(match_device("SM-S911B", renamed), Some(pixel));
+    let alike = [(pixel, "Pixel"), (pixel, "Mum's Pixel")];
+    assert_eq!(match_device("pix", alike), Some(pixel), "two names of one phone");
+}
+
+fn timeline_entry(kind: nectarlink_core::TimelineKind) -> nectarlink_core::TimelineEntry {
+    nectarlink_core::TimelineEntry {
+        id: 1,
+        kind,
+        device_id: DeviceId([1; 32]),
+        device_name: "Pixel".into(),
+        incoming: true,
+        timestamp: 1,
+        title: String::new(),
+        detail: String::new(),
+        target: String::new(),
+        size_bytes: 0,
+        duration_secs: 0,
+        ref_id: None,
+        clip_available: false,
+        image_data_url: None,
+    }
+}
+
+#[test]
+fn notes_and_photos_stay_out_of_the_timeline_until_private_reads_are_on() {
+    use nectarlink_core::{TimelineEntry, TimelineKind, TimelinePage};
+    let kinds = [
+        TimelineKind::Message,
+        TimelineKind::Photo,
+        TimelineKind::File,
+        TimelineKind::Message,
+        TimelineKind::Link,
+        TimelineKind::File,
+    ];
+    let entries: Vec<TimelineEntry> = kinds.iter().map(|kind| timeline_entry(*kind)).collect();
+    let page = |offset: u32| {
+        let rest = &entries[offset as usize..];
+        Some(TimelinePage {
+            entries: rest.iter().take(2).cloned().collect(),
+            total: entries.len() as u32,
+            has_more: rest.len() > 2,
+        })
+    };
+    let kinds_of = |found: Vec<TimelineEntry>| found.iter().map(|e| e.kind).collect::<Vec<_>>();
+    assert_eq!(kinds_of(timeline_entries(2, false, page)), [TimelineKind::File, TimelineKind::Link]);
+    assert_eq!(kinds_of(timeline_entries(2, true, page)), [TimelineKind::Message, TimelineKind::Photo]);
+    assert_eq!(timeline_entries(20, false, page).len(), 3);
 }
 
 #[test]

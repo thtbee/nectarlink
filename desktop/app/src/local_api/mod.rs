@@ -144,16 +144,32 @@ fn match_device<'a>(query: &str, devices: impl IntoIterator<Item = (DeviceId, &'
         return devices.iter().find(|(d, _)| *d == id).map(|(d, _)| *d);
     }
     let lower = query.to_lowercase();
-    let named = devices.iter().filter(|(_, name)| name.to_lowercase() == lower).collect::<Vec<_>>();
-    if let [(id, _)] = named.as_slice() {
-        return Some(*id);
-    }
-    let mut found = devices
+    // A device can be here by two names: both say the same one.
+    let only = |fits: &dyn Fn(DeviceId, &str) -> bool| {
+        let mut found = devices.iter().filter(|(id, name)| fits(*id, name)).map(|(id, _)| *id);
+        let first = found.next()?;
+        found.all(|id| id == first).then_some(first)
+    };
+    only(&|_, name| name.to_lowercase() == lower).or_else(|| {
+        only(&|id, name| id.to_string().starts_with(&lower) || name.to_lowercase().contains(&lower))
+    })
+}
+
+/// The paired devices by their own names, and by the ones the user gave them.
+fn device_names(s: &crate::state::AppState) -> Vec<(DeviceId, String)> {
+    s.devices
         .iter()
-        .filter(|(id, name)| id.to_string().starts_with(&lower) || name.to_lowercase().contains(&lower))
-        .map(|(id, _)| *id);
-    let first = found.next()?;
-    found.next().is_none().then_some(first)
+        .flat_map(|d| {
+            let nickname = crate::settings::nickname_for(&d.id.to_string());
+            std::iter::once(d.info.name.clone()).chain(nickname).map(|name| (d.id, name))
+        })
+        .collect()
+}
+
+/// The paired device `query` names (see [`match_device`]).
+fn find_device(s: &crate::state::AppState, query: &str) -> Option<DeviceId> {
+    let names = device_names(s);
+    match_device(query, names.iter().map(|(id, name)| (*id, name.as_str())))
 }
 
 /// A named device that isn't paired (or names more than one).
@@ -164,12 +180,7 @@ struct NoSuchDevice;
 /// first online phone, else the first paired one (`None` with none paired).
 fn target_device(requested: Option<&str>) -> Result<Option<DeviceId>, NoSuchDevice> {
     match requested.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(query) => {
-            with_state(|s| match_device(query, s.devices.iter().map(|d| (d.id, d.info.name.as_str()))))
-                .flatten()
-                .map(Some)
-                .ok_or(NoSuchDevice)
-        }
+        Some(query) => with_state(|s| find_device(s, query)).flatten().map(Some).ok_or(NoSuchDevice),
         None => Ok(with_state(|s| {
             s.devices
                 .iter()
@@ -183,6 +194,11 @@ fn target_device(requested: Option<&str>) -> Result<Option<DeviceId>, NoSuchDevi
 
 fn no_device() -> Reply {
     (409, "Conflict", json!({ "ok": false, "error": "no_device" }))
+}
+
+/// The app has only just started, or can't run.
+fn unavailable() -> Reply {
+    (409, "Conflict", json!({ "ok": false, "error": "unavailable" }))
 }
 
 /// A device ID as `GET /v1/devices` writes it. Core messages carry the 32

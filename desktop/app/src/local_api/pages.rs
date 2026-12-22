@@ -8,9 +8,9 @@
 //! The shape follows what @vladikchi's Noctalia plugin asks for (D511).
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     future::Future,
-    sync::{Mutex, OnceLock},
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
@@ -43,7 +43,9 @@ const CHAT_HISTORY: u32 = 100;
 const MAX_THUMB_BYTES: usize = 128 * 1024;
 /// A deck holds at most 8 pages of 24 tiles.
 const MAX_DECK_TILES: usize = 192;
-/// Actions taken before the app has to restart to take more.
+/// How long a used request ID is known: no tool repeats a request later.
+const REQUEST_IDS_FOR: Duration = Duration::from_secs(24 * 60 * 60);
+/// Most actions taken in that time.
 const MAX_REQUEST_IDS: usize = 10_000;
 
 /// How long a phone's lists are reused before it's asked again.
@@ -215,18 +217,38 @@ fn one_more(limit: usize) -> u32 {
     u32::try_from(limit.saturating_add(1)).unwrap_or(u32::MAX)
 }
 
-/// A phone's list, reused for a while. Two phones are kept at most.
+/// A phone's list, reused for a while, and when it was read. Each phone has a
+/// lock of its own, held while it's asked: one that's slow to answer holds up
+/// nobody else's list.
 struct Cached<T> {
     device: DeviceId,
-    at: Instant,
-    items: Vec<T>,
+    list: tokio::sync::Mutex<Option<(Instant, Vec<T>)>>,
 }
 
-type Cache<T> = OnceLock<tokio::sync::Mutex<Vec<Cached<T>>>>;
+/// Two phones are kept at most.
+type Cache<T> = Mutex<Vec<Arc<Cached<T>>>>;
 
-static SMS_THREADS: Cache<SmsThread> = OnceLock::new();
-static PHONE_APPS: Cache<PhoneApp> = OnceLock::new();
-static ALBUMS: Cache<PhotoAlbum> = OnceLock::new();
+static SMS_THREADS: Cache<SmsThread> = Mutex::new(Vec::new());
+static PHONE_APPS: Cache<PhoneApp> = Mutex::new(Vec::new());
+static ALBUMS: Cache<PhotoAlbum> = Mutex::new(Vec::new());
+
+fn kept<T>(cache: &Cache<T>, device: DeviceId) -> Option<Arc<Cached<T>>> {
+    cache.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|e| e.device == device).cloned()
+}
+
+/// `device`'s place in `cache`, the oldest one's if there's none left.
+fn place<T>(cache: &Cache<T>, device: DeviceId) -> Arc<Cached<T>> {
+    let mut entries = cache.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(entry) = entries.iter().find(|e| e.device == device) {
+        return entry.clone();
+    }
+    if entries.len() >= 2 {
+        entries.remove(0);
+    }
+    let entry = Arc::new(Cached { device, list: tokio::sync::Mutex::new(None) });
+    entries.push(entry.clone());
+    entry
+}
 
 async fn cached<T: Clone>(
     cache: &Cache<T>,
@@ -235,23 +257,24 @@ async fn cached<T: Clone>(
     keep_for: Duration,
     fetch: impl Future<Output = nectarlink_core::Result<Vec<T>>>,
 ) -> nectarlink_core::Result<Vec<T>> {
-    let mut entries = cache.get_or_init(Default::default).lock().await;
-    if !force && let Some(entry) = entries.iter().find(|e| e.device == device && e.at.elapsed() < keep_for) {
-        return Ok(entry.items.clone());
+    let entry = place(cache, device);
+    let mut list = entry.list.lock().await;
+    if !force
+        && let Some((at, items)) = list.as_ref()
+        && at.elapsed() < keep_for
+    {
+        return Ok(items.clone());
     }
     let items = fetch.await?;
-    entries.retain(|e| e.device != device);
-    if entries.len() >= 2 {
-        entries.remove(0);
-    }
-    entries.push(Cached { device, at: Instant::now(), items: items.clone() });
+    *list = Some((Instant::now(), items.clone()));
     Ok(items)
 }
 
 /// The kept list, without waiting or asking the phone.
 fn peek<T: Clone>(cache: &Cache<T>, device: DeviceId, keep_for: Duration) -> Option<Vec<T>> {
-    let entries = cache.get()?.try_lock().ok()?;
-    entries.iter().find(|e| e.device == device && e.at.elapsed() < keep_for).map(|e| e.items.clone())
+    let entry = kept(cache, device)?;
+    let list = entry.list.try_lock().ok()?;
+    list.as_ref().filter(|(at, _)| at.elapsed() < keep_for).map(|(_, items)| items.clone())
 }
 
 fn sms_row(thread: SmsThread) -> (i64, Value) {
@@ -703,10 +726,14 @@ fn valid_action(a: &Action) -> bool {
         }
 }
 
-/// Request IDs taken: each runs once, failed or not.
-static REQUEST_IDS: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+/// Request IDs taken, and when: each runs once, failed or not.
+static REQUEST_IDS: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
 /// One action at a time.
 static RUNNING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+fn forget_old(ids: &mut HashMap<String, Instant>, now: Instant) {
+    ids.retain(|_, at| now.saturating_duration_since(*at) < REQUEST_IDS_FOR);
+}
 
 /// `POST /v1/page-action`.
 pub(super) async fn act(body: &[u8]) -> Reply {
@@ -717,7 +744,8 @@ pub(super) async fn act(body: &[u8]) -> Reply {
     let _running = {
         let mut ids = REQUEST_IDS.lock().unwrap_or_else(|e| e.into_inner());
         let ids = ids.get_or_insert_default();
-        if ids.contains(&action.request_id) {
+        forget_old(ids, Instant::now());
+        if ids.contains_key(&action.request_id) {
             return conflict("duplicate_request");
         }
         if ids.len() >= MAX_REQUEST_IDS {
@@ -725,7 +753,7 @@ pub(super) async fn act(body: &[u8]) -> Reply {
         }
         // Busy doesn't take the ID: the same action may come again.
         let Ok(running) = RUNNING.try_lock() else { return conflict("busy") };
-        ids.insert(action.request_id.clone());
+        ids.insert(action.request_id.clone(), Instant::now());
         running
     };
     match tokio::time::timeout(PAGE_TIMEOUT, run(action)).await {
@@ -978,7 +1006,7 @@ mod tests {
     #[tokio::test]
     async fn lists_are_reused_until_forced_and_kept_for_two_phones() {
         use std::sync::atomic::{AtomicUsize, Ordering};
-        let cache: Cache<u32> = OnceLock::new();
+        let cache: Cache<u32> = Mutex::new(Vec::new());
         let asked = AtomicUsize::new(0);
         let device = DeviceId([3; 32]);
         for force in [false, false, true, false] {
@@ -998,7 +1026,7 @@ mod tests {
                 .await
                 .unwrap();
         }
-        assert_eq!(cache.get().unwrap().lock().await.len(), 2);
+        assert_eq!(cache.lock().unwrap().len(), 2);
         assert_eq!(peek(&cache, device, Duration::from_secs(60)), None);
         // A failed read keeps nothing.
         let other = DeviceId([6; 32]);
@@ -1008,6 +1036,34 @@ mod tests {
                 .is_err()
         );
         assert_eq!(peek(&cache, other, Duration::from_secs(60)), None);
+    }
+
+    #[tokio::test]
+    async fn a_phone_that_is_slow_to_answer_holds_up_no_other() {
+        let cache: Cache<u32> = Mutex::new(Vec::new());
+        let keep = Duration::from_secs(60);
+        let (slow, quick) = (DeviceId([8; 32]), DeviceId([9; 32]));
+        let waiting = cached(&cache, slow, false, keep, std::future::pending());
+        let other = async {
+            tokio::task::yield_now().await;
+            cached(&cache, quick, false, keep, async { Ok(vec![7]) }).await
+        };
+        tokio::select! {
+            biased;
+            _ = waiting => panic!("it never answers"),
+            rows = other => assert_eq!(rows.unwrap(), [7]),
+        }
+    }
+
+    #[test]
+    fn a_used_request_id_is_forgotten_after_a_day() {
+        let start = Instant::now();
+        let mut ids = HashMap::from([("old".to_owned(), start)]);
+        forget_old(&mut ids, start + REQUEST_IDS_FOR / 2);
+        assert_eq!(ids.len(), 1);
+        ids.insert("new".to_owned(), start + REQUEST_IDS_FOR / 2);
+        forget_old(&mut ids, start + REQUEST_IDS_FOR);
+        assert_eq!(ids.into_keys().collect::<Vec<_>>(), ["new"]);
     }
 
     #[test]

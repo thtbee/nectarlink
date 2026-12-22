@@ -58,6 +58,7 @@ fn handle_get_devices() -> Reply {
                 json!({
                     "id": d.id.to_string(),
                     "name": d.info.name,
+                    "nickname": crate::settings::nickname_for(&d.id.to_string()),
                     "platform": d.info.os,
                     "online": online,
                     "link": link_kind,
@@ -117,30 +118,30 @@ async fn handle_post_send(body: &[u8]) -> (u16, &'static str, Value) {
     }
 
     let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
-    if let (Some(device), Some(node)) = (target, try_node()) {
-        if !payload.paths.is_empty() {
-            let paths: Vec<PathBuf> = payload.paths.iter().map(PathBuf::from).collect();
-            match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
-                Ok(Ok(outgoing)) if !outgoing.is_empty() => {
-                    if let Err(err) = node.send_files(device, outgoing).await {
-                        return core_send_error(err);
-                    }
-                }
-                Ok(Ok(_)) => {}
-                Ok(Err(err)) => return core_send_error(err),
-                Err(_) => {
-                    return (500, "Internal Server Error", json!({ "ok": false, "error": "send_failed" }));
+    let Some(node) = try_node() else { return unavailable() };
+    let Some(device) = target else { return no_device() };
+    if !payload.paths.is_empty() {
+        let paths: Vec<PathBuf> = payload.paths.iter().map(PathBuf::from).collect();
+        match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
+            Ok(Ok(outgoing)) if !outgoing.is_empty() => {
+                if let Err(err) = node.send_files(device, outgoing).await {
+                    return core_send_error(err);
                 }
             }
+            Ok(Ok(_)) => {}
+            Ok(Err(err)) => return core_send_error(err),
+            Err(_) => {
+                return (500, "Internal Server Error", json!({ "ok": false, "error": "send_failed" }));
+            }
         }
-        if let Some(url) = payload.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-            crate::links::send_to(device, url.to_owned());
-        }
-        if let Some(text) = payload.text.as_deref().filter(|s| !s.is_empty())
-            && let Err(err) = node.send_clipboard(device, text.to_owned()).await
-        {
-            return core_send_error(err);
-        }
+    }
+    if let Some(url) = payload.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        crate::links::send_to(device, url.to_owned());
+    }
+    if let Some(text) = payload.text.as_deref().filter(|s| !s.is_empty())
+        && let Err(err) = node.send_clipboard(device, text.to_owned()).await
+    {
+        return core_send_error(err);
     }
 
     (200, "OK", json!({ "ok": true }))
@@ -213,10 +214,12 @@ async fn handle_post_clipboard(body: &[u8]) -> (u16, &'static str, Value) {
     if let Err(e) = write_pc_clipboard(&payload.text) {
         return (500, "Internal Server Error", json!({ "ok": false, "error": e }));
     }
-    if let (Some(device), Some(node)) = (target, try_node()) {
-        let _ = node.send_clipboard(device, payload.text).await;
-    }
-    (200, "OK", json!({ "ok": true }))
+    // The PC has it either way; `sent` says whether a phone does too.
+    let sent = match (target, try_node()) {
+        (Some(device), Some(node)) => node.send_clipboard(device, payload.text).await.is_ok(),
+        _ => false,
+    };
+    (200, "OK", json!({ "ok": true, "sent": sent }))
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -248,8 +251,12 @@ async fn handle_post_notify(body: &[u8]) -> (u16, &'static str, Value) {
         exit_code: Some(0),
     };
     let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
-    if let Some(node) = try_node() {
-        let _ = node.task_notify(target, task).await;
+    let Some(node) = try_node() else { return unavailable() };
+    if target.is_none() {
+        return no_device();
+    }
+    if let Err(err) = node.task_notify(target, task).await {
+        return core_send_error(err);
     }
     (200, "OK", json!({ "ok": true }))
 }
@@ -360,38 +367,66 @@ fn handle_get_timeline(query: &HashMap<String, String>) -> (u16, &'static str, V
         .clamp(1, nectarlink_core::MAX_TIMELINE_PAGE_LIMIT);
     let search = query.get("q").map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
 
-    let items = try_node()
-        .and_then(|node| {
-            node.timeline_page(&nectarlink_core::TimelineQuery {
+    let epoch = private_epoch();
+    let entries = timeline_entries(limit as usize, epoch.is_some(), |offset| {
+        try_node()?
+            .timeline_page(&nectarlink_core::TimelineQuery {
                 kind: None,
                 device: None,
-                search,
-                offset: 0,
+                search: search.clone(),
+                offset,
                 limit,
             })
             .ok()
+    });
+    // Turned off while this was read: none of it goes out.
+    if epoch.is_some() && private_epoch() != epoch {
+        return not_allowed();
+    }
+    let items = entries
+        .into_iter()
+        .map(|entry| {
+            json!({
+                "id": entry.id,
+                "kind": entry.kind.as_str(),
+                "direction": if entry.incoming { "incoming" } else { "outgoing" },
+                "deviceId": entry.device_id.to_string(),
+                "timestamp": entry.timestamp,
+                "title": entry.title,
+                "detail": entry.detail,
+                "target": entry.target,
+                "sizeBytes": entry.size_bytes,
+            })
         })
-        .map(|page| {
-            page.entries
-                .into_iter()
-                .map(|entry| {
-                    json!({
-                        "id": entry.id,
-                        "kind": entry.kind.as_str(),
-                        "direction": if entry.incoming { "incoming" } else { "outgoing" },
-                        "deviceId": entry.device_id.to_string(),
-                        "timestamp": entry.timestamp,
-                        "title": entry.title,
-                        "detail": entry.detail,
-                        "target": entry.target,
-                        "sizeBytes": entry.size_bytes,
-                    })
-                })
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-
+        .collect::<Vec<_>>();
     (200, "OK", json!({ "ok": true, "items": items }))
+}
+
+/// Pages of the timeline read to fill one answer, when many are left out.
+const TIMELINE_PAGES: usize = 10;
+
+/// The newest `limit` entries from `page` (which starts at an offset). Notes
+/// between the user's devices and photos are conversations and photos: they
+/// answer only while Notifications and messages is on (`private`).
+pub(super) fn timeline_entries(
+    limit: usize,
+    private: bool,
+    mut page: impl FnMut(u32) -> Option<nectarlink_core::TimelinePage>,
+) -> Vec<nectarlink_core::TimelineEntry> {
+    use nectarlink_core::TimelineKind::{Message, Photo};
+    let mut entries = Vec::new();
+    let mut offset = 0;
+    for _ in 0..TIMELINE_PAGES {
+        let Some(read) = page(offset) else { break };
+        offset += read.entries.len() as u32;
+        let more = read.has_more && !read.entries.is_empty();
+        entries.extend(read.entries.into_iter().filter(|e| private || !matches!(e.kind, Message | Photo)));
+        if entries.len() >= limit || !more {
+            break;
+        }
+    }
+    entries.truncate(limit);
+    entries
 }
 
 /// Most notifications in one answer.
@@ -410,10 +445,7 @@ pub(super) fn not_allowed() -> (u16, &'static str, Value) {
 /// name); `Err` when it names none. No `?device=` is `Ok(None)`: all devices.
 fn device_filter(query: &HashMap<String, String>) -> Result<Option<DeviceId>, NoSuchDevice> {
     let Some(q) = query.get("device").map(|s| s.trim()).filter(|s| !s.is_empty()) else { return Ok(None) };
-    with_state(|s| match_device(q, s.devices.iter().map(|d| (d.id, d.info.name.as_str()))))
-        .flatten()
-        .map(Some)
-        .ok_or(NoSuchDevice)
+    with_state(|s| find_device(s, q)).flatten().map(Some).ok_or(NoSuchDevice)
 }
 
 pub(super) fn unknown_device() -> (u16, &'static str, Value) {

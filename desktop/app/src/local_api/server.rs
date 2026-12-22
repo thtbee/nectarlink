@@ -232,6 +232,9 @@ fn apply_settings(data_dir: &Path, settings: &Settings) {
     }
 }
 
+/// How long to wait after a connection couldn't be taken.
+const ACCEPT_PAUSE: Duration = Duration::from_millis(100);
+
 /// Starts the localhost HTTP/JSON server on `127.0.0.1:<port>` (pass `0` in
 /// tests for an OS-assigned ephemeral port).
 pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketAddr, ServerHandle)> {
@@ -246,7 +249,16 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
             tokio::select! {
                 _ = &mut rx => break,
                 accepted = listener.accept() => {
-                    let Ok((stream, _peer)) = accepted else { continue };
+                    let (stream, _peer) = match accepted {
+                        Ok(accepted) => accepted,
+                        // Out of file handles, say: it fails at once every time
+                        // until some are free.
+                        Err(e) => {
+                            tracing::debug!(error = %e, "couldn't take a connection");
+                            tokio::time::sleep(ACCEPT_PAUSE).await;
+                            continue;
+                        }
+                    };
                     let Ok(permit) = permits.clone().try_acquire_owned() else {
                         drop(stream);
                         continue;
