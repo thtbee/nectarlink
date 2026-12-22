@@ -313,6 +313,8 @@
     <string name="action_codes_match">Codes match</string>
     <string name="action_codes_differ">They don\'t match</string>
     <string name="action_try_again">Try again</string>
+    <string name="start_failed_microphone">Couldn\'t start the microphone. Try again.</string>
+    <string name="start_failed_camera">Couldn\'t start the camera. Try again.</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_allow_camera">Allow camera</string>
     <string name="permission_in_settings">Android won\'t ask again. You can allow it here, under Permissions.</string>
@@ -660,6 +662,12 @@
     <string name="recorder_start">Start recording</string>
     <string name="recorder_pause">Pause</string>
     <string name="recorder_resume">Resume</string>
+    <string name="recorder_no_microphone">The microphone isn\'t available. Another app may be using it.</string>
+    <string name="recorder_silenced">Another app or a call is using the microphone</string>
+    <string name="recorder_ended_early">The recording ended early. Everything up to then is saved.</string>
+    <string name="recorder_not_saved">The recording couldn\'t be finished. Make some room on this phone: NectarLink tries again the next time it starts.</string>
+    <string name="recorder_deleted">Recording deleted</string>
+    <string name="recorder_name">Recording, %1$s</string>
     <string name="recorder_marker_hint">Marker label (optional)</string>
     <string name="recorder_add_marker">Add marker</string>
     <string name="recorder_marker_default">Marker %1$d</string>
@@ -698,6 +706,10 @@
     <string name="pc_audio_use_phone_speaker">Use phone as speaker</string>
     <string name="pc_audio_use_phone_speaker_sub">Play PC audio on this phone</string>
     <string name="pc_audio_use_phone_speaker_on">Streaming PC audio to this phone</string>
+    <string name="pc_sound_muted_title">Your PC\'s sound is muted</string>
+    <string name="pc_sound_muted_text">The headphones were unplugged. Tap to play it aloud.</string>
+    <string name="pc_sound_play_aloud">Play aloud</string>
+    <string name="pc_sound_muted_chip">Muted. Tap to play aloud</string>
     <string name="pc_audio_use_phone_mic">Use phone as microphone</string>
     <string name="pc_audio_use_phone_mic_sub">Send this phone\'s microphone to the PC</string>
     <string name="pc_audio_use_phone_mic_on">The PC hears this phone\'s microphone</string>
@@ -738,10 +750,8 @@
     <string name="webcam_pc_camera_stop">Stop viewing</string>
     <string name="webcam_camera_back">Back</string>
     <string name="webcam_camera_front">Front</string>
-    <string name="webcam_switch_to_front">Switch to front camera</string>
-    <string name="webcam_switch_to_back">Switch to back camera</string>
-    <string name="webcam_turn_torch_on">Turn torch on</string>
-    <string name="webcam_turn_torch_off">Turn torch off</string>
+    <string name="webcam_front_camera">Front camera</string>
+    <string name="webcam_torch">Torch</string>
     <string name="webcam_switch_camera">Flip camera</string>
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolution</string>
@@ -829,6 +839,11 @@
     <string name="continuity_camera_preview_desc">Captured preview</string>
     <string name="continuity_camera_corners_desc">Drag corners to adjust document edges</string>
     <string name="continuity_camera_permission_denied">Camera permission denied on phone</string>
+    <string name="continuity_camera_not_sent">Picture not sent</string>
+    <string name="continuity_camera_kept">%1$s didn\'t get the picture. It\'s saved on this phone, in Pictures/Nectarlink.</string>
+    <string name="continuity_camera_lost">%1$s didn\'t get the picture, and it couldn\'t be saved on this phone.</string>
+    <string name="camera_unavailable">The camera isn\'t available. Another app may be using it.</string>
+    <string name="camera_busy_webcam">The camera is streaming as a webcam. Stop the webcam to use it here.</string>
     <string name="continuity_camera_cancelled">Cancelled on phone</string>
 
     <!-- Task notifications -->

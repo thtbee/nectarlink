@@ -237,17 +237,20 @@ internal class DecoderSession(
                 val (csd, idrSlice) = split
                 queueRaw(csd, packet.timeUs, MediaCodec.BUFFER_FLAG_CODEC_CONFIG)
                 drainOutputs()
-                if (!queueRaw(idrSlice, packet.timeUs, MediaCodec.BUFFER_FLAG_KEY_FRAME)) {
-                    requestKeyframe()
-                }
+                if (!queueRaw(idrSlice, packet.timeUs, MediaCodec.BUFFER_FLAG_KEY_FRAME)) lostOne()
                 return drainOutputs()
             }
         }
         val flags = if (packet.keyframe) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-        if (!queueRaw(packet.data, packet.timeUs, flags)) {
-            requestKeyframe()
-        }
+        if (!queueRaw(packet.data, packet.timeUs, flags)) lostOne()
         return drainOutputs()
+    }
+
+    /** A packet didn't go in: the next ones lean on it, so they wait for a keyframe too. */
+    private fun lostOne() {
+        needKeyframe = true
+        askedKeyframe = true
+        requestKeyframe()
     }
 
     companion object {

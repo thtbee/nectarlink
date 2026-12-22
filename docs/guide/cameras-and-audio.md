@@ -108,6 +108,7 @@ If your desktop PC lacks speakers, or you want to walk around the room while lis
      The first time a phone asks, the PC asks you first, since everything it plays, calls included, would go to that phone: **Allow** for this time, or **Allow for this device**.
 2. Both switches stay synchronized in real time. Your PC captures system playback via Windows WASAPI loopback and streams it as uncompressed 16-bit PCM in small QUIC datagrams. The phone plays it through a regular media `AudioTrack`, so its own speaker tuning and sound effects still apply, and keeps about 40 ms buffered to absorb Wi-Fi jitter.
    - Audio goes to the phone that turned **Use phone as speaker** on. When you turn it on from the PC, it goes to the first connected phone.
+   - Unplugging your headphones mutes the PC's sound on the phone, so it doesn't go on aloud. Tap **Play aloud** in the notification, or plug headphones in again, to hear it.
    - On Linux, the PC records its sound with `parec` (in `pulseaudio-utils`) or `pw-record` (in `pipewire-bin`). If neither works, **Phone as speaker** turns off and the PC says what to install. The Connection Doctor checks for them too.
    - On Windows, your PC's own speakers go quiet while the phone plays its sound, so you don't hear it twice, and come back as they were when it stops, when the phone disconnects or when NectarLink quits. If NectarLink crashes meanwhile, they come back at its next start. Speakers you had muted stay muted. Turn off **Mute this PC while a phone plays its sound** in **Settings › Sound and media** to keep both playing. While NectarLink plays your phone's sound or a call on the PC, the PC's speakers stay on.
 3. From the **PC audio** card on your phone (or in `Deck`), you can also adjust your PC's master volume slider, toggle mute, and switch between your PC's connected audio output devices.
@@ -149,6 +150,8 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
    - If you chose **MP3**, **WAV**, or **FLAC** in PC **Settings › Files › Voice recordings** (instead of the default **M4A**), your PC automatically converts the audio file upon arrival.
    - If you added markers during the recording, NectarLink writes a companion `<filename>.markers.txt` file right beside the audio file listing every marker's timestamp and label.
    - If your PC is offline when you finish recording, the voice note stays saved on your phone and is sent automatically as soon as your PC reconnects.
+   - If the app is closed while recording (Android ended it, or the battery ran out), the next start brings back what was recorded until then. It waits in the list; tap **Send** to send it.
+   - **Delete** can be undone for a few seconds.
 
 ## What the Options Do
 

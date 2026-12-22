@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.watch
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -18,10 +19,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -30,6 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,12 +49,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,7 +74,9 @@ import app.nectarlink.android.media.WatchOffers
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.remote.PcMirrorMath
 import app.nectarlink.android.ui.remote.PcMirrorView
+import app.nectarlink.android.ui.rememberControlsTimeout
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import app.nectarlink.core.MediaAction
@@ -214,12 +231,15 @@ private fun WatchScreen(
     }
 
     // The controls fade a few seconds after they show or are used.
-    LaunchedEffect(controls, shownAt) {
-        if (controls) {
-            delay(CONTROLS_MS)
+    val hideAfter = rememberControlsTimeout(CONTROLS_MS)
+    LaunchedEffect(controls, shownAt, hideAfter) {
+        if (controls && hideAfter != null) {
+            delay(hideAfter)
             controls = false
         }
     }
+    // A stream's view does this itself.
+    if (local != null) FullScreenVideo(portrait = local.portrait)
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val onTap: () -> Unit = {
@@ -248,6 +268,18 @@ private fun WatchScreen(
                 onTap = onTap,
             )
         }
+        // The same tap for TalkBack; it takes no touches from the picture under it.
+        val tapLabel = stringResource(if (controls) R.string.desk_hide_controls else R.string.desk_show_controls)
+        Box(
+            Modifier.fillMaxSize().semantics {
+                role = Role.Button
+                contentDescription = tapLabel
+                onClick(label = tapLabel) {
+                    onTap()
+                    true
+                }
+            },
+        )
         AnimatedVisibility(
             visible = controls,
             enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
@@ -260,6 +292,10 @@ private fun WatchScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent)))
+                        // Inside the shade, which still reaches the edge.
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                        )
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -287,7 +323,7 @@ private fun WatchScreen(
                             containerColor = Color.White.copy(alpha = 0.14f),
                             contentColor = Color.White,
                         ),
-                        modifier = Modifier.size(40.dp).semantics { contentDescription = closeLabel },
+                        modifier = Modifier.size(48.dp).semantics { contentDescription = closeLabel },
                     ) {
                         Icon(
                             painter = painterResource(NectarIcons.Close),
@@ -347,6 +383,29 @@ private fun WatchScreen(
     }
 }
 
+/** The whole screen for a video: no system bars, and sideways, unless the video itself is upright. */
+@Composable
+private fun FullScreenVideo(portrait: Boolean?) {
+    val view = LocalView.current
+    val activity = LocalContext.current as? Activity ?: return
+    DisposableEffect(activity, view) {
+        val before = activity.requestedOrientation
+        val bars = WindowCompat.getInsetsController(activity.window, view)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose {
+            bars.show(WindowInsetsCompat.Type.systemBars())
+            activity.requestedOrientation = before
+        }
+    }
+    // Not before its shape is known, or an upright one would turn the phone twice.
+    LaunchedEffect(activity, portrait) {
+        if (portrait != null) {
+            activity.requestedOrientation = PcMirrorMath.fullScreenOrientation(rotateLock = !portrait, watching = false)
+        }
+    }
+}
+
 @Composable
 private fun SkipButton(icon: Int, label: String, onClick: () -> Unit) {
     IconButton(
@@ -373,6 +432,9 @@ private fun SeekBar(positionMs: Long, durationMs: Long, onDrag: () -> Unit, onSe
         modifier = Modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+            )
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

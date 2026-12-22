@@ -101,6 +101,9 @@ object NectarIcons {
     @DrawableRes val Lock: Int = R.drawable.ic_lock
     @DrawableRes val Window: Int = R.drawable.ic_web_asset
     @DrawableRes val Camera: Int = R.drawable.ic_photo_camera
+    @DrawableRes val CameraSwitch: Int = R.drawable.ic_cameraswitch
+    @DrawableRes val Flashlight: Int = R.drawable.ic_flashlight
+    @DrawableRes val FlashlightFilled: Int = R.drawable.ic_flashlight_filled
     @DrawableRes val Keyboard: Int = R.drawable.ic_keyboard
     @DrawableRes val KeyboardFilled: Int = R.drawable.ic_keyboard_filled
     @DrawableRes val Language: Int = R.drawable.ic_language
@@ -226,6 +229,10 @@ object NectarIcons {
         active -> MicFilled
         else -> Mic
     }
+
+    /** The camera's torch: filled while it's on. */
+    @DrawableRes
+    fun forTorch(on: Boolean): Int = if (on) FlashlightFilled else Flashlight
 
     /** Ring PC toggle: active filled ringing bell while ringing, outlined bell at rest. */
     @DrawableRes

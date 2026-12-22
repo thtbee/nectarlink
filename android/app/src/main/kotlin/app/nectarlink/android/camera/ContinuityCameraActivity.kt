@@ -10,6 +10,7 @@ import android.graphics.ImageFormat
 import android.graphics.Matrix
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -43,19 +44,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,12 +81,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -91,6 +102,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.PermissionPrompts
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.detached
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import java.io.ByteArrayOutputStream
@@ -170,35 +182,43 @@ class ContinuityCameraActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     if (hasCamera) {
-                        androidx.compose.runtime.key(pcId, requestId) {
-                            val edits = remember { model.edits(pcId, requestId, initialMode) }
-                            ContinuityCameraScreen(
-                                edits = edits,
-                                pcName = pcName,
-                                onSendResult = { mode, fileName, width, height, jpegBytes ->
-                                    val active = ContinuityCameraRequests.active.value
-                                    if (active?.pcId != edits.pc || active.requestId != edits.request ||
-                                        pcId != edits.pc || requestId != edits.request || completedOrCancelled
-                                    ) return@ContinuityCameraScreen
-                                    completedOrCancelled = true
-                                    ContinuityCameraRequests.clearActive(pcId, requestId)
-                                    ContinuityCameraRequests.dismissNotification(this@ContinuityCameraActivity, pcId)
-                                    app.core.sendCameraCaptureResult(
-                                        pcId = pcId,
-                                        requestId = requestId,
-                                        mode = mode,
-                                        fileName = fileName,
-                                        mime = "image/jpeg",
-                                        width = width,
-                                        height = height,
-                                        data = jpegBytes,
-                                    )
-                                    finish()
-                                },
-                                onCancel = { reason ->
-                                    cancelAndFinish(reason)
-                                },
-                            )
+                        WithFreeCamera(Modifier.fillMaxSize()) {
+                            androidx.compose.runtime.key(pcId, requestId) {
+                                val edits = remember { model.edits(pcId, requestId, initialMode) }
+                                ContinuityCameraScreen(
+                                    edits = edits,
+                                    pcName = pcName,
+                                    onSendResult = { mode, fileName, width, height, jpegBytes ->
+                                        val active = ContinuityCameraRequests.active.value
+                                        if (active?.pcId != edits.pc || active.requestId != edits.request ||
+                                            pcId != edits.pc || requestId != edits.request || completedOrCancelled
+                                        ) {
+                                            // Another request took this one's place, so nobody waits for
+                                            // the picture any more: it's kept, and the screen goes.
+                                            edits.sending.value = false
+                                            giveUp(edits, jpegBytes)
+                                            return@ContinuityCameraScreen
+                                        }
+                                        completedOrCancelled = true
+                                        ContinuityCameraRequests.clearActive(pcId, requestId)
+                                        ContinuityCameraRequests.dismissNotification(this@ContinuityCameraActivity, pcId)
+                                        app.core.sendCameraCaptureResult(
+                                            pcId = pcId,
+                                            requestId = requestId,
+                                            mode = mode,
+                                            fileName = fileName,
+                                            mime = "image/jpeg",
+                                            width = width,
+                                            height = height,
+                                            data = jpegBytes,
+                                        )
+                                        finish()
+                                    },
+                                    onCancel = { reason ->
+                                        cancelAndFinish(reason)
+                                    },
+                                )
+                            }
                         }
                     } else {
                         Box(
@@ -264,6 +284,16 @@ class ContinuityCameraActivity : ComponentActivity() {
         return true
     }
 
+    private fun giveUp(edits: CaptureEdits, picture: ByteArray) {
+        val core = (application as NectarlinkApplication).core
+        core.keepUndelivered(edits.pc, "image/jpeg", picture)
+        core.cancelCameraCapture(edits.pc, edits.request, getString(R.string.continuity_camera_cancelled))
+        if (pcId == edits.pc && requestId == edits.request) {
+            completedOrCancelled = true
+            finish()
+        }
+    }
+
     private fun cancelAndFinish(reason: String) {
         if (!completedOrCancelled && pcId.isNotEmpty() && requestId.isNotEmpty()) {
             completedOrCancelled = true
@@ -311,7 +341,9 @@ private fun ContinuityCameraScreen(
     var mode by edits.mode
     var useFrontCamera by edits.useFrontCamera
     var flashOn by edits.flashOn
-    var liveQuad by remember { mutableStateOf(DocumentScannerProcessor.DEFAULT_QUAD) }
+    // Null while the camera sees no document.
+    var liveQuad by remember { mutableStateOf<QuadCorners?>(null) }
+    var liveAspect by remember { mutableFloatStateOf(3f / 4f) }
     var capturedBitmap by edits.capturedBitmap
     var editQuad by edits.editQuad
     var enhanceScan by edits.enhanceScan
@@ -329,6 +361,8 @@ private fun ContinuityCameraScreen(
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
+    var cameraFailed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
     val cancelledText = stringResource(R.string.continuity_camera_cancelled)
 
     // If recreation cancels encoding, restart it in the new composition. Only
@@ -356,7 +390,7 @@ private fun ContinuityCameraScreen(
             capturedBitmap = null
             rectifiedBitmap = null
             showRectifiedPreview = false
-        } else if (!busy) {
+        } else {
             onCancel(cancelledText)
         }
     }
@@ -373,8 +407,9 @@ private fun ContinuityCameraScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner, mode, useFrontCamera, capturedBitmap == null) {
+    DisposableEffect(lifecycleOwner, mode, useFrontCamera, capturedBitmap == null, attempt) {
         var disposed = false
+        var stopWatching: () -> Unit = {}
         var bound = emptyArray<androidx.camera.core.UseCase>()
         val providerFuture = ProcessCameraProvider.getInstance(context)
         if (capturedBitmap == null) {
@@ -414,7 +449,10 @@ private fun ContinuityCameraScreen(
                                         val (luma, w, h) = lumaData
                                         val quad = DocumentScannerProcessor.detectDocumentQuad(luma, w, h)
                                         ContextCompat.getMainExecutor(context).execute {
-                                            if (!disposed) liveQuad = quad
+                                            if (!disposed) {
+                                                liveQuad = quad.takeIf { it != DocumentScannerProcessor.DEFAULT_QUAD }
+                                                liveAspect = w.toFloat() / h
+                                            }
                                         }
                                     }
                                 }
@@ -427,13 +465,19 @@ private fun ContinuityCameraScreen(
                         provider.bindToLifecycle(lifecycleOwner, selector, *bound)
                     }
                     boundCamera = cam
+                    cameraFailed = false
+                    stopWatching = cam.watchCamera(lifecycleOwner) { works -> cameraFailed = !works }
                     cam.cameraControl.enableTorch(flashOn && (!useFrontCamera || mode == "scan"))
+                }.onFailure {
+                    Log.w("ContinuityCamera", "can't open the camera", it)
+                    cameraFailed = true
                 }
             }, ContextCompat.getMainExecutor(context))
         }
 
         onDispose {
             disposed = true
+            stopWatching()
             imageCapture = null
             boundCamera = null
             capturing = false
@@ -455,53 +499,45 @@ private fun ContinuityCameraScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        // Top header bar
+        // As in every camera app: close at one end, the torch at the other.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            IconButton(onClick = { onCancel(cancelledText) }) {
+                Icon(painterResource(NectarIcons.Close), stringResource(R.string.action_cancel))
+            }
+            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = stringResource(
                         if (mode == "scan") R.string.continuity_camera_scan_title else R.string.continuity_camera_photo_title,
                     ),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.continuity_camera_for_pc, pcName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-
             if (capturedBitmap == null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = mode == "photo",
-                        onClick = { mode = "photo" },
-                        label = { Text(stringResource(R.string.continuity_camera_mode_photo)) },
-                    )
-                    FilterChip(
-                        selected = mode == "scan",
-                        onClick = {
-                            mode = "scan"
-                            useFrontCamera = false
-                        },
-                        label = { Text(stringResource(R.string.continuity_camera_mode_scan)) },
-                    )
+                IconToggleButton(
+                    checked = flashOn,
+                    onCheckedChange = { on ->
+                        flashOn = on
+                        boundCamera?.cameraControl?.enableTorch(on && (!useFrontCamera || mode == "scan"))
+                        imageCapture?.flashMode = if (on) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+                    },
+                    enabled = !busy,
+                ) {
+                    Icon(painterResource(NectarIcons.forTorch(flashOn)), stringResource(R.string.webcam_torch))
                 }
-            }
-
-            Spacer(Modifier.width(8.dp))
-            TextButton(
-                onClick = { onCancel(cancelledText) },
-                enabled = !busy,
-            ) {
-                Text(stringResource(R.string.action_cancel))
+            } else {
+                Spacer(Modifier.width(48.dp))
             }
         }
 
@@ -519,24 +555,16 @@ private fun ContinuityCameraScreen(
                     factory = { previewView.detached() },
                     modifier = Modifier.fillMaxSize(),
                 )
-                if (mode == "scan") {
-                    val primaryColor = MaterialTheme.colorScheme.primary
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val q = liveQuad.ordered()
-                        val p1 = Offset(q.topLeft.x * size.width, q.topLeft.y * size.height)
-                        val p2 = Offset(q.topRight.x * size.width, q.topRight.y * size.height)
-                        val p3 = Offset(q.bottomRight.x * size.width, q.bottomRight.y * size.height)
-                        val p4 = Offset(q.bottomLeft.x * size.width, q.bottomLeft.y * size.height)
-                        val path = Path().apply {
-                            moveTo(p1.x, p1.y)
-                            lineTo(p2.x, p2.y)
-                            lineTo(p3.x, p3.y)
-                            lineTo(p4.x, p4.y)
-                            close()
-                        }
-                        drawPath(path, color = primaryColor.copy(alpha = 0.18f))
-                        drawPath(path, color = primaryColor, style = Stroke(width = 3.dp.toPx()))
-                    }
+                if (cameraFailed) {
+                    CameraTrouble(
+                        text = stringResource(R.string.camera_unavailable),
+                        action = stringResource(R.string.action_try_again),
+                        onAction = { attempt++ },
+                        modifier = Modifier.fillMaxSize(),
+                        color = Color.White,
+                    )
+                } else if (mode == "scan") {
+                    FoundDocument(liveQuad, liveAspect, MaterialTheme.colorScheme.primary, Modifier.fillMaxSize())
                 }
             } else {
                 val rectBmp = rectifiedBitmap
@@ -590,28 +618,32 @@ private fun ContinuityCameraScreen(
         // Bottom controls
         val currentCaptured = capturedBitmap
         if (currentCaptured == null) {
+            SingleChoiceSegmentedButtonRow(
+                Modifier.padding(top = 16.dp).widthIn(max = 280.dp).align(Alignment.CenterHorizontally),
+            ) {
+                val modes = listOf("photo" to R.string.continuity_camera_mode_photo, "scan" to R.string.continuity_camera_mode_scan)
+                modes.forEachIndexed { index, (name, label) ->
+                    SegmentedButton(
+                        selected = mode == name,
+                        onClick = {
+                            mode = name
+                            if (name == "scan") useFrontCamera = false
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                        enabled = !busy,
+                        icon = {},
+                    ) {
+                        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                OutlinedButton(
-                    onClick = {
-                        flashOn = !flashOn
-                        boundCamera?.cameraControl?.enableTorch(flashOn && (!useFrontCamera || mode == "scan"))
-                        imageCapture?.flashMode = if (flashOn) {
-                            ImageCapture.FLASH_MODE_ON
-                        } else {
-                            ImageCapture.FLASH_MODE_OFF
-                        }
-                    },
-                    enabled = !busy,
-                ) {
-                    Text(stringResource(if (flashOn) R.string.webcam_turn_torch_off else R.string.webcam_turn_torch_on))
-                }
-
+                Spacer(Modifier.weight(1f))
                 // Shutter button
                 val shutterDesc = stringResource(
                     if (mode == "scan") R.string.continuity_camera_shutter_scan else R.string.continuity_camera_shutter_photo,
@@ -628,14 +660,14 @@ private fun ContinuityCameraScreen(
                             role = Role.Button
                             contentDescription = shutterDesc
                         }
-                        .clickable(enabled = !busy) {
+                        .clickable(enabled = !busy && !cameraFailed) {
                             val cap = imageCapture
                             if (cap == null) {
                                 val fallback = previewView.bitmap ?: return@clickable
                                 onPhotoCaptured(
                                     bmp = fallback,
                                     mode = mode,
-                                    fallbackQuad = liveQuad,
+                                    fallbackQuad = liveQuad ?: DocumentScannerProcessor.DEFAULT_QUAD,
                                     onReady = { bmp, q ->
                                         capturedBitmap = bmp
                                         editQuad = q
@@ -653,7 +685,7 @@ private fun ContinuityCameraScreen(
                                         val detectedQuad = if (decoded != null && mode == "scan") {
                                             DocumentScannerProcessor.detectDocumentQuad(decoded)
                                         } else {
-                                            liveQuad
+                                            liveQuad ?: DocumentScannerProcessor.DEFAULT_QUAD
                                         }
                                         ContextCompat.getMainExecutor(context).execute {
                                             if (cap !== imageCapture) return@execute
@@ -676,7 +708,7 @@ private fun ContinuityCameraScreen(
                                                 onPhotoCaptured(
                                                     bmp = fallback,
                                                     mode = mode,
-                                                    fallbackQuad = liveQuad,
+                                                    fallbackQuad = liveQuad ?: DocumentScannerProcessor.DEFAULT_QUAD,
                                                     onReady = { bmp, q ->
                                                         capturedBitmap = bmp
                                                         editQuad = q
@@ -690,15 +722,16 @@ private fun ContinuityCameraScreen(
                         },
                 )
 
-                if (mode == "photo") {
-                    OutlinedButton(
-                        onClick = { useFrontCamera = !useFrontCamera },
-                        enabled = !busy,
-                    ) {
-                        Text(stringResource(R.string.webcam_switch_camera))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    if (mode == "photo") {
+                        FilledTonalIconButton(
+                            onClick = { useFrontCamera = !useFrontCamera },
+                            enabled = !busy,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(painterResource(NectarIcons.CameraSwitch), stringResource(R.string.webcam_switch_camera))
+                        }
                     }
-                } else {
-                    Spacer(Modifier.width(88.dp))
                 }
             }
         } else {

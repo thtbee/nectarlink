@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -166,7 +168,7 @@ internal fun VoiceTypingBar(
                 }
                 val preview = joined.trimStart()
                 state = DictateState.Typing(preview)
-                core.remoteText(pcId, joined) { access ->
+                core.remoteText(pcId, joined, evenLate = true) { access ->
                     onStatus(access)
                     state = DictateState.Idle(lastTyped = preview)
                 }
@@ -189,7 +191,7 @@ internal fun VoiceTypingBar(
                     if (joined.isNotEmpty()) {
                         val preview = joined.trimStart()
                         state = DictateState.Typing(preview)
-                        core.remoteText(pcId, joined) { access ->
+                        core.remoteText(pcId, joined, evenLate = true) { access ->
                             onStatus(access)
                             state = DictateState.Idle(lastTyped = preview)
                         }
@@ -337,7 +339,7 @@ internal fun VoiceTypingBar(
                 color = buttonBg,
                 contentColor = buttonFg,
                 modifier = Modifier
-                    .height(40.dp)
+                    .heightIn(min = 48.dp)
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
                         contentDescription = dictateLabel
@@ -361,7 +363,7 @@ internal fun VoiceTypingBar(
                         val holdThresholdMs = 350L
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)
-                            val downTime = System.currentTimeMillis()
+                            val downTime = SystemClock.uptimeMillis()
                             val wasListening = currentIsListening
 
                             if (wasListening) {
@@ -388,7 +390,7 @@ internal fun VoiceTypingBar(
                                         val ev = awaitPointerEvent()
                                         if (ev.changes.none { it.pressed }) break
                                     }
-                                    val heldMs = System.currentTimeMillis() - downTime
+                                    val heldMs = SystemClock.uptimeMillis() - downTime
                                     if (heldMs >= holdThresholdMs) {
                                         stopRecognition()
                                     }

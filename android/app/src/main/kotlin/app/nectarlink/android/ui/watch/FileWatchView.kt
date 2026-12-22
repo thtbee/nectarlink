@@ -33,13 +33,19 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.nectarlink.android.R
+import app.nectarlink.android.media.GuardPlayback
 import app.nectarlink.android.media.PcFileSource
 import app.nectarlink.core.WatchFileOffer
+import kotlin.concurrent.thread
 
 /** A video file playing on the phone (Play on phone): whether it plays, and play or pause. */
 @Stable
 class LocalPlayback {
     var playing by mutableStateOf(false)
+        internal set
+
+    /** Whether the video is upright; null until it's known. */
+    var portrait by mutableStateOf<Boolean?>(null)
         internal set
 
     internal var player: MediaPlayer? = null
@@ -50,10 +56,33 @@ class LocalPlayback {
     /** Whether the PC's player was paused for this already. */
     internal var tookOver = false
 
+    /** Paused by the user or for another sound, so it stays paused when the picture comes back. */
+    internal var paused = false
+        private set
+
     fun toggle() {
         val player = player ?: return
-        runCatching { if (player.isPlaying) player.pause() else player.start() }
+        val plays = runCatching { player.isPlaying }.getOrDefault(false)
+        runCatching { if (plays) player.pause() else player.start() }
+        paused = plays
         playing = runCatching { player.isPlaying }.getOrDefault(false)
+    }
+
+    fun pause() {
+        if (playing) toggle()
+    }
+
+    /** As [toggle] on a playing video, without Android's player. */
+    internal fun markPausedForTest() {
+        paused = true
+    }
+
+    /** The player is ready: it goes on from [atMs], or shows that place and waits when it was [paused]. */
+    internal fun begin(atMs: Long, seek: (Long) -> Unit, start: () -> Unit) {
+        // Seeking draws the picture there, also at the very start.
+        if (atMs > 0 || paused) seek(atMs)
+        if (!paused) start()
+        playing = !paused
     }
 
     /** Where it is, in milliseconds. */
@@ -84,6 +113,8 @@ internal class WatchPlayerSession(
     private val stopPlayer: () -> Unit,
     private val releasePlayer: () -> Unit,
     private val onDetachPrepared: (Long?) -> Unit,
+    /** Runs the player's stop and release, which wait for its own threads: never on the main one. */
+    private val inBackground: (() -> Unit) -> Unit = { it() },
 ) {
     var prepared: Boolean = false
         private set
@@ -125,10 +156,11 @@ internal class WatchPlayerSession(
             // Source close is idempotent; keep source-first release order explicit.
             closeSource()
         }
-        if (prepared) {
-            stopPlayer()
+        val stop = prepared
+        inBackground {
+            if (stop) stopPlayer()
+            releasePlayer()
         }
-        releasePlayer()
     }
 }
 
@@ -169,12 +201,13 @@ fun FileWatchView(
             clearSurface = { runCatching { player.setSurface(null) } },
             closeSource = { source.close() },
             stopPlayer = { runCatching { player.stop() } },
-            releasePlayer = { player.release() },
+            releasePlayer = { runCatching { player.release() } },
             onDetachPrepared = { pos ->
                 if (pos != null) playback.resumeAtMs = pos
                 if (playback.player === player) playback.player = null
                 playback.playing = false
             },
+            inBackground = { release -> thread(name = "watch-release") { release() } },
         )
         activeSession.current = session
         player.setAudioAttributes(
@@ -185,7 +218,10 @@ fun FileWatchView(
         )
         player.setSurface(target)
         player.setOnVideoSizeChangedListener { _, width, height ->
-            if (!session.detached && width > 0 && height > 0) videoSize = IntSize(width, height)
+            if (!session.detached && width > 0 && height > 0) {
+                videoSize = IntSize(width, height)
+                playback.portrait = height > width
+            }
         }
         player.setOnErrorListener { _, what, extra ->
             if (session.detached) return@setOnErrorListener true
@@ -201,9 +237,7 @@ fun FileWatchView(
             if (!session.markPrepared()) return@setOnPreparedListener
             playback.player = prepared
             val at = playback.resumeAtMs ?: file.positionMs.toLong()
-            if (at > 0) prepared.seekTo(at, MediaPlayer.SEEK_CLOSEST)
-            prepared.start()
-            playback.playing = true
+            playback.begin(at, { prepared.seekTo(it, MediaPlayer.SEEK_CLOSEST) }, { prepared.start() })
             if (!playback.tookOver) {
                 playback.tookOver = true
                 started()
@@ -226,6 +260,8 @@ fun FileWatchView(
             session.dispose()
         }
     }
+
+    GuardPlayback(playback.playing) { playback.pause() }
 
     Box(modifier, contentAlignment = Alignment.Center) {
         val ratio = videoSize?.let { it.width.toFloat() / it.height }

@@ -18,7 +18,7 @@ mod imp {
         time::{Duration, Instant},
     };
 
-    use nectarlink_core::{DeviceId, Error, FeatureState, LinkState, MediaAction, PlayOnPhone};
+    use nectarlink_core::{DeviceId, Error, FeatureState, MediaAction, PlayOnPhone};
     #[cfg(windows)]
     use windows::Win32::{
         Foundation::{HWND, RECT},
@@ -37,8 +37,7 @@ mod imp {
     /// playback, else the first one online.
     pub fn phone() -> Option<(DeviceId, String)> {
         core_host::host().hub.read(|s| {
-            let online: Vec<_> =
-                s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
+            let online: Vec<_> = s.devices.iter().filter(|d| !d.is_pc() && d.is_online()).collect();
             let watches = |id: &DeviceId| {
                 s.matrices.get(id).and_then(|m| m.state("media.play_on_phone"))
                     == Some(FeatureState::Available)

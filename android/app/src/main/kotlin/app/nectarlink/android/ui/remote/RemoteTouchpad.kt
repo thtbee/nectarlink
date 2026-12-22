@@ -197,6 +197,15 @@ internal fun TouchpadView(
     var typed by remember { mutableStateOf(TextFieldValue("")) }
     val activeMods = remember { mutableStateListOf<String>() }
 
+    LaunchedEffect(core, pcId) {
+        core.typingLost.collect {
+            if (it == pcId) {
+                typed = TextFieldValue("")
+                utteranceJoiner.reset()
+            }
+        }
+    }
+
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val imeVisible = WindowInsets.isImeVisible
@@ -233,6 +242,11 @@ internal fun TouchpadView(
         // While typing, a strip of touchpad stays when there's room for it and the
         // field, so the pointer can move without closing the keyboard (#52).
         val padWhileTyping = maxHeight >= ROOM_FOR_PAD_WHILE_TYPING
+        // Short of room (sideways, or in a small window), the pad stays usable and the rows
+        // under it go, the keys first; Keyboard brings them back.
+        val typing = imeVisible || showKeyboard
+        val roomForKeys = typing || maxHeight >= ROOM_FOR_KEYS
+        val roomForVoice = typing || maxHeight >= ROOM_FOR_VOICE
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -335,7 +349,7 @@ internal fun TouchpadView(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 // Voice typing bar (Dictate button: hold to talk, or tap to start/stop)
-                VoiceTypingBar(
+                if (roomForVoice) VoiceTypingBar(
                     pcId = pcId,
                     pcName = pcName,
                     core = core,
@@ -345,7 +359,7 @@ internal fun TouchpadView(
                 )
 
                 // Special keys & modifiers bar (always accessible in Touchpad mode)
-                SpecialKeysBar(
+                if (roomForKeys) SpecialKeysBar(
                     activeMods = activeMods,
                     showExtraKeys = showKeyboard,
                     onToggleMod = { mod ->
@@ -362,52 +376,56 @@ internal fun TouchpadView(
             // Soft keyboard input row when toggled open
             if (showKeyboard) {
                 val typePlaceholder = stringResource(R.string.remote_type_placeholder, pcName)
-                OutlinedTextField(
-                    value = typed,
-                    onValueChange = { next ->
-                        val diff = typingDiff(typed.text, next.text)
-                        if (activeMods.isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 &&
-                            diff.added[0].isLetterOrDigit()
-                        ) {
-                            // A shortcut (Ctrl+C...), not text: it stays out of the field.
-                            core.remoteKey(pcId, diff.added.lowercase(), activeMods.toList(), onStatus)
-                            activeMods.clear()
-                            return@OutlinedTextField
-                        }
-                        repeat(diff.backspaces) { i ->
-                            core.remoteKey(pcId, "backspace", if (i == 0) activeMods.toList() else emptyList(), onStatus)
-                        }
-                        if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus)
-                        if (diff.backspaces > 0 || diff.added.isNotEmpty()) activeMods.clear()
-                        // The cursor and selection here are free to move: an edit anywhere
-                        // goes over as Backspaces from the end, then what follows it again.
-                        typed = next
-                    },
-                    placeholder = { Text(typePlaceholder) },
-                    maxLines = 4,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(
-                        onSend = {
-                            core.remoteKey(pcId, "enter", activeMods.toList(), onStatus)
-                            activeMods.clear()
-                            typed = TextFieldValue("")
-                        },
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                        // Backspace with nothing typed here still deletes on the PC.
-                        .onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && event.key == Key.Backspace && typed.text.isEmpty()) {
-                                core.remoteKey(pcId, "backspace", activeMods.toList(), onStatus)
+                PrivateTyping {
+                    OutlinedTextField(
+                        value = typed,
+                        onValueChange = { next ->
+                            val diff = typingDiff(typed.text, next.text)
+                            if (activeMods.isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 &&
+                                diff.added[0].isLetterOrDigit()
+                            ) {
+                                // A shortcut (Ctrl+C...), not text: it stays out of the field.
+                                core.remoteKey(pcId, diff.added.lowercase(), activeMods.toList(), onStatus)
                                 activeMods.clear()
-                                true
-                            } else {
-                                false
+                                return@OutlinedTextField
                             }
-                        }
-                        .semantics { contentDescription = typePlaceholder },
-                )
+                            repeat(diff.backspaces) { i ->
+                                core.remoteKey(pcId, "backspace", if (i == 0) activeMods.toList() else emptyList(), onStatus)
+                            }
+                            if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus = onStatus)
+                            if (diff.backspaces > 0 || diff.added.isNotEmpty()) activeMods.clear()
+                            // The cursor and selection here are free to move: an edit anywhere
+                            // goes over as Backspaces from the end, then what follows it again.
+                            typed = next
+                        },
+                        placeholder = { Text(typePlaceholder) },
+                        maxLines = 4,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(
+                            onSend = {
+                                core.remoteKey(pcId, "enter", activeMods.toList(), onStatus)
+                                activeMods.clear()
+                                typed = TextFieldValue("")
+                                // A new line: what's said next doesn't start with a space.
+                                utteranceJoiner.reset()
+                            },
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                            // Backspace with nothing typed here still deletes on the PC.
+                            .onPreviewKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyDown && event.key == Key.Backspace && typed.text.isEmpty()) {
+                                    core.remoteKey(pcId, "backspace", activeMods.toList(), onStatus)
+                                    activeMods.clear()
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            .semantics { contentDescription = typePlaceholder },
+                    )
+                }
             }
 
             // While typing, the strip sits right above the keyboard, under the
@@ -434,6 +452,10 @@ private val PAD_WHILE_TYPING = 96.dp
  * of the keys below them, which scroll to make room.
  */
 private val ROOM_FOR_PAD_WHILE_TYPING = 280.dp
+
+/** Height that leaves the pad 160 dp beside the mouse buttons and Dictate, and with the keys as well. */
+private val ROOM_FOR_VOICE = 300.dp
+private val ROOM_FOR_KEYS = 410.dp
 
 @Composable
 private fun SpecialKeysBar(
@@ -482,7 +504,7 @@ private fun SpecialKeysBar(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(36.dp)
+                        .height(48.dp)
                         .semantics(mergeDescendants = true) {
                             role = Role.Switch
                             this.selected = selected
@@ -525,7 +547,7 @@ private fun SpecialKeysBar(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .weight(1f)
-                        .height(36.dp)
+                        .height(48.dp)
                         .semantics(mergeDescendants = true) {
                             role = Role.Button
                             contentDescription = navKey.a11yLabel
@@ -573,7 +595,7 @@ private fun SpecialKeysBar(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .weight(1f)
-                            .height(36.dp)
+                            .height(48.dp)
                             .semantics(mergeDescendants = true) {
                                 role = Role.Button
                                 contentDescription = a11yLabel

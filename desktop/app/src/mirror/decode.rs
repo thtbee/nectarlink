@@ -595,29 +595,29 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
     ffi::video_clear(&stream);
 }
 
-pub(super) fn should_show_frame(queued: usize, since_shown: Duration) -> bool {
+pub(crate) fn should_show_frame(queued: usize, since_shown: Duration) -> bool {
     queued == 0 || since_shown >= SHOW_AT_LEAST_EVERY
 }
 
 /// A lost packet breaks the reference chain; age alone does not. Resume at
 /// a keyframe after a sequence gap, but keep decoding contiguous old packets
 /// so that skipping their conversion can catch us up.
-pub(super) struct DecodeGate {
+pub(crate) struct DecodeGate {
     pub(super) next: Option<usize>,
     needs_keyframe: bool,
 }
 
 impl DecodeGate {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self { next: None, needs_keyframe: true }
     }
 
-    pub(super) fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.next = None;
         self.needs_keyframe = true;
     }
 
-    pub(super) fn packet(&mut self, sequence: usize, keyframe: bool) -> (bool, bool) {
+    pub(crate) fn packet(&mut self, sequence: usize, keyframe: bool) -> (bool, bool) {
         let gap = self.next.is_some_and(|next| next != sequence);
         self.next = Some(sequence.wrapping_add(1));
         let reset = gap && !self.needs_keyframe;

@@ -95,17 +95,25 @@ pub fn start(device: Option<DeviceId>) {
     }
 }
 
+/// Counts asks for a phone's camera, so a timeout only ends the ask it was set for.
+static ASKS: AtomicU64 = AtomicU64::new(0);
+/// A phone shows the request for two minutes. One before 0.1.7 doesn't say when it's over.
+const ASK_TIMEOUT: Duration = Duration::from_secs(130);
+
 fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>) {
     let Some(device) = device else {
         spawn_remote_stop(before);
         return;
     };
     set_selected_phone(device);
-    state(|s| {
+    let already_on = state(|s| {
+        let on = matches!(s.phase, Phase::Streaming { source: Source::Camera, device: Some(d), .. } if d == device);
         s.phase = Phase::Asking { source: Source::Camera, device: Some(device) };
         s.owns_mirror = false;
         sync_mirror_tap(s);
+        on
     });
+    let ask = ASKS.fetch_add(1, Ordering::Relaxed) + 1;
     core_host::host().hub.changed(Changes::WEBCAM);
 
     let Some(node) = core_host::node() else { return };
@@ -134,6 +142,25 @@ fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>) {
                     sync_mirror_tap(s);
                 }
             });
+            refresh_idle_frame();
+            core_host::host().hub.changed(Changes::WEBCAM);
+            return;
+        }
+        // Already streaming, it only changes camera or size and there's nothing to answer.
+        if already_on {
+            return;
+        }
+        tokio::time::sleep(ASK_TIMEOUT).await;
+        let gave_up = state(|s| {
+            let waiting = ASKS.load(Ordering::Relaxed) == ask
+                && matches!(s.phase, Phase::Asking { source: Source::Camera, device: Some(d) } if d == device);
+            if waiting {
+                s.phase = Phase::Ended { reason: describe(&Error::Timeout) };
+                sync_mirror_tap(s);
+            }
+            waiting
+        });
+        if gave_up {
             refresh_idle_frame();
             core_host::host().hub.changed(Changes::WEBCAM);
         }

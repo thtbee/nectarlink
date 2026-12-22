@@ -9,6 +9,7 @@ import app.nectarlink.core.DeckState
 /** What [PcMirrorView] reads of its PC. */
 internal data class PcViewInfo(
     val sendsSound: Boolean,
+    val canWake: Boolean,
     val online: Boolean,
     val deckLayout: DeckLayout?,
     val deckState: DeckState?,
@@ -20,6 +21,7 @@ internal data class PcViewInfo(
     companion object {
         fun of(pc: Device?, showDeckControls: Boolean): PcViewInfo = PcViewInfo(
             sendsSound = pc?.has(PcViewerSound.CAPABILITY) == true,
+            canWake = pc?.canWake == true,
             online = pc?.online == true,
             deckLayout = if (showDeckControls) pc?.deckLayout else null,
             deckState = if (showDeckControls) pc?.deckState else null,

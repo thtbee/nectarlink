@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.service.ForegroundServiceStart
+import app.nectarlink.android.service.NetworkAwake
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorAudioConfig
@@ -80,10 +81,6 @@ class MicService : Service() {
                 }
             }
             ACTION_STOP -> {
-                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) && !running) {
-                    stopAfterForeground("")
-                    return START_NOT_STICKY
-                }
                 val pcId = _streaming.value
                 running = false
                 // The phone's user stopped it: tell the PC.
@@ -91,9 +88,6 @@ class MicService : Service() {
                     (application as NectarlinkApplication).core.micStop(pcId)
                 }
                 if (job == null) stopSelf(startId)
-            }
-            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true && !running) {
-                stopAfterForeground("")
             }
         }
         return START_NOT_STICKY
@@ -126,12 +120,14 @@ class MicService : Service() {
             Log.w(TAG, "can't enter mic foreground service", it)
         }.isSuccess
         if (!startedFg) {
-            ForegroundServiceStart.showRetry(this)
+            ForegroundServiceStart.showRetry(this, R.string.start_failed_microphone)
             core.micStop(pcId)
             stopSelf(lastStartId)
             return
         }
         running = true
+        // With the screen off the phone would doze, miss the PC's keep-alives and be dropped.
+        NetworkAwake.hold(this, AWAKE, AWAKE_MAX_MS)
         _streaming.value = pcId
         val token = Any().also { current = it }
         // One microphone stream at a time: an older one still winding down finishes first.
@@ -139,7 +135,11 @@ class MicService : Service() {
         job = scope.launch {
             previous?.join()
             try {
-                val stream = core.micOpen(pcId) ?: return@launch
+                val stream = core.micOpen(pcId)
+                if (stream == null) {
+                    core.micStop(pcId)
+                    return@launch
+                }
                 val minimum = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 val recorder = AudioRecord(
                     MediaRecorder.AudioSource.VOICE_COMMUNICATION,
@@ -217,6 +217,7 @@ class MicService : Service() {
         if (current !== token) return
         current = null
         running = false
+        NetworkAwake.release(this, AWAKE)
         _streaming.value = null
         job = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -249,6 +250,7 @@ class MicService : Service() {
         current = null
         main.removeCallbacksAndMessages(null)
         scope.cancel()
+        NetworkAwake.release(this, AWAKE)
         _streaming.value = null
         super.onDestroy()
     }
@@ -257,6 +259,8 @@ class MicService : Service() {
         private const val TAG = "MicService"
         private const val CHANNEL = "mic"
         private const val NOTIFICATION_ID = 9
+        private const val AWAKE = "mic"
+        private const val AWAKE_MAX_MS = 4 * 60 * 60 * 1000L
         private const val RATE = 48_000
 
         /** 10 ms of 16-bit mono at [RATE]. */
@@ -284,7 +288,7 @@ class MicService : Service() {
             val intent = Intent(context, MicService::class.java).setAction(ACTION_START).putExtra(EXTRA_PC, pcId)
             ForegroundServiceStart.capture(context, intent).onFailure {
                 Log.w(TAG, "can't start mic service", it)
-                ForegroundServiceStart.showRetry(context)
+                ForegroundServiceStart.showRetry(context, R.string.start_failed_microphone)
                 (context.applicationContext as? NectarlinkApplication)?.core?.micStop(pcId)
             }
         }

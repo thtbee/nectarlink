@@ -32,10 +32,11 @@ internal object DeskTray {
 
     /**
      * How long until the tray hides, given the last touch at [lastTouchMs]: null while
-     * [holding] (dragging the volume, holding Lock PC), else never less than 0.
+     * [holding] (dragging the volume, holding Lock PC) or when it never hides by itself
+     * ([hideAfterMs] null, under TalkBack), else never less than 0.
      */
-    fun remaining(nowMs: Long, lastTouchMs: Long, holding: Boolean): Long? =
-        if (holding) null else max(0L, lastTouchMs + HIDE_AFTER_MS - nowMs)
+    fun remaining(nowMs: Long, lastTouchMs: Long, holding: Boolean, hideAfterMs: Long? = HIDE_AFTER_MS): Long? =
+        if (holding || hideAfterMs == null) null else max(0L, lastTouchMs + hideAfterMs - nowMs)
 }
 
 /** Night: the screen as dim as Android lets an app make it, chosen by hand or by the light sensor. */

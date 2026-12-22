@@ -13,7 +13,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
+import android.util.Range
 import android.util.Size
 import android.view.Display
 import android.view.OrientationEventListener
@@ -27,6 +29,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import app.nectarlink.android.mirror.KeyframeAsks
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
@@ -62,12 +65,13 @@ internal class CameraEncoder(
     private val lifecycleOwner: LifecycleOwner,
     private val stream: MirrorStream,
     initialHeight: Int,
-    private val fps: Int,
+    private val askedFps: Int,
     initialCamera: String,
     private val preferredCodec: String = "h264",
     initialZoomRatio: Float = 1f,
     private val onStateChanged: (CameraLiveState) -> Unit,
-    private val onEnded: () -> Unit,
+    /** It's over; whether any video reached the PC's side of the stream. */
+    private val onEnded: (sentVideo: Boolean) -> Unit,
 ) {
     private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -88,11 +92,16 @@ internal class CameraEncoder(
     private val displayManager = this.context.getSystemService(DisplayManager::class.java)
 
     @Volatile private var running = true
+    @Volatile private var sentVideo = false
     @Volatile private var keyframeWanted = false
+    private val keyframeAsks = KeyframeAsks()
     @Volatile private var hevcFailed = false
     /** Times the H.264 encoder was started again after it failed while streaming. */
     @Volatile private var h264Restarts = 0
     @Volatile private var cameraFacing: String = if (initialCamera == "front") "front" else "back"
+
+    /** What the camera in use gives of the rate the PC asked for; the PC is told this one. */
+    @Volatile private var fps: Int = cameraFps(this.context, cameraFacing, askedFps)
 
     /** Whether the camera in use and the encoder can both do 4K. */
     @Volatile var supports4k: Boolean = supports4k(this.context, cameraFacing)
@@ -185,7 +194,8 @@ internal class CameraEncoder(
         main.post {
             runCatching { displayManager?.unregisterDisplayListener(displayListener) }
             runCatching { orientationListener.disable() }
-            runCatching { cameraProvider?.unbindAll() }
+            // Only its own: the pairing scanner and the photo screen use the same provider.
+            encoderPreview?.let { runCatching { cameraProvider?.unbind(it) } }
             boundCamera = null
             encoderPreview = null
         }
@@ -193,7 +203,7 @@ internal class CameraEncoder(
             activeCodec?.stop()
             activeCodec = null
             runCatching { stream.end() }
-            main.post { onEnded() }
+            main.post { onEnded(sentVideo) }
         }
         surfaceThread.shutdown()
     }
@@ -209,6 +219,7 @@ internal class CameraEncoder(
             cameraFacing = normalized
             // The other camera may not do 4K (front cameras often don't).
             supports4k = supports4k(context, normalized)
+            fps = cameraFps(context, normalized, askedFps)
             targetHeight = normalizeHeight(targetHeight, supports4k)
             bindCamera()
         }
@@ -281,7 +292,10 @@ internal class CameraEncoder(
         val encPreview = Preview.Builder()
             .setResolutionSelector(resSelector)
             .setTargetRotation(rotation)
+            // At 30 and below the camera picks its own rate, which lets it go lower in the dark.
+            .apply { if (fps > CAMERA_USUAL_FPS) setTargetFrameRate(Range(fps, fps)) }
             .build()
+        encoderPreview?.let { provider.unbind(it) }
         encoderPreview = encPreview
 
         val facingForRequest = cameraFacing
@@ -320,7 +334,7 @@ internal class CameraEncoder(
             main.post {
                 if (!shouldApplyCodecSurface(running, activeCodec === started)) return@post
                 started.pipe.setPreviewTarget(pendingUiPreview)
-                updateState { it.copy(width = started.width, height = started.height, camera = facingForRequest) }
+                updateState { it.copy(width = started.width, height = started.height, fps = fps, camera = facingForRequest) }
             }
             request.provideSurface(inputSurface, surfaceExecutor) {
                 request.clearTransformationInfoListener()
@@ -346,7 +360,6 @@ internal class CameraEncoder(
             CameraSelector.DEFAULT_FRONT_CAMERA
         }
 
-        provider.unbindAll()
         val camera = runCatching {
             provider.bindToLifecycle(lifecycleOwner, selector, encPreview)
         }.onFailure { Log.w(TAG, "can't bind webcam camera output", it) }.getOrNull()
@@ -359,7 +372,7 @@ internal class CameraEncoder(
         boundCamera = camera
         val zoomState = camera.cameraInfo.zoomState.value
         val minZ = zoomState?.minZoomRatio ?: 1f
-        val maxZ = (zoomState?.maxZoomRatio ?: cameraMaxZoom(context, cameraFacing)).coerceAtLeast(2f)
+        val maxZ = (zoomState?.maxZoomRatio ?: cameraMaxZoom(context, cameraFacing)).coerceAtLeast(minZ)
         val initialZ = liveState.zoomRatio.coerceIn(minZ, maxZ)
         if (initialZ > minZ) {
             camera.cameraControl.setZoomRatio(initialZ)
@@ -520,6 +533,7 @@ internal class CameraEncoder(
                 this@CameraEncoder.stop()
                 return
             }
+            sentVideo = true
             val info = MediaCodec.BufferInfo()
             var parameters = ByteArray(0)
             try {
@@ -534,7 +548,7 @@ internal class CameraEncoder(
                         sentPicture = box
                         keyframeWanted = true
                     }
-                    if (keyframeWanted) {
+                    if (keyframeWanted && keyframeAsks.take(SystemClock.elapsedRealtime())) {
                         keyframeWanted = false
                         runCatching {
                             codec.setParameters(
@@ -571,7 +585,8 @@ internal class CameraEncoder(
                             this@CameraEncoder.stop()
                             return
                         }
-                        MirrorSendResult.QUEUED -> {}
+                        // A keyframe got through: an ask still waiting on the interval is answered.
+                        MirrorSendResult.QUEUED -> if (key) keyframeWanted = false
                     }
                 }
             } catch (e: Exception) {
@@ -617,6 +632,31 @@ internal class CameraEncoder(
                     }.getOrDefault(false)
             }?.name
         }.getOrNull()
+
+        /** The rate every camera gives, unless it's asked for another. */
+        internal const val CAMERA_USUAL_FPS = 30
+
+        /** [asked], or 30 when none of a camera's [highest] rates reaches it. */
+        internal fun fpsFor(asked: Int, highest: List<Int>): Int =
+            if (asked <= CAMERA_USUAL_FPS || highest.any { it >= asked }) asked else CAMERA_USUAL_FPS
+
+        private fun cameraFps(context: Context, camera: String, asked: Int): Int {
+            if (asked <= CAMERA_USUAL_FPS) return asked
+            val highest = runCatching {
+                val cm = context.getSystemService(CameraManager::class.java) ?: return@runCatching emptyList<Int>()
+                val wantedFacing = if (camera == "front") {
+                    CameraCharacteristics.LENS_FACING_FRONT
+                } else {
+                    CameraCharacteristics.LENS_FACING_BACK
+                }
+                cm.cameraIdList.map { cm.getCameraCharacteristics(it) }
+                    .firstOrNull { it.get(CameraCharacteristics.LENS_FACING) == wantedFacing }
+                    ?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)
+                    .orEmpty()
+                    .map { it.upper }
+            }.getOrDefault(emptyList())
+            return fpsFor(asked, highest)
+        }
 
         fun widthForHeight(height: Int): Int = when (height) {
             2160 -> 3840
@@ -714,7 +754,7 @@ internal class CameraEncoder(
                             val maxZ = rangeMax
                                 ?: chars.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM)
                                 ?: 4f
-                            return@runCatching maxZ.coerceIn(2f, 8f)
+                            return@runCatching maxZ.coerceIn(1f, 8f)
                         }
                     }
                     4f

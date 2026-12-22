@@ -4,8 +4,8 @@ package app.nectarlink.android.service
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
-import app.nectarlink.android.R
 
 /**
  * Starts a service that promotes itself to the foreground via `startForeground()`,
@@ -27,8 +27,9 @@ internal object ForegroundServiceStart {
     fun capture(context: Context, intent: Intent): Result<ConnectionService.StartStrategy> =
         start(context, intent, allowForegroundFallback = false)
 
-    fun showRetry(context: Context) {
-        Toast.makeText(context, R.string.action_try_again, Toast.LENGTH_SHORT).show()
+    /** Says [what] couldn't start. */
+    fun showRetry(context: Context, @StringRes what: Int) {
+        Toast.makeText(context, what, Toast.LENGTH_SHORT).show()
     }
 
     internal fun start(

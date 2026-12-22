@@ -115,6 +115,25 @@ class DecoderSessionTest {
     }
 
     @Test
+    fun `after a packet that didn't go in, the ones that lean on it wait for a keyframe`() = runTest {
+        val h = DecoderHarness(this, h264 = false)
+        h.start()
+        h.send(FakePackets.keyframe(seq = 1))
+        val before = h.codec.queued.size
+        h.codec.inputAvailable = false
+        h.send(FakePackets.delta(seq = 2))
+        h.codec.inputAvailable = true
+        h.send(FakePackets.delta(seq = 3))
+        h.send(FakePackets.delta(seq = 4))
+        assertEquals(before, h.codec.queued.size)
+        assertEquals("asked for once", 1, h.keyframeRequests.size)
+        h.send(FakePackets.keyframe(seq = 5))
+        h.send(FakePackets.delta(seq = 6))
+        assertEquals(before + 2, h.codec.queued.size)
+        h.stop()
+    }
+
+    @Test
     fun `a keyframe too big for an outgrown decoder ends the session`() = runTest {
         val h = DecoderHarness(this, h264 = false)
         h.codec.inputCapacity = 4

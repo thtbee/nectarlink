@@ -15,7 +15,6 @@ import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.OrientationEventListener
 import android.view.Surface
-import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -103,6 +102,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.audio.PcSoundMutedChip
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.core.Core
@@ -146,6 +146,17 @@ private fun isSystemAutoRotateOn(context: Context): Boolean =
 /** What [PcMirrorView] keys its view-only state by while it shows the PC's webcam. */
 private const val PC_CAMERA_SOURCE = "camera"
 
+/**
+ * Live PC-to-Phone Reverse Mirroring viewer ("View Your PC").
+ * Decodes the PC's low-latency H.264/H.265/AV1 stream onto a single persistent [TextureView]
+ * across portrait and immersive landscape full-screen modes, mapping touch, Mouse pointer,
+ * drag, two-finger scroll, pinch zoom, right-click, and keyboard input back to the PC.
+ *
+ * With [watch] (Play on phone), it shows what that PC player plays instead, full screen,
+ * and sends the PC nothing: a tap calls [onTap].
+ *
+ * [touchpadSensitivity] sets the pointer speed in full-screen Mouse mode (defaults to `1f`).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PcMirrorView(
@@ -555,22 +566,7 @@ internal fun PcMirrorView(
     var rotateLock by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var suppressAutoEnterInLandscape by rememberSaveable { mutableStateOf(false) }
     var autoRotateEnabled by remember { mutableStateOf(isSystemAutoRotateOn(context)) }
-    val accessibilityManager = remember(context) {
-        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-    }
-    var touchExplorationEnabled by remember(accessibilityManager) {
-        mutableStateOf(accessibilityManager?.isTouchExplorationEnabled == true)
-    }
-    DisposableEffect(accessibilityManager) {
-        val listener = AccessibilityManager.TouchExplorationStateChangeListener { enabled ->
-            touchExplorationEnabled = enabled
-        }
-        accessibilityManager?.addTouchExplorationStateChangeListener(listener)
-        touchExplorationEnabled = accessibilityManager?.isTouchExplorationEnabled == true
-        onDispose {
-            accessibilityManager?.removeTouchExplorationStateChangeListener(listener)
-        }
-    }
+    val touchExplorationEnabled = app.nectarlink.android.ui.rememberTouchExploration()
 
     val currentIsFullScreen by rememberUpdatedState(isFullScreen)
     val currentOnFullScreenChange by rememberUpdatedState(onFullScreenChange)
@@ -1198,14 +1194,11 @@ internal fun PcMirrorView(
     } else {
         leftActions to rightActions
     }
-    val overlayActions = (if (customFullscreen) activeActions else ScreenControls.defaultOverlay).filter { it in buttons }
     // Upright (the card, or full screen without room for side rails) the full-screen rails'
     // buttons sit in a bar of icons under the picture, with the screen switch, the phone's
     // clipboard, rotate (in full screen) and full screen: nothing sits over the picture's top
     // edge, where a camera cutout may be. Sideways with room for them, the rails stay.
     val useIconBar = controlsEnabled && !captureFailed && (!isFullScreen || (!useRails && !controlsHidden))
-    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && !useRails &&
-        overlayActions.isNotEmpty() && !useIconBar
     // What has no button of its own goes in the ⋮ menu: the default buttons the screen
     // controls hide and, from the card, playing the PC's sound here.
     val menuActions = if (controlsEnabled && !captureFailed) {
@@ -1405,7 +1398,6 @@ internal fun PcMirrorView(
                                 canSendInput = canSendInputNow,
                                 penTakenNow = { currentPenTaken },
                                 adjustPen = { PenMath.withPrefs(it, currentStylusPrefs) },
-                                isFullScreen = { currentIsFullScreen },
                                 onBumpOverlay = { bumpOverlay() },
                                 onTap = onTap,
                                 onStatus = onStatus,
@@ -1418,7 +1410,6 @@ internal fun PcMirrorView(
                                         },
                                     )
                                 },
-                                onDoubleTapFullScreen = { enterFullScreen(fromButton = true) },
                             ),
                     ) {
                 val pageCorner = if (isFullScreen) 0.dp else 12.dp
@@ -1484,6 +1475,8 @@ internal fun PcMirrorView(
                     PcMirrorStatusCard(
                         pcName = pcName,
                         captureFailed = captureFailed,
+                        pcOnline = watch != null || pcInfo.online,
+                        onWake = if (pcInfo.canWake) ({ core.wake(pcId) }) else null,
                         secureScreen = secureScreen,
                         chooseAfterFailure = chooseAfterFailure,
                         isFullScreen = isFullScreen,
@@ -1509,7 +1502,6 @@ internal fun PcMirrorView(
                         }
 
                         // Which screen shows, at the top of the picture.
-                        val pillTopExtra = if (showOverlayControls && overlayVisible) 58.dp else 10.dp
                         ScreenPill(
                             visible = swipe.pill && showScreens,
                             screens = displays.mapIndexed { i, screen ->
@@ -1533,7 +1525,7 @@ internal fun PcMirrorView(
                                 layout(constraints.maxWidth, constraints.maxHeight) {
                                     placeable.place(
                                         (constraints.maxWidth - placeable.width) / 2,
-                                        (vp.top + pillTopExtra.toPx()).roundToInt(),
+                                        (vp.top + 10.dp.toPx()).roundToInt(),
                                     )
                                 }
                             },
@@ -1551,25 +1543,14 @@ internal fun PcMirrorView(
                         controlsHidden = controlsHidden,
                         iconBar = useIconBar,
                         hiddenActions = menuActions,
-                        showOverlayControls = showOverlayControls,
-                        overlayVisible = overlayVisible,
-                        touchExplorationEnabled = touchExplorationEnabled,
-                        overlayActions = overlayActions,
-                        buttons = buttons,
                         safeDrawing = safeDrawing,
                         fullScreenLabel = fullScreenLabel,
                         exitFullScreenLabel = exitFullScreenLabel,
                         hideControlsLabel = hideControlsLabel,
                         penTaken = { currentPenTaken },
-                        onBumpOverlay = { bumpOverlay() },
                         onHideControls = {
                             controlsHidden = true
                             autoHiddenControls = false
-                        },
-                        onHideOverlay = {
-                            controlsHidden = true
-                            autoHiddenControls = false
-                            overlayVisible = false
                         },
                         onRevealControls = {
                             controlsHidden = false
@@ -1580,6 +1561,9 @@ internal fun PcMirrorView(
                         onEnterFullScreen = { enterFullScreen(fromButton = true) },
                         onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },
                     )
+                    if (watch != null || withSound) {
+                        PcSoundMutedChip(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+                    }
                 }
 
                 // Keyboard input bar: sits below the weight(1f) video container inside the center

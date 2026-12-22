@@ -53,7 +53,7 @@ Tap **Control PC** on the Android Home screen. The first time you open it, click
 
 #### Keyboard and Voice Dictation
 
-- **Remote Keyboard**: Tap **Keyboard** to open your phone's soft keyboard and type straight into the focused window on your PC. Above the keyboard sits a scrollable bar of PC modifier and special keys: **`Ctrl`**, **`Alt`**, **`Shift`**, **`Win`**, **`Esc`**, **`Tab`**, **Arrow keys**, **`Home`**, **`End`**, **`PgUp`**, **`PgDn`**, **`Del`**, **`Copy`**, and **`Paste`**. Tap a modifier key (`Ctrl`, `Alt`, `Shift`, `Win`) to latch it for the next keystroke.
+- **Remote Keyboard**: Tap **Keyboard** to open your phone's soft keyboard and type straight into the focused window on your PC. Above the keyboard sits a scrollable bar of PC modifier and special keys: **`Ctrl`**, **`Alt`**, **`Shift`**, **`Win`**, **`Esc`**, **`Tab`**, **Arrow keys**, **`Home`**, **`End`**, **`PgUp`**, **`PgDn`**, **`Del`**, **`Copy`**, and **`Paste`**. Tap a modifier key (`Ctrl`, `Alt`, `Shift`, `Win`) to latch it for the next keystroke. The phone's keyboard is asked not to learn from what you type for the PC.
 - **Voice Dictation**: Tap or hold **Dictate** and speak. NectarLink uses your phone's speech recognizer (on-device recognition where available) to stream live partial transcripts and type the finished sentence directly into the active text field on your PC.
 
 #### Presentation Remote and Laser Pointer
@@ -70,6 +70,7 @@ With **Share PC screen to phone** and **Remote mouse, keyboard & Deck** on for t
 
 - Drag on the touchpad below the picture to move the cursor. Tap to click, and use two fingers to right-click or scroll.
 - In full screen, pick **Touch** to tap where you want to click, or **Mouse** to use a pointer: drag anywhere to move it, tap to click, hold then drag to select, and use two fingers to scroll, zoom the picture or right-click. **Left click** and **Right click** are beside the picture in Mouse mode. The **Touchpad** tab has Windows' three- and four-finger gestures.
+- A double tap on the picture is a double click on the PC, zoomed in or not. The full-screen button makes the picture bigger, and pinching zooms it in and back out.
 - The buttons stay out of the way: on most phones they sit beside the picture. Where there's no room, tap the small handle at the top edge to show them. In full screen, tap **Hide controls** (the crossed-out eye) to hide the sidebars and other controls altogether, and tap the faint handle at the top edge to bring them back.
 - A USB-C or Bluetooth game controller attached to your phone (such as a Backbone, Razer Kishi, Redragon, DualShock or Xbox controller) also works here as your PC's Xbox controller, so you can watch and play PC games on your phone like a handheld. Turn on **Auto-hide controls with controller** under Android **Settings › Screen and control** to hide the full-screen sidebars automatically as soon as you use the controller.
 - **Keyboard** opens a box above the phone's keyboard. What you type goes to the PC as you type it, **Send** presses Enter, and the key beside it deletes. In full screen, closing the phone's keyboard closes the box too.

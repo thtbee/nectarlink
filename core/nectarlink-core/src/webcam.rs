@@ -164,7 +164,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::WEBCAM_STOP => {
-            shared.stop_webcam(&peer);
+            // To a PC that asked and has no video yet, the phone's user said no, or the
+            // camera didn't start: it needn't wait any longer.
+            if !shared.stop_webcam(&peer) && shared.we_offer(webcam::VIRTUAL) {
+                shared.emit(NodeEvent::Webcam { device: peer, on: false });
+            }
             tokio::task::spawn_blocking(move || platform.webcam_stop_requested(&peer));
             if env.id.is_some() {
                 session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
@@ -226,9 +230,12 @@ impl Shared {
         }
     }
 
-    pub(crate) fn stop_webcam(&self, peer: &DeviceId) {
-        if let Some(signal) = self.webcam_stops.lock().unwrap_or_else(|e| e.into_inner()).get(peer).cloned() {
+    /// Ends the video coming from `peer`; false when there was none.
+    pub(crate) fn stop_webcam(&self, peer: &DeviceId) -> bool {
+        let signal = self.webcam_stops.lock().unwrap_or_else(|e| e.into_inner()).get(peer).cloned();
+        if let Some(signal) = &signal {
             signal.notify_one();
         }
+        signal.is_some()
     }
 }

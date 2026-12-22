@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.service.ForegroundServiceStart
+import app.nectarlink.android.service.NetworkAwake
 import app.nectarlink.android.ui.MainActivity
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -93,9 +94,6 @@ class WebcamService : LifecycleService() {
         super.onStartCommand(intent, flags, startId)
         when (intent?.action) {
             ACTION_STOP -> {
-                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false)) {
-                    enterForegroundForStop("")
-                }
                 stopStreaming()
                 return START_NOT_STICKY
             }
@@ -122,10 +120,6 @@ class WebcamService : LifecycleService() {
                     return START_NOT_STICKY
                 }
                 startStreamingSession(targetPc, height, fps, camera)
-            }
-            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true) {
-                enterForegroundForStop("")
-                stopStreaming()
             }
         }
         return START_NOT_STICKY
@@ -169,11 +163,14 @@ class WebcamService : LifecycleService() {
             Log.w(TAG, "can't enter camera foreground service", e)
         }.isSuccess
         if (!startedFg) {
-            ForegroundServiceStart.showRetry(this)
+            ForegroundServiceStart.showRetry(this, R.string.start_failed_camera)
             stopStreaming()
+            (application as NectarlinkApplication).core.declineWebcamRequest(targetPc)
             return
         }
         lastNotification = fgFields
+        // With the screen off the phone would doze, miss the PC's keep-alives and be dropped.
+        NetworkAwake.hold(this, AWAKE, AWAKE_MAX_MS)
 
         val prevMaxZoom = prevSession.maxZoomRatio.coerceAtLeast(prevSession.minZoomRatio)
         _session.value = WebcamSession(
@@ -203,7 +200,10 @@ class WebcamService : LifecycleService() {
 
             val stream = core.webcamOpenOrMessage(targetPc)
             if (stream == null) {
-                main.post { if (sessionSeq == seq) stopStreaming() }
+                main.post {
+                    if (sessionSeq == seq) stopStreaming()
+                    if (pcId != targetPc) core.webcamNotStarted(targetPc)
+                }
                 return@launch
             }
             val currentCam = _session.value.camera
@@ -217,6 +217,7 @@ class WebcamService : LifecycleService() {
             main.post {
                 if (sessionSeq != seq || pcId != targetPc || current !== this@WebcamService) {
                     runCatching { stream.end() }
+                    if (pcId != targetPc) core.webcamNotStarted(targetPc)
                     return@post
                 }
                 val latest = _session.value
@@ -242,7 +243,7 @@ class WebcamService : LifecycleService() {
                     lifecycleOwner = this@WebcamService,
                     stream = stream,
                     initialHeight = normHeight,
-                    fps = fps,
+                    askedFps = fps,
                     initialCamera = probedCamera,
                     preferredCodec = preferredCodec,
                     initialZoomRatio = initialZoom,
@@ -261,10 +262,12 @@ class WebcamService : LifecycleService() {
                         }
                         if (applied) updateNotification()
                     },
-                    onEnded = {
+                    onEnded = { sentVideo ->
                         if (current === this@WebcamService && sessionSeq == seq) {
                             stopStreaming()
                         }
+                        // Without video, the PC never saw a stream end.
+                        if (!sentVideo && pcId != targetPc) core.webcamNotStarted(targetPc)
                     },
                 )
                 camEncoder.setUiPreview(uiPreviewTarget)
@@ -349,6 +352,7 @@ class WebcamService : LifecycleService() {
         lastNotification = null
         if (current === this) current = null
         runningEncoder?.stop()
+        NetworkAwake.release(this, AWAKE)
         _session.update {
             it.copy(
                 active = false,
@@ -370,6 +374,8 @@ class WebcamService : LifecycleService() {
         private const val TAG = "WebcamService"
         private const val CHANNEL = "webcam"
         private const val NOTIFICATION_ID = 8
+        private const val AWAKE = "webcam"
+        private const val AWAKE_MAX_MS = 4 * 60 * 60 * 1000L
 
         private const val ACTION_START = "app.nectarlink.android.webcam.START"
         private const val ACTION_STOP = "app.nectarlink.android.webcam.STOP"
@@ -432,7 +438,7 @@ class WebcamService : LifecycleService() {
                 .putExtra(EXTRA_CAMERA, camera)
             return ForegroundServiceStart.capture(context, intent).onFailure {
                 Log.w(TAG, "can't start webcam service", it)
-                if (context is android.app.Activity) ForegroundServiceStart.showRetry(context)
+                if (context is android.app.Activity) ForegroundServiceStart.showRetry(context, R.string.start_failed_camera)
             }.isSuccess
         }
 

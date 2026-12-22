@@ -2,7 +2,6 @@
 package app.nectarlink.android.ui.remote
 
 import android.view.Surface
-import android.view.TextureView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,8 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -45,7 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,17 +73,10 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 
-/**
- * Live PC-to-Phone Reverse Mirroring viewer ("View Your PC").
- * Decodes the PC's low-latency H.264/H.265/AV1 stream onto a single persistent [TextureView]
- * across portrait and immersive landscape full-screen modes, mapping touch, Mouse pointer,
- * drag, two-finger scroll, pinch zoom, right-click, and keyboard input back to the PC.
- *
- * With [watch] (Play on phone), it shows what that PC player plays instead, full screen,
- * and sends the PC nothing: a tap calls [onTap].
- *
- * [touchpadSensitivity] sets the pointer speed in full-screen Mouse mode (defaults to `1f`).
- */
+/** What a video stands on where it doesn't reach: a shade off black, in every theme. */
+internal val VIDEO_BACKDROP = Color(0xFF101216)
+
+/** An app window's rail in full screen, without labels. */
 internal val COMPACT_APP_RAIL_WIDTH = PcMirrorMath.MIN_RAIL_WIDTH_DP.dp
 
 /** The tallest and shortest a full-screen control gets. */
@@ -224,36 +213,6 @@ internal fun OverlayHandle(
     }
 }
 
-@Composable
-internal fun OverlayKey(button: ViewerButton, showIcon: Boolean, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        enabled = button.enabled,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = if (button.selected == true) MaterialTheme.colorScheme.primary else Color.White,
-        ),
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-        modifier = Modifier
-            .height(36.dp)
-            .then(if (showIcon) Modifier.widthIn(max = 220.dp) else Modifier)
-            .semantics {
-                contentDescription = button.description
-                button.selected?.let { selected = it }
-            },
-    ) {
-        if (showIcon) ViewerButtonIcon(button)
-        Text(button.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-    }
-}
-
-@Composable
-private fun ViewerButtonIcon(button: ViewerButton) {
-    if (button.icon != null) {
-        Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm))
-        Spacer(Modifier.width(6.dp))
-    }
-}
-
 /**
  * The ⋮ button and its menu of [buttons]. Over the picture it's a dark circle; [inCard], in the
  * light bar under the picture in the card, it's shaped and coloured like the bar's other buttons.
@@ -280,7 +239,7 @@ internal fun HiddenScreenControls(buttons: List<ViewerButton>, size: Dp = 38.dp,
             IconButton(
                 onClick = { expanded = true },
                 colors = IconButtonDefaults.iconButtonColors(containerColor = colors.container, contentColor = colors.content),
-                modifier = Modifier.size(size),
+                modifier = Modifier.minimumInteractiveComponentSize().size(size),
             ) {
                 Icon(painterResource(NectarIcons.MoreVertical), label)
             }

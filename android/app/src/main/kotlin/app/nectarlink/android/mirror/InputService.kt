@@ -124,7 +124,9 @@ class InputService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || !secret.holding) return
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        lookAgainAt = 0L
+        if (!secret.holding) return
         // Another window or screen came up: a password field it left keeps
         // nothing (the keyboard coming up keeps the focus where it was).
         val focus = runCatching { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
@@ -168,7 +170,11 @@ class InputService : AccessibilityService() {
 
     private fun handle(input: MirrorInputEvent) {
         when (input) {
-            is MirrorInputEvent.Touch -> touch(input.action, input.x, input.y)
+            is MirrorInputEvent.Touch -> {
+                // A tap may give a box the focus.
+                lookAgainAt = 0L
+                touch(input.action, input.x, input.y)
+            }
             is MirrorInputEvent.Scroll -> scroll(input.x, input.y, input.dx, input.dy)
             is MirrorInputEvent.Key -> key(input.key)
             is MirrorInputEvent.Text -> type(input.text)
@@ -642,36 +648,37 @@ class InputService : AccessibilityService() {
         for (root in roots) {
             root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { isNodeEditable(it) }?.let { return it }
         }
-        for (root in roots) {
-            findEditable(root, requireFocused = true)?.let { return it }
-        }
-        return null
+        return findEditable(roots, focusedOnly = true)
     }
 
     private fun focused(): AccessibilityNodeInfo? {
         findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { isNodeEditable(it) }?.let { return it }
         findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)?.takeIf { isNodeEditable(it) }?.let { return it }
-        val roots = buildList {
-            rootInActiveWindow?.let { add(it) }
-            runCatching { windows }.getOrNull()?.forEach { w -> w.root?.let { add(it) } }
-        }
-        for (root in roots) {
-            findEditable(root, requireFocused = true)?.let { return it }
-        }
-        for (root in roots) {
-            findEditable(root, requireFocused = false)?.let { return it }
+        // Found nothing a moment ago: with letters coming in, not again for each of them.
+        val now = SystemClock.uptimeMillis()
+        if (now >= lookAgainAt) {
+            val roots = buildList {
+                rootInActiveWindow?.let { add(it) }
+                runCatching { windows }.getOrNull()?.forEach { w -> w.root?.let { add(it) } }
+            }
+            findEditable(roots, focusedOnly = false)?.let { return it }
+            lookAgainAt = SystemClock.uptimeMillis() + FieldSearch.LOOK_AGAIN_MS
         }
         return findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
     }
 
-    private fun findEditable(node: AccessibilityNodeInfo?, requireFocused: Boolean): AccessibilityNodeInfo? {
-        if (node == null) return null
-        if (isNodeEditable(node) && (!requireFocused || node.isFocused)) return node
-        for (i in 0 until node.childCount) {
-            findEditable(node.getChild(i), requireFocused)?.let { return it }
-        }
-        return null
-    }
+    /** When [focused] may go through the windows again after finding no text box (main thread only). */
+    private var lookAgainAt = 0L
+
+    private fun findEditable(roots: List<AccessibilityNodeInfo>, focusedOnly: Boolean): AccessibilityNodeInfo? =
+        FieldSearch.find(
+            roots,
+            focusedOnly,
+            children = { it.childCount },
+            child = { node, i -> node.getChild(i) },
+            editable = ::isNodeEditable,
+            focused = { it.isFocused },
+        )
 
     /** Why [typeOnOr] did or did not write into an app window's focused field (#1586). */
     internal enum class DisplayTypeResult {

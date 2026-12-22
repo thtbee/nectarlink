@@ -8,6 +8,9 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 class ChunkedReaderTest {
     private val chunk = ChunkedReader.CHUNK.toInt()
@@ -76,6 +79,38 @@ class ChunkedReaderTest {
         pc.failing = false
         assertArrayEquals(file.copyOfRange(0, 10), readAll(reader, 0, 10))
         reader.close()
+    }
+
+    @Test
+    fun closingLetsGoOfAReadThePcNeverAnswers() {
+        // Two reads on their way fill both threads, so the third, after a seek, waits behind them.
+        val answers = CountDownLatch(1)
+        val asked = CountDownLatch(2)
+        val reader = ChunkedReader(file.size.toLong()) { _, _ ->
+            asked.countDown()
+            answers.awaitUninterruptibly()
+            ByteArray(0)
+        }
+        val results = Collections.synchronizedList(mutableListOf<Int>())
+        val waiting = listOf(0L, 4L * chunk).map { at ->
+            thread { results += reader.readAt(at, ByteArray(10), 0, 10) }.also { asked.await(1, TimeUnit.SECONDS) }
+        }
+        val deadline = System.currentTimeMillis() + 5_000
+        while (waiting.any { it.state != Thread.State.TIMED_WAITING } && System.currentTimeMillis() < deadline) Thread.sleep(5)
+        reader.close()
+        waiting.forEach { it.join(2_000) }
+        assertEquals(listOf(-1, -1), results.toList())
+        answers.countDown()
+    }
+
+    /** As a call into the core: an interrupt doesn't end it. */
+    private fun CountDownLatch.awaitUninterruptibly() {
+        while (true) {
+            try {
+                return await()
+            } catch (_: InterruptedException) {
+            }
+        }
     }
 
     @Test

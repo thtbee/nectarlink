@@ -224,6 +224,7 @@ internal fun RecorderRoute(device: Device, core: Core, state: CoreState, nav: Ap
             device = device,
             state = state,
             core = core,
+            snackbar = snackbar,
             onBack = { nav.recordPcId = null },
             modifier = Modifier.fillMaxSize().padding(padding),
         )
@@ -292,9 +293,7 @@ internal fun DeskRoute(
             nav.remoteInitialMode = RemoteMode.Touchpad
             nav.remotePcId = device.id
         },
-        onActiveRemotePageChanged = { active ->
-            nav.deskRemotePagePcId = if (active) device.id else null
-        },
+        onVolumeKeysChange = { turnSlides -> nav.slideKeysPcId = device.id.takeIf { turnSlides } },
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -329,6 +328,7 @@ internal fun RemoteRoute(
             defaultResolution = screenResolution,
             defaultFrameRate = screenFrameRate,
             onBack = closeRemote,
+            onVolumeKeysChange = { turnSlides -> nav.slideKeysPcId = device.id.takeIf { turnSlides } },
             modifier = Modifier.fillMaxSize().padding(padding),
         )
     }

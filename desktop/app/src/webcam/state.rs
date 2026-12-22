@@ -214,35 +214,11 @@ fn save_settings(update: impl FnOnce(&mut Settings)) {
     }
 }
 
-/// Currently selected phone (`preferred_phone` if online, otherwise the first
-/// online paired phone, falling back to `preferred_phone` if paired or the
-/// first paired phone).
+/// The phone the webcam uses: the chosen one while it's connected, else as
+/// [`crate::state::phone_to_use`] says.
 pub fn selected_phone() -> Option<DeviceId> {
     let preferred = state(|s| s.preferred_phone);
-    core_host::host().hub.read(|app| {
-        if let Some(id) = preferred
-            && app
-                .devices
-                .iter()
-                .any(|d| d.id == id && matches!(d.link, nectarlink_core::LinkState::Online { .. }))
-        {
-            return Some(id);
-        }
-        if let Some(online_id) = app
-            .devices
-            .iter()
-            .find(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
-            .map(|d| d.id)
-        {
-            return Some(online_id);
-        }
-        if let Some(id) = preferred
-            && app.devices.iter().any(|d| d.id == id)
-        {
-            return Some(id);
-        }
-        app.devices.first().map(|d| d.id)
-    })
+    core_host::host().hub.read(|app| crate::state::phone_to_use(&app.devices, preferred).map(|d| d.id))
 }
 
 pub fn set_selected_phone(device: DeviceId) {

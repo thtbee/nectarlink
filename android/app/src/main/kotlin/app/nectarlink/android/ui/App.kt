@@ -121,10 +121,7 @@ internal fun App(
     val deskSession = rememberSaveable(nav.deskPcId, saver = app.nectarlink.android.ui.desk.DeskSession.Saver) {
         app.nectarlink.android.ui.desk.DeskSession()
     }
-    val remoteDeviceId = nav.remotePcId?.let { state.device(it) }?.id
-    LaunchedEffect(remoteDeviceId, nav.deskRemotePagePcId) {
-        onActiveRemoteChanged(remoteDeviceId ?: nav.deskRemotePagePcId)
-    }
+    LaunchedEffect(nav.slideKeysPcId) { onActiveRemoteChanged(nav.slideKeysPcId) }
 
     val actions = remember(core) {
         object : PairingActions {

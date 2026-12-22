@@ -8,10 +8,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -24,20 +22,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.ui.WaitingSpinner
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.core.PenTool
@@ -69,6 +65,10 @@ import app.nectarlink.core.PenTool
 internal fun BoxScope.PcMirrorStatusCard(
     pcName: String,
     captureFailed: Boolean,
+    // With the PC away there's nothing to connect to, so nothing spins.
+    pcOnline: Boolean,
+    // Wakes the PC, when it can be.
+    onWake: (() -> Unit)?,
     secureScreen: Core.PcMirrorSecureScreenState?,
     chooseAfterFailure: (() -> Unit)?,
     isFullScreen: Boolean,
@@ -117,8 +117,19 @@ internal fun BoxScope.PcMirrorStatusCard(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+        } else if (!pcOnline) {
+            Text(
+                text = stringResource(R.string.remote_offline_text, pcName),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (onWake != null) {
+                TextButton(onClick = onWake) { Text(stringResource(R.string.action_wake_pc)) }
+            }
         } else {
-            CircularProgressIndicator(
+            WaitingSpinner(
                 modifier = Modifier.size(28.dp),
                 strokeWidth = 2.5.dp,
             )
@@ -185,9 +196,7 @@ internal fun PenRing(state: PcMirrorViewState, shown: Boolean, reducedMotion: Bo
 /**
  * Everything over the picture in the viewer's video box, bottom to top:
  * Mouse mode's one-time hint, the corner buttons (hidden controls, hide,
- * full screen), the handle that brings hidden full-screen controls back, and
- * the slim row of full-screen controls when the margins are too narrow for
- * rails.
+ * full screen), and the handle that brings hidden full-screen controls back.
  */
 @Composable
 internal fun BoxScope.PcMirrorControlsOverlay(
@@ -202,19 +211,12 @@ internal fun BoxScope.PcMirrorControlsOverlay(
     // The controls sit in the bar of icons under the picture instead (upright).
     iconBar: Boolean,
     hiddenActions: List<ViewerButton>,
-    showOverlayControls: Boolean,
-    overlayVisible: Boolean,
-    touchExplorationEnabled: Boolean,
-    overlayActions: List<ScreenAction>,
-    buttons: Map<ScreenAction, ViewerButton>,
     safeDrawing: WindowInsets,
     fullScreenLabel: String,
     exitFullScreenLabel: String,
     hideControlsLabel: String,
     penTaken: () -> Boolean,
-    onBumpOverlay: () -> Unit,
     onHideControls: () -> Unit,
-    onHideOverlay: () -> Unit,
     onRevealControls: () -> Unit,
     onEnterFullScreen: () -> Unit,
     onExitFullScreen: () -> Unit,
@@ -265,7 +267,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
                         containerColor = Color.Black.copy(alpha = 0.58f),
                         contentColor = Color.White,
                     ),
-                    modifier = Modifier.size(38.dp).semantics {
+                    modifier = Modifier.minimumInteractiveComponentSize().size(38.dp).semantics {
                         contentDescription = hideControlsLabel
                     },
                 ) {
@@ -286,7 +288,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
                     containerColor = Color.Black.copy(alpha = 0.58f),
                     contentColor = Color.White,
                 ),
-                modifier = Modifier.size(38.dp).semantics {
+                modifier = Modifier.minimumInteractiveComponentSize().size(38.dp).semantics {
                     contentDescription = if (isFullScreen) exitFullScreenLabel else fullScreenLabel
                 },
             ) {
@@ -303,88 +305,6 @@ internal fun BoxScope.PcMirrorControlsOverlay(
             insets = safeDrawing,
             modifier = Modifier.align(Alignment.TopCenter).palmGuard(state.pen, penTaken),
         )
-    }
-
-    // Slim overlay row in full screen when margins are too narrow for rails.
-    // Both the handle and the row live at the top edge so they never cover the PC taskbar.
-    if (showOverlayControls) {
-        if (!overlayVisible && !touchExplorationEnabled) {
-            OverlayHandle(
-                description = showControlsLabel,
-                onClick = onBumpOverlay,
-                insets = safeDrawing,
-                modifier = Modifier.align(Alignment.TopCenter).palmGuard(state.pen, penTaken),
-            )
-        }
-        // Leave room for the fixed corner buttons on a customized screen.
-        val endPadding = when {
-            !customFullscreen -> 16.dp
-            hiddenActions.isEmpty() -> 54.dp
-            else -> 96.dp
-        }
-        AnimatedVisibility(
-            visible = overlayVisible,
-            enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
-            exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .then(if (customFullscreen) cornerInsets else Modifier)
-                .padding(start = 16.dp, end = endPadding, top = 10.dp, bottom = 10.dp),
-        ) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = Color(0xCC14161B),
-                contentColor = Color.White,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    for (id in overlayActions) key(id) {
-                        val button = buttons.getValue(id)
-                        OverlayKey(button, showIcon = id is ScreenAction.Deck) {
-                            onBumpOverlay()
-                            button.onClick()
-                        }
-                    }
-                    if (!customFullscreen) {
-                        IconButton(
-                            onClick = onHideOverlay,
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.12f),
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier
-                                .size(34.dp)
-                                .semantics { contentDescription = hideControlsLabel },
-                        ) {
-                            Icon(
-                                painter = painterResource(NectarIcons.VisibilityOff),
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(NectarIconSize.Sm),
-                            )
-                        }
-                        IconButton(
-                            onClick = onExitFullScreen,
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.12f),
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier
-                                .size(34.dp)
-                                .semantics { contentDescription = exitFullScreenLabel },
-                        ) {
-                            ExpandCollapseIcon(isFullScreen = true)
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

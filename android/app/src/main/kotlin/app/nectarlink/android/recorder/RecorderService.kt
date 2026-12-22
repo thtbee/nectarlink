@@ -17,18 +17,19 @@ import android.media.AudioRecord
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
-import android.media.MediaMuxer
 import android.media.MediaRecorder
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.core.RecordingMarker
@@ -56,7 +57,23 @@ data class RecorderSession(
     val level: Float = 0f,
     val markers: List<RecordingMarker> = emptyList(),
     val lastSavedId: String? = null,
+    /** Another app or a call has the microphone: what's recorded now is silence. */
+    val silenced: Boolean = false,
+    /** Why the last recording ended by itself; null once a new one starts. */
+    val problem: RecorderProblem? = null,
 )
+
+/** Why a recording ended without anyone stopping it, and the [text] that says so. */
+enum class RecorderProblem(@get:androidx.annotation.StringRes val text: Int) {
+    /** The microphone never opened, so there's no recording. */
+    NoMicrophone(R.string.recorder_no_microphone),
+
+    /** Something went wrong on the way; what was recorded until then is kept. */
+    EndedEarly(R.string.recorder_ended_early),
+
+    /** It's on the phone, but there was no room to finish it. */
+    NotSaved(R.string.recorder_not_saved),
+}
 
 /**
  * Records voice in 48 kHz mono AAC (`.m4a`) in a foreground service of type
@@ -105,14 +122,7 @@ class RecorderService : Service() {
             ACTION_STOP -> if (running) {
                 running = false
             } else {
-                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false)) {
-                    stopAfterForeground("")
-                } else {
-                    stopSelf()
-                }
-            }
-            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true && !running) {
-                stopAfterForeground("")
+                stopSelf()
             }
         }
         return START_NOT_STICKY
@@ -145,6 +155,7 @@ class RecorderService : Service() {
             markers = emptyList(),
             lastSavedId = _session.value.lastSavedId,
         )
+        getSystemService(NotificationManager::class.java)?.cancel(PROBLEM_TAG, NOTIFICATION_ID)
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         } else {
@@ -156,7 +167,7 @@ class RecorderService : Service() {
             Log.w(TAG, "can't enter recorder foreground service", it)
         }.isSuccess
         if (!startedFg) {
-            ForegroundServiceStart.showRetry(this)
+            ForegroundServiceStart.showRetry(this, R.string.start_failed_microphone)
             running = false
             paused = false
             _session.value = RecorderSession(lastSavedId = _session.value.lastSavedId)
@@ -167,23 +178,24 @@ class RecorderService : Service() {
         val app = application as NectarlinkApplication
         encodeJob = scope.launch(Dispatchers.IO) {
             var savedId: String? = null
-            var recordedFile: File? = null
+            var problem: RecorderProblem? = null
             try {
-                val outFile = app.core.recordings.newRecordingFile()
-                recordedFile = outFile
-                val durationMs = recordM4a(outFile, pcId)
-                val finalMarkers = _session.value.markers
-                savedId = if (outFile.exists() && outFile.length() > 0L) {
-                    app.core.onRecordingFinished(pcId, outFile, durationMs, finalMarkers).id
+                val file = app.core.recordings.newRecordingFile()
+                problem = record(file, pcId)
+                if (problem == RecorderProblem.NoMicrophone) {
+                    app.core.recordings.discard(file)
                 } else {
-                    null
+                    val durationMs = app.core.recordings.finish(file)
+                    if (durationMs != null) {
+                        savedId = app.core.onRecordingFinished(pcId, file, durationMs, _session.value.markers).id
+                    } else {
+                        problem = RecorderProblem.NotSaved
+                    }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "recording failed", e)
+                problem = RecorderProblem.NotSaved
             } finally {
-                // A recording that failed before any sound leaves an empty file behind.
-                recordedFile?.takeIf { savedId == null && it.exists() && it.length() == 0L }
-                    ?.let { runCatching { it.delete() } }
                 running = false
                 paused = false
                 _session.value = RecorderSession(
@@ -194,15 +206,18 @@ class RecorderService : Service() {
                     level = 0f,
                     markers = emptyList(),
                     lastSavedId = savedId ?: _session.value.lastSavedId,
+                    problem = problem,
                 )
+                problem?.let { tell(pcId, it) }
                 ServiceCompat.stopForeground(this@RecorderService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
         }
     }
 
+    /** Records into [file]'s part until it's stopped; why, when it ended by itself. */
     @SuppressLint("MissingPermission")
-    private fun recordM4a(outFile: File, pcId: String): Long {
+    private fun record(file: File, pcId: String): RecorderProblem? {
         val minBuf = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
@@ -219,11 +234,11 @@ class RecorderService : Service() {
             )
         }.getOrNull()
         var audioRecord = newRecorder()
-        var recorderRestarts = 0
+        val recordings = (application as NectarlinkApplication).core.recordings
+        var problem: RecorderProblem? = null
 
         var codec: MediaCodec? = null
-        var muxer: MediaMuxer? = null
-        var muxerStarted = false
+        var writer: AdtsWriter? = null
         var noiseSuppressor: NoiseSuppressor? = null
         var agc: AutomaticGainControl? = null
         var totalSamples = 0L
@@ -239,10 +254,10 @@ class RecorderService : Service() {
             activeCodec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             activeCodec.start()
 
-            outFile.parentFile?.mkdirs()
-            val activeMuxer = MediaMuxer(outFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            muxer = activeMuxer
-            var trackIndex = -1
+            val activeWriter = AdtsWriter(recordings.partOf(file), AdtsFile.Format(SAMPLE_RATE, CHANNELS))
+            writer = activeWriter
+            var notedMarkers = emptyList<RecordingMarker>()
+            recordings.note(file, pcId, notedMarkers)
             val bufferInfo = MediaCodec.BufferInfo()
 
             val pcmShorts = ShortArray(FRAME_SAMPLES)
@@ -260,22 +275,15 @@ class RecorderService : Service() {
                     val outIdx = activeCodec.dequeueOutputBuffer(bufferInfo, if (endOfStream) 10_000L else 0L)
                     when {
                         outIdx == MediaCodec.INFO_TRY_AGAIN_LATER -> break
-                        outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                            if (!muxerStarted) {
-                                trackIndex = activeMuxer.addTrack(activeCodec.outputFormat)
-                                activeMuxer.start()
-                                muxerStarted = true
-                            }
-                        }
                         outIdx >= 0 -> {
                             val encoded = activeCodec.getOutputBuffer(outIdx)
                             if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
                                 bufferInfo.size = 0
                             }
-                            if (bufferInfo.size > 0 && muxerStarted && encoded != null) {
-                                encoded.position(bufferInfo.offset)
+                            if (bufferInfo.size > 0 && encoded != null) {
                                 encoded.limit(bufferInfo.offset + bufferInfo.size)
-                                activeMuxer.writeSampleData(trackIndex, encoded, bufferInfo)
+                                encoded.position(bufferInfo.offset)
+                                activeWriter.write(encoded)
                             }
                             activeCodec.releaseOutputBuffer(outIdx, false)
                             if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
@@ -305,11 +313,13 @@ class RecorderService : Service() {
             if (audioRecord?.state == AudioRecord.STATE_INITIALIZED) {
                 runCatching { audioRecord.startRecording() }
             }
+            val mic = MicWatch(SystemClock.elapsedRealtime())
             while (running || totalSamples < SAMPLE_RATE / 4) {
                 if (paused && running) {
                     if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                         runCatching { audioRecord.stop() }
                     }
+                    mic.resting(SystemClock.elapsedRealtime())
                     Thread.sleep(60L)
                     continue
                 }
@@ -318,26 +328,29 @@ class RecorderService : Service() {
                 ) {
                     runCatching { audioRecord.startRecording() }
                 }
-                val read = if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                val count = if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                     audioRecord.read(pcmShorts, 0, FRAME_SAMPLES)
                 } else {
+                    0
+                }
+                if (count <= 0) {
+                    // Not silence: there's no microphone. After the audio server restarted, a
+                    // new recorder works where the old one is gone for good.
+                    val verdict = mic.missed(SystemClock.elapsedRealtime())
+                    if (verdict == MicWatch.Verdict.GiveUp) {
+                        Log.w(TAG, "the microphone doesn't answer")
+                        problem = if (mic.heardAny) RecorderProblem.EndedEarly else RecorderProblem.NoMicrophone
+                        break
+                    }
+                    if (verdict == MicWatch.Verdict.Reopen) {
+                        Log.i(TAG, "opening the microphone again")
+                        runCatching { audioRecord?.release() }
+                        audioRecord = newRecorder()
+                    }
                     Thread.sleep(20L)
-                    pcmShorts.fill(0)
-                    FRAME_SAMPLES
+                    continue
                 }
-                // The audio server restarted: this recorder is gone for good and
-                // would record silence to the end, but a new one works.
-                if (read == AudioRecord.ERROR_DEAD_OBJECT && recorderRestarts < MAX_RECORDER_RESTARTS) {
-                    recorderRestarts++
-                    Log.i(TAG, "the microphone went away; opening it again")
-                    runCatching { audioRecord?.release() }
-                    audioRecord = newRecorder()
-                }
-                val count = if (read > 0) read else {
-                    Thread.sleep(20L)
-                    pcmShorts.fill(0)
-                    FRAME_SAMPLES
-                }
+                mic.heard(SystemClock.elapsedRealtime())
 
                 // Compute RMS level for the live meter and add 1-LSB dither so silent virtual mics still mux cleanly.
                 var sumSq = 0.0
@@ -369,12 +382,25 @@ class RecorderService : Service() {
                     val elapsedMs = (totalSamples * 1_000L) / SAMPLE_RATE
                     _session.update { it.copy(elapsedMs = elapsedMs, level = meter) }
                 }
+                if (frameTick % SILENCE_CHECK_FRAMES == 0) {
+                    val silenced = isSilenced(audioRecord)
+                    if (silenced != _session.value.silenced) {
+                        _session.update { it.copy(silenced = silenced) }
+                        updateNotification()
+                    }
+                }
+                val markers = _session.value.markers
+                if (markers !== notedMarkers) {
+                    notedMarkers = markers
+                    recordings.note(file, pcId, markers)
+                }
 
                 drainEncoder(endOfStream = false)
             }
             drainEncoder(endOfStream = true)
         } catch (e: Exception) {
             Log.w(TAG, "recording interrupted", e)
+            problem = RecorderProblem.EndedEarly
         } finally {
             runCatching { noiseSuppressor?.release() }
             runCatching { agc?.release() }
@@ -388,12 +414,37 @@ class RecorderService : Service() {
                 codec?.stop()
                 codec?.release()
             }
-            runCatching {
-                if (muxerStarted) muxer?.stop()
-                muxer?.release()
-            }
+            runCatching { writer?.close() }
         }
-        return (totalSamples * 1_000L) / SAMPLE_RATE
+        return problem
+    }
+
+    /** Whether Android gives this recorder silence, as during a call or with the microphone switched off. */
+    private fun isSilenced(recorder: AudioRecord?): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            runCatching { recorder?.activeRecordingConfiguration?.isClientSilenced == true }.getOrDefault(false)
+
+    /** Says why a recording ended by itself; with the app in front, its screen does. */
+    private fun tell(pcId: String, problem: RecorderProblem) {
+        if (MirrorRequests.inForeground(this)) return
+        val open = PendingIntent.getActivity(
+            this,
+            1,
+            Intent(this, MainActivity::class.java).apply {
+                putExtra("record_pc", pcId)
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.channel_recorder))
+            .setContentText(getString(problem.text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(getString(problem.text)))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { getSystemService(NotificationManager::class.java)?.notify(PROBLEM_TAG, NOTIFICATION_ID, notification) }
     }
 
     private fun updateNotification() {
@@ -443,7 +494,13 @@ class RecorderService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(if (paused) formatDuration(elapsedMs) else pcName)
+            .setContentText(
+                when {
+                    paused -> formatDuration(elapsedMs)
+                    _session.value.silenced -> getString(R.string.recorder_silenced)
+                    else -> pcName
+                },
+            )
             .setWhen(System.currentTimeMillis() - elapsedMs.coerceAtLeast(0L))
             .setShowWhen(!paused)
             .setUsesChronometer(!paused)
@@ -472,7 +529,10 @@ class RecorderService : Service() {
         private const val CHANNELS = 1
         private const val BIT_RATE = 128_000
         private const val FRAME_SAMPLES = 1024
-        private const val MAX_RECORDER_RESTARTS = 3
+        private const val PROBLEM_TAG = "recorder_problem"
+
+        /** About twice a second. */
+        private const val SILENCE_CHECK_FRAMES = 24
 
         private const val ACTION_START = "app.nectarlink.android.recorder.START"
         private const val ACTION_PAUSE = "app.nectarlink.android.recorder.PAUSE"
@@ -500,7 +560,7 @@ class RecorderService : Service() {
         private fun send(context: Context, intent: Intent) {
             ForegroundServiceStart.capture(context, intent).onFailure {
                 Log.w(TAG, "recorder action refused: ${intent.action}", it)
-                ForegroundServiceStart.showRetry(context)
+                ForegroundServiceStart.showRetry(context, R.string.start_failed_microphone)
             }
         }
 

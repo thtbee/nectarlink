@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
@@ -51,7 +52,7 @@ internal suspend fun PointerInputScope.touchpadGestures(
 
     awaitEachGesture {
         val firstDown = awaitFirstDown(requireUnconsumed = false)
-        val downTime = System.currentTimeMillis()
+        val downTime = SystemClock.uptimeMillis()
         var maxPointers = 1
         var totalMoved = 0f
         var scrollAccumX = 0f
@@ -243,14 +244,14 @@ internal suspend fun PointerInputScope.touchpadGestures(
 
         onTouch(null)
         if (switcherOpen) gesture("switcher_done")
-        val elapsed = System.currentTimeMillis() - downTime
+        val elapsed = SystemClock.uptimeMillis() - downTime
         if (dragStarted) {
             core.remoteButton(pcId, "left", "up", onStatus)
             onDragging(false)
             lastSingleTapTime = 0L
         } else if (elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
             if (maxPointers == 1) {
-                lastSingleTapTime = System.currentTimeMillis()
+                lastSingleTapTime = SystemClock.uptimeMillis()
                 core.remoteButton(pcId, "left", "click", onStatus)
                 onTap()
             } else if (maxPointers == 2) {

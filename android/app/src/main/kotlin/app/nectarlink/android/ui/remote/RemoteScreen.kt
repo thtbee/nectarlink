@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,9 +28,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,7 +40,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +76,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.OnlineDot
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.rememberScreenFrameRates
@@ -81,6 +84,14 @@ import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 
 enum class RemoteMode { Touchpad, AirMouse, Presentation, Screen }
+
+/** Whether the phone's volume buttons turn slides: only on the Presentation page, which says so. */
+internal fun volumeKeysTurnSlides(
+    mode: RemoteMode,
+    pageActive: Boolean,
+    online: Boolean,
+    access: Core.RemoteAccess,
+): Boolean = mode == RemoteMode.Presentation && pageActive && online && access == Core.RemoteAccess.Allowed
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -100,6 +111,7 @@ fun RemoteScreen(
     onOpenGamepadOverlay: (() -> Unit)? = null,
     onBusyChange: (Boolean) -> Unit = {},
     onSwipeLockChange: (Boolean) -> Unit = {},
+    onVolumeKeysChange: (turnSlides: Boolean) -> Unit = {},
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -213,17 +225,30 @@ fun RemoteScreen(
 
     val onStatus: (Core.RemoteAccess) -> Unit = { next -> access = next }
 
+    val barsAndCutout = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val turnSlides = volumeKeysTurnSlides(mode, pageActive, device.online, access)
+    val controlBlocked = mode != RemoteMode.Screen && device.online &&
+        (access == Core.RemoteAccess.Denied || access == Core.RemoteAccess.Unsupported)
+    val reportVolumeKeys by rememberUpdatedState(onVolumeKeysChange)
+    DisposableEffect(turnSlides) {
+        reportVolumeKeys(turnSlides)
+        onDispose { reportVolumeKeys(false) }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .then(
-                if (isFullScreen) {
+                if (isFullScreen && (embeddedInDesk || mode == RemoteMode.Screen)) {
                     Modifier
+                } else if (isFullScreen) {
+                    // The touchpad alone: clear of the cutout, or Left can lie under it.
+                    Modifier.windowInsetsPadding(barsAndCutout)
                 } else if (embeddedInDesk) {
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 } else {
                     Modifier
-                        .systemBarsPadding()
+                        .windowInsetsPadding(barsAndCutout)
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 },
             ),
@@ -267,11 +292,7 @@ fun RemoteScreen(
                     }
                     Spacer(Modifier.width(4.dp))
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = if (device.online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(10.dp),
-                ) {}
+                OnlineDot(device.online)
             }
 
             // Mode switcher: Touchpad | Air mouse | Presentation | Screen. A label shrinks
@@ -343,12 +364,14 @@ fun RemoteScreen(
                 }
             }
 
-            // Status banner when offline, denied, or unsupported
+            // Status banner when offline; denied or unsupported, the controls themselves make
+            // way for it, except on Screen, which can be watched without controlling the PC.
             when {
                 !device.online || access == Core.RemoteAccess.Offline -> OfflineWakeBanner(
                     device = device,
                     onWake = { core.wake(device.id) },
                 )
+                controlBlocked -> {}
                 access == Core.RemoteAccess.Denied -> StatusBanner(
                     title = stringResource(R.string.remote_denied_title, device.name),
                     text = stringResource(R.string.remote_denied_text, device.name),
@@ -364,7 +387,21 @@ fun RemoteScreen(
         }
 
         val reducedMotion = LocalReducedMotion.current
-        AnimatedContent(
+        if (controlBlocked) {
+            ControlBlocked(
+                title = stringResource(R.string.remote_denied_title, device.name)
+                    .takeIf { access == Core.RemoteAccess.Denied },
+                text = stringResource(
+                    when {
+                        access == Core.RemoteAccess.Denied -> R.string.remote_denied_text
+                        device.isAndroid -> R.string.remote_unsupported_device_text
+                        else -> R.string.remote_unsupported_text
+                    },
+                    device.name,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+        } else AnimatedContent(
             targetState = mode,
             transitionSpec = {
                 if (reducedMotion) {

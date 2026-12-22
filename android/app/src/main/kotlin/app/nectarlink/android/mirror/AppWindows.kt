@@ -75,6 +75,9 @@ class AppWindows(
     ) {
         /** The display's active density, starting at the phone-derived [dpi]. */
         @Volatile var currentDpi: Int = dpi
+
+        /** The size last asked for: the helper's word on an older one may still be on its way. */
+        @Volatile var asked: Pair<Int, Int> = width to height
         @Volatile var display: Int = -1
         /** Whether a picture has gone to the PC yet. */
         @Volatile var shown = false
@@ -284,7 +287,8 @@ class AppWindows(
         val window = windows[pc to session] ?: return
         val (newW, newH) = WindowShape.exact(width, height, window.maxSize)
         val newDpi = WindowShape.resizeDpi(width, height, window.maxSize, dpi, window.dpi, zoom)
-        if (newW == window.width && newH == window.height && newDpi == window.currentDpi) return
+        if (window.asked == newW to newH && newDpi == window.currentDpi) return
+        window.asked = newW to newH
         window.width = newW
         window.height = newH
         window.currentDpi = newDpi

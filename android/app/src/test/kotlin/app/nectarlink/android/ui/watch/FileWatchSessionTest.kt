@@ -8,6 +8,20 @@ import org.junit.Test
 
 class FileWatchSessionTest {
     @Test
+    fun `a video paused by hand stays paused when the app comes back`() {
+        val events = mutableListOf<String>()
+        val playback = LocalPlayback()
+        fun prepared(at: Long) = playback.begin(at, { events += "seek:$it" }, { events += "start" })
+
+        prepared(0L)
+        assertTrue(playback.playing)
+        playback.markPausedForTest()
+        prepared(42_000L)
+        assertFalse(playback.playing)
+        assertEquals(listOf("start", "seek:42000"), events)
+    }
+
+    @Test
     fun `surfaceDestroyed while playing detaches synchronously and disposes once source-first`() {
         val surface = Any()
         val events = mutableListOf<String>()
@@ -81,6 +95,28 @@ class FileWatchSessionTest {
         assertTrue(session.markPrepared())
         session.dispose()
         assertEquals(listOf("detachPrepared:12345", "closeSource", "clearSurface", "stop", "release"), events)
+    }
+
+    @Test
+    fun `the player is stopped and released in the background, after its source let go`() {
+        val events = mutableListOf<String>()
+        val later = mutableListOf<() -> Unit>()
+        val session = WatchPlayerSession(
+            surface = Any(),
+            readPositionMs = { null },
+            pausePlayer = {},
+            clearSurface = {},
+            closeSource = { events.add("closeSource") },
+            stopPlayer = { events.add("stop") },
+            releasePlayer = { events.add("release") },
+            onDetachPrepared = {},
+            inBackground = { later += it },
+        )
+        assertTrue(session.markPrepared())
+        session.dispose()
+        assertEquals(listOf("closeSource"), events)
+        later.single()()
+        assertEquals(listOf("closeSource", "stop", "release"), events)
     }
 
     @Test

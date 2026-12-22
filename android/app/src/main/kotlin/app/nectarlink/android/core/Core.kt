@@ -309,6 +309,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      */
     private val remoteOps = Channel<suspend (NectarlinkNode) -> Unit>(Channel.UNLIMITED)
 
+    /** Which of [remoteOps]' keys and clicks waited too long behind a PC that hung. */
+    private val inputBacklog = InputBacklog()
+
+    private val _typingLost = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    /**
+     * The PC some typing didn't reach. What a typing field here still holds isn't on
+     * that PC, so the field starts over: taking it back would delete something else.
+     */
+    val typingLost: SharedFlow<String> = _typingLost.asSharedFlow()
+
     private val opsLock = Any()
     @Volatile private var isRunning = false
 
@@ -455,6 +466,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 val pcs = s.devices.filter { !it.isAndroid }
                 Pair(pcs.any { (it.link as? Link.Online)?.bluetooth == true }, pcs.any { !it.online })
             }.distinctUntilChanged().drop(1).collect { refreshBluetoothLinkStatus() }
+        }
+        // Headphones unplugged while this phone plays a PC's sound mute it.
+        scope.launch(Dispatchers.Default) {
+            pcSpeakerPlayer.playing.collect { app.nectarlink.android.audio.PcSoundMute.onPlaying(this@Core.context, it) }
+        }
+        // Phone as speaker turned off: turned on again, it's meant to be heard.
+        scope.launch(Dispatchers.Default) {
+            _state.map { it.pcSpeakerRelayOn }.distinctUntilChanged().drop(1).collect { on ->
+                if (!on) app.nectarlink.android.audio.PcSoundMute.unmute(this@Core.context)
+            }
         }
     }
 
@@ -844,7 +865,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             currentRunScope.launch {
                 for (op in remoteOps) {
+                    inputBacklog.sending()
                     runCatching { op(started) }.onFailure { Log.w(TAG, "remote input failed", it) }
+                    inputBacklog.answered()
                 }
             }
         }
@@ -1565,6 +1588,23 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /**
+     * The camera doesn't start for [pcId], or its user said no: a PC that asked stops waiting.
+     * A webcam that ran ends with its stream, so it needs no word of its own.
+     */
+    fun webcamNotStarted(pcId: String) {
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            runCatching { node?.webcamStop(pcId) }
+        }
+    }
+
+    /** Not now: the PC stops waiting. */
+    fun declineWebcamRequest(pcId: String) {
+        clearWebcamRequest(pcId)
+        webcamNotStarted(pcId)
+    }
+
     /** Opens this phone's microphone stream to [pcId] (docs/protocol/mic.md); null if it can't. */
     suspend fun micOpen(pcId: String): MirrorStream? {
         startJob?.join()
@@ -1875,8 +1915,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     ) {
         scope.launch(Dispatchers.IO) {
             startJob?.join()
-            val currentNode = node ?: return@launch
             try {
+                val currentNode = node ?: throw NectarlinkException.Offline()
                 currentNode.sendCameraCaptureResult(
                     pcId = pcId,
                     requestId = requestId,
@@ -1888,9 +1928,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     data = data,
                 )
             } catch (e: NectarlinkException) {
-                _messages.tryEmit(describe(e))
+                Log.w(TAG, "the PC didn't get the picture: $e")
+                keepUndelivered(pcId, mime, data)
             }
         }
+    }
+
+    /** Keeps a picture [pcId] asked for and won't get in the gallery, and says so. */
+    fun keepUndelivered(pcId: String, mime: String, data: ByteArray) {
+        val name = _state.value.nameOf(pcId).orEmpty()
+        scope.launch { app.nectarlink.android.camera.UndeliveredPicture.keep(context, name, mime, data) }
     }
 
     /** Notifies the requesting PC that a Continuity Camera capture was cancelled (`camera.cancel`). */
@@ -3058,19 +3105,29 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Presses, releases or clicks a mouse button (`"left"`, `"right"` or `"middle"`). */
     fun remoteButton(id: String, button: String, action: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(id, onStatus) { it.remoteButton(id, button, action) }
+        // A release always goes, or the PC's button would stay down.
+        remoteCommand(id, onStatus, evenLate = action == "up") { it.remoteButton(id, button, action) }
 
-    /** Types Unicode text on a PC, splitting long strings into 256-byte chunks. */
-    fun remoteText(id: String, text: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(id, onStatus) { node ->
+    /**
+     * Types Unicode text on a PC, splitting long strings into 256-byte chunks. [evenLate]:
+     * also when the PC hung for a while, for a sentence somebody said and still wants.
+     */
+    fun remoteText(
+        id: String,
+        text: String,
+        evenLate: Boolean = false,
+        onStatus: ((RemoteAccess) -> Unit)? = null,
+    ) =
+        remoteCommand(id, onStatus, typing = true, evenLate = evenLate) { node ->
             for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(text)) {
                 node.remoteText(id, chunk)
+                inputBacklog.answered()
             }
         }
 
     /** Presses a named key or shortcut with optional modifiers on a PC. */
     fun remoteKey(id: String, key: String, mods: List<String> = emptyList(), onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(id, onStatus) { it.remoteKey(id, key, mods) }
+        remoteCommand(id, onStatus, typing = true) { it.remoteKey(id, key, mods) }
 
     /** Sends a touchpad gesture (`"task_view"`, `"switcher_next"`...) to a PC that offers `input.gestures`. */
     fun remoteGesture(id: String, gesture: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
@@ -3180,6 +3237,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         captureFailed = _pcMirrorCaptureFailed,
         secureScreen = _pcMirrorSecureScreen,
         clearVideo = { id -> clearPcMirrorVideo(id) },
+        backlog = inputBacklog,
+        typingLost = { id -> _typingLost.tryEmit(id) },
     )
 
     /**
@@ -3222,19 +3281,29 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Sends stylus [samples] to a PC that offers `mirror.pen`, at once on the calling thread. */
     fun sendPcMirrorPen(id: String, samples: List<app.nectarlink.core.PenSample>) = pcMirror.sendPcMirrorPen(id, samples)
 
+    /** Sends one input in its turn, unless it's late ([InputBacklog]) and not [evenLate]. */
     private fun remoteCommand(
         pcId: String,
         onStatus: ((RemoteAccess) -> Unit)?,
+        typing: Boolean = false,
+        evenLate: Boolean = false,
         block: suspend (NectarlinkNode) -> Unit,
     ) {
         // A click or a key goes between the scrolls before and after it.
         waitingScrolls.settle()
+        val stamp = inputBacklog.stamp()
         val queued = enqueueRemoteOp { node ->
+            if (!evenLate && inputBacklog.isLate(stamp)) {
+                InputDrops.note(pcId, InputDrops.CONTROL, "late")
+                if (typing) _typingLost.tryEmit(pcId)
+                return@enqueueRemoteOp
+            }
             try {
                 block(node)
                 onStatus?.invoke(RemoteAccess.Allowed)
             } catch (e: NectarlinkException) {
                 InputDrops.failed(pcId, InputDrops.CONTROL, e)
+                if (typing) _typingLost.tryEmit(pcId)
                 val status = when (e) {
                     is NectarlinkException.Denied -> RemoteAccess.Denied
                     is NectarlinkException.Unsupported -> RemoteAccess.Unsupported
