@@ -47,6 +47,26 @@ fn pcs_are_told_from_phones_by_kind_then_os() {
 }
 
 #[test]
+fn the_phone_is_never_another_pc_and_never_a_guess() {
+    let online = |n: u8, kind| {
+        let mut d = paired(n, 10);
+        d.info.kind = kind;
+        d.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        DeviceView::from(d)
+    };
+    let id = |n: u8| DeviceId([n; 32]);
+    let mut s = AppState::default();
+    s.devices = vec![online(1, DeviceKind::Desktop), online(2, DeviceKind::Phone)];
+    let phone = |s: &AppState, selected: u8| s.the_phone(Some(&id(selected))).map(|d| d.id);
+    assert_eq!(phone(&s, 1), Some(id(2)), "a PC comes first, and is even selected");
+    s.devices.push(online(3, DeviceKind::Phone));
+    assert_eq!(phone(&s, 3), Some(id(3)));
+    assert_eq!(phone(&s, 1), None, "either of two");
+    s.devices[2].link = LinkState::Offline { last_seen: None };
+    assert_eq!(phone(&s, 3), Some(id(2)), "the selected one isn't connected");
+}
+
+#[test]
 fn a_phones_word_on_being_near_is_kept_until_it_goes() {
     use nectarlink_core::{ProximityGates, ProximityLevel, ProximityState, ProximityView};
     let mut s = AppState::default();
