@@ -323,12 +323,14 @@ change things that need a step from you, and its notes say so.
 
 - **With Connect over mobile data off, NectarLink contacts no relay server at all.** A device on the same
   network could name one when it announced itself, and NectarLink connected to it, which showed that
-  server the PC's or phone's internet address and device ID. Nothing you share was sent.
+  server the PC's or phone's internet address and device ID. Nothing you share was sent. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1663](https://github.com/thtbee/nectarlink/pull/1663)).
 - **Allowing NectarLink through Windows Firewall no longer opens it on public networks.** **Allow** in the
   Connection Doctor and on the pairing screen let devices in on every network, so also on a café's or
   hotel's Wi-Fi. It now covers private and domain networks, as setup does. On a network Windows has as
   public, both say to set it to Private if it's yours. A rule an earlier version made stays until you
-  update with the installer or click **Allow** again.
+  update with the installer or click **Allow** again. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1664](https://github.com/thtbee/nectarlink/pull/1664)).
 - **The phone app says when your phone keeps closing it in the background,** and opens the battery
   setting of its maker that stops it.
 - **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
