@@ -265,6 +265,7 @@ internal fun PermissionsStepContent(
                 active = grantedCount > 0,
             )
         },
+        shown = safeIndex,
     ) {
         // One pill for each permission
         Row(
