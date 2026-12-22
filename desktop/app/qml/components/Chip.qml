@@ -59,7 +59,8 @@ Rectangle {
     Accessible.onPressAction: if (chip.interactive) chip.clicked()
     Keys.onPressed: (event) => {
         if (chip.interactive && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
-            chip.clicked()
+            if (!event.isAutoRepeat)
+                chip.clicked()
             event.accepted = true
         }
     }

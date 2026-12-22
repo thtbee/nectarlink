@@ -49,7 +49,8 @@ FocusScope {
     Keys.onPressed: (event) => {
         if (tile.available && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                                || event.key === Qt.Key_Space)) {
-            tile.clicked()
+            if (!event.isAutoRepeat)
+                tile.clicked()
             event.accepted = true
         }
     }

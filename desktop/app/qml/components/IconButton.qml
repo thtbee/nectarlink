@@ -30,6 +30,8 @@ FocusScope {
     property bool dot: false
     // A count badge at the top right: e.g. pending offline sends (#1300). Hidden at 0.
     property int badgeCount: 0
+    // A held Enter or Space presses again and again: for steps, such as volume.
+    property bool keyRepeats: false
     property color iconColor: danger ? Theme.errorContent : filled ? (Theme.graphite ? Theme.surface : Theme.primaryContent)
         : (tonal ? Theme.secondaryContainerContent : Theme.surfaceContentVariant)
     signal clicked
@@ -54,12 +56,14 @@ FocusScope {
         : (dot ? qsTr("New changes")
             : (hasText && label.length > 0 && label !== text ? label : ""))
     Accessible.onPressAction: if (enabled) button.clicked()
-    Keys.onPressed: (event) => {
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-            button.clicked()
-            event.accepted = true
-        }
+    function pressKey(event) {
+        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+            return
+        event.accepted = true
+        if (!event.isAutoRepeat || keyRepeats)
+            clicked()
     }
+    Keys.onPressed: (event) => button.pressKey(event)
 
     Rectangle {
         id: body
