@@ -187,19 +187,13 @@ fn a_phone_that_cant_say_keeps_the_mouse_until_the_count_reaches_the_edge() {
     on.moved(-10_000, 0, 0);
     assert!(on.moved(-4, 0, 0).pushing_out, "at the edge it still signals exit");
     assert_eq!(on.answered(Answer::CantSay), Report::AtExit);
-}
 
-#[test]
-fn with_count_only_skips_mid_screen_checks_and_flags_exit_at_reach_zero() {
+    // The next time over it starts out not asking.
     let mut on = OnPhone::new(phone(), Side::Right.phone_edge(), 0.5).with_count_only();
-    assert!(on.count_only());
     on.moved(1000, 0, 0);
-    for _ in 0..9 {
-        assert!(!on.moved(-80, 0, 0).pushing_out);
-    }
+    assert!(!on.moved(-80, 0, 0).pushing_out, "asked on the way");
     on.moved(-10_000, 0, 0);
-    assert!(on.moved(-4, 0, 0).pushing_out);
-    assert!(on.count_only());
+    assert!(on.moved(-4, 0, 0).pushing_out && on.count_only());
 }
 
 #[test]

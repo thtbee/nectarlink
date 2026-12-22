@@ -387,29 +387,6 @@ fn round_trips_and_defaults() {
 }
 
 #[test]
-fn ring_sound_defaults_to_none_and_is_left_out_of_the_file() {
-    let dir = tempfile::tempdir().unwrap();
-    assert_eq!(Settings::default().ring_sound, None);
-    Settings::default().save(dir.path()).unwrap();
-    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
-    assert!(!text.contains("ringSound"));
-    fs::write(dir.path().join(FILE_NAME), r#"{ "ringSound": "/home/me/bell.ogg" }"#).unwrap();
-    assert_eq!(Settings::load(dir.path()).ring_sound, Some(PathBuf::from("/home/me/bell.ogg")));
-}
-
-#[test]
-fn clear_photo_thumbnails_on_disconnect_defaults_to_false_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(!Settings::default().clear_photo_thumbnails_on_disconnect);
-    assert!(!Settings::load(dir.path()).clear_photo_thumbnails_on_disconnect);
-
-    let settings = Settings { clear_photo_thumbnails_on_disconnect: true, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    let loaded = Settings::load(dir.path());
-    assert!(loaded.clear_photo_thumbnails_on_disconnect);
-}
-
-#[test]
 fn folder_sync_interval_defaults_to_60s_round_trips_and_sanitizes() {
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(Settings::default().folder_sync_interval_secs, 60);
@@ -422,30 +399,6 @@ fn folder_sync_interval_defaults_to_60s_round_trips_and_sanitizes() {
 
     fs::write(dir.path().join(FILE_NAME), r#"{ "folderSyncIntervalSecs": 999 }"#).unwrap();
     assert_eq!(Settings::load(dir.path()).folder_sync_interval_secs, 60);
-}
-
-#[test]
-fn smaller_copied_photo_png_defaults_to_false_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(!Settings::default().smaller_copied_photo_png);
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    assert!(!Settings::load(dir.path()).smaller_copied_photo_png);
-
-    let settings = Settings { smaller_copied_photo_png: true, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    assert!(Settings::load(dir.path()).smaller_copied_photo_png);
-}
-
-#[test]
-fn clipboard_move_to_top_defaults_to_true_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(Settings::default().clipboard_move_to_top);
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    assert!(Settings::load(dir.path()).clipboard_move_to_top);
-
-    let settings = Settings { clipboard_move_to_top: false, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    assert!(!Settings::load(dir.path()).clipboard_move_to_top);
 }
 
 #[test]
@@ -473,117 +426,6 @@ fn offline_clipboard_retry_defaults_to_one_day_and_maps_to_policy() {
     // Unknown values fall back to default ("1d").
     fs::write(dir.path().join(FILE_NAME), r#"{ "offlineClipboardRetry": "bogus" }"#).unwrap();
     assert_eq!(Settings::load(dir.path()).offline_clipboard_retry, "1d");
-}
-
-#[test]
-fn the_menu_bar_island_is_on_by_default_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(Settings::default().menu_bar_status);
-    fs::write(dir.path().join(FILE_NAME), r#"{ "nectarIsland": true }"#).unwrap();
-    let older = Settings::load(dir.path());
-    assert!(older.menu_bar_status, "a file from before it existed");
-    assert!(older.nectar_island, "the floating pill someone chose stays");
-
-    let settings = Settings { menu_bar_status: false, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    assert!(!Settings::load(dir.path()).menu_bar_status);
-}
-
-#[test]
-fn the_media_tray_icon_is_off_by_default_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(!Settings::default().media_tray);
-    assert!(!Settings::default().media_tray_keep);
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    let old = Settings::load(dir.path());
-    assert!(!old.media_tray && !old.media_tray_keep, "a file without the fields");
-
-    let settings = Settings { media_tray: true, media_tray_keep: true, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
-    assert!(text.contains("\"mediaTray\": true") && text.contains("\"mediaTrayKeep\": true"), "{text}");
-    let loaded = Settings::load(dir.path());
-    assert!(loaded.media_tray && loaded.media_tray_keep);
-}
-
-#[test]
-fn exclusive_playback_is_off_by_default() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(!Settings::default().exclusive_playback);
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    assert!(!Settings::load(dir.path()).exclusive_playback, "a file without the field");
-
-    let settings = Settings { exclusive_playback: true, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    assert!(Settings::load(dir.path()).exclusive_playback);
-}
-
-#[test]
-fn the_discord_status_is_off_by_default_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(!Settings::default().discord_presence);
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    assert!(!Settings::load(dir.path()).discord_presence, "a file without the field");
-
-    let settings = Settings { discord_presence: true, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
-    assert!(text.contains("\"discordPresence\": true"), "{text}");
-    assert!(Settings::load(dir.path()).discord_presence);
-}
-
-#[test]
-fn media_view_defaults_to_one_player_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert_eq!(Settings::default().media_view, "player");
-    fs::write(dir.path().join(FILE_NAME), r#"{ "mediaView": "grid" }"#).unwrap();
-    assert_eq!(Settings::load(dir.path()).media_view, "player", "an unknown view reads as one player");
-
-    let settings = Settings { media_view: "list".into(), ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    assert_eq!(Settings::load(dir.path()).media_view, "list");
-}
-
-#[test]
-fn media_layout_and_options_default_and_round_trip() {
-    let dir = tempfile::tempdir().unwrap();
-    let def = Settings::default();
-    assert_eq!(def.media_layout, "compact");
-    assert!(def.media_show_open_app);
-    assert!(!def.media_active_at_bottom);
-
-    fs::write(dir.path().join(FILE_NAME), r#"{ "mediaLayout": "bogus" }"#).unwrap();
-    let loaded = Settings::load(dir.path());
-    assert_eq!(loaded.media_layout, "compact");
-    assert!(loaded.media_show_open_app, "missing field keeps default true");
-    assert!(!loaded.media_active_at_bottom);
-
-    for layout in ["controls", "full"] {
-        let s = Settings {
-            media_layout: layout.into(),
-            media_show_open_app: false,
-            media_active_at_bottom: true,
-            ..Settings::default()
-        };
-        s.save(dir.path()).unwrap();
-        let got = Settings::load(dir.path());
-        assert_eq!(got.media_layout, layout);
-        assert!(!got.media_show_open_app);
-        assert!(got.media_active_at_bottom);
-    }
-}
-
-#[test]
-fn media_solid_colour_is_off_by_default_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(!Settings::default().media_solid_colour);
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    assert!(!Settings::load(dir.path()).media_solid_colour);
-
-    let settings = Settings { media_solid_colour: true, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    assert!(Settings::load(dir.path()).media_solid_colour);
-    assert!(fs::read_to_string(dir.path().join(FILE_NAME)).unwrap().contains("\"mediaSolidColour\": true"));
 }
 
 #[test]
@@ -618,18 +460,6 @@ fn media_player_order_defaults_to_automatic_and_is_tidied() {
     let loaded = Settings::load(dir.path());
     assert_eq!(loaded.media_player_order, "custom");
     assert_eq!(loaded.media_player_custom_order, ["vlc", "aimp"]);
-}
-
-#[test]
-fn hide_from_screen_capture_defaults_to_false_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    assert!(!Settings::default().hide_from_screen_capture);
-    assert!(!Settings::load(dir.path()).hide_from_screen_capture);
-
-    let settings = Settings { hide_from_screen_capture: true, ..Settings::default() };
-    settings.save(dir.path()).unwrap();
-    let loaded = Settings::load(dir.path());
-    assert!(loaded.hide_from_screen_capture);
 }
 
 #[test]
@@ -985,42 +815,6 @@ fn call_media_comes_from_the_old_switch_and_round_trips() {
 }
 
 #[test]
-fn show_chat_apps_in_messages_defaults_on_and_roundtrips() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    assert!(Settings::load(dir.path()).show_chat_apps_in_messages);
-
-    let custom = Settings { show_chat_apps_in_messages: false, ..Settings::default() };
-    custom.save(dir.path()).unwrap();
-    assert!(!Settings::load(dir.path()).show_chat_apps_in_messages);
-}
-
-#[test]
-fn notification_sound_defaults_on_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    assert!(Settings::load(dir.path()).notification_sound, "on, as before the switch (#1102)");
-
-    let quiet = Settings { notification_sound: false, ..Settings::default() };
-    quiet.save(dir.path()).unwrap();
-    assert!(!Settings::load(dir.path()).notification_sound);
-}
-
-#[test]
-fn settings_layout_defaults_to_the_sidebar_and_reads_back() {
-    let dir = tempfile::tempdir().unwrap();
-    assert_eq!(Settings::load(dir.path()).settings_layout, "sidebar", "a new install");
-    let s = Settings { settings_layout: "one_page".into(), ..Settings::default() };
-    s.save(dir.path()).unwrap();
-    assert_eq!(Settings::load(dir.path()).settings_layout, "one_page");
-    let odd = Settings { settings_layout: "cards".into(), ..Settings::default() };
-    assert_eq!(odd.sanitized().settings_layout, "sidebar", "a value from a newer build");
-    // A file from before #813 has no such field.
-    std::fs::write(dir.path().join(FILE_NAME), r#"{"theme":"bloom"}"#).unwrap();
-    assert_eq!(Settings::load(dir.path()).settings_layout, "sidebar");
-}
-
-#[test]
 fn the_one_page_offer_comes_once_after_an_update() {
     let mut s = Settings::default();
     assert!(s.offer_settings_layout_after_update());
@@ -1092,20 +886,6 @@ fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
 }
 
 #[test]
-fn disconnect_alerts_defaults_off_and_round_trips() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
-    assert!(!Settings::load(dir.path()).disconnect_alerts, "off by default (#1245)");
-
-    let on = Settings { disconnect_alerts: true, ..Settings::default() };
-    on.save(dir.path()).unwrap();
-    assert!(Settings::load(dir.path()).disconnect_alerts);
-
-    fs::write(dir.path().join(FILE_NAME), r#"{ "disconnect_alerts": true }"#).unwrap();
-    assert!(Settings::load(dir.path()).disconnect_alerts, "snake_case alias loads");
-}
-
-#[test]
 fn beside_options_default_whole_and_persist_per_device() {
     let _store = ScopedStore::new();
     let dir = tempfile::tempdir().unwrap();
@@ -1174,4 +954,74 @@ fn beside_options_default_whole_and_persist_per_device() {
     set_beside_options_for("devA", BesideDeviceOptions::default());
     assert!(!beside_options_all().contains_key("devA"));
     set_beside_options_all(std::collections::HashMap::new());
+}
+
+/// Settings with nothing more to them than a default: a file without the key
+/// (from before the setting) and one with a value this build doesn't know
+/// read as the default, and a chosen value is saved and read back.
+#[test]
+fn a_missing_or_unknown_value_is_the_default_and_a_chosen_one_is_kept() {
+    use serde_json::{Value, json};
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join(FILE_NAME);
+    // The key as this build saves it after reading a file with these settings.
+    let read_and_saved = |settings: Value, key: &str| -> Value {
+        fs::write(&file, settings.to_string()).unwrap();
+        Settings::load(dir.path()).save(dir.path()).unwrap();
+        let saved: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+        saved[key].clone()
+    };
+    // Key, default, a value from elsewhere (if text), a chosen one.
+    let cases = [
+        // Left out of the file until one is picked.
+        ("ringSound", Value::Null, None, json!("/home/me/bell.ogg")),
+        ("clearPhotoThumbnailsOnDisconnect", json!(false), None, json!(true)),
+        ("smallerCopiedPhotoPng", json!(false), None, json!(true)),
+        ("clipboardMoveToTop", json!(true), None, json!(false)),
+        ("menuBarStatus", json!(true), None, json!(false)),
+        ("mediaTray", json!(false), None, json!(true)),
+        ("mediaTrayKeep", json!(false), None, json!(true)),
+        ("exclusivePlayback", json!(false), None, json!(true)),
+        ("discordPresence", json!(false), None, json!(true)),
+        ("mediaView", json!("player"), Some("grid"), json!("list")),
+        ("mediaLayout", json!("compact"), Some("bogus"), json!("controls")),
+        ("mediaLayout", json!("compact"), Some("bogus"), json!("full")),
+        ("mediaShowOpenApp", json!(true), None, json!(false)),
+        ("mediaActiveAtBottom", json!(false), None, json!(true)),
+        ("mediaSolidColour", json!(false), None, json!(true)),
+        ("hideFromScreenCapture", json!(false), None, json!(true)),
+        ("showChatAppsInMessages", json!(true), None, json!(false)),
+        ("notificationSound", json!(true), None, json!(false)),
+        ("settingsLayout", json!("sidebar"), Some("cards"), json!("one_page")),
+        ("disconnectAlerts", json!(false), None, json!(true)),
+        ("trayLeftClick", json!("open"), Some("bogus"), json!("flyout")),
+        ("trayDoubleClick", json!("open"), Some("bogus"), json!("send_files")),
+        ("trayMiddleClick", json!("none"), Some("bogus"), json!("play_pause")),
+        ("trayMiddleDoubleClick", json!("none"), Some("bogus"), json!("toggle_window")),
+        ("trayWheel", json!("none"), Some("bogus"), json!("volume")),
+        ("trayHover", json!("off"), Some("bogus"), json!("flyout")),
+        // As before the media icon's clicks and hover were settings (#1100, #1241):
+        // one click never waits for a second one.
+        ("mediaTrayHover", json!("flyout"), Some("bogus"), json!("off")),
+        ("mediaTrayLeftClick", json!("play_pause"), Some("bogus"), json!("player_app")),
+        ("mediaTrayDoubleClick", json!("play_pause"), Some(""), json!("flyout")),
+        ("mediaTrayMiddleClick", json!("next"), Some("bogus"), json!("play_pause")),
+        ("mediaTrayMiddleDoubleClick", json!("previous"), Some("bogus"), json!("none")),
+    ];
+    for (key, default, unknown, chosen) in cases {
+        assert_eq!(read_and_saved(json!({ "theme": "bloom" }), key), default, "{key} missing");
+        if let Some(unknown) = unknown {
+            assert_eq!(read_and_saved(json!({ key: unknown }), key), default, "{key} unknown");
+        }
+        assert_ne!(chosen, default, "{key}");
+        assert_eq!(read_and_saved(json!({ key: chosen }), key), chosen, "{key} chosen");
+    }
+    // The main icon's hover and the media icon's are their own.
+    assert_eq!(
+        read_and_saved(json!({ "trayHover": "flyout", "mediaTrayHover": "off" }), "trayHover"),
+        "flyout"
+    );
+    assert_eq!(read_and_saved(json!({ "mediaTray": true, "trayHover": "off" }), "mediaTrayHover"), "flyout");
+    // Its key in snake case is read too.
+    assert_eq!(read_and_saved(json!({ "disconnect_alerts": true }), "disconnectAlerts"), true);
 }

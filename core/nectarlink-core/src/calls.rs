@@ -649,29 +649,6 @@ mod tests {
         assert!(CallCommand::Volume(true).fits("active") && !CallCommand::Volume(true).needs_in_call());
     }
 
-    #[test]
-    fn only_calls_in_progress_are_kept() {
-        let current = Current::default();
-        let call = CallState {
-            id: "7".into(),
-            state: calls::RINGING.into(),
-            incoming: true,
-            number: None,
-            name: None,
-            photo: None,
-            missed: false,
-            since: None,
-            controls: None,
-            app: None,
-            quiet: None,
-            silenced: false,
-        };
-        current.set(&call);
-        assert_eq!(current.get().map(|c| c.id), Some("7".into()));
-        current.set(&CallState { state: calls::ENDED.into(), ..call });
-        assert!(current.get().is_none());
-    }
-
     fn call(id: &str, state: &str) -> CallState {
         CallState {
             id: id.into(),

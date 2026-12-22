@@ -800,25 +800,12 @@ fn two_pcs_get_the_pc_pair_features() {
 }
 
 #[test]
-fn a_phone_and_a_pc_have_no_pc_pair_features() {
+fn a_phone_and_a_pc_have_no_features_of_two_pcs_or_two_phones() {
     let matrix = matrix(&facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE));
-    assert_eq!(
-        matrix.state("pc.files"),
-        Some(FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds })
-    );
-}
-
-#[test]
-fn a_phone_and_a_pc_have_no_android_pair_features() {
-    let matrix = matrix_with(
-        &facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE),
-        &pc(),
-        &HashMap::new(),
-    );
-    assert_eq!(
-        matrix.state("pair.ring"),
-        Some(FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds })
-    );
+    for id in ["pc.files", "pair.ring"] {
+        let unsupported = FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds };
+        assert_eq!(matrix.state(id), Some(unsupported), "{id}");
+    }
     assert_eq!(matrix.state("device.find_phone"), Some(FeatureState::Available));
 }
 

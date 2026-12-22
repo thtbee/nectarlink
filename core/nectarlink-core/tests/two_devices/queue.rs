@@ -3,88 +3,6 @@
 use super::*;
 
 #[tokio::test(flavor = "multi_thread")]
-async fn queue_offline_fifo_clipboard_replacement_and_drain_on_reconnect() {
-    use nectarlink_core::{QueueKind, QueueStatus};
-
-    let mut pc = device("Desktop", DeviceKind::Desktop).await;
-    let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write", "link.open"]).await;
-    pair_qr(&mut pc, &mut phone).await;
-    let phone_id = phone.node.device_id();
-
-    let phone_dir = phone.dir;
-    phone.node.shutdown().await;
-    wait_for(&mut pc, "phone offline", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
-        _ => None,
-    })
-    .await;
-
-    assert!(
-        pc.node
-            .send_clipboard_rich_with_options(phone_id, "live".into(), None, None, false, true)
-            .await
-            .is_err()
-    );
-    assert!(
-        pc.node
-            .send_clipboard_image_with_options(phone_id, "image/png".into(), vec![1], false, true)
-            .await
-            .is_err()
-    );
-    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
-
-    let src = tempfile::tempdir().unwrap();
-    let file_id = pc
-        .node
-        .send_files(phone_id, vec![outgoing(src.path(), "alpha.txt", b"queued-alpha-payload")])
-        .await
-        .unwrap();
-    pc.node.send_clipboard(phone_id, "clip-v1".into()).await.unwrap();
-    pc.node.open_link(phone_id, "https://example.com/queued".into()).await.unwrap();
-    pc.node.send_clipboard(phone_id, "clip-v2".into()).await.unwrap();
-
-    let queued = pc.node.send_queue(Some(phone_id)).unwrap();
-    assert_eq!(queued.len(), 3, "second clipboard send must replace the waiting first clipboard item");
-    assert_eq!(queued[0].id, file_id);
-    assert_eq!(queued[0].kind, QueueKind::Files);
-    assert_eq!(queued[0].status, QueueStatus::Waiting);
-    assert_eq!(queued[1].kind, QueueKind::Link);
-    assert_eq!(queued[1].status, QueueStatus::Waiting);
-    assert_eq!(queued[2].kind, QueueKind::Clipboard);
-    assert_eq!(queued[2].title, "clip-v2");
-    assert_eq!(queued[2].status, QueueStatus::Waiting);
-    assert!(queued[0].seq < queued[1].seq && queued[1].seq < queued[2].seq);
-
-    let mut phone = start_in(phone_dir, "Pixel", DeviceKind::Phone).await;
-    phone
-        .node
-        .update_power(
-            PowerLevel::NotApplicable,
-            vec!["media.control".into(), "clip.write".into(), "link.open".into()],
-        )
-        .await;
-
-    let received = wait_transfer(&mut phone, &file_id, "queued file delivered on reconnect", saved).await;
-    assert_eq!(std::fs::read(&received[0]).unwrap(), b"queued-alpha-payload");
-
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while (phone.platform.clipboard.lock().unwrap().is_empty()
-        || phone.platform.links.lock().unwrap().is_empty()
-        || !pc.node.send_queue(Some(phone_id)).unwrap().is_empty())
-        && tokio::time::Instant::now() < deadline
-    {
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
-
-    assert_eq!(*phone.platform.clipboard.lock().unwrap(), ["clip-v2"]);
-    assert_eq!(*phone.platform.links.lock().unwrap(), ["https://example.com/queued"]);
-    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
-
-    pc.node.shutdown().await;
-    phone.node.shutdown().await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn queue_survives_node_restart_and_delivers_on_reconnect() {
     use nectarlink_core::QueueStatus;
 
@@ -405,7 +323,7 @@ async fn clearing_removes_queued_clips_and_links_but_not_files() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_preserves_queue() {
-    use nectarlink_core::{TimelineKind, TimelineQuery};
+    use nectarlink_core::{QueueKind, QueueStatus, TimelineKind, TimelineQuery};
 
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write", "link.open"]).await;
@@ -419,6 +337,21 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
         _ => None,
     })
     .await;
+
+    // A clip kept out of history on both devices doesn't wait in the queue either.
+    assert!(
+        pc.node
+            .send_clipboard_rich_with_options(phone_id, "live".into(), None, None, false, true)
+            .await
+            .is_err()
+    );
+    assert!(
+        pc.node
+            .send_clipboard_image_with_options(phone_id, "image/png".into(), vec![1], false, true)
+            .await
+            .is_err()
+    );
+    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
 
     // Enqueue a staged file, a clipboard item, and a link while phone is offline.
     let src = tempfile::tempdir().unwrap();
@@ -445,8 +378,19 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
     assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 1);
     assert!(staging_dir.exists(), "clear_all_local_data must not delete queue_staging");
 
-    pc.node.send_clipboard(phone_id, "offline-clip-text".into()).await.unwrap();
+    pc.node.send_clipboard(phone_id, "replaced-clip-text".into()).await.unwrap();
     pc.node.open_link(phone_id, "https://example.com/offline-link".into()).await.unwrap();
+    pc.node.send_clipboard(phone_id, "offline-clip-text".into()).await.unwrap();
+
+    // In the order they were sent, and a newer clip takes the place of one still waiting.
+    let queued = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert_eq!(
+        queued.iter().map(|i| i.kind).collect::<Vec<_>>(),
+        [QueueKind::Files, QueueKind::Link, QueueKind::Clipboard]
+    );
+    assert!(queued.iter().all(|i| i.status == QueueStatus::Waiting));
+    assert_eq!((queued[0].id.as_str(), queued[2].title.as_str()), (file_id.as_str(), "offline-clip-text"));
+    assert!(queued.is_sorted_by_key(|i| i.seq));
 
     // 1. Timeline must NOT record any Sent/Opened entries while items are still waiting in the queue.
     let tl_before = pc
@@ -500,6 +444,9 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
     {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
+
+    assert_eq!(*phone.platform.clipboard.lock().unwrap(), ["offline-clip-text"]);
+    assert_eq!(*phone.platform.links.lock().unwrap(), ["https://example.com/offline-link"]);
 
     // Removed once delivered; on Windows that can take a moment after the send lets go of it.
     eventually("the staged directory removed", || !staging_dir.exists()).await;

@@ -221,31 +221,6 @@ async fn always_asks_every_time_and_a_no_is_final() {
     assert!(!asked[0].can_remember);
 }
 
-#[tokio::test]
-async fn pausing_while_the_user_decides_stops_the_approved_action() {
-    let host = FakeHost {
-        answers: Mutex::new(vec![Decision::Allow]),
-        delay: Duration::from_millis(250),
-        ..Default::default()
-    };
-    let s = setup(host, &[(Scope::Messages, Access::Write)]);
-    let invoke = s.gw.invoke(&s.caller, "t.always", json!({ "body": "hi" }));
-    let pause = async {
-        for _ in 0..100 {
-            if !s.host.asked.lock().unwrap().is_empty() {
-                break;
-            }
-            tokio::task::yield_now().await;
-        }
-        assert_eq!(s.host.asked.lock().unwrap().len(), 1, "the confirmation is open");
-        let mut client = s.gw.store().client(&s.client_id).unwrap().unwrap();
-        client.paused = true;
-        s.gw.store().update_client(&client).unwrap();
-    };
-    let (result, ()) = tokio::join!(invoke, pause);
-    assert_eq!(result.unwrap_err().code, Code::ClientPaused);
-}
-
 /// Opens a `t.always` approval, runs `change` while the user is deciding,
 /// then the user says yes: the error code that comes back, if any.
 async fn code_after_approving(change: impl FnOnce(&Setup)) -> Option<Code> {
@@ -273,6 +248,15 @@ async fn code_after_approving(change: impl FnOnce(&Setup)) -> Option<Code> {
 #[tokio::test]
 async fn access_taken_away_while_the_user_decides_wins_over_the_approval() {
     assert_eq!(code_after_approving(|_| {}).await, None, "nothing changed: it runs");
+    assert_eq!(
+        code_after_approving(|s| {
+            let mut client = s.gw.store().client(&s.client_id).unwrap().unwrap();
+            client.paused = true;
+            s.gw.store().update_client(&client).unwrap();
+        })
+        .await,
+        Some(Code::ClientPaused)
+    );
     // Turning agent access off drops every open confirmation.
     assert_eq!(
         code_after_approving(|s| s.gw.set_switches(Switches { enabled: false, read_only: false })).await,

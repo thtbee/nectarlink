@@ -371,6 +371,7 @@ mod tests {
                 title = "CANARY-NOTE Mum",
                 peer = "ybndrfg8",
                 count = 3,
+                ok = true,
                 "posted to 203.0.113.77:53319"
             );
             tracing::warn!(target: "iroh::canary", path = "CANARY-THIRD-PARTY", "library line");
@@ -380,9 +381,10 @@ mod tests {
             assert!(!platform.contains(marker), "{marker} reached the platform log:\n{platform}");
         }
         assert!(platform.contains("title=<hidden>"), "{platform}");
-        assert!(platform.contains("peer=ybndrfg8 count=3"), "{platform}");
+        assert!(platform.contains("peer=ybndrfg8 count=3 ok=true"), "{platform}");
         // The activity log's lines, without their time and level.
         let ring = logged(emit);
+        assert!(ring.contains(" W nectarlink_core::canary: posted to "), "{ring}");
         let bodies: Vec<&str> = ring.lines().filter_map(|line| line.splitn(3, ' ').nth(2)).collect();
         assert_eq!(platform.lines().collect::<Vec<_>>(), bodies);
     }
@@ -407,25 +409,6 @@ mod tests {
             assert!(!out.contains(marker), "{marker} reached the log:\n{out}");
         }
         assert_eq!(out.lines().count(), 8, "{out}");
-    }
-
-    #[test]
-    fn fields_not_on_the_list_are_hidden() {
-        let out = logged(|| {
-            tracing::warn!(
-                target: "nectarlink_core::test",
-                peer = "ybndrfg8",
-                title = "Mum: dinner at 7?",
-                count = 3,
-                ok = true,
-                "notification shown"
-            );
-        });
-        assert!(out.contains(" W nectarlink_core::test: notification shown"), "{out}");
-        assert!(out.contains("peer=ybndrfg8"), "{out}");
-        assert!(out.contains("title=<hidden>"), "{out}");
-        assert!(out.contains("count=3 ok=true"), "{out}");
-        assert!(!out.contains("Mum"), "{out}");
     }
 
     #[test]
