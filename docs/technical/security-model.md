@@ -83,14 +83,14 @@ Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 
 ## Authorization and the `CapabilityMatrix`
 
-Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 24 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
+Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 26 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
 
 ### Default-On vs Opt-In Toggles
 
 | Category | Toggle Keys | Default State |
 |---|---|---|
 | Standard Continuity (17) | `notifications`, `messages`, `calls`, `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`, `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`, `webcam`, `mic` | Enabled (`true`) upon pairing |
-| High-Sensitivity / Opt-In (7) | `storage`, `pc_mirror`, `remote_input`, `commands`, `remote_files`, `unlock`, `backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
+| High-Sensitivity / Opt-In (9) | `storage`, `pc_mirror`, `pc_camera`, `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
 
 ### Inbound Enforcement
 
@@ -100,7 +100,7 @@ Each service's handler checks the peer's persisted toggle (`Shared::toggle_on`) 
 
 When a session is connected over `ConnectionPath::Relay` (**Connect over mobile data** / `away_mode`), `Node` applies additional transport-aware authorization:
 
-- Remote file system browsing and downloads are blocked on relay connections unless the user has enabled **both** the `storage` toggle and the opt-in `remote_files` toggle for that peer.
+- Remote file system browsing and downloads are blocked on relay connections unless the user has enabled **both** the `storage` toggle (on a PC, `pc_folders`) and the opt-in `remote_files` toggle for that peer.
 - With **Connect over mobile data** (`away_mode`) off, the relay map is empty and no internet address lookup runs, so nothing is published or relayed. The switch applies while running, both ways (`apply_internet_services`). Turning it off closes non-LAN sessions, removes the relays and lookups, and refuses relay paths. iroh keeps its idle connection to the current home relay until the endpoint closes, so that one connection, carrying nothing, lasts until the next restart.
 - What's published while it's on holds only the device's home relay URL, never its IP addresses or its name (`pkarr::published_data`).
 - Local means a private, link-local or Tailscale address (`session::is_lan_ip`), or an address inside one of the device's own interface networks (`session::is_on_own_link`), which covers global IPv6 and public IPv4 networks. Prefixes wider than /16 (IPv4) or /48 (IPv6) never count. Pairing links may name such own-network addresses too (`Node::is_pairing_addr`), never one a relay reports.

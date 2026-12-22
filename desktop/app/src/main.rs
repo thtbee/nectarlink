@@ -165,7 +165,7 @@ use cxx_qt_lib::QGuiApplication;
 use cxx_qt_lib::{QQmlApplicationEngine, QString, QUrl};
 use nectarlink_core::{
     MediaAction, MediaError, MirrorInput, MirrorStart, Platform, PowerAction, StorageEntry, StorageError,
-    StorageReadFile, StorageWriteDone,
+    StorageReadFile,
 };
 
 use crate::bootstrap::*;

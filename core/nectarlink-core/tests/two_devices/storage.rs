@@ -2,9 +2,9 @@
 
 use super::*;
 
-/// A phone browses a PC's shared folders: the toggles named `storage` (on
-/// the PC: browse that phone; on the phone: let that PC browse it) don't
-/// stand in the way, whichever way they are set.
+/// A phone the PC allows browses its shared folders: the toggles named
+/// `storage` (on the PC: browse that phone; on the phone: let that PC browse
+/// it) don't stand in the way, whichever way they are set.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_phone_browses_a_pcs_shared_folders() {
     use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE};
@@ -19,6 +19,7 @@ async fn a_phone_browses_a_pcs_shared_folders() {
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
+    pc.node.set_device_toggle(phone_id, "pc_folders", true).unwrap();
     for (pc_toggle, phone_toggle) in [(None, None), (Some(false), Some(false)), (Some(true), Some(true))] {
         if let Some(on) = pc_toggle {
             pc.node.set_device_toggle(phone_id, "storage", on).unwrap();
@@ -36,6 +37,74 @@ async fn a_phone_browses_a_pcs_shared_folders() {
     // A PC that doesn't share its folders says no.
     *pc.platform.storage.lock().unwrap() = None;
     assert!(phone.node.storage_list(pc_id, "").await.is_err());
+}
+
+/// Each device needs its own switch on the PC, and the app hears once about
+/// one that asked without it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_shows_its_folders_only_to_the_devices_switched_on() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ]).await;
+    let mut allowed = device("Pixel", DeviceKind::Phone).await;
+    let mut other = device("Tablet", DeviceKind::Tablet).await;
+    let shared = tempfile::tempdir().unwrap();
+    std::fs::write(shared.path().join("report.pdf"), b"pdf").unwrap();
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(shared.path()));
+    pair_qr(&mut pc, &mut allowed).await;
+    pair_qr(&mut pc, &mut other).await;
+    let (pc_id, allowed_id, other_id) =
+        (pc.node.device_id(), allowed.node.device_id(), other.node.device_id());
+
+    pc.node.set_device_toggle(allowed_id, "pc_folders", true).unwrap();
+    with_timeout("list the PC", allowed.node.storage_list(pc_id, "")).await.unwrap();
+    with_timeout("read a file", allowed.node.storage_read(pc_id, "report.pdf", 0, None)).await.unwrap();
+
+    assert!(matches!(other.node.storage_list(pc_id, "").await, Err(Error::Denied)));
+    assert!(matches!(other.node.storage_read(pc_id, "report.pdf", 0, None).await, Err(Error::Denied)));
+    wait_for(&mut pc, "a device asked for the folders", |e| match e {
+        NodeEvent::StorageRequested { device } if *device == other_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    // Off again: refused again.
+    pc.node.set_device_toggle(allowed_id, "pc_folders", false).unwrap();
+    assert!(matches!(allowed.node.storage_list(pc_id, "").await, Err(Error::Denied)));
+}
+
+/// A PC's folders can be read, never changed: also when the PC still says it
+/// takes files there, as versions up to 0.1.7 do.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pcs_shared_folders_are_read_only() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let shared = tempfile::tempdir().unwrap();
+    std::fs::write(shared.path().join("report.pdf"), b"pdf").unwrap();
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(shared.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "pc_folders", true).unwrap();
+
+    let source = shared.path().join("report.pdf");
+    let node = &phone.node;
+    assert!(matches!(node.storage_write(pc_id, "new.pdf", &source).await, Err(Error::Denied)));
+    assert!(matches!(node.storage_write(pc_id, "report.pdf", &source).await, Err(Error::Denied)));
+    assert!(matches!(node.storage_mkdir(pc_id, "New").await, Err(Error::Denied)));
+    assert!(matches!(node.storage_rename(pc_id, "report.pdf", "b.pdf", true).await, Err(Error::Denied)));
+    assert!(matches!(node.storage_delete(pc_id, "report.pdf", true).await, Err(Error::Denied)));
+
+    let left: Vec<_> = std::fs::read_dir(shared.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(left, ["report.pdf"]);
+    assert_eq!(std::fs::read(&source).unwrap(), b"pdf");
+    let (_, bytes) =
+        with_timeout("still readable", node.storage_read(pc_id, "report.pdf", 0, None)).await.unwrap();
+    assert_eq!(bytes, b"pdf");
 }
 
 /// A folder whose entries don't fit one answer comes back whole, page by
@@ -57,6 +126,7 @@ async fn a_folder_too_big_for_one_answer_is_listed_whole() {
     *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(shared.path()));
     pair_qr(&mut pc, &mut phone).await;
     let pc_id = pc.node.device_id();
+    pc.node.set_device_toggle(phone.node.device_id(), "pc_folders", true).unwrap();
 
     let listed = with_timeout("list a big folder", phone.node.storage_list(pc_id, "Camera")).await.unwrap();
     assert_eq!(listed.len(), count, "every entry, across pages");
@@ -67,9 +137,9 @@ async fn a_folder_too_big_for_one_answer_is_listed_whole() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn pc_storage_changes_are_not_hidden_by_the_pc_browser_toggle() {
-    use nectarlink_core::{FolderStorage, STORAGE_READ, STORAGE_WRITE};
+    use nectarlink_core::{FolderStorage, STORAGE_READ};
 
-    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ]).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
     let storage_root = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
@@ -81,8 +151,9 @@ async fn pc_storage_changes_are_not_hidden_by_the_pc_browser_toggle() {
     // On a PC this toggle means "browse that phone here", not "share this PC's
     // folders" (#862): it stays off while the phone browses the PC.
     assert!(pc.node.device_toggles(phone_id).unwrap().contains(&("storage", false)));
+    pc.node.set_device_toggle(phone_id, "pc_folders", true).unwrap();
     with_timeout("list PC root", phone.node.storage_list(pc_id, "")).await.unwrap();
-    with_timeout("make a PC folder", phone.node.storage_mkdir(pc_id, "Projects")).await.unwrap();
+    pc.node.storage_changed("").await;
 
     let changed = wait_for(&mut phone, "PC storage changed on root", |e| match e {
         NodeEvent::StorageChanged { device, path } if *device == pc_id => Some(path.clone()),
@@ -90,7 +161,6 @@ async fn pc_storage_changes_are_not_hidden_by_the_pc_browser_toggle() {
     })
     .await;
     assert_eq!(changed, "");
-    assert!(storage_root.path().join("Projects").is_dir());
 }
 
 #[tokio::test(flavor = "multi_thread")]

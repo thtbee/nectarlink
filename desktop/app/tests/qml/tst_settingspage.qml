@@ -340,6 +340,7 @@ Item {
             verify(rows.control.some(r => r.toggle === "remote_input"))
             compare(rows.control.some(r => r.toggle === "commands"), supported)
             verify(rows.control.some(r => r.toggle === "toggles"))
+            verify(rows.files.some(r => r.toggle === "pc_folders"))
         }
 
         function test_every_choice_lays_out_in_a_line_when_it_fits_data() {

@@ -136,10 +136,11 @@ Per paired device:
 | Switch | Default | What It Controls |
 | :--- | :--- | :--- |
 | **Files** (`files`) | **On** | Sending and receiving files, folders, and `Handoff` links/documents. |
-| **Show the phone in File Explorer** (`storage`) | **Off** (and the phone's own **Browse this phone's storage in File Explorer** for this PC) | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled), and allowing the phone to browse shared PC folders when **Your PC in your pocket** is also turned on. |
+| **Show the phone in File Explorer** (`storage`) | **Off** (and the phone's own **Browse this phone's storage in File Explorer** for this PC) | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled). |
 | **Voice recordings** (`recordings`) | **On** | Receiving voice notes recorded on the phone. |
 | **Open links from this phone** (`links`) | **On** | Opening the web links and map locations this phone sends in your browser. Turned off, the phone hears that links are off for it here. |
 | **Open links from this PC** (`links`) | **On** | The same for another paired PC: links it sends with **Open a link** open in your browser. Turned off, that PC is told links are off for it here. |
+| **See this PC's folders** (`pc_folders`) | **Off** | Letting this device look at the folders **Your PC in your pocket** shares, and download from them. It can't add, change or delete anything there. |
 | **Remote PC file access** (`remote_files`) | **Off** | Allowing storage browsing when the phone and PC are connected over mobile data / relay (**Connect over mobile data**) rather than your local Wi-Fi network. |
 
 | Setting | Default | What It Does |
@@ -155,7 +156,7 @@ Per paired device:
 | **Synced folders** | **Sync now**, **Add folder**, per-rule toggle, **Edit** & **Remove** | Configures automatic folder sync rules. The phone folder is a one-tap chip, a typed path, or one picked with **Browse the phone's folders**. Each rule syncs **Phone to PC**, **PC to phone** or **Both ways** (keeping conflict copies), with BLAKE3 integrity verification, optional gitignore-style **Ignore patterns** (with preset chips and `!` negation), and an **Include dotfiles** switch (off by default; specific dotfiles can also be opted in with `!` patterns). Newly ignored files stop syncing and are never deleted on either side. See [Automatic Folder Sync](files-and-transfers.md#automatic-folder-sync). |
 | **Check synced folders every** | **1 min** (default); **15 s**, **30 s**, **5 min**, **15 min** | How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. |
 | **Sync on Wi-Fi only** | **Off** | Folder sync and photo backup wait while the phone is away, so they don't use its mobile data. |
-| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **Show the phone in File Explorer** enabled. |
+| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop` and `Pictures` folders, to look at and download from, with the devices that have **See this PC's folders** on. |
 
 ---
 

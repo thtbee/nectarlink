@@ -302,8 +302,9 @@ pub enum NodeEvent {
         device: DeviceId,
         state: crate::DeckState,
     },
-    /// A paired PC asked to access this phone's storage while its `storage`
-    /// toggle is off (emitted once per PC so the phone UI can prompt the user).
+    /// A paired device asked for this device's files while its toggle for them
+    /// is off (`storage` on a phone, `pc_folders` on a PC). Emitted once per
+    /// device, so the app can say so.
     StorageRequested {
         device: DeviceId,
     },

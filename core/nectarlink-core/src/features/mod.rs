@@ -405,6 +405,8 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("commands", false),
     // Browsing the PC's files from anywhere is opt-in.
     ("remote_files", false),
+    // Looking at this PC's shared folders is opt-in.
+    ("pc_folders", false),
     // Unlocking the PC with the phone's fingerprint is opt-in on both sides.
     ("unlock", false),
     // Backing up a phone's texts and call history on a PC is opt-in on both sides (#755).

@@ -163,6 +163,8 @@ Item {
             // The same switch for another PC (#731); this PC's own Open a link is on that PC's page.
             { toggle: "links", icon: StrokeIcons.openExternal, kinds: ["pc"],
               title: qsTr("Open links from this PC"), description: qsTr("Links sent from this PC open in your browser.") },
+            { toggle: "pc_folders", icon: StrokeIcons.folder, kinds: ["phone", "tablet", "pc"],
+              title: qsTr("See this PC's folders"), description: qsTr("Browse and download what “Your PC in your pocket” shares. It can't change anything there.") },
             { toggle: "remote_files", feature: "remote.pc_files", icon: StrokeIcons.globe, kinds: ["phone", "tablet"],
               title: qsTr("Remote PC file access"), description: qsTr("Allow this phone to browse and download shared PC files over mobile data.") }
         ],

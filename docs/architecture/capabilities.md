@@ -176,12 +176,12 @@ a message of its own. A core test keeps the list in step with `FEATURES`.
 
 ## Per-device toggles
 
-`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 24 per-device
+`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 26 per-device
 policy toggles — 17 on by default (`notifications`, `messages`, `calls`,
 `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`,
 `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`,
-`webcam`, `mic`) and 7 off by default (`storage`, `pc_mirror`, `remote_input`,
-`commands`, `remote_files`, `unlock`, `backup`). Toggles are this device's
+`webcam`, `mic`) and 9 off by default (`storage`, `pc_mirror`, `pc_camera`,
+`remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup`). Toggles are this device's
 local policy settings for a peer (distinct from wire capabilities in
 `hello.caps`, which declare what a device can technically provide) and are
 stored locally in `peer_toggles` (with enabled switches shared via
