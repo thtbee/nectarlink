@@ -45,6 +45,8 @@ internal class CoreClipboard(
     private val queued: (Core.OfflineQueuedNotice) -> Unit,
     /** An action to offer for clipboard text that just arrived. */
     private val suggested: (Core.ClipSuggestionNotice) -> Unit,
+    /** The moment a PC that just connected gets before a failed clip is sent to it again. */
+    private val resendSettle: suspend () -> Unit = { delay(CLIP_RESEND_SETTLE_MS) },
 ) {
     private val context: Context get() = host.context
     private val node: NectarlinkNode? get() = host.node
@@ -819,7 +821,7 @@ internal class CoreClipboard(
                 if (mayResend) {
                     // A link that just came up, or the try that just failed on it: give it a
                     // moment first.
-                    delay(CLIP_RESEND_SETTLE_MS)
+                    resendSettle()
                 }
                 val currentNode = node ?: return@launch
                 // Which connection this is; none while the PC is away, and then nothing goes again.

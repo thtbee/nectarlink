@@ -51,11 +51,27 @@ Item {
             row.icon = ""
         }
 
+        // The choice's option with this label.
+        function option(item, label) {
+            for (let i = 0; i < item.children.length; i++) {
+                const c = item.children[i]
+                if (c.Accessible.role === Accessible.PageTab && c.Accessible.name === label)
+                    return c
+                const found = option(c, label)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
         function test_its_rule_is_chosen_and_sent() {
             const choice = findChild(row, "appRule")
             verify(choice !== null)
             compare(choice.value, "quiet")
-            choice.picked("hidden")
+            const hide = option(choice, "Hide")
+            verify(hide !== null)
+            waitForPolish(hide.Window.window)
+            mouseClick(hide)
             compare(NotificationList.appRule("com.chat"), "hidden")
         }
 

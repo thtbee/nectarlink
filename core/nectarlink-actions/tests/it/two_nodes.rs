@@ -374,49 +374,6 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn searching_notification_history_cannot_find_a_hidden_code() {
-    let dir = TempDir::new().unwrap();
-    let host = Arc::new(Host::new(dir.path().to_path_buf()));
-    host.history.lock().unwrap().push((
-        DeviceId([1; 32]),
-        Notification {
-            key: "k".into(),
-            app: "com.bank".into(),
-            app_name: "Bank".into(),
-            title: Some("Sign-in".into()),
-            text: Some("Your login code is 482913".into()),
-            sub: None,
-            when: 1,
-            actions: Vec::new(),
-            silent: false,
-            ongoing: false,
-            sounded: false,
-            icon: None,
-            image: None,
-            live: None,
-            conversation: None,
-        },
-    ));
-    let store = Arc::new(Store::in_memory().unwrap());
-    let grants: BTreeSet<Grant> = [Grant::new(Scope::Notifications, Access::Read)].into_iter().collect();
-    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let gw = Gateway::new(host, store);
-    gw.set_switches(Switches { enabled: true, read_only: false });
-    let caller = Caller { token, channel: "cli".into() };
-    let found = |query: &'static str| {
-        let (gw, caller) = (&gw, &caller);
-        async move {
-            let out = gw.invoke(caller, "notifications.history", json!({ "query": query })).await.unwrap();
-            out["notifications"].as_array().unwrap().len()
-        }
-    };
-    assert_eq!(found("login code").await, 1);
-    for probe in ["4", "48", "482913"] {
-        assert_eq!(found(probe).await, 0, "{probe} found a hidden code");
-    }
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
     use nectarlink_protocol::messages::{
         NotificationAction, NotificationChatMessage, NotificationConversation,

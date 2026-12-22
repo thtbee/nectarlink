@@ -27,7 +27,6 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.ClipboardPeers
-import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.mirror.AppManage
 import app.nectarlink.android.mirror.MirrorAsk
@@ -167,7 +166,7 @@ internal fun DevicePage(
                 key = SettingRow.DEV_CLIP_ACCEPT.key,
                 title = stringResource(R.string.clip_accept_toggle),
                 hint = stringResource(R.string.clip_accept_hint),
-                checked = Core.CLIPBOARD_RECEIVE_TOGGLE !in device.accessOff,
+                checked = CLIPBOARD_RECEIVE_TOGGLE !in device.accessOff,
                 icon = NectarIcons.Pref.Clipboard,
                 onCheckedChange = { on -> env.onSetClipboardAccepted(device.id, on) },
             )

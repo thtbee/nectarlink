@@ -6,10 +6,9 @@ downloads and runs a program (2026-12-07: `iex (irm ...)` from a look-alike
 "cache" site, twice in one day). This runs on every new or edited comment,
 issue, pull request and Discussion from someone outside the project. When the
 text carries a download-and-run command, a comment is deleted, an issue, pull
-request or Discussion loses its text (and its title, when the command is in
-it), and a warning is posted once in the thread, so nobody who reads it later
-runs it. What was removed is kept in the run's summary, in case it was an
-honest report. (Comments on a pull request's
+request or Discussion loses its text, and a warning is posted once in the
+thread, so nobody who reads it later runs it. What was removed is kept in the
+run's summary, in case it was an honest report. (Comments on a pull request's
 lines aren't covered: for a fork's pull request their event can't change
 anything.)
 
@@ -139,31 +138,20 @@ def _removed(what):
     return f"This {what}'s text was removed because it told people to run a download-and-run command.\n\n" + WARNING
 
 
-def _cleaned(item, what):
-    """What `item` says from now on: its text goes, its title only when the command is in it."""
-    clean = {"body": _removed(what)}
-    if is_malicious(item.get("title")):
-        clean["title"] = f"{what[0].upper()}{what[1:]} title removed"
-    return clean
-
-
 def _handle_pull_request(repo, event):
     # Not closed: the change itself may be fine.
-    pull = event["pull_request"]
-    _gh("-X", "PATCH", f"repos/{repo}/pulls/{pull['number']}", "--input", "-",
-        payload=_cleaned(pull, "pull request"))
+    number = event["pull_request"]["number"]
+    _gh("-X", "PATCH", f"repos/{repo}/pulls/{number}", "--input", "-", payload={"body": _removed("pull request")})
 
 
 def _handle_discussion(repo, event):
-    discussion = event["discussion"]
-    clean = _cleaned(discussion, "Discussion")
-    _graphql("mutation($id:ID!,$b:String!,$t:String){updateDiscussion(input:{discussionId:$id,body:$b,title:$t})"
-             "{clientMutationId}}",
-             id=discussion["node_id"], b=clean["body"], t=clean.get("title", discussion.get("title")))
+    _graphql("mutation($id:ID!,$b:String!){updateDiscussion(input:{discussionId:$id,body:$b}){clientMutationId}}",
+             id=event["discussion"]["node_id"], b=_removed("Discussion"))
 
 
 def _handle_issue(repo, event):
     issue = event["issue"]
+    body = _removed("issue")
     _gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "--input", "-",
         payload={**_cleaned(issue, "issue"), "state": "closed", "state_reason": "not_planned"})
 

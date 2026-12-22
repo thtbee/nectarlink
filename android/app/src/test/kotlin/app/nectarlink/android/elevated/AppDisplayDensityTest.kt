@@ -45,12 +45,6 @@ class AppDisplayDensityTest {
     }
 
     @Test
-    fun sizeResizeForcesDensityOnlyWhenDensityChanges() {
-        assertTrue(AppDisplay.shouldForceDensityOnResize(previousDpi = 352, nextDpi = 240))
-        assertFalse(AppDisplay.shouldForceDensityOnResize(previousDpi = 240, nextDpi = 240))
-    }
-
-    @Test
     fun encoderShrinkScalesDensityProportionally() {
         assertEquals(240, AppDisplay.encoderScaledDpi(1800, 1200, 1800, 1200, 240))
         assertEquals(216, AppDisplay.encoderScaledDpi(1920, 1200, 1728, 1088, 240))

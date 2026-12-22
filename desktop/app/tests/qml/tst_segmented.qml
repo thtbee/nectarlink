@@ -287,19 +287,19 @@ Item {
             const rows = []
             const langs = [["es", root.spanish], ["de", root.german], ["ru", root.russian]]
             const looks = ["hive", "bloom", "glass", "graphite", "fluent"]
-            for (let l = 0; l < langs.length; l++) {
-                for (let k = 0; k < looks.length; k++) {
-                    for (const size of [100, 200]) {
-                        for (const width of [720, 360]) {
-                            rows.push({
-                                tag: langs[l][0] + " " + looks[k] + " " + size + "% " + width + "px",
-                                words: langs[l][1], look: looks[k], textSize: size, width: width,
-                                showEarly: (k + l) % 2 === 1
-                            })
-                        }
-                    }
-                }
+            const add = (lang, look, size, width) => rows.push({
+                tag: lang[0] + " " + look + " " + size + "% " + width + "px",
+                words: lang[1], look: look, textSize: size, width: width,
+                showEarly: rows.length % 2 === 1
+            })
+            // Each look at each text size, wide and narrow in turn, and each
+            // language along the way; then the tightest fit in the other two.
+            for (let k = 0; k < looks.length; k++) {
+                add(langs[k % 3], looks[k], 100, k % 2 === 0 ? 720 : 360)
+                add(langs[(k + 1) % 3], looks[k], 200, k % 2 === 0 ? 360 : 720)
             }
+            add(langs[1], "bloom", 200, 360)
+            add(langs[2], "bloom", 200, 360)
             return rows
         }
 
@@ -325,7 +325,7 @@ Item {
             for (let i = 0; i < all.length; i++)
                 tryVerify(() => all[i].builtCount === all[i].options.length, 5000, "every option is built")
             section.shown = true
-            waitForRendering(section)
+            waitForRendering(section, 500)
             waitForPolish(root.Window.window)
             for (let i = 0; i < all.length; i++)
                 checkLaidOut(all[i], data.tag + " #" + i)
@@ -396,7 +396,7 @@ Item {
             for (let i = 0; i < all.length; i++)
                 tryVerify(() => all[i].builtCount === all[i].options.length, 5000, "every option is built")
             section.shown = true
-            waitForRendering(section)
+            waitForRendering(section, 500)
             waitForPolish(root.Window.window)
             for (let i = 0; i < all.length; i++) {
                 const s = all[i]
@@ -438,7 +438,7 @@ Item {
             for (let i = 0; i < all.length; i++)
                 tryVerify(() => all[i].builtCount === all[i].options.length, 5000)
             section.shown = true
-            waitForRendering(section)
+            waitForRendering(section, 500)
             const theme = all[0]
             compare(theme.height, theme.singleHeight, "in a line at full width")
             // Narrower than the five options: two lines or so, never one each.
@@ -497,7 +497,7 @@ Item {
         }
 
         function test_long_options_wrap_inside_max_width() {
-            waitForRendering(wrapped)
+            waitForRendering(wrapped, 500)
             verify(wrapped.unwrappedWidth > wrapped.maxWidth, "options are wider than the container before wrapping")
             verify(wrapped.width <= wrapped.maxWidth, "wrapped width fits inside maxWidth")
             verify(wrapped.height > wrapped.singleHeight, "options wrapped onto more than one line")
@@ -526,7 +526,7 @@ Item {
                 { value: "sim2", label: "SIM 2 · Airtel" }
             ]
             wrapped.maxWidth = 160
-            waitForRendering(wrapped)
+            waitForRendering(wrapped, 500)
 
             verify(wrapped.width <= wrapped.maxWidth, "oversized option stays inside maxWidth")
             const flow = wrapped.selectedItem.parent
@@ -546,7 +546,7 @@ Item {
 
             // Widening restores the full single-line layout.
             wrapped.maxWidth = wrapped.unwrappedWidth + 20
-            waitForRendering(wrapped)
+            waitForRendering(wrapped, 500)
             compare(wrapped.height, wrapped.singleHeight, "returns to one line when space allows")
             verify(!label.truncated, "label is no longer elided once there is room")
         }

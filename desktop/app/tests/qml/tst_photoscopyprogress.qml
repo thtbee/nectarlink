@@ -107,7 +107,7 @@ Item {
 
             // Clicking "Show files" invokes Photos.showDownloadedFiles() without closing the card.
             // The card grows to fit its new rows first; a click before that misses.
-            waitForRendering(card)
+            waitForRendering(card, 500)
             tryVerify(() => showBtn.width > 0
                 && showBtn.mapToItem(card, 0, showBtn.height).y <= card.height)
             mouseClick(showBtn)

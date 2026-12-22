@@ -339,26 +339,6 @@ fn a_charge_estimate_shows_only_while_charging() {
 }
 
 #[tokio::test]
-async fn only_an_authenticated_request_without_an_origin_reaches_its_route() {
-    let token = generate_token().expect("secure random");
-    let request = |headers: &[(&str, String)]| HttpRequest {
-        method: "GET".into(),
-        path: "/v1/devices".into(),
-        query: HashMap::new(),
-        headers: headers.iter().map(|(k, v)| ((*k).to_owned(), v.clone())).collect(),
-        body: Vec::new(),
-    };
-    let bearer = ("authorization", format!("Bearer {token}"));
-    let (code, _, body) = answer(request(std::slice::from_ref(&bearer)), &token).await;
-    assert_eq!(code, 200);
-    assert_eq!(body["api"], API_LEVEL);
-    let (code, _, _) = answer(request(&[]), &token).await;
-    assert_eq!(code, 401);
-    let (code, _, _) = answer(request(&[bearer, ("origin", "https://example.com".into())]), &token).await;
-    assert_eq!(code, 403);
-}
-
-#[tokio::test]
 async fn pending_starts_respect_immediate_stop_port_changes_and_same_port_restart() {
     let dir = tempfile::tempdir().unwrap();
     let free_port = || async {

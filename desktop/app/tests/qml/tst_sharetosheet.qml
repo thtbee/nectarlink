@@ -40,7 +40,7 @@ Item {
             compare(findChild(sheet, "shareToDevices").count, 2)
             compare(ShareTo.picked.length, 0, "nothing goes by itself")
             tryVerify(() => findChild(sheet, "shareTo:b") !== null)
-            waitForRendering(sheet)
+            waitForRendering(sheet, 500)
             mouseClick(findChild(sheet, "shareTo:b"))
             compare(ShareTo.picked, ["b"])
             verify(!sheet.opened)

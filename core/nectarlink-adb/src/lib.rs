@@ -712,6 +712,7 @@ mod tests {
         }
         for serial in [
             "",
+            "   ",
             " emulator-5554",
             "emulator-5554 ",
             "a;b",
@@ -727,14 +728,6 @@ b",
         }
     }
     use std::sync::{Arc, Mutex};
-
-    #[test]
-    fn empty_serial_is_rejected_and_valid_serials_are_allowed() {
-        assert!(!is_serial_allowed(""));
-        assert!(!is_serial_allowed("   "));
-        assert!(is_serial_allowed("emulator-5554"));
-        assert!(is_serial_allowed("SYNTH_SERIAL_001"));
-    }
 
     #[test]
     fn parse_devices_l_parses_metadata() {

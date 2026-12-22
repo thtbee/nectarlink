@@ -3,7 +3,7 @@
 use super::*;
 use crate::settings::transfer::{
     CHECKED_KEYS, COUPLED_KEYS, EXCLUDED_KEYS, EXPORTED_KEYS, FORMAT, ImportError, Skip, bloom_seeds, export,
-    import, is_excluded, is_exported, shortened,
+    import, is_exported, shortened,
 };
 
 fn file(settings: serde_json::Value) -> String {
@@ -253,13 +253,6 @@ fn an_object_setting_may_have_fewer_or_more_keys() {
     assert_eq!(imported.applied, ["shelfControls"]);
     assert!(imported.settings.shelf_controls.close_on_copy);
     assert_eq!(imported.settings.shelf_controls.edge_height, current.shelf_controls.edge_height);
-}
-
-#[test]
-fn the_lists_say_which_keys_are_which() {
-    assert!(is_exported("theme") && !is_excluded("theme"));
-    assert!(is_excluded("obsPassword") && !is_exported("obsPassword"));
-    assert!(!is_exported("nonsense") && !is_excluded("nonsense"));
 }
 
 /// The clipboard lists of a PC that keeps `excluded` out of everything and

@@ -20,6 +20,13 @@ Item {
         name: "DiscordPresenceRow"
         when: windowShown
 
+        // Rows that just changed are laid out before the next frame: a click
+        // before that lands where the item was.
+        function clickSettled(item) {
+            waitForPolish(item.Window.window)
+            mouseClick(item)
+        }
+
         function init() {
             Preferences.discordPresence = false
             Preferences.stubDiscordAvailable = false
@@ -53,9 +60,9 @@ Item {
             const toggle = toggleNamed("Show what's playing in Discord")
             verify(toggle !== null)
             verify(!toggle.checked)
-            mouseClick(toggle)
+            clickSettled(toggle)
             verify(Preferences.discordPresence)
-            mouseClick(toggle)
+            clickSettled(toggle)
             verify(!Preferences.discordPresence)
         }
     }

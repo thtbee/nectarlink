@@ -7,9 +7,9 @@ import app.nectarlink
 // an icon with its name under it, folding evenly onto more rows when the
 // card is narrow, and run from the keyboard.
 //
-// Off screen there are no fonts: every character is a box as wide as the
-// font size (11 px for a tile's name in Bloom), so the names here are
-// picked by length.
+// How wide a name is depends on the fonts the test finds (none makes every
+// character a box as wide as the font size), so a name that has to wrap in a
+// certain way is made to measure.
 Item {
     id: root
     width: 640
@@ -43,6 +43,8 @@ Item {
         }
     }
 
+    FontMetrics { id: metrics }
+
     TestCase {
         name: "QuickActionStrip"
         when: windowShown
@@ -67,7 +69,7 @@ Item {
         function show(list) {
             root.names = list.slice()
             tryCompare(strip, "count", list.length)
-            waitForRendering(strip)
+            waitForRendering(strip, 500)
         }
 
         function tiles() {
@@ -131,14 +133,19 @@ Item {
         }
 
         function test_a_name_that_fits_two_lines_isnt_cut() {
-            strip.width = 200
-            show(["Abcdefgh Abcdefgh"])
-            const t = tiles()[0]
-            // One tile takes the whole width, so this fits on one line.
-            compare(t.labelItem.lineCount, 1)
-            // Two 117 px tiles: a word a line.
+            // Two 117 px tiles: a word a line, as each takes over half of one.
             strip.width = 240
-            show(["Ab", "Abcdefgh Abcdefgh"])
+            show(["Ab", "Cd"])
+            metrics.font = tiles()[1].labelItem.font
+            let word = "Ab"
+            while (metrics.advanceWidth(word) < tiles()[1].width * 0.6)
+                word += "c"
+            const name = word + " " + word
+            // One tile takes the whole width, so this fits on one line.
+            strip.width = 240
+            show([name])
+            compare(tiles()[0].labelItem.lineCount, 1)
+            show(["Ab", name])
             const longTile = tiles()[1]
             compare(longTile.labelItem.lineCount, 2)
             verify(!longTile.labelItem.truncated)

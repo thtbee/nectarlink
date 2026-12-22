@@ -63,7 +63,7 @@ Item {
         }
 
         function test_a_click_runs_a_tile_and_the_pencil_edits_it() {
-            waitForRendering(page)
+            waitForRendering(page, 500)
             mouseClick(tile("t1"), 40, 90)
             compare(DeckController.calls, [["test", "t1"]])
             const sheet = editor()
@@ -76,7 +76,7 @@ Item {
         }
 
         function test_restart_never_runs_from_here() {
-            waitForRendering(page)
+            waitForRendering(page, 500)
             mouseClick(tile("t3"), 40, 90)
             compare(DeckController.calls, [])
             const sheet = editor()

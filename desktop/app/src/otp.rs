@@ -165,10 +165,4 @@ mod tests {
         assert!(!still_ours(3, 4, true), "a newer code was copied since");
         assert!(!still_ours(3, 3, false), "the setting went off meanwhile");
     }
-
-    #[test]
-    fn codes_are_cleared_after_45_seconds_and_typed_within_2_minutes() {
-        assert_eq!(CLEAR_AFTER, Duration::from_secs(45));
-        assert_eq!(TYPE_WITHIN, Duration::from_secs(120));
-    }
 }

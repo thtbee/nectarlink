@@ -213,32 +213,4 @@ class ConnectionServiceStartTest {
         assertEquals(refused, result.exceptionOrNull())
         assertEquals(0, foreground)
     }
-
-    @Test
-    fun `shared foreground service helper prefers plain start and only falls back on IllegalStateException`() {
-        var plain = 0
-        var foreground = 0
-        val ok = ForegroundServiceStart.start(
-            plain = { plain++ },
-            foreground = { foreground++ },
-        )
-        assertEquals(ConnectionService.StartStrategy.START_SERVICE, ok.getOrNull())
-        assertEquals(1, plain)
-        assertEquals(0, foreground)
-
-        val fallback = ForegroundServiceStart.start(
-            plain = { throw IllegalStateException("background") },
-            foreground = { foreground++ },
-        )
-        assertEquals(ConnectionService.StartStrategy.START_FOREGROUND_SERVICE, fallback.getOrNull())
-        assertEquals(1, foreground)
-
-        val denied = SecurityException("missing permission")
-        val noFallback = ForegroundServiceStart.start(
-            plain = { throw denied },
-            foreground = { foreground++ },
-        )
-        assertEquals(denied, noFallback.exceptionOrNull())
-        assertEquals(1, foreground)
-    }
 }

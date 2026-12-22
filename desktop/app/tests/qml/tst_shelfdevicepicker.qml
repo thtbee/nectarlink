@@ -93,7 +93,7 @@ Item {
             picker.text = "Pixel"
             pickedSpy.clear()
             root.forceActiveFocus()
-            waitForRendering(picker)
+            waitForRendering(picker, 500)
         }
 
         function test_one_device_is_just_its_name() {

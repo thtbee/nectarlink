@@ -220,7 +220,7 @@ fn what_the_app_sends_is_cleaned_on_the_way_in() {
         plugged: Some("toaster".into()),
         full_in: Some(30),
         cell_bars: Some(9),
-        cell_type: None,
+        cell_type: Some("  5G\n".into()),
         wifi_bars: Some(7),
         unplug_at: None,
         plug_in_at: None,
@@ -230,6 +230,7 @@ fn what_the_app_sends_is_cleaned_on_the_way_in() {
     assert_eq!(clean.plugged, None);
     assert_eq!(clean.full_in, None, "no time to full while not charging");
     assert_eq!((clean.cell_bars, clean.wifi_bars), (Some(4), Some(4)));
+    assert_eq!(clean.cell_type.as_deref(), Some("5G"));
 
     let info = DeviceInfo {
         name: "Pixel 9".into(),

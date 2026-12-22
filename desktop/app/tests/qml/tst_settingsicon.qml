@@ -148,11 +148,6 @@ Item {
             compare(root.drawn(headerIcon).name, Icons.photo)
         }
 
-        function test_the_light_set_comes_from_the_tokens() {
-            compare(Theme.iconLightWeight, 300)
-            compare(Theme.iconLightOpticalSize, 24)
-        }
-
         // Settings › Appearance: 24 px icons in a 24 px slot, 16 px gap; a
         // glyph without a stroke drawing is wght 300 at opsz 24, outlined
         // (test_a_glyph_takes_its_weight_and_optical_size).

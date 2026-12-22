@@ -20,6 +20,13 @@ Item {
         name: "CallMediaRows"
         when: windowShown
 
+        // Rows that just changed are laid out before the next frame: a click
+        // before that lands where the item was.
+        function clickSettled(item) {
+            waitForPolish(item.Window.window)
+            mouseClick(item)
+        }
+
         function init() {
             rows.canPause = true
             Preferences.callMedia = "pause"
@@ -32,7 +39,7 @@ Item {
             verify(option("Nothing").Accessible.selected)
             verify(!rows.quietRow.visible)
             compare(Preferences.callMedia, "pause")
-            mouseClick(option("Lower the volume"))
+            clickSettled(option("Lower the volume"))
             compare(Preferences.callMedia, "lower")
             verify(rows.quietRow.visible)
         }
@@ -67,12 +74,12 @@ Item {
         }
 
         function test_picking_saves_the_choice() {
-            mouseClick(option("Lower the volume"))
+            clickSettled(option("Lower the volume"))
             compare(Preferences.callMedia, "lower")
             verify(option("Lower the volume").Accessible.selected)
-            mouseClick(option("Nothing"))
+            clickSettled(option("Nothing"))
             compare(Preferences.callMedia, "nothing")
-            mouseClick(option("Pause"))
+            clickSettled(option("Pause"))
             compare(Preferences.callMedia, "pause")
         }
 
@@ -82,9 +89,9 @@ Item {
             const toggle = findNamed(rows.quietRow, Accessible.CheckBox, rows.quietRow.title)
             verify(toggle !== null)
             verify(toggle.checked, "on by default")
-            mouseClick(toggle)
+            clickSettled(toggle)
             verify(!Preferences.callMediaSkipQuiet)
-            mouseClick(toggle)
+            clickSettled(toggle)
             verify(Preferences.callMediaSkipQuiet)
         }
 

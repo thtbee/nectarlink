@@ -76,7 +76,7 @@ Item {
             root.chosen = ["dnd", "wifi", "speaker", "playOnPhone", "phoneSound"]
             tryCompare(card, "size", "m")
             sections.soundOpen = false
-            waitForRendering(card)
+            waitForRendering(card, 500)
         }
 
         function setSize(size) {

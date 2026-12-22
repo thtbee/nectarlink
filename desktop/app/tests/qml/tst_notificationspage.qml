@@ -213,10 +213,10 @@ Item {
             compare(confirmBar.visible, false)
 
             // First click only asks for confirmation.
-            waitForRendering(clearAllBtn)
+            waitForRendering(clearAllBtn, 500)
             mouseClick(clearAllBtn)
             tryVerify(() => confirmBar.visible && cancelBtn.width > 0, 1000)
-            waitForRendering(cancelBtn)
+            waitForRendering(cancelBtn, 500)
             compare(NotificationList.dismissAllCalls.length, 0)
 
             // Cancel closes confirmation without clearing.
@@ -227,7 +227,7 @@ Item {
             // Confirming clears all.
             mouseClick(clearAllBtn)
             tryVerify(() => confirmBar.visible && confirmBtn.width > 0, 1000)
-            waitForRendering(confirmBtn)
+            waitForRendering(confirmBtn, 500)
             mouseClick(confirmBtn)
             tryVerify(() => !confirmBar.visible, 1000)
             compare(NotificationList.dismissAllCalls.length, 1)
@@ -260,7 +260,7 @@ Item {
             })
             AppController.capsRevision += 1
             tryVerify(() => guidanceBtn.visible && guidanceBtn.width > 0 && guidanceBtn.height > 0, 1000)
-            waitForRendering(guidanceBtn)
+            waitForRendering(guidanceBtn, 500)
             compare(emptyTitle.text, "Notification access is off")
             mouseClick(guidanceBtn, guidanceBtn.width / 2, guidanceBtn.height / 2)
             compare(AppController.currentPage, "guide")
@@ -292,7 +292,7 @@ Item {
 
             search.text = "no-such-match"
             tryVerify(() => clearFiltersBtn.visible && clearFiltersBtn.width > 0 && clearFiltersBtn.height > 0, 1000)
-            waitForRendering(clearFiltersBtn)
+            waitForRendering(clearFiltersBtn, 500)
             compare(page.visibleRowCount, 0)
             compare(emptyState.visible, true)
             compare(emptyTitle.text, "No matching notifications")
@@ -373,7 +373,7 @@ Item {
             const toggleBtn = findChild(firstItem, "toggleGroupButton")
             const clearGroupBtn = findChild(firstItem, "clearGroupButton")
             tryVerify(() => toggleBtn.visible && toggleBtn.width > 0, 1000)
-            waitForRendering(toggleBtn)
+            waitForRendering(toggleBtn, 500)
             mouseClick(toggleBtn)
             compare(NotificationList.toggleGroupCalls.length, 1)
             compare(NotificationList.toggleGroupCalls[0], "com.chat")
@@ -517,7 +517,7 @@ Item {
             findButton(firstItem)
             verify(markReadBtn !== null, "Mark as read button rendered")
             tryVerify(() => markReadBtn.visible && markReadBtn.width > 0 && markReadBtn.height > 0, 1000)
-            waitForRendering(markReadBtn)
+            waitForRendering(markReadBtn, 500)
 
             mouseClick(markReadBtn)
             compare(NotificationList.runActionCalls.length, 1)

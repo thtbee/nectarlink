@@ -12,8 +12,9 @@ async fn a_quiet_session_sends_no_pings_after_the_first() {
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
-    // A real quiet window, longer than the 15 s heartbeat: a ping would have gone out by now.
-    tokio::time::sleep(Duration::from_secs(21)).await;
+    // A real quiet window, past two of the looks for a sign of life every 7 s:
+    // one that pinged each time would be at three by now.
+    tokio::time::sleep(Duration::from_millis(15_500)).await;
 
     // Still the same live session (a count needs one), with at most one
     // more ping: a window can look empty when a keepalive arrives just
@@ -21,7 +22,7 @@ async fn a_quiet_session_sends_no_pings_after_the_first() {
     for (who, pings) in
         [("PC", pc.node.heartbeat_pings(&phone_id)), ("phone", phone.node.heartbeat_pings(&pc_id))]
     {
-        assert!((1..=2).contains(&pings), "{who} sent {pings} pings in 21 s");
+        assert!((1..=2).contains(&pings), "{who} sent {pings} pings in 15 s");
     }
     // And neither side saw the other go offline meanwhile.
     for (dev, peer) in [(&mut pc, phone_id), (&mut phone, pc_id)] {
@@ -249,7 +250,6 @@ async fn link_state_follows_path_migration_without_waiting_for_heartbeat() {
     })
     .await;
     assert_eq!(path, ConnectionPath::Bluetooth, "starts pinned on Bluetooth");
-    let connected_at = tokio::time::Instant::now();
     let epoch = pc.node.session_epoch(&phone_id).expect("session epoch");
     assert!(
         pc.node.paired_devices().unwrap().into_iter().any(|d| {
@@ -263,28 +263,21 @@ async fn link_state_follows_path_migration_without_waiting_for_heartbeat() {
 
     // Make the direct LAN addresses known, add latency to the Bluetooth pipe so
     // QUIC sees a clear RTT difference, and unpin both sides concurrently.
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
     pc.node.add_known_addrs(phone_id, &phone_addrs);
     phone.node.add_known_addrs(pc_id, &pc_addrs);
     link.set_delay(Duration::from_millis(80));
     tokio::join!(pc.node.unpin_first_path(), phone.node.unpin_first_path());
     with_timeout("nudge traffic after unpin", pc.node.ring(phone_id, true)).await.unwrap();
 
+    // How long QUIC takes to move is the machine's business. What's checked is
+    // that the link state follows the move: heavy traffic goes by the live
+    // path, so the first sound let through marks when it moved.
+    const FOLLOWS: Duration = Duration::from_secs(3);
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let mut moved_at = None;
+    let mut nudged_at = tokio::time::Instant::now();
     loop {
-        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-        if remaining.is_zero() {
-            panic!(
-                "timed out waiting for LinkChanged to Lan within 5 s; paired_devices link is {:?}, live path is {:?}",
-                pc.node
-                    .paired_devices()
-                    .ok()
-                    .and_then(|d| d.into_iter().find(|d| d.id == phone_id))
-                    .map(|d| d.link),
-                pc.node.link_test(phone_id, false).await.map(|t| t.path),
-            );
-        }
-        let step = remaining.min(Duration::from_millis(500));
-        match tokio::time::timeout(step, pc.events.recv()).await {
+        match tokio::time::timeout(Duration::from_millis(20), pc.events.recv()).await {
             Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == phone_id => match link {
                 LinkState::Online { path: ConnectionPath::Lan, .. } => break,
                 // An initial heartbeat RTT update before migration completes is fine.
@@ -293,18 +286,33 @@ async fn link_state_follows_path_migration_without_waiting_for_heartbeat() {
             },
             Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
             Ok(Err(e)) => panic!("event stream ended: {e}"),
-            Err(_) => {
-                // Keep light traffic flowing so iroh updates path RTTs and
-                // re-evaluates path selection once the direct path is open.
-                let _ = tokio::time::timeout(Duration::from_millis(500), pc.node.ring(phone_id, true)).await;
+            Err(_) => {}
+        }
+        let now = tokio::time::Instant::now();
+        assert!(
+            now < deadline,
+            "timed out waiting for LinkChanged to Lan; the live path moved: {}",
+            moved_at.is_some()
+        );
+        match moved_at {
+            Some(at) => assert!(
+                now - at < FOLLOWS,
+                "no LinkChanged {:?} after the live path moved, expected well under the 7 s heartbeat",
+                now - at
+            ),
+            None => {
+                if pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await.is_ok() {
+                    moved_at = Some(tokio::time::Instant::now());
+                }
             }
         }
+        // Keep light traffic flowing so iroh updates path RTTs and
+        // re-evaluates path selection once the direct path is open.
+        if nudged_at.elapsed() >= Duration::from_millis(500) {
+            let _ = tokio::time::timeout(Duration::from_millis(500), pc.node.ring(phone_id, true)).await;
+            nudged_at = tokio::time::Instant::now();
+        }
     }
-    let elapsed = connected_at.elapsed();
-    assert!(
-        elapsed < Duration::from_secs(6),
-        "LinkChanged to Lan took {elapsed:?}, expected well under the 7 s heartbeat"
-    );
 
     assert_eq!(
         pc.node.session_epoch(&phone_id),

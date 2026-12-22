@@ -20,6 +20,13 @@ Item {
         name: "CloseChoiceRow"
         when: windowShown
 
+        // Rows that just changed are laid out before the next frame: a click
+        // before that lands where the item was.
+        function clickSettled(item) {
+            waitForPolish(item.Window.window)
+            mouseClick(item)
+        }
+
         function init() {
             row.trayAvailable = true
             Preferences.closeToTray = true
@@ -52,7 +59,7 @@ Item {
             }
             find(row)
             verify(quitOption !== null)
-            mouseClick(quitOption)
+            clickSettled(quitOption)
             verify(!Preferences.closeToTray)
             verify(Preferences.closeChoiceMade)
         }

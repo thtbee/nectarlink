@@ -7,29 +7,9 @@ fn step(action: DeckAction, delay_ms: u32) -> MacroStep {
 }
 
 #[test]
-fn screen_off_round_trips_alone_and_inside_other_tiles() {
-    let off = DeckAction::ScreenOff;
-    assert_eq!(off.kind(), "screen_off");
-    assert_eq!(serde_json::to_string(&off).unwrap(), r#"{"kind":"screen_off"}"#);
-    let mut config = DeckConfig::default_deck();
-    for action in [
-        off.clone(),
-        DeckAction::Macro { steps: vec![step(DeckAction::LockPc, 500), step(off.clone(), 0)] },
-        DeckAction::Toggle { on: Box::new(off), off: Box::new(DeckAction::MediaPlayPause) },
-    ] {
-        assert!(action.is_valid() && !action.requires_commands_toggle());
-        config.pages[0].tiles[0].action = action.clone();
-        let json = serde_json::to_string(&config).unwrap();
-        let restored: DeckConfig = serde_json::from_str(&json).unwrap();
-        assert_eq!(restored.pages[0].tiles[0].action, action);
-        let wire = restored.to_wire_layout().sanitized().unwrap();
-        assert_eq!(wire.pages[0].tiles[0].kind, action.kind());
-    }
-}
-
-#[test]
-fn the_magnifier_tiles_are_plain_actions_with_their_own_kinds() {
+fn plain_tiles_keep_their_kinds_alone_and_inside_other_tiles() {
     for (action, kind) in [
+        (DeckAction::ScreenOff, deck_kinds::SCREEN_OFF),
         (DeckAction::ZoomIn, deck_kinds::ZOOM_IN),
         (DeckAction::ZoomOut, deck_kinds::ZOOM_OUT),
         (DeckAction::MagnifierOff, deck_kinds::MAGNIFIER_OFF),
@@ -50,6 +30,20 @@ fn the_magnifier_tiles_are_plain_actions_with_their_own_kinds() {
         ],
     };
     assert!(zoom.is_valid());
+    // Nested ones go through the settings file and to the phone too.
+    let off = DeckAction::ScreenOff;
+    let mut config = DeckConfig::default_deck();
+    for action in [
+        DeckAction::Macro { steps: vec![step(DeckAction::LockPc, 500), step(off.clone(), 0)] },
+        DeckAction::Toggle { on: Box::new(off), off: Box::new(DeckAction::MediaPlayPause) },
+    ] {
+        assert!(action.is_valid() && !action.requires_commands_toggle());
+        config.pages[0].tiles[0].action = action.clone();
+        let restored: DeckConfig = serde_json::from_str(&serde_json::to_string(&config).unwrap()).unwrap();
+        assert_eq!(restored.pages[0].tiles[0].action, action);
+        let wire = restored.to_wire_layout().sanitized().unwrap();
+        assert_eq!(wire.pages[0].tiles[0].kind, action.kind());
+    }
 }
 
 #[test]

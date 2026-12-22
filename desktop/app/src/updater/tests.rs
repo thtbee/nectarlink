@@ -122,16 +122,12 @@ fn notices_a_newer_version_once() {
 }
 
 #[test]
-fn the_relauncher_accepts_canary_build_metadata() {
-    assert!(relaunch_version_allowed("0.1.7-nightly.1+canary.abc1234"));
-}
-
-#[test]
 fn the_relauncher_refuses_paths_and_versions_that_could_break_its_quotes() {
     let odd = Path::new(r"C:\Program Files\it's\nectarlink-desktop.exe");
     assert!(spawn_relauncher(odd, "0.2.0", false).is_err());
     let fine = Path::new(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe");
     assert!(spawn_relauncher(fine, "0.2.0'; Remove-Item x; '", false).is_err());
+    assert!(relaunch_version_allowed("0.1.7-nightly.1+canary.abc1234"), "a Canary's build metadata");
 }
 
 #[test]
@@ -145,7 +141,10 @@ fn installer_names_that_are_not_plain_file_names_are_refused() {
 
 #[test]
 fn a_feed_becomes_an_update_when_newer_with_a_file_for_this_install() {
-    let x64 = feed_update_for(&feed9(), "0.0.1", &["-x64-setup.exe"]).unwrap();
+    let mut feed = feed9();
+    feed.files[0].size = 47_240_305;
+    let x64 = feed_update_for(&feed, "0.0.1", &["-x64-setup.exe"]).unwrap();
+    assert_eq!(x64.size, 47_240_305);
     assert_eq!(
         (x64.version.as_str(), x64.installer_url.as_str(), x64.sha256.as_str()),
         ("9.0.0", "https://github.com/thtbee/nectarlink/releases/download/v9/setup", "a".repeat(64).as_str())
@@ -320,28 +319,13 @@ fn linux_install_kind_treats_aur_and_system_packages_as_externally_managed() {
 }
 
 #[test]
-fn the_install_kind_is_found_once_and_then_read_without_waiting() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    let found = FoundOnce::new();
-    let searches = AtomicUsize::new(0);
-    let find = || {
-        searches.fetch_add(1, Ordering::SeqCst);
-        LinuxInstallKind::ExternallyManaged
-    };
-    assert_eq!(found.known(), None, "nothing known before the first search");
-    assert_eq!(found.get_or_find(find), LinuxInstallKind::ExternallyManaged);
-    assert_eq!(found.get_or_find(|| LinuxInstallKind::Deb), LinuxInstallKind::ExternallyManaged);
-    assert_eq!(found.known(), Some(LinuxInstallKind::ExternallyManaged));
-    assert_eq!(searches.load(Ordering::SeqCst), 1, "the package managers are asked once");
-}
-
-#[test]
 fn callers_at_the_same_moment_share_one_search() {
     use std::sync::{
         Barrier,
         atomic::{AtomicUsize, Ordering},
     };
     let found = FoundOnce::new();
+    assert_eq!(found.known(), None, "nothing known before the first search");
     let searches = AtomicUsize::new(0);
     let start = Barrier::new(4);
     std::thread::scope(|scope| {
@@ -363,6 +347,8 @@ fn callers_at_the_same_moment_share_one_search() {
     });
     assert_eq!(searches.load(Ordering::SeqCst), 1);
     assert_eq!(found.known(), Some(LinuxInstallKind::Tarball));
+    let again = found.get_or_find(|| LinuxInstallKind::Deb);
+    assert_eq!(again, LinuxInstallKind::Tarball, "the package managers are asked once");
 }
 
 #[test]
@@ -670,14 +656,6 @@ fn a_download_of_the_wrong_size_is_not_copied() {
     std::fs::File::create(&sparse).unwrap().set_len(MAX_INSTALLER + 1).unwrap();
     assert!(copy_installer(&sparse, &copy, 0).is_err());
     assert!(!copy.exists());
-}
-
-#[test]
-fn the_feeds_size_reaches_the_update() {
-    let mut found = feed9();
-    found.files[0].size = 47_240_305;
-    let update = feed_update_for(&found, "0.0.1", &["-x64-setup.exe"]).unwrap();
-    assert_eq!(update.size, 47_240_305);
 }
 
 #[test]

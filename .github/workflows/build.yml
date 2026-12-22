@@ -449,7 +449,7 @@ jobs:
           path: dist/*-linux-aarch64-cli.tar.xz
 
   android:
-    name: Android apps (signed)
+    name: Android apps
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -498,7 +498,7 @@ jobs:
           retention-days: 7
 
   android-signed:
-    name: Android app (signed)
+    name: Android apps (signed)
     needs: [windows, windows-arm64, linux, linux-arm64-cli, android, macos-app]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -535,46 +535,33 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "${KEYSTORE:?}" | base64 -d > "$key"
           unset KEYSTORE
-          tools="$ANDROID_HOME/build-tools/37.0.0"
-          apk=android/app/build/outputs/apk/github/release/app-github-release-unsigned.apk
-          mkdir -p out
           sign() {
-            "$tools/zipalign" -P 16 -f 4 "$1" "$RUNNER_TEMP/aligned.apk"
-            "$tools/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias nectarlink \
+            "$TOOLS/zipalign" -P 16 -f 4 "$1" "$RUNNER_TEMP/aligned.apk"
+            "$TOOLS/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias nectarlink \
               --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --out "$2" "$RUNNER_TEMP/aligned.apk"
-            "$tools/apksigner" verify --print-certs "$2"
+            "$TOOLS/apksigner" verify --print-certs "$2"
+            chmod 644 "$2"
           }
           # One for every phone, whose name must stay: apps up to 0.1.7 update to
           # the file that ends in "-android.apk". Then the same without the other
           # processor's libraries, about half the size, which later apps pick.
-          sign "$apk" "out/Nectarlink-${VERSION}-android.apk"
+          sign out/unsigned.apk "out/Nectarlink-${VERSION}-android.apk"
           for pair in arm64-v8a:armeabi-v7a armeabi-v7a:arm64-v8a; do
             keep="${pair%%:*}"
-            cp "$apk" "$RUNNER_TEMP/one.apk"
+            cp out/unsigned.apk "$RUNNER_TEMP/one.apk"
             zip -q -d "$RUNNER_TEMP/one.apk" "lib/${pair##*:}/*"
             sign "$RUNNER_TEMP/one.apk" "out/Nectarlink-${VERSION}-android-$keep.apk"
           done
-      - name: Check the signed APKs' libraries and 16 KB alignment
-        run: |
-          readelf="$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          check() { python3 .github/scripts/check_apk_alignment.py "$1" "$readelf" "${@:2}"; }
-          check "out/Nectarlink-${VERSION}-android.apk" arm64-v8a armeabi-v7a
-          check "out/Nectarlink-${VERSION}-android-arm64-v8a.apk" arm64-v8a
-          check "out/Nectarlink-${VERSION}-android-armeabi-v7a.apk" armeabi-v7a
-      - name: Keep the code map
-        # The release APK is minified, so a crash report from the phone names
-        # classes like HomeScreenKt$$ExternalSyntheticLambda120. R8's mapping
-        # turns them back into the code's names; it's published as a symbols
-        # zip, like the Windows PDBs.
-        run: |
-          mapping=android/app/build/outputs/mapping/githubRelease/mapping.txt
-          test -s "$mapping"
-          (cd "$(dirname "$mapping")" && zip -q -9 "$GITHUB_WORKSPACE/out/Nectarlink-${VERSION}-android-symbols.zip" mapping.txt)
+          rm out/unsigned.apk
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
-      - name: Check 16 KB ELF alignment in the signed APK
-        run: python3 .github/scripts/check_apk_alignment.py "out/Nectarlink-${VERSION}-android.apk" readelf
+      - name: Check the signed APKs' libraries and 16 KB alignment
+        run: |
+          check() { python3 .github/scripts/check_apk_alignment.py "$1" readelf "${@:2}"; }
+          check "out/Nectarlink-${VERSION}-android.apk" arm64-v8a armeabi-v7a
+          check "out/Nectarlink-${VERSION}-android-arm64-v8a.apk" arm64-v8a
+          check "out/Nectarlink-${VERSION}-android-armeabi-v7a.apk" armeabi-v7a
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android

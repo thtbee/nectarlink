@@ -53,7 +53,7 @@ Item {
         function click(name) {
             const item = findChild(sheet, name)
             verify(item && item.visible, name + " shows")
-            waitForRendering(sheet)
+            waitForRendering(sheet, 500)
             mouseClick(item)
         }
         function shown(name) {

@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Checks that desktop/app/build.rs lists every .qml file under desktop/app/qml,
-each once, and nothing else.
+each once, and nothing else. Also that the QML tests give every
+waitForRendering() a limit.
 
     python scripts/check-qml-files.py
 
 build.rs names the app's QML files one by one (`QML` and `QML_SINGLETONS`), so a
 new file that isn't added there is left out of the app, and a listed file that
-was moved or deleted breaks the build. Exits 1 and prints each difference.
+was moved or deleted breaks the build. waitForRendering(item) waits 5 s when
+nothing is left to draw, without failing, so a test that forgets the limit is
+only slow. Exits 1 and prints each problem.
 """
 
 import os
@@ -18,6 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "desktop", "app")
 LIST = re.compile(r"^const (QML\w*): &\[&str\]\s*=(.*?)\];", re.MULTILINE | re.DOTALL)
 STRING = re.compile(r'"([^"\\]*)"')
+UNLIMITED_WAIT = re.compile(r"waitForRendering\((?:[^,()]|\([^()]*\))+\)")
 
 
 def listed(build_rs):
@@ -47,6 +51,23 @@ def problems(lists, files):
     return out
 
 
+def unlimited_waits():
+    """`file:line` of each waitForRendering() in the QML tests without a limit."""
+    found = []
+    tests = os.path.join(APP, "tests", "qml")
+    for folder, dirs, files in os.walk(tests):
+        dirs.sort()
+        for name in sorted(files):
+            if not name.endswith(".qml"):
+                continue
+            path = os.path.join(folder, name)
+            with open(path, encoding="utf-8") as f:
+                for number, line in enumerate(f, 1):
+                    if UNLIMITED_WAIT.search(line.split("//")[0]):
+                        found.append(f"{os.path.relpath(path, ROOT).replace(os.sep, '/')}:{number}")
+    return found
+
+
 def main():
     with open(os.path.join(APP, "build.rs"), encoding="utf-8") as f:
         build_rs = f.read()
@@ -61,6 +82,12 @@ def main():
         print(f"  {problem}")
     if found:
         print("desktop/app/build.rs and desktop/app/qml/ don't match: add or remove the paths in build.rs.")
+        return 1
+    waits = unlimited_waits()
+    for wait in waits:
+        print(f"  {wait}")
+    if waits:
+        print("Give these a limit, waitForRendering(item, 500): without one they wait 5 s when nothing is drawn.")
         return 1
     print(f"desktop/app/build.rs lists all {len(files)} QML files.")
     return 0

@@ -62,9 +62,4 @@ class HiveAmoledThemeTest {
         assertFalse(Tokens.COMB_LINE_ALPHA_AMOLED >= Tokens.COMB_LINE_ALPHA_DARK)
         assertFalse(Tokens.COMB_GLOW_ALPHA_AMOLED >= Tokens.COMB_GLOW_ALPHA_DARK)
     }
-
-    @Test
-    fun `the big honey card is deep honey`() {
-        assertEquals(Color(0xFF261806), HIVE_AMOLED_HERO)
-    }
 }

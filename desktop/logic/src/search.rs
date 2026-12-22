@@ -424,8 +424,8 @@ mod tests {
         assert!(found > 0);
         // About 15 ms in a release build and 100 in a debug one on the dev PC.
         // CI's macOS runners have taken over 400 ms in a debug build, so the
-        // debug limit only catches a real slowdown, not a busy runner.
-        let limit = if cfg!(debug_assertions) { 1_500 } else { 20 };
+        // limits only catch a search that grows out of hand, not a busy runner.
+        let limit = if cfg!(debug_assertions) { 5_000 } else { 500 };
         assert!(
             fastest.as_millis() < limit,
             "filtering 2,000 names 20 times took {} ms",

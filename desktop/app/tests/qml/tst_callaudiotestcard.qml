@@ -64,7 +64,7 @@ Item {
             verify(PhoneCall.testPolls > 0)
             // init() puts the card back from an earlier test's running state;
             // its rows lay out again on the next frame, so click after that.
-            waitForRendering(card)
+            waitForRendering(card, 500)
             const start = root.find(card, "Start test")
             mouseClick(start)
             compare(PhoneCall.testStarts, 1)

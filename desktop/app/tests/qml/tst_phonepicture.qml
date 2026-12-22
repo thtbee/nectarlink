@@ -70,7 +70,7 @@ Item {
 
         function test_hive_keeps_its_comb_until_a_picture_covers_it() {
             Preferences.theme = "hive"
-            waitForRendering(front)
+            waitForRendering(front, 500)
             verify(!front.showsPicture)
             front.picture = root.blue
             tryVerify(() => front.showsPicture)

@@ -152,9 +152,8 @@ A failure in either test prints the seed and a redacted dump: link states, sessi
 queue entries by kind and state, counts by outcome, file sizes and arrivals. It never includes
 device IDs, addresses or keys. File names, link addresses and clip texts are the test's own.
 
-`chaos::a_link_whose_answer_is_lost_opens_once` (same command without `--ignored`) verifies with
-a hold that a link whose answer is lost with its session fails instead of entering the send queue
-and never opens a second time.
+That a link whose answer is lost with its session never opens a second time is checked in every
+`cargo test`: `queue::a_link_whose_answer_is_lost_opens_once`.
 
 ## Desktop startup and memory (H9, H9b)
 

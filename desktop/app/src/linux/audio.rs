@@ -550,11 +550,9 @@ Audio
     }
 
     #[test]
+    #[ignore = "changes this PC's speaker volume for a moment; needs a sound server"]
     fn volume_stepping_increments_by_two_percent_and_unmutes_on_up() {
-        // Needs a running sound server, which CI runners don't have.
-        if speaker_state().is_none() {
-            return;
-        }
+        let (volume, muted) = speaker_state().expect("a sound server");
         let _ = set_speaker_volume(40);
         let _ = set_speaker_mute(true);
         let (vol_up, muted_after_up) = speaker_volume_up().unwrap();
@@ -563,5 +561,7 @@ Audio
 
         let (vol_down, _) = speaker_volume_down().unwrap();
         assert!(vol_down <= 100);
+        let _ = set_speaker_volume(volume);
+        let _ = set_speaker_mute(muted);
     }
 }

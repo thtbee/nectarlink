@@ -551,7 +551,7 @@ Item {
             compare(menuKeys(device), ["sendFolder", "clipboardHistory", "openApp", "nickname", "doctor", "disconnect"]
                 .filter(k => k !== "clipboardHistory" || Preferences.clipboardHistory))
             const menu = find(page, "homePhoneMenu")
-            waitForRendering(page)
+            waitForRendering(page, 500)
             mouseClick(find(device, "heroMore"))
             verify(menu.opened)
             menu.close()
@@ -631,7 +631,7 @@ Item {
             const page = make()
             const device = frames(page, {})["device"]
             tryVerify(() => device.visible)
-            waitForRendering(page)
+            waitForRendering(page, 500)
             const calls = AppController.syncNowCalls
             const button = find(device, "heroReconnect")
             mouseClick(button)
@@ -770,7 +770,7 @@ Item {
                 const textArea = findChild(sheet, "homeClipCopyArea_c1")
                 const imgArea = findChild(sheet, "homeClipCopyArea_c2")
                 verify(textArea !== null && imgArea !== null)
-                waitForRendering(textArea)
+                waitForRendering(textArea, 500)
 
                 mouseClick(imgArea)
                 compare(ClipboardOverlays.shelfCalls.length, 0)

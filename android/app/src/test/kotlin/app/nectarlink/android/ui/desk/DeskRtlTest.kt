@@ -2,7 +2,6 @@
 package app.nectarlink.android.ui.desk
 
 import android.app.Application
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -70,16 +69,6 @@ class DeskRtlTest {
     }
 
     @Test
-    fun persianDigitsStayLeftToRightInRtl() {
-        compose.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Digits("۱۲:۳۴", TextStyle.Default, reduced = true)
-            }
-        }
-        assertLeftToRight(listOf("۱", "۲", ":", "۳", "۴"))
-    }
-
-    @Test
     fun digitsStayLeftToRightInLtr() {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -87,20 +76,6 @@ class DeskRtlTest {
             }
         }
         assertLeftToRight(listOf("1", "2", ":", "3", "4"))
-    }
-
-    @Test
-    fun stackedHourAndMinuteRowsStayLeftToRightInRtl() {
-        compose.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Column {
-                    Digits("12", TextStyle.Default, reduced = true)
-                    Digits("34", TextStyle.Default, reduced = true)
-                }
-            }
-        }
-        assertLeftToRight(listOf("1", "2"))
-        assertLeftToRight(listOf("3", "4"))
     }
 
     @Test

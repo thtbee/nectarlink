@@ -724,24 +724,6 @@ fn clips_queued_before_sealing_are_sealed_at_startup() {
 }
 
 #[test]
-fn clips_are_removed_at_their_deadline_and_files_stay_for_retry() {
-    let store = Store::in_memory().unwrap();
-    store.seal_queue_with(Arc::new(Flip)).unwrap();
-    let peer = DeviceId([7; 32]);
-    store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
-    let clip = QueuePayload::Clipboard {
-        text: "x".into(),
-        html: None,
-        rtf: None,
-        skip_history: false,
-        no_history: false,
-    };
-    store.enqueue_send_item("c", &peer, &clip, None, 1000).unwrap();
-    assert_eq!(store.expire_stale_queue_items(i64::MAX).unwrap(), 1);
-    assert!(!store.has_queue_item("c"));
-}
-
-#[test]
 fn clearing_kinds_leaves_other_kinds() {
     let store = Store::in_memory().unwrap();
     let peer = DeviceId([7; 32]);

@@ -686,7 +686,7 @@ Item {
             const pinnedRow = root.named(shelf, "shelfClipPreview_p1")
             const textRow = root.named(shelf, "shelfClipPreview_r1")
             verify(pinnedRow && textRow)
-            waitForRendering(textRow)
+            waitForRendering(textRow, 500)
 
             // Single click does not paste or copy.
             mouseClick(pinnedRow)
@@ -703,7 +703,7 @@ Item {
             shelf.filter = "images"
             const imageRow = root.named(shelf, "shelfClipPreview_r3")
             verify(imageRow)
-            waitForRendering(imageRow)
+            waitForRendering(imageRow, 500)
             doubleTap(imageRow)
             compare(root.calls("pasteClip").map(call => call.args), [["r1"], ["r3"]])
 
@@ -711,7 +711,7 @@ Item {
             shelf.filter = "all"
             const closeRow = root.named(shelf, "shelfClipPreview_p1")
             verify(closeRow)
-            waitForRendering(closeRow)
+            waitForRendering(closeRow, 500)
             shelf.keepOpen = false
             doubleTap(closeRow)
             compare(root.calls("closeShelf").length, 1)
@@ -741,7 +741,7 @@ Item {
             shelf.keepOpen = false
             const copyOnlyRow = root.named(shelf, "shelfClipPreview_p1")
             verify(copyOnlyRow)
-            waitForRendering(copyOnlyRow)
+            waitForRendering(copyOnlyRow, 500)
             doubleTap(copyOnlyRow)
             compare(root.calls("pasteClip").length, 0)
             compare(root.calls("copyClip").map(call => call.args), [["p1"]])
@@ -760,7 +760,7 @@ Item {
             shelf.keepOpen = true
             const liveRow = root.named(shelf, "shelfClipPreview_live")
             verify(liveRow)
-            waitForRendering(liveRow)
+            waitForRendering(liveRow, 500)
             doubleTap(liveRow)
             compare(root.calls("pasteClip").map(call => call.args), [[""]])
             Preferences.shelfControls = '{"pasteOnDoubleClick":false}'
@@ -816,7 +816,7 @@ Item {
             const clipPreview = root.named(shelf, "shelfClipPreview_r1")
             const handle = root.named(shelf, "shelfReorderHandle_p1")
             verify(clipPreview && handle)
-            waitForRendering(handle)
+            waitForRendering(handle, 500)
 
             const clipHover = findChild(clipPreview, "shelfClipCursor_r1")
             const handleHover = findChild(handle, "shelfReorderCursor_p1")
@@ -907,7 +907,7 @@ Item {
             // Dragging l3 above l2 in Links reorders via the drag handle and updates All.
             const l3Handle = root.named(shelf, "shelfReorderHandle_l3")
             verify(l3Handle && l3Handle.visible)
-            waitForRendering(l3Handle)
+            waitForRendering(l3Handle, 500)
             ClipboardOverlays.shelfCalls = []
             mousePress(l3Handle, l3Handle.width / 2, l3Handle.height / 2, Qt.LeftButton)
             mouseMove(l3Handle, l3Handle.width / 2, l3Handle.height / 2 - 20)
@@ -929,7 +929,7 @@ Item {
             const chevron = root.named(shelf, "shelfPinnedChevron")
             const body = root.named(shelf, "shelfPinnedBody")
             verify(header && title && chevron && body)
-            waitForRendering(header)
+            waitForRendering(header, 500)
 
             verify(!shelf.pinnedCollapsed, "expanded by default")
             verify(body.visible && body.height > 0)
@@ -959,7 +959,7 @@ Item {
             const reopenedChevron = root.named(shelf, "shelfPinnedChevron")
             const reopenedBody = root.named(shelf, "shelfPinnedBody")
             verify(reopenedHeader && reopenedChevron && reopenedBody)
-            waitForRendering(reopenedHeader)
+            waitForRendering(reopenedHeader, 500)
             verify(shelf.pinnedCollapsed)
             verify(!reopenedBody.visible && reopenedBody.height === 0)
             compare(reopenedChevron.rotation, -90)
@@ -1072,7 +1072,7 @@ Item {
             // Case 1: new clipboard clip arrives from the phone while dragging p1.
             const handle1 = root.named(shelf, "shelfReorderHandle_p1")
             verify(handle1)
-            waitForRendering(handle1)
+            waitForRendering(handle1, 500)
             ClipboardOverlays.shelfCalls = []
             mousePress(handle1, handle1.width / 2, handle1.height / 2, Qt.LeftButton)
             mouseMove(handle1, handle1.width / 2, handle1.height / 2 + 40)
@@ -1090,7 +1090,7 @@ Item {
             // Case 2: switching filter mid-drag clears the drag state without reordering.
             const handle2 = root.named(shelf, "shelfReorderHandle_p1")
             verify(handle2)
-            waitForRendering(handle2)
+            waitForRendering(handle2, 500)
             ClipboardOverlays.shelfCalls = []
             mousePress(handle2, handle2.width / 2, handle2.height / 2, Qt.LeftButton)
             mouseMove(handle2, handle2.width / 2, handle2.height / 2 + 40)
@@ -1107,7 +1107,7 @@ Item {
             shelf.filter = "all"
             const handle3 = root.named(shelf, "shelfReorderHandle_p1")
             verify(handle3)
-            waitForRendering(handle3)
+            waitForRendering(handle3, 500)
             ClipboardOverlays.shelfCalls = []
             mousePress(handle3, handle3.width / 2, handle3.height / 2, Qt.LeftButton)
             mouseMove(handle3, handle3.width / 2, handle3.height / 2 + 40)
@@ -1124,7 +1124,7 @@ Item {
             shelf.setPinnedCollapsed(false)
             const handle4 = root.named(shelf, "shelfReorderHandle_p1")
             verify(handle4)
-            waitForRendering(handle4)
+            waitForRendering(handle4, 500)
             ClipboardOverlays.shelfCalls = []
             mousePress(handle4, handle4.width / 2, handle4.height / 2, Qt.LeftButton)
             mouseMove(handle4, handle4.width / 2, handle4.height / 2 + 40)
@@ -1147,7 +1147,7 @@ Item {
             shelf.draggingClip = root.clip("r1", "a plain note")
             tryVerify(() => zones.visible && root.named(shelf, "shelfDropZone_d1") !== null)
             const d1Zone = root.named(shelf, "shelfDropZone_d1")
-            waitForRendering(d1Zone)
+            waitForRendering(d1Zone, 500)
             const pt = d1Zone.mapToItem(shelf.contentItem, d1Zone.width / 2, d1Zone.height / 2)
             const drag = Qt.createQmlObject(
                 'import QtQuick; Item { x: ' + pt.x + '; y: ' + pt.y + '; width: 5; height: 5 }',
@@ -1168,7 +1168,7 @@ Item {
                 shelf.draggingClip = root.clip("r1", "a plain note")
                 tryVerify(() => zones.visible && root.named(shelf, "shelfDropZone_d1") !== null)
                 const d1Again = root.named(shelf, "shelfDropZone_d1")
-                waitForRendering(d1Again)
+                waitForRendering(d1Again, 500)
                 const pt2 = d1Again.mapToItem(shelf.contentItem, d1Again.width / 2, d1Again.height / 2)
                 drag.x = pt2.x
                 drag.y = pt2.y
@@ -1185,7 +1185,7 @@ Item {
                 shelf.draggingClip = root.clip("r1", "a plain note")
                 tryVerify(() => zones.visible && root.named(shelf, "shelfDropZone_d1") !== null)
                 const d1Third = root.named(shelf, "shelfDropZone_d1")
-                waitForRendering(d1Third)
+                waitForRendering(d1Third, 500)
                 const pt3 = d1Third.mapToItem(shelf.contentItem, d1Third.width / 2, d1Third.height / 2)
                 drag.x = pt3.x
                 drag.y = pt3.y

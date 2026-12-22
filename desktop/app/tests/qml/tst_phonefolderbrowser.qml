@@ -92,6 +92,19 @@ Item {
             compare(browser.got, [])
         }
 
+        // The visible item with this text.
+        function named(item, text) {
+            if (item.visible && item.text === text)
+                return item
+            const kids = item.children
+            for (let i = 0; i < kids.length; i++) {
+                const found = named(kids[i], text)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
         function test_a_folder_it_cant_open_says_why_and_tries_again() {
             browser.start()
             PhonePicker.folder = "Documents"
@@ -99,6 +112,13 @@ Item {
             verify(find(browser, "phoneFolderNotice").visible)
             verify(!find(browser, "phoneFolderList").visible)
             verify(!find(browser, "phoneFolderUse").enabled)
+            const again = named(browser, "Try again")
+            verify(again !== null)
+            waitForPolish(again.Window.window)
+            mouseClick(again)
+            compare(PhonePicker.listed[PhonePicker.listed.length - 1], "Documents", "the same folder once more")
+            PhonePicker.fill("Documents", ["Receipts"])
+            verify(find(browser, "phoneFolderList").visible)
         }
 
         function test_stop_lets_the_listing_go() {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the bridge's QML singletons give QML, read from their source, for the
-//! characterisation tests that pin it (W2-BRIDGE-PIN). AppController is being
-//! split into several singletons: each one pins its own members, and
-//! [`the_split_keeps_every_member_qml_uses`] checks that together they still
-//! give QML everything AppController gave it, each member once.
+//! characterisation tests that pin it (W2-BRIDGE-PIN). AppController was
+//! split into several singletons: [`the_split_keeps_every_member_qml_uses`]
+//! checks that together they still give QML everything AppController gave it,
+//! each member once. `qml_names.rs` checks the names QML uses on every one.
 
 /// The Rust files at `paths` (a file, or every `.rs` file under a
 /// folder), relative to the crate, joined. Paths that don't exist are

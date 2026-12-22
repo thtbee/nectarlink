@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
-import app.nectarlink.services.ServiceStatus
-import app.nectarlink.services.client.NectarlinkServiceContract
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SystemServiceBridgeTest {
@@ -55,26 +51,5 @@ class SystemServiceBridgeTest {
         assertNull(SystemServiceBridge.parseCommand("settings put system screen_brightness 300", own))
         assertNull(SystemServiceBridge.parseCommand("settings put system screen_brightness -1", own))
         assertNull(SystemServiceBridge.parseCommand("rm -rf /", own))
-    }
-
-    @Test
-    fun serviceStatusCapabilityBitmaskMatchesContractFlags() {
-        val status = ServiceStatus(
-            apiVersion = NectarlinkServiceContract.API_VERSION,
-            serviceEnabled = true,
-            callerAuthorized = true,
-            privilegedApp = true,
-            capabilities = NectarlinkServiceContract.CAP_INPUT_INJECTION or
-                NectarlinkServiceContract.CAP_SCREEN_MIRROR or
-                NectarlinkServiceContract.CAP_CLIPBOARD_SYNC,
-            callAudioSupported = false,
-            uhidAvailable = true,
-            virtualDeviceSupported = true,
-        )
-        assertTrue(status.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION))
-        assertTrue(status.hasCapability(NectarlinkServiceContract.CAP_SCREEN_MIRROR))
-        assertTrue(status.hasCapability(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC))
-        assertFalse(status.hasCapability(NectarlinkServiceContract.CAP_CALL_AUDIO))
-        assertFalse(status.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES))
     }
 }

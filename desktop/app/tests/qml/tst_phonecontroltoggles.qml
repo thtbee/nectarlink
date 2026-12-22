@@ -92,7 +92,7 @@ Item {
             // A press the last test left waiting on the phone ends here.
             for (const t of tiles())
                 t.reject("")
-            waitForRendering(strip)
+            waitForRendering(strip, 500)
         }
 
         function cleanup() {
@@ -167,7 +167,7 @@ Item {
 
         function test_one_row_when_there_is_room() {
             strip.width = 560
-            waitForRendering(strip)
+            waitForRendering(strip, 500)
             compare(rowTops().length, 1)
             const all = tiles()
             const last = all[all.length - 1]

@@ -27,8 +27,6 @@
 //!   minutes at a steady rate. Each arrives exactly once, and the live heap,
 //!   resident memory and open files (the last two on Linux) stay within the
 //!   bounds below.
-//! - `a_link_whose_answer_is_lost_opens_once`: verifies that links open at
-//!   most once when a link's answer is lost with its session.
 //!
 //! A failure prints the seed and a redacted state dump: counts, states and
 //! the test's own item names only, never device IDs, addresses or keys.
@@ -55,7 +53,7 @@ use tokio::{sync::broadcast::error::RecvError, task::JoinHandle};
 
 use super::{
     TestDevice, WAIT, data, device, grant_notification_access, no_incoming_partials_left, note, outgoing,
-    pair_qr, wait_for, wait_online, with_timeout,
+    pair_qr, with_timeout,
 };
 
 // ---- Bounds ----
@@ -1264,62 +1262,3 @@ async fn ten_thousand_mixed_events_arrive_once_and_memory_stays_flat() {
 }
 
 // ---- Links open at most once ----
-
-/// A link the phone opened, whose answer is lost with its session, fails with
-/// `Offline` instead of entering the send queue, so it never opens a second
-/// time on the session that comes next (the same at-most-once rule
-/// `Node::request` keeps, see
-/// `a_request_the_peer_ran_fails_and_is_not_sent_again_when_its_answer_is_lost`).
-#[tokio::test(flavor = "multi_thread")]
-async fn a_link_whose_answer_is_lost_opens_once() {
-    let mut pc = device("Desktop", DeviceKind::Desktop).await;
-    let mut phone = device("Pixel", DeviceKind::Phone).await;
-    pair_qr(&mut pc, &mut phone).await;
-    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
-    let url = "https://example.com/once".to_owned();
-
-    let mut hold = pc.node.hold_at("reply:ok");
-    let open = tokio::spawn({
-        let (node, url) = (pc.node.clone(), url.clone());
-        async move { node.open_link(phone_id, url).await }
-    });
-    with_timeout("the phone's answer", hold.reached()).await;
-    assert_eq!(
-        *phone.platform.links.lock().unwrap(),
-        std::slice::from_ref(&url),
-        "the phone opened it before it answered"
-    );
-
-    // The session ends with the answer still on its way.
-    phone.node.set_reconnect(pc_id, false).unwrap();
-    let result = with_timeout("the link", open).await.unwrap();
-    assert!(matches!(result, Err(Error::Offline)), "no false success: {result:?}");
-    assert!(
-        queue_of(&pc, phone_id).is_empty(),
-        "a link that already went out is not queued: {}",
-        describe(&pc, phone_id)
-    );
-    drop(hold);
-    wait_for(&mut pc, "the phone offline", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
-        _ => None,
-    })
-    .await;
-
-    phone.node.set_reconnect(pc_id, true).unwrap();
-    wait_online(&mut pc, phone_id).await;
-    // Whatever the queue holds goes out once the session is up.
-    if !until(WAIT, || queue_of(&pc, phone_id).is_empty()).await {
-        panic!("the send queue didn't drain: {}", describe(&pc, phone_id));
-    }
-    with_timeout("a link on the new session", pc.node.open_link(phone_id, "https://example.com/next".into()))
-        .await
-        .expect("opened");
-    let opened = phone.platform.links.lock().unwrap().clone();
-    assert_eq!(
-        opened.iter().filter(|u| **u == url).count(),
-        1,
-        "the link opened again on the new session (open_link said {:?}); opened: {opened:?}",
-        result.as_ref().map_err(error_kind)
-    );
-}

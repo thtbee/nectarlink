@@ -41,7 +41,7 @@ Item {
                                  proximity: "", awayControl: false })
             tryVerify(() => logic.devices.length === 1)
             AppController.capsRevision++
-            waitForRendering(section)
+            waitForRendering(section, 500)
         }
 
         function cleanup() {
@@ -78,7 +78,7 @@ Item {
                 p1: { power: "basic", permissions: [{ id: "contacts", allowed: false }], allows: null, canAsk: false }
             }
             AppController.capsRevision++
-            waitForRendering(section)
+            waitForRendering(section, 500)
             compare(findChild(section, "off:storage"), null)
             verify(!findChild(section, "ask:permission:contacts").visible)
             compare(findChild(section, "missing:contacts").reason, "")

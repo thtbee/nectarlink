@@ -2,6 +2,13 @@
 
 use super::*;
 
+/// The camera's height is one value for the whole app: tests that set it take turns.
+static HEIGHT_IN_USE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn use_height() -> std::sync::MutexGuard<'static, ()> {
+    HEIGHT_IN_USE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 #[test]
 fn only_numbered_camera_copies_indicate_an_update() {
     assert!(previous_camera_file("nectarlink_vcam.dll.12.old"));
@@ -59,6 +66,7 @@ fn the_resolution_comes_from_the_short_side() {
 
 #[test]
 fn selects_and_validates_720_1080_and_2160_resolutions() {
+    let _turn = use_height();
     set_resolution("720");
     assert_eq!(height(), 720);
     assert_eq!(resolution(), "720");
@@ -158,6 +166,7 @@ fn the_window_list_reaches_settings_as_id_and_title() {
 
 #[test]
 fn phone_screen_start_caps_max_size_at_vcam_height_and_disables_audio() {
+    let _turn = use_height();
     set_height(720);
     let s720 = current_phone_screen_start();
     assert_eq!(s720.max_size, 1280);

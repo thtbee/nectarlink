@@ -145,7 +145,7 @@ Item {
 
         function test_a_settings_row_puts_its_control_on_the_left() {
             const row = createTemporaryObject(rowComponent, mirrored)
-            waitForRendering(row)
+            waitForRendering(row, 500)
             const control = root.edges(root.find(row, "rowTrailing"))
             const texts = root.edges(root.find(row, "rowTexts"))
             verify(control.left < 20, JSON.stringify(control))
@@ -155,7 +155,7 @@ Item {
 
             // Stacked under the title, it lines up with the title's start: its right.
             row.stackBelow = true
-            waitForRendering(row)
+            waitForRendering(row, 500)
             const under = root.edges(root.find(row, "rowTrailing"))
             const title = root.edges(root.find(row, "rowTexts"))
             fuzzyCompare(under.right, title.right, 0.5)
@@ -163,7 +163,7 @@ Item {
 
         function test_a_settings_header_mirrors_and_opens_with_left() {
             const header = createTemporaryObject(foldComponent, mirrored)
-            waitForRendering(header)
+            waitForRendering(header, 500)
             const chevron = root.edges(root.find(header, "foldChevron"))
             const texts = root.edges(root.find(header, "foldTexts"))
             const tile = root.edges(root.find(header, "foldTile"))
@@ -184,7 +184,7 @@ Item {
 
         function test_a_rail_badge_sits_on_the_icons_left() {
             const nav = createTemporaryObject(navComponent, mirrored)
-            waitForRendering(nav)
+            waitForRendering(nav, 500)
             const badge = root.find(nav, "navBadge")
             verify(badge.visible)
             verify(badge.x + badge.width / 2 < nav.width / 2, badge.x)
@@ -206,7 +206,7 @@ Item {
                 const page = createTemporaryObject(homeComponent, mirrored)
                 tryVerify(() => root.find(page, "heroRow") !== null)
                 const row = root.find(page, "heroRow")
-                waitForRendering(page)
+                waitForRendering(page, 500)
                 const info = root.find(row, "deviceInfo")
                 const actions = root.find(row, "deviceActions")
                 verify(info.x + info.width <= row.width - 60, "left of the phone's picture: " + info.x)
@@ -221,7 +221,7 @@ Item {
 
         function test_the_scroll_bar_is_on_the_left() {
             const holder = createTemporaryObject(flickComponent, mirrored)
-            waitForRendering(holder)
+            waitForRendering(holder, 500)
             verify(holder.rail.visible)
             verify(holder.rail.x < 20, holder.rail.x)
         }
@@ -229,7 +229,7 @@ Item {
         function test_settings_has_its_sidebar_on_the_right() {
             const page = createTemporaryObject(settingsComponent, mirrored)
             tryVerify(() => page.ready === undefined || page.ready, 5000)
-            waitForRendering(page)
+            waitForRendering(page, 500)
             verify(!page.onePage)
             const sidebar = root.edges(root.find(page, "settingsSidebar"))
             const content = root.edges(root.find(page, "settingsContent"))

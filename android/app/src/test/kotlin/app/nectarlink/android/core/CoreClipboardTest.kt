@@ -4,6 +4,7 @@ package app.nectarlink.android.core
 import android.app.Application
 import app.nectarlink.android.R
 import app.nectarlink.android.recorder.RecordingsStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +28,8 @@ class CoreClipboardTest {
     private val host = FakeCoreHost(context)
     private val notices = mutableListOf<Core.OfflineQueuedNotice>()
     private val suggestions = mutableListOf<Core.ClipSuggestionNotice>()
+    /** Stands in for the two seconds a PC gets before a failed clip goes again. */
+    private val settled = CompletableDeferred<Unit>()
     private val timeline = CoreTimeline(host, refreshClipboardHistory = {}, refreshSendQueue = {})
     private val transfers = CoreTransfers(
         host,
@@ -41,6 +44,7 @@ class CoreClipboardTest {
         transfers,
         queued = { notices += it },
         suggested = { suggestions += it },
+        resendSettle = { settled.await() },
     )
 
     @Test
@@ -61,6 +65,7 @@ class CoreClipboardTest {
         assertTrue(clipboard.isSettlingForTest("pc"))
         // A second look while the first runs is the same look.
         clipboard.settleQueuedClips("pc", mayResend = true)
+        settled.complete(Unit)
         host.settle()
 
         assertFalse(clipboard.isSettlingForTest("pc"))

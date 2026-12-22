@@ -222,31 +222,13 @@ fn the_queue_joins_bursts_and_drops_the_oldest_past_its_limit() {
 }
 
 #[test]
-fn a_long_paste_reaches_the_phone_whole() {
-    let mut q = Queue::default();
-    // Something already waiting, then a paste far over the limit in pieces.
-    q.push(Command::Key(1));
-    let text: String = (0..4_000).map(|i| char::from(b'a' + (i % 26) as u8)).collect();
-    for piece in text_commands(&text) {
-        q.push(piece);
-    }
-    let mut typed = String::new();
-    while let Some(c) = q.pop() {
-        if let Command::Text(t) = c {
-            typed.push_str(&t);
-        }
-    }
-    assert_eq!(typed, text);
-    // Only the key made room.
-    assert_eq!(q.take_dropped(), 1);
-}
-
-#[test]
-fn a_long_paste_keeps_its_line_breaks_and_tabs() {
+fn a_long_paste_reaches_the_phone_whole_with_its_line_breaks_and_tabs() {
     let mut q = Queue::default();
     q.push(Command::Tap(Point { x: 1.0, y: 1.0 }));
-    // Forty short lines with a tab in each: far more than the queue holds.
-    let text: String = (0..40).map(|i| format!("row{i}\tvalue{i}\n")).collect();
+    // Forty short lines with a tab in each, then one very long line: far
+    // more than the queue holds.
+    let mut text: String = (0..40).map(|i| format!("row{i}\tvalue{i}\n")).collect();
+    text.extend((0..4_000).map(|i| char::from(b'a' + (i % 26) as u8)));
     for piece in text_commands(&text) {
         q.push(piece);
     }

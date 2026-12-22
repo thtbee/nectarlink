@@ -291,85 +291,9 @@ fn show_this_pc(ask: Ask, camera: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bridge::pins::{bridge_members, camel, initialize_sets, owned, sorted, sources};
+    use crate::bridge::pins::{initialize_sets, sources};
 
     const SOURCES: &[&str] = &["src/bridge/prompts.rs"];
-
-    /// Every property QML reads on Prompts, with its type.
-    const PROPERTIES: &[&str] = &[
-        "ringingFrom: QString",
-        "ringingDevices: QStringList",
-        "remotePromptDeviceId: QString",
-        "remotePromptDeviceName: QString",
-        "pcMirrorPromptDeviceId: QString",
-        "pcMirrorPromptDeviceName: QString",
-        "pcMirrorPromptCamera: bool",
-        "pcAudioPromptDeviceId: QString",
-        "pcAudioPromptDeviceName: QString",
-        "askId: i32",
-        "pcMirrorActive: bool",
-        "pcMirrorDeviceName: QString",
-        "pcMirrorCamera: bool",
-    ];
-
-    #[test]
-    fn prompts_keeps_every_property_qml_reads() {
-        let members = bridge_members(&sources(SOURCES));
-        assert_eq!(sorted(members.properties), sorted(owned(PROPERTIES)));
-    }
-
-    #[test]
-    fn prompts_keeps_every_invokable_and_signal_qml_calls() {
-        let members = bridge_members(&sources(SOURCES));
-        let invokables = [
-            "ring(&QString, bool)",
-            "stopRinging()",
-            "allowRemoteInput(&QString)",
-            "dismissRemotePrompt()",
-            "allowPcMirrorOnce(&QString, bool)",
-            "allowPcMirrorDevice(&QString, bool)",
-            "dismissPcMirrorPrompt()",
-            "allowPcAudioOnce(&QString)",
-            "allowPcAudioDevice(&QString)",
-            "dismissPcAudioPrompt()",
-            "stopPcMirror()",
-        ];
-        assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
-        assert!(members.signals.is_empty());
-    }
-
-    // Before `initialize` runs, every property holds its type's default.
-    #[test]
-    fn prompts_properties_start_empty() {
-        let p = PromptsRust::default();
-        let mut declared = Vec::new();
-        for (name, value) in [
-            ("ringing_from", &p.ringing_from),
-            ("remote_prompt_device_id", &p.remote_prompt_device_id),
-            ("remote_prompt_device_name", &p.remote_prompt_device_name),
-            ("pc_mirror_prompt_device_id", &p.pc_mirror_prompt_device_id),
-            ("pc_mirror_prompt_device_name", &p.pc_mirror_prompt_device_name),
-            ("pc_audio_prompt_device_id", &p.pc_audio_prompt_device_id),
-            ("pc_audio_prompt_device_name", &p.pc_audio_prompt_device_name),
-            ("pc_mirror_device_name", &p.pc_mirror_device_name),
-        ] {
-            assert_eq!(*value, QString::default(), "{name}");
-            declared.push(format!("{}: QString", camel(name)));
-        }
-        for (name, value) in [
-            ("pc_mirror_prompt_camera", p.pc_mirror_prompt_camera),
-            ("pc_mirror_active", p.pc_mirror_active),
-            ("pc_mirror_camera", p.pc_mirror_camera),
-        ] {
-            assert!(!value, "{name}");
-            declared.push(format!("{}: bool", camel(name)));
-        }
-        assert_eq!(p.ask_id, 0);
-        declared.push("askId: i32".to_owned());
-        assert_eq!(p.ringing_devices, QStringList::default());
-        declared.push("ringingDevices: QStringList".to_owned());
-        assert_eq!(sorted(declared), sorted(owned(PROPERTIES)));
-    }
 
     // App.qml raises the window from `Connections { target: Prompts }` on
     // onRingingFromChanged and onRemotePromptDeviceIdChanged. Reading

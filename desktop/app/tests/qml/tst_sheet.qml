@@ -265,7 +265,7 @@ Item {
 
         function test_bottom_right_button_keeps_room_for_halo_and_shadow() {
             sheet.open()
-            waitForRendering(sheet)
+            waitForRendering(sheet, 500)
 
             const card = findChild(sheet, "sheetCard")
             const flick = findChild(sheet, "sheetFlick")
@@ -295,7 +295,7 @@ Item {
         function test_tall_sheet_scrolls_and_keeps_bleed_at_top_and_bottom() {
             root.spacerHeight = 500
             sheet.open()
-            waitForRendering(sheet)
+            waitForRendering(sheet, 500)
 
             const card = findChild(sheet, "sheetCard")
             const flick = findChild(sheet, "sheetFlick")
@@ -309,7 +309,7 @@ Item {
             verify(body.mapToItem(flick, 0, 0).y >= 4, "top bleed at scroll start")
 
             flick.contentY = flick.contentHeight - flick.height
-            waitForRendering(sheet)
+            waitForRendering(sheet, 500)
 
             const allowCardBottom = card.height - allow.mapToItem(card, 0, allow.height).y
             verify(Math.abs(allowCardBottom - 24) < 1, "24 px bottom padding at scroll end: " + allowCardBottom)

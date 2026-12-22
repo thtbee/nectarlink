@@ -120,7 +120,7 @@ Item {
 
         // The card's height animates; give it time to settle.
         function settledHeight() {
-            waitForRendering(card)
+            waitForRendering(card, 500)
             wait(400)
             return card.height
         }
@@ -144,10 +144,10 @@ Item {
             const word = findByObjectName("sourceWordPhone")
             const header = findByObjectName("playerHeader")
             card.width = 900
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(header.sourceWords && word.visible, "room for the words")
             card.width = 250
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(!header.sourceWords && !word.visible, "icons only, nothing runs under the buttons")
             card.width = 440
             card.hasMultipleSources = false
@@ -162,13 +162,13 @@ Item {
             const actions = findByObjectName("headerActions")
             const artwork = findByObjectName("artworkSyncBtn")
             card.width = 900
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(!header.extrasStepAside, "room for everything")
             const artworkShown = artwork.visible
             let steppedAside = false
             for (const w of [320, 250, 200, 170]) {
                 card.width = w
-                waitForRendering(card)
+                waitForRendering(card, 500)
                 const pillRight = pill.mapToItem(header, pill.width, 0).x
                 const actionsLeft = actions.mapToItem(header, 0, 0).x
                 verify(pillRight <= actionsLeft, "at " + w + ": switch ends at " + pillRight + ", buttons start at " + actionsLeft)
@@ -177,7 +177,7 @@ Item {
             verify(steppedAside, "the extras stepped aside when it got tight")
             verify(!artwork.visible, "the artwork button among them")
             card.width = 900
-            waitForRendering(card)
+            waitForRendering(card, 500)
             compare(artwork.visible, artworkShown, "and comes back with room")
             card.width = 440
             card.hasMultipleSources = false
@@ -201,13 +201,13 @@ Item {
 
         function test_one_player_has_no_picker() {
             card.pcPlayers = [{ id: "aimp", app: "AIMP", playing: true }]
-            waitForRendering(card)
+            waitForRendering(card, 500)
             compare(root.chips().length, 0)
         }
 
         function test_each_player_can_be_picked() {
             card.pcPlayers = [{ id: "spotify", app: "Spotify", playing: false }, { id: "aimp", app: "AIMP", playing: true }]
-            waitForRendering(card)
+            waitForRendering(card, 500)
             const chips = root.chips().filter(c => c.visible)
             compare(chips.length, 2)
             verify(chips[1].current, "the shown player is marked")
@@ -220,7 +220,7 @@ Item {
         function test_a_phones_player_has_no_picker() {
             card.deviceId = "abc"
             card.pcPlayers = [{ id: "spotify", app: "Spotify", playing: false }, { id: "aimp", app: "AIMP", playing: true }]
-            waitForRendering(card)
+            waitForRendering(card, 500)
             compare(root.chips().filter(c => c.visible).length, 0)
         }
 
@@ -229,7 +229,7 @@ Item {
             card.deviceId = "local"
             card.playerId = "Spotify.exe"
             card.app = "Spotify"
-            waitForRendering(card)
+            waitForRendering(card, 500)
 
             const openBtn = root.findByObjectName("openSourceAppBtn")
             verify(openBtn !== null && openBtn.visible)
@@ -246,7 +246,7 @@ Item {
             compare(MediaList.lastCommands[1].action, "open_app")
 
             card.deviceId = "phone-1"
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(!openBtn.visible, "phone media does not offer opening a local PC app")
         }
 
@@ -254,7 +254,7 @@ Item {
         function threeChips() {
             card.pcPlayers = [{ id: "spotify", app: "Spotify", playing: false }, { id: "aimp", app: "AIMP", playing: true },
                 { id: "vlc", app: "VLC", playing: false }]
-            waitForRendering(card)
+            waitForRendering(card, 500)
             return root.chips().filter(c => c.visible)
         }
 
@@ -332,7 +332,7 @@ Item {
 
         function test_one_player_offers_no_list() {
             card.allPlayers = [root.player("local", "aimp", "AIMP", true)]
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(!root.findByObjectName("playersListBtn").visible)
             Preferences.mediaView = "list"
             verify(!card.listView, "with one player the card stays a single player")
@@ -340,7 +340,7 @@ Item {
 
         function test_the_view_is_remembered() {
             card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false)]
-            waitForRendering(card)
+            waitForRendering(card, 500)
             const button = root.findByObjectName("playersListBtn")
             verify(button.visible)
             mouseClick(button)
@@ -358,7 +358,7 @@ Item {
                 root.player("local", "spotify", "Spotify", true, { title: "PC song" })
             ]
             Preferences.mediaView = "list"
-            waitForRendering(card)
+            waitForRendering(card, 500)
             compare(card.otherPlayers.map(p => p.id), ["spotify", "com.music", "vlc"])
             const rows = listRows()
             compare(rows.length, 3)
@@ -372,11 +372,11 @@ Item {
         function test_rows_are_updated_in_place() {
             card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false, { title: "One" })]
             Preferences.mediaView = "list"
-            waitForRendering(card)
+            waitForRendering(card, 500)
             const before = listRows()[0]
             compare(before.name, "One")
             card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false, { title: "Two" })]
-            waitForRendering(card)
+            waitForRendering(card, 500)
             const after = listRows()[0]
             verify(after === before, "the same row, not a new one")
             compare(after.name, "Two")
@@ -386,7 +386,7 @@ Item {
         // sideways or Shift turn switches the source.
         function test_plain_wheel_over_the_source_switch_reaches_the_page() {
             card.hasMultipleSources = true
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(card.sourceSwitch)
             behind.wheels = 0
             sourcePicked.clear()
@@ -404,11 +404,11 @@ Item {
             card.pcPlayers = [{ id: "spotify", app: "Spotify", playing: false }, { id: "aimp", app: "AIMP", playing: true }]
             card.allPlayers = [root.player("phone-1", "com.music", "Music", true), root.player("local", "spotify", "Spotify", false),
                 root.player("local", "aimp", "AIMP", true)]
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(card.sourceSwitch)
             compare(root.chips().filter(c => c.visible).length, 2)
             Preferences.mediaView = "list"
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(!card.sourceSwitch, "the list replaces the Phone/PC switch")
             compare(root.chips().filter(c => c.visible).length, 0)
         }
@@ -416,7 +416,7 @@ Item {
         function test_picking_a_row_makes_it_the_main_player() {
             card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false)]
             Preferences.mediaView = "list"
-            waitForRendering(card)
+            waitForRendering(card, 500)
             const row = listRows()[0]
             mouseClick(row, 60, row.height / 2)
             compare(listPicked.count, 1)
@@ -429,7 +429,7 @@ Item {
             card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false),
                 root.player("local", "radio", "Radio", true, { canPause: false })]
             Preferences.mediaView = "list"
-            waitForRendering(card)
+            waitForRendering(card, 500)
             const rows = listRows()
             const findButton = (row) => {
                 const walk = (item) => {
@@ -464,7 +464,7 @@ Item {
             card.playerId = "Spotify.exe"
             card.app = "Spotify"
             Preferences.mediaShowOpenApp = false
-            waitForRendering(card)
+            waitForRendering(card, 500)
 
             const openBtn = root.findByObjectName("openSourceAppBtn")
             verify(openBtn !== null && !openBtn.visible, "header button hidden when setting is off")
@@ -479,7 +479,7 @@ Item {
         // #1106: Controls layout shows 5 transport buttons without the volume bar.
         function test_controls_layout_shows_extra_buttons_without_volume() {
             Preferences.mediaLayout = "controls"
-            waitForRendering(card)
+            waitForRendering(card, 500)
 
             const compact = root.findByObjectName("compactMediaControls")
             const expanded = root.findByObjectName("expandedMediaControls")
@@ -490,15 +490,15 @@ Item {
             verify(volumeRow !== null && !volumeRow.visible, "volume bar omitted in Controls layout")
 
             mouseClick(chevron)
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(volumeRow.visible, "chevron reveals volume bar")
 
             mouseClick(chevron)
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(!volumeRow.visible && expanded.visible, "chevron returns to Controls layout")
 
             Preferences.mediaLayout = "full"
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(expanded.visible && volumeRow.visible, "Full layout opens with volume bar")
         }
 
@@ -519,7 +519,7 @@ Item {
 
             root.bigCard = true
             verify(card.expanded && card.expandedShown, "a large card still opens the player")
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(volumeRow.visible)
             root.bigCard = false
             verify(!card.expanded && !card.expandedShown, "and a smaller one closes it")
@@ -548,7 +548,7 @@ Item {
                 root.player("local", "vlc", "VLC", false, { title: "Paused other" })
             ]
             Preferences.mediaView = "list"
-            waitForRendering(card)
+            waitForRendering(card, 500)
 
             const activeSec = root.findByObjectName("activePlayerSection")
             const otherSec = root.findByObjectName("otherPlayersSection")
@@ -557,7 +557,7 @@ Item {
             compare(card.otherPlayers.map(p => p.id), ["spotify", "vlc"])
 
             Preferences.mediaActiveAtBottom = true
-            waitForRendering(card)
+            waitForRendering(card, 500)
             verify(otherSec.y < activeSec.y, "reversed puts other players above the active player")
             compare(card.otherPlayers.map(p => p.id), ["vlc", "spotify"], "playing other sits closest to active")
         }
@@ -565,7 +565,7 @@ Item {
         function test_source_pager_dots_are_keyboard_operable_and_accessible() {
             card.hasMultipleSources = true
             card.deviceId = "local"
-            waitForRendering(card)
+            waitForRendering(card, 500)
 
             const phoneDot = root.findByObjectName("sourceDotPhone")
             const pcDot = root.findByObjectName("sourceDotPc")

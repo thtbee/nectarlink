@@ -44,7 +44,7 @@ mod tests {
         };
         assert!(info.is_valid());
         let debug = format!("{info:?}");
-        assert!(!debug.contains("38:a7") && !debug.contains("192.168"), "{debug}");
+        assert!(!debug.contains("00:5e") && !debug.contains("192.168"), "{debug}");
 
         let env = Envelope::new(types::PC_WAKE_INFO, &info).unwrap();
         let back: PcWakeInfo = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();

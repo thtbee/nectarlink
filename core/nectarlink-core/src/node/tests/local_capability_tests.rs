@@ -23,37 +23,19 @@ fn local(kind: DeviceKind, extra: &[&str]) -> LocalState {
     }
 }
 
+/// `offers` answers without building the list, so the two can drift apart.
+/// What each kind of device lists is pinned in `features/tests.rs`.
 #[test]
-fn a_server_offers_only_what_it_does() {
-    let server = local(DeviceKind::Server, &["clip.write"]);
-    let caps = server.capabilities();
-    for cap in ["core.ping", "device.ring", "files.transfer", "clip.write"] {
-        assert!(caps.iter().any(|c| c == cap), "{cap}");
-        assert!(server.offers(cap), "{cap}");
-    }
-    for cap in [
-        "device.battery",
-        "link.open",
-        "clip.image",
-        "media.remote",
-        "task.notify",
-        crate::notifications::HIDE,
-        nectarlink_protocol::messages::chat::CAP,
-        nectarlink_protocol::messages::continuity_camera::RECEIVE,
-        crate::proximity::CAP,
-    ] {
-        assert!(!caps.iter().any(|c| c == cap), "{cap}");
-        assert!(!server.offers(cap), "{cap}");
-    }
-    // Every capability listed is one `offers` agrees with, for each kind.
+fn a_device_offers_what_it_lists_and_a_server_nothing_more() {
     for kind in [DeviceKind::Phone, DeviceKind::Desktop, DeviceKind::Unknown, DeviceKind::Server] {
         let state = local(kind, &[]);
         for cap in state.capabilities() {
             assert!(state.offers(&cap), "{kind:?} {cap}");
         }
     }
-    // A PC keeps everything it had.
-    let pc = local(DeviceKind::Desktop, &[]);
-    assert!(pc.offers("link.open"));
-    assert!(pc.offers(nectarlink_protocol::messages::continuity_camera::RECEIVE));
+    let server = local(DeviceKind::Server, &["clip.write"]);
+    assert!(server.offers("clip.write"), "what the app adds");
+    for cap in local(DeviceKind::Desktop, &[]).capabilities() {
+        assert_eq!(server.offers(&cap), server.capabilities().contains(&cap), "{cap}");
+    }
 }

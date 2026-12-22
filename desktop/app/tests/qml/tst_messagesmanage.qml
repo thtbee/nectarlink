@@ -402,7 +402,7 @@ Item {
             click(row(0), Qt.LeftButton, Qt.ControlModifier)
             verify(root.find(page, "unarchiveSelected").visible)
             // The button just appeared: let the bar lay out before aiming at it.
-            waitForRendering(page)
+            waitForRendering(page, 500)
             click(root.find(page, "unarchiveSelected"))
             compare(Messages.lastAsk("unarchiveThreads"), '["a0","a1"]')
             compare(page.selectedThreads.length, 0)
@@ -411,7 +411,7 @@ Item {
             click(row(2), Qt.LeftButton, Qt.ControlModifier)
             verify(root.find(page, "archiveSelected").visible)
             verify(!root.find(page, "unarchiveSelected").visible)
-            waitForRendering(page)
+            waitForRendering(page, 500)
             click(root.find(page, "archiveSelected"))
             compare(Messages.lastAsk("archiveThreads"), '["t2"]')
         }

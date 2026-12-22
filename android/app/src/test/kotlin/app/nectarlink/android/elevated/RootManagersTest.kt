@@ -14,12 +14,4 @@ class RootManagersTest {
         }
         assertEquals(packages.size, packages.toSet().size)
     }
-
-    @Test
-    fun aRootManagerOffersRootAsAWayToStart() {
-        assertEquals(
-            listOf(ElevatedMethod.WirelessDebugging, ElevatedMethod.Root),
-            ElevatedMethod.available(shizukuInstalled = false, rooted = true),
-        )
-    }
 }

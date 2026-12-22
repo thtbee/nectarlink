@@ -409,19 +409,11 @@ mod tests {
     }
 
     #[test]
-    fn locked_when_the_screen_is_locked() {
+    fn locked_only_when_the_key_says_so() {
         assert!(is_locked(Some(true)));
-    }
-
-    /// The key is absent, not `false`, while the screen is unlocked (measured).
-    #[test]
-    fn unlocked_when_the_key_is_absent() {
-        assert!(!is_locked(None));
-    }
-
-    #[test]
-    fn unlocked_when_the_key_says_so() {
         assert!(!is_locked(Some(false)));
+        // The key is absent, not `false`, while the screen is unlocked (measured).
+        assert!(!is_locked(None));
     }
 
     #[test]

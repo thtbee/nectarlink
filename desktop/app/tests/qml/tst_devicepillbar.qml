@@ -60,7 +60,7 @@ Item {
                 { deviceId: "dev-2", name: "Galaxy Tab", kind: "tablet" }
             ])
             compare(bar.visible, true)
-            waitForRendering(bar)
+            waitForRendering(bar, 500)
 
             const c0 = root.find(bar, "deviceBarChip_0")
             const c1 = root.find(bar, "deviceBarChip_1")
@@ -70,7 +70,7 @@ Item {
             compare(c0.selected, true)
             compare(c1.selected, false)
 
-            waitForRendering(c1)
+            waitForRendering(c1, 500)
             mouseClick(c1)
             compare(pickedSpy.count, 1)
             compare(pickedSpy.signalArguments[0][0], 1)
@@ -88,7 +88,7 @@ Item {
             ])
             bar.showAllOption = true
             bar.allSelected = true
-            waitForRendering(bar)
+            waitForRendering(bar, 500)
 
             const allChip = root.find(bar, "deviceBarAllChip")
             const c0 = root.find(bar, "deviceBarChip_0")
@@ -102,7 +102,7 @@ Item {
             compare(allChip.selected, false)
             compare(c1.selected, true)
 
-            waitForRendering(allChip)
+            waitForRendering(allChip, 500)
             mouseClick(allChip)
             compare(allSpy.count, 1)
         }

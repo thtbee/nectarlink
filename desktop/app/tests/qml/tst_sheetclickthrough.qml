@@ -74,7 +74,7 @@ Item {
             root.sheetButtonClicks = 0
             root.spacerHeight = 0
             sheet.open()
-            waitForRendering(sheet)
+            waitForRendering(sheet, 500)
         }
 
         function cleanup() {
@@ -124,7 +124,7 @@ Item {
 
         function test_a_tall_sheet_still_scrolls_by_dragging() {
             root.spacerHeight = 600
-            waitForRendering(sheet)
+            waitForRendering(sheet, 500)
             const flick = findChild(sheet, "sheetFlick")
             verify(flick !== null && flick.interactive, "the tall sheet scrolls")
             const title = findChild(sheet, "sheetTitle")

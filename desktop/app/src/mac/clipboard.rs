@@ -307,7 +307,7 @@ mod tests {
     }
 
     #[test]
-    fn write_image_converts_valid_jpeg() {
+    fn a_jpeg_is_converted_for_the_clipboard() {
         #[rustfmt::skip]
         const TINY_JPEG: &[u8] = &[
             255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 255, 219, 0, 67, 0, 8,
@@ -339,6 +339,10 @@ mod tests {
             244, 245, 246, 247, 248, 249, 250, 255, 218, 0, 12, 3, 1, 0, 2, 17, 3, 17, 0, 63, 0, 226, 232,
             162, 138, 249, 147, 247, 19, 255, 217,
         ];
-        assert!(write_image("image/jpeg", TINY_JPEG).is_ok());
+        // What write_image does before it hands over the PNG: the tests leave
+        // this Mac's own clipboard alone.
+        let bitmap = super::super::image::decode(TINY_JPEG).expect("a JPEG is read");
+        let png = super::super::image::encode_png(&bitmap).expect("and written as a PNG");
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
     }
 }

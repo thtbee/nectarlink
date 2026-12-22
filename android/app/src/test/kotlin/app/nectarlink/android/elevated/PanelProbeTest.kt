@@ -17,12 +17,9 @@ class PanelProbeTest {
         // #1314: ColorOS 16 ended the lookup with SIGKILL, exit status 137, 4 runs of 4.
         assertEquals(PanelPower.Probe.KILLED, PanelPower.probeResult(137, "ids=[4627039422300187648]\n"))
         assertEquals(PanelPower.Probe.KILLED, PanelPower.probeResult(134, ""))
-        assertFalse(PanelPower.mayUseDisplayControl(PanelPower.Probe.KILLED))
-    }
-
-    @Test
-    fun aChildThatHungCountsAsKilled() {
+        // One that hung has no exit status.
         assertEquals(PanelPower.Probe.KILLED, PanelPower.probeResult(null, ""))
+        assertFalse(PanelPower.mayUseDisplayControl(PanelPower.Probe.KILLED))
     }
 
     @Test

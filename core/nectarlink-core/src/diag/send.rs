@@ -83,7 +83,8 @@ impl<const N: usize> ServicePool<N> {
 }
 
 /// Zero bits the proof needs: about a second on a phone, once per report.
-pub const PROOF_BITS: u32 = 20;
+/// Fewer in tests, which would search for seconds in an unoptimized build.
+pub const PROOF_BITS: u32 = if cfg!(test) { 8 } else { 20 };
 /// How long a report that couldn't be sent is kept to send later.
 const PENDING_SECS: u64 = 30 * 86_400;
 /// How many sent reports are kept to check for replies: the newest

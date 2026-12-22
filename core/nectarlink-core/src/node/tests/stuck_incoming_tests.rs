@@ -77,6 +77,21 @@ async fn next_state(events: &mut broadcast::Receiver<NodeEvent>, id: &str) -> Op
     tokio::time::timeout(Duration::from_secs(2), wait).await.ok()
 }
 
+/// The transfers shown so far: everything up to a marker of the test's own,
+/// so nothing has to be waited out to see that nothing came.
+async fn shown_until_now(node: &Node, events: &mut broadcast::Receiver<NodeEvent>) -> Vec<String> {
+    node.shared.emit(NodeEvent::Transfer(shown("marker", TransferState::Cancelled)));
+    let mut seen = Vec::new();
+    loop {
+        match tokio::time::timeout(Duration::from_secs(5), events.recv()).await.expect("the marker comes") {
+            Ok(NodeEvent::Transfer(t)) if t.id == "marker" => return seen,
+            Ok(NodeEvent::Transfer(t)) => seen.push(t.id),
+            Ok(_) => {}
+            Err(e) => panic!("missed events: {e}"),
+        }
+    }
+}
+
 fn has_record(node: &Node, id: &str) -> bool {
     lock(&node.shared.transfers).contains_key(id)
 }
@@ -546,9 +561,7 @@ async fn a_cancel_for_an_unknown_transfer_shows_nothing_new() {
     node.shared.cancel_transfer_from_peer("t8", SENDER).await;
     node.cancel_transfer("t8");
     node.cancel_transfer("t9");
-    assert_eq!(next_state(&mut events, "t7").await, None);
-    assert_eq!(next_state(&mut events, "t8").await, None);
-    assert_eq!(next_state(&mut events, "t9").await, None);
+    assert_eq!(shown_until_now(&node, &mut events).await, Vec::<String>::new());
     node.shutdown().await;
 }
 
@@ -576,7 +589,7 @@ async fn a_cancel_while_the_attempt_stops_is_left_to_the_attempt() {
     let mut events = node.events();
     // Still running: the attempt reports it.
     node.cancel_transfer("t10");
-    assert_eq!(next_state(&mut events, "t10").await, None);
+    assert_eq!(shown_until_now(&node, &mut events).await, Vec::<String>::new());
     assert!(has_record(&node, "t10"));
     // It was already stopping as paused: told to report the cancel instead.
     assert!(!shared.incoming_attempt_ended("t10", SENDER, &shown("t10", TransferState::Paused), &cancel));

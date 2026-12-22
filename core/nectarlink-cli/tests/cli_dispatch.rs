@@ -451,6 +451,13 @@ fn assert_transcript(what: &str, expected: &str, actual: &str) {
 
 // ---- Pairing ----
 
+/// One of a [`Pair`]'s nodes.
+#[derive(Clone, Copy)]
+enum Side {
+    Phone,
+    Pc,
+}
+
 /// Two paired nodes: a phone (`--as-phone`) and a PC, each in its own folder.
 struct Pair {
     tmp: tempfile::TempDir,
@@ -464,7 +471,11 @@ struct Pair {
 
 /// Pairs a new phone and a new PC: the phone shows a pairing link (`pair`)
 /// and the PC joins it (`join`). The transcript starts with the pairing.
-fn pair(test: &str) -> (Pair, Transcript) {
+///
+/// `commanding`, the side the test runs its commands on, gets the lower ID.
+/// The higher one waits before it dials (`DEFER_DIAL`), so every command
+/// would take 0.75 s longer, or not, as the random IDs fall.
+fn pair(test: &str, commanding: Side) -> (Pair, Transcript) {
     let tmp = tempfile::Builder::new().prefix(&format!("nl-{test}-")).tempdir().expect("temp dir");
     let phone = tmp.path().join("phone");
     let pc = tmp.path().join("pc");
@@ -472,6 +483,20 @@ fn pair(test: &str) -> (Pair, Transcript) {
     t.paired = true;
     let port = free_port();
     let port_arg = port.to_string();
+    loop {
+        let (phone_id, pc_id) = (device_id_of(&phone), device_id_of(&pc));
+        let (low, high) = match commanding {
+            Side::Phone => (phone_id, pc_id),
+            Side::Pc => (pc_id, phone_id),
+        };
+        if low < high {
+            break;
+        }
+        // Both again: each try has an even chance, whatever the IDs were.
+        for dir in [&phone, &pc] {
+            std::fs::remove_dir_all(dir).expect("remove an unused node's folder");
+        }
+    }
 
     let mut hosting = Running::start(&phone, &["--as-phone", "--name", PHONE, "--port", &port_arg, "pair"]);
     let shown = hosting.wait_for("Waiting for a device");
@@ -557,6 +582,11 @@ fn id_of(dir: &Path) -> String {
         .expect("a Device ID line")
         .trim()
         .to_owned()
+}
+
+/// The same, to compare as the core does: the text sorts differently.
+fn device_id_of(dir: &Path) -> nectarlink_core::DeviceId {
+    id_of(dir).parse().expect("a device ID")
 }
 
 /// Starts the paired phone's `demo` (sample texts, calls, contacts, photos,
@@ -669,7 +699,7 @@ fn fresh_node() {
 
 #[test]
 fn commands_from_a_pc_to_a_phone() {
-    let (pair, mut t) = pair("pc-to-phone");
+    let (pair, mut t) = pair("pc-to-phone", Side::Pc);
     let phone = start_demo_phone(&pair);
     let pc = &pair.pc;
     let addr = pair.phone_addr.to_string();
@@ -723,7 +753,7 @@ fn commands_from_a_pc_to_a_phone() {
 
 #[test]
 fn phone_data_and_files_from_a_pc() {
-    let (pair, mut t) = pair("phone-data");
+    let (pair, mut t) = pair("phone-data", Side::Pc);
     // The phone lets this PC into its storage before it starts.
     t.run("phone", &pair.phone, &["toggle", PC, "storage", "on"]);
     let phone = start_demo_phone(&pair);
@@ -779,7 +809,7 @@ fn phone_data_and_files_from_a_pc() {
 
 #[test]
 fn commands_from_a_phone_to_a_pc() {
-    let (pair, mut t) = pair("phone-to-pc");
+    let (pair, mut t) = pair("phone-to-pc", Side::Phone);
     // The PC lets the phone send remote input, then plays a song on a fixed port.
     t.run("pc", &pair.pc, &["toggle", PHONE, "remote_input", "on"]);
     let pc_port = free_port();

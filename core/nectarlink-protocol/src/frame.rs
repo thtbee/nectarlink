@@ -305,62 +305,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn buffered_reads_match_read_frame() {
-        let mut wire = Vec::new();
-        let payloads: Vec<Vec<u8>> = vec![
-            b"alpha".to_vec(),
-            Vec::new(),
-            vec![0x42; 127],
-            vec![0x43; 128],
-            vec![0x7f; 70_000],
-            vec![0x11; INITIAL_READ_CAP],
-            vec![0x22; INITIAL_READ_CAP + 1],
-            vec![0x33; MAX_FRAME_LEN],
-        ];
-        for p in &payloads {
-            write_frame(&mut wire, p).await.unwrap();
-        }
-        // A tiny buffer splits prefixes and payloads across refills; a large
-        // one serves whole frames from the buffer.
-        for cap in [1usize, 3, 16, 16 * 1024, 64 * 1024] {
-            let mut reader = tokio::io::BufReader::with_capacity(cap, wire.as_slice());
-            let mut scratch = Vec::new();
-            for expected in &payloads {
-                assert!(read_frame_buf(&mut reader, &mut scratch).await.unwrap(), "cap {cap}");
-                assert!(scratch == *expected, "cap {cap}, len {}", expected.len());
-            }
-            assert!(!read_frame_buf(&mut reader, &mut scratch).await.unwrap(), "cap {cap}");
-        }
-    }
-
-    #[tokio::test]
-    async fn buffered_reads_refuse_what_read_frame_refuses() {
-        let cases: Vec<Vec<u8>> = vec![
-            vec![0x80],
-            vec![0x80, 0x80, 0x80, 0x80],
-            vec![0x80, 0x80, 0x80, 0x80, 0x00],
-            vec![0xff, 0xff, 0xff, 0x7f],
-            prefix_for(MAX_FRAME_LEN + 1),
-            vec![0x05, b'a', b'b'],
-            [prefix_for(MAX_FRAME_LEN), b"short".to_vec()].concat(),
-        ];
-        for case in &cases {
-            let plain = read_frame(&mut case.as_slice()).await;
-            for cap in [1usize, 2, 4096] {
-                let mut reader = tokio::io::BufReader::with_capacity(cap, case.as_slice());
-                let buffered = read_frame_buf(&mut reader, &mut Vec::new()).await;
-                let same = match (&plain, &buffered) {
-                    (Err(ProtocolError::Closed), Err(ProtocolError::Closed))
-                    | (Err(ProtocolError::BadLength), Err(ProtocolError::BadLength)) => true,
-                    (Err(ProtocolError::FrameTooLarge(a)), Err(ProtocolError::FrameTooLarge(b))) => a == b,
-                    _ => false,
-                };
-                assert!(same, "{case:02x?} cap {cap}: read_frame {plain:?}, read_frame_buf {buffered:?}");
-            }
-        }
-    }
-
-    #[tokio::test]
     async fn a_length_with_nothing_behind_it_sets_little_aside() {
         let wire = [prefix_for(MAX_FRAME_LEN), b"short".to_vec()].concat();
         assert!(matches!(read_frame(&mut wire.as_slice()).await, Err(ProtocolError::Closed)));

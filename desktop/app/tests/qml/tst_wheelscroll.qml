@@ -473,7 +473,7 @@ Item {
         // The Messages conversation: rows above the content's origin still
         // take the wheel here, rather than Qt's stepped scrolling.
         function test_bottom_to_top_list_glides_with_the_wheel() {
-            waitForRendering(upList)
+            waitForRendering(upList, 500)
             verify(upList.contentY < 0, "the list's rows sit above its origin")
             const start = upList.contentY
             mouseWheel(upList, upList.width / 2, upList.height / 2, 0, 120)
@@ -492,7 +492,7 @@ Item {
         }
 
         function test_bottom_to_top_list_takes_the_wheel_at_its_edges() {
-            waitForRendering(upList)
+            waitForRendering(upList, 500)
             mouseWheel(upList, upList.width / 2, 4, 0, 120)
             compare(upMovedSpy.count, 1, "near the top")
             upScroller.stop()
@@ -503,7 +503,7 @@ Item {
         // A short view held at the bottom by a top margin: the margin takes
         // the wheel too.
         function test_wheel_over_a_top_margin_scrolls() {
-            waitForRendering(marginFlick)
+            waitForRendering(marginFlick, 500)
             compare(marginFlick.contentY, -marginFlick.topMargin)
             mouseWheel(marginFlick, marginFlick.width / 2, 30, 0, -120)
             compare(marginMovedSpy.count, 1, "over the margin")

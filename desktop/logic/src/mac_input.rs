@@ -508,8 +508,8 @@ impl KeyLayout {
     /// can't type, such as Latin letters on a Russian or Greek keyboard.
     pub fn from_units(units: &[u16]) -> Self {
         let mut layout = Self::us();
-        for source in units.chunks_exact(LAYOUT_STATES * LAYOUT_KEYS) {
-            for (codes, keys) in layout.codes.iter_mut().zip(source.chunks_exact(LAYOUT_KEYS)) {
+        for source in units.as_chunks::<{ LAYOUT_STATES * LAYOUT_KEYS }>().0 {
+            for (codes, keys) in layout.codes.iter_mut().zip(source.as_chunks::<LAYOUT_KEYS>().0) {
                 let mut found = [None; 36];
                 for (code, &unit) in keys.iter().enumerate() {
                     if let Some(slot) = u8::try_from(unit).ok().and_then(letter_index) {

@@ -88,34 +88,6 @@ async fn pc_audio_stops_when_media_is_turned_off() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn pc_audio_reaches_the_phone_over_both_paths() {
-    use nectarlink_core::{DECK_ACTIONS, PC_AUDIO};
-
-    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[DECK_ACTIONS, PC_AUDIO]).await;
-    let mut phone = device("Pixel", DeviceKind::Phone).await;
-    pair_qr(&mut pc, &mut phone).await;
-    let phone_id = phone.node.device_id();
-
-    // "Phone speaker" can be turned on from either device, so the phone plays whatever its
-    // paired PC streams: small frames go as datagrams, larger ones on a stream.
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-    let mut heard = 0;
-    while heard == 0 && tokio::time::Instant::now() < deadline {
-        let _ = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![1u8; 480]).await;
-        let _ = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![2u8; 4000]).await;
-        while let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(40), phone.events.recv()).await {
-            if matches!(ev, NodeEvent::PcAudioFrame { .. }) {
-                heard += 1;
-            }
-        }
-    }
-    assert!(heard > 0, "the phone never surfaced the PC's audio");
-
-    pc.node.shutdown().await;
-    phone.node.shutdown().await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_calls_sound_moves_to_the_pc_and_back() {
     use nectarlink_core::{CallState, MirrorAudioConfig, MirrorSend, PacketKind};
 
@@ -578,7 +550,8 @@ async fn a_pc_without_mic_listen_refuses_a_phones_microphone() {
 }
 
 /// PC sound goes to the phone as PCM over the session, unchanged: the rate,
-/// the channels and every byte (moved from scale_tests.rs, #1053).
+/// the channels and every byte (moved from scale_tests.rs, #1053). Small
+/// frames go as datagrams, larger ones as messages, and both have to arrive.
 #[tokio::test(flavor = "multi_thread")]
 async fn pc_audio_pcm_arrives_intact() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
@@ -586,15 +559,24 @@ async fn pc_audio_pcm_arrives_intact() {
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
-    let pcm: Vec<u8> = (0..1920).map(|i| (i % 251) as u8).collect();
-    pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm.clone()).await.expect("send PCM");
-    let (from, rate, channels, got) = wait_for(&mut phone, "PCM frame", |e| match e {
-        NodeEvent::PcAudioFrame { device, sample_rate, channels, pcm } => {
-            Some((*device, *sample_rate, *channels, pcm.clone()))
-        }
-        _ => None,
-    })
-    .await;
-    assert_eq!((from, rate, channels), (pc_id, 48_000, 2));
-    assert_eq!(got, pcm);
+    for (len, seed) in [(480, 1), (4000, 2)] {
+        let pcm = data(len, seed);
+        let deadline = tokio::time::Instant::now() + WAIT;
+        let (from, rate, channels, got) = 'heard: loop {
+            assert!(tokio::time::Instant::now() < deadline, "no frame of {len} bytes arrived");
+            // Again now and then: a datagram may get lost.
+            pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm.clone()).await.expect("send PCM");
+            while let Ok(event) = tokio::time::timeout(Duration::from_millis(500), phone.events.recv()).await
+            {
+                // A repeat of the frame before may still come: that isn't this one.
+                if let Ok(NodeEvent::PcAudioFrame { device, sample_rate, channels, pcm: got }) = event
+                    && got.len() == len
+                {
+                    break 'heard (device, sample_rate, channels, got);
+                }
+            }
+        };
+        assert_eq!((from, rate, channels), (pc_id, 48_000, 2));
+        assert_eq!(got, pcm, "{len} bytes");
+    }
 }

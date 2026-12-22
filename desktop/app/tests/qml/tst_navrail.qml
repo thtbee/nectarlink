@@ -82,7 +82,7 @@ Item {
                 Preferences.theme = look
                 for (const h of heights) {
                     root.height = h
-                    waitForRendering(rail)
+                    waitForRendering(rail, 500)
                     verify(chip.visible, look + " at height " + h + ": phone chip stays visible")
                     verify(chip.y >= flick.y + flick.height + 7.5,
                         look + " at height " + h + ": phone chip stays clear of nav flick")
@@ -102,7 +102,7 @@ Item {
             for (const look of ["hive", "bloom", "glass", "graphite", "fluent"]) {
                 Preferences.theme = look
                 root.height = Theme.layout.minWindow[1]
-                waitForRendering(rail)
+                waitForRendering(rail, 500)
                 verify(chip.visible, look + " at 125% text and min height")
                 verify(chip.y >= flick.y + flick.height + 7.5, look + " chip clear of nav at 125% text")
                 verify(chip.y + chip.height <= pair.y, look + " chip above pair at 125% text")
@@ -118,14 +118,14 @@ Item {
 
             // Tall window: full items, no scrolling.
             root.height = 740
-            waitForRendering(rail)
+            waitForRendering(rail, 500)
             verify(!col.compactItems)
             verify(!flick.overflows)
             compare(flick.contentY, 0)
 
             // Minimum window height: the icons alone, all of them in sight.
             root.height = Theme.layout.minWindow[1]
-            waitForRendering(rail)
+            waitForRendering(rail, 500)
             verify(col.iconOnly)
             verify(!flick.overflows)
             compare(settings.implicitHeight, 40)
@@ -134,7 +134,7 @@ Item {
 
             // Shorter still: the pages scroll, and Settings stays below them.
             root.height = shortest
-            waitForRendering(rail)
+            waitForRendering(rail, 500)
             verify(flick.overflows)
             verify(col.shownPages.indexOf("settings") < 0)
             const pinned = root.find(rail, "navItem_settings")
@@ -156,7 +156,7 @@ Item {
 
             // Growing the window back clears scrolling.
             root.height = 740
-            waitForRendering(rail)
+            waitForRendering(rail, 500)
             verify(!flick.overflows)
             compare(flick.contentY, 0)
         }
@@ -172,7 +172,7 @@ Item {
             for (const look of ["hive", "bloom", "glass", "graphite", "fluent"]) {
                 Preferences.theme = look
                 root.height = Theme.layout.minWindow[1]
-                waitForRendering(rail)
+                waitForRendering(rail, 500)
                 verify(stack.visible, look + " stack visible at min height")
                 verify(stack.height >= stack.compactHeight, look + " stack keeps room for a device")
                 verify(stack.y >= flick.y + flick.height + 7.5, look + " stack clear of nav flick")
@@ -183,7 +183,7 @@ Item {
 
         function test_unpinned_phone_chip_stays_clickable_at_minimum_height() {
             root.height = Theme.layout.minWindow[1]
-            waitForRendering(rail)
+            waitForRendering(rail, 500)
             const chip = root.find(rail, "railDeviceChip")
             const pair = root.find(rail, "railPairButton")
             const home = root.find(rail, "navItem_home")
@@ -198,7 +198,7 @@ Item {
 
         function test_drag_reorder_auto_scrolls_and_clamps_inside_scrolling_rail() {
             root.height = shortest
-            waitForRendering(rail)
+            waitForRendering(rail, 500)
 
             const flick = root.find(rail, "railNavFlick")
             const col = root.find(rail, "railNavColumn")
@@ -238,7 +238,7 @@ Item {
             // the viewport: auto-scrolls back up and clamps below Home; dropping
             // down onto the pair button outside the scroll viewport cancels.
             flick.contentY = maxScroll
-            waitForRendering(rail)
+            waitForRendering(rail, 500)
             const lastMovableViewportY = col.lastMovable * col.pitch + col.itemHeight / 2 - flick.contentY
             mousePress(flick, x, lastMovableViewportY)
             mouseMove(flick, x, lastMovableViewportY - 14, -1, Qt.LeftButton)
@@ -261,7 +261,7 @@ Item {
 
         function test_keyboard_reorder_in_scrolling_rail_reveals_moved_item() {
             root.height = shortest
-            waitForRendering(rail)
+            waitForRendering(rail, 500)
 
             const flick = root.find(rail, "railNavFlick")
             const col = root.find(rail, "railNavColumn")

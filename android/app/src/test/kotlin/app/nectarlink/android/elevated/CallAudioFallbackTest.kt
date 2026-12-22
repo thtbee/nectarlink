@@ -29,23 +29,6 @@ class CallAudioFallbackTest {
     }
 
     @Test
-    fun startingMovesStraightToTheNextWay() {
-        val ways = CallAudio.Fallback(Downlink.entries)
-        assertEquals(Downlink.DOWNLINK, ways.next(Downlink.REDIRECTED, retry = false))
-        assertEquals(Downlink.CALL, ways.next(Downlink.DOWNLINK, retry = false))
-        assertEquals(Downlink.DOWNLINK_TELEPHONY, ways.next(Downlink.CALL, retry = false))
-        assertEquals(Downlink.CALL_TELEPHONY, ways.next(Downlink.DOWNLINK_TELEPHONY, retry = false))
-        assertNull(ways.next(Downlink.CALL_TELEPHONY, retry = false))
-    }
-
-    @Test
-    fun midCallTriesTheSameWayOnceThenTheNext() {
-        val ways = CallAudio.Fallback(Downlink.entries)
-        assertEquals(Downlink.REDIRECTED, ways.next(Downlink.REDIRECTED, retry = true))
-        assertEquals(Downlink.DOWNLINK, ways.next(Downlink.REDIRECTED, retry = true))
-    }
-
-    @Test
     fun aRetryThatWontOpenMovesOn() {
         // Mid-call the same way comes back once; when it won't open again, the next one.
         val ways = CallAudio.Fallback(Uplink.entries)
@@ -133,11 +116,18 @@ class CallAudioFallbackTest {
             Downlink.entries,
         )
         val ways = CallAudio.Fallback(Downlink.entries)
+        // #1290: sound still coming is never ended by the helper.
+        assertFalse(CallAudio.ends(Read.SEND, null))
+        assertFalse(CallAudio.ends(Read.WAIT, null))
+        // #1343: on HiOS the helper's own look at the call says no call while there is one,
+        // and a source stopping ended the sound there. It moves on instead, each way once
+        // more and then the next, and ends only once none is left.
         var current: Downlink? = Downlink.entries.first()
         val tried = mutableListOf<Downlink>()
         while (current != null) {
             tried += current
             current = ways.next(current, retry = true)
+            assertEquals(current == null, CallAudio.ends(Read.SWITCH, current))
         }
         assertEquals(
             listOf(
@@ -315,38 +305,5 @@ class CallAudioFallbackTest {
         // Without Telecom, the audio mode decides as before.
         assertTrue(CallAudio.inCall(null, 5))
         assertFalse(CallAudio.inCall(null, 0))
-    }
-
-    @Test
-    fun aSourceThatStopsMovesToTheNextWayUntilNoneIsLeft() {
-        // #1290: sound still coming is never ended by the helper.
-        assertFalse(CallAudio.ends(Read.SEND, null))
-        assertFalse(CallAudio.ends(Read.WAIT, null))
-        // #1343: on HiOS the helper's own look at the call says no call while there is one,
-        // and a source stopping ended the sound there. Now it moves on, way after way: the
-        // redirected source once more, then the plain ones, and ends only once none is left.
-        val ways = CallAudio.Fallback(Downlink.entries)
-        var stopped = Downlink.REDIRECTED
-        val tried = mutableListOf<Downlink>()
-        while (true) {
-            val next = ways.next(stopped, retry = true)
-            if (CallAudio.ends(Read.SWITCH, next)) break
-            tried += next!!
-            stopped = next
-        }
-        assertEquals(
-            listOf(
-                Downlink.REDIRECTED,
-                Downlink.DOWNLINK,
-                Downlink.DOWNLINK,
-                Downlink.CALL,
-                Downlink.CALL,
-                Downlink.DOWNLINK_TELEPHONY,
-                Downlink.DOWNLINK_TELEPHONY,
-                Downlink.CALL_TELEPHONY,
-                Downlink.CALL_TELEPHONY,
-            ),
-            tried,
-        )
     }
 }

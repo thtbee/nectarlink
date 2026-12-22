@@ -78,7 +78,7 @@ Item {
             nav.currentSection = "devices"
             nav.flick.contentY = 0
             pickedSpy.clear()
-            waitForRendering(nav)
+            waitForRendering(nav, 500)
         }
 
         function cleanup() {
@@ -97,7 +97,7 @@ Item {
 
         function test_a_tall_window_has_no_scrollbar() {
             nav.height = 1400
-            waitForRendering(nav)
+            waitForRendering(nav, 500)
             verify(nav.flick.contentHeight <= nav.flick.height)
             verify(!nav.flick.interactive)
             verify(!root.find(nav, "settingsNavScrollRail").visible)
@@ -111,7 +111,7 @@ Item {
         // Every section can be reached, down to the last one.
         function test_the_last_section_can_be_reached() {
             nav.flick.contentY = nav.flick.contentHeight - nav.flick.height
-            waitForRendering(nav)
+            waitForRendering(nav, 500)
             verify(root.inView(root.row("help")))
             mouseClick(root.row("help"))
             compare(pickedSpy.count, 1)
@@ -132,7 +132,7 @@ Item {
         function test_resizing_keeps_the_section_in_view() {
             nav.height = 900
             nav.currentSection = "storage"
-            waitForRendering(nav)
+            waitForRendering(nav, 500)
             nav.height = 200
             tryVerify(() => root.inView(root.row("storage")), 1000, "still shows after the window got shorter")
         }
