@@ -11,21 +11,21 @@
 /// Watches standard output and standard error for the life of the process.
 /// For a process that goes on when its terminal closes: call it once, as it
 /// starts. Does nothing where neither can go away (a file, `/dev/null`).
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 pub fn outlive() {
     watch(&[libc::STDOUT_FILENO, libc::STDERR_FILENO]);
 }
 
 /// Windows has no terminal to lose: the app has none, and a console closed
-/// under a program ends the program.
-#[cfg(not(unix))]
+/// under a program ends the program. A phone has none at all.
+#[cfg(any(not(unix), target_os = "android"))]
 pub fn outlive() {}
 
 /// How often the Mac looks: its `poll` can't wait for nothing but a hangup.
 #[cfg(target_vendor = "apple")]
 const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 fn watch(fds: &[libc::c_int]) {
     let mut watched: Vec<libc::pollfd> = fds
         .iter()
@@ -48,18 +48,18 @@ fn watch(fds: &[libc::c_int]) {
 
 /// What to ask `poll` for. Linux reports a hangup unasked, so it can wait for
 /// that alone; the Mac reports one only beside something asked for.
-#[cfg(all(unix, not(target_vendor = "apple")))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 const EVENTS: libc::c_short = 0;
 #[cfg(target_vendor = "apple")]
 const EVENTS: libc::c_short = libc::POLLOUT;
 
 /// The terminal was closed (`POLLHUP`), or a pipe's reader ended (`POLLERR`).
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 const GONE: libc::c_short = libc::POLLHUP | libc::POLLERR;
 
 /// Whether what `fd` writes to can end before this process: a terminal, a
 /// pipe or a socket.
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 #[allow(unsafe_code)]
 fn can_go_away(fd: libc::c_int) -> bool {
     let mut stat = std::mem::MaybeUninit::<libc::stat>::zeroed();
@@ -75,7 +75,7 @@ fn can_go_away(fd: libc::c_int) -> bool {
 }
 
 /// Waits until something may have gone. False when `poll` can't be used.
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 #[allow(unsafe_code)]
 fn wait(watched: &mut [libc::pollfd]) -> bool {
     #[cfg(target_vendor = "apple")]
@@ -98,7 +98,7 @@ fn wait(watched: &mut [libc::pollfd]) -> bool {
 }
 
 /// Points `fd` at `/dev/null`, in one step for the threads writing to it.
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 #[allow(unsafe_code)]
 fn to_dev_null(fd: libc::c_int) -> bool {
     use std::os::fd::AsRawFd;
