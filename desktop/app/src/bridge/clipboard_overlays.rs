@@ -844,23 +844,13 @@ impl qobject::ClipboardOverlays {
             && !s.is_empty()
             && let (Some(dev), _, _) = resolve_shelf_device(super::app::current_device())
         {
-            let thumb = crate::photos::thumb_path(dev, &s);
-            if let Some(dir) = thumb.parent() {
-                let prefix = format!("full-{:016x}.", crate::photos::fingerprint(&s));
-                if let Ok(entries) = std::fs::read_dir(dir) {
-                    for entry in entries.flatten() {
-                        let p = entry.path();
-                        if p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix))
-                            && p.exists()
-                        {
-                            return super::native::ffi::start_external_drag(&p.to_string_lossy(), &t);
-                        }
-                    }
-                }
-            }
-            if thumb.exists() {
-                return super::native::ffi::start_external_drag(&thumb.to_string_lossy(), &t);
-            }
+            let name = super::home_discovery::device_summary(&dev)
+                .filter(|d| d.photo_id == s)
+                .map(|d| d.photo_name)
+                .unwrap_or_default();
+            // The photo itself, or nothing yet: never its thumbnail.
+            return crate::photos::stage_shelf_photo(dev, &s, &name)
+                .is_some_and(|path| super::native::ffi::start_external_drag(&path.to_string_lossy(), &t));
         }
         if kind_str == "clip"
             && !s.is_empty()
@@ -868,26 +858,14 @@ impl qobject::ClipboardOverlays {
             && let Some(node) = core_host::node()
             && let Some((mime, bytes)) = node.clipboard_history_image(&s)
         {
-            // A file per drag: the app it's dropped on may read it later, after
-            // another drag. Ones from more than an hour ago go.
-            let cache = core_host::host().data_dir.join("cache");
-            let _ = std::fs::create_dir_all(&cache);
-            for old in std::fs::read_dir(&cache).into_iter().flatten().flatten() {
-                let stale = old
-                    .metadata()
-                    .and_then(|m| m.modified())
-                    .is_ok_and(|t| t.elapsed().unwrap_or_default() > std::time::Duration::from_secs(3600));
-                if stale && old.file_name().to_string_lossy().starts_with("shelf-clip") {
-                    let _ = std::fs::remove_file(old.path());
-                }
-            }
+            // The history keeps it sealed; this copy goes soon (crate::drag_files).
             let nanos = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_nanos());
-            let ext = shelf_clip_image_extension(&mime);
-            let tmp = cache.join(format!("shelf-clip-{nanos}.{ext}"));
-            if std::fs::write(&tmp, &bytes).is_ok() {
-                return super::native::ffi::start_external_drag(&tmp.to_string_lossy(), "");
+            let name = format!("shelf-clip-{nanos}.{}", shelf_clip_image_extension(&mime));
+            match crate::drag_files::stage_bytes(&bytes, &name) {
+                Ok(path) => return super::native::ffi::start_external_drag(&path.to_string_lossy(), ""),
+                Err(error) => tracing::warn!(%error, "can't get a clip's picture ready to drag"),
             }
         }
         super::native::ffi::start_external_drag("", &t)

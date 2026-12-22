@@ -3,7 +3,7 @@
 use super::*;
 
 pub(crate) fn thumb_path(device: DeviceId, id: &str) -> PathBuf {
-    thumbs_dir(device).join(format!("thumb-{:016x}.jpg", fingerprint(id)))
+    thumbs_dir(device).join(format!("thumb-{}.jpg", cache_key(device, id)))
 }
 
 pub(crate) fn write_thumb(device: DeviceId, id: &str, jpeg: &[u8]) -> Option<PathBuf> {
@@ -260,13 +260,9 @@ pub fn ensure_full(id: String) {
         if is_video {
             return None;
         }
-        let dir = s.device.map(thumbs_dir)?;
-        for ext in ["jpg", "jpeg", "png", "webp", "heic"] {
-            let candidate = dir.join(format!("full-{:016x}.{ext}", fingerprint(&id)));
-            if candidate.exists() {
-                s.full_files.insert(id.clone(), candidate);
-                return None;
-            }
+        if let Some(cached) = cached_full(s.device?, &id) {
+            s.full_files.insert(id.clone(), cached);
+            return None;
         }
         s.busy_item = Some(id.clone());
         s.device
@@ -275,19 +271,32 @@ pub fn ensure_full(id: String) {
         return;
     };
     gallery_changed();
-    let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        match node.fetch_photo(device, id.clone()).await {
-            Ok(transfer) => asked(transfer, Intent::View { device, item_id: id, to_show: false }),
-            Err(e) => {
-                tracing::debug!(error = %e, "can't fetch full photo for viewer");
-                gallery_state(|s| {
-                    if s.busy_item.as_deref() == Some(id.as_str()) {
-                        s.busy_item = None;
-                    }
-                });
-                gallery_changed();
-            }
+        if let Err(e) = bring_full(device, id).await {
+            tracing::debug!(error = %e, "can't fetch full photo for viewer");
         }
     });
+}
+
+/// Asks `device` for the photo or video `id` as it is, for the cache.
+pub(super) async fn bring_full(device: DeviceId, id: String) -> Result<(), Error> {
+    let fetched = match core_host::node() {
+        Some(node) => node.fetch_photo(device, id.clone()).await,
+        None => Err(Error::Offline),
+    };
+    match fetched {
+        Ok(transfer) => {
+            asked(transfer, Intent::View { device, item_id: id, to_show: false });
+            Ok(())
+        }
+        Err(e) => {
+            gallery_state(|s| {
+                if s.busy_item.as_deref() == Some(id.as_str()) {
+                    s.busy_item = None;
+                }
+            });
+            gallery_changed();
+            Err(e)
+        }
+    }
 }

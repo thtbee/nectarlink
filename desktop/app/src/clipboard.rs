@@ -329,6 +329,7 @@ pub fn delete_history_item(id: &str) {
 }
 
 pub fn clear_history() {
+    crate::drag_files::clean_up();
     if let Some(node) = core_host::node()
         && let Err(error) = node.clear_clipboard_history()
     {
@@ -340,6 +341,7 @@ pub fn clear_history() {
 /// does (Home, the Shelf, Settings). Pins go only when the Shelf's Clear all
 /// history is told to remove them too (#1303).
 pub fn clear_unpinned_history() {
+    crate::drag_files::clean_up();
     if let Some(node) = core_host::node()
         && let Err(error) = node.clear_recent_clipboard_history()
     {

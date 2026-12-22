@@ -79,7 +79,7 @@ Whenever you take a new photo or capture a screenshot on your phone while connec
 ## Data and Privacy
 
 - **On-demand reading**: Unless you turn on **Photo backup** (**Settings › Photos**), NectarLink never copies your photo library in the background. Your phone reads photo metadata and thumbnails directly from Android's `MediaStore` only when you open the **Photos** page (or for the single latest photo/screenshot on Home), and full-resolution originals are transferred only when you view, copy, drag, or save a specific photo.
-- **Local cache retention**: Thumbnail previews downloaded to your PC are stored in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\` and automatically purged after **30 days**. Drag-and-drop staging files in `%LOCALAPPDATA%\Nectarlink\cache\photos\drag\` are cleaned up automatically. Clicking **Clear** next to **Photo thumbnails** in **Settings › Storage and privacy** wipes all cached thumbnails on your PC without affecting any photos on your phone or any files you saved to `Downloads`.
+- **Local cache retention**: Thumbnail previews downloaded to your PC are stored in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\` and automatically purged after **30 days**, and replaced when the photo is edited on the phone. Copies made for dragging a photo or a clipboard picture out, in `%LOCALAPPDATA%\Nectarlink\cache\dragged\`, go after an hour, when NectarLink quits and when you clear your history. Clicking **Clear** next to **Photo thumbnails** in **Settings › Storage and privacy** wipes all cached thumbnails on your PC without affecting any photos on your phone or any files you saved to `Downloads`.
 
 ## Limits
 

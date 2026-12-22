@@ -552,7 +552,7 @@ async fn photos(q: Query, node: &Node) -> Reply {
     let limit = q.limit.unwrap_or(PHOTO_LIMIT).min(MAX_PHOTOS);
     let album = q.album.filter(|a| !a.is_empty());
     let before = q.before.map(|date| (date, q.before_id));
-    let rows = match node.photo_list(device, album, before, one_more(limit)).await {
+    let rows = match crate::photos::list(node, device, album, before, one_more(limit)).await {
         Ok(rows) => rows,
         Err(_) => return conflict("unavailable"),
     };

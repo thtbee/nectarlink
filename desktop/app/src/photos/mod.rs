@@ -47,6 +47,7 @@ mod gallery;
 mod share;
 mod state;
 mod thumbs;
+mod versions;
 mod viewer;
 
 pub use actions::*;
@@ -56,6 +57,7 @@ pub use gallery::*;
 pub use share::*;
 pub use state::*;
 pub use thumbs::*;
+pub(crate) use versions::*;
 pub use viewer::*;
 
 #[cfg(test)]

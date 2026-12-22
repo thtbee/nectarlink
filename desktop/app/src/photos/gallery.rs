@@ -66,6 +66,8 @@ pub struct View {
     pub loading_older: bool,
     pub saving: bool,
     pub busy_item: String,
+    /// The photo asked for to drag out, once it's here.
+    pub drag_ready: String,
     pub save_folder: String,
     pub download: Value,
 }
@@ -97,6 +99,8 @@ pub(super) struct GalleryState {
     pub(super) columns: u32,
     pub(super) saving: bool,
     pub(super) busy_item: Option<String>,
+    /// The photo last asked for to drag out ([`prepare_drag`]).
+    pub(super) drag_wanted: Option<String>,
     /// Files waiting for Qt's thread to open the share sheet.
     pub(super) share_ready: Option<Vec<PathBuf>>,
     #[cfg(windows)]
@@ -188,6 +192,7 @@ pub fn view_since(shown: &[ItemRow]) -> View {
             saving: s.saving || s.has_active_download(),
             download: s.download.clone().unwrap_or(Value::Null),
             busy_item: s.busy_item.clone().unwrap_or_default(),
+            drag_ready: s.drag_wanted.clone().filter(|id| drag_source(s, id).is_some()).unwrap_or_default(),
             save_folder,
         }
     })
@@ -321,8 +326,8 @@ fn item_row(s: &GalleryState, item: &PhotoItem, prev_date: i64) -> ItemRow {
 }
 
 /// Whether `row` no longer shows `item`, without building a new row. A
-/// thumbnail's path depends only on the photo, so having one or not is
-/// enough, and only photos with a full file are looked up on disk.
+/// thumbnail's path depends only on the photo with its size and date, which
+/// are compared, so having one or not is enough, and only photos with a full file are looked up on disk.
 fn row_differs(s: &GalleryState, item: &PhotoItem, prev_date: i64, row: &ItemRow) -> bool {
     row.prev_date != prev_date
         || row.date != item.date
@@ -472,7 +477,7 @@ fn load_items(before: Option<(i64, String)>) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let first_page = before.is_none();
-        let result = node.photo_list(device, album, before, PAGE).await;
+        let result = list(&node, device, album, before, PAGE).await;
         if let Ok(ref page) = result {
             populate_disk_thumbs(device, page.iter().map(|i| i.id.clone()));
         }

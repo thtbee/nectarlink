@@ -92,7 +92,7 @@ fn load_photos() {
         return;
     };
     core_host::spawn(async move {
-        let result = node.photo_list(device, None, None, PHOTOS_LISTED).await;
+        let result = photos::list(&node, device, None, None, PHOTOS_LISTED).await;
         let ids: Vec<String> =
             result.as_ref().map(|page| page.iter().map(|p| p.id.clone()).collect()).unwrap_or_default();
         if !listed(generation, photos_of, result.map(|page| photo_items(&page))) {

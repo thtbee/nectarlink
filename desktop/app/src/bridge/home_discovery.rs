@@ -557,7 +557,7 @@ fn spawn_home_photo_fetch(device: DeviceId) {
         return;
     };
     core_host::spawn(async move {
-        let Ok(items) = node.photo_list(device, None, None, 1).await else {
+        let Ok(items) = crate::photos::list(&node, device, None, None, 1).await else {
             home_store(|s| {
                 if let Some(d) = s.devices.get_mut(&device) {
                     d.photo_busy = false;

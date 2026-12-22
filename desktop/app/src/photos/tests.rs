@@ -373,14 +373,15 @@ fn drag_staging_uses_real_sanitized_filename() {
         s.thumbs.insert("media:11".into(), thumb.clone());
     });
 
-    let drag_dir = dir.path().join("drag");
-    let staged_full = stage_for_drag_in("media:10", &drag_dir).expect("staged full");
-    assert_eq!(staged_full.file_name().unwrap().to_str().unwrap(), "IMG_20261009_1422.jpg");
-    assert_eq!(std::fs::read(&staged_full).unwrap(), b"full-res-bytes");
-
-    let staged_thumb = stage_for_drag_in("media:11", &drag_dir).expect("staged thumb fallback");
-    assert_eq!(staged_thumb.file_name().unwrap().to_str().unwrap(), "IMG_20261009_1423 (preview).jpg");
-    assert_eq!(std::fs::read(&staged_thumb).unwrap(), b"thumb-bytes");
+    let (full, name) = gallery_state(|s| drag_source(s, "media:10")).expect("it's here");
+    assert_eq!((full, name.as_str()), (src, "IMG_20261009_1422.jpg"));
+    // Only its thumbnail is here: nothing to drag, rather than a small picture
+    // that looks like the photo.
+    assert_eq!(gallery_state(|s| drag_source(s, "media:11")), None);
+    gallery_state(|s| s.drag_wanted = Some("media:11".into()));
+    assert_eq!(view().drag_ready, "");
+    gallery_state(|s| s.drag_wanted = Some("media:10".into()));
+    assert_eq!(view().drag_ready, "media:10");
 
     gallery_state(|s| *s = GalleryState::default());
 }
@@ -586,11 +587,9 @@ fn clear_device_cache_removes_only_target_device_and_resets_gallery() {
     let tmp = tempfile::tempdir().unwrap();
     let cache_root = tmp.path().join("photos-thumbs");
     let images_dir = tmp.path().join("images");
-    let drag_dir = tmp.path().join("drag");
     std::fs::create_dir_all(cache_root.join(dev_a.to_string())).unwrap();
     std::fs::create_dir_all(cache_root.join(dev_b.to_string())).unwrap();
     std::fs::create_dir_all(&images_dir).unwrap();
-    std::fs::create_dir_all(&drag_dir).unwrap();
 
     std::fs::write(cache_root.join(dev_a.to_string()).join("thumb-1.jpg"), b"a").unwrap();
     std::fs::write(cache_root.join(dev_b.to_string()).join("thumb-2.jpg"), b"b").unwrap();
@@ -598,7 +597,6 @@ fn clear_device_cache_removes_only_target_device_and_resets_gallery() {
     let preview_b = images_dir.join(format!("photo-{dev_b}-0002.jpg"));
     std::fs::write(&preview_a, b"pa").unwrap();
     std::fs::write(&preview_b, b"pb").unwrap();
-    std::fs::write(drag_dir.join("staged.jpg"), b"d").unwrap();
 
     gallery_state(|s| {
         *s = GalleryState {
@@ -625,17 +623,11 @@ fn clear_device_cache_removes_only_target_device_and_resets_gallery() {
         assert_eq!(s.generation, 5);
     });
 
-    // While another device remains online, drag staging must stay untouched.
-    clear_device_disk_cache_at(&cache_root, &images_dir, None, dev_a);
+    clear_device_disk_cache_at(&cache_root, &images_dir, dev_a);
     assert!(!cache_root.join(dev_a.to_string()).exists());
     assert!(cache_root.join(dev_b.to_string()).join("thumb-2.jpg").exists());
     assert!(!preview_a.exists());
     assert!(preview_b.exists());
-    assert!(drag_dir.join("staged.jpg").exists());
-
-    // When no device remains online, drag staging is cleared too.
-    clear_device_disk_cache_at(&cache_root, &images_dir, Some(&drag_dir), dev_b);
-    assert!(!drag_dir.exists());
 
     // Generation changes alone must keep writing thumbnails to disk unless
     // clear-on-disconnect is on AND the device is offline.
@@ -772,4 +764,54 @@ fn a_turned_photo_keeps_the_mark_of_a_received_file() {
     rotate_received(&photo, 1);
     assert_eq!(crate::photo_exif::read_jpeg_orientation(&std::fs::read(&photo).unwrap()), Some(6));
     assert_eq!(zone(&photo), Some(mark));
+}
+
+#[test]
+fn a_photo_edited_on_the_phone_leaves_nothing_of_the_old_version() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = DeviceId([0x77; 32]);
+    let dir = tempfile::tempdir().unwrap();
+    let id = "media:cropped";
+    let shot = PhotoItem { id: id.into(), size: 900, ..photo(1) };
+    let unlisted = cache_key(phone, id);
+    note_items(phone, std::slice::from_ref(&shot));
+    let before = cache_key(phone, id);
+    assert_ne!(before, unlisted, "named after the version once it's known");
+    note_items(phone, std::slice::from_ref(&shot));
+    assert_eq!(cache_key(phone, id), before, "listed again as it was");
+
+    let other = cache_key(phone, "media:other");
+    let names = [
+        format!("thumb-{before}.jpg"),
+        format!("full-{before}.jpg"),
+        // As versions before 0.1.8 named it.
+        format!("full-{:016x}.jpg", fingerprint(id)),
+        format!("thumb-{other}.jpg"),
+    ];
+    for name in &names {
+        std::fs::write(dir.path().join(name), b"x").unwrap();
+    }
+    gallery_state(|s| {
+        *s = GalleryState { device: Some(phone), items: vec![shot.clone()], ..GalleryState::default() };
+        s.thumbs.insert(id.into(), dir.path().join(&names[0]));
+        s.full_files.insert(id.into(), dir.path().join(&names[1]));
+    });
+
+    // Cropped on the phone: the same ID, another size.
+    note_items_in(|| dir.path().to_path_buf(), phone, &[PhotoItem { size: 400, ..shot }]);
+    let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(left, [std::ffi::OsString::from(&names[3])], "what was cropped away is gone");
+    assert_ne!(cache_key(phone, id), before);
+    gallery_state(|s| {
+        assert!(s.thumbs.is_empty() && s.full_files.is_empty(), "Share and Open ask the phone again");
+        *s = GalleryState::default();
+    });
+}
+
+#[test]
+fn thumbnails_dont_push_each_other_out_with_full_photos() {
+    let names = ["thumb-1.jpg", "full-1.jpg", "thumb-2.jpg", "thumb-3.jpg", "full-2.jpg", "shown-3.jpg"];
+    let newest_first: Vec<PathBuf> = names.iter().map(PathBuf::from).collect();
+    let over = over_the_limit(&newest_first, 2, 1);
+    assert_eq!(over, ["thumb-3.jpg", "full-2.jpg", "shown-3.jpg"].map(PathBuf::from));
 }
