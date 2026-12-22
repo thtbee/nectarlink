@@ -314,7 +314,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     role: "body"
                     color: Theme.surfaceContent
-                    text: internal.phase === "thanks" ? qsTr("Thank you!") : qsTr("Enjoying NectarLink?")
+                    text: internal.phase === "thanks" ? qsTr("Thank you") : qsTr("Enjoying NectarLink?")
                     rightPadding: internal.phase === "thanks" ? 10 : 4
                 }
 

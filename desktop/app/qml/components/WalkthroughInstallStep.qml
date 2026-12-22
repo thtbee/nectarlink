@@ -147,7 +147,7 @@ ColumnLayout {
             Txt {
                 Layout.fillWidth: true
                 visible: !usbPane.active
-                text: qsTranslate("WalkthroughPage", "NectarLink gets what it needs and takes you through it, one step at a time.")
+                text: qsTranslate("WalkthroughPage", "NectarLink downloads what it needs and guides you step by step.")
                 role: "bodySmall"
                 color: Theme.surfaceContentVariant
                 wrapMode: Text.WordWrap

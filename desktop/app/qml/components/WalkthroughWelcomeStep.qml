@@ -21,7 +21,7 @@ ColumnLayout {
             model: [
                 {
                     icon: Icons.bell,
-                    title: qsTranslate("WalkthroughPage", "Notifications and Calls"),
+                    title: qsTranslate("WalkthroughPage", "Notifications and calls"),
                     body: qsTranslate("WalkthroughPage", "Reply to notifications, read SMS threads, and answer calls from your PC.")
                 },
                 {

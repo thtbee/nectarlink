@@ -280,7 +280,7 @@ Item {
                 ["lock_wake", "wol", "Wake from your phone"],
                 ["help", "report", "Report a problem"],
                 ["shortcuts", "palette", "Command palette"],
-                ["shortcuts", "shelf", "File shelf"],
+                ["shortcuts", "shelf", "Shelf"],
                 ["clipboard", "passwords", "Sync copied passwords"],
                 ["clipboard", "sync-clipboard", "Sync clipboard"],
                 ["notifications", "battery", "Battery alerts"],

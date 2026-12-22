@@ -78,7 +78,7 @@ Sheet {
         if (item.kind === "text")
             return qsTr("Text")
         if (item.kind === "folder")
-            return qsTr("%1 · %2").arg(qsTr("%n files", "", item.count || 0)).arg(Format.bytes(item.size))
+            return qsTr("%1 · %2").arg(item.count === 1 ? qsTr("1 file") : qsTr("%n files", "", item.count || 0)).arg(Format.bytes(item.size))
         return Format.bytes(item.size)
     }
     function rejectedText(item) {

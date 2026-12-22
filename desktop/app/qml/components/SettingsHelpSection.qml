@@ -142,7 +142,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.heart
                     title: qsTranslate("SettingsPage", "Support NectarLink")
-                    description: qsTranslate("SettingsPage", "NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!")
+                    description: qsTranslate("SettingsPage", "NectarLink is free and open source. If it makes your days a little easier, you can help keep it going.")
                     Button {
                         objectName: "supportButton"
                         variant: "tonal"

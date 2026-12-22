@@ -41,7 +41,7 @@ ModalLayer {
             for (const item of group.items)
                 out.push({ kind: "item", text: item, first: false })
             if (group.more > 0)
-                out.push({ kind: "more", text: qsTr("and %1 more").arg(group.more), first: false })
+                out.push({ kind: "more", text: qsTr("and %n more", "", group.more), first: false })
         }
         return out
     }

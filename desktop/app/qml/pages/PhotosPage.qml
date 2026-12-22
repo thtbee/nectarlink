@@ -1026,12 +1026,12 @@ Item {
                     : Photos.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
                     : qsTr("Couldn't load photos")
                 body: Photos.status === "off"
-                    ? qsTr("Enable Photos in Settings.")
+                    ? qsTr("Turn on Photos in Settings.")
                     : Photos.status === "unsupported"
-                      ? qsTr("Grant photos permission on %1.").arg(page.deviceName)
+                      ? qsTr("Allow photos on %1.").arg(page.deviceName)
                       : Photos.status === "offline"
                         ? qsTr("Connect %1 to view photos.").arg(page.deviceName)
-                        : qsTr("Unable to load photos.")
+                        : qsTr("Couldn't load photos.")
                 offline: Photos.status === "offline"
                 actionText: Photos.status === "failed" ? qsTr("Try again") : ""
                 onAction: Photos.refresh()

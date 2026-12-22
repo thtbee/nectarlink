@@ -352,10 +352,10 @@ SettingsSection {
                     width: parent.width
                     visible: Webcam.source === "camera"
                     iconPath: StrokeIcons.flashlight
-                    title: qsTranslate("SettingsPage", "Torch on with the back camera")
-                    description: qsTranslate("SettingsPage", "Turns the phone's torch on when the webcam starts with the back camera.")
+                    title: qsTranslate("SettingsPage", "Flashlight on with the back camera")
+                    description: qsTranslate("SettingsPage", "Turns the phone's flashlight on when the webcam starts with the back camera.")
                     Toggle {
-                        label: qsTranslate("SettingsPage", "Torch on with the back camera")
+                        label: qsTranslate("SettingsPage", "Flashlight on with the back camera")
                         checked: Webcam.torch
                         onToggled: (on) => Webcam.setTorchOnStart(on)
                     }

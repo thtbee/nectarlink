@@ -187,6 +187,8 @@ Rectangle {
         visible: !composer.isChat && input.text.length > 120
         role: "bodySmall"
         muted: true
-        text: qsTranslate("MessagesPage", "%1 characters · %n text(s)", "", Format.smsCount(input.text)).arg(input.text.length)
+        readonly property int texts: Format.smsCount(input.text)
+        text: (texts === 1 ? qsTranslate("MessagesPage", "%1 characters · 1 text")
+                           : qsTranslate("MessagesPage", "%1 characters · %n texts", "", texts)).arg(input.text.length)
     }
 }

@@ -46,7 +46,7 @@ SettingsSection {
                             return qsTranslate("SettingsPage", "No active network adapter found.")
                         if (state === "enabled")
                             return qsTranslate("SettingsPage", "%1 · Wake on Magic Packet ready.").arg(adapter)
-                        return qsTranslate("SettingsPage", "%1 · Enable Wake on Magic Packet in Device Manager.").arg(adapter)
+                        return qsTranslate("SettingsPage", "%1 · Turn on Wake on Magic Packet in Device Manager.").arg(adapter)
                     }
                     Row {
                         spacing: 6

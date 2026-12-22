@@ -32,7 +32,7 @@ Column {
         title: qsTr("Media during calls")
         description: callMediaRows.canPause
             ? qsTr("While your phone rings or is in a call. Paused media plays again and the volume goes back when it ends.")
-            : qsTr("NectarLink can lower the volume on macOS but cannot pause playback.")
+            : qsTr("On a Mac, NectarLink can lower the volume but can't pause playback.")
         property string searchKeywords: qsTr("Pause media during calls")
         Segmented {
             maxWidth: Math.max(180, callMediaRow.width - 32)

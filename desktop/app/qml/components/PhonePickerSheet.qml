@@ -216,10 +216,10 @@ Sheet {
                         : PhonePicker.photosStatus === "offline" ? qsTr("%1 isn't connected").arg(sheet.deviceName)
                         : qsTr("Couldn't load photos")
                     hint: !sheet.photosAvailable ? qsTr("Turn on photos and file transfers for this phone first.")
-                        : PhonePicker.photosStatus === "off" ? qsTr("Enable Photos in Settings.")
-                        : PhonePicker.photosStatus === "unsupported" ? qsTr("Grant photos permission on %1.").arg(sheet.deviceName)
+                        : PhonePicker.photosStatus === "off" ? qsTr("Turn on Photos in Settings.")
+                        : PhonePicker.photosStatus === "unsupported" ? qsTr("Allow photos on %1.").arg(sheet.deviceName)
                         : PhonePicker.photosStatus === "offline" ? qsTr("Connect %1 to choose a photo.").arg(sheet.deviceName)
-                        : qsTr("Unable to load photos.")
+                        : qsTr("Couldn't load photos.")
                     onRetried: PhonePicker.loadPhotos()
                 }
                 Notice {
@@ -450,11 +450,11 @@ Sheet {
                         : PhonePicker.filesStatus === "unsupported" ? qsTr("Allow files on %1").arg(sheet.deviceName)
                         : PhonePicker.filesStatus === "offline" ? qsTr("%1 isn't connected").arg(sheet.deviceName)
                         : qsTr("Couldn't open the folder")
-                    hint: !sheet.filesAvailable ? qsTr("Turn on Phone storage for this phone in Settings first.")
+                    hint: !sheet.filesAvailable ? qsTr("Turn on this phone's storage in Settings › Files first.")
                         : PhonePicker.filesStatus === "off" ? qsTr("Allow this PC to browse files in the NectarLink app on the phone, then try again.")
-                        : PhonePicker.filesStatus === "unsupported" ? qsTr("Grant access to files in the NectarLink app on %1.").arg(sheet.deviceName)
+                        : PhonePicker.filesStatus === "unsupported" ? qsTr("Allow access to files in the NectarLink app on %1.").arg(sheet.deviceName)
                         : PhonePicker.filesStatus === "offline" ? qsTr("Connect %1 to choose a file.").arg(sheet.deviceName)
-                        : qsTr("Unable to list that folder.")
+                        : qsTr("Couldn't open that folder.")
                     onRetried: PhonePicker.openFolder(PhonePicker.folder)
                 }
                 Notice {

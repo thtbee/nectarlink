@@ -728,7 +728,7 @@ Item {
                 text: pane.movingPaths.length === 1
                     ? qsTr("Moving %1. Open the folder it goes to, then Move here.")
                         .arg(pane.movingPaths[0].split("/").pop())
-                    : qsTr("Moving %1 items. Open the folder they go to, then Move here.").arg(pane.movingPaths.length)
+                    : qsTr("Moving %n items. Open the folder they go to, then Move here.", "", pane.movingPaths.length)
                 Accessible.role: Accessible.AlertMessage
             }
             Row {
@@ -773,7 +773,7 @@ Item {
                 role: "bodySmall"
                 text: PhoneFiles.untrashable === 1
                     ? qsTr("The phone has no trash for 1 file. Delete it for good?")
-                    : qsTr("The phone has no trash for %1 files. Delete them for good?").arg(PhoneFiles.untrashable)
+                    : qsTr("The phone has no trash for %n files. Delete them for good?", "", PhoneFiles.untrashable)
                 Accessible.role: Accessible.AlertMessage
             }
             Row {

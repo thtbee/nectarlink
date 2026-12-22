@@ -1816,7 +1816,7 @@ Window {
                     : NotificationList.alertCount === 1 ? qsTr("1 phone notification")
                     : qsTr("%n phone notifications", "", NotificationList.alertCount))
         if (mode === "waiting")
-            return qsTr("%1 waiting").arg(TransferList.waitingCount)
+            return qsTr("%n waiting", "", TransferList.waitingCount)
         // At rest: the phone and its battery.
         if (DeviceList.count === 0 || DeviceList.revision < 0)
             return qsTr("No phone paired")
@@ -1864,7 +1864,7 @@ Window {
             const spd = formatRate(activeTransferRate)
             const base = spd.length > 0 ? (pct + " · " + spd) : pct
             return TransferList.waitingCount > 0
-                ? (base + " · " + qsTr("%1 waiting").arg(TransferList.waitingCount))
+                ? (base + " · " + qsTr("%n waiting", "", TransferList.waitingCount))
                 : base
         }
         if (mode === "media") {
@@ -1873,7 +1873,7 @@ Window {
                 ? (mediaArtist + " · " + src)
                 : (mediaApp.length > 0 ? (mediaApp + " · " + src) : src)
             return TransferList.waitingCount > 0
-                ? (base + " · " + qsTr("%1 waiting").arg(TransferList.waitingCount))
+                ? (base + " · " + qsTr("%n waiting", "", TransferList.waitingCount))
                 : base
         }
         if (mode === "notification") {

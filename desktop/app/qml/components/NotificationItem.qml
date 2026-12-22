@@ -709,7 +709,7 @@ Item {
                 iconPath: item.groupExpanded ? Icons.chevronUp : Icons.chevronDown
                 text: item.groupExpanded
                       ? qsTr("Show less")
-                      : qsTr("+%1 more").arg(item.groupCount - 1)
+                      : qsTr("+%n more", "", item.groupCount - 1)
                 onClicked: NotificationList.toggleGroup(item.app)
             }
 
@@ -759,7 +759,7 @@ Item {
             iconPath: Icons.close
             visible: item.canDismiss
             label: item.isGroupLead && !item.groupExpanded
-                   ? qsTr("Dismiss %1 notifications from %2").arg(item.groupCount).arg(item.appName)
+                   ? qsTr("Dismiss %n notifications from %1", "", item.groupCount).arg(item.appName)
                    : qsTr("Dismiss")
             // Always there (for keyboards and screen readers), quiet until hovered.
             opacity: hover.containsMouse || activeFocus || item.activeFocus ? 1 : 0.55

@@ -38,7 +38,7 @@ Item {
     function permissionName(id) {
         switch (id) {
         case "notification_access": return qsTr("Notification access")
-        case "dnd_access": return qsTr("Do not disturb access")
+        case "dnd_access": return qsTr("Do Not Disturb access")
         case "write_settings": return qsTr("Modify system settings")
         case "sms": return qsTr("SMS")
         case "phone": return qsTr("Phone")
@@ -55,7 +55,7 @@ Item {
         switch (level) {
         case "elevated": return qsTr("Elevated")
         case "assist": return qsTr("Assist")
-        case "basic": return qsTr("Basic")
+        case "basic": return qsTr("Standard")
         }
         return ""
     }
@@ -63,10 +63,7 @@ Item {
     // What the other device's own switch for this PC is called there.
     function allowName(toggle) {
         switch (toggle) {
-        case "storage":
-            return Qt.platform.os === "windows" ? qsTr("Browse this phone's storage in File Explorer")
-                : Qt.platform.os === "osx" ? qsTr("Browse this phone's storage in Finder")
-                : qsTr("Browse this phone's storage in the file manager")
+        case "storage": return qsTr("Browse this phone's storage")
         case "remote_input": return qsTr("Let it control this device")
         case "mic": return qsTr("Use this phone as a microphone")
         case "unlock": return qsTr("Unlock this PC with your fingerprint")
@@ -184,7 +181,7 @@ Item {
         case "mirroring.limit.audio_some_apps":
             return qsTr("Sound from some apps only. All of it needs Elevated on %1.").arg(deviceName)
         case "toggles.limit.silent":
-            return qsTr("Silent mode needs Do not disturb access on %1.").arg(deviceName)
+            return qsTr("Silent mode needs Do Not Disturb access on %1.").arg(deviceName)
         }
         return ""
     }
