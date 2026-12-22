@@ -926,10 +926,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PlayOnPhone", "Tap the notification on %1 to watch."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("PlayOnPhone", "Update NectarLink on %1 to play on it."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("Prefs", "Connected to OBS."), // desktop/app/src/bridge/prefs.rs
-    QT_TRANSLATE_NOOP("Prefs", "Couldn't change this. Your system didn't allow it."), // desktop/app/src/bridge/prefs/init.rs
+    QT_TRANSLATE_NOOP("Prefs", "Couldn't change this. Your system didn't allow it."), // desktop/app/src/startup.rs
     QT_TRANSLATE_NOOP("Prefs", "Couldn't read this file."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "Couldn't save the settings."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "Files can't be saved in that folder. Choose another one."), // desktop/app/src/bridge/prefs/folders.rs
+    QT_TRANSLATE_NOOP("Prefs", "Move NectarLink to the Applications folder first."), // desktop/app/src/startup.rs
     QT_TRANSLATE_NOOP("Prefs", "Settings imported."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "Settings saved to a file."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "That isn't a folder on this PC. Choose a folder on one of its drives."), // desktop/app/src/bridge/prefs/folders.rs

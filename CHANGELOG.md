@@ -229,6 +229,16 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Shortcuts from your phone press the right key on a Mac** with a French, German or other keyboard
+  layout. Ctrl+A on a French layout quit the app in front.
+- **A Mac checks that it really locked** when you lock it from your phone, and says when it didn't.
+  Replying from a notification on a locked Mac asks for your password first.
+- **The Mac app follows the system while it runs:** dark mode, Reduce motion, changing networks and
+  waking up. The camera add-on updates together with the app, with a smoother picture.
+- **NectarLink says when macOS keeps it from reading what you copy,** in **Settings › Clipboard**.
+- **Copied pictures and screenshots are much smaller on Linux and Mac,** and NectarLink's window no
+  longer pauses on Linux when it comes to the front.
+- **Pictures with `#`, `%` or `?` in their name show again.**
 - **Apps opens at the top again.** Opening Apps showed the page already scrolled down to All
   apps, with the pinned and recent apps above it out of view until you scrolled up. It happened
   each time the apps loaded and each time you came back to the page. Apps now opens at the top,
