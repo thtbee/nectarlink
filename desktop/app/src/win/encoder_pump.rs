@@ -282,6 +282,20 @@ impl Pump {
         self.quiet_asked = Some(now);
     }
 
+    /// Makes the last real output `time` older: a test of a real encoder
+    /// loop doesn't sit out [`RUNNING_QUIET`].
+    #[cfg(test)]
+    pub fn age_real_output(&mut self, time: Duration) {
+        self.last_real_output = self.last_real_output.and_then(|at| at.checked_sub(time));
+    }
+
+    /// The same for the keyframe asked for because only empty outputs came,
+    /// and [`QUIET_KEYFRAME_WAIT`].
+    #[cfg(test)]
+    pub fn age_quiet_request(&mut self, time: Duration) {
+        self.quiet_asked = self.quiet_asked.and_then(|at| at.checked_sub(time));
+    }
+
     /// An output came out with nothing in it at `now`: the encoder is
     /// working, though it hasn't started until a real one.
     pub fn empty_output(&mut self, now: Instant) {

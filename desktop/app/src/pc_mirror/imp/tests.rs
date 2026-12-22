@@ -644,22 +644,28 @@ fn empty_outputs_count_as_the_encoder_working() {
 #[cfg(windows)]
 #[test]
 fn a_still_screen_gets_a_keyframe_asked_for_instead_of_a_rebuild() {
-    use crate::platform::{
-        encoder_pump::{QUIET_KEYFRAME_WAIT, RUNNING_QUIET},
-        fake_encoder_mft::FakeConfig,
-    };
-    let still_after = Duration::from_millis(500);
+    use crate::platform::{encoder_pump::RUNNING_QUIET, fake_encoder_mft::FakeConfig};
+    let still_after = Duration::from_millis(300);
     let (mut encoder, log) =
         fake_encoder(FakeConfig { still_after: Some(still_after), ..FakeConfig::default() });
-    let time = still_after + RUNNING_QUIET + QUIET_KEYFRAME_WAIT + Duration::from_secs(1);
-    let packets = feed_for(&mut encoder, time).expect("a still screen isn't a stuck encoder");
+    let still = still_after + Duration::from_millis(500);
+    let mut packets = feed_for(&mut encoder, still).expect("a still screen isn't a stuck encoder");
+    // `encoder_pump`'s own tests go through the whole wait on a made-up clock.
+    assert_eq!(keyframes_asked(&log), 0, "not asked for before RUNNING_QUIET");
+    encoder.pump.age_real_output(RUNNING_QUIET);
+    packets.extend(feed_for(&mut encoder, Duration::from_secs(1)).expect("the keyframe comes"));
     assert_eq!(encoder.failure, None);
     let keyframes = packets.iter().filter(|(keyframe, _)| *keyframe).count();
     assert!(keyframes >= 2, "{keyframes} keyframes in {} packets", packets.len());
+    assert!(keyframes_asked(&log) >= 1);
     let log = log.lock().unwrap();
-    let asked = log.calls.iter().filter(|call| *call == "codecapi:keyframe").count();
-    assert!(asked >= 1, "asked {asked} times");
     assert!(log.violations.is_empty(), "{:?}", log.violations);
+}
+
+/// How often the encoder was asked for a keyframe.
+#[cfg(windows)]
+fn keyframes_asked(log: &Mutex<crate::platform::fake_encoder_mft::FakeLog>) -> usize {
+    log.lock().unwrap().calls.iter().filter(|call| *call == "codecapi:keyframe").count()
 }
 
 /// The same, but the keyframe asked for never comes: given up on.
@@ -667,28 +673,27 @@ fn a_still_screen_gets_a_keyframe_asked_for_instead_of_a_rebuild() {
 #[test]
 fn a_still_screen_with_no_keyframe_when_asked_is_given_up_on() {
     use crate::platform::{
-        encoder_pump::{QUIET_KEYFRAME_WAIT, RUNNING_EMPTY, RUNNING_QUIET},
+        encoder_pump::{QUIET_KEYFRAME_WAIT, RUNNING_QUIET},
         fake_encoder_mft::FakeConfig,
     };
-    let still_after = Duration::from_millis(500);
+    let still_after = Duration::from_millis(300);
     let (mut encoder, log) = fake_encoder(FakeConfig {
         still_after: Some(still_after),
         ignore_keyframe_requests: true,
         ..FakeConfig::default()
     });
-    let started = Instant::now();
-    let error = feed(&mut encoder, 1000).expect_err("given up on");
-    let elapsed = started.elapsed();
-    let asked = log.lock().unwrap().calls.iter().filter(|call| *call == "codecapi:keyframe").count();
-    let state = format!("after {elapsed:?}, asked {asked}, {:?}", encoder.pump.counts());
+    feed_for(&mut encoder, still_after + Duration::from_millis(500)).expect("not asked for one yet");
+    encoder.pump.age_real_output(RUNNING_QUIET);
+    // Asked for, and given time: still not given up on.
+    feed_for(&mut encoder, Duration::from_millis(500)).expect("it may still send one");
+    assert_eq!(keyframes_asked(&log), 1);
+    encoder.pump.age_quiet_request(QUIET_KEYFRAME_WAIT);
+    let error = feed(&mut encoder, 30).expect_err("given up on");
+    let state = format!("{:?}", encoder.pump.counts());
     assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult(), "{state}");
     assert_eq!(encoder.failure, Some(Stage::OutputWait), "{state}");
-    // From its last real output, which came a frame or so before the
-    // screen went still.
-    assert!(elapsed >= RUNNING_QUIET + QUIET_KEYFRAME_WAIT, "{state}");
-    assert!(elapsed < RUNNING_EMPTY, "the wait after the request, not the longest one: {state}");
+    assert_eq!(keyframes_asked(&log), 1, "{state}");
     let log = log.lock().unwrap();
-    assert_eq!(log.calls.iter().filter(|call| *call == "codecapi:keyframe").count(), 1);
     assert!(log.violations.is_empty(), "{:?}", log.violations);
 }
 

@@ -171,7 +171,7 @@ mod tests {
         let cmd = std::env::var_os("ComSpec").map_or_else(|| "cmd.exe".into(), std::path::PathBuf::from);
         let Ok(quick) = start_directly(&cmd, "/d /c exit 5") else { panic!("cmd didn't start") };
         assert_eq!(quick.wait(Duration::from_secs(10)), Some(5));
-        let Ok(slow) = start_directly(&cmd, "/d /c ping -n 4 127.0.0.1 >nul") else {
+        let Ok(slow) = start_directly(&cmd, "/d /c ping -n 2 127.0.0.1 >nul") else {
             panic!("cmd didn't start")
         };
         assert_eq!(slow.wait(Duration::from_millis(50)), None);
