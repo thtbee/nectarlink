@@ -216,6 +216,10 @@ fn file_uri_encoding_and_write_read_files_round_trip() {
         Some(PathBuf::from("/home/alice/notes 2.txt"))
     );
     assert_eq!(from_file_uri("# comment line"), None);
+    // A backslash is an ordinary letter in a name here.
+    let odd = PathBuf::from("/tmp/a\\b.txt");
+    assert_eq!(to_file_uri(&odd), "file:///tmp/a%5Cb.txt");
+    assert_eq!(from_file_uri(&to_file_uri(&odd)), Some(odd));
 
     let paths = vec![PathBuf::from("/tmp/nectarlink_a.txt"), PathBuf::from("/tmp/nectarlink dir/b café.png")];
     let list = format_uri_list(&paths);

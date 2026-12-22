@@ -5,13 +5,13 @@ use super::*;
 /// Converts a filesystem path into a percent-encoded `file:///...` URI suitable
 /// for `text/uri-list`.
 pub(crate) fn to_file_uri(path: &Path) -> String {
-    let raw = path.to_string_lossy();
-    let normalized = raw.replace('\\', "/");
-    let mut encoded = String::with_capacity(normalized.len() + 16);
-    if !normalized.starts_with('/') {
+    use std::os::unix::ffi::OsStrExt;
+    let raw = path.as_os_str().as_bytes();
+    let mut encoded = String::with_capacity(raw.len() + 16);
+    if !raw.starts_with(b"/") {
         encoded.push('/');
     }
-    for &b in normalized.as_bytes() {
+    for &b in raw {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~' | b'/' | b':') {
             encoded.push(b as char);
         } else {
@@ -62,8 +62,8 @@ pub(crate) fn from_file_uri(uri: &str) -> Option<PathBuf> {
         decoded.push(bytes[i]);
         i += 1;
     }
-    let path_str = String::from_utf8(decoded).ok()?;
-    (!path_str.is_empty()).then(|| PathBuf::from(path_str))
+    use std::os::unix::ffi::OsStringExt;
+    (!decoded.is_empty()).then(|| PathBuf::from(std::ffi::OsString::from_vec(decoded)))
 }
 
 pub(crate) fn format_uri_list(paths: &[PathBuf]) -> String {
