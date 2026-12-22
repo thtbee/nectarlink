@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import app.nectarlink
 
 // First-run setup walkthrough (7 steps): Welcome, Privacy, Install phone app,
-// Pair, Choose what to share, Optional setup, and You are set.
+// Pair, What's shared, Optional setup, and You are set.
 FocusScope {
     id: walkthrough
     focus: true
@@ -367,7 +367,7 @@ FocusScope {
                     walkthrough: walkthrough
                 }
 
-                // STEP 4: Choose what to share
+                // STEP 4: What's shared
                 WalkthroughShareStep {
                     walkthrough: walkthrough
                 }

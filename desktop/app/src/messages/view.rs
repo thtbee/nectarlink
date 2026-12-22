@@ -119,7 +119,10 @@ pub fn view() -> View {
         let threads = Value::Array(combined.into_iter().map(|(_, _, v)| v).collect());
         let archived_threads = Value::Array(archived_combined.into_iter().map(|(_, _, v)| v).collect());
 
-        let mut apps = vec![json!({ "key": "", "label": "All" }), json!({ "key": "sms", "label": "SMS" })];
+        let mut apps = vec![
+            json!({ "key": "", "label": crate::i18n::tr!("Messages", "All") }),
+            json!({ "key": "sms", "label": "SMS" }),
+        ];
         let mut seen = HashSet::new();
         for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app) && chat_app_visible(&ct.app)) {
             if !ct.app.is_empty() && seen.insert(ct.app.clone()) {

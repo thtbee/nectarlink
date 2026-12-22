@@ -58,7 +58,7 @@ SettingsSection {
                 title: qsTranslate("SettingsPage", "Accessibility")
                 description: macAccessibilityCard.granted
                     ? qsTranslate("SettingsPage", "Allowed. Other devices can move this Mac's pointer and type here.")
-                    : qsTranslate("SettingsPage", "Needed so another PC or phone can move this Mac's pointer and type here. Turn on NectarLink in System Settings › Privacy and Security › Accessibility.")
+                    : qsTranslate("SettingsPage", "Needed so another PC or phone can move this Mac's pointer and type here. Turn on NectarLink in System Settings › Privacy & Security › Accessibility.")
                 Row {
                     spacing: 10
                     Row {

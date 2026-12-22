@@ -90,7 +90,7 @@ When you open NectarLink for the first time on a new installation, a guided walk
 2. **Privacy Promise**: Summarizes NectarLink's local-first design: direct connections on your network, end-to-end encryption with device keys, and no user account or cloud server.
 3. **Install the Phone App**: Shows a scannable QR code linking directly to the Android APK if you do not have it installed yet.
 4. **Pair**: Displays your PC's live pairing QR code and listens for nearby phones or USB connections. Look for a check mark in your theme's colour when the phone pairs.
-5. **Choose What to Share**: Lets you review the main per-device feature toggles (Notifications, Messages, Calls, Clipboard, Files, Photos, Screen mirroring, Webcam) before your first session begins.
+5. **What's Shared**: Switches for what your first phone and this PC share (Notifications, Messages, Calls, Clipboard, Files, Photos, Screen mirroring, Webcam). What you turn off here is off from the moment the phone pairs; each feature's section in **Settings** changes it later.
 6. **Optional PC Setup**: Checks Windows notification permission, the **Start with Windows** toggle, and your firewall rules through the `Connection Doctor`.
 7. **Done**: Opens the in-app **Features Guide**, which shows every feature, its live availability for your paired phone, and a **Show me** button that navigates straight to each control.
 
