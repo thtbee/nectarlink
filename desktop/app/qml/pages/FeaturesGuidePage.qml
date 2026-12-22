@@ -178,7 +178,7 @@ Item {
             capKey: "media.phone_control",
             toggleKey: "media",
             summary: qsTr("See active track artwork and control playback between your phone and PC."),
-            whereLabel: qsTr("Home › Media player"),
+            whereLabel: qsTr("Home › Now playing"),
             needsLabel: qsTr("Notification Access on phone"),
             targetId: "home:media",
             docKey: "deck"
@@ -219,7 +219,7 @@ Item {
             pcLocal: true,
             localAlways: true,
             summary: qsTr("Queue files and links while your phone is away so they send automatically on reconnect."),
-            whereLabel: qsTr("Home › Send queue"),
+            whereLabel: qsTr("Top bar › Pending sends"),
             needsLabel: qsTr("Always available on PC"),
             targetId: "home:transfers",
             docKey: "transfers"
