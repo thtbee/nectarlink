@@ -359,6 +359,35 @@ Item {
             scrollToRow.restart()
     }
 
+    // Settings goes from memory a while after it's left (PageHost): it opens
+    // again where it was.
+    function savedState() {
+        return { section: currentSection, open: folds.open, y: contentFlickable.contentY }
+    }
+    function restoreState(state) {
+        if (!category(state.section))
+            return
+        folds.open = state.open
+        currentSection = state.section
+        restoreY = state.y
+    }
+    // Where to scroll once its section is tall enough again, or -1.
+    property real restoreY: -1
+    Connections {
+        target: contentFlickable
+        enabled: page.restoreY > 0
+        function onContentHeightChanged() { page.scrollBack() }
+        function onMovementStarted() { page.restoreY = -1 }
+    }
+    function scrollBack() {
+        const y = restoreY
+        if (y <= 0 || contentFlickable.contentHeight - contentFlickable.height < y)
+            return
+        restoreY = -1
+        if (!pendingRow)
+            contentFlickable.contentY = y
+    }
+
     // A link: "settings:<section>[:<row>]". Sections and rows from before
     // #813 open where those settings live now.
     function openTarget(target) {

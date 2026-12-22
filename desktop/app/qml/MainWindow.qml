@@ -1041,8 +1041,10 @@ NativeWindow {
             }
 
             // Each page is kept once visited, while the window is open (see
-            // PageHost): coming back to one is instant. Settings and Home are
-            // built in idle time after the first page shows.
+            // PageHost): coming back to one is instant. The slow ones are built
+            // one at a time in idle time after the first page shows, and the
+            // two largest go again five minutes after they're left (Settings
+            // takes about 100 MB, Photos about 55).
             PageHost {
                 id: pageHost
                 objectName: "pageHost"
@@ -1052,7 +1054,9 @@ NativeWindow {
                 anchors.bottom: parent.bottom
                 live: !window.welcome && AppController.status === "ready"
                 current: window.pageKey
-                preload: ["settings", "home"]
+                preload: ["settings", "home", "messages", "photos"]
+                preloadDelay: 2000
+                unload: ["settings", "photos"]
                 sourceFor: key => window.pageSource(key)
                 onPageLoaded: (key, item) => window.wirePage(key, item)
             }

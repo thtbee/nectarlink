@@ -151,6 +151,10 @@ Item {
     }
 
     readonly property bool canTransfer: !Photos.saving
+    // Not dropped from memory (PageHost) while photos are chosen, one is
+    // open, or something is on its way.
+    readonly property bool keepBuilt: selectMode || selectedIds.length > 0 || viewerIndex >= 0 || Photos.saving
+        || PhoneFiles.job.length > 0
         && (Photos.status === "ready" || (Photos.status === "loading" && Photos.count > 0))
     readonly property var photoDownload: {
         try {

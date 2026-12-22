@@ -294,6 +294,28 @@ QtObject {
         }
     }
 
+    // A phone that connects while the app sits in the tray brings its texts,
+    // photos and pictures; a minute later, once that's done, the same release
+    // as after closing the window (about 45 MB).
+    readonly property int onlineDevices: {
+        let n = 0
+        for (let i = 0; DeviceList.revision >= 0 && i < DeviceList.count; i++) {
+            if (DeviceList.roleAt(i, "online"))
+                n++
+        }
+        return n
+    }
+    property int onlineBefore: 0
+    onOnlineDevicesChanged: {
+        if (onlineDevices > onlineBefore && !mainWindow)
+            settledTimer.restart()
+        onlineBefore = onlineDevices
+    }
+    readonly property Timer settledTimer: Timer {
+        interval: 60000
+        onTriggered: app.trayTrimTimer.restart()
+    }
+
     function showMain() {
         if (ClipboardOverlays.mediaFlyoutOpen)
             ClipboardOverlays.closeMediaFlyout(false)
