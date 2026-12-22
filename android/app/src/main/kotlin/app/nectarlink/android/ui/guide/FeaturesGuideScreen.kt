@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -242,16 +245,19 @@ fun FeaturesGuideScreen(
         color = MaterialTheme.colorScheme.background,
     ) {
         val list = rememberLazyListState()
+        val underBar = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         val lifted by remember { derivedStateOf { list.canScrollBackward } }
         Column(
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SettingsTopBar(title = stringResource(R.string.guide_title), onBack = onBack, lifted = lifted)
             LazyColumn(
                 state = list,
                 modifier = Modifier.weight(1f).widthIn(max = PAGE_MAX_WIDTH).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 36.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 36.dp + underBar),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item(key = "guide_header", contentType = "guide_header") {
@@ -369,6 +375,7 @@ fun FeaturesGuideScreen(
             onDismissRequest = { activeLearnMoreId = null },
             sheetState = sheetState,
             containerColor = glassModalContainerColor(),
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             FeatureLearnMoreSheetContent(
                 entry = activeLearnMoreEntry,

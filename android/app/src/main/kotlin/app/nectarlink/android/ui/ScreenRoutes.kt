@@ -122,7 +122,11 @@ internal fun FeaturesGuideRoute(
                 nav.pairing = true
             },
             onAccessChanged = core::refreshNotificationAccess,
-            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            // Not the bottom: the page scrolls on behind the system's bar.
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
+                .consumeWindowInsets(WindowInsets.statusBars),
         )
     }
 }
@@ -265,7 +269,12 @@ internal fun DeckRoute(device: Device, core: Core, nav: AppNav, snackbar: Snackb
             device = device,
             core = core,
             onBack = { nav.deckPcId = null },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            // Not the bottom: the tiles scroll on behind the system's bar.
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
+                .windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal)),
+            bottomInset = padding.calculateBottomPadding(),
         )
     }
 }

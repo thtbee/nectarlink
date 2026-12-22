@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,11 +26,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -55,6 +53,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,10 +71,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.ui.home.ButtonLabel
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.FilledTonalButton
+import app.nectarlink.android.ui.kit.OutlinedButton
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+
+/** From this text size a row of buttons with words on them doesn't fit on one line. */
+internal const val WRAP_FROM_SCALE = 1.3f
 
 /** The touchpad surface: moves, clicks, drags and scrolls the PC pointer. */
 @Composable
@@ -265,46 +271,33 @@ internal fun TouchpadView(
             }
 
             // Mouse buttons + Keyboard toggle row. Left to right in every language,
-            // like the mouse's own buttons.
-            Row(
+            // like the mouse's own buttons. Large text puts the last two on a line of their own.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Absolute.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                maxItemsInEachRow = if (LocalDensity.current.fontScale >= WRAP_FROM_SCALE) 3 else Int.MAX_VALUE,
             ) {
                 FilledTonalButton(
                     onClick = { core.remoteButton(pcId, "left", "click", onStatus) },
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                     modifier = Modifier.weight(0.88f).height(46.dp),
                 ) {
-                    Text(
-                        stringResource(R.string.remote_left_click),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    ButtonLabel(stringResource(R.string.remote_left_click))
                 }
                 OutlinedButton(
                     onClick = { core.remoteButton(pcId, "middle", "click", onStatus) },
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                     modifier = Modifier.weight(1.04f).height(46.dp),
                 ) {
-                    Text(
-                        stringResource(R.string.remote_middle_click),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    ButtonLabel(stringResource(R.string.remote_middle_click))
                 }
                 FilledTonalButton(
                     onClick = { core.remoteButton(pcId, "right", "click", onStatus) },
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                     modifier = Modifier.weight(0.94f).height(46.dp),
                 ) {
-                    Text(
-                        stringResource(R.string.remote_right_click),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    ButtonLabel(stringResource(R.string.remote_right_click))
                 }
                 Button(
                     onClick = {
@@ -315,12 +308,7 @@ internal fun TouchpadView(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     modifier = Modifier.weight(1.26f).height(46.dp),
                 ) {
-                    Text(
-                        stringResource(R.string.remote_keyboard),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    ButtonLabel(stringResource(R.string.remote_keyboard))
                 }
                 if (canBeTouchpadOnly) {
                     OutlinedButton(
@@ -331,12 +319,7 @@ internal fun TouchpadView(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         modifier = Modifier.weight(1.1f).height(46.dp),
                     ) {
-                        Text(
-                            stringResource(if (touchpadOnly) R.string.remote_more_controls else R.string.remote_touchpad_only),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        ButtonLabel(stringResource(if (touchpadOnly) R.string.remote_more_controls else R.string.remote_touchpad_only))
                     }
                 }
             }

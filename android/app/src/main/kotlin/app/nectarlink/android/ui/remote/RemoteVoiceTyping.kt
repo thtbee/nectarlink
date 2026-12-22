@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.buttonShape
 import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
@@ -298,7 +298,7 @@ internal fun VoiceTypingBar(
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
+                    maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                 )
 
@@ -335,7 +335,7 @@ internal fun VoiceTypingBar(
             )
 
             Surface(
-                shape = CircleShape,
+                shape = buttonShape(),
                 color = buttonBg,
                 contentColor = buttonFg,
                 modifier = Modifier
