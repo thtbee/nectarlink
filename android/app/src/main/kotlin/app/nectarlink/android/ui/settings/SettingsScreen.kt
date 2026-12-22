@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -61,6 +60,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.StoreCapabilities
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.kit.segmentShape
 import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.shownNames
 import app.nectarlink.android.ui.theme.Appearance
@@ -675,11 +675,7 @@ internal fun Choice(options: List<Pair<String, String>>, selected: String, enabl
                 selected = value == selected,
                 onClick = { onSelect(value) },
                 enabled = enabled,
-                shape = if (graphite) {
-                    SegmentedButtonDefaults.itemShape(index, options.size, RoundedCornerShape(3.dp))
-                } else {
-                    SegmentedButtonDefaults.itemShape(index, options.size)
-                },
+                shape = segmentShape(index, options.size),
                 colors = colors,
                 icon = {},
             ) { Text(label, maxLines = 1) }

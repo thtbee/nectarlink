@@ -82,7 +82,12 @@ internal fun SendSheet(ask: ShareAsk, onDismiss: () -> Unit) {
             }
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = glassModalContainerColor()) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        containerColor = glassModalContainerColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
         SendSheetContent(
             ask = ask,
             onPick = { device -> answer { ask.onPick(device) } },

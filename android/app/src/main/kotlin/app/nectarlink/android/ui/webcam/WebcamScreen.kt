@@ -25,9 +25,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -70,6 +67,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.FilledTonalButton
+import app.nectarlink.android.ui.kit.segmentShape
 import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.icons.NectarIconSize
@@ -553,7 +553,7 @@ private fun DirectionSelector(pcToPhone: Boolean, onChange: (Boolean) -> Unit) {
             SegmentedButton(
                 selected = pcToPhone == (i == 1),
                 onClick = { onChange(i == 1) },
-                shape = SegmentedButtonDefaults.itemShape(i, 2),
+                shape = segmentShape(i, 2),
                 icon = {},
                 modifier = Modifier.weight(1f),
             ) {

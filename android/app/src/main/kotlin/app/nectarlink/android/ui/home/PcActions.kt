@@ -238,6 +238,7 @@ private fun PowerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
         containerColor = glassModalContainerColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = glassModalScrimColor(),
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {

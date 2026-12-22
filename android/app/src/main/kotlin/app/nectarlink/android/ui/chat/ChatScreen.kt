@@ -451,7 +451,7 @@ private fun ChatHeader(device: Device, onBack: () -> Unit, onClear: (() -> Unit)
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.home_more_options))
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small) {
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_clear)) },
                         onClick = {
@@ -524,7 +524,7 @@ private fun NoteBubble(
                     )
                 }
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
                 actions.forEach { action ->
                     DropdownMenuItem(
                         text = {
@@ -740,7 +740,7 @@ private fun AttachmentBubble(
                     details(Modifier.weight(1f, fill = false).padding(end = 6.dp))
                 }
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
                 attachmentActions(onPhone = onPhone && target != null).forEach { action ->
                     DropdownMenuItem(
                         text = {
@@ -783,7 +783,7 @@ private fun AttachButton(enabled: Boolean, onAttach: (List<Uri>) -> Unit) {
                 modifier = Modifier.size(NectarIconSize.Lg),
             )
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small) {
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_attach_media)) },
                 onClick = {

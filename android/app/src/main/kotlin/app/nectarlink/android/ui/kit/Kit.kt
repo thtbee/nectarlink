@@ -4,7 +4,9 @@ package app.nectarlink.android.ui.kit
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -66,6 +68,16 @@ fun tileRadius(): Dp = when {
 /** A button's shape: a pill, or Graphite's nearly square one. */
 @Composable
 fun buttonShape(): Shape = if (LocalGraphiteTheme.current) RoundedCornerShape(3.dp) else CircleShape
+
+/** The shape of part [index] of [count] in a row of choices. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun segmentShape(index: Int, count: Int): Shape =
+    if (LocalGraphiteTheme.current) {
+        SegmentedButtonDefaults.itemShape(index, count, RoundedCornerShape(3.dp))
+    } else {
+        SegmentedButtonDefaults.itemShape(index, count)
+    }
 
 /** The line around a card: Graphite's cards share the page's colour and are seen by it. */
 @Composable

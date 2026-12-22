@@ -939,6 +939,7 @@ internal fun ChoiceSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
         containerColor = glassModalContainerColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = glassModalScrimColor(),
     ) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {

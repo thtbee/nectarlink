@@ -184,6 +184,7 @@ private fun WhatsNewSheet(summary: WhatsNew.Summary?, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = glassModalContainerColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = glassModalScrimColor(),
     ) {
         LazyColumn(

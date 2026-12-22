@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Button as MaterialButton
 import androidx.compose.material3.FilledTonalButton as MaterialTonalButton
@@ -39,6 +40,7 @@ fun Button(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    shape: Shape = buttonShape(),
     colors: ButtonColors = filled(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
@@ -46,7 +48,7 @@ fun Button(
     onClick = onClick,
     modifier = modifier,
     enabled = enabled,
-    shape = buttonShape(),
+    shape = shape,
     colors = colors,
     border = if (enabled) null else unavailableBorder(),
     contentPadding = contentPadding,
@@ -58,6 +60,7 @@ fun FilledTonalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    shape: Shape = buttonShape(),
     colors: ButtonColors = filled(tileColor(), onTileColor()),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
@@ -65,7 +68,7 @@ fun FilledTonalButton(
     onClick = onClick,
     modifier = modifier,
     enabled = enabled,
-    shape = buttonShape(),
+    shape = shape,
     colors = colors,
     border = if (enabled) cardBorder() else unavailableBorder(),
     contentPadding = contentPadding,

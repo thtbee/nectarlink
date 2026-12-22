@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import app.nectarlink.android.ui.kit.Button
 import app.nectarlink.android.ui.kit.FilledTonalButton
@@ -56,6 +55,7 @@ import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.askDisclosed
+import app.nectarlink.android.ui.kit.buttonShape
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -238,7 +238,7 @@ internal fun PermissionsStepContent(
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Surface(
-                    shape = CircleShape,
+                    shape = buttonShape(),
                     color = containerColor,
                     border = if (isSelected) {
                         BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)

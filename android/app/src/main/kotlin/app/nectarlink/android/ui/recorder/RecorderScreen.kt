@@ -25,24 +25,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +72,10 @@ import app.nectarlink.android.media.GuardPlayback
 import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.recorder.SavedRecording
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.FilledTonalButton
+import app.nectarlink.android.ui.kit.OutlinedButton
+import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.ToolTitle
@@ -352,7 +351,6 @@ fun RecorderScreen(
                                 .height(64.dp)
                                 .fillMaxWidth(0.75f)
                                 .semantics { contentDescription = startDesc },
-                            shape = CircleShape,
                         ) {
                             Text(
                                 stringResource(R.string.recorder_start),

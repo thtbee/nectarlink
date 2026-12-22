@@ -21,11 +21,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.WaitingBar
+import app.nectarlink.android.ui.kit.TextButton
+import app.nectarlink.android.ui.kit.segmentShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -94,7 +94,7 @@ internal fun PcWindowPicker(
                         SegmentedButton(
                             selected = screens == (i == 0),
                             onClick = { screens = i == 0 },
-                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                            shape = segmentShape(i, 2),
                         ) { Text(stringResource(label)) }
                     }
                 }

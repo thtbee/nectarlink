@@ -33,6 +33,7 @@ import app.nectarlink.android.ui.WhatsNew
 import app.nectarlink.android.ui.WhatsNewDot
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.cardBorder
 import app.nectarlink.android.ui.rememberWhatsNewOpener
 
 /**
@@ -102,7 +103,7 @@ private fun HomeHeaderMenu(
                 if (news) WhatsNewDot(Modifier.align(Alignment.TopEnd))
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
             MenuRow(stringResource(R.string.home_pair_device), NectarIcons.QrScanner) {
                 open = false
                 onPairNew()

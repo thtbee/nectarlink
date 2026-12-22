@@ -50,10 +50,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -114,6 +112,8 @@ import app.nectarlink.android.ui.deck.liveBadgeText
 import app.nectarlink.android.ui.deck.rememberDeckTilePress
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.OutlinedButton
+import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.remote.ScreenAction.Builtin
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.core.DeckTile

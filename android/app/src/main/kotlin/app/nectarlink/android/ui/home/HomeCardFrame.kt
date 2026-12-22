@@ -78,6 +78,7 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.kit.buttonShape
+import app.nectarlink.android.ui.kit.cardBorder
 import app.nectarlink.android.ui.kit.cardLine
 import app.nectarlink.android.ui.kit.cardTitleColor
 import app.nectarlink.android.ui.kit.labelStyle
@@ -567,7 +568,7 @@ private fun CardOptionsMenu(
     onHide: (() -> Unit)?,
     onEnterEdit: () -> Unit,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, shape = MaterialTheme.shapes.small) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, shape = MaterialTheme.shapes.small, border = cardBorder()) {
         if (spec.sizes.size > 1) {
             Text(
                 text = stringResource(R.string.home_size_label),

@@ -26,11 +26,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,6 +86,9 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.OutlinedButton
+import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicReference
@@ -379,10 +380,12 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
 
     val padDesc = stringResource(R.string.gamepad_title, device.name)
     val colors = MaterialTheme.colorScheme
+    // Graphite's fills are close to its page: there the line shows where a control is.
+    val line = if (LocalGraphiteTheme.current) colors.outline else colors.outlineVariant
     val textMeasurer = rememberTextMeasurer()
     Box(Modifier.fillMaxSize()) {
         Surface(
-            color = if (controlsHidden) Color.Black else colors.surfaceContainerLowest,
+            color = if (controlsHidden) Color.Black else colors.surface,
             modifier = Modifier.fillMaxSize(),
         ) {}
 
@@ -460,7 +463,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
                 if (size == IntSize.Zero) return@Canvas
                 // Read so a thumb landing redraws (where a stick's ring sits).
                 @Suppress("UNUSED_VARIABLE") val count = touchCount
-                drawPad(layout, effectivePad, touches.values.filterIsInstance<Touch.Stick>(), colors, textMeasurer)
+                drawPad(layout, effectivePad, touches.values.filterIsInstance<Touch.Stick>(), colors, line, textMeasurer)
             }
         }
 
@@ -677,11 +680,11 @@ private fun DrawScope.drawPad(
     pad: PadSnapshot,
     sticks: List<Touch.Stick>,
     colors: androidx.compose.material3.ColorScheme,
+    line: Color,
     textMeasurer: androidx.compose.ui.text.TextMeasurer,
 ) {
     val idle = colors.surfaceContainerHigh
     val down = colors.primaryContainer
-    val line = colors.outlineVariant
     val label = colors.onSurface
     val labelDown = colors.onPrimaryContainer
     val stroke = Stroke(width = 1.dp.toPx())

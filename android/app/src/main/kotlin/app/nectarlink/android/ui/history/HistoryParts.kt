@@ -45,6 +45,7 @@ import app.nectarlink.android.ui.home.previewBitmap
 import app.nectarlink.android.ui.home.previewBitmapCache
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.cardBorder
 import app.nectarlink.android.ui.kit.cardLine
 import app.nectarlink.android.ui.kit.cardRadius
 import kotlinx.coroutines.Dispatchers
@@ -136,7 +137,7 @@ private fun RowMenu(title: String, items: List<RowMenuItem>) {
                 modifier = Modifier.size(NectarIconSize.Md),
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
             items.forEach { item ->
                 DropdownMenuItem(
                     text = { Text(item.label) },

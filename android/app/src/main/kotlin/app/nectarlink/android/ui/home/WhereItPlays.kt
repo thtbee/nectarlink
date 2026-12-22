@@ -373,6 +373,7 @@ internal fun WhereItPlaysSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = glassModalContainerColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = glassModalScrimColor(),
     ) {
         Column(

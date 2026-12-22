@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.cardBorder
 
 /**
  * Top bar replacing the Home header while editing: Undo, Redo, title, Add cards (+),
@@ -122,6 +123,7 @@ internal fun HomeEditBar(
                 DropdownMenu(
                     expanded = overflowOpen,
                     onDismissRequest = { overflowOpen = false },
+                    border = cardBorder(),
                 ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.home_reset_layout)) },

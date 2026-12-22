@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.cardBorder
 
 /** What a video stands on where it doesn't reach: a shade off black, in every theme. */
 internal val VIDEO_BACKDROP = Color(0xFF101216)
@@ -244,7 +245,7 @@ internal fun HiddenScreenControls(buttons: List<ViewerButton>, size: Dp = 38.dp,
                 Icon(painterResource(NectarIcons.MoreVertical), label)
             }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, border = cardBorder()) {
             for (button in buttons) {
                 DropdownMenuItem(
                     text = { Text(button.label) },

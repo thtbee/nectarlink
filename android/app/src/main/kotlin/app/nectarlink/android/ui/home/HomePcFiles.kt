@@ -133,6 +133,7 @@ internal fun PcFilesSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = glassModalContainerColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = glassModalScrimColor(),
     ) {
         // Back goes up a folder first, then closes.

@@ -66,6 +66,7 @@ import app.nectarlink.android.ui.kit.ConfirmDialog
 import app.nectarlink.android.ui.kit.OutlinedButton
 import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
 import app.nectarlink.android.ui.kit.SearchBox
+import app.nectarlink.android.ui.kit.cardBorder
 import app.nectarlink.android.ui.kit.labelStyle
 import app.nectarlink.android.ui.kit.labelText
 import app.nectarlink.android.ui.settings.SettingsTopBar
@@ -298,7 +299,7 @@ internal fun ClearMenu(label: String, onClear: () -> Unit) {
         IconButton(onClick = { open = true }) {
             Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.home_more_options))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
             DropdownMenuItem(
                 text = { Text(label) },
                 onClick = {

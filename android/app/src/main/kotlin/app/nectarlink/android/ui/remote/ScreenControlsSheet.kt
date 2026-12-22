@@ -19,11 +19,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +44,8 @@ import app.nectarlink.android.ui.home.GalleryEditorRow
 import app.nectarlink.android.ui.home.GalleryOrderRow
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.TextButton
+import app.nectarlink.android.ui.kit.segmentShape
 import app.nectarlink.android.ui.remote.ScreenAction.Builtin
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
@@ -89,6 +89,7 @@ internal fun ScreenControlsSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = glassModalContainerColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = glassModalScrimColor(),
     ) {
         Column(
@@ -116,12 +117,12 @@ internal fun ScreenControlsSheet(
                     SegmentedButton(
                         selected = !fullscreen,
                         onClick = { fullscreen = false },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
+                        shape = segmentShape(0, 2),
                     ) { Text(stringResource(R.string.screen_controls_normal)) }
                     SegmentedButton(
                         selected = fullscreen,
                         onClick = { fullscreen = true },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
+                        shape = segmentShape(1, 2),
                     ) { Text(stringResource(R.string.pc_mirror_fullscreen)) }
                 }
             }

@@ -57,6 +57,7 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.UNAVAILABLE_ALPHA
 import app.nectarlink.android.ui.kit.buttonShape
+import app.nectarlink.android.ui.kit.cardBorder
 import app.nectarlink.android.ui.kit.mainButtonShadow
 import app.nectarlink.android.ui.kit.pressScale
 import app.nectarlink.android.ui.kit.tileColor
@@ -380,7 +381,7 @@ private fun HeroMenu(
                 modifier = Modifier.size(NectarIconSize.Md),
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
             extra.forEach { tile ->
                 MenuRow(tile.label, tile.icon, enabled = tile.enabled) {
                     open = false
