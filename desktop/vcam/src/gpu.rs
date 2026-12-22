@@ -281,11 +281,14 @@ impl GpuPublisher {
             self.checked = Some(Instant::now());
             if let Ok(global) = SharedFrameMapping::open_existing_control(&channel.gpu_name()) {
                 self.idle();
+                global.clear_failure();
                 self.mapping = Some(global);
                 self.mapping_global = true;
                 self.unavailable = false;
             } else if self.mapping.is_none() {
-                self.mapping = SharedFrameMapping::open_existing_control(&channel.local_gpu_name()).ok();
+                self.mapping = SharedFrameMapping::open_existing_control(&channel.local_gpu_name())
+                    .inspect(SharedFrameMapping::clear_failure)
+                    .ok();
             }
         }
         if self.unavailable {
@@ -440,6 +443,10 @@ impl Drop for GpuPublisher {
     }
 }
 
+/// How often in a row the same textures may fail to open before the reader gives
+/// up on them and the app sends its frames through memory.
+const OPEN_TRIES: u32 = 5;
+
 /// One reader per media source stream. No source pixels are read while another
 /// process may write them; only the reader-owned GPU snapshot is sampled.
 pub struct GpuReader {
@@ -447,6 +454,9 @@ pub struct GpuReader {
     mapping: SharedFrameMapping,
     device: Option<ID3D11Device>,
     unshareable_device: Option<usize>,
+    /// The textures (their process and epoch) that didn't open, and how often
+    /// in a row.
+    unopened: Option<((u32, u64), u32)>,
     descriptor: Option<Descriptor>,
     snapshot: Option<ID3D11Texture2D>,
     staging: Option<ID3D11Texture2D>,
@@ -478,6 +488,7 @@ impl GpuReader {
             mapping,
             device: None,
             unshareable_device: None,
+            unopened: None,
             descriptor: None,
             snapshot: None,
             staging: None,
@@ -502,6 +513,25 @@ impl GpuReader {
     }
     pub fn active_device(&mut self) -> windows::core::Result<Option<ID3D11Device>> {
         if self.refresh(None)? { Ok(self.device.clone()) } else { Ok(None) }
+    }
+    /// What the published textures say now, if they're being shared.
+    fn published(&self) -> Option<Descriptor> {
+        self.mapping.read_control().and_then(|(_, bytes)| Descriptor::parse(&bytes))
+    }
+    /// The textures `tried` names didn't open. The app replaces and drops them
+    /// at any time, so that's an error only when they're still the ones on offer
+    /// and keep failing.
+    fn not_opened(&mut self, tried: Descriptor, error: windows::core::Error) -> windows::core::Result<bool> {
+        let set = (tried.pid, tried.epoch);
+        if self.published().is_none_or(|now| (now.pid, now.epoch) != set) {
+            return Ok(self.snapshot.is_some());
+        }
+        let times = match self.unopened {
+            Some((before, times)) if before == set => times + 1,
+            _ => 1,
+        };
+        self.unopened = Some((set, times));
+        if times < OPEN_TRIES { Ok(self.snapshot.is_some()) } else { Err(error) }
     }
     #[allow(unsafe_code)]
     fn refresh(&mut self, preferred: Option<ID3D11Device>) -> windows::core::Result<bool> {
@@ -551,13 +581,17 @@ impl GpuReader {
                     self.snapshot = None;
                     self.staging = None;
                     self.descriptor = None;
-                    device
+                    match device
                         .cast::<ID3D11Device1>()?
                         .OpenSharedResourceByName(&next.name(&self.channel_id), ACCESS)
-                        .map_err(|_| error)?
+                    {
+                        Ok(shared) => shared,
+                        Err(_) => return self.not_opened(next, error),
+                    }
                 }
-                Err(error) => return Err(error),
+                Err(error) => return self.not_opened(next, error),
             };
+            self.unopened = None;
             let mutex: IDXGIKeyedMutex = shared.cast()?;
             if !acquire(&mutex, 1)? {
                 return Ok(self.snapshot.is_some());
@@ -565,7 +599,7 @@ impl GpuReader {
             let result = (|| -> windows::core::Result<bool> {
                 // Validate the descriptor again after ownership; the slot may have
                 // been replaced while this reader was opening its handle.
-                if self.mapping.read_control().and_then(|(_, b)| Descriptor::parse(&b)) != Some(next) {
+                if self.published() != Some(next) {
                     return Ok(self.snapshot.is_some());
                 }
                 let mut actual = D3D11_TEXTURE2D_DESC::default();
@@ -1065,6 +1099,32 @@ mod tests {
         assert_eq!(bytes[100], 90);
         assert!(bytes[320 * 180..].iter().all(|b| *b == 128));
     }
+    #[test]
+    fn textures_replaced_under_the_reader_dont_end_gpu_sharing() {
+        let (mut publisher, mut reader) = pair();
+        let device = device().unwrap();
+        let (source, sample) = texture(&device, 160, 128, 90);
+        assert!(publisher.publish(&source, 0, &sample, (160, 120), false, false).unwrap());
+        // Gone between the reader's look at the descriptor and its open.
+        publisher.slots.clear();
+        publisher.shape = None;
+        assert!(!reader.refresh(None).unwrap());
+        assert!(!reader.mapping.control_failed());
+        // The new ones open.
+        assert!(publisher.publish(&source, 0, &sample, (160, 120), false, false).unwrap());
+        assert!(reader.refresh(None).unwrap());
+
+        // Still on offer, and never to be opened: that's an error.
+        publisher.slots.clear();
+        let mut gone = reader.published().unwrap();
+        gone.epoch ^= 1;
+        publisher.mapping.as_ref().unwrap().write_control(&gone.bytes());
+        for _ in 1..OPEN_TRIES {
+            assert!(reader.refresh(None).unwrap(), "the last picture stays");
+        }
+        assert!(reader.refresh(None).is_err());
+    }
+
     #[test]
     fn rejects_malformed_or_oversized_descriptors() {
         assert!(Descriptor::parse(&[]).is_none());

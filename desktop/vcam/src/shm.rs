@@ -153,6 +153,12 @@ impl SharedFrameMapping {
         self.header()._pad.store(code as u32, Ordering::Release);
     }
 
+    /// A reader said it can't open the textures. Forgotten when the app starts
+    /// sharing new ones: what was wrong with the old ones may be over.
+    pub(crate) fn clear_failure(&self) {
+        self.header()._pad.store(0, Ordering::Release);
+    }
+
     pub(crate) fn control_code(&self) -> i32 {
         self.header()._pad.load(Ordering::Acquire) as i32
     }
