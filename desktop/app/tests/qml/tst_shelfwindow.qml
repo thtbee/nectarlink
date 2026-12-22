@@ -240,9 +240,9 @@ Item {
             ClipboardHistory.setClips(manyClips(60))
             const flick = root.named(shelf, "shelfContent")
             tryVerify(() => flick.contentHeight > 59 * 60)
-            tryVerify(() => builtRows().indexOf("c12") >= 0, 5000, "a screen ahead")
+            tryVerify(() => builtRows().indexOf("c15") >= 0, 5000, "a screen ahead")
             compare(flick.contentY, 0)
-            root.named(shelf, "shelfClipSend_c12").forceActiveFocus(Qt.TabFocusReason)
+            root.named(shelf, "shelfClipSend_c15").forceActiveFocus(Qt.TabFocusReason)
             verify(flick.contentY > 0)
             tryVerify(() => builtRows().indexOf("c20") >= 0, 5000, "more to Tab to")
         }

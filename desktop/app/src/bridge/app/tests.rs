@@ -105,8 +105,8 @@ fn the_tray_lists_every_connected_devices_battery() {
         Some("NectarLink · 2 waiting")
     );
     // A device viewing this PC comes first.
-    let sharing = Some("NectarLink · sharing the screen with Pixel 9".to_owned());
-    assert_eq!(tray_tooltip(4, 3, three, sharing.clone(), 0, 127), sharing.unwrap());
+    let sharing = "NectarLink · sharing the screen with Pixel 9";
+    assert_eq!(tray_tooltip(4, 3, three, Some(sharing.to_owned()), 0, 127), sharing);
 }
 
 #[test]
