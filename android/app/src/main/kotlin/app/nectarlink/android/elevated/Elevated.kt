@@ -762,6 +762,9 @@ object Elevated {
 
     // ---- Starting ----
 
+    /** The token for one helper, new each time one is started ([HelperProof]). */
+    private fun newToken(): String = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+
     /** Connects and starts the input helper (when set up; again after it stopped). */
     suspend fun start(): Boolean = withContext(Dispatchers.IO) {
         if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withContext false
@@ -923,7 +926,7 @@ object Elevated {
         val said = java.util.Collections.synchronizedList(mutableListOf<String>())
         var errors: Thread? = null
         return runCatching {
-            val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+            val token = newToken()
             val apk = context.applicationInfo.sourceDir
             val cmd = "trap '' HUP; CLASSPATH=$apk exec app_process /system/bin ${InputServer::class.java.name} $token ${InputServer.STAY}"
             val proc = ProcessBuilder(su.su + listOf("-c", cmd)).start()
@@ -985,7 +988,7 @@ object Elevated {
      */
     private suspend fun tryStartWithShizukuLocked(): Boolean {
         if (reconnectToKeptHelperLocked(METHOD_SHIZUKU)) return true
-        val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        val token = newToken()
         val port = ShizukuElevated.startHelper(context, grants(), token).getOrElse { e ->
             val problem = (e as? ShizukuElevated.ShizukuProblem)?.problem
             if (problem == null) Log.i(TAG, "the helper didn't start through Shizuku", e)
@@ -1361,7 +1364,7 @@ object Elevated {
             // One that hangs or fails is asked for again at the next start; the helper gives most of them too.
             runCatching { run(adb, grant) }.onFailure { Log.i(TAG, "\"$grant\" didn't finish", it) }
         }
-        val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        val token = newToken()
         val apk = context.applicationInfo.sourceDir
         val command = "trap '' HUP; CLASSPATH=$apk exec app_process /system/bin ${InputServer::class.java.name} $token ${InputServer.STAY}"
         // The helper says "ready <port>" once it listens on loopback.
@@ -1601,8 +1604,7 @@ object Elevated {
     private suspend fun startOverUsbLocked(): Boolean {
         if (!consented()) return false
         val app = context.applicationContext as? app.nectarlink.android.NectarlinkApplication ?: return false
-        val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-        val port = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, token, grants()) ?: return false
+        val (port, token) = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, ::newToken, grants()) ?: return false
         return runCatching {
             dropKeptHelperLocked()
             connectSocketLocked(port, token, overUsb = true)
