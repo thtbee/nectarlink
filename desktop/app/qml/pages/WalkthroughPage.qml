@@ -132,7 +132,7 @@ FocusScope {
         if (parsedDoctorChecks.length === 0)
             return false
         for (let i = 0; i < parsedDoctorChecks.length; i++) {
-            if (parsedDoctorChecks[i].outcome !== "ok")
+            if (parsedDoctorChecks[i].outcome !== "ok" && parsedDoctorChecks[i].outcome !== "info")
                 return false
         }
         return true
@@ -151,7 +151,7 @@ FocusScope {
                     : qsTr("Run a quick check to verify your firewall and local discovery.")
         let problems = 0
         for (let i = 0; i < parsedDoctorChecks.length; i++) {
-            if (parsedDoctorChecks[i].outcome !== "ok")
+            if (parsedDoctorChecks[i].outcome !== "ok" && parsedDoctorChecks[i].outcome !== "info")
                 problems++
         }
         return problems === 0
