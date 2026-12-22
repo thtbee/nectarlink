@@ -55,8 +55,10 @@ fn the_phone_is_never_another_pc_and_never_a_guess() {
         DeviceView::from(d)
     };
     let id = |n: u8| DeviceId([n; 32]);
-    let mut s = AppState::default();
-    s.devices = vec![online(1, DeviceKind::Desktop), online(2, DeviceKind::Phone)];
+    let mut s = AppState {
+        devices: vec![online(1, DeviceKind::Desktop), online(2, DeviceKind::Phone)],
+        ..AppState::default()
+    };
     let phone = |s: &AppState, selected: u8| s.the_phone(Some(&id(selected))).map(|d| d.id);
     assert_eq!(phone(&s, 1), Some(id(2)), "a PC comes first, and is even selected");
     s.devices.push(online(3, DeviceKind::Phone));
