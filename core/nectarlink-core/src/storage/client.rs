@@ -81,8 +81,9 @@ pub(crate) async fn delete(
     session: &Arc<Session>,
     path: String,
     confirmed: bool,
+    only_empty: bool,
 ) -> Result<()> {
-    let body = StorageDelete { path, confirmed };
+    let body = StorageDelete { path, confirmed, only_empty };
     if !body.is_valid() {
         return Err(Error::Protocol("invalid storage delete path".into()));
     }

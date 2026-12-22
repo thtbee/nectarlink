@@ -348,6 +348,10 @@ internal class GuardedPlatform internal constructor(
         inner.storageDelete(path, confirmed)
     }
 
+    override fun storageRemoveEmptyFolder(path: String) = guardStorage("storageRemoveEmptyFolder") {
+        inner.storageRemoveEmptyFolder(path)
+    }
+
     override fun storageThumb(path: String): ByteArray = guardStorage("storageThumb") {
         inner.storageThumb(path)
     }

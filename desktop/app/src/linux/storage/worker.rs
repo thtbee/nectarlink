@@ -11,18 +11,25 @@ pub(super) fn mount_worker(mounted: &Arc<MountedDevice>) {
             path = %mounted.mount_path.display(),
             "FUSE mount unavailable (ensure /dev/fuse and fusermount3 are installed)"
         );
+        close_mount_point(&mounted.mount_path);
         *lock(&mounted.died_at) = Some(Instant::now());
         return;
     };
 
     let raw_fd = fuse_fd.as_raw_fd();
+    let mount = FuseMount::new(fuse_fd, Arc::clone(&mounted.fuse_state));
+    let wake_fd = mounted.wake.1.as_raw_fd();
     let mut buf = vec![0u8; MAX_FUSE_MSG_LEN];
     let hdr_size = std::mem::size_of::<FuseInHeader>();
 
     while !mounted.stop.load(Ordering::Acquire) {
-        let mut pfd = [libc::pollfd { fd: raw_fd, events: libc::POLLIN, revents: 0 }];
-        // SAFETY: `pfd` is a valid 1-element `pollfd` array.
-        let prc = unsafe { libc::poll(pfd.as_mut_ptr(), 1, 500) };
+        let mut pfd = [
+            libc::pollfd { fd: raw_fd, events: libc::POLLIN, revents: 0 },
+            libc::pollfd { fd: wake_fd, events: libc::POLLIN, revents: 0 },
+        ];
+        // As long as it takes: a request, the unmount, or `stop_and_join` ends it.
+        // SAFETY: `pfd` is a valid 2-element `pollfd` array.
+        let prc = unsafe { libc::poll(pfd.as_mut_ptr(), 2, -1) };
         if mounted.stop.load(Ordering::Acquire) {
             break;
         }
@@ -64,12 +71,13 @@ pub(super) fn mount_worker(mounted: &Arc<MountedDevice>) {
         if mounted.cache_stale.swap(false, Ordering::AcqRel) {
             lock(&mounted.fuse_state).invalidate_all();
         }
-        if !handle_fuse_request(raw_fd, &mounted.fuse_state, hdr, body) {
+        if !mount.dispatch(hdr, body) {
             break;
         }
     }
 
-    drop(fuse_fd);
     unmount_fuse_path(&mounted.mount_path);
+    close_mount_point(&mounted.mount_path);
+    mount.finish();
     *lock(&mounted.died_at) = Some(Instant::now());
 }

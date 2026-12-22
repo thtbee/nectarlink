@@ -458,6 +458,14 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
         .unwrap();
     assert!(!storage_root.path().join("Projects/renamed.bin").exists());
 
+    // Only an empty folder, for a plain `rmdir`: one that got a file since stays.
+    std::fs::create_dir_all(storage_root.path().join("Trips/Old")).unwrap();
+    assert!(pc.node.storage_remove_empty_folder(phone_id, "Trips").await.is_err());
+    assert!(storage_root.path().join("Trips/Old").is_dir());
+    with_timeout("rmdir", pc.node.storage_remove_empty_folder(phone_id, "Trips/Old")).await.unwrap();
+    with_timeout("rmdir", pc.node.storage_remove_empty_folder(phone_id, "Trips")).await.unwrap();
+    assert!(!storage_root.path().join("Trips").exists());
+
     // Path traversal, absolute paths, `/data`, and symlinks/junctions outside root are refused.
     for bad in ["..", "../outside.txt", "Documents/../../outside.txt", "/etc/passwd", "/data/data"] {
         assert!(pc.node.storage_list(phone_id, bad).await.is_err(), "list {bad}");

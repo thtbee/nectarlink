@@ -173,36 +173,76 @@ pub(super) fn xbel_bookmarks_path() -> Option<PathBuf> {
         .map(|dir| dir.join("user-places.xbel"))
 }
 
-pub(super) fn register_sidebar_bookmarks(mount_path: &Path, device_name: &str) {
-    if let Some(bookmarks_file) = gtk_bookmarks_path() {
-        if let Some(parent) = bookmarks_file.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-        let existing = fs::read_to_string(&bookmarks_file).unwrap_or_default();
-        let updated = upsert_gtk_bookmarks_content(&existing, mount_path, device_name);
-        let _ = fs::write(&bookmarks_file, updated);
+/// Changes a bookmarks file with `change`, only when that makes a difference.
+/// A file that isn't there counts as empty; one that can't be read is left as
+/// it is, never taken for empty and written over.
+pub(super) fn change_bookmarks(
+    file: &Path,
+    create: bool,
+    change: impl FnOnce(&str) -> String,
+) -> std::io::Result<()> {
+    let existing = match fs::read_to_string(file) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && create => String::new(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    let updated = change(&existing);
+    if updated != existing {
+        crate::platform::autostart::write_if_changed(file, &updated)?;
     }
-    if let Some(xbel_file) = xbel_bookmarks_path() {
-        if let Some(parent) = xbel_file.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-        let existing = fs::read_to_string(&xbel_file).unwrap_or_default();
-        let updated = upsert_xbel_bookmarks_content(&existing, mount_path, device_name);
-        let _ = fs::write(&xbel_file, updated);
+    Ok(())
+}
+
+fn log_failure(result: std::io::Result<()>) {
+    if let Err(error) = result {
+        tracing::warn!(%error, "can't change the file manager's bookmarks, so they stay as they are");
+    }
+}
+
+pub(super) fn register_sidebar_bookmarks(mount_path: &Path, device_name: &str) {
+    if let Some(file) = gtk_bookmarks_path() {
+        log_failure(change_bookmarks(&file, true, |existing| {
+            upsert_gtk_bookmarks_content(existing, mount_path, device_name)
+        }));
+    }
+    if let Some(file) = xbel_bookmarks_path() {
+        log_failure(change_bookmarks(&file, true, |existing| {
+            upsert_xbel_bookmarks_content(existing, mount_path, device_name)
+        }));
     }
 }
 
 pub(super) fn unregister_sidebar_bookmarks(mount_path: &Path) {
-    if let Some(bookmarks_file) = gtk_bookmarks_path()
-        && let Ok(existing) = fs::read_to_string(&bookmarks_file)
-    {
-        let updated = remove_gtk_bookmarks_content(&existing, mount_path);
-        let _ = fs::write(&bookmarks_file, updated);
+    if let Some(file) = gtk_bookmarks_path() {
+        log_failure(change_bookmarks(&file, false, |existing| {
+            remove_gtk_bookmarks_content(existing, mount_path)
+        }));
     }
-    if let Some(xbel_file) = xbel_bookmarks_path()
-        && let Ok(existing) = fs::read_to_string(&xbel_file)
-    {
-        let updated = remove_xbel_bookmarks_content(&existing, mount_path);
-        let _ = fs::write(&xbel_file, updated);
+    if let Some(file) = xbel_bookmarks_path() {
+        log_failure(change_bookmarks(&file, false, |existing| {
+            remove_xbel_bookmarks_content(existing, mount_path)
+        }));
+    }
+}
+
+/// Removes every phone's bookmark (when uninstalling).
+pub(super) fn unregister_all_bookmarks() {
+    if let Some(file) = gtk_bookmarks_path() {
+        log_failure(change_bookmarks(&file, false, |existing| {
+            let kept: Vec<&str> = existing
+                .lines()
+                .map(str::trim_end)
+                .filter(|line| !line.is_empty() && !line.ends_with(" (NectarLink)"))
+                .collect();
+            if kept.is_empty() { String::new() } else { format!("{}\n", kept.join("\n")) }
+        }));
+    }
+    if let Some(file) = xbel_bookmarks_path() {
+        log_failure(change_bookmarks(&file, false, |existing| {
+            remove_xbel_blocks_matching(existing, |b| {
+                b.contains("id=\"nectarlink\"") || b.contains("(NectarLink)</title>")
+            })
+        }));
     }
 }

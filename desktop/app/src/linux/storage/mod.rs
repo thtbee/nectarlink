@@ -7,16 +7,20 @@
 #![allow(unsafe_code)]
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, VecDeque},
     fs,
+    io::Write,
     os::{
         fd::{AsRawFd, FromRawFd, OwnedFd},
-        unix::fs::{FileExt, OpenOptionsExt},
+        unix::{
+            fs::{FileExt, OpenOptionsExt},
+            net::UnixStream,
+        },
     },
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
-        Arc, Mutex, MutexGuard, OnceLock,
+        Arc, Condvar, Mutex, MutexGuard, OnceLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -26,7 +30,7 @@ use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
 
 use crate::core_host;
 use crate::state::{Changes, CoreStatus};
-use crate::storage::{base_sync_dir, folder_names, sanitize_folder_name};
+use crate::storage::{base_sync_dir, find_named, folder_names, name_key, sanitize_folder_name};
 
 mod abi;
 mod bookmarks;
@@ -55,6 +59,9 @@ struct MountedDevice {
     device_name: String,
     mount_path: PathBuf,
     stop: Arc<AtomicBool>,
+    /// Writing to the first ends the worker's wait for a request on the second.
+    /// Unmounting alone may not: a folder still in use stays connected.
+    wake: (UnixStream, UnixStream),
     fuse_state: Arc<Mutex<FuseState>>,
     /// The phone said a folder changed. Only the mount's thread touches its
     /// state: it clears the cached listings before its next request.
@@ -83,11 +90,13 @@ impl MountedDevice {
 
     fn stop_and_join(&self) {
         self.stop.store(true, Ordering::Release);
+        let _ = (&self.wake.0).write_all(&[1]);
         unmount_fuse_path(&self.mount_path);
         if let Some(handle) = lock(&self.worker).take() {
             let _ = handle.join();
         }
         unmount_fuse_path(&self.mount_path);
+        close_mount_point(&self.mount_path);
     }
 }
 
@@ -218,12 +227,20 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
             unmount_device(*device, None, !unchanged);
         }
 
+        let wake = match UnixStream::pair() {
+            Ok(pair) => pair,
+            Err(e) => {
+                tracing::warn!(error = %e, "can't start the phone storage mount");
+                continue;
+            }
+        };
         let stop = Arc::new(AtomicBool::new(false));
         let fuse_state = Arc::new(Mutex::new(FuseState::new(*device)));
         let mounted = Arc::new(MountedDevice {
             device_name: name.clone(),
             mount_path,
             stop,
+            wake,
             fuse_state,
             cache_stale: AtomicBool::new(false),
             worker: Mutex::new(None),
@@ -293,25 +310,7 @@ pub fn shutdown() {
 
 pub fn unregister_all() {
     shutdown();
-    if let Some(bookmarks_file) = gtk_bookmarks_path()
-        && let Ok(existing) = fs::read_to_string(&bookmarks_file)
-    {
-        let filtered: Vec<&str> = existing
-            .lines()
-            .map(str::trim_end)
-            .filter(|line| !line.is_empty() && !line.ends_with(" (NectarLink)"))
-            .collect();
-        let updated = if filtered.is_empty() { String::new() } else { format!("{}\n", filtered.join("\n")) };
-        let _ = fs::write(&bookmarks_file, updated);
-    }
-    if let Some(xbel_file) = xbel_bookmarks_path()
-        && let Ok(existing) = fs::read_to_string(&xbel_file)
-    {
-        let updated = remove_xbel_blocks_matching(&existing, |b| {
-            b.contains("id=\"nectarlink\"") || b.contains("(NectarLink)</title>")
-        });
-        let _ = fs::write(&xbel_file, updated);
-    }
+    unregister_all_bookmarks();
     if let Some(base) = base_sync_dir() {
         let _ = fs::remove_dir(&base);
     }
