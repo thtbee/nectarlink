@@ -138,25 +138,29 @@ Sheet {
         onTriggered: sheet.now = Date.now()
     }
 
-    FileDialog {
+    FilePicker {
         id: startPicker
+        what: "share_files"
         title: qsTr("Choose files to share")
         fileMode: FileDialog.OpenFiles
         onAccepted: WebShare.start(sheet.urlsOf(startPicker), [], sheet.receive)
     }
-    FileDialog {
+    FilePicker {
         id: addPicker
+        what: "share_files"
         title: qsTr("Add files to share")
         fileMode: FileDialog.OpenFiles
         onAccepted: WebShare.addFiles(sheet.urlsOf(addPicker))
     }
-    FolderDialog {
+    FolderPicker {
         id: startFolderPicker
+        what: "share_folder"
         title: qsTr("Choose a folder to share")
         onAccepted: WebShare.start([selectedFolder.toString()], [], sheet.receive)
     }
-    FolderDialog {
+    FolderPicker {
         id: addFolderPicker
+        what: "share_folder"
         title: qsTr("Add a folder to share")
         onAccepted: WebShare.addFiles([selectedFolder.toString()])
     }

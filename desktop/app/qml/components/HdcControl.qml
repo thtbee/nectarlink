@@ -189,8 +189,9 @@ Column {
         Accessible.name: text
     }
 
-    FileDialog {
+    FilePicker {
         id: programPicker
+        what: "choose_hdc"
         title: qsTr("Choose the hdc program")
         fileMode: FileDialog.OpenFile
         nameFilters: Qt.platform.os === "windows"

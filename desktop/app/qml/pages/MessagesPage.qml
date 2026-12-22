@@ -231,8 +231,9 @@ Item {
         return out
     }
 
-    FileDialog {
+    FilePicker {
         id: imageFileDialog
+        what: "attach_file"
         title: qsTr("Attach image or voice note")
         nameFilters: [
             qsTr("Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)"),
@@ -265,8 +266,9 @@ Item {
     }
 
     // Where to save the picture being looked at.
-    FileDialog {
+    FilePicker {
         id: saveImageDialog
+        what: "save_picture"
         title: qsTr("Save picture")
         fileMode: FileDialog.SaveFile
         nameFilters: [qsTr("Pictures (*.jpg *.jpeg *.png *.gif *.webp)"), qsTr("All files (*)")]

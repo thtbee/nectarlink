@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import QtQuick.Dialogs
 import app.nectarlink
 
 // The sheet to add or edit a Deck tile: what it can do on the left, in groups,
@@ -9,8 +8,8 @@ import app.nectarlink
 Sheet {
     id: editorSheet
     required property Item page
-    required property FileDialog imagePicker
-    required property FileDialog appFilePicker
+    required property FilePicker imagePicker
+    required property FilePicker appFilePicker
 
     cardWidth: 780
 

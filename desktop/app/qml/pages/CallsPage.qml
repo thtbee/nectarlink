@@ -26,7 +26,27 @@ Item {
     readonly property var shownCalls: query.length === 0 ? callLog
         : callLog.filter(c => AppController.textMatches(query, (c.name || "") + " " + c.number, c.name || ""))
     SyncModel { id: recentModel }
-    onShownCallsChanged: recentModel.sync(shownCalls)
+    onShownCallsChanged: {
+        recentModel.sync(shownCalls)
+        searchFurther()
+    }
+    // The log comes 50 calls at a time: a search with little to show goes on
+    // through the older ones.
+    readonly property bool searching: tab === "recent" && query.length > 0 && PhoneCall.moreLog && shownCalls.length < 12
+    onSearchingChanged: searchFurther()
+    // How many there were at the last try: one that brought none isn't repeated.
+    property int searchedFrom: -1
+    onQueryChanged: searchedFrom = -1
+    function searchFurther() {
+        if (!active || !searching || PhoneCall.loadingOlder || callLog.length === 0 || callLog.length === searchedFrom)
+            return
+        searchedFrom = callLog.length
+        Qt.callLater(PhoneCall.loadOlder)
+    }
+    Connections {
+        target: PhoneCall
+        function onLoadingOlderChanged() { page.searchFurther() }
+    }
 
     readonly property var shownContacts: query.length === 0 ? contacts
         : contacts.filter(c => {
@@ -294,7 +314,8 @@ Item {
                     visible: PhoneCall.logStatus === "ready" && page.shownCalls.length === 0
                     role: "body"
                     muted: true
-                    text: page.query.length > 0 ? qsTr("No calls match.") : qsTr("No recent calls.")
+                    text: page.searching && PhoneCall.loadingOlder ? qsTr("Looking through older calls…")
+                        : page.query.length > 0 ? qsTr("No calls match.") : qsTr("No recent calls.")
                 }
             }
         }

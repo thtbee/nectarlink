@@ -252,8 +252,9 @@ Item {
     }
 
     // An app file sent to the phone, which offers to install it (#442).
-    FileDialog {
+    FilePicker {
         id: apkPicker
+        what: "install_apk"
         title: qsTr("Install an app on %1").arg(page.deviceName)
         fileMode: FileDialog.OpenFiles
         nameFilters: [qsTr("Android apps (*.apk)")]

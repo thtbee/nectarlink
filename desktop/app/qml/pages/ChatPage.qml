@@ -520,8 +520,9 @@ Item {
         onClosed: input.forceActiveFocus()
     }
 
-    FileDialog {
+    FilePicker {
         id: saveAsDialog
+        what: "save_picture"
         property string entryId: ""
         title: qsTr("Save picture as")
         fileMode: FileDialog.SaveFile
@@ -529,8 +530,9 @@ Item {
         onRejected: pictureViewer.forceActiveFocus()
     }
 
-    FileDialog {
+    FilePicker {
         id: filePicker
+        what: "chat_files"
         title: qsTr("Send files to %1").arg(page.name)
         fileMode: FileDialog.OpenFiles
         onAccepted: page.sendFiles(selectedFiles.map(url => url.toString()))

@@ -9,7 +9,7 @@ Item {
     id: attachMenu
     required property Item page
     required property Item composer
-    required property FileDialog imageFileDialog
+    required property FilePicker imageFileDialog
     required property PhonePickerSheet phonePicker
 
     anchors.fill: parent

@@ -726,7 +726,8 @@ Item {
 
     OnDemand {
         id: textsBackupSaver
-        FileDialog {
+        FilePicker {
+            what: "export_texts"
             property string deviceId
             title: qsTr("Save texts and calls as")
             fileMode: FileDialog.SaveFile
@@ -738,7 +739,8 @@ Item {
 
     OnDemand {
         id: photoBackupFolderPicker
-        FolderDialog {
+        FolderPicker {
+            what: "backup_photos"
         property string deviceId
         title: qsTr("Back up photos to")
         onAccepted: PhotoBackup.chooseFolder(deviceId, selectedFolder.toString())
@@ -747,7 +749,8 @@ Item {
 
     OnDemand {
         id: folderSyncPcPicker
-        FolderDialog {
+        FolderPicker {
+            what: "sync_folder"
         title: qsTr("Sync into")
             onAccepted: folderSyncSheet.load().pcBase = Preferences.localFolder(selectedFolder.toString())
         }
@@ -757,17 +760,19 @@ Item {
     // on where the picker ended up if it names no folder of its own (#1102).
     OnDemand {
         id: recordingsFolderPicker
-        FolderDialog {
+        FolderPicker {
             id: picker
+            what: "recordings_folder"
         title: qsTr("Save recordings in")
         currentFolder: Preferences.folderUrl(Preferences.recordingsFolder)
-            onAccepted: Preferences.chooseRecordingsFolder(page.pickedFolder(picker))
+            onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
         }
     }
 
     OnDemand {
         id: ringSoundPicker
-        FileDialog {
+        FilePicker {
+            what: "ring_sound"
         title: qsTr("Choose a ring sound")
         fileMode: FileDialog.OpenFile
         nameFilters: [qsTr("Sounds (%1)").arg(Preferences.ringSoundPatterns())]
@@ -793,17 +798,19 @@ Item {
 
     OnDemand {
         id: receivedFolderPicker
-        FolderDialog {
+        FolderPicker {
             id: picker
+            what: "received_folder"
         title: qsTr("Save received files in")
         currentFolder: Preferences.folderUrl(Preferences.receivedFolder)
-            onAccepted: Preferences.chooseReceivedFolder(page.pickedFolder(picker))
+            onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
         }
     }
 
     OnDemand {
         id: webcamVideoPicker
-        FileDialog {
+        FilePicker {
+            what: "webcam_video"
             title: qsTr("Choose a video file")
             fileMode: FileDialog.OpenFile
             nameFilters: [
@@ -855,7 +862,8 @@ Item {
 
     OnDemand {
         id: settingsExporter
-        FileDialog {
+        FilePicker {
+            what: "export_settings"
             title: qsTr("Export settings")
             fileMode: FileDialog.SaveFile
             nameFilters: [qsTr("Settings files (*.json)")]
@@ -866,7 +874,8 @@ Item {
 
     OnDemand {
         id: settingsImporter
-        FileDialog {
+        FilePicker {
+            what: "import_settings"
             title: qsTr("Import settings")
             fileMode: FileDialog.OpenFile
             nameFilters: [qsTr("Settings files (*.json)"), qsTr("All files (*)")]
@@ -946,12 +955,6 @@ Item {
                 }
             }
         }
-    }
-
-    // The folder a FolderDialog was accepted with, as a URL string.
-    function pickedFolder(dialog) {
-        const picked = dialog.selectedFolder.toString()
-        return picked.length > 0 ? picked : dialog.currentFolder.toString()
     }
 
     // ---- The sidebar: the sections in their groups (wide windows, Sidebar layout) ----

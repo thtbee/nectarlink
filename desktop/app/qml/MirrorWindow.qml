@@ -1026,15 +1026,17 @@ Window {
         }
         onCancelled: win.stopEditingKeys()
     }
-    FileDialog {
+    FilePicker {
         id: keymapImport
+        what: "import_keymap"
         title: qsTr("Import a key mapping")
         fileMode: FileDialog.OpenFile
         nameFilters: [qsTr("Key mappings (*.json)")]
         onAccepted: Keymap.importFile(win.mirrorKey, selectedFile.toString())
     }
-    FileDialog {
+    FilePicker {
         id: keymapExport
+        what: "export_keymap"
         title: qsTr("Export the key mapping")
         fileMode: FileDialog.SaveFile
         defaultSuffix: "json"

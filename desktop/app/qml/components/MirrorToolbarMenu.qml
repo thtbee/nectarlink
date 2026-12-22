@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import QtQuick.Dialogs
 import QtQuick.Window
 import app.nectarlink
 
@@ -11,8 +10,8 @@ Item {
     required property Window win
     required property Item video
     required property Timer toolbarWakeTimer
-    required property FileDialog keymapImport
-    required property FileDialog keymapExport
+    required property FilePicker keymapImport
+    required property FilePicker keymapExport
     required property Item saveShotBtn
     required property Item dragOutBtn
     required property Item darkBtn

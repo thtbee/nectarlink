@@ -148,8 +148,9 @@ Column {
         }
     }
 
-    FileDialog {
+    FilePicker {
         id: filePicker
+        what: "phone_picture"
         title: qsTr("Choose a picture for the phone")
         fileMode: FileDialog.OpenFile
         nameFilters: [qsTr("Pictures (*.jpg *.jpeg *.png *.webp *.bmp *.gif)"), qsTr("All files (*)")]

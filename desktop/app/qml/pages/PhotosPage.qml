@@ -637,14 +637,16 @@ Item {
         readonly property GridView photoGrid: grid
     }
 
-    FolderDialog {
+    FolderPicker {
         id: defaultFolderPicker
+        what: "photo_folder"
         title: qsTr("Choose default folder for saved photos")
         onAccepted: Photos.chooseSaveFolder(selectedFolder.toString())
     }
 
-    FolderDialog {
+    FolderPicker {
         id: saveToFolderPicker
+        what: "save_photos"
         property var pendingIds: []
         property string phone: ""
         property int pendingRotationTurns: 0
