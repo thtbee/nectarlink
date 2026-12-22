@@ -45,7 +45,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,11 +69,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.media.GuardPlayback
 import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.recorder.SavedRecording
@@ -192,9 +193,11 @@ fun RecorderScreen(
         }
     }
 
-    DisposableEffect(playbackController) {
-        onDispose { playbackController.stop() }
+    // Out of the app there's nothing to stop it with.
+    LifecycleStartEffect(playbackController) {
+        onStopOrDispose { playbackController.stop() }
     }
+    GuardPlayback(playingId != null) { stopPlayback() }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
