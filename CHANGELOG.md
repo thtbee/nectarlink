@@ -31,9 +31,6 @@ change things that need a step from you, and its notes say so.
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.
-- **A calmer Home.** Your phone comes first, with one main action, **Mirror screen**, and the others
-  beside it. A layout you made yourself is kept. Thanks to [@pederbe](https://github.com/pederbe)
-  ([#1622](https://github.com/thtbee/nectarlink/pull/1622)).
 - **Choose what each PC can use on your phone:** texts, calls, photos, the screen, the camera and more,
   each with its own switch on the PC's page in the phone app.
 - **Answer, silence or decline a ringing call from Home and Calls** on the PC.
@@ -253,6 +250,9 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Home closes up columns no card uses** on the PC, so hiding the last card on one side leaves no gap.
+  **Customize** still shows them all. Thanks to [@pederbe](https://github.com/pederbe)
+  ([#1622](https://github.com/thtbee/nectarlink/pull/1622)).
 - **App clones show their own name or a number,** so two copies of an app are easy to tell apart. Thanks
   to [@yiriyangguang](https://github.com/yiriyangguang) for the idea
   ([#1513](https://github.com/thtbee/nectarlink/issues/1513)).

@@ -21,7 +21,7 @@ Each page covers one area: what it does, what it needs, how to use it, where you
 
 ### Everyday Features
 
-- [Home](home.md): The cards on the PC's Home, the phone card and its main actions, arranging the cards for each phone, the keyboard, and going back to the default. The phone's own Home is in [Settings](settings.md#customizing-home-on-android).
+- [Home](home.md): The cards on the PC's Home, the phone card, arranging the cards for each phone, the keyboard, and going back to the default. The phone's own Home is in [Settings](settings.md#customizing-home-on-android).
 - [Notifications](notifications.md): Live notification feed, Windows popups, inline replies, action buttons, Live Updates and timers, one-time verification code detection, per-app rules, and forwarding PC notifications to your phone.
 - [Messages](messages.md): SMS and MMS conversations, Unified Conversations from chat apps (`MessagingStyle` and `RemoteInput`), image attachments, contact search, and one-time codes.
 - [Calls](calls.md): Incoming call banners on your PC, answering or declining calls, placing calls from the PC dialer or contacts, call history, `Elevated` in-call controls, and talking through the PC.
