@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
     @Volatile
-    private var activeRemotePcId: String? = null
+    private var presentingPcId: String? = null
     private val gamepadHandlers = ArrayList<Pair<Any, PhysicalGamepadEventHandler>>()
     private var slideKeyTick by mutableIntStateOf(0)
     private var requestedRemotePc by mutableStateOf<String?>(null)
@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                             requestedWebcamHeight = null
                             requestedWebcamCamera = null
                         },
-                        onActiveRemoteChanged = { activeRemotePcId = it },
+                        onPresentingChanged = { presentingPcId = it },
                         onDeskCoversBackdrop = { deskCoversBackdrop = it },
                         slideKeyTick = slideKeyTick,
                         requestedOpenUpdate = requestedOpenUpdate,
@@ -341,7 +341,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        val pcId = activeRemotePcId
+        val pcId = presentingPcId
         if (pcId != null) {
             when (keyCode) {
                 KeyEvent.KEYCODE_VOLUME_DOWN -> {
@@ -364,7 +364,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        if (activeRemotePcId != null &&
+        if (presentingPcId != null &&
             (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)
         ) {
             return true

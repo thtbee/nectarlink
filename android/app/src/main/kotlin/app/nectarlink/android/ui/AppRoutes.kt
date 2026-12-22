@@ -19,6 +19,8 @@ internal sealed interface ScreenRoute {
     data class Desk(val pcId: String) : ScreenRoute
     data class Remote(val pcId: String) : ScreenRoute
     data class Chat(val deviceId: String) : ScreenRoute
+    data object Timeline : ScreenRoute
+    data object ClipboardHistory : ScreenRoute
     data object Main : ScreenRoute
 }
 
@@ -43,6 +45,59 @@ internal fun pcFeatureRoute(
     else -> null
 }
 
+/**
+ * Which screens are open over the tabs, whichever of them is on top. The top one is the
+ * [route]; [without] it, the next one is: where Back leads.
+ */
+internal data class NavPlace(
+    val walkthrough: Boolean = false,
+    val featuresGuide: Boolean = false,
+    /** Your reports at a report ("" for the list), or null while closed. */
+    val yourReports: String? = null,
+    val report: Boolean = false,
+    val pairing: Boolean = false,
+    val chat: String? = null,
+    val timeline: Boolean = false,
+    val clipboard: Boolean = false,
+    val webcam: String? = null,
+    val record: String? = null,
+    val deck: String? = null,
+    val remote: String? = null,
+    val desk: String? = null,
+) {
+    val route: ScreenRoute
+        get() = when {
+            walkthrough -> ScreenRoute.Walkthrough
+            featuresGuide -> ScreenRoute.FeaturesGuide
+            yourReports != null -> ScreenRoute.YourReports(yourReports)
+            report -> ScreenRoute.Report
+            pairing -> ScreenRoute.Pairing
+            else -> chat?.let { ScreenRoute.Chat(it) }
+                ?: ScreenRoute.Timeline.takeIf { timeline }
+                ?: ScreenRoute.ClipboardHistory.takeIf { clipboard }
+                ?: pcFeatureRoute(chat = null, webcam = webcam, record = record, deck = deck, remote = remote, desk = desk)
+                ?: ScreenRoute.Main
+        }
+
+    /** The same with [closed] gone from the top. */
+    fun without(closed: ScreenRoute): NavPlace = when (closed) {
+        ScreenRoute.Walkthrough -> copy(walkthrough = false)
+        ScreenRoute.FeaturesGuide -> copy(featuresGuide = false)
+        is ScreenRoute.YourReports -> copy(yourReports = null)
+        ScreenRoute.Report -> copy(report = false)
+        ScreenRoute.Pairing -> copy(pairing = false)
+        is ScreenRoute.Chat -> copy(chat = null)
+        ScreenRoute.Timeline -> copy(timeline = false)
+        ScreenRoute.ClipboardHistory -> copy(clipboard = false)
+        is ScreenRoute.Webcam -> copy(webcam = null)
+        is ScreenRoute.Recorder -> copy(record = null)
+        is ScreenRoute.Deck -> copy(deck = null)
+        is ScreenRoute.Remote -> copy(remote = null)
+        is ScreenRoute.Desk -> copy(desk = null)
+        ScreenRoute.Starting, is ScreenRoute.Failed, ScreenRoute.Main -> this
+    }
+}
+
 /** The tab a guide or permission target sits on. */
 internal fun tabFor(target: GuideHighlightTarget): Tab = when (target) {
     GuideHighlightTarget.HOME_PAIR_PC,
@@ -51,8 +106,7 @@ internal fun tabFor(target: GuideHighlightTarget): Tab = when (target) {
     GuideHighlightTarget.HOME_CLIPBOARD_HISTORY,
     GuideHighlightTarget.HOME_TIMELINE,
     GuideHighlightTarget.HOME_SEND_QUEUE,
-    GuideHighlightTarget.HOME_SETUP_PERMISSIONS,
-    GuideHighlightTarget.HOME_LOCALSEND -> Tab.Home
+    GuideHighlightTarget.HOME_SETUP_PERMISSIONS -> Tab.Home
     GuideHighlightTarget.SETTINGS_DEVICES,
     GuideHighlightTarget.SETTINGS_NOTIFICATIONS,
     GuideHighlightTarget.SETTINGS_CONTROL,
@@ -61,7 +115,6 @@ internal fun tabFor(target: GuideHighlightTarget): Tab = when (target) {
     GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE,
     GuideHighlightTarget.SETTINGS_CLIPBOARD,
     GuideHighlightTarget.SETTINGS_LOCALSEND,
-    GuideHighlightTarget.SETTINGS_DATA_STORAGE,
     GuideHighlightTarget.SETTINGS_SCREEN,
     GuideHighlightTarget.SETTINGS_CONNECTION -> Tab.Settings
 }
