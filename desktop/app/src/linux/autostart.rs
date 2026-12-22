@@ -37,7 +37,7 @@ pub(crate) fn escape_desktop_exec_arg(raw: &str) -> String {
 /// running from one (`exe` is then inside a mount that changes every run),
 /// the script a package starts it through when there is one, otherwise `exe`.
 pub fn launcher(exe: &Path) -> PathBuf {
-    launcher_from(exe, std::env::var_os("APPIMAGE").map(PathBuf::from), dirs::home_dir().as_deref())
+    launcher_from(exe, super::appimage::own(), dirs::home_dir().as_deref())
 }
 
 fn launcher_from(exe: &Path, appimage: Option<PathBuf>, home: Option<&Path>) -> PathBuf {
@@ -588,7 +588,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
 /// Whether `exe` is installed in a standard Linux application location (rather
 /// than run directly from a `target/` build directory).
 pub fn is_installed_location(exe: &Path) -> bool {
-    if std::env::var_os("APPIMAGE").is_some() {
+    if super::appimage::own().is_some() {
         return true;
     }
     let s = exe.to_string_lossy();

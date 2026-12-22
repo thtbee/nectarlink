@@ -2,6 +2,7 @@
 //! Linux platform integration (`desktop/app/src/linux/`), matching the public
 //! API of `desktop/app/src/win/`.
 
+pub mod appimage;
 pub mod audio;
 pub mod audio_out;
 pub mod autostart;
