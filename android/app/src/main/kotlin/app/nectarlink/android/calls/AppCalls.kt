@@ -67,6 +67,8 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
     /** Whether [sbn] is a call in another app, which this reports instead of mirroring it as a notification. */
     fun isAppCall(sbn: StatusBarNotification): Boolean {
         val n = sbn.notification
+        // Most notifications end here, before Android is asked for the dialers.
+        if (!AppCallRules.mayBeCall(n.category, callType(n))) return false
         val ongoing = n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0
         return AppCallRules.isAppCall(
             sbn.packageName,
@@ -166,6 +168,19 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
         }
         endings.put(call.pkg, end)?.let(main::removeCallbacks)
         main.postDelayed(end, END_AFTER_MS)
+    }
+
+    /**
+     * Ends every call whose notification isn't among [keys], the ones shown now: it went
+     * away while Android kept the notifications from this app.
+     */
+    @Synchronized
+    fun keepOnly(keys: Set<String>) {
+        for (call in byPkg.values.filter { it.key !in keys }) {
+            endings.remove(call.pkg)?.let(main::removeCallbacks)
+            byPkg.remove(call.pkg)
+            report(call, null, ended = true)
+        }
     }
 
     private fun startOf(n: Notification): Long =

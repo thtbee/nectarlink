@@ -46,6 +46,16 @@ class PcNotificationPoster(context: Context) {
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )
+        cancelUntagged()
+    }
+
+    /** Ones up to 0.1.7 posted have no tag, so nothing here would take them away again. */
+    private fun cancelUntagged() {
+        runCatching {
+            manager?.activeNotifications.orEmpty()
+                .filter { it.tag == null && it.notification.channelId in setOf(CHANNEL_ID, PEER_CHANNEL_ID) }
+                .forEach { manager?.cancel(it.id) }
+        }
     }
 
     /**
@@ -112,19 +122,19 @@ class PcNotificationPoster(context: Context) {
                 ?.let(builder::setLargeIcon)
         }
 
-        runCatching { nm.notify(notificationId(deviceId, n.key), builder.build()) }
+        runCatching { nm.notify(tagOf(deviceId), notificationId(deviceId, n.key), builder.build()) }
     }
 
     fun cancel(deviceId: String, key: String) {
         activeKeysByDevice[deviceId]?.remove(key)
-        runCatching { manager?.cancel(notificationId(deviceId, key)) }
+        runCatching { manager?.cancel(tagOf(deviceId), notificationId(deviceId, key)) }
     }
 
     fun reset(deviceId: String, items: List<MirroredNotification>, fromPeer: Boolean = false, deviceName: String = "") {
         val newKeys = items.map { it.key }.toSet()
         val previous = activeKeysByDevice[deviceId]?.toSet().orEmpty()
         for (removedKey in previous - newKeys) {
-            runCatching { manager?.cancel(notificationId(deviceId, removedKey)) }
+            runCatching { manager?.cancel(tagOf(deviceId), notificationId(deviceId, removedKey)) }
         }
         // What the PC shows now replaces what was known; the rest is gone.
         activeKeysByDevice[deviceId]?.retainAll(newKeys)
@@ -136,9 +146,12 @@ class PcNotificationPoster(context: Context) {
     fun cancelAll(deviceId: String) {
         val keys = activeKeysByDevice.remove(deviceId) ?: return
         for (key in keys) {
-            runCatching { manager?.cancel(notificationId(deviceId, key)) }
+            runCatching { manager?.cancel(tagOf(deviceId), notificationId(deviceId, key)) }
         }
     }
+
+    /** Keeps a device's notifications apart from NectarLink's own and from other devices': it picks the keys. */
+    private fun tagOf(deviceId: String): String = "device:$deviceId"
 
     private fun notificationId(deviceId: String, key: String): Int =
         (deviceId + ":" + key).hashCode()

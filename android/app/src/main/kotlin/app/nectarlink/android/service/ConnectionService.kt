@@ -237,13 +237,6 @@ class ConnectionService : LifecycleService() {
             stopAndRestore(startId)
             return START_NOT_STICKY
         }
-        if (intent?.action == ACTION_STOP_SERVICE) {
-            Preferences.setBackgroundServiceEnabled(this, false)
-            stopAndRestore(startId)
-            getSystemService(NotificationManager::class.java)?.cancel(ONGOING_ID)
-            (application as? NectarlinkApplication)?.onBackgroundServiceDisabled()
-            return START_NOT_STICKY
-        }
         if (!foregroundStarted) {
             stopAndRestore(startId)
             return START_NOT_STICKY
@@ -266,9 +259,6 @@ class ConnectionService : LifecycleService() {
             Log.i(TAG, "restarted by Elevated watchdog")
             runCatching { countHealth("watchdog", "ok") }
             (application as NectarlinkApplication).core.start()
-        }
-        if (intent?.action == ACTION_STOP_RINGING) {
-            (application as NectarlinkApplication).core.stopRinging()
         }
         if (intent?.action == ACTION_REPOST) {
             postedLook?.let {
@@ -488,8 +478,8 @@ class ConnectionService : LifecycleService() {
         } else {
             // Waiting for a PC is when turning this off makes sense. While one is
             // connected, Settings still has it.
-            val stopService = PendingIntent.getService(
-                this, 4, Intent(this, ConnectionService::class.java).setAction(ACTION_STOP_SERVICE),
+            val stopService = PendingIntent.getBroadcast(
+                this, 4, Intent(this, ButtonReceiver::class.java).setAction(ACTION_STOP_SERVICE),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             builder.addAction(0, getString(R.string.action_stop_service), stopService)
@@ -506,8 +496,8 @@ class ConnectionService : LifecycleService() {
         val open = PendingIntent.getActivity(
             this, RINGING_ID, RingActivity.intent(this), PendingIntent.FLAG_IMMUTABLE,
         )
-        val stop = PendingIntent.getService(
-            this, 1, Intent(this, ConnectionService::class.java).setAction(ACTION_STOP_RINGING),
+        val stop = PendingIntent.getBroadcast(
+            this, 1, Intent(this, ButtonReceiver::class.java).setAction(ACTION_STOP_RINGING),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val title = if (from.isEmpty()) getString(R.string.ringing_title_unknown) else getString(R.string.ringing_title, from)
@@ -529,6 +519,24 @@ class ConnectionService : LifecycleService() {
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
         this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
     )
+
+    /**
+     * The buttons of this service's notifications. Not the service itself: that one other
+     * apps can start with DUMP, so it only takes what wakes it.
+     */
+    class ButtonReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val app = context.applicationContext as NectarlinkApplication
+            when (intent.action) {
+                ACTION_STOP_SERVICE -> {
+                    Preferences.setBackgroundServiceEnabled(context, false)
+                    stop(context)
+                    app.onBackgroundServiceDisabled()
+                }
+                ACTION_STOP_RINGING -> app.core.stopRinging()
+            }
+        }
+    }
 
     internal enum class StartStrategy {
         SKIP,
@@ -557,7 +565,7 @@ class ConnectionService : LifecycleService() {
         private const val USB_IDLE_GRACE_MS = 5_000L
         /** How long a PC that dropped has to come back before the notification says it's gone. */
         internal const val DROP_GRACE_MS = 8_000L
-        internal const val ACTION_STOP_SERVICE = "app.nectarlink.action.STOP_SERVICE"
+        private const val ACTION_STOP_SERVICE = "app.nectarlink.action.STOP_SERVICE"
         private const val EXTRA_FOREGROUND_START = ForegroundServiceStart.EXTRA_FOREGROUND_START
         @Volatile
         internal var runningInForeground: Boolean = false

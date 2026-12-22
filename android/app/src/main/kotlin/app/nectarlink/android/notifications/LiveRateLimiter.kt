@@ -3,6 +3,7 @@ package app.nectarlink.android.notifications
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import app.nectarlink.core.Notification as Mirrored
 
 /**
@@ -22,7 +23,7 @@ import app.nectarlink.core.Notification as Mirrored
 internal class LiveRateLimiter(
     private val windowMs: Long = DEFAULT_WINDOW_MS,
     private val silentWindowMs: Long = DEFAULT_SILENT_WINDOW_MS,
-    private val nowMs: () -> Long = System::currentTimeMillis,
+    private val nowMs: () -> Long = SystemClock::elapsedRealtime,
     private val schedule: (Runnable, Long) -> Unit,
     private val unschedule: (Runnable) -> Unit,
     private val deliver: (Mirrored) -> Unit,
@@ -33,7 +34,7 @@ internal class LiveRateLimiter(
     ) : this(
         windowMs = DEFAULT_WINDOW_MS,
         silentWindowMs = DEFAULT_SILENT_WINDOW_MS,
-        nowMs = System::currentTimeMillis,
+        nowMs = SystemClock::elapsedRealtime,
         schedule = { r, delayMs -> handler.postDelayed(r, delayMs) },
         unschedule = { r -> handler.removeCallbacks(r) },
         deliver = deliver,
@@ -104,6 +105,13 @@ internal class LiveRateLimiter(
         entry.pending = null
         entry.lastSentAtMs = nowMs()
         deliver(latest)
+    }
+
+    /** How long until an update of [key] would go out, 0 when it would at once. */
+    @Synchronized
+    fun waitFor(key: String): Long {
+        val entry = entries[key] ?: return 0L
+        return (entry.windowMs - (nowMs() - entry.lastSentAtMs)).coerceIn(0L, entry.windowMs)
     }
 
     /** Cancels any pending throttled update for [key] and forgets its timer state. */

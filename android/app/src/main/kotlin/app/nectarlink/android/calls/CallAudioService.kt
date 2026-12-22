@@ -84,11 +84,15 @@ class CallAudioService : Service() {
                         end(socket)
                         core().callAudioStop(socket.pcId)
                     } else if (synchronized(lock) { active } == null) {
-                        stopSelf()
+                        stopSelf(startId)
                     }
                     return START_NOT_STICKY
                 }
-                if (socket == null) stopSelf() else carry(socket.also { it.started = true })
+                when {
+                    socket != null -> carry(socket.also { it.started = true })
+                    // A sound moved again before its first start came: this one stays for it.
+                    synchronized(lock) { active } == null -> stopSelf(startId)
+                }
             }
             ACTION_BACK -> {
                 if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) &&
@@ -107,7 +111,7 @@ class CallAudioService : Service() {
                 ) {
                     promoteForStop(pcId.orEmpty())
                 }
-                if (synchronized(lock) { active } == null) stopSelf()
+                if (synchronized(lock) { active } == null) stopSelf(startId)
             }
         }
         return START_NOT_STICKY

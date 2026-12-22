@@ -132,6 +132,27 @@ class LiveNotificationsTest {
     )
 
     @Test
+    fun `an update waits as long as its turn is away`() {
+        var now = 20_000L
+        val limiter = LiveRateLimiter(
+            windowMs = 1_000L,
+            nowMs = { now },
+            schedule = { _, _ -> },
+            unschedule = {},
+            deliver = {},
+        )
+        assertEquals("nothing sent yet", 0L, limiter.waitFor("0|com.cloud|7"))
+        limiter.onPosted(plainNote("1 of 9", silent = true))
+        now += 500
+        assertEquals(1_500L, limiter.waitFor("0|com.cloud|7"))
+        now += 5_000
+        assertEquals(0L, limiter.waitFor("0|com.cloud|7"))
+        // One that alerted holds nothing back.
+        limiter.onPosted(plainNote("done", silent = false))
+        assertEquals(0L, limiter.waitFor("0|com.cloud|7"))
+    }
+
+    @Test
     fun `silent updates to a plain notification go at most every 2s with the latest delivered`() {
         var now = 20_000L
         val scheduled = mutableListOf<Pair<Runnable, Long>>()

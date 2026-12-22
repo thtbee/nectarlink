@@ -22,6 +22,9 @@ internal object AppCallRules {
     /** Packages that are the phone's own calls: [PhoneCalls] reports those already. */
     private val TELEPHONY = setOf("com.android.server.telecom", "com.android.phone")
 
+    /** Whether a notification with this [category] and [callType] can be a call at all ([isAppCall]). */
+    fun mayBeCall(category: String?, callType: Int): Boolean = callType != CALL_TYPE_NONE || category == CATEGORY_CALL
+
     /**
      * Whether a notification is a call in another app. The dialer's own
      * call notifications aren't: those calls reach PCs as phone calls.
@@ -45,8 +48,8 @@ internal object AppCallRules {
         dialers: Set<String>,
     ): Boolean {
         if (pkg == own || pkg in dialers || pkg in TELEPHONY || pkg.contains("incallui")) return false
+        if (!mayBeCall(category, callType)) return false
         if (callType != CALL_TYPE_NONE) return true
-        if (category != CATEGORY_CALL) return false
         return fullScreen || (ongoing && (actionCount > 0 || showsTimer))
     }
 
@@ -84,24 +87,34 @@ internal object AppCallRules {
         else -> if (showsTimer || !ringing) CallPhase.ACTIVE else CallPhase.RINGING
     }
 
-    private val ANSWER = listOf(
+    /** A word to look for in a button's title: as a whole word, so "end" isn't found in "Send"; in scripts without spaces (Chinese) anywhere. */
+    private class Word(private val text: String) {
+        private val whole =
+            if (text.all { it.code < 0x2E80 }) Regex("(^|[^\\p{L}])" + Regex.escape(text) + "($|[^\\p{L}])") else null
+
+        fun isIn(title: String): Boolean = whole?.containsMatchIn(title) ?: title.contains(text)
+    }
+
+    private fun words(vararg words: String): List<Word> = words.map(::Word)
+
+    private val ANSWER = words(
         "answer", "accept", "pick up", "aceptar", "contestar", "responder", "atender", "annehmen",
         "принять", "ответить", "yanıtla", "cevapla", "kabul", "trả lời", "nghe", "接听", "接受",
     )
-    private val END = listOf(
+    private val END = words(
         "decline", "reject", "hang up", "end", "dismiss", "ignore", "rechazar", "colgar", "recusar",
         "desligar", "encerrar", "ablehnen", "auflegen", "beenden", "отклонить", "завершить", "сбросить",
         "reddet", "kapat", "từ chối", "kết thúc", "拒绝", "挂断", "结束",
         "raccrocher", "rozłącz", "zakończ", "riattacca", "terminar", "завершити", "akhiri", "通話終了", "終了",
     )
     /** The [END] words that end a call under way, not decline a ringing one. */
-    private val HANG_UP = listOf(
+    private val HANG_UP = words(
         "hang up", "end", "colgar", "desligar", "encerrar", "auflegen", "beenden", "завершить",
         "kapat", "kết thúc", "挂断", "结束",
         "raccrocher", "rozłącz", "zakończ", "riattacca", "terminar", "завершити", "akhiri", "通話終了", "終了",
     )
     /** Other buttons only a call under way shows: mute, speaker, hold, keypad. */
-    private val IN_CALL = listOf(
+    private val IN_CALL = words(
         "mute", "unmute", "speaker", "hold", "keypad",
         "silenciar", "altavoz", "alto-falante", "stummschalten", "lautsprecher", "halten",
         "muet", "haut-parleur", "wycisz", "głośnik", "без звука", "динамик", "динамік",
@@ -109,13 +122,9 @@ internal object AppCallRules {
         "ミュート", "スピーカー", "保留", "静音", "免提", "扬声器",
     )
 
-    /** Whole words, so "end" isn't found in "Send"; scripts without spaces (Chinese) by substring. */
-    private fun matches(title: String, words: List<String>): Boolean {
+    private fun matches(title: String, words: List<Word>): Boolean {
         val t = title.lowercase()
-        return words.any { w ->
-            if (w.all { it.code < 0x2E80 }) Regex("(^|[^\\p{L}])" + Regex.escape(w) + "($|[^\\p{L}])").containsMatchIn(t)
-            else t.contains(w)
-        }
+        return words.any { it.isIn(t) }
     }
 
     /**
