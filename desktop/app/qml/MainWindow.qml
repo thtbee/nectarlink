@@ -459,9 +459,12 @@ NativeWindow {
             normalY,
             normalWidth,
             normalHeight,
-            window.visibility === Window.Maximized
+            window.shownMaximized
         )
     }
+    // How it was before it was minimized or closed to the tray, which quitting
+    // from there mustn't forget.
+    property bool shownMaximized: Preferences.windowMaximized
 
     property bool resizing: resizeSettleTimer.running
     Timer {
@@ -489,6 +492,8 @@ NativeWindow {
     Connections {
         target: window
         function onVisibilityChanged() {
+            if (window.visibility === Window.Windowed || window.visibility === Window.Maximized)
+                window.shownMaximized = window.visibility === Window.Maximized
             if (window.visible && !window.restoringGeometry
                 && (window.visibility === Window.Windowed || window.visibility === Window.Maximized))
                 geometrySaveTimer.restart()

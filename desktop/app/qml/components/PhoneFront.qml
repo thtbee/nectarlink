@@ -716,7 +716,7 @@ Item {
             scale: Math.max(0.5, Math.min(1, phoneArt.centerRoom / height))
 
             readonly property color ringAccentColor: (root.battery <= 20 && !root.charging)
-                ? Theme.error
+                ? (phoneArt.lightScreen ? Theme.error : Theme.errorOnDark)
                 : (root.charging ? phoneArt.screenAccent : phoneArt.screenInk)
 
             Txt {

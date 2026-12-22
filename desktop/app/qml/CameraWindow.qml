@@ -398,6 +398,11 @@ Window {
             interval: 2500
             running: true
         }
+        // A finger doesn't hover: a tap on the picture shows the controls.
+        TapHandler {
+            acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus
+            onTapped: wakeTimer.restart()
+        }
         readonly property bool controlsShown: windowHover.hovered || wakeTimer.running || !win.streaming
             || switchBtn.activeFocus || turnBtn.activeFocus || pinBtn.activeFocus
             || minimizeBtn.activeFocus || closeBtn.activeFocus
@@ -410,7 +415,7 @@ Window {
             width: Math.min(nameText.implicitWidth + 24, Math.max(0, parent.width - toolbar.width - 30))
             height: 30
             radius: 15
-            color: Qt.rgba(0, 0, 0, 0.68)
+            color: Theme.overlayFill
             visible: win.deviceName.length > 0 && width > 48
             opacity: content.controlsShown ? 1 : 0
             Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
@@ -437,7 +442,7 @@ Window {
             width: buttons.implicitWidth + 8
             height: buttons.implicitHeight + 6
             radius: 20
-            color: Qt.rgba(0, 0, 0, 0.68)
+            color: Theme.overlayFill
             opacity: content.controlsShown ? 1 : 0
             visible: content.controlsShown || opacity > 0
             Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
@@ -471,11 +476,8 @@ Window {
                 IconButton {
                     id: pinBtn
                     iconPath: Icons.pin
-                    // On: a lighter circle behind it. Over a picture the
-                    // theme's accent can be as dark as the bar.
-                    iconColor: "white"
-                    tonal: win.onTop
-                    tonalColor: Qt.rgba(1, 1, 1, 0.18)
+                    lit: win.onTop
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     label: win.onTop ? qsTr("Don't keep on top") : qsTr("Keep on top")
                     onClicked: win.onTop = !win.onTop
                 }

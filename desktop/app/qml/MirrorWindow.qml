@@ -169,7 +169,7 @@ Window {
         if (!wayland && Qt.platform.os !== "osx" && visibility === Window.Windowed)
             boundsBeforeFullscreen = Qt.rect(x, y, width, height)
         if (info.app && sized)
-            Mirror.saveGeometry(mirrorKey, x, y, width, height)
+            rememberGeometry()
         if (wayland)
             video.setWindowFullscreen(true)
         else
@@ -259,12 +259,19 @@ Window {
         Mirror.resize(mirrorKey, Math.max(0, Math.round(picWidth)), Math.max(0, Math.round(picHeight)), dpr)
     }
 
+    // The place and size the next window opens at. Not a maximized one: that
+    // isn't a size anybody chose.
+    function rememberGeometry() {
+        if (visibility !== Window.Maximized && visibility !== Window.Minimized)
+            Mirror.saveGeometry(mirrorKey, x, y, width, height)
+    }
+
     // The window has the size it's staying at: remember it, and tell the phone.
     function sizeSettled() {
         resizeTimer.stop()
         if (!info.app || !sized || fullscreenGeometry)
             return
-        Mirror.saveGeometry(mirrorKey, x, y, width, height)
+        rememberGeometry()
         if (phase === "showing")
             sendResize()
         if (!resizing)
@@ -380,7 +387,7 @@ Window {
         repeat: false
         onTriggered: {
             if (win.sized && !win.fullscreenGeometry)
-                Mirror.saveGeometry(win.mirrorKey, win.x, win.y, win.width, win.height)
+                win.rememberGeometry()
         }
     }
 
@@ -405,7 +412,7 @@ Window {
                           >= Math.abs(win.height - win.lastHeight) / Math.max(1, win.lastHeight)
             win.fitScreen(byWidth ? Math.max(picW, picW / aspect)
                                   : Math.max(picH, picH * aspect))
-            Mirror.saveGeometry(win.mirrorKey, win.x, win.y, win.width, win.height)
+            win.rememberGeometry()
         }
     }
 
@@ -565,7 +572,7 @@ Window {
             readyForResize = false
             width = Math.max(240, Math.round(h * shape) + sideStrip)
             height = Math.max(240, Math.round(h) + strip)
-            Mirror.saveGeometry(mirrorKey, x, y, width, height)
+            rememberGeometry()
             Qt.callLater(() => { win.readyForResize = true })
             return
         }
@@ -578,7 +585,7 @@ Window {
             height = Math.round(frame.height * scale) + strip
             sized = true
             if (info.app)
-                Mirror.saveGeometry(mirrorKey, x, y, width, height)
+                rememberGeometry()
             Qt.callLater(() => {
                 win.readyForResize = true
                 win.sendResize()
@@ -639,7 +646,7 @@ Window {
 
     onClosing: {
         if (info.app && sized && !fullscreenGeometry)
-            Mirror.saveGeometry(mirrorKey, x, y, width, height)
+            rememberGeometry()
         Keymap.close(mirrorKey)
         Mirror.stop(mirrorKey)
     }
@@ -676,7 +683,10 @@ Window {
         }
         focus: true
         // Keys let go while something else has the keyboard never come back here (#739).
-        onActiveFocusChanged: if (!activeFocus && win.mappingOn) Keymap.lift(win.mirrorKey)
+        onActiveFocusChanged: {
+            if (!activeFocus)
+                pointer.letGo()
+        }
         // Not while key mapping is on: keys reach it as keys, not through an input method.
         acceptsText: win.phase === "showing" && win.canControl && !win.mappingOn
         // The emoji panel (Win+.) and input methods give finished text here
@@ -716,6 +726,22 @@ Window {
             property double lastMove: 0
             // Buttons key mapping holds as fingers (#739), until they're let go.
             property int mappedButtons: 0
+            // The finger's last place on the phone's screen.
+            property var lastPoint: ({ x: 0, y: 0 })
+
+            // The press ends without its release (the lock screen, an
+            // administrator's prompt, another window): no finger stays down
+            // on the phone.
+            function letGo() {
+                if (win.mappingOn)
+                    Keymap.lift(win.mirrorKey)
+                mappedButtons = 0
+                if (down) {
+                    down = false
+                    Mirror.touch(win.mirrorKey, "up", lastPoint.x, lastPoint.y)
+                }
+            }
+            onCanceled: letGo()
 
             // A finger held still past Android's long-press time (about half a
             // second), then lifted: the phone sees both in order, a beat apart.
@@ -764,6 +790,7 @@ Window {
                 if (mouse.button === Qt.MiddleButton) { Mirror.press(win.mirrorKey, "home"); return }
                 if (!p.inside) return
                 down = true
+                lastPoint = p
                 Mirror.touch(win.mirrorKey, "down", p.x, p.y)
             }
             onDoubleClicked: (mouse) => {
@@ -780,6 +807,7 @@ Window {
                 if (now - lastMove < 16) return
                 lastMove = now
                 const p = video.at(mouse.x, mouse.y)
+                lastPoint = p
                 Mirror.touch(win.mirrorKey, "move", p.x, p.y)
             }
             onReleased: (mouse) => {
@@ -790,7 +818,7 @@ Window {
                 }
                 if (!down) return
                 down = false
-                if (!win.canControl) return
+                // Also when control was lost meanwhile: the finger is still down.
                 const p = video.at(mouse.x, mouse.y)
                 Mirror.touch(win.mirrorKey, "up", p.x, p.y)
             }
@@ -1183,15 +1211,19 @@ Window {
         height: win.sideToolbar ? toolbarScroll.sideTop + toolbarScroll.height + 2
             : Math.max(gripHandle.visible ? gripHandle.height : 0, toolbarScroll.height) + 6
         radius: 20
-        color: Qt.rgba(0, 0, 0, 0.68)
+        color: Theme.overlayFill
         visible: win.phase === "showing" && video.frameSize.width > 0 && !win.editingKeys
             && (win.fullscreen ? win.fullscreenToolbarHovered || fullscreenToolbarTimer.running
                               : !Preferences.hideMirrorToolbar)
         onVisibleChanged: if (!visible) toolbarMenu.close(false)
-        readonly property bool toolbarHasFocus: flexibleBtn.activeFocus || lockBtn.activeFocus || copyShotBtn.activeFocus || saveShotBtn.activeFocus
-            || recordBtn.activeFocus || stayAwakeBtn.activeFocus || screenOffBtn.activeFocus || rotateBtn.activeFocus || soundBtn.activeFocus
-            || navPill.backBtn.activeFocus || navPill.homeBtn.activeFocus || navPill.recentsBtn.activeFocus || hideToolbarBtn.activeFocus
-            || fullscreenBtn.activeFocus || darkBtn.activeFocus || pinBtn.activeFocus || moreBtn.activeFocus || keysBtn.activeFocus
+        // One of its buttons, or of the navigation keys beside it.
+        readonly property bool toolbarHasFocus: {
+            for (let item = win.activeFocusItem; item; item = item.parent) {
+                if (item === toolbar || item === navPill)
+                    return true
+            }
+            return false
+        }
         // Only while it's wanted: it sits over the app's own top bar (#340).
         // Recording and a dark phone screen show in the window's title instead.
         opacity: win.fullscreen || win.strip > 0 || win.sideStrip > 0 || topZoneHover.hovered || toolbarHover.hovered
@@ -1199,6 +1231,15 @@ Window {
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
 
         HoverHandler { id: toolbarHover }
+
+        // A finger doesn't hover: its first tap on the hidden bar shows it,
+        // rather than press a button nobody can see.
+        MouseArea {
+            anchors.fill: parent
+            z: 1
+            enabled: toolbar.opacity === 0
+            onPressed: toolbarWakeTimer.restart()
+        }
 
         // A right-click on the toolbar, or the menu key on one of its
         // buttons, picks how it lays out (not Back for the phone).
@@ -1348,14 +1389,16 @@ Window {
                     readonly property bool on: dragTray.opened
                     visible: shown && !win.compactToolbar
                     iconPath: Icons.download
-                    iconColor: dragTray.opened ? Theme.primary : "white"
+                    lit: dragTray.opened
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     label: qsTr("Drag files to your PC")
                     onClicked: dragTray.toggle()
                 }
                 IconButton {
                     id: recordBtn
                     iconPath: win.info.recording === true ? Icons.stopSquare : Icons.record
-                    iconColor: win.info.recording === true ? Theme.error : "white"
+                    lit: win.info.recording === true
+                    iconColor: lit ? Theme.errorOnDark : Theme.overlayInk
                     label: win.info.recording === true ? qsTr("Stop recording (Ctrl+R)") : qsTr("Record video (Ctrl+R)")
                     onClicked: Mirror.toggleRecording(win.mirrorKey)
                 }
@@ -1380,7 +1423,8 @@ Window {
                     id: keysBtn
                     visible: win.keymapAvailable
                     iconPath: Icons.gamepad
-                    iconColor: win.mappingOn || (toolbarMenu.opened && toolbarMenu.keysMenu) ? Theme.primary : "white"
+                    lit: win.mappingOn || (toolbarMenu.opened && toolbarMenu.keysMenu)
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     label: qsTr("Key mapping")
                     Accessible.role: Accessible.ButtonMenu
                     onClicked: toolbarMenu.open(false, keysBtn, Theme.focusVisible(keysBtn), true)
@@ -1391,7 +1435,8 @@ Window {
                     readonly property bool on: win.dark
                     visible: shown && win.sideToolbar
                     iconPath: Icons.moon
-                    iconColor: win.dark ? Theme.primary : "white"
+                    lit: win.dark
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     label: win.dark ? qsTr("Show the picture as it is") : qsTr("Dark picture: swap light and dark")
                     onClicked: Mirror.setDark(win.mirrorKey, !win.dark)
                 }
@@ -1401,7 +1446,8 @@ Window {
                     readonly property bool on: win.flexible
                     visible: shown && win.sideToolbar
                     iconPath: Icons.resize
-                    iconColor: win.flexible ? Theme.primary : "white"
+                    lit: win.flexible
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     label: qsTr("Flex mode")
                     onClicked: Mirror.setFlexible(win.mirrorKey, !win.flexible)
                 }
@@ -1411,7 +1457,8 @@ Window {
                     readonly property bool on: win.info.stayAwake === true
                     visible: shown && win.sideToolbar
                     iconPath: Icons.coffee
-                    iconColor: win.info.stayAwake === true ? Theme.primary : "white"
+                    lit: win.info.stayAwake === true
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     label: win.info.stayAwake === true
                         ? qsTr("Phone stays awake while mirroring (turn off)")
                         : qsTr("Keep phone awake while mirroring")
@@ -1423,7 +1470,8 @@ Window {
                     readonly property bool on: win.info.screenOff === true
                     visible: shown && win.sideToolbar
                     iconPath: Icons.screenOff
-                    iconColor: win.info.screenOff === true ? Theme.primary : "white"
+                    lit: win.info.screenOff === true
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     // Off for this mirroring only; Settings keeps it off every time (#1424).
                     label: win.info.screenOff === true
                         ? (win.info.screenOffKept === true
@@ -1458,7 +1506,8 @@ Window {
                     readonly property bool on: win.staysOnTop
                     visible: shown && win.sideToolbar
                     iconPath: Icons.pin
-                    iconColor: win.staysOnTop ? Theme.primary : "white"
+                    lit: win.staysOnTop
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     label: win.staysOnTop ? qsTr("Don't keep on top") : qsTr("Keep on top")
                     onClicked: toggleStayOnTop()
                 }
@@ -1493,7 +1542,8 @@ Window {
                     id: moreBtn
                     visible: !win.sideToolbar
                     iconPath: Icons.more
-                    iconColor: toolbarMenu.opened && toolbarMenu.withActions ? Theme.primary : "white"
+                    lit: toolbarMenu.opened && toolbarMenu.withActions
+                    iconColor: lit ? Theme.primaryOnDark : Theme.overlayInk
                     label: qsTr("More")
                     Accessible.role: Accessible.ButtonMenu
                     onClicked: toolbarMenu.open(true, moreBtn, Theme.focusVisible(moreBtn))

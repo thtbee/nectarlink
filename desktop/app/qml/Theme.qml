@@ -170,6 +170,11 @@ QtObject {
             : (fluent ? Tokens.data.themes.fluent.variants.dark : seedColors.dark))
     readonly property color primaryOnDark: fluent && systemAccent ? systemAccent.dark : darkPalette.primary
     readonly property color primaryContentOnDark: darkPalette.onPrimary
+    // Drawn on pictures and video, which stay dark in every theme: the fill
+    // of a bar, its ink, and an error or a recording (primaryOnDark is on).
+    readonly property color overlayFill: Qt.rgba(0, 0, 0, 0.68)
+    readonly property color overlayInk: "#FFFFFF"
+    readonly property color errorOnDark: darkPalette.error || Tokens.data.themes.bloom.status.dark.error
     // Fluent: a light wash of the accent, so it follows the system accent too.
     readonly property color primaryContainer: fluent
         ? Qt.tint(palette.surfaceContainer, Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.18 : 0.12))

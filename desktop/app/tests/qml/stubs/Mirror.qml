@@ -75,7 +75,8 @@ QtObject {
     }
     function resize(key, w, h, scale) { lastResize = { width: w, height: h, scale: scale } }
     function press(key, what) { presses = presses.concat([what]) }
-    function saveGeometry(key, x, y, w, h) {}
+    property var savedGeometry: null
+    function saveGeometry(key, x, y, w, h) { savedGeometry = { width: w, height: h } }
     function changeZoom(key, steps) { return false }
     function zoomDisplay(key, w, h) {}
     function relaunch(device, pkg) { return "" }
@@ -84,7 +85,8 @@ QtObject {
     function dropFiles(key, urls) { return true }
     function enterWindow(key) {}
     function leaveWindow() {}
-    function touch(key, kind, x, y) {}
+    property var touches: []
+    function touch(key, kind, x, y) { touches = touches.concat([kind]) }
     function requestControl(key) { controlRequests = controlRequests.concat([key]) }
     function scroll(key, x, y, dx, dy) {}
     function screenshotClipboard(key) {}

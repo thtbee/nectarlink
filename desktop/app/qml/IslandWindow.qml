@@ -95,7 +95,7 @@ Window {
     readonly property color accentContent: light ? Theme.primaryContent : Theme.primaryContentOnDark
     // Errors (a muted microphone, a failed transfer) in the theme's red for
     // the pill's own lightness.
-    readonly property color danger: light ? Theme.error : Tokens.data.themes.bloom.status.dark.error
+    readonly property color danger: light ? Theme.error : Theme.errorOnDark
     // Icons on the dark pill get the lighter grade (light ink looks heavier).
     readonly property real iconGrade: light ? Theme.iconGradeLight : Theme.iconGradeDark
     function wash(alpha) { return light ? Qt.rgba(0, 0, 0, alpha * 0.7) : Qt.rgba(1, 1, 1, alpha) }
@@ -1882,7 +1882,8 @@ Window {
                 : NotificationList.latestApp
         }
         if (mode === "waiting") {
-            return DeviceList.count > 0
+            // With several devices it may wait for any of them.
+            return DeviceList.revision >= 0 && DeviceList.count === 1
                 ? qsTr("Will send when %1 is back").arg(DeviceList.deviceNameAt(0))
                 : qsTr("Will send when connected")
         }
@@ -2063,6 +2064,11 @@ Window {
                         const p2 = expandedView.expandedControlsRow.mapFromItem(pillBg, eventPoint.position)
                         if (p2.x >= 0 && p2.y >= 0 && p2.x <= expandedView.expandedControlsRow.width && p2.y <= expandedView.expandedControlsRow.height)
                             return
+                    }
+                    // A notification opens where it is, as the menu's Open does.
+                    if (islandWin.mode === "notification") {
+                        islandWin.runMenuAction("notification:open")
+                        return
                     }
                     islandWin.closePanel()
                     AppController.activateRequested()

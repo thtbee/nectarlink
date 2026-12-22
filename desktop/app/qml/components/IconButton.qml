@@ -32,6 +32,9 @@ FocusScope {
     property int badgeCount: 0
     // A held Enter or Space presses again and again: for steps, such as volume.
     property bool keyRepeats: false
+    // On, in a bar over a picture or video: a patch of its own color behind
+    // the icon, so it isn't told by color alone.
+    property bool lit: false
     property color iconColor: danger ? Theme.errorContent : filled ? (Theme.graphite ? Theme.surface : Theme.primaryContent)
         : (tonal ? Theme.secondaryContainerContent : Theme.surfaceContentVariant)
     signal clicked
@@ -81,6 +84,12 @@ FocusScope {
         scale: mouse.pressed ? Theme.pressScale : 1
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
+        Rectangle {
+            anchors.fill: parent
+            visible: button.lit
+            radius: parent.radius
+            color: Qt.rgba(button.iconColor.r, button.iconColor.g, button.iconColor.b, 0.22)
+        }
         GlassRim {
             visible: Theme.glass && (button.tonal || button.filled) && width > 0 && height > 0
             radius: body.radius
