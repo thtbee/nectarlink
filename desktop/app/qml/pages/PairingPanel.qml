@@ -355,6 +355,7 @@ Item {
 
                 Txt {
                     width: parent.width
+                    wrapMode: Text.WordWrap
                     role: "caption"
                     muted: true
                     visible: panel.state_ === "hosting"
