@@ -52,8 +52,3 @@ impl WakeStatus {
 pub fn query_wake_status() -> WakeStatus {
     WakeStatus::default()
 }
-
-#[allow(dead_code)]
-pub fn wake(_mac: &[u8]) -> Result<(), String> {
-    Err("wake-on-lan is not supported on macOS".into())
-}
