@@ -1907,10 +1907,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun sendFiles(
         pcId: String,
         uris: List<Uri>,
-        handoff: Boolean = false,
+        fromApp: Boolean = false,
         showOfflineToast: Boolean = false,
         onOpened: (() -> Unit)? = null,
-    ) = transfers.sendFiles(pcId, uris, handoff, showOfflineToast, onOpened)
+    ) = transfers.sendFiles(pcId, uris, fromApp, showOfflineToast, onOpened)
 
     /** Sends a folder the user picked, with everything in it. */
     fun sendFolder(pcId: String, tree: Uri) = transfers.sendFolder(pcId, tree)

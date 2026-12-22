@@ -334,6 +334,17 @@ pub(crate) fn new_id() -> String {
     (0..24).map(|_| ALPHABET[rand::random_range(0..ALPHABET.len())] as char).collect()
 }
 
+/// Starts the ID of a transfer another app on the sending phone started
+/// (`docs/protocol/files.md`). In the ID, so it also holds for a queued one.
+const FROM_APP: &str = "app_";
+
+/// Whether transfer `id` came from another app on the sending device, whose
+/// user may not have picked these files: saved like any, but not put on the
+/// clipboard.
+pub fn is_from_app(id: &str) -> bool {
+    id.starts_with(FROM_APP)
+}
+
 pub(crate) fn cleanup_staging_id(shared: &Shared, id: &str) {
     let dir = shared.queue_staging_dir().join(id);
     let _ = std::fs::remove_dir_all(&dir);

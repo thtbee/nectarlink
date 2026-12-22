@@ -259,8 +259,8 @@ pub use timeline::{
 pub use traffic::KindTraffic as LinkTraffic;
 pub use transfer::{
     Direction, FileSource, INCOMING_STAGING_DIR, OutgoingFile, RECORDER, RecordingMarker, Transfer,
-    TransferFailure, TransferState, incoming_staging_sub_dir, mark_from_elsewhere, outgoing_paths,
-    safe_file_name, save_received, storable_name,
+    TransferFailure, TransferState, incoming_staging_sub_dir, is_from_app, mark_from_elsewhere,
+    outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use wallpaper::Wallpaper;

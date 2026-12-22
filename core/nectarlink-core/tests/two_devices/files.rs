@@ -64,6 +64,28 @@ async fn files_for_sharing_preserve_the_request_from_queue_to_receiver() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn files_from_another_app_say_so_to_the_receiver() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let src = tempfile::tempdir().unwrap();
+    let file = || vec![outgoing(src.path(), "notes.txt", b"notes")];
+
+    let shared = with_timeout("from an app", phone.node.send_files_from_app(pc_id, file())).await.unwrap();
+    let received = wait_transfer(&mut pc, &shared, "received from an app", |t| {
+        assert!(nectarlink_core::is_from_app(&t.id));
+        assert!(!t.open_on_arrival);
+        saved(t)
+    })
+    .await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), b"notes");
+
+    let picked = with_timeout("picked", phone.node.send_files(pc_id, file())).await.unwrap();
+    assert!(!nectarlink_core::is_from_app(&picked));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn folders_arrive_with_their_layout() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;

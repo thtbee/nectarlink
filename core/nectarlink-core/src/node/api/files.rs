@@ -22,6 +22,16 @@ impl Node {
         transfer::send_handoff(&self.shared, peer, files).await
     }
 
+    /// Sends files another app on this device handed over: the receiver saves
+    /// them, but doesn't put them on its clipboard ([`transfer::is_from_app`]).
+    pub async fn send_files_from_app(
+        &self,
+        peer: DeviceId,
+        files: Vec<transfer::OutgoingFile>,
+    ) -> Result<String> {
+        transfer::send_from_app(&self.shared, peer, files).await
+    }
+
     /// Sends files to a paired device and asks it to show its share chooser
     /// once they arrive. Receivers without a chooser still save the files.
     pub async fn send_share_files(
