@@ -34,6 +34,9 @@ class NotificationListener : NotificationListenerService() {
 
     /** Keys already sent, so an update that shouldn't alert again doesn't. */
     private val sent = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** Updates whose turn hasn't come, unread, with the ranking they came with. Only the worker uses it. */
+    private val waiting = HashMap<String, Pair<StatusBarNotification, RankingMap?>>()
     @Volatile private var lastAppliedHint: Int? = null
 
     override fun onListenerConnected() {
@@ -48,9 +51,12 @@ class NotificationListener : NotificationListenerService() {
             val snapshot = runCatching { activeNotifications?.toList().orEmpty() }.getOrDefault(emptyList())
             val ranking = runCatching { currentRanking }.getOrNull()
             limiter.clear()
+            waiting.clear()
             sent.clear()
             val (calls, others) = snapshot.partition { core.appCalls.isAppCall(it) }
             calls.forEach { reportCall(it, ranking) }
+            // Calls that ended while Android had disconnected this.
+            core.appCalls.keepOnly(calls.mapTo(HashSet()) { it.key })
             val items = others.mapNotNull { readSafely(it, ranking, update = false) }
             sent.addAll(items.map { it.key })
             core.notificationAccessChanged(true, items)
@@ -60,9 +66,13 @@ class NotificationListener : NotificationListenerService() {
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
         lastAppliedHint = null
+        val allowed = hasAccess(this)
         work {
             limiter.clear()
+            waiting.clear()
             sent.clear()
+            // Taken away for good: how a call goes on can't be told any more.
+            if (!allowed) core.appCalls.keepOnly(emptySet())
             core.notificationAccessChanged(false, emptyList())
         }
         // Still allowed: the system let go of it (a vendor killed the app, say).
@@ -72,7 +82,7 @@ class NotificationListener : NotificationListenerService() {
         // bounce between bind and unbind inside Android without end.
         if (shouldRebind(
                 quit = Preferences.isAppQuit(this),
-                allowed = androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName),
+                allowed = allowed,
             )
         ) {
             requestRebind(component(this))
@@ -95,23 +105,41 @@ class NotificationListener : NotificationListenerService() {
             }
             // A call's notification that stopped being one ("Call ended") ends it.
             core.appCalls.removed(sbn)
-            val notification = readSafely(sbn, rankingMap, update = key in sent, livePost = true)
-            if (notification == null) {
-                // Something we mirrored may have turned into something we don't
-                // (e.g. it became ongoing); take it away on the PC.
-                limiter.cancel(key)
-                if (sent.remove(key)) core.notificationRemoved(key)
+            // An update that can't alert, sooner after the last than PCs get one (a
+            // download's progress): only the newest is read, when its turn comes. Reading
+            // them takes the app's name, icon and pictures each time.
+            val wait = if (key in sent && isQuietUpdate(sbn.notification?.flags ?: 0)) limiter.waitFor(key) else 0L
+            if (wait > 0L) {
+                if (waiting.put(key, sbn to rankingMap) == null) {
+                    scheduleAfter(wait) { waiting.remove(key)?.let { (latest, ranking) -> mirror(latest, ranking) } }
+                }
                 return@work
             }
-            sent.add(key)
-            limiter.onPosted(notification)
+            waiting.remove(key)
+            mirror(sbn, rankingMap)
         }
+    }
+
+    /** Reads a notification and passes it on to PCs. On the worker. */
+    private fun mirror(sbn: StatusBarNotification, rankingMap: RankingMap?) {
+        val key = sbn.key
+        val notification = readSafely(sbn, rankingMap, update = key in sent, livePost = true)
+        if (notification == null) {
+            // Something we mirrored may have turned into something we don't
+            // (e.g. it became ongoing); take it away on the PC.
+            limiter.cancel(key)
+            if (sent.remove(key)) core.notificationRemoved(key)
+            return
+        }
+        sent.add(key)
+        limiter.onPosted(notification)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         val key = sbn.key
         work {
             core.appCalls.removed(sbn)
+            waiting.remove(key)
             limiter.cancel(key)
             if (sent.remove(key)) core.notificationRemoved(key)
         }
@@ -175,7 +203,9 @@ class NotificationListener : NotificationListenerService() {
         work {
             val items = runCatching {
                 val ranking = currentRanking
-                activeNotifications.orEmpty().mapNotNull { readSafely(it, ranking, update = true) }
+                activeNotifications.orEmpty()
+                    .filterNot { core.appCalls.isAppCall(it) }
+                    .mapNotNull { readSafely(it, ranking, update = true) }
             }.getOrDefault(emptyList())
             sent.addAll(items.map { it.key })
             core.notificationsRefreshed(items)
@@ -211,6 +241,9 @@ class NotificationListener : NotificationListenerService() {
          * itself, and asking again would bounce between bind and unbind without end.
          */
         internal fun shouldRebind(quit: Boolean, allowed: Boolean): Boolean = allowed && !quit
+
+        /** Whether an update with these flags makes no sound, whatever it says. */
+        internal fun isQuietUpdate(flags: Int): Boolean = flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0
 
         /** The connected listener, if notification access is granted. */
         @Volatile
