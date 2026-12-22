@@ -55,7 +55,7 @@ fn a_placeholder_keeps_which_version_of_the_file_it_shows() {
     assert_eq!(version_in(&identity_of(None)), None);
     assert!(!identity_of(None).is_empty());
     // Made by an earlier version, or not ours to read.
-    assert_eq!(version_in(b"DCIM/a:1.jpg\042:1700000000123"), Some(version));
+    assert_eq!(version_in(b"DCIM/a:1.jpg\x0042:1700000000123"), Some(version));
     assert_eq!(version_in(b"DCIM/a.jpg"), None);
     assert_eq!(version_in(b"DCIM/a.jpg\0x:1"), None);
     assert_eq!(version_in(&[0xff, 0, b'1']), None);
