@@ -275,6 +275,8 @@ pub fn export_to(device: DeviceId, path: PathBuf) {
             outcome
         });
         state().busy.remove(&device);
+        // Back up now, pressed meanwhile, runs now.
+        wake().notify_one();
         match outcome {
             Ok(_) => set_activity(device, Activity::Exported(path)),
             Err(VaultError::Locked) => set_activity(device, Activity::Problem(locked_text())),
@@ -437,6 +439,11 @@ pub fn start() {
                 .read(|s| s.devices.iter().filter(|d| !d.is_pc()).map(|d| d.id).collect());
             let now = now_ms();
             for device in phones {
+                // Its file is being written: asked for again once that's done.
+                if wanted.contains(&device) && state().busy.contains(&device) {
+                    state().wanted.insert(device);
+                    continue;
+                }
                 let attempt = state().attempts.get(&device).copied();
                 let due_now = wanted.contains(&device) || due(summary(device).last_backup, attempt, now);
                 if due_now && allowed(device) && online(device) {

@@ -549,13 +549,15 @@ fn send_chat_reply(thread_id: String, body: String) {
     if text.is_empty() {
         return;
     }
+    let Some(node) = core_host::node() else { return not_ready() };
     let now = now_ms();
     let local_id = -now.max(1);
     let Some(device) = state(|s| {
+        let peer = s.device?;
         s.sending = true;
         s.chat_messages.push(ChatMessageRecord {
             id: local_id,
-            peer: s.device?,
+            peer,
             thread_id: thread_id.clone(),
             sender: None,
             text: text.clone(),
@@ -563,12 +565,11 @@ fn send_chat_reply(thread_id: String, body: String) {
             self_sent: true,
             avatar: None,
         });
-        s.device
+        Some(peer)
     }) else {
         return;
     };
     changed();
-    let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let result = node.reply_chat_thread(device, &thread_id, text).await;
         let refreshed_threads = chat_threads_of(&node, device);
@@ -596,14 +597,21 @@ fn send_chat_reply(thread_id: String, body: String) {
     });
 }
 
+/// The app is still starting: nothing can be sent, and nothing is waiting to be.
+fn not_ready() {
+    crate::bridge::app::show_message(crate::bridge::app::describe(&nectarlink_core::Error::Offline));
+}
+
 /// Sends a text (and optional staged MMS image attachment) to a number, then
 /// opens it. To several numbers, one group text (#720).
 pub fn send_to(to: Vec<String>, body: String) {
     static NEXT_LOCAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let Some(node) = core_host::node() else { return not_ready() };
     let now = now_ms();
     let seq = NEXT_LOCAL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let local_id = format!("local:{now}:{seq}");
     let Some((device, attachments, unsent, sim)) = state(|s| {
+        let device = s.device?;
         if s.staged_attachment.as_ref().is_some_and(|a| a.pending.is_some()) {
             return None;
         }
@@ -653,12 +661,11 @@ pub fn send_to(to: Vec<String>, body: String) {
                 },
             );
         }
-        Some((s.device?, attachments, unsent, sim))
+        Some((device, attachments, unsent, sim))
     }) else {
         return;
     };
     changed();
-    let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let group = to.len() > 1;
         let result = if group {
