@@ -55,8 +55,6 @@ pub struct MirrorRecorder {
     pub(super) fps: u32,
     audio_cfg: Option<(u32, u8)>,
     pub(super) sps_pps: Vec<u8>,
-    pub(super) started: Instant,
-    started_epoch_ms: i64,
     got_keyframe: bool,
     /// When the first keyframe was written: the picture's time zero.
     pub(super) video_started: Option<Instant>,
@@ -82,8 +80,6 @@ impl MirrorRecorder {
         fps: u32,
         audio_cfg: Option<(u32, u8)>,
     ) -> MirrorRecorder {
-        let started_epoch_ms =
-            SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
         let payload_tmp_path = temp_payload_path_for(&path);
         MirrorRecorder {
             path,
@@ -95,8 +91,6 @@ impl MirrorRecorder {
             fps: fps.max(1),
             audio_cfg,
             sps_pps: Vec::new(),
-            started: Instant::now(),
-            started_epoch_ms,
             got_keyframe: false,
             video_started: None,
             first_pts_us: None,
@@ -107,14 +101,6 @@ impl MirrorRecorder {
             audio_frames: 0,
             audio_lead_frames: 0,
         }
-    }
-
-    pub fn started_at(&self) -> Instant {
-        self.started
-    }
-
-    pub fn started_epoch_ms(&self) -> i64 {
-        self.started_epoch_ms
     }
 
     /// Seeds cached SPS/PPS NAL units collected before recording started.
@@ -130,21 +116,6 @@ impl MirrorRecorder {
     /// Whether the first keyframe is in: from then on the size is fixed.
     pub fn is_writing(&self) -> bool {
         self.got_keyframe
-    }
-
-    /// Updates stream dimensions before the first keyframe initializes the recording.
-    pub fn on_config(&mut self, width: u32, height: u32) {
-        if !self.got_keyframe && width > 0 && height > 0 {
-            self.width = width;
-            self.height = height;
-        }
-    }
-
-    /// Updates audio configuration before the first keyframe initializes the recording.
-    pub fn on_audio_config(&mut self, rate: u32, channels: u8) {
-        if !self.got_keyframe && rate > 0 && channels > 0 {
-            self.audio_cfg = Some((rate, channels));
-        }
     }
 
     fn write_video_sample(&mut self, pts_100ns: u64, keyframe: bool, data: &[u8]) -> Result<(), String> {

@@ -776,6 +776,8 @@ fn main() -> ExitCode {
 
     tracing::info!(code, "shutting down");
     disconnect_alerts::shutdown();
+    // Before the deadline below: a recording that isn't finished doesn't play.
+    mirror::finish_recordings();
     let quit = quit_watchdog::Watchdog::start(quit_watchdog::DEADLINE, move |step| {
         tracing::error!(step = step.name(), "shutdown stuck, ending the process");
         nectarlink_core::diag::crash::end_run();

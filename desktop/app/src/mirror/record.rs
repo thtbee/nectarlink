@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::*;
+use super::{
+    recording::{Format, Outcome, Recording},
+    *,
+};
 
 #[derive(Clone)]
 pub(super) enum LatestFrame {
@@ -27,10 +30,19 @@ pub(super) type FrameMap = HashMap<Window, LatestFrame>;
 
 /// Latest displayed frame per window, for instant screenshots.
 static FRAMES: Mutex<Option<FrameMap>> = Mutex::new(None);
-/// Active MP4 recorders per window.
-pub(super) static RECORDERS: Mutex<Option<HashMap<Window, MirrorRecorder>>> = Mutex::new(None);
-/// Fast atomic count of active recorders to skip locking RECORDERS on the 60fps packet/audio hot path.
-pub(super) static ACTIVE_RECORDERS: AtomicUsize = AtomicUsize::new(0);
+/// The recordings going on, per window. Held only for a moment: each writes
+/// its file on a thread of its own.
+static RECORDINGS: Mutex<Option<HashMap<Window, Recording>>> = Mutex::new(None);
+/// How many there are, to skip the lock for each packet while there are none.
+static ACTIVE_RECORDINGS: AtomicUsize = AtomicUsize::new(0);
+
+/// Runs `f` on `window`'s recording, if it's being recorded.
+pub(super) fn with_recording<T>(window: &Window, f: impl FnOnce(&mut Recording) -> T) -> Option<T> {
+    if ACTIVE_RECORDINGS.load(Ordering::Acquire) == 0 {
+        return None;
+    }
+    RECORDINGS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|m| m.get_mut(window)).map(f)
+}
 /// Latest video stream dimensions per window.
 pub(super) static LAST_CONFIG: Mutex<Option<HashMap<Window, (u32, u32)>>> = Mutex::new(None);
 /// Latest audio stream format `(rate, channels)` per device.
@@ -112,7 +124,12 @@ pub(super) fn latest_bitmap(window: &Window) -> Option<Bitmap> {
 }
 
 /// Copies the current mirror frame for `window` to the PC clipboard as PNG.
+/// Off the caller's thread: reading a picture back and packing it takes a while.
 pub fn screenshot_clipboard(window: Window) {
+    nectarlink_core::threads::spawn("mirror-screenshot", move || copy_screenshot(window));
+}
+
+fn copy_screenshot(window: Window) {
     let Some(bitmap) = latest_bitmap(&window) else {
         set_notice(window, tr!("Mirror", "Wait for the screen to appear first"));
         show_message(tr!("Mirror", "Wait for the screen to appear first."));
@@ -134,8 +151,13 @@ pub fn screenshot_clipboard(window: Window) {
     }
 }
 
-/// Saves the current mirror frame for `window` to `Downloads\Nectarlink` as a PNG file.
+/// Saves the current mirror frame for `window` to `Downloads\Nectarlink` as a PNG file,
+/// off the caller's thread.
 pub fn screenshot_file(window: Window) {
+    nectarlink_core::threads::spawn("mirror-screenshot", move || save_screenshot(window));
+}
+
+fn save_screenshot(window: Window) {
     let Some(bitmap) = latest_bitmap(&window) else {
         set_notice(window, tr!("Mirror", "Wait for the screen to appear first"));
         show_message(tr!("Mirror", "Wait for the screen to appear first."));
@@ -217,25 +239,12 @@ pub fn screenshot_file(window: Window) {
 
 /// Whether `window` is currently recording to an MP4 file.
 pub fn is_recording(window: &Window) -> bool {
-    ACTIVE_RECORDERS.load(Ordering::Relaxed) > 0
-        && RECORDERS
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .is_some_and(|m| m.contains_key(window))
+    with_recording(window, |_| ()).is_some()
 }
 
 /// Unix epoch milliseconds when the active recording for `window` started (`0` if not recording).
 pub fn recording_started_ms(window: &Window) -> i64 {
-    if ACTIVE_RECORDERS.load(Ordering::Relaxed) == 0 {
-        return 0;
-    }
-    RECORDERS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .and_then(|m| m.get(window))
-        .map_or(0, MirrorRecorder::started_epoch_ms)
+    with_recording(window, |r| r.started_epoch_ms()).unwrap_or(0)
 }
 
 /// Starts or stops MP4 recording for `window`.
@@ -259,7 +268,6 @@ pub fn toggle_recording(window: Window) {
         show_message(tr!("Mirror", "Couldn't start recording."));
         return;
     }
-    let path = crate::photos::free_path(&dir, &base_name);
     let (width, height) = LAST_CONFIG
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -293,19 +301,30 @@ pub fn toggle_recording(window: Window) {
         return;
     }
     let fps = with_frame_rate(OPTIONS, on_relay(&window.device)).fps;
-    let mut recorder = MirrorRecorder::new(path, width, height, fps, audio_cfg);
-    recorder.set_codec(codec);
-    if let Some(sps_pps) =
-        LAST_SPS_PPS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|m| m.get(&window))
-    {
-        recorder.set_sps_pps(sps_pps);
-    }
+    let recording = Recording::start(
+        Format::new(width, height, codec),
+        audio_cfg,
+        // Another file starts when the phone is turned: "... (2).mp4".
+        move |format, audio, sps_pps| {
+            let path = crate::photos::free_path(&dir, &base_name);
+            let mut file = MirrorRecorder::new(path, format.width, format.height, fps, audio);
+            file.set_codec(format.codec);
+            file.set_sps_pps(sps_pps);
+            file
+        },
+        move |outcome| recording_over(window, outcome),
+    );
+    let Some(recording) = recording else {
+        set_notice(window, tr!("Mirror", "Couldn't start recording"));
+        show_message(tr!("Mirror", "Couldn't start recording."));
+        return;
+    };
 
     {
-        let mut guard = RECORDERS.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = RECORDINGS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(HashMap::new);
-        map.insert(window, recorder);
-        ACTIVE_RECORDERS.store(map.len(), Ordering::Release);
+        map.insert(window, recording);
+        ACTIVE_RECORDINGS.store(map.len(), Ordering::Release);
     }
 
     set_notice(window, tr!("Mirror", "Recording started"));
@@ -315,79 +334,111 @@ pub fn toggle_recording(window: Window) {
     }
 }
 
-/// Stops and finalizes any active MP4 recording for `window`.
+/// Ends the recording of `window`, if there is one: its file is finished on
+/// the recording's own thread, which then says where it is.
 pub fn stop_recording(window: Window) {
-    let recorder = {
-        let mut guard = RECORDERS.lock().unwrap_or_else(|e| e.into_inner());
-        let rec = guard.as_mut().and_then(|m| m.remove(&window));
-        ACTIVE_RECORDERS.store(guard.as_ref().map_or(0, HashMap::len), Ordering::Release);
-        rec
+    let recording = {
+        let mut guard = RECORDINGS.lock().unwrap_or_else(|e| e.into_inner());
+        let recording = guard.as_mut().and_then(|m| m.remove(&window));
+        ACTIVE_RECORDINGS.store(guard.as_ref().map_or(0, HashMap::len), Ordering::Release);
+        recording
     };
-    let Some(recorder) = recorder else { return };
-    core_host::host().hub.changed(Changes::MIRROR);
-    let duration_secs = recorder.started_at().elapsed().as_secs().max(1);
+    if recording.is_some() {
+        drop(recording);
+        core_host::host().hub.changed(Changes::MIRROR);
+    }
+}
 
-    core_host::spawn(async move {
-        let res = tokio::task::spawn_blocking(move || recorder.finish()).await;
-        match res {
-            Ok(Ok(path)) => {
-                let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("Mirror.mp4").to_owned();
-                let size_bytes = std::fs::metadata(&path).map_or(0, |m| m.len());
-                if let Some(node) = core_host::node() {
-                    node.record_timeline(
-                        nectarlink_core::TimelineKind::Recording,
-                        window.device,
-                        true,
-                        file_name.clone(),
-                        tr!("Mirror", "Mirror recording"),
-                        path.to_string_lossy().into_owned(),
-                        size_bytes,
-                        duration_secs,
-                        None,
-                    );
-                }
-                let device_name = core_host::host()
-                    .hub
-                    .read(|s| s.name_of(&window.device))
-                    .unwrap_or_else(|| tr!("App", "your phone"));
-                let toast_body = if cfg!(windows) {
-                    tr!("Mirror", "Recording from %1, saved in Downloads\\Nectarlink", device_name)
-                } else {
-                    tr!("Mirror", "Recording from %1, saved in Downloads/Nectarlink", device_name)
-                };
-                toast::show(Toast {
-                    device: TOAST_GROUP.into(),
-                    key: path.to_string_lossy().into_owned(),
-                    title: file_name.clone(),
-                    body: toast_body,
-                    attribution: "NectarLink".into(),
-                    icon: None,
-                    image: None,
-                    actions: vec![
-                        (ACTION_OPEN.into(), tr!("Mirror", "Open")),
-                        (ACTION_SHOW.into(), tr!("Mirror", "Show in folder")),
-                    ],
-                    reply: None,
-                    silent: false,
-                    progress: None,
-                    call: false,
-                    persistent: false,
-                });
-                set_notice(window, tr!("Mirror", "Saved %1", file_name));
-                let saved_msg = if cfg!(windows) {
-                    tr!("Mirror", "Saved %1 to Downloads\\Nectarlink.", file_name)
-                } else {
-                    tr!("Mirror", "Saved %1 to Downloads/Nectarlink.", file_name)
-                };
-                show_message(saved_msg);
-            }
-            Ok(Err(msg)) => {
-                set_notice(window, msg.clone());
-                show_message(msg);
-            }
-            Err(e) => {
-                tracing::warn!(error = %e, "mirror recording finalize panicked");
-            }
+/// How long quitting waits for recordings to be saved. An unfinished file
+/// doesn't play, and a long one's sound can take a while.
+const SAVE_WAIT: Duration = Duration::from_secs(30);
+
+/// Ends every recording and waits until it's saved. Call when the app quits,
+/// while the core still runs.
+pub fn finish_recordings() {
+    let going_on = std::mem::take(&mut *RECORDINGS.lock().unwrap_or_else(|e| e.into_inner()));
+    ACTIVE_RECORDINGS.store(0, Ordering::Release);
+    drop(going_on);
+    let left = super::recording::wait_for_writers(SAVE_WAIT);
+    if left > 0 {
+        tracing::warn!(left, "recordings weren't saved in time at quit");
+    }
+}
+
+/// A recording of `window` is on disk (or not): says so, on its thread.
+fn recording_over(window: Window, outcome: Outcome) {
+    let Outcome { files, error } = outcome;
+    if let Some(error) = error {
+        set_notice(window, error.clone());
+        show_message(error);
+    } else if files.is_empty() {
+        let nothing = tr!("Mirror", "Nothing was recorded: no picture came.");
+        set_notice(window, nothing.clone());
+        show_message(nothing);
+    }
+    let Some(first) = files.first() else { return };
+    let name_of = |path: &Path| path.file_name().and_then(|n| n.to_str()).unwrap_or("Mirror.mp4").to_owned();
+    if let Some(node) = core_host::node() {
+        for file in &files {
+            node.record_timeline(
+                nectarlink_core::TimelineKind::Recording,
+                window.device,
+                true,
+                name_of(&file.path),
+                tr!("Mirror", "Mirror recording"),
+                file.path.to_string_lossy().into_owned(),
+                std::fs::metadata(&file.path).map_or(0, |m| m.len()),
+                file.secs,
+                None,
+            );
         }
+    }
+    let file_name = name_of(&first.path);
+    let device_name =
+        core_host::host().hub.read(|s| s.name_of(&window.device)).unwrap_or_else(|| tr!("App", "your phone"));
+    let count = files.len().to_string();
+    let (toast_body, saved_msg) = match (files.len(), cfg!(windows)) {
+        (1, true) => (
+            tr!("Mirror", "Recording from %1, saved in Downloads\\Nectarlink", device_name),
+            tr!("Mirror", "Saved %1 to Downloads\\Nectarlink.", file_name),
+        ),
+        (1, false) => (
+            tr!("Mirror", "Recording from %1, saved in Downloads/Nectarlink", device_name),
+            tr!("Mirror", "Saved %1 to Downloads/Nectarlink.", file_name),
+        ),
+        // One file a picture size: the phone was turned, or the window resized.
+        (_, true) => (
+            tr!(
+                "Mirror",
+                "Recording from %1 in %2 files, saved in Downloads\\Nectarlink",
+                device_name,
+                count
+            ),
+            tr!("Mirror", "Saved the recording in %1 files to Downloads\\Nectarlink.", count),
+        ),
+        (_, false) => (
+            tr!("Mirror", "Recording from %1 in %2 files, saved in Downloads/Nectarlink", device_name, count),
+            tr!("Mirror", "Saved the recording in %1 files to Downloads/Nectarlink.", count),
+        ),
+    };
+    toast::show(Toast {
+        device: TOAST_GROUP.into(),
+        key: first.path.to_string_lossy().into_owned(),
+        title: file_name.clone(),
+        body: toast_body,
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: vec![
+            (ACTION_OPEN.into(), tr!("Mirror", "Open")),
+            (ACTION_SHOW.into(), tr!("Mirror", "Show in folder")),
+        ],
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
     });
+    set_notice(window, tr!("Mirror", "Saved %1", file_name));
+    show_message(saved_msg);
 }

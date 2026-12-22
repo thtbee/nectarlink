@@ -343,6 +343,10 @@ pub(super) fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
 
 pub(super) fn set_phase(window: Window, phase: Phase) {
     let showing = matches!(phase, Phase::Showing);
+    // Also when the stream was to start over, and didn't.
+    if matches!(phase, Phase::Ended(_)) {
+        stop_recording(window);
+    }
     let (showing, pending_notification) = state(|s| {
         // A share with no window here (the phone's sound on its own, or the
         // webcam's) never becomes the active window.

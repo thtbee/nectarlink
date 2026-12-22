@@ -101,6 +101,8 @@ pub fn report(window: super::Window, verdict: Verdict) {
     if window.session != MIRROR_SCREEN
         || !matches!(crate::settings::mirror_quality(), Quality::Adaptive(_))
         || super::on_relay(&window.device)
+        // Another size would split the recording.
+        || super::is_recording(&window)
     {
         return;
     }

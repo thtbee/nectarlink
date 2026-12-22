@@ -532,16 +532,6 @@ fn only_the_last_queued_picture_waits_for_the_window() {
 }
 
 #[test]
-fn a_turn_or_resize_mid_stream_counts_as_a_new_format() {
-    use super::{VideoCodec, stream_format_changed};
-    let h264 = VideoCodec::H264;
-    assert!(!stream_format_changed(None, (1080, 2400), None, h264), "the first config");
-    assert!(!stream_format_changed(Some((1080, 2400)), (1080, 2400), Some(h264), h264), "the same again");
-    assert!(stream_format_changed(Some((1080, 2400)), (2400, 1080), Some(h264), h264), "turned");
-    assert!(stream_format_changed(Some((1080, 2400)), (1080, 2400), Some(h264), VideoCodec::Hevc));
-}
-
-#[test]
 fn packets_the_decoder_refuses_are_counted_until_the_next_log() {
     // A picture frozen on undecodable packets logged nothing before (#1113).
     let window = super::Window { device: nectarlink_core::DeviceId([4; 32]), session: 3 };

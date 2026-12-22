@@ -12,7 +12,7 @@
 use crate::i18n::tr;
 use std::{
     path::{Path, PathBuf},
-    time::{Instant, SystemTime, UNIX_EPOCH},
+    time::Instant,
 };
 
 use windows::{
@@ -124,8 +124,6 @@ pub struct MirrorRecorder {
     audio_cfg: Option<(u32, u8)>,
     sps_pps: Vec<u8>,
     writer: Option<ActiveWriter>,
-    started_at: Instant,
-    started_epoch_ms: i64,
 }
 
 impl std::fmt::Debug for MirrorRecorder {
@@ -147,8 +145,6 @@ impl MirrorRecorder {
         fps: u32,
         audio_cfg: Option<(u32, u8)>,
     ) -> MirrorRecorder {
-        let started_epoch_ms =
-            SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
         MirrorRecorder {
             path,
             codec: VideoCodec::H264,
@@ -158,17 +154,7 @@ impl MirrorRecorder {
             audio_cfg,
             sps_pps: Vec::new(),
             writer: None,
-            started_at: Instant::now(),
-            started_epoch_ms,
         }
-    }
-
-    pub fn started_at(&self) -> Instant {
-        self.started_at
-    }
-
-    pub fn started_epoch_ms(&self) -> i64 {
-        self.started_epoch_ms
     }
 
     /// Seeds cached parameter sets collected before recording started.
@@ -192,36 +178,22 @@ impl MirrorRecorder {
         self.writer.is_some()
     }
 
-    /// Updates stream dimensions before the first keyframe initializes the writer.
-    pub fn on_config(&mut self, width: u32, height: u32) {
-        if self.writer.is_none() && width > 0 && height > 0 {
-            self.width = width;
-            self.height = height;
-        }
-    }
-
-    /// Updates audio configuration before the first keyframe initializes the writer.
-    pub fn on_audio_config(&mut self, rate: u32, channels: u8) {
-        if self.writer.is_none() && rate > 0 && channels > 0 {
-            self.audio_cfg = Some((rate, channels));
-        }
-    }
-
     /// Processes an incoming Annex-B H.264 or H.265 access unit.
     pub fn on_packet(&mut self, keyframe: bool, time_us: u64, data: &[u8]) -> Result<(), String> {
         if data.is_empty() {
             return Ok(());
         }
         let codec = self.codec;
-        merge_sps_pps(codec, &mut self.sps_pps, data);
+        let nals = annex_b_nals(codec, data);
+        merge_nals(codec, &mut self.sps_pps, &nals);
 
         // If this packet only carries parameter sets (SPS/PPS) without a coded frame,
         // keep them for the upcoming keyframe without writing an empty video sample.
-        if is_parameter_only(codec, data) {
+        if is_parameter_only(codec, &nals) {
             return Ok(());
         }
 
-        let is_keyframe = keyframe || has_idr_slice(codec, data);
+        let is_keyframe = keyframe || has_idr_slice(codec, &nals);
 
         if self.writer.is_none() {
             if !is_keyframe || self.width == 0 || self.height == 0 {
@@ -254,7 +226,7 @@ impl MirrorRecorder {
         let dur_hns = (10_000_000 / u64::from(self.fps.max(1))) as i64;
 
         let mut combined = Vec::new();
-        let payload: &[u8] = if is_keyframe && !data_has_sps_pps(codec, data) && !self.sps_pps.is_empty() {
+        let payload: &[u8] = if is_keyframe && !has_sps_pps(codec, &nals) && !self.sps_pps.is_empty() {
             combined.reserve(self.sps_pps.len() + data.len());
             combined.extend_from_slice(&self.sps_pps);
             combined.extend_from_slice(data);
@@ -266,6 +238,12 @@ impl MirrorRecorder {
         write_sample(&w.writer, w.video_stream, payload, hns, dur_hns, is_keyframe)
             .map_err(|e| e.to_string())?;
         w.video_frames_written += 1;
+        // The phone sends no sound while it's silent. The file's writer waits
+        // for the sound to catch up with the picture, keeping the picture in
+        // memory: silence keeps both going.
+        if hns.saturating_sub(w.last_audio_hns) > SILENT_FOR_HNS {
+            w.write_silence(hns - SILENCE_BEHIND_HNS).map_err(|e| e.to_string())?;
+        }
         Ok(())
     }
 
@@ -297,7 +275,7 @@ impl MirrorRecorder {
             return Ok(());
         }
         let dur_hns = ((frames as u64) * 10_000_000 / u64::from(rate.max(1))).max(1) as i64;
-        w.last_audio_hns = hns + dur_hns;
+        w.last_audio_hns = hns.saturating_add(dur_hns);
 
         write_sample(&w.writer, stream_idx, pcm, hns, dur_hns, false).map_err(|e| e.to_string())?;
         w.audio_samples_written += 1;
@@ -329,7 +307,28 @@ impl MirrorRecorder {
     }
 }
 
+/// No sound for this long (in 100-ns units): silence is written.
+const SILENT_FOR_HNS: i64 = 10_000_000;
+/// How far silence stays behind the picture, for sound that's on its way.
+const SILENCE_BEHIND_HNS: i64 = 5_000_000;
+
 impl ActiveWriter {
+    /// Fills the sound with silence from where it ends up to `until`.
+    fn write_silence(&mut self, until: i64) -> windows::core::Result<()> {
+        let Some((stream_idx, rate, channels)) = self.audio_stream else { return Ok(()) };
+        let rate = i64::from(rate.max(1));
+        // A second at a time, however long nothing came.
+        while self.last_audio_hns < until {
+            let frames = ((until - self.last_audio_hns).min(10_000_000) * rate / 10_000_000).max(1);
+            let dur_hns = (frames * 10_000_000 / rate).max(1);
+            let silence = vec![0u8; frames as usize * usize::from(channels.max(1)) * 2];
+            write_sample(&self.writer, stream_idx, &silence, self.last_audio_hns, dur_hns, false)?;
+            self.last_audio_hns += dur_hns;
+            self.audio_samples_written += 1;
+        }
+        Ok(())
+    }
+
     fn open(
         path: &Path,
         codec: VideoCodec,
@@ -401,7 +400,16 @@ impl ActiveWriter {
     }
 }
 
+fn takes_aac(rate: u32, channels: u8) -> bool {
+    matches!(rate, 44_100 | 48_000) && matches!(channels, 1 | 2)
+}
+
 unsafe fn add_aac_stream(writer: &IMFSinkWriter, rate: u32, channels: u8) -> windows::core::Result<u32> {
+    // Windows' AAC encoder takes only these. Asked first: a stream that was
+    // added can't be taken out of the file again.
+    if !takes_aac(rate, channels) {
+        return Err(windows::Win32::Media::MediaFoundation::MF_E_INVALIDMEDIATYPE.into());
+    }
     let ch = u32::from(channels);
     let block_align = ch * 2;
     // SAFETY: Media Foundation media type creation and stream setup.
@@ -460,7 +468,7 @@ fn write_sample(
 }
 
 /// Splits an Annex-B buffer into `(nal_type, nal_payload_without_start_code)` slices.
-fn annex_b_nals(codec: VideoCodec, data: &[u8]) -> Vec<(u8, &[u8])> {
+fn annex_b_nals(codec: VideoCodec, data: &[u8]) -> Vec<Nal<'_>> {
     let mut starts = Vec::new();
     let mut i = 0;
     while i + 3 <= data.len() {
@@ -489,8 +497,14 @@ fn annex_b_nals(codec: VideoCodec, data: &[u8]) -> Vec<(u8, &[u8])> {
 /// from `data` and merges them into `sps_pps`, the latest of each, with
 /// 4-byte `00 00 00 01` Annex-B start codes.
 pub fn merge_sps_pps(codec: VideoCodec, sps_pps: &mut Vec<u8>, data: &[u8]) {
+    merge_nals(codec, sps_pps, &annex_b_nals(codec, data));
+}
+
+/// A NAL unit's type and its bytes.
+type Nal<'a> = (u8, &'a [u8]);
+
+fn merge_nals(codec: VideoCodec, sps_pps: &mut Vec<u8>, nals: &[Nal<'_>]) {
     let kinds = codec.parameter_sets();
-    let nals = annex_b_nals(codec, data);
     if !nals.iter().any(|(t, _)| kinds.contains(t)) {
         return;
     }
@@ -498,7 +512,7 @@ pub fn merge_sps_pps(codec: VideoCodec, sps_pps: &mut Vec<u8>, data: &[u8]) {
     let mut latest: Vec<Option<Vec<u8>>> =
         kinds.iter().map(|kind| existing.iter().find(|(t, _)| t == kind).map(|(_, p)| p.to_vec())).collect();
     for (t, payload) in nals {
-        if let Some(slot) = kinds.iter().position(|k| *k == t) {
+        if let Some(slot) = kinds.iter().position(|k| k == t) {
             latest[slot] = Some(payload.to_vec());
         }
     }
@@ -509,17 +523,15 @@ pub fn merge_sps_pps(codec: VideoCodec, sps_pps: &mut Vec<u8>, data: &[u8]) {
     }
 }
 
-fn data_has_sps_pps(codec: VideoCodec, data: &[u8]) -> bool {
-    let nals = annex_b_nals(codec, data);
+fn has_sps_pps(codec: VideoCodec, nals: &[Nal<'_>]) -> bool {
     codec.parameter_sets().iter().all(|kind| nals.iter().any(|(t, _)| t == kind))
 }
 
-fn has_idr_slice(codec: VideoCodec, data: &[u8]) -> bool {
-    annex_b_nals(codec, data).iter().any(|&(t, _)| codec.is_random_access(t))
+fn has_idr_slice(codec: VideoCodec, nals: &[Nal<'_>]) -> bool {
+    nals.iter().any(|&(t, _)| codec.is_random_access(t))
 }
 
-fn is_parameter_only(codec: VideoCodec, data: &[u8]) -> bool {
-    let nals = annex_b_nals(codec, data);
+fn is_parameter_only(codec: VideoCodec, nals: &[Nal<'_>]) -> bool {
     !nals.is_empty() && nals.iter().all(|(t, _)| codec.parameter_sets().contains(t))
 }
 
@@ -565,7 +577,12 @@ mod tests {
         let mut rec = MirrorRecorder::new(mp4_path.clone(), 320, 240, 30, None);
         rec.set_codec(VideoCodec::from_name("h265"));
         for (i, unit) in units.iter().enumerate() {
-            rec.on_packet(has_idr_slice(VideoCodec::Hevc, unit), (i as u64) * 33_333, unit).unwrap();
+            rec.on_packet(
+                has_idr_slice(VideoCodec::Hevc, &annex_b_nals(VideoCodec::Hevc, unit)),
+                (i as u64) * 33_333,
+                unit,
+            )
+            .unwrap();
         }
         let saved = rec.finish().unwrap();
         let bytes = std::fs::read(&saved).unwrap();
@@ -585,12 +602,12 @@ mod tests {
         merge_sps_pps(VideoCodec::Hevc, &mut sets, units[0]);
         let kinds: Vec<u8> = annex_b_nals(VideoCodec::Hevc, &sets).iter().map(|(t, _)| *t).collect();
         assert_eq!(kinds, [32, 33, 34]);
-        assert!(has_idr_slice(VideoCodec::Hevc, units[0]));
-        assert!(!has_idr_slice(VideoCodec::Hevc, units[1]));
+        assert!(has_idr_slice(VideoCodec::Hevc, &annex_b_nals(VideoCodec::Hevc, units[0])));
+        assert!(!has_idr_slice(VideoCodec::Hevc, &annex_b_nals(VideoCodec::Hevc, units[1])));
         // Read as H.264, the same bytes hold no parameter sets: what went wrong before.
         let mut h264 = Vec::new();
         merge_sps_pps(VideoCodec::H264, &mut h264, units[0]);
-        assert!(!data_has_sps_pps(VideoCodec::H264, &h264));
+        assert!(!has_sps_pps(VideoCodec::H264, &annex_b_nals(VideoCodec::H264, &h264)));
     }
 
     #[test]
@@ -614,6 +631,39 @@ mod tests {
         assert!(contains_subslice(&bytes, b"mdat"), "missing mdat box");
         assert!(contains_subslice(&bytes, b"avc1"), "missing avc1 sample entry");
         let _ = std::fs::remove_file(&saved);
+    }
+
+    /// Windows can't make AAC of other rates, and a stream that can't be
+    /// written may not stay in the file.
+    #[test]
+    fn sound_windows_cant_encode_leaves_a_video_only_file() {
+        assert!(takes_aac(48_000, 2) && takes_aac(44_100, 1));
+        assert!(!takes_aac(32_000, 2) && !takes_aac(48_000, 6));
+        let dir = tempfile::tempdir().unwrap();
+        let units = access_units(include_bytes!("testdata/testsrc.h264"));
+        let mut rec = MirrorRecorder::new(dir.path().join("a.mp4"), 320, 240, 30, Some((32_000, 2)));
+        for (i, unit) in units.iter().enumerate() {
+            rec.on_packet(i % 5 == 0, (i as u64) * 33_333, unit).unwrap();
+        }
+        let bytes = std::fs::read(rec.finish().unwrap()).unwrap();
+        assert!(contains_subslice(&bytes, b"avc1"));
+        assert!(!contains_subslice(&bytes, b"mp4a"), "an empty sound track");
+    }
+
+    #[test]
+    fn a_silent_phone_gets_silence_behind_its_picture() {
+        let dir = tempfile::tempdir().unwrap();
+        let units = access_units(include_bytes!("testdata/testsrc.h264"));
+        let mut rec = MirrorRecorder::new(dir.path().join("a.mp4"), 320, 240, 30, Some((48_000, 2)));
+        for (i, unit) in units.iter().take(10).enumerate() {
+            rec.on_packet(i % 5 == 0, (i as u64) * 1_000_000, unit).unwrap();
+        }
+        let w = rec.writer.as_ref().unwrap();
+        let behind = w.last_video_hns - w.last_audio_hns;
+        assert!(w.audio_samples_written > 0);
+        assert!((0..=SILENT_FOR_HNS).contains(&behind), "{behind}");
+        let bytes = std::fs::read(rec.finish().unwrap()).unwrap();
+        assert!(contains_subslice(&bytes, b"mp4a"));
     }
 
     #[test]

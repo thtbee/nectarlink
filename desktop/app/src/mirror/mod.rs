@@ -175,6 +175,7 @@ mod audio;
 mod decode;
 mod input;
 mod record;
+mod recording;
 mod state;
 mod window;
 
@@ -853,7 +854,9 @@ pub fn on_event(event: &NodeEvent) {
         // Closed here: nothing to say. Stopped on the phone: say so.
         NodeEvent::Mirroring { device, session, on: false } => {
             let window = Window { device: *device, session: *session };
-            stop_recording(window);
+            if !is_restarting(&window) {
+                stop_recording(window);
+            }
             clear_window_buffers(&window);
             if *session == MIRROR_SCREEN {
                 let cleared_kb = state(|s| {
