@@ -17,7 +17,7 @@ pub(super) fn handle_propfind(
         StorageEntry { name: String::new(), size: 0, modified: 0, is_dir: true }
     } else {
         match fetch_entry(device, cache, rel) {
-            Ok(Some(e)) => e,
+            Ok(Some((_, e))) => e,
             Ok(None) => return send_empty_status(stream, "404 Not Found"),
             Err(status) => return send_empty_status(stream, status),
         }
@@ -30,13 +30,17 @@ pub(super) fn handle_propfind(
     if depth != "0" && target_entry.is_dir {
         match fetch_dir(device, cache, rel) {
             Ok(children) => {
-                for child in children {
+                for child in children.iter() {
                     let name = child.name.trim_matches('/');
                     if name.is_empty() || name == "." || name == ".." || name.contains('/') {
                         continue;
                     }
+                    // Left on the phone's card by a Mac: Finder can't open them here.
+                    if is_finder_metadata(name) {
+                        continue;
+                    }
                     let child_rel = join_rel(rel, name);
-                    append_propfind_response(&mut xml, &child_rel, &child);
+                    append_propfind_response(&mut xml, &child_rel, child);
                 }
             }
             Err(status) => return send_empty_status(stream, status),
@@ -84,8 +88,8 @@ pub(super) fn handle_get_or_head(
     if rel.is_empty() || is_finder_metadata(rel) {
         return send_empty_status(stream, "404 Not Found");
     }
-    let entry = match fetch_entry(device, cache, rel) {
-        Ok(Some(e)) => e,
+    let (rel_owned, entry) = match fetch_entry(device, cache, rel) {
+        Ok(Some(found)) => found,
         Ok(None) => return send_empty_status(stream, "404 Not Found"),
         Err(status) => return send_empty_status(stream, status),
     };
@@ -130,7 +134,6 @@ pub(super) fn handle_get_or_head(
     }
 
     let Some(node) = core_host::node() else { return false };
-    let rel_owned = rel.to_owned();
     let res = core_host::host().runtime.block_on(async move {
         let (_, mut recv) = node
             .storage_read_stream(device, &rel_owned, offset, Some(length))
@@ -194,7 +197,7 @@ pub(super) fn handle_put(
         }
     };
 
-    let rel_owned = rel.to_owned();
+    let rel_owned = name_on_phone(device, cache, rel);
     let src = source_path.to_owned();
     let res =
         core_host::host().runtime.block_on(async move { node.storage_write(device, &rel_owned, &src).await });
@@ -205,6 +208,57 @@ pub(super) fn handle_put(
         }
         Err(e) => send_empty_status(stream, core_err_to_http(&e)),
     }
+}
+
+/// Sends a file of `len` bytes to the phone as Finder writes it, so Finder's
+/// progress is the copy's, and nothing of it has to fit on this Mac.
+pub(super) fn handle_put_stream(
+    reader: &mut BufReader<impl Read>,
+    stream: &mut TcpStream,
+    device: DeviceId,
+    cache: &Mutex<DirCache>,
+    rel: &str,
+    len: u64,
+) -> bool {
+    let Some(node) = core_host::node() else {
+        // Refused before the body is read: the connection can't go on after it.
+        let _ = send_empty_status(stream, "503 Service Unavailable");
+        return false;
+    };
+    let to = name_on_phone(device, cache, rel);
+    let (pieces, arriving) = tokio::sync::mpsc::channel(8);
+    let runtime = &core_host::host().runtime;
+    let sending = runtime.spawn(async move { node.storage_write_pieces(device, to, len, arriving).await });
+    let all_read = feed_pieces(reader, len, |piece| pieces.blocking_send(piece).is_ok());
+    drop(pieces);
+    let sent =
+        runtime.block_on(sending).unwrap_or_else(|e| Err(nectarlink_core::Error::Internal(e.to_string())));
+    match sent {
+        Ok(_) => {
+            lock(cache).invalidate(rel);
+            send_empty_status(stream, "201 Created")
+        }
+        // Finder stopped, or part of the body is still on its way.
+        Err(e) => send_empty_status(stream, core_err_to_http(&e)) && all_read,
+    }
+}
+
+/// Reads `len` bytes and passes them on in pieces; whether all of them were
+/// read and taken.
+pub(super) fn feed_pieces(reader: &mut impl Read, len: u64, mut take: impl FnMut(Vec<u8>) -> bool) -> bool {
+    const PIECE: u64 = 256 * 1024;
+    let mut left = len;
+    while left > 0 {
+        let mut piece = vec![0; left.min(PIECE) as usize];
+        if reader.read_exact(&mut piece).is_err() {
+            return false;
+        }
+        left -= piece.len() as u64;
+        if !take(piece) {
+            return false;
+        }
+    }
+    true
 }
 
 pub(super) fn handle_mkcol(
@@ -242,13 +296,16 @@ pub(super) fn handle_delete(
     if rel.is_empty() {
         return send_empty_status(stream, "405 Method Not Allowed");
     }
-    if is_finder_metadata(rel) {
+    let found = fetch_entry(device, cache, rel);
+    // Finder's own file, dropped when it was written: there's nothing to
+    // delete, unless the phone's card has one from another Mac.
+    if is_finder_metadata(rel) && !matches!(found, Ok(Some(_))) {
         return send_empty_status(stream, "204 No Content");
     }
     let Some(node) = core_host::node() else {
         return send_empty_status(stream, "503 Service Unavailable");
     };
-    let rel_owned = rel.to_owned();
+    let rel_owned = found.ok().flatten().map_or_else(|| rel.to_owned(), |(path, _)| path);
     let res = core_host::host()
         .runtime
         .block_on(async move { node.storage_delete(device, &rel_owned, true).await });
@@ -280,8 +337,11 @@ pub(super) fn handle_move(
     if dest_rel.is_empty() {
         return send_empty_status(stream, "403 Forbidden");
     }
-    if is_finder_metadata(rel) || is_finder_metadata(&dest_rel) {
-        return send_empty_status(stream, "201 Created");
+    let found = fetch_entry(device, cache, rel).ok().flatten();
+    match finder_move(is_finder_metadata(rel), is_finder_metadata(&dest_rel), found.is_some()) {
+        FinderMove::Nothing => return send_empty_status(stream, "201 Created"),
+        FinderMove::Refuse => return send_empty_status(stream, "403 Forbidden"),
+        FinderMove::Real => {}
     }
     let Some(node) = core_host::node() else {
         return send_empty_status(stream, "503 Service Unavailable");
@@ -289,7 +349,7 @@ pub(super) fn handle_move(
     // WebDAV replaces what's at the destination unless told `Overwrite: F`
     // (RFC 4918 10.6); an app's safe save on the mount relies on it (#948).
     let replace = !req.headers.get("overwrite").is_some_and(|v| v.trim().eq_ignore_ascii_case("f"));
-    let old_owned = rel.to_owned();
+    let old_owned = found.map_or_else(|| rel.to_owned(), |(path, _)| path);
     let new_owned = dest_rel.clone();
     let res = core_host::host()
         .runtime
@@ -302,6 +362,28 @@ pub(super) fn handle_move(
             send_empty_status(stream, "201 Created")
         }
         Err(e) => send_empty_status(stream, core_err_to_http(&e)),
+    }
+}
+
+/// What moving a file means when Finder's own files, which this folder never
+/// sends to the phone, are part of it.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum FinderMove {
+    /// The phone has the file: move it there.
+    Real,
+    /// Finder's own on both ends: nothing is there, and nothing is lost.
+    Nothing,
+    /// What was written was dropped, or would seem gone: saying it worked
+    /// would lose a save.
+    Refuse,
+}
+
+pub(super) fn finder_move(from_finders: bool, to_finders: bool, on_phone: bool) -> FinderMove {
+    match (from_finders, to_finders) {
+        (false, false) => FinderMove::Real,
+        (true, _) if on_phone => FinderMove::Real,
+        (true, true) => FinderMove::Nothing,
+        _ => FinderMove::Refuse,
     }
 }
 
@@ -347,7 +429,7 @@ fn fetch_dir(
     device: DeviceId,
     cache: &Mutex<DirCache>,
     dir_rel: &str,
-) -> Result<Vec<StorageEntry>, &'static str> {
+) -> Result<Arc<Vec<StorageEntry>>, &'static str> {
     if let Some(cached) = lock(cache).get_dir(dir_rel) {
         return Ok(cached);
     }
@@ -359,21 +441,29 @@ fn fetch_dir(
         .runtime
         .block_on(async move { node.storage_list(device, &rel_owned).await })
         .map_err(|e| core_err_to_http(&e))?;
+    let entries = Arc::new(entries);
     lock(cache).insert_dir(dir_rel.to_owned(), entries.clone());
     Ok(entries)
 }
 
+/// The file or folder at `rel_path`, with its path as the phone has it: macOS
+/// may write accents another way, and the phone ignores letter case.
 fn fetch_entry(
     device: DeviceId,
     cache: &Mutex<DirCache>,
     rel_path: &str,
-) -> Result<Option<StorageEntry>, &'static str> {
+) -> Result<Option<(String, StorageEntry)>, &'static str> {
     let (parent, name) = match rel_path.rsplit_once('/') {
         Some((p, n)) => (p, n),
         None => ("", rel_path),
     };
     let entries = fetch_dir(device, cache, parent)?;
-    Ok(entries.into_iter().find(|e| e.name.trim_matches('/') == name))
+    Ok(find_named(&entries, name).map(|e| (join_rel(parent, e.name.trim_matches('/')), e.clone())))
+}
+
+/// `rel` as the phone has it, when it has that file.
+fn name_on_phone(device: DeviceId, cache: &Mutex<DirCache>, rel: &str) -> String {
+    fetch_entry(device, cache, rel).ok().flatten().map_or_else(|| rel.to_owned(), |(path, _)| path)
 }
 
 fn core_err_to_http(error: &nectarlink_core::Error) -> &'static str {

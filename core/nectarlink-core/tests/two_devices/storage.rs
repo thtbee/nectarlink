@@ -458,6 +458,26 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
         .unwrap();
     assert!(!storage_root.path().join("Projects/renamed.bin").exists());
 
+    // Sent as it comes in, with no file on the PC. One that breaks off changes nothing.
+    std::fs::write(storage_root.path().join("Projects/live.txt"), b"old").unwrap();
+    let (pieces, arriving) = tokio::sync::mpsc::channel(4);
+    pieces.send(b"new ".to_vec()).await.unwrap();
+    pieces.send(b"text".to_vec()).await.unwrap();
+    drop(pieces);
+    let done = with_timeout(
+        "write pieces",
+        pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, arriving),
+    )
+    .await
+    .unwrap();
+    assert_eq!(done.size, 8);
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/live.txt")).unwrap(), b"new text");
+    let (pieces, arriving) = tokio::sync::mpsc::channel(4);
+    pieces.send(b"cut".to_vec()).await.unwrap();
+    drop(pieces);
+    assert!(pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, arriving).await.is_err());
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/live.txt")).unwrap(), b"new text");
+
     // Only an empty folder, for a plain `rmdir`: one that got a file since stays.
     std::fs::create_dir_all(storage_root.path().join("Trips/Old")).unwrap();
     assert!(pc.node.storage_remove_empty_folder(phone_id, "Trips").await.is_err());

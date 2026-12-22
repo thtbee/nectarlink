@@ -29,17 +29,27 @@ use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
 use crate::{
     core_host,
     state::{Changes, CoreStatus},
-    storage::{base_sync_dir, folder_names, sanitize_folder_name},
+    storage::{base_sync_dir, find_named, folder_names, sanitize_folder_name},
 };
 
-const DIR_CACHE_TTL: Duration = Duration::from_secs(3);
+/// How long a listing is used again. The phone says when a folder it listed
+/// lately changes, and what's changed from here is dropped at once.
+const DIR_CACHE_TTL: Duration = Duration::from_secs(15);
+/// The most listings kept: a search through the whole phone keeps no more.
+const MAX_CACHED_DIRS: usize = 64;
 const MOUNT_RETRY_AFTER: Duration = Duration::from_secs(30);
 const STREAM_READ_CHUNK_BYTES: usize = 64 * 1024;
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_CONTROL_BODY_BYTES: usize = 1024 * 1024;
 const MAX_PUT_BODY_BYTES: u64 = 16 * 1024 * 1024 * 1024;
 const MAX_CONNECTIONS: usize = 32;
+/// Connections that haven't logged in yet are counted apart, so they can't
+/// take Finder's places, and get this long for their first request.
+const MAX_NEW_CONNECTIONS: usize = 16;
+const LOGIN_TIMEOUT: Duration = Duration::from_secs(5);
 const CONN_IO_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long **Open** waits for a folder that has to be mounted again.
+const OPEN_WAIT: Duration = Duration::from_secs(10);
 
 static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 static MAC_RECONCILING: Mutex<()> = Mutex::new(());
@@ -59,7 +69,25 @@ fn get_mounted_device(device: &DeviceId) -> Option<Arc<MountedDevice>> {
 }
 
 pub fn mounted_path_for(device: &DeviceId) -> Option<PathBuf> {
-    get_mounted_device(device).map(|m| m.mount_path.clone())
+    get_mounted_device(device).filter(|m| !m.is_dead()).map(|m| m.mount_path.clone())
+}
+
+/// Mounts a phone's folder again when it was ejected or its first mount
+/// failed, and waits a moment for it. Blocks: call it off the main thread.
+pub fn bring_back(device: DeviceId) {
+    let away = |m: &Arc<MountedDevice>| m.is_dead() || m.is_ejected();
+    let Some(mounted) = get_mounted_device(&device).filter(away) else { return };
+    // What the next sync takes for a folder to mount again.
+    mounted.wanted_back.store(true, Ordering::Release);
+    drop(mounted);
+    sync();
+    let deadline = Instant::now() + OPEN_WAIT;
+    while Instant::now() < deadline {
+        if get_mounted_device(&device).is_some_and(|m| m.is_there()) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 fn online_changed(device: DeviceId, online: bool) -> bool {
@@ -69,11 +97,11 @@ fn online_changed(device: DeviceId, online: bool) -> bool {
 
 #[derive(Default)]
 struct DirCache {
-    dirs: HashMap<String, (Instant, Vec<StorageEntry>)>,
+    dirs: HashMap<String, (Instant, Arc<Vec<StorageEntry>>)>,
 }
 
 impl DirCache {
-    fn get_dir(&mut self, dir_rel: &str) -> Option<Vec<StorageEntry>> {
+    fn get_dir(&mut self, dir_rel: &str) -> Option<Arc<Vec<StorageEntry>>> {
         if let Some((fetched_at, entries)) = self.dirs.get(dir_rel)
             && fetched_at.elapsed() < DIR_CACHE_TTL
         {
@@ -83,7 +111,13 @@ impl DirCache {
         None
     }
 
-    fn insert_dir(&mut self, dir_rel: String, entries: Vec<StorageEntry>) {
+    fn insert_dir(&mut self, dir_rel: String, entries: Arc<Vec<StorageEntry>>) {
+        self.dirs.retain(|_, (fetched_at, _)| fetched_at.elapsed() < DIR_CACHE_TTL);
+        while self.dirs.len() >= MAX_CACHED_DIRS {
+            let oldest = self.dirs.iter().min_by_key(|(_, (at, _))| *at).map(|(dir, _)| dir.clone());
+            let Some(oldest) = oldest else { break };
+            self.dirs.remove(&oldest);
+        }
         self.dirs.insert(dir_rel, (Instant::now(), entries));
     }
 
@@ -120,9 +154,36 @@ struct MountedDevice {
     dir_cache: Arc<Mutex<DirCache>>,
     worker: Mutex<Option<JoinHandle<()>>>,
     died_at: Mutex<Option<Instant>>,
+    /// When macOS mounted it.
+    mounted_at: Mutex<Option<Instant>>,
+    /// The phone was connected at the last sync.
+    online: AtomicBool,
+    /// The user wants it open: mount it again at the next sync.
+    wanted_back: AtomicBool,
+}
+
+/// Whether a phone's folder is mounted again. One the user ejected, or macOS
+/// dropped, comes back when the phone connects, or when it's opened from the
+/// app: not at every sync, which would undo the eject at once.
+fn mounts_again(gone: bool, just_connected: bool, wanted: bool) -> bool {
+    gone && (just_connected || wanted)
 }
 
 impl MountedDevice {
+    fn is_dead(&self) -> bool {
+        lock(&self.died_at).is_some()
+    }
+
+    fn is_there(&self) -> bool {
+        lock(&self.mounted_at).is_some() && is_webdav_mount(&self.mount_path)
+    }
+
+    /// Mounted a while ago, and not there anymore.
+    fn is_ejected(&self) -> bool {
+        lock(&self.mounted_at).is_some_and(|at| at.elapsed() > Duration::from_secs(3))
+            && !is_webdav_mount(&self.mount_path)
+    }
+
     fn retry_due(&self) -> bool {
         lock(&self.died_at).is_some_and(|t| t.elapsed() >= MOUNT_RETRY_AFTER)
     }
@@ -155,6 +216,8 @@ struct DesiredMount {
 
 pub fn start() {
     SHUTTING_DOWN.store(false, Ordering::Release);
+    // Copies to a phone that a crash cut short.
+    let _ = fs::remove_dir_all(core_host::host().data_dir.join("webdav-stage"));
     core_host::host().hub.subscribe(
         Changes::DEVICES | Changes::STATUS | Changes::CAPABILITIES | Changes::TOGGLES,
         || {
@@ -227,7 +290,13 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
         let existing = get_mounted_device(device);
         if let Some(mounted) = existing {
             let unchanged = mounted.mount_path == mount_path && mounted.device_name == *name;
-            if unchanged && !mounted.retry_due() {
+            let just_connected = *online && !mounted.online.swap(*online, Ordering::AcqRel);
+            if !*online {
+                mounted.online.store(false, Ordering::Release);
+            }
+            let wanted = mounted.wanted_back.swap(false, Ordering::AcqRel);
+            let gone = mounted.is_ejected() || (wanted && mounted.is_dead());
+            if unchanged && !mounted.retry_due() && !mounts_again(gone, just_connected, wanted) {
                 if *online {
                     mounted.clear_cache();
                 }
@@ -268,6 +337,9 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
             dir_cache,
             worker: Mutex::new(None),
             died_at: Mutex::new(None),
+            mounted_at: Mutex::new(None),
+            online: AtomicBool::new(*online),
+            wanted_back: AtomicBool::new(false),
         });
 
         let worker_mount = Arc::clone(&mounted);
