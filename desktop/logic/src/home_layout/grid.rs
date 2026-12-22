@@ -81,7 +81,8 @@ impl HomeLayout {
                 cards.push(card);
             }
         }
-        let mut layout = HomeLayout { v: VERSION, columns, weights, grid: 0, cards };
+        let rev = obj.get("rev").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let mut layout = HomeLayout { v: VERSION, columns, weights, grid: 0, rev, cards };
         layout.merge_new_ids(catalog);
         if !on_grid {
             // Saved in columns: onto the grid the way the columns looked.
@@ -92,7 +93,46 @@ impl HomeLayout {
             }
         }
         layout.place_unplaced();
+        if layout.rev < catalog.default.rev {
+            layout.bring_to_hero(catalog);
+        }
         Some(layout)
+    }
+
+    /// A Home arranged before the phone card was the page's hero. One nobody
+    /// had changed becomes today's default. An arranged one keeps every
+    /// card's place, width and size; only what the change would have taken
+    /// away or doubled is put right:
+    /// - the player sat inside a Medium or Large phone card whatever its own
+    ///   card said, so its card, hidden by then or not, shows now;
+    /// - Quick actions nobody had chosen drops the ones the phone card has.
+    fn bring_to_hero(&mut self, catalog: &Catalog) {
+        self.rev = catalog.default.rev;
+        let before = catalog.default_before_hero();
+        let untouched = self.cards.len() == before.cards.len()
+            && self
+                .cards
+                .iter()
+                .zip(&before.cards)
+                .all(|(card, old)| Card { fresh: false, ..card.clone() } == *old);
+        if untouched {
+            self.cards = catalog.default.cards.clone();
+            return;
+        }
+        if self.card("device").is_none_or(|device| device.size == Size::S) {
+            return;
+        }
+        for card in &mut self.cards {
+            match card.id.as_str() {
+                "nowPlaying" => card.hidden = false,
+                "quickActions"
+                    if card.items.as_deref().is_some_and(|items| items == QUICK_ACTIONS_BEFORE_HERO) =>
+                {
+                    card.items = Some(QUICK_ACTIONS_SHOWN.iter().map(|&item| item.to_owned()).collect());
+                }
+                _ => {}
+            }
+        }
     }
 
     /// Each column's first grid column and span when `lanes` columns show,

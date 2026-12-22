@@ -2,8 +2,9 @@
 import QtQuick
 import app.nectarlink
 
-// Home's quick actions: mirror, send, clipboard, find phone, camera and
-// webcam, as chosen.
+// Home's other actions: find phone, camera and webcam, and any of the phone
+// card's own (mirror, send, clipboard) someone chose to have here too. What
+// each does, needs and is called is here for both cards.
 HomeCardFrame {
     id: quickFrame
     required property Item home
@@ -26,7 +27,7 @@ HomeCardFrame {
         case "sendFiles": return qsTranslate("HomePage", "Send files")
         case "sendClipboard": return qsTranslate("HomePage", "Send clipboard")
         case "findPhone": return home.ringing ? qsTranslate("HomePage", "Stop ringing") : qsTranslate("HomePage", "Find phone")
-        case "continuity": return qsTranslate("HomePage", "Continuity Camera")
+        case "continuity": return qsTranslate("HomePage", "Take photo")
         case "webcam": return qsTranslate("HomePage", "Phone as webcam")
         case "openApp": return qsTranslate("HomePage", "Open an app")
         case "sendFolder": return qsTranslate("HomePage", "Send a folder")
@@ -177,7 +178,6 @@ HomeCardFrame {
                     deviceOnline: home.online
                     queueableWhenOffline: quickFrame.queueable(modelData)
                     playableWhenAddonMissing: modelData === "webcam"
-                    accented: modelData === "continuity"
                     title: quickFrame.tileTitle(modelData)
                     subtitle: quickFrame.tileSubtitle(modelData)
                     iconPath: quickFrame.tileIcon(modelData)

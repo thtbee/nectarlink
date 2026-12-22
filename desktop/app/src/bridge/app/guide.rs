@@ -247,13 +247,13 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             ),
         ),
         "continuity-camera" => (
-            tr!("Guide", "Continuity camera"),
+            tr!("Guide", "Take photo with phone"),
             tr!(
                 "Guide",
                 "What it does\n\
              Triggers your phone camera from any Windows app to snap a photo or scan a document, then copies the result to the Windows clipboard and pastes it into the active window.\n\n\
              Where to find it\n\
-             - Home › Continuity Camera.\n\n\
+             - Home › Take photo.\n\n\
              What it needs\n\
              - Camera permission on your phone."
             ),

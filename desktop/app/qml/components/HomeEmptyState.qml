@@ -11,8 +11,7 @@ Item {
 
     width: parent.width
     height: emptyColumn.implicitHeight + 64
-    visible: (arrange.layout.cards || []).every(c => c.hidden === true || !arrange.spec(c.id).hideable
-                                                 || arrange.folded(c.id))
+    visible: (arrange.layout.cards || []).every(c => c.hidden === true || !arrange.spec(c.id).hideable)
     Shape {
         id: emptyOutline
         anchors.fill: parent

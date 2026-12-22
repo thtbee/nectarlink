@@ -310,13 +310,13 @@ Item {
         },
         {
             id: "continuity_camera",
-            name: qsTr("Continuity camera"),
+            name: qsTr("Take photo with phone"),
             icon: Icons.camera,
             area: "camera_audio",
             capKey: "webcam",
             toggleKey: "",
             summary: qsTr("Capture a photo or scan a document with your phone and paste it into the active PC window."),
-            whereLabel: qsTr("Home › Continuity camera"),
+            whereLabel: qsTr("Home › Take photo"),
             needsLabel: qsTr("Camera permission on phone"),
             targetId: "home:continuity",
             docKey: "continuity-camera"
