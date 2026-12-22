@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.links.LinkNotifications
+import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.ui.watch.WatchActivity
 import app.nectarlink.core.WatchFileOffer
 
@@ -35,8 +36,9 @@ object WatchOffers {
         val from = pcName.ifEmpty { context.getString(R.string.your_pc) }
         val watch = WatchActivity.intent(context, pcId, from, player, title, file)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // Allowed only while NectarLink is in front; otherwise Android ignores it.
-        val opened = runCatching { context.startActivity(watch) }.isSuccess
+        // Allowed only while NectarLink is in front. Otherwise Android ignores it without
+        // a word, and the PC would hear that the phone shows an offer nobody can see.
+        val opened = MirrorRequests.inForeground(context) && runCatching { context.startActivity(watch) }.isSuccess
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
