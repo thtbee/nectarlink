@@ -43,6 +43,44 @@ fn conflict(path: &str, conflict_rel_path: &str) -> SyncAction {
     }
 }
 
+fn conflict_on_phone(path: &str, conflict_rel_path: &str) -> SyncAction {
+    SyncAction::ConflictRenamePhoneAndPush {
+        pc_path: path.into(),
+        phone_path: path.into(),
+        conflict_rel_path: conflict_rel_path.into(),
+    }
+}
+
+fn rule(mode: &str, remove_deleted: bool) -> FolderSyncRule {
+    FolderSyncRule {
+        id: "r".into(),
+        phone_id: DeviceId([6; 32]).to_string(),
+        phone_folder: "Notes".into(),
+        pc_folder: "C:\\Notes".into(),
+        mode: mode.into(),
+        enabled: true,
+        remove_deleted,
+        ignore_patterns: Vec::new(),
+        include_dotfiles: false,
+    }
+}
+
+fn listing(files: &[SyncEntry]) -> Listing {
+    let mut out = Listing { files: files.to_vec(), ..Default::default() };
+    out.finish();
+    out
+}
+
+/// What leaves the PC and the phone, both ways with the option on.
+fn plan_two_way_removals(
+    phone: &[SyncEntry],
+    pc: &[SyncEntry],
+    base: &Baseline,
+) -> (Vec<String>, Vec<String>) {
+    let plan = plan_rule_removals(&rule(MODE_TWO_WAY, true), &listing(phone), &listing(pc), base);
+    (plan.from_pc, plan.from_phone)
+}
+
 #[test]
 fn removals_only_touch_what_was_synced_and_left_alone() {
     let phone = vec![entry("kept.jpg", 1, 1_000)];
@@ -129,7 +167,15 @@ fn one_way_pc_to_phone_pushes_new_and_changed_and_never_pulls() {
     ];
     let base = baseline([("older_edit.txt", 8, 90_000)]);
     let actions = plan_two_way_sync_with_date(&phone, &pc, &base, MODE_PC_TO_PHONE, "MYPC", "20260420");
-    assert_eq!(actions, vec![push("new.txt"), push("bigger.txt"), push("older_edit.txt")]);
+    // bigger.txt was never synced: the phone's own is kept beside the PC's.
+    assert_eq!(
+        actions,
+        vec![
+            push("new.txt"),
+            conflict_on_phone("bigger.txt", "bigger (conflict-20260420-MYPC).txt"),
+            push("older_edit.txt")
+        ]
+    );
 }
 
 #[test]
@@ -687,7 +733,9 @@ fn copy_pass(
                 put(pc, entry(pc_path, src.size, src.modified_ms));
                 base.insert(sync_key(phone_path), same(src.size, src.modified_ms));
             }
-            SyncAction::ConflictRenamePcAndPull { .. } => panic!("no conflict here: {action:?}"),
+            SyncAction::ConflictRenamePcAndPull { .. } | SyncAction::ConflictRenamePhoneAndPush { .. } => {
+                panic!("no conflict here: {action:?}")
+            }
         }
     }
     (actions.len(), unsure)
@@ -837,16 +885,17 @@ fn an_ambiguous_file_is_compared_byte_for_byte_once_its_twin_is_gone() {
             "{mode}"
         );
     }
-    // One way to the phone, the PC's copy goes across: a same-size edit
-    // dated within two seconds of the phone's copy isn't missed.
+    // One way to the phone too: a same-size edit dated within two seconds of
+    // the phone's copy isn't missed, and the phone's isn't written over.
+    let compared = vec![conflict_on_phone("Song.mp3", "Song (conflict-20261201-PC).mp3")];
     assert_eq!(
         plan_two_way_sync_with_date(&phone, &pc[..1], &base, MODE_PC_TO_PHONE, "PC", "20261201"),
-        vec![push("Song.mp3")]
+        compared
     );
     let edited = vec![entry("Song.mp3", 3_000, 2_500)];
     assert_eq!(
         plan_two_way_sync_with_date(&phone, &edited, &base, MODE_PC_TO_PHONE, "PC", "20261201"),
-        vec![push("Song.mp3")]
+        compared
     );
 
     // The copy finds the same bytes and records them: nothing is left to do.
@@ -1027,7 +1076,7 @@ fn a_pc_edit_during_a_pull_gets_a_conflict_copy() {
         std::fs::write(&part, b"phone").unwrap();
         let conflict = dir.path().join(if snapshot.is_some() { "changed" } else { "new" });
         assert!(!still_as_listed(&dest, snapshot).unwrap());
-        assert!(place_pull(&part, &dest, snapshot, || conflict.clone()).unwrap());
+        assert_eq!(place_pull(&part, &dest, snapshot, || conflict.clone()).unwrap(), Pulled::KeptBoth);
         assert!(!part.exists());
         assert_eq!(std::fs::read(&dest).unwrap(), b"phone");
         assert_eq!(std::fs::read(&conflict).unwrap(), b"edited");
@@ -1262,11 +1311,11 @@ fn skipped_symlinks_block_pulls_and_two_way_phone_deletions_without_tripping_thr
     let link = pc_dir.join("Docs");
     assert!(make_dir_link(&link, &outside), "creating test directory symlink/junction failed");
 
-    let (pc_files, skipped_symlinks) = read_pc_entries_with_symlinks(&pc_dir);
-    assert_eq!(pc_files.len(), 1);
-    assert!(under_skipped_symlink("Docs/report.txt", &skipped_symlinks));
-    assert!(under_skipped_symlink("docs/report.txt", &skipped_symlinks));
-    assert!(!under_skipped_symlink("Docs2/report.txt", &skipped_symlinks));
+    let pc = list_pc_entries(&pc_dir, &IgnoreMatcher::default(), read_dir).unwrap();
+    assert_eq!(pc.files.len(), 1);
+    assert!(pc.hides(&sync_key("Docs/report.txt")));
+    assert!(!pc.hides(&sync_key("Docs2/report.txt")));
+    assert!(!pc.hides("keep.txt"));
 
     // More than MANY_REMOVALS (10) files under the skipped symlink must not trip
     // `too_many_removals` and cancel the genuine deletion of `gone.txt`.
@@ -1277,18 +1326,19 @@ fn skipped_symlinks_block_pulls_and_two_way_phone_deletions_without_tripping_thr
         phone_files.push(entry(&rel, 10, 1000));
         last_synced.insert(sync_key(&rel), same(10, 1000));
     }
+    let phone = listing(&phone_files);
+    let records = hidden_records(&last_synced, &phone, &pc, false);
+    let plan = plan_rule_removals(&rule(MODE_TWO_WAY, true), &phone, &pc, &records);
+    assert_eq!(plan.from_phone, vec!["gone.txt".to_owned()]);
 
-    let removal_baseline = filter_symlink_baseline(&last_synced, &skipped_symlinks);
-    let (_pc_removals, phone_removals) = plan_two_way_removals(&phone_files, &pc_files, &removal_baseline);
-    assert_eq!(phone_removals, vec!["gone.txt".to_owned()]);
-
-    let actions = filter_symlink_actions(
+    let actions = filter_hidden_actions(
         vec![
             pull("Docs/report.txt"),
             pull("other.txt"),
             conflict("Docs/report.txt", "Docs/report (conflict-20260101-PC).txt"),
         ],
-        &skipped_symlinks,
+        &phone,
+        &pc,
     );
     assert_eq!(actions, vec![pull("other.txt")]);
 }
@@ -1503,6 +1553,8 @@ fn pc_scan_and_fingerprint_apply_ignore_patterns_and_always_skip_internal_files(
 #[derive(Debug)]
 struct TestStoragePlatform {
     storage: Option<nectarlink_core::FolderStorage>,
+    /// Folders that can't be listed right now.
+    locked: std::sync::Arc<Mutex<HashSet<String>>>,
 }
 
 impl nectarlink_core::Platform for TestStoragePlatform {
@@ -1510,6 +1562,9 @@ impl nectarlink_core::Platform for TestStoragePlatform {
         &self,
         path: &str,
     ) -> Result<Vec<nectarlink_core::StorageEntry>, nectarlink_core::StorageError> {
+        if self.locked.lock().unwrap().contains(path) {
+            return Err(nectarlink_core::StorageError::Failed("busy".into()));
+        }
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.list(path)
     }
     fn storage_open_read(
@@ -1542,6 +1597,24 @@ impl nectarlink_core::Platform for TestStoragePlatform {
     }
 }
 
+fn remove_file(path: &Path) -> Result<(), String> {
+    std::fs::remove_file(path).map_err(|e| e.to_string())
+}
+
+/// A pass of `rule` with the phone it names.
+fn pass<'a>(node: &'a Node, rule: &'a FolderSyncRule, phone_folder: &'a str, pc_dir: &'a Path) -> Pass<'a> {
+    Pass {
+        node,
+        peer: rule.phone_id.parse().unwrap(),
+        rule,
+        pc_dir,
+        phone_folder,
+        pc_hostname: "TESTPC",
+        retry_failed: true,
+        pc_files: PcFiles { read_dir, remove: remove_file },
+    }
+}
+
 async fn wait_online_peer(events: &mut tokio::sync::broadcast::Receiver<NodeEvent>, peer: DeviceId) {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
     loop {
@@ -1556,6 +1629,87 @@ async fn wait_online_peer(events: &mut tokio::sync::broadcast::Receiver<NodeEven
     }
 }
 
+/// A PC and a phone, paired and connected over real QUIC storage streams.
+struct Two {
+    pc: Node,
+    phone: Node,
+    phone_id: DeviceId,
+    /// The PC's synced folder.
+    pc_sync: tempfile::TempDir,
+    /// The phone's shared storage.
+    phone_root: tempfile::TempDir,
+    /// Folders the phone can't list right now.
+    locked: std::sync::Arc<Mutex<HashSet<String>>>,
+    _state: [tempfile::TempDir; 2],
+}
+
+impl Two {
+    async fn start() -> Self {
+        nectarlink_core::stay_on_loopback();
+        use nectarlink_core::{
+            DeviceInfo, DeviceKind, FolderStorage, NodeConfig, PlainKeyProtector, STORAGE_READ, STORAGE_WRITE,
+        };
+        use std::sync::Arc;
+
+        let state = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
+        let phone_root = tempfile::tempdir().unwrap();
+        let locked = Arc::new(Mutex::new(HashSet::new()));
+        let make_info = |name: &str, kind: DeviceKind| DeviceInfo {
+            name: name.into(),
+            kind,
+            os: if kind == DeviceKind::Phone { "android" } else { "windows" }.into(),
+            os_ver: "test".into(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: None,
+        };
+
+        let mut pc_cfg = NodeConfig::new(state[0].path(), make_info("PC", DeviceKind::Desktop), "0.1.8-test");
+        pc_cfg.lan_discovery = false;
+        pc_cfg.away_mode = false;
+        pc_cfg.key_protector = Some(Arc::new(PlainKeyProtector));
+        let platform = TestStoragePlatform { storage: None, locked: Arc::default() };
+        let pc = Node::start(pc_cfg, Arc::new(platform)).await.unwrap();
+
+        // Phone advertises only the existing storage capabilities (compatible with older peers).
+        let mut phone_cfg =
+            NodeConfig::new(state[1].path(), make_info("Phone", DeviceKind::Phone), "0.1.7-older");
+        phone_cfg.lan_discovery = false;
+        phone_cfg.away_mode = false;
+        phone_cfg.key_protector = Some(Arc::new(PlainKeyProtector));
+        phone_cfg.capabilities = vec![STORAGE_READ.into(), STORAGE_WRITE.into()];
+        let platform = TestStoragePlatform {
+            storage: Some(FolderStorage::new(phone_root.path())),
+            locked: locked.clone(),
+        };
+        let phone = Node::start(phone_cfg, Arc::new(platform)).await.unwrap();
+
+        let mut pc_events = pc.events();
+        let mut phone_events = phone.events();
+        let uri = pc.pairing_start_qr().await.unwrap();
+        tokio::time::timeout(Duration::from_secs(20), phone.pairing_join(&uri.to_uri()))
+            .await
+            .unwrap()
+            .unwrap();
+        let (pc_id, phone_id) = (pc.device_id(), phone.device_id());
+        wait_online_peer(&mut phone_events, pc_id).await;
+        wait_online_peer(&mut pc_events, phone_id).await;
+        phone.set_device_toggle(pc_id, "storage", true).unwrap();
+        pc.set_device_toggle(phone_id, "storage", true).unwrap();
+
+        let pc_sync = tempfile::tempdir().unwrap();
+        Two { pc, phone, phone_id, pc_sync, phone_root, locked, _state: state }
+    }
+
+    async fn stop(self) {
+        self.pc.shutdown().await;
+        self.phone.shutdown().await;
+    }
+}
+
+mod passes;
+
 /// End-to-end two-device sync over real QUIC storage streams: verifies
 /// protocol compatibility with standard `storage.read`/`storage.write` peers,
 /// ignored files are never sent either way, explicit dotfile opt-in works,
@@ -1563,59 +1717,10 @@ async fn wait_online_peer(events: &mut tokio::sync::broadcast::Receiver<NodeEven
 /// either side even when `remove_deleted` is enabled.
 #[tokio::test(flavor = "multi_thread")]
 async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_ignored_files() {
-    use nectarlink_core::{
-        DeviceInfo, DeviceKind, FolderStorage, NodeConfig, PlainKeyProtector, STORAGE_READ, STORAGE_WRITE,
-    };
-    use std::sync::Arc;
-
-    nectarlink_core::stay_on_loopback();
-    let pc_state = tempfile::tempdir().unwrap();
-    let phone_state = tempfile::tempdir().unwrap();
-    let pc_sync = tempfile::tempdir().unwrap();
-    let phone_root = tempfile::tempdir().unwrap();
-    let phone_rime = phone_root.path().join("Rime");
+    let two = Two::start().await;
+    let (pc, phone_id, pc_sync) = (&two.pc, two.phone_id, &two.pc_sync);
+    let phone_rime = two.phone_root.path().join("Rime");
     std::fs::create_dir_all(&phone_rime).unwrap();
-
-    let make_info = |name: &str, kind: DeviceKind| DeviceInfo {
-        name: name.into(),
-        kind,
-        os: if kind == DeviceKind::Phone { "android" } else { "windows" }.into(),
-        os_ver: "test".into(),
-        model: None,
-        accent: None,
-        screen: None,
-        install_id: None,
-    };
-
-    let mut pc_cfg = NodeConfig::new(pc_state.path(), make_info("PC", DeviceKind::Desktop), "0.1.8-test");
-    pc_cfg.lan_discovery = false;
-    pc_cfg.away_mode = false;
-    pc_cfg.key_protector = Some(Arc::new(PlainKeyProtector));
-    let pc = Node::start(pc_cfg, Arc::new(TestStoragePlatform { storage: None })).await.unwrap();
-
-    // Phone advertises only the existing storage capabilities (compatible with older peers).
-    let mut phone_cfg =
-        NodeConfig::new(phone_state.path(), make_info("Phone", DeviceKind::Phone), "0.1.7-older");
-    phone_cfg.lan_discovery = false;
-    phone_cfg.away_mode = false;
-    phone_cfg.key_protector = Some(Arc::new(PlainKeyProtector));
-    phone_cfg.capabilities = vec![STORAGE_READ.into(), STORAGE_WRITE.into()];
-    let phone = Node::start(
-        phone_cfg,
-        Arc::new(TestStoragePlatform { storage: Some(FolderStorage::new(phone_root.path())) }),
-    )
-    .await
-    .unwrap();
-
-    let mut pc_events = pc.events();
-    let mut phone_events = phone.events();
-    let uri = pc.pairing_start_qr().await.unwrap();
-    tokio::time::timeout(Duration::from_secs(20), phone.pairing_join(&uri.to_uri())).await.unwrap().unwrap();
-    let (pc_id, phone_id) = (pc.device_id(), phone.device_id());
-    wait_online_peer(&mut phone_events, pc_id).await;
-    wait_online_peer(&mut pc_events, phone_id).await;
-    phone.set_device_toggle(pc_id, "storage", true).unwrap();
-    pc.set_device_toggle(phone_id, "storage", true).unwrap();
 
     // Initial files on both sides (Rime scenario from #1489 + later-ignored temp file).
     std::fs::create_dir_all(pc_sync.path().join("build")).unwrap();
@@ -1635,7 +1740,6 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     std::fs::write(phone_rime.join("phone.userdb.old.1"), b"old db").unwrap();
     std::fs::write(phone_rime.join(".phone_hidden"), b"phone dot").unwrap();
 
-    let remove_file = |p: &Path| std::fs::remove_file(p).map_err(|e| e.to_string());
     let mut rule = FolderSyncRule {
         id: "rime".into(),
         phone_id: phone_id.to_string(),
@@ -1650,17 +1754,10 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
 
     // Pass 1: syncs eligible files and explicit dotfile, skips ignored and other dotfiles.
     let (report, baseline) = sync_rule_pass(
-        &pc,
-        phone_id,
-        &rule,
-        pc_sync.path(),
-        "Rime",
+        &pass(pc, &rule, "Rime", pc_sync.path()),
         Baseline::new(),
-        "TESTPC",
-        true,
-        || true,
+        |_| GoOn::Yes,
         |_, _, _| {},
-        remove_file,
     )
     .await;
     let baseline = baseline.expect("pass 1 completes");
@@ -1692,20 +1789,8 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     std::fs::remove_file(pc_sync.path().join("will_ignore_untouched.tmp")).unwrap();
     std::fs::write(phone_rime.join("will_ignore_edited.tmp"), b"edited on phone after ignore").unwrap();
 
-    let (report2, baseline2) = sync_rule_pass(
-        &pc,
-        phone_id,
-        &rule,
-        pc_sync.path(),
-        "Rime",
-        baseline,
-        "TESTPC",
-        true,
-        || true,
-        |_, _, _| {},
-        remove_file,
-    )
-    .await;
+    let (report2, baseline2) =
+        sync_rule_pass(&pass(pc, &rule, "Rime", pc_sync.path()), baseline, |_| GoOn::Yes, |_, _, _| {}).await;
     let baseline2 = baseline2.expect("pass 2 completes");
     assert_eq!(report2.copied, 0);
     assert_eq!(report2.removed, 0);
@@ -1726,24 +1811,12 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
 
     // Pass 3: turning `include_dotfiles` on syncs remaining dotfiles both ways.
     rule.include_dotfiles = true;
-    let (report3, _) = sync_rule_pass(
-        &pc,
-        phone_id,
-        &rule,
-        pc_sync.path(),
-        "Rime",
-        baseline2,
-        "TESTPC",
-        true,
-        || true,
-        |_, _, _| {},
-        remove_file,
-    )
-    .await;
+    let (report3, _) =
+        sync_rule_pass(&pass(pc, &rule, "Rime", pc_sync.path()), baseline2, |_| GoOn::Yes, |_, _, _| {})
+            .await;
     assert_eq!(report3.failed, 0);
     assert_eq!(std::fs::read(phone_rime.join(".secret")).unwrap(), b"pc secret");
     assert_eq!(std::fs::read(pc_sync.path().join(".phone_hidden")).unwrap(), b"phone dot");
 
-    pc.shutdown().await;
-    phone.shutdown().await;
+    two.stop().await;
 }

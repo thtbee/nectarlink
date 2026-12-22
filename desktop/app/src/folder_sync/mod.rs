@@ -23,6 +23,7 @@ use unicode_normalization::UnicodeNormalization;
 use crate::{core_host, settings};
 
 mod baseline;
+mod listing;
 mod patterns;
 mod pcfs;
 mod phonefs;
@@ -31,6 +32,7 @@ mod rules;
 mod runner;
 
 pub use baseline::*;
+use listing::*;
 pub use patterns::*;
 pub use pcfs::*;
 use phonefs::*;

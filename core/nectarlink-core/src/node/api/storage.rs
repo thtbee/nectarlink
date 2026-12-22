@@ -11,6 +11,15 @@ impl Node {
         peer: DeviceId,
         path: impl Into<String>,
     ) -> Result<Vec<crate::StorageEntry>> {
+        self.storage_list_folder(peer, path).await.map(|folder| folder.entries)
+    }
+
+    /// [`Node::storage_list`], with whether the folder was listed to its end.
+    pub async fn storage_list_folder(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+    ) -> Result<crate::StorageFolder> {
         let session = self.connected(&peer)?;
         crate::storage::list(&self.shared, &session, path.into()).await
     }

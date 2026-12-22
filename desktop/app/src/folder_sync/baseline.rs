@@ -14,12 +14,14 @@ pub struct SyncEntry {
 /// is spelled as that side has it: the two can differ in case or accents.
 /// A conflict is a file both sides may have changed. The phone's copy takes
 /// the PC's place, and the PC's is kept as `conflict_rel_path` (or a free name
-/// beside it) unless the two hold the same bytes.
+/// beside it) unless the two hold the same bytes. Where files only go to the
+/// phone it's the other way round: the phone's copy is renamed there.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SyncAction {
     PullToPc { phone_path: String, pc_path: String },
     PushToPhone { pc_path: String, phone_path: String },
     ConflictRenamePcAndPull { phone_path: String, pc_path: String, conflict_rel_path: String },
+    ConflictRenamePhoneAndPush { pc_path: String, phone_path: String, conflict_rel_path: String },
 }
 
 impl SyncAction {
@@ -28,7 +30,9 @@ impl SyncAction {
             Self::PullToPc { phone_path, .. } | Self::ConflictRenamePcAndPull { phone_path, .. } => {
                 sync_key(phone_path)
             }
-            Self::PushToPhone { pc_path, .. } => sync_key(pc_path),
+            Self::PushToPhone { pc_path, .. } | Self::ConflictRenamePhoneAndPush { pc_path, .. } => {
+                sync_key(pc_path)
+            }
         }
     }
 }

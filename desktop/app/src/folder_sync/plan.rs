@@ -122,20 +122,15 @@ pub(super) fn too_many_removals(removals: usize, synced: usize) -> bool {
     removals > MANY_REMOVALS && removals * 2 > synced
 }
 
-/// Both ways: what should leave the PC, and what should leave the phone. Each is a
-/// file synced before, gone from one side and unchanged on the other. A file changed
-/// since is copied back instead. See [`plan_removals`] for why an empty side removes nothing.
-pub fn plan_two_way_removals(
+/// Both ways: what should leave the phone because it's gone from the PC. A file
+/// changed on the phone since is copied back instead. See [`plan_removals`] for
+/// why an empty side removes nothing.
+pub fn plan_phone_removals(
     phone_files: &[SyncEntry],
     pc_files: &[SyncEntry],
     last_synced: &Baseline,
-) -> (Vec<String>, Vec<String>) {
-    let from_pc = plan_removals(phone_files, pc_files, last_synced);
-    let from_phone = removals_from(phone_files, pc_files, last_synced, Synced::phone_unchanged);
-    if too_many_removals(from_pc.len() + from_phone.len(), last_synced.len()) {
-        return (Vec::new(), Vec::new());
-    }
-    (from_pc, from_phone)
+) -> Vec<String> {
+    removals_from(phone_files, pc_files, last_synced, Synced::phone_unchanged)
 }
 
 /// Drops copy actions for files already scheduled for removal in this pass so
@@ -155,50 +150,10 @@ pub(super) fn filter_removed_actions(
         .filter(|action| match action {
             SyncAction::PullToPc { .. } => !phone_removal_set.contains(&action.key()),
             SyncAction::PushToPhone { .. } => !removal_set.contains(&action.key()),
-            SyncAction::ConflictRenamePcAndPull { .. } => true,
-        })
-        .collect()
-}
-
-pub(super) fn under_skipped_symlink(rel_path: &str, skipped_symlinks: &[String]) -> bool {
-    if skipped_symlinks.is_empty() {
-        return false;
-    }
-    let key = sync_key(rel_path);
-    skipped_symlinks
-        .iter()
-        .any(|s| key == *s || key.strip_prefix(s.as_str()).is_some_and(|rest| rest.starts_with('/')))
-}
-
-pub(super) fn filter_symlink_actions(
-    actions: Vec<SyncAction>,
-    skipped_symlinks: &[String],
-) -> Vec<SyncAction> {
-    if skipped_symlinks.is_empty() {
-        return actions;
-    }
-    actions
-        .into_iter()
-        .filter(|action| match action {
-            SyncAction::PullToPc { pc_path, .. } | SyncAction::PushToPhone { pc_path, .. } => {
-                !under_skipped_symlink(pc_path, skipped_symlinks)
-            }
-            SyncAction::ConflictRenamePcAndPull { pc_path, conflict_rel_path, .. } => {
-                !under_skipped_symlink(pc_path, skipped_symlinks)
-                    && !under_skipped_symlink(conflict_rel_path, skipped_symlinks)
+            SyncAction::ConflictRenamePcAndPull { .. } | SyncAction::ConflictRenamePhoneAndPush { .. } => {
+                true
             }
         })
-        .collect()
-}
-
-pub(super) fn filter_symlink_baseline(last_synced: &Baseline, skipped_symlinks: &[String]) -> Baseline {
-    if skipped_symlinks.is_empty() {
-        return last_synced.clone();
-    }
-    last_synced
-        .iter()
-        .filter(|(key, _)| !under_skipped_symlink(key, skipped_symlinks))
-        .map(|(key, synced)| (key.clone(), *synced))
         .collect()
 }
 
@@ -273,7 +228,11 @@ pub(super) fn pushed(
     // The PC's date from before the copy: an edit made while it went across
     // is still an edit.
     let pc_ms = pc_ms.unwrap_or(done.modified);
-    Copied { synced: Synced::new(done.size, done.modified, pc_ms), unsure: (!done.actual).then_some(window) }
+    Copied {
+        synced: Synced::new(done.size, done.modified, pc_ms),
+        unsure: (!done.actual).then_some(window),
+        kept_both: false,
+    }
 }
 
 /// Records the date the phone lists for each file just copied to a phone from
@@ -336,10 +295,8 @@ pub fn plan_two_way_sync_with_date(
     let pc_map = by_key(pc_files, &ambiguous);
     // Each file in path order. A key two files share on one side is left alone.
     let unique = |e: &(String, &SyncEntry)| !ambiguous.contains(&e.0);
-    let phones: Vec<(String, &SyncEntry)> =
-        phone_files.iter().map(|e| (sync_key(&e.rel_path), e)).filter(unique).collect();
-    let pcs: Vec<(String, &SyncEntry)> =
-        pc_files.iter().map(|e| (sync_key(&e.rel_path), e)).filter(unique).collect();
+    let phones = phone_files.iter().map(|e| (sync_key(&e.rel_path), e)).filter(unique);
+    let pcs = pc_files.iter().map(|e| (sync_key(&e.rel_path), e)).filter(unique);
 
     let pull = |ph: &SyncEntry, pc: Option<&SyncEntry>| SyncAction::PullToPc {
         phone_path: ph.rel_path.clone(),
@@ -354,94 +311,79 @@ pub fn plan_two_way_sync_with_date(
         pc_path: pc.rel_path.clone(),
         conflict_rel_path: conflict_file_name(&pc.rel_path, date_yyyymmdd, pc_hostname),
     };
-    // Neither side changed since they last matched, whatever their dates say.
-    let in_sync = |key: &str, ph: &SyncEntry, pc: &SyncEntry| {
-        trusted(last_synced, key).is_some_and(|base| base.phone_unchanged(ph) && base.pc_unchanged(pc))
+    let conflict_on_phone = |ph: &SyncEntry, pc: &SyncEntry| SyncAction::ConflictRenamePhoneAndPush {
+        pc_path: pc.rel_path.clone(),
+        phone_path: ph.rel_path.clone(),
+        conflict_rel_path: conflict_file_name(&ph.rel_path, date_yyyymmdd, pc_hostname),
     };
 
     let mut actions = Vec::new();
 
     if mode == MODE_PC_TO_PHONE {
-        for (key, pc) in &pcs {
-            let changed = match phone_map.get(key) {
-                None => true,
-                // Its name was shared: the PC's file may not be the one synced,
-                // and alike dates don't prove the same bytes. The phone can't
-                // hash a file, so comparing would read all of it across, which
-                // costs what writing it does, and the PC's copy is the one the
-                // phone keeps in this mode either way. Written once, it's
-                // recorded as checked.
-                Some(_) if unverified(last_synced, key) => true,
-                Some(ph) => {
-                    !in_sync(key, ph, pc)
-                        && (pc.size != ph.size
-                            || pc.modified_ms > ph.modified_ms + 2_000
-                            // Same size, and older than the phone's copy: an edit
-                            // with an old timestamp still counts.
-                            || trusted(last_synced, key).is_some_and(|base| !base.pc_unchanged(pc)))
-                }
-            };
-            if changed {
-                actions.push(push(pc, phone_map.get(key).copied()));
+        for (key, pc) in pcs {
+            match phone_map.get(&key).copied() {
+                None => actions.push(push(pc, None)),
+                Some(ph) => match changed_since(last_synced, &key, ph, pc) {
+                    Changed::OnPc => actions.push(push(pc, Some(ph))),
+                    // The phone's own version isn't written over.
+                    Changed::OnBoth => actions.push(conflict_on_phone(ph, pc)),
+                    Changed::OnPhone | Changed::Nowhere => {}
+                },
             }
         }
         return actions;
     }
 
-    if mode == MODE_PHONE_TO_PC {
-        for (key, ph) in &phones {
-            match pc_map.get(key) {
-                None => actions.push(pull(ph, None)),
-                // Its name was shared: the PC's file may not be the one synced.
-                // The copy compares their bytes and keeps both if they differ.
-                Some(pc) if unverified(last_synced, key) => actions.push(conflict(ph, pc)),
-                Some(pc) => {
-                    if !in_sync(key, ph, pc)
-                        && !look_alike(ph, pc)
-                        && (ph.size != pc.size || ph.modified_ms > pc.modified_ms + 2_000)
-                    {
-                        actions.push(pull(ph, Some(pc)));
-                    }
-                }
-            }
-        }
-        return actions;
-    }
-
-    // Two-way mode:
-    for (key, ph) in &phones {
-        let Some(pc) = pc_map.get(key).copied() else {
-            actions.push(pull(ph, None));
-            continue;
-        };
-        // A record kept while the name was shared can't tell which file is
-        // left, and alike dates don't prove the same bytes: settled as a
-        // conflict, which compares them and keeps both if they differ.
-        if look_alike(ph, pc) && !unverified(last_synced, key) {
-            continue;
-        }
-        match trusted(last_synced, key) {
-            Some(base) => match (!base.phone_unchanged(ph), !base.pc_unchanged(pc)) {
-                (true, false) => actions.push(pull(ph, Some(pc))),
-                (false, true) => actions.push(push(pc, Some(ph))),
-                (true, true) => actions.push(conflict(ph, pc)),
-                (false, false) => {}
+    let two_way = mode != MODE_PHONE_TO_PC;
+    for (key, ph) in phones {
+        match pc_map.get(&key).copied() {
+            None => actions.push(pull(ph, None)),
+            Some(pc) => match changed_since(last_synced, &key, ph, pc) {
+                Changed::OnPhone => actions.push(pull(ph, Some(pc))),
+                Changed::OnBoth => actions.push(conflict(ph, pc)),
+                Changed::OnPc if two_way => actions.push(push(pc, Some(ph))),
+                // Phone to PC: an edit made on the PC stays there. With a new
+                // version on the phone as well, both are kept.
+                Changed::OnPc | Changed::Nowhere => {}
             },
-            // Never synced, or its record went with an older version or a
-            // shared name: the dates can't say which side changed, and the
-            // newer one may not be the one to keep. Both are kept unless they
-            // hold the same bytes, which the copy checks before it makes a
-            // conflict copy. So a first pass over two folders already alike
-            // makes none.
-            None => actions.push(conflict(ph, pc)),
         }
     }
-
-    for (key, pc) in &pcs {
-        if !phone_map.contains_key(key) {
-            actions.push(push(pc, None));
+    if two_way {
+        for (key, pc) in pcs {
+            if !phone_map.contains_key(&key) {
+                actions.push(push(pc, None));
+            }
         }
     }
 
     actions
+}
+
+/// Where a file changed since its two copies last matched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Changed {
+    Nowhere,
+    OnPhone,
+    OnPc,
+    /// On both, or nobody can tell: it was never synced, or its record went
+    /// with an older version or a [shared name](Synced::unverified). The dates
+    /// can't say which copy to keep, so both are, unless they hold the same
+    /// bytes. That's checked before a conflict copy is made, so a first pass
+    /// over two folders already alike makes none.
+    OnBoth,
+}
+
+fn changed_since(last_synced: &Baseline, key: &str, phone: &SyncEntry, pc: &SyncEntry) -> Changed {
+    // Alike dates don't prove the same bytes where the record may be another file's.
+    if look_alike(phone, pc) && !unverified(last_synced, key) {
+        return Changed::Nowhere;
+    }
+    let Some(base) = trusted(last_synced, key) else { return Changed::OnBoth };
+    match (base.phone_unchanged(phone), base.pc_unchanged(pc)) {
+        // Whatever their dates say.
+        (true, true) => Changed::Nowhere,
+        (false, true) => Changed::OnPhone,
+        (true, false) => Changed::OnPc,
+        (false, false) => Changed::OnBoth,
+    }
 }
