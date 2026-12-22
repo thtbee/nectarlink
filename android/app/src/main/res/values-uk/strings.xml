@@ -242,7 +242,6 @@
     <string name="clipboard_history_save">Зберегти</string>
     <string name="clipboard_history_saved">Збережено</string>
     <string name="clipboard_saved_to_photos">Збережено у «Фото»</string>
-    <string name="clipboard_saved_to_downloads">Збережено в «Завантаження»</string>
     <string name="clipboard_save_failed">Не вдалося зберегти на телефон</string>
     <string name="clip_image_received_from">Зображення скопійовано з %1$s</string>
     <string name="clip_image_save_prompt">Натисніть «Зберегти», щоб залишити копію у «Фото»</string>
@@ -554,7 +553,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Якість трансляції: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Звук на телефоні</string>
-    <string name="pc_mirror_sound_on_phone_desc">Звук ПК грає тут, як із «Відтворити на телефоні». ПК вимикає свій звук, якщо так налаштовано.</string>
     <string name="pc_mirror_viewport_desc">Екран %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Екран %1$s, режим вказівника миші</string>
     <string name="pc_mirror_show_controls">Показати елементи керування</string>
@@ -970,7 +968,6 @@
     <string name="pc_files_empty">Ця папка порожня.</string>
     <string name="pc_files_loading">Завантаження файлів…</string>
     <string name="pc_files_downloading">Завантаження %1$s…</string>
-    <string name="pc_files_saved">%1$s збережено в «Завантаження»</string>
     <string name="pc_files_failed">Не вдалося завантажити %1$s</string>
     <string name="pc_files_not_shared">Увімкніть «Ваш ПК у кишені» в налаштуваннях NectarLink на %1$s.</string>
     <string name="pc_files_offline">%1$s не підключено.</string>
@@ -1031,7 +1028,6 @@
     <string name="send_queue_dismiss">Закрити</string>
     <string name="send_queue_offline_toast">%1$s не в мережі. Надішлеться, коли він повернеться.</string>
     <string name="send_queue_undo">Скасувати</string>
-    <string name="send_queue_full">Черга надсилання заповнена. Очистьте її або дочекайтеся завершення.</string>
     <string name="send_queue_full_title">Не вдалося додати до черги надсилання</string>
     <string name="send_queue_full_bytes">Вибрано %1$s, що перевищує ліміт %2$s для скопійованих файлів у черзі надсилання. Надішліть їх меншими групами.</string>
     <string name="send_queue_full_bytes_with_used">Вибрано %1$s, але в черзі надсилання може очікувати лише %2$s скопійованих файлів (%3$s вже очікує). Дочекайтеся завершення або очистьте чергу й спробуйте знову.</string>
@@ -1865,7 +1861,6 @@
     <string name="app_call_text">Натисніть, щоб почати дзвінок.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Екран %1$d</string>
-    <string name="pc_mirror_screen_desc">Показано екран %1$d з %2$d. Торкніться для наступного.</string>
     <string name="pc_mirror_screen_of">Екран %1$d з %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">Проведіть трьома пальцями, щоб змінити екран</string>
     <!-- Community: Discord, X, GitHub and support -->

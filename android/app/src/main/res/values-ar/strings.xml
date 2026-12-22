@@ -240,7 +240,6 @@
     <string name="clipboard_history_save">حفظ</string>
     <string name="clipboard_history_saved">تم الحفظ</string>
     <string name="clipboard_saved_to_photos">تم الحفظ في الصور</string>
-    <string name="clipboard_saved_to_downloads">تم الحفظ في التنزيلات</string>
     <string name="clipboard_save_failed">تعذّر الحفظ على الهاتف</string>
     <string name="clip_image_received_from">صورة منسوخة من %1$s</string>
     <string name="clip_image_save_prompt">اضغط على حفظ للاحتفاظ بنسخة في الصور</string>
@@ -550,7 +549,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">جودة البث: %1$s</string>
     <string name="pc_mirror_sound_on_phone">الصوت على الهاتف</string>
-    <string name="pc_mirror_sound_on_phone_desc">يُشغَّل صوت الكمبيوتر هنا، كما في التشغيل على الهاتف. ويكتم الكمبيوتر صوته إذا كان مضبوطًا على كتم الصوت أثناء مشاهدة هاتف له.</string>
     <string name="pc_mirror_viewport_desc">شاشة %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">شاشة %1$s، وضع مؤشر الماوس</string>
     <string name="pc_mirror_show_controls">إظهار عناصر التحكم</string>
@@ -927,7 +925,6 @@
     <string name="pc_files_empty">هذا المجلد فارغ.</string>
     <string name="pc_files_loading">جارٍ تحميل الملفات…</string>
     <string name="pc_files_downloading">جارٍ تنزيل %1$s…</string>
-    <string name="pc_files_saved">تم حفظ %1$s في التنزيلات</string>
     <string name="pc_files_failed">تعذّر تنزيل %1$s</string>
     <string name="pc_files_not_shared">فعّل \"جهاز الكمبيوتر الخاص بك في جيبك\" في إعدادات NectarLink على %1$s.</string>
     <string name="pc_files_offline">\u200F%1$s غير متصل.</string>
@@ -984,7 +981,6 @@
     <string name="send_queue_dismiss">تجاهل</string>
     <string name="send_queue_offline_toast">\u200F%1$s غير متصل. سيتم الإرسال عند عودته.</string>
     <string name="send_queue_undo">تراجع</string>
-    <string name="send_queue_full">قائمة انتظار الإرسال ممتلئة. امسحها أو انتظر حتى تكتمل العناصر المعلّقة.</string>
     <string name="send_queue_full_title">تعذّرت الإضافة إلى قائمة انتظار الإرسال</string>
     <string name="send_queue_full_bytes">تم تحديد %1$s، وهو ما يتجاوز حد %2$s للملفات المنسوخة في قائمة انتظار الإرسال. أرسلها في مجموعات أصغر.</string>
     <string name="send_queue_full_bytes_with_used">تم تحديد %1$s، لكن يمكن انتظار %2$s فقط من الملفات المنسوخة في قائمة انتظار الإرسال (%3$s قيد الانتظار بالفعل). انتظر انتهاء العناصر المعلّقة أو امسحها، ثم حاول مرة أخرى.</string>
@@ -1693,7 +1689,6 @@
     <string name="app_call_title">اتصل بـ %1$s على %2$s</string>
     <string name="app_call_text">انقر لبدء المكالمة.</string>
     <string name="pc_mirror_screen">شاشة %1$d</string>
-    <string name="pc_mirror_screen_desc">يتم عرض الشاشة %1$d من %2$d. انقر للانتقال إلى التالية.</string>
     <string name="pc_mirror_screen_of">شاشة %1$d من %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">اسحب بثلاثة أصابع لتبديل الشاشات</string>
     <string name="community_title">المجتمع</string>

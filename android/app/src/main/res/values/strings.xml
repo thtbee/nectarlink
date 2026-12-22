@@ -183,7 +183,7 @@
     <string name="app_windows_text">Shown on %1$s. They run here, beside what\'s on your screen.</string>
     <string name="app_window_ask_title">%1$s wants to open %2$s</string>
     <string name="app_window_ask_text">Tap to show it in a window on the PC.</string>
-    <string name="pc_input_own_screen">NectarLink\'s own screens take taps only on the phone. Back or Home leaves them.</string>
+    <string name="pc_input_own_screen">NectarLink\'s own screens can only be tapped on the phone. Press Back or Home to leave.</string>
     <string name="pc_input_answer_here">Tap this on the phone itself.</string>
     <string name="app_window_locked">The phone is locked. Unlock it, then open the app again.</string>
     <string name="action_close_all">Close all</string>
@@ -281,7 +281,6 @@
     <string name="clipboard_history_save">Save</string>
     <string name="clipboard_history_saved">Saved</string>
     <string name="clipboard_saved_to_photos">Saved to Photos</string>
-    <string name="clipboard_saved_to_downloads">Saved to Downloads</string>
     <string name="clipboard_save_failed">Couldn\'t save to phone</string>
     <string name="clip_image_received_from">Image copied from %1$s</string>
     <string name="clip_image_save_prompt">Tap Save to keep a copy in Photos</string>
@@ -561,7 +560,7 @@
     <string name="remote_dictate_error">Speech recognition couldn\'t finish. Tap or hold Dictate to try again.</string>
     <string name="remote_dictate_permission_needed">NectarLink needs microphone access to dictate into %1$s.</string>
     <string name="remote_denied_title">Allow control on %1$s</string>
-    <string name="remote_denied_text">On %1$s, allow control from this phone in NectarLink\'s prompt or in Settings › Control › Remote mouse, keyboard &amp; Deck.</string>
+    <string name="remote_denied_text">On %1$s, allow control from this phone in NectarLink\'s prompt or in Settings › Control › Remote mouse, keyboard and Deck.</string>
     <string name="remote_offline_text">%1$s isn\'t connected right now.</string>
     <string name="remote_unsupported_text">Update NectarLink on %1$s to control it from this phone.</string>
     <string name="remote_slide_next">Next slide</string>
@@ -593,7 +592,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Stream quality: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Sound on phone</string>
-    <string name="pc_mirror_sound_on_phone_desc">The PC\'s sound plays here, as with Play on phone. The PC mutes itself if it\'s set to mute while a phone watches.</string>
     <string name="pc_mirror_viewport_desc">%1$s screen</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s screen, mouse pointer mode</string>
     <string name="pc_mirror_show_controls">Show controls</string>
@@ -1027,7 +1025,6 @@
     <string name="pc_files_empty">This folder is empty.</string>
     <string name="pc_files_loading">Loading files…</string>
     <string name="pc_files_downloading">Downloading %1$s…</string>
-    <string name="pc_files_saved">Saved %1$s to Downloads</string>
     <string name="pc_files_failed">Couldn’t download %1$s</string>
     <string name="pc_files_not_shared">On %1$s, open NectarLink’s Settings › Files. Turn on “Your PC in your pocket”, and “See this PC’s folders” for this phone.</string>
     <string name="pc_files_offline">%1$s isn’t connected.</string>
@@ -1089,7 +1086,6 @@
     <string name="send_queue_dismiss">Dismiss</string>
     <string name="send_queue_offline_toast">%1$s is offline. Will send when it\'s back.</string>
     <string name="send_queue_undo">Undo</string>
-    <string name="send_queue_full">Send queue is full. Clear or wait for pending items to finish.</string>
     <string name="send_queue_full_title">Couldn\'t add to send queue</string>
     <string name="send_queue_full_bytes">Selected %1$s, which exceeds the %2$s limit for copied files in the send queue. Send them in smaller groups.</string>
     <string name="send_queue_full_bytes_with_used">Selected %1$s, but only %2$s of copied files can wait in the send queue (%3$s already waiting). Wait for queued items to finish or clear them, then try again.</string>
@@ -1649,7 +1645,7 @@
     <string name="guide_doctor_privacy">Diagnostics run locally between your phone and paired PC.</string>
     <string name="guide_doctor_limits">Some phone makers\' battery savers must be set to Unrestricted.</string>
     <string name="pair_link_ask_title">Pair from a link?</string>
-    <string name="pair_link_ask_body">Go on only if you just scanned or opened a code on your own device. A paired PC can use this phone\'s notifications, texts, calls, contacts, photos and screen. Next, both devices show a code to compare.</string>
+    <string name="pair_link_ask_body">Continue only if you just scanned or opened a code from your own device. A paired PC can use this phone\'s notifications, texts, calls, contacts, photos and screen. Next, both devices show a code to compare.</string>
     <string name="pair_link_ask_name">The link calls the device “%1$s”.</string>
     <string name="pair_link_confirm">Pair</string>
     <string name="pair_link_cancel">Cancel</string>
@@ -1943,7 +1939,6 @@
     <string name="app_call_text">Tap to start the call.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Screen %1$d</string>
-    <string name="pc_mirror_screen_desc">Showing screen %1$d of %2$d. Tap for the next one.</string>
     <string name="pc_mirror_screen_of">Screen %1$d of %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">Swipe with three fingers to switch screens</string>
     <string name="pc_mirror_resolution" translatable="false">%1$d × %2$d</string>
@@ -2357,13 +2352,13 @@
     <string name="device_use_photos">Photos and videos</string>
     <string name="device_use_photos_hint">Shows and copies the gallery and the wallpaper, and can move photos to this phone\'s trash.</string>
     <string name="device_use_screen">Screen and app windows</string>
-    <string name="device_use_screen_hint">Shows this phone\'s screen, sound and apps, and controls them while it does.</string>
+    <string name="device_use_screen_hint">It can show this phone\'s screen and apps, play its sound, and control them.</string>
     <string name="device_use_camera">Camera</string>
     <string name="device_use_camera_hint">Uses this phone as a webcam. The phone asks each time, unless you chose otherwise below.</string>
     <string name="device_use_quick_settings">Quick settings</string>
     <string name="device_use_quick_settings_hint">Shows and changes volume, Do Not Disturb, brightness and the like.</string>
     <string name="device_use_media">Media</string>
-    <string name="device_use_media_hint">Shows what plays on this phone there and controls it, and the other way round.</string>
+    <string name="device_use_media_hint">Each device shows what\'s playing on the other and can control it.</string>
     <string name="settings_device_files">Files</string>
     <string name="settings_device_mic_camera">Microphone and camera</string>
     <string name="settings_device_clipboard_links">Clipboard and links</string>

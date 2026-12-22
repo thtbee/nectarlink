@@ -242,7 +242,6 @@
     <string name="clipboard_history_save">Zapisz</string>
     <string name="clipboard_history_saved">Zapisano</string>
     <string name="clipboard_saved_to_photos">Zapisano w Zdjęciach</string>
-    <string name="clipboard_saved_to_downloads">Zapisano w Pobranych</string>
     <string name="clipboard_save_failed">Nie udało się zapisać na telefonie</string>
     <string name="clip_image_received_from">Obraz skopiowany z %1$s</string>
     <string name="clip_image_save_prompt">Dotknij Zapisz, aby zachować kopię w Zdjęciach</string>
@@ -554,7 +553,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Jakość transmisji: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Dźwięk na telefonie</string>
-    <string name="pc_mirror_sound_on_phone_desc">Dźwięk komputera gra tutaj, tak jak przy Odtwórz na telefonie. Komputer się wycisza, jeśli tak ustawiono.</string>
     <string name="pc_mirror_viewport_desc">Ekran %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Ekran %1$s, tryb kursora myszy</string>
     <string name="pc_mirror_show_controls">Pokaż sterowanie</string>
@@ -970,7 +968,6 @@
     <string name="pc_files_empty">Ten folder jest pusty.</string>
     <string name="pc_files_loading">Wczytywanie plików…</string>
     <string name="pc_files_downloading">Pobieranie %1$s…</string>
-    <string name="pc_files_saved">Zapisano %1$s w folderze Pobieranie</string>
     <string name="pc_files_failed">Nie udało się pobrać %1$s</string>
     <string name="pc_files_not_shared">Włącz opcję „Twój komputer w kieszeni” w ustawieniach NectarLink na %1$s.</string>
     <string name="pc_files_offline">%1$s nie ma połączenia.</string>
@@ -1031,7 +1028,6 @@
     <string name="send_queue_dismiss">Odrzuć</string>
     <string name="send_queue_offline_toast">%1$s jest offline. Wysyłanie rozpocznie się po przywróceniu połączenia.</string>
     <string name="send_queue_undo">Cofnij</string>
-    <string name="send_queue_full">Kolejka wysyłania jest pełna. Wyczyść ją lub poczekaj na zakończenie wysyłania oczekujących elementów.</string>
     <string name="send_queue_full_title">Nie udało się dodać do kolejki wysyłania</string>
     <string name="send_queue_full_bytes">Wybrano %1$s, co przekracza limit %2$s dla skopiowanych plików w kolejce wysyłania. Wyślij je w mniejszych grupach.</string>
     <string name="send_queue_full_bytes_with_used">Wybrano %1$s, ale w kolejce wysyłania może czekać tylko %2$s skopiowanych plików (%3$s już czeka). Poczekaj na zakończenie oczekujących elementów lub wyczyść je i spróbuj ponownie.</string>
@@ -1876,7 +1872,6 @@
     <string name="app_call_text">Dotknij, aby rozpocząć połączenie.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Ekran %1$d</string>
-    <string name="pc_mirror_screen_desc">Ekran %1$d z %2$d. Dotknij, aby przejść do następnego.</string>
     <string name="pc_mirror_screen_of">Ekran %1$d z %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">Przesuń trzema palcami, aby zmienić ekran</string>
     <!-- Community: Discord, X, GitHub and support -->

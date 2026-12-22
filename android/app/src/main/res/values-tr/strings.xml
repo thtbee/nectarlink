@@ -240,7 +240,6 @@
     <string name="clipboard_history_save">Kaydet</string>
     <string name="clipboard_history_saved">Kaydedildi</string>
     <string name="clipboard_saved_to_photos">Fotoğraflara kaydedildi</string>
-    <string name="clipboard_saved_to_downloads">İndirilenlere kaydedildi</string>
     <string name="clipboard_save_failed">Telefona kaydedilemedi</string>
     <string name="clip_image_received_from">%1$s cihazından kopyalanan görsel</string>
     <string name="clip_image_save_prompt">Fotoğraflarda bir kopyasını saklamak için Kaydet seçeneğine dokunun</string>
@@ -544,7 +543,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Yayın kalitesi: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Ses telefonda</string>
-    <string name="pc_mirror_sound_on_phone_desc">Bilgisayarın sesi, Telefonda oynat gibi burada çalar. Bilgisayar böyle ayarlandıysa sesini kapatır.</string>
     <string name="pc_mirror_viewport_desc">%1$s ekranı</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s ekranı, fare işaretçisi modu</string>
     <string name="pc_mirror_show_controls">Kontrolleri göster</string>
@@ -956,7 +954,6 @@
     <string name="pc_files_empty">Bu klasör boş.</string>
     <string name="pc_files_loading">Dosyalar yükleniyor…</string>
     <string name="pc_files_downloading">İndiriliyor: %1$s…</string>
-    <string name="pc_files_saved">%1$s, İndirilenler klasörüne kaydedildi</string>
     <string name="pc_files_failed">%1$s indirilemedi</string>
     <string name="pc_files_not_shared">%1$s üzerindeki NectarLink Ayarları\'nda “Bilgisayarınız cebinizde” seçeneğini açın.</string>
     <string name="pc_files_offline">%1$s bağlı değil.</string>
@@ -1017,7 +1014,6 @@
     <string name="send_queue_dismiss">Kapat</string>
     <string name="send_queue_offline_toast">%1$s çevrimdışı. Geri geldiğinde gönderilecek.</string>
     <string name="send_queue_undo">Geri al</string>
-    <string name="send_queue_full">Gönderim kuyruğu dolu. Temizleyin veya bekleyen öğelerin bitmesini bekleyin.</string>
     <string name="send_queue_full_title">Gönderim kuyruğuna eklenemedi</string>
     <string name="send_queue_full_bytes">%1$s seçildi, bu da gönderim kuyruğundaki kopyalanan dosyalar için %2$s sınırını aşıyor. Daha küçük gruplar halinde gönderin.</string>
     <string name="send_queue_full_bytes_with_used">%1$s seçildi, ancak gönderim kuyruğunda kopyalanan dosyalar için en fazla %2$s bekleyebilir (%3$s zaten bekliyor). Bekleyen öğelerin bitmesini bekleyin veya temizleyip tekrar deneyin.</string>
@@ -1861,7 +1857,6 @@
     <string name="app_call_text">Aramayı başlatmak için dokun.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Ekran %1$d</string>
-    <string name="pc_mirror_screen_desc">%2$d ekrandan %1$d. gösteriliyor. Sonraki için dokun.</string>
     <string name="pc_mirror_screen_of">Ekran %1$d / %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">Ekran değiştirmek için üç parmakla kaydır</string>
     <!-- Community: Discord, X, GitHub and support -->

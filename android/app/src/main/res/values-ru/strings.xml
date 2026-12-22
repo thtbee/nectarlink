@@ -236,7 +236,6 @@
     <string name="clipboard_history_save">Сохранить</string>
     <string name="clipboard_history_saved">Сохранено</string>
     <string name="clipboard_saved_to_photos">Сохранено в «Фото»</string>
-    <string name="clipboard_saved_to_downloads">Сохранено в «Загрузки»</string>
     <string name="clipboard_save_failed">Не удалось сохранить на телефон</string>
     <string name="clip_image_received_from">Изображение скопировано с %1$s</string>
     <string name="clip_image_save_prompt">Нажмите «Сохранить», чтобы оставить копию в «Фото»</string>
@@ -541,7 +540,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Качество трансляции: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Звук на телефоне</string>
-    <string name="pc_mirror_sound_on_phone_desc">Звук ПК играет здесь, как при «Смотреть на телефоне». ПК выключает свой звук, если так настроено.</string>
     <string name="pc_mirror_viewport_desc">Экран %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Экран %1$s, режим указателя мыши</string>
     <string name="pc_mirror_show_controls">Показать панель управления</string>
@@ -914,7 +912,6 @@
     <string name="pc_files_empty">Эта папка пуста.</string>
     <string name="pc_files_loading">Загрузка файлов…</string>
     <string name="pc_files_downloading">Загрузка %1$s…</string>
-    <string name="pc_files_saved">%1$s сохранён в «Загрузки»</string>
     <string name="pc_files_failed">Не удалось загрузить %1$s</string>
     <string name="pc_files_not_shared">Включите «Ваш ПК в кармане» в настройках NectarLink на %1$s.</string>
     <string name="pc_files_offline">%1$s не подключён.</string>
@@ -971,7 +968,6 @@
     <string name="send_queue_dismiss">Скрыть</string>
     <string name="send_queue_offline_toast">%1$s не в сети. Отправится, когда он вернётся.</string>
     <string name="send_queue_undo">Отменить</string>
-    <string name="send_queue_full">Очередь отправки заполнена. Очистите её или дождитесь завершения.</string>
     <string name="send_queue_full_title">Не удалось добавить в очередь отправки</string>
     <string name="send_queue_full_bytes">Выбрано %1$s, что превышает лимит %2$s для скопированных файлов в очереди отправки. Отправьте их меньшими группами.</string>
     <string name="send_queue_full_bytes_with_used">Выбрано %1$s, но в очереди отправки может ожидать не более %2$s скопированных файлов (уже ожидает %3$s). Дождитесь завершения или очистите очередь и попробуйте снова.</string>
@@ -1735,7 +1731,6 @@
     <string name="app_call_text">Нажмите, чтобы начать звонок.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Экран %1$d</string>
-    <string name="pc_mirror_screen_desc">Экран %1$d из %2$d. Нажмите, чтобы перейти к следующему.</string>
     <string name="pc_mirror_screen_of">Экран %1$d из %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">Проведите тремя пальцами, чтобы сменить экран</string>
     <!-- Community: Discord, X, GitHub and support -->

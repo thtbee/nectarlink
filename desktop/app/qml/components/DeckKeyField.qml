@@ -149,7 +149,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         iconPath: field.typing ? Icons.keyboard : Icons.edit
-        label: field.typing ? qsTranslate("DeckPage", "Press the keys instead") : qsTranslate("DeckPage", "Type the key's name")
+        label: field.typing ? qsTranslate("DeckPage", "Record the keys instead") : qsTranslate("DeckPage", "Type the key's name")
         onClicked: {
             field.typing = !field.typing
             if (field.typing)

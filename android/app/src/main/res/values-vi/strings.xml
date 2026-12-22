@@ -237,7 +237,6 @@
     <string name="clipboard_history_save">Lưu</string>
     <string name="clipboard_history_saved">Đã lưu</string>
     <string name="clipboard_saved_to_photos">Đã lưu vào Ảnh</string>
-    <string name="clipboard_saved_to_downloads">Đã lưu vào Tải xuống</string>
     <string name="clipboard_save_failed">Không thể lưu vào điện thoại</string>
     <string name="clip_image_received_from">Đã sao chép ảnh từ %1$s</string>
     <string name="clip_image_save_prompt">Chạm Lưu để giữ bản sao trong Ảnh</string>
@@ -538,7 +537,6 @@
 <string name="pc_mirror_quality_1440p">1440p</string>
 <string name="pc_mirror_quality_desc">Chất lượng phát: %1$s</string>
 <string name="pc_mirror_sound_on_phone">Âm thanh trên điện thoại</string>
-<string name="pc_mirror_sound_on_phone_desc">Âm thanh của PC phát tại đây, giống Phát trên điện thoại. PC sẽ tắt tiếng nếu được cài đặt như vậy.</string>
 <string name="pc_mirror_viewport_desc">Màn hình %1$s</string>
 <string name="pc_mirror_viewport_desc_mouse">Màn hình %1$s, chế độ con trỏ chuột</string>
 <string name="pc_mirror_show_controls">Hiện điều khiển</string>
@@ -930,7 +928,6 @@
 <string name="pc_files_empty">Thư mục này trống.</string>
 <string name="pc_files_loading">Đang tải tệp…</string>
 <string name="pc_files_downloading">Đang tải xuống %1$s…</string>
-<string name="pc_files_saved">Đã lưu %1$s vào Tải xuống</string>
 <string name="pc_files_failed">Không tải xuống được %1$s</string>
 <string name="pc_files_not_shared">Bật “Your PC in your pocket” trong phần Cài đặt của NectarLink trên %1$s.</string>
 <string name="pc_files_offline">%1$s chưa kết nối.</string>
@@ -989,7 +986,6 @@
 <string name="send_queue_dismiss">Bỏ qua</string>
 <string name="send_queue_offline_toast">%1$s đang ngoại tuyến. Sẽ gửi khi thiết bị kết nối lại.</string>
 <string name="send_queue_undo">Hoàn tác</string>
-<string name="send_queue_full">Hàng đợi gửi đã đầy. Hãy xóa hoặc chờ các mục đang chờ hoàn tất.</string>
 <string name="send_queue_full_title">Không thể thêm vào hàng đợi gửi</string>
 <string name="send_queue_full_bytes">Đã chọn %1$s, vượt quá giới hạn %2$s cho các tệp sao chép trong hàng đợi gửi. Hãy gửi thành các nhóm nhỏ hơn.</string>
 <string name="send_queue_full_bytes_with_used">Đã chọn %1$s, nhưng hàng đợi gửi chỉ có thể giữ tối đa %2$s tệp sao chép (đã có %3$s đang chờ). Hãy chờ các mục đang chờ hoàn tất hoặc xóa chúng rồi thử lại.</string>
@@ -1788,7 +1784,6 @@
     <string name="app_call_text">Nhấn để bắt đầu cuộc gọi.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Màn hình %1$d</string>
-    <string name="pc_mirror_screen_desc">Đang hiện màn hình %1$d trên %2$d. Nhấn để chuyển sang màn hình tiếp theo.</string>
     <string name="pc_mirror_screen_of">Màn hình %1$d trên %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">Vuốt bằng ba ngón tay để chuyển màn hình</string>
     <!-- Community: Discord, X, GitHub and support -->
