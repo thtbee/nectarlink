@@ -3,6 +3,7 @@ package app.nectarlink.android.widget
 
 import android.content.Context
 import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.SendActivity
@@ -15,8 +16,17 @@ import app.nectarlink.android.core.CoreState
 class ActionsWidgetProvider : BloomWidget() {
 
     override fun render(context: Context, id: Int, options: Bundle, state: CoreState?): RemoteViews {
-        val layout = if (Widgets.heightDp(options) >= GRID_MIN_HEIGHT_DP) R.layout.widget_actions_grid else R.layout.widget_actions_row
+        // 0 where the launcher doesn't say.
+        val width = Widgets.widthDp(options)
+        val layout = when {
+            Widgets.heightDp(options) >= GRID_MIN_HEIGHT_DP -> R.layout.widget_actions_grid
+            width in 1 until ROW_MIN_WIDTH_DP -> R.layout.widget_actions_narrow
+            else -> R.layout.widget_actions_row
+        }
         val views = RemoteViews(context.packageName, layout)
+        if (layout == R.layout.widget_actions_narrow) {
+            views.setViewVisibility(R.id.act_power, if (width < THREE_MIN_WIDTH_DP) View.GONE else View.VISIBLE)
+        }
         val pc = Widgets.pcFor(context, id, state)
         if (pc == null) {
             // Nothing to act on yet: every tile opens the app to pair.
@@ -45,6 +55,12 @@ class ActionsWidgetProvider : BloomWidget() {
 
     private companion object {
         const val GRID_MIN_HEIGHT_DP = 120
+
+        /** Narrower than this, four tiles with words in a row are too small to tap. */
+        const val ROW_MIN_WIDTH_DP = 220
+
+        /** And narrower than this, three icons are. */
+        const val THREE_MIN_WIDTH_DP = 160
         const val REQ_SEND_CLIP = 101
         const val REQ_SEND_FILES = 105
         val TILES = intArrayOf(R.id.act_clip, R.id.act_files, R.id.act_ring, R.id.act_power)

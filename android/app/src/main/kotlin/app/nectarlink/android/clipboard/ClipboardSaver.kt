@@ -205,35 +205,6 @@ object ClipboardSaver {
         return saveImage(context, mime, bytes, timestampMs)
     }
 
-    /**
-     * Saves non-image clipboard bytes into `Download/Nectarlink` by reusing [ReceivedFiles.saveToDownloads].
-     */
-    fun saveFileBytes(
-        context: Context,
-        fileName: String,
-        mime: String?,
-        bytes: ByteArray,
-    ): SavedItem? {
-        if (bytes.isEmpty()) return null
-        val cleanName = fileName.substringAfterLast('/').substringAfterLast('\\')
-            .replace(Regex("""[\\/:*?"<>|]"""), "_")
-            .ifBlank { "clipboard_file" }
-        val tempDir = File(context.cacheDir, "clipboard_save_tmp").apply { mkdirs() }
-        val tempFile = File(tempDir, "${System.nanoTime()}_$cleanName")
-        return try {
-            tempFile.writeBytes(bytes)
-            val uri = ReceivedFiles.saveToDownloads(context, tempFile, cleanName) ?: return null
-            val resolvedMime = mime?.takeIf { it.isNotBlank() } ?: ReceivedFiles.mimeOf(cleanName)
-            SavedItem(uri = uri, displayName = cleanName, mime = resolvedMime, isImage = false)
-        } catch (e: Exception) {
-            val where = e.stackTrace.firstOrNull()?.let { " at ${it.className}.${it.methodName}:${it.lineNumber}" }.orEmpty()
-            Log.w(TAG, "couldn't save clipboard file: ${e.javaClass.name}$where")
-            null
-        } finally {
-            runCatching { tempFile.delete() }
-        }
-    }
-
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun toMediaStorePictures(
         context: Context,

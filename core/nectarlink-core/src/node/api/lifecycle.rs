@@ -151,6 +151,7 @@ impl Node {
             lan_discovery: Mutex::new(None),
             discovery_fast: std::sync::atomic::AtomicBool::new(false),
             screen_interactive: std::sync::atomic::AtomicBool::new(true),
+            screen_on: Arc::new(Notify::new()),
             mdns_switch: Mutex::new(None),
             lan_wanted: std::sync::atomic::AtomicBool::new(false),
             lan_retrying: std::sync::atomic::AtomicBool::new(false),
@@ -337,7 +338,8 @@ impl Node {
             // remember_addrs keeps only LAN addresses while away mode is off.
             // The stored list keeps the rest, for when it's turned on again.
             shared.remember_addrs(&peer.id, &peer.last_addrs);
-            shared.start_supervisor(peer.id);
+            // Only this device just came up, so it dials without waiting for the other.
+            shared.start_supervisor_after(peer.id, true);
         }
         run_queue_coordinator(Arc::downgrade(&shared), shared.cancel.child_token());
         run_clipboard_expiry(

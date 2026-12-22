@@ -68,6 +68,11 @@ const BACKOFF_MIN: Duration = Duration::from_secs(1);
 /// a LAN sighting, the PC dialing in or the phone being unlocked
 /// (`network_changed`) all redial at once anyway.
 const BACKOFF_MAX: Duration = Duration::from_secs(120);
+/// The longest wait between redials of an offline device while the phone's
+/// screen is off, at most ten minutes with the jitter: each try wakes the
+/// Wi-Fi radio. The screen coming on ends the wait, and so does all that ends
+/// a shorter one; a PC that comes back also dials the phone itself.
+const BACKOFF_MAX_SCREEN_OFF: Duration = Duration::from_secs(500);
 /// The per-device setting behind [`Node::set_reconnect`], on unless the user
 /// turned it off. Not one of the toggles the apps list.
 const RECONNECT_TOGGLE: &str = "reconnect";
@@ -280,6 +285,8 @@ pub(crate) struct Shared {
     /// Whether the Android screen is interactive (on). When `false`, periodic
     /// mDNS announcements/queries slow to [`MDNS_SCREEN_OFF`].
     screen_interactive: std::sync::atomic::AtomicBool,
+    /// Told when the screen comes on, for reconnect loops in a long wait.
+    screen_on: Arc<Notify>,
     /// Serializes starting, stopping, and cadence-swapping mDNS.
     /// Holds the last forced restart attempt across all peer supervisors.
     mdns_switch: Mutex<Option<std::time::Instant>>,

@@ -10,6 +10,7 @@ import app.nectarlink.android.files.OutgoingFiles
 import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.files.TransferPower
+import app.nectarlink.android.files.UnsavedFiles
 import app.nectarlink.android.files.transferTitle
 import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecordingsStore
@@ -26,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * [Core]'s file transfers: sending files and folders, the send queue, what a
@@ -87,6 +89,8 @@ internal class CoreTransfers(
                 refreshSendQueue()
             }
         }
+        val fetched = transfer.direction == TransferDirection.INCOMING && transfer.isFinished() &&
+            fetching.remove(fetchKey(transfer.deviceId, transfer.names.firstOrNull().orEmpty()))
         val done = transfer.status as? TransferStatus.Done ?: return
         if (transfer.direction != TransferDirection.INCOMING) {
             host.scope.launch(Dispatchers.IO) { timeline.refreshDataRetention() }
@@ -95,11 +99,58 @@ internal class CoreTransfers(
         // Out of the app's cache, into Downloads, then tell the user.
         host.scope.launch(Dispatchers.IO) {
             if (transfer.shareOnArrival) timeline.pruneOldTempCaches()
-            val published = done.saved.flatMap {
-                ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival)
+            UnsavedFiles.add(context, transfer, pc)
+            saveReceived(transfer, done.saved, pc, toClipboard = !fetched)
+        }
+    }
+
+    /** Files asked for from here, by PC and name, until their transfer ends. */
+    private val fetching = ConcurrentHashMap.newKeySet<String>()
+
+    private fun fetchKey(pcId: String, name: String) = "$pcId/$name"
+
+    /** Gets the file at [path] on [pcId] as a transfer; [onStarted] hears whether it's on its way. */
+    fun fetchFromPc(pcId: String, path: String, onStarted: (Boolean) -> Unit) {
+        host.scope.launch(Dispatchers.IO) {
+            host.awaitStart()
+            // Before it starts: a small file can be here before the call returns.
+            val key = fetchKey(pcId, path.substringAfterLast('/'))
+            fetching += key
+            val started = runCatching {
+                checkNotNull(node).saveRemoteStorage(pcId, path, context.cacheDir.resolve("received").absolutePath)
+            }.onFailure {
+                fetching -= key
+                Log.i(TAG, "can't get a file from a PC: ${it.javaClass.name}")
+            }.isSuccess
+            withContext(Dispatchers.Main) { onStarted(started) }
+        }
+    }
+
+    /** Transfers whose files are being copied to Downloads now. */
+    private val saving = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Copies a finished transfer's files from the cache to Downloads and tells the user.
+     * What can't be copied stays in the cache; with [tellFailure] a notification says so.
+     * A single file goes on the clipboard too, unless it's late or was fetched from here
+     * ([toClipboard]): then it isn't something the PC just sent.
+     */
+    private fun saveReceived(
+        transfer: Transfer,
+        items: List<String>,
+        pc: String,
+        toClipboard: Boolean = false,
+        tellFailure: Boolean = true,
+    ) {
+        if (!saving.add(transfer.id)) return
+        try {
+            val failed = mutableListOf<java.io.File>()
+            val published = items.flatMap {
+                ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival, onFailed = failed::add)
             }
+            if (failed.isEmpty()) UnsavedFiles.remove(context, transfer.id)
             if (published.isNotEmpty()) {
-                if (published.size == 1 && transfer.files <= 1u && !transfer.recording) {
+                if (toClipboard && published.size == 1 && transfer.files <= 1u && !transfer.recording) {
                     val first = published.first()
                     val label = transfer.names.firstOrNull()?.takeIf(String::isNotBlank)
                         ?: first.name.ifBlank { "File" }
@@ -123,7 +174,31 @@ internal class CoreTransfers(
             } else {
                 timeline.refreshDataRetention()
             }
-            TransferNotifications.received(context, transfer, published, pc)
+            if (failed.isEmpty()) {
+                TransferNotifications.received(context, transfer, published, pc)
+            } else if (tellFailure) {
+                val noSpace = failed.any { it.length() > it.usableSpace }
+                TransferNotifications.unsaved(context, transfer, failed.size, noSpace)
+            }
+        } finally {
+            saving.remove(transfer.id)
+        }
+    }
+
+    /** "Try again" on files that couldn't be copied to Downloads. */
+    fun saveAgain(id: String) {
+        host.scope.launch(Dispatchers.IO) {
+            val (transfer, pc) = UnsavedFiles.get(context, id) ?: return@launch
+            saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc)
+        }
+    }
+
+    /** Tries files left from an earlier run once more, without a word when they still don't fit. */
+    fun saveLeftovers() {
+        host.scope.launch(Dispatchers.IO) {
+            for ((transfer, pc) in UnsavedFiles.all(context)) {
+                saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, tellFailure = false)
+            }
         }
     }
 
@@ -230,18 +305,18 @@ internal class CoreTransfers(
      *
      * [onOpened] runs once every URI has been opened (or rejected), before
      * the transfer starts, so a short-lived caller can hold its temporary
-     * read URI grants until the file descriptors are detached.
+     * read URI grants until the file descriptors are detached. [fromApp]: another
+     * app handed them over, so the PC saves them and leaves its clipboard alone.
      */
     fun sendFiles(
         pcId: String,
         uris: List<Uri>,
-        handoff: Boolean,
+        fromApp: Boolean,
         showOfflineToast: Boolean,
         onOpened: (() -> Unit)?,
     ) {
         val sendKey = if (uris.isNotEmpty()) {
-            // A handoff of a file being sent normally is a different send.
-            pcId to (uris.map { it.toString() }.sorted() + if (handoff) listOf("handoff") else emptyList())
+            pcId to uris.map { it.toString() }.sorted()
         } else {
             null
         }
@@ -279,7 +354,7 @@ internal class CoreTransfers(
                 send(
                     pcId,
                     opened.files,
-                    handoff,
+                    fromApp,
                     holdToken = opened.holdToken,
                     showOfflineToast = showOfflineToast,
                     onSettled = sendKey?.let { key -> { inFlightFileSends.remove(key) } },
@@ -329,7 +404,7 @@ internal class CoreTransfers(
     fun send(
         pcId: String,
         files: List<FileToSend>,
-        handoff: Boolean = false,
+        fromApp: Boolean = false,
         holdToken: Long? = null,
         showOfflineToast: Boolean = false,
         onSettled: (() -> Unit)? = null,
@@ -360,21 +435,8 @@ internal class CoreTransfers(
                 val isLocalSend = host.state.value.localsendPeers.any { it.id == pcId }
                 val wasOnline = host.state.value.device(pcId)?.online == true || isLocalSend
                 try {
-                    val singleFileName = if (files.size == 1) {
-                        when (val f = files[0]) {
-                            is FileToSend.Fd -> f.name.takeIf { f.folder == null }
-                            is FileToSend.Path -> f.name.takeIf { f.folder == null }
-                            is FileToSend.Uri -> f.name.takeIf { f.folder == null }
-                        }
-                    } else {
-                        null
-                    }
                     handedToCore = true
-                    val returnedId = if (handoff && singleFileName != null && app.nectarlink.core.isSafeHandoffDocument(singleFileName)) {
-                        node.sendHandoffFiles(pcId, files)
-                    } else {
-                        node.sendFiles(pcId, files)
-                    }
+                    val returnedId = if (fromApp) node.sendFilesFromApp(pcId, files) else node.sendFiles(pcId, files)
                     if (holdToken != null) {
                         if (isLocalSend || returnedId.startsWith("ls_")) {
                             OutgoingFiles.bindGrantHoldToTransfer(holdToken, returnedId)

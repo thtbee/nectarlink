@@ -488,26 +488,30 @@ internal class PhonePlatform(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !UnlockKeys.supported(context)) {
             throw UnlockRefusal.Unsupported()
         }
-        val cipher = runCatching { UnlockKeys.newWrapCipher(pc, user) }.getOrElse {
+        val made = runCatching { UnlockKeys.newWrapCipher(context, pc, user) }.getOrElse {
             // Not "turn it on": it's on, and this phone's key storage said no.
             android.util.Log.w("NectarLinkUnlock", "no unlock key", it)
             UnlockPrompts.keyRefused(context, pcName)
             throw UnlockRefusal.Unsupported()
         }
         val authorized = try {
-            UnlockPrompts.ask(context, pcName, userName, enroll = true, cipher, ENROLL_WAIT_MS)
+            UnlockPrompts.ask(context, pcName, userName, enroll = true, made.cipher, ENROLL_WAIT_MS)
         } catch (refusal: UnlockRefusal) {
-            UnlockKeys.forget(pc, user)
+            UnlockKeys.discard(made)
             throw refusal
         }
         return runCatching { UnlockKeys.wrapped(authorized, authorized.doFinal(key)) }
-            .getOrElse { throw UnlockRefusal.Declined() }
+            .onSuccess { UnlockKeys.confirm(context, made) }
+            .getOrElse {
+                UnlockKeys.discard(made)
+                throw UnlockRefusal.Declined()
+            }
     }
 
     override fun unlockUnwrap(pc: String, pcName: String, userName: String, user: String, wrapped: ByteArray): ByteArray {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) throw UnlockRefusal.Unsupported()
         val cipher = try {
-            UnlockKeys.unwrapCipher(pc, user, wrapped)
+            UnlockKeys.unwrapCipher(context, pc, user, wrapped)
         } catch (_: UnlockKeys.KeyGone) {
             throw UnlockRefusal.KeyGone()
         }
@@ -518,7 +522,7 @@ internal class PhonePlatform(
             .getOrElse { throw UnlockRefusal.KeyGone() }
     }
 
-    override fun unlockForget(pc: String, user: String?) = UnlockKeys.forget(pc, user)
+    override fun unlockForget(pc: String, user: String?) = UnlockKeys.forget(context, pc, user)
 
     override fun linuxUnlockEnroll(
         pc: String,

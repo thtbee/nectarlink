@@ -213,6 +213,23 @@ fn reconnect_turned_on_starts_a_failed_dials_backoff_over_inside_the_cooldown() 
     assert_eq!(after, Duration::from_secs(8));
 }
 
+#[test]
+fn an_offline_device_is_dialed_less_often_while_the_screen_is_off() {
+    let mut quiet = BACKOFF_MAX;
+    let mut wait = |backoff, screen_on| redial_wait(backoff, screen_on, &mut quiet).as_secs();
+    // The first tries come as soon as ever.
+    assert_eq!(wait(BACKOFF_MIN, false), 1);
+    assert_eq!(wait(Duration::from_secs(64), false), 64);
+    let waits: Vec<u64> = (0..5).map(|_| wait(BACKOFF_MAX, false)).collect();
+    assert_eq!(waits, [120, 240, 480, 500, 500]);
+    // With the screen on it's two minutes again, and it starts over from there.
+    assert_eq!(wait(BACKOFF_MAX, true), 120);
+    assert_eq!(wait(BACKOFF_MAX, false), 120);
+    assert_eq!(wait(BACKOFF_MAX, false), 240);
+    // Ten minutes at most, with the jitter of up to a fifth.
+    assert!(BACKOFF_MAX_SCREEN_OFF.mul_f64(1.2) <= Duration::from_secs(600));
+}
+
 fn dial_signals() -> DialSignals {
     DialSignals { wake: Default::default(), own_change: Default::default(), reconnect_on: Default::default() }
 }

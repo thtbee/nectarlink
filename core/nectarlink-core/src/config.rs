@@ -100,6 +100,10 @@ pub struct TransportTuning {
     pub stream_window: u32,
     /// Bytes all streams of a connection may have in flight together.
     pub connection_window: u32,
+    /// Hand the system several packets per send (UDP segmentation offload).
+    /// Off for a network interface that refuses it, which costs a connection's
+    /// first packets each time.
+    pub segmentation_offload: bool,
 }
 
 impl Default for TransportTuning {
@@ -110,6 +114,7 @@ impl Default for TransportTuning {
             congestion: Congestion::NewReno,
             stream_window: 16 << 20,
             connection_window: 32 << 20,
+            segmentation_offload: true,
         }
     }
 }

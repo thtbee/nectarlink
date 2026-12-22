@@ -11,13 +11,13 @@ import org.junit.Test
 class OutgoingFilesTest {
 
     @Test
-    fun `openAndNotify finishes opening every item before onOpened revokes grants`() {
+    fun `openResultAndNotify finishes opening every item before onOpened revokes grants`() {
         var grantsAlive = true
         var tooManyCount = 0
         var openedCalls = 0
         val openedOrder = mutableListOf<String>()
 
-        val result = OutgoingFiles.openAndNotify(
+        val result = OutgoingFiles.openResultAndNotify(
             open = {
                 listOf("img1.jpg", "img2.jpg", "img3.jpg").also { items ->
                     items.forEach { name ->
@@ -41,11 +41,11 @@ class OutgoingFilesTest {
     }
 
     @Test
-    fun `openAndNotify still runs onOpened when TooManyFiles is thrown`() {
+    fun `openResultAndNotify still runs onOpened when TooManyFiles is thrown`() {
         var tooManyCount = 0
         var openedCalls = 0
 
-        val result = OutgoingFiles.openAndNotify<String>(
+        val result = OutgoingFiles.openResultAndNotify<String>(
             open = { throw OutgoingFiles.TooManyFiles() },
             onTooMany = { tooManyCount++ },
             onOpened = { openedCalls++ },
@@ -57,12 +57,12 @@ class OutgoingFilesTest {
     }
 
     @Test
-    fun `openAndNotify still runs onOpened and rethrows on unexpected failures`() {
+    fun `openResultAndNotify still runs onOpened and rethrows on unexpected failures`() {
         var tooManyCount = 0
         var openedCalls = 0
 
         try {
-            OutgoingFiles.openAndNotify<String>(
+            OutgoingFiles.openResultAndNotify<String>(
                 open = { throw IllegalStateException("boom") },
                 onTooMany = { tooManyCount++ },
                 onOpened = { openedCalls++ },
@@ -77,10 +77,10 @@ class OutgoingFilesTest {
     }
 
     @Test
-    fun `openAndNotify returns opened files even when onOpened throws`() {
+    fun `openResultAndNotify returns opened files even when onOpened throws`() {
         var tooManyCount = 0
 
-        val result = OutgoingFiles.openAndNotify(
+        val result = OutgoingFiles.openResultAndNotify(
             open = { listOf("a", "b") },
             onTooMany = { tooManyCount++ },
             onOpened = { throw RuntimeException("ui gone") },

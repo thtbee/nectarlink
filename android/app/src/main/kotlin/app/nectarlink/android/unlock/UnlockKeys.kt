@@ -10,6 +10,7 @@ import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.core.content.edit
 import app.nectarlink.core.UnlockRefusal
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -31,6 +32,9 @@ import javax.crypto.spec.GCMParameterSpec
 object UnlockKeys {
     private const val STORE = "AndroidKeyStore"
     private const val PREFIX = "nl-unlock-"
+
+    /** Which key is in use where it was set up again: the first one's alias to the present one's. */
+    private const val PREFS = "unlock_keys"
     private const val FORMAT: Byte = 1
     private const val IV_LEN = 12
     private const val TAG_BITS = 128
@@ -54,15 +58,30 @@ object UnlockKeys {
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(STORE).apply { load(null) }
 
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The alias of the key the PC's copy was wrapped with: [base], unless it was set up again. */
+    private fun activeAlias(context: Context, base: String): String = prefs(context).getString(base, null) ?: base
+
+    /** Whether [alias] is [base] or a later set-up's key for the same PC and user. */
+    internal fun isFor(base: String, alias: String): Boolean = alias == base || alias.startsWith("$base.")
+
+    /** A key not in use yet: [confirm] it once its cipher wrapped the PC's key, or [discard] it. */
+    class NewKey internal constructor(val cipher: Cipher, internal val base: String, internal val alias: String)
+
     /**
-     * A fresh key for [pc] and [user] (replacing any earlier one) and a cipher ready to wrap
-     * with it once the owner's biometric authorizes it.
+     * A fresh key for [pc] and [user] beside any earlier one, which works until this is
+     * [confirm]ed, and a cipher ready to wrap with it once the owner's biometric
+     * authorizes it.
      */
     @RequiresApi(Build.VERSION_CODES.R)
-    fun newWrapCipher(pc: String, user: String): Cipher {
-        val alias = alias(pc, user)
+    fun newWrapCipher(context: Context, pc: String, user: String): NewKey {
+        val base = alias(pc, user)
         val store = keyStore()
-        store.deleteEntry(alias)
+        // Left by a set-up that never finished.
+        val active = activeAlias(context, base)
+        store.aliases().toList().filter { isFor(base, it) && it != active }.forEach { runCatching { store.deleteEntry(it) } }
+        val alias = "$base.${java.util.UUID.randomUUID()}"
         val (cipher, strongBox) = strongBoxOrNot(
             make = { strongBox ->
                 val key = generate(store, alias, strongBox)
@@ -74,7 +93,19 @@ object UnlockKeys {
             },
         )
         Log.i(LOG_TAG, if (strongBox) "unlock key made in StrongBox" else "unlock key made in the regular key storage")
-        return cipher
+        return NewKey(cipher, base, alias)
+    }
+
+    /** [key] wrapped the PC's key: it's the one in use from now on, and the earlier one goes. */
+    fun confirm(context: Context, key: NewKey) {
+        val before = activeAlias(context, key.base)
+        prefs(context).edit(commit = true) { putString(key.base, key.alias) }
+        runCatching { keyStore().deleteEntry(before) }
+    }
+
+    /** The set-up ended without the owner's yes: an earlier key goes on working. */
+    fun discard(key: NewKey) {
+        runCatching { keyStore().deleteEntry(key.alias) }
     }
 
     /**
@@ -153,9 +184,9 @@ object UnlockKeys {
      * (and deletes what's left of it).
      */
     @RequiresApi(Build.VERSION_CODES.R)
-    fun unwrapCipher(pc: String, user: String, wrapped: ByteArray): Cipher {
+    fun unwrapCipher(context: Context, pc: String, user: String, wrapped: ByteArray): Cipher {
         if (wrapped.size <= 1 + IV_LEN || wrapped[0] != FORMAT) throw KeyGone()
-        val alias = alias(pc, user)
+        val alias = activeAlias(context, alias(pc, user))
         val store = keyStore()
         val key = store.getKey(alias, null) as? SecretKey ?: throw KeyGone()
         return try {
@@ -172,15 +203,12 @@ object UnlockKeys {
     fun ciphertext(wrapped: ByteArray): ByteArray = wrapped.copyOfRange(1 + IV_LEN, wrapped.size)
 
     /** Deletes the key for [pc] and [user], or every key for [pc]. */
-    fun forget(pc: String, user: String?) {
+    fun forget(context: Context, pc: String, user: String?) {
+        val ours = { name: String -> if (user != null) isFor(alias(pc, user), name) else name.startsWith(pcPrefix(pc)) }
         runCatching {
             val store = keyStore()
-            if (user != null) {
-                store.deleteEntry(alias(pc, user))
-            } else {
-                val prefix = pcPrefix(pc)
-                store.aliases().toList().filter { it.startsWith(prefix) }.forEach(store::deleteEntry)
-            }
+            store.aliases().toList().filter(ours).forEach(store::deleteEntry)
         }
+        prefs(context).edit(commit = true) { prefs(context).all.keys.filter(ours).forEach { remove(it) } }
     }
 }

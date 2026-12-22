@@ -307,24 +307,20 @@ class ClipboardSaverTest {
     }
 
     @Test
-    fun `saveFileBytes stores non-image bytes in MediaStore Downloads Nectarlink`() {
+    fun `a received file is stored in MediaStore Downloads Nectarlink`() {
         val context = RuntimeEnvironment.getApplication()
         val providerInfo = ProviderInfo().apply { authority = MediaStore.AUTHORITY }
         Robolectric.buildContentProvider(FakeMediaStoreProvider::class.java).create(providerInfo)
 
         val payload = "%PDF-1.4\nhello".toByteArray(Charsets.UTF_8)
-        val saved = ClipboardSaver.saveFileBytes(context, "dir/report:1.pdf", "application/pdf", payload)
-        assertNotNull(saved)
-        saved!!
-        assertFalse(saved.isImage)
-        assertEquals("report_1.pdf", saved.displayName)
-        assertEquals("application/pdf", saved.mime)
+        val received = File(context.cacheDir, "report.pdf").apply { writeBytes(payload) }
+        assertNotNull(app.nectarlink.android.files.ReceivedFiles.saveToDownloads(context, received, "dir/report.pdf"))
+        assertEquals("report.pdf", FakeMediaStoreProvider.insertedValues?.getAsString(MediaStore.MediaColumns.DISPLAY_NAME))
         assertEquals(
             "${Environment.DIRECTORY_DOWNLOADS}/Nectarlink",
             FakeMediaStoreProvider.insertedValues?.getAsString(MediaStore.MediaColumns.RELATIVE_PATH),
         )
         assertArrayEquals(payload, FakeMediaStoreProvider.writtenBytes())
-        assertNull(ClipboardSaver.saveFileBytes(context, "empty.pdf", "application/pdf", ByteArray(0)))
     }
 
     /** Minimal MediaStore ContentProvider double for testing Android 10+ MediaStore inserts. */

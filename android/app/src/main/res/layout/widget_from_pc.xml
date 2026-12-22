@@ -83,8 +83,8 @@
         <TextView
             android:id="@+id/fp_clip_copy"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/widget_bloom_chip"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_bloom_chip_inset"
             android:gravity="center"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
@@ -145,8 +145,8 @@
         <TextView
             android:id="@+id/fp_file_open"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/widget_bloom_chip_quiet"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_bloom_chip_quiet_inset"
             android:gravity="center"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"

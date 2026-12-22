@@ -67,6 +67,7 @@ pub(super) async fn bind_endpoint(
         congestion = ?tuning.congestion,
         stream_window = tuning.stream_window,
         connection_window = tuning.connection_window,
+        segmentation_offload = tuning.segmentation_offload,
         "transport"
     );
     let transport = QuicTransportConfig::builder()
@@ -76,6 +77,7 @@ pub(super) async fn bind_endpoint(
         .receive_window(VarInt::from_u32(tuning.connection_window))
         .send_window(u64::from(tuning.connection_window))
         .congestion_controller_factory(controller)
+        .enable_segmentation_offload(tuning.segmentation_offload)
         .build();
     let mut builder = Endpoint::builder(presets::Minimal)
         // Hybrid post-quantum key exchange first (src/tls.rs).

@@ -54,6 +54,9 @@ class ProximityScanPlanner(private val scanner: BleScanner, private val listener
     /** When the recent starts were, oldest first. */
     private val starts = ArrayDeque<Long>()
 
+    /** How many scans in a row stopped by themselves with nothing heard. */
+    private var failures = 0
+
     /**
      * Brings the scan in line with [wanted] at [nowMs] (unix ms). Returns when
      * to call again: the next beacon window while listening, sooner when a
@@ -70,6 +73,9 @@ class ProximityScanPlanner(private val scanner: BleScanner, private val listener
         }
         val nextWindow = nextWindowAtMs(nowMs)
         if (wanted == running) return nextWindow
+        // One that keeps stopping by itself waits longer each time.
+        val retryAt = (starts.lastOrNull() ?: 0L) + backoffMs(failures)
+        if (failures > 0 && nowMs in (starts.lastOrNull() ?: 0L) until retryAt) return minOf(retryAt, nextWindow)
         // A clock set back counts as long ago.
         while (starts.isNotEmpty() && (nowMs - starts.first() >= START_PERIOD_MS || nowMs < starts.first())) {
             starts.removeFirst()
@@ -85,10 +91,17 @@ class ProximityScanPlanner(private val scanner: BleScanner, private val listener
         }
     }
 
-    /** The scan stopped by itself: the next [apply] starts it again. */
+    /** The scan stopped by itself: [apply] starts it again, later each time it happens in a row. */
     @Synchronized
     fun failed() {
         running = null
+        failures++
+    }
+
+    /** A beacon was heard, or Bluetooth came back on: a scan works, or may again. */
+    @Synchronized
+    fun works() {
+        failures = 0
     }
 
     companion object {
@@ -98,6 +111,10 @@ class ProximityScanPlanner(private val scanner: BleScanner, private val listener
 
         /** How long to wait before trying a failed scan again. */
         const val RETRY_MS = 30_000L
+
+        /** How long after a start the next may come, once [failures] in a row stopped by themselves. */
+        internal fun backoffMs(failures: Int): Long =
+            if (failures <= 0) 0L else (RETRY_MS shl (failures - 1).coerceAtMost(5)).coerceAtMost(WINDOW_MS)
 
         /** A beacon window (`nectarlink_core::beacon::WINDOW_SECS`). */
         const val WINDOW_MS = 15 * 60 * 1000L

@@ -555,7 +555,7 @@ pub fn on_event(event: &NodeEvent) {
         return crate::recordings::on_done(t.clone());
     }
     let Some(first) = saved.first() else { return };
-    if saved.len() <= 10 {
+    if saved.len() <= 10 && !nectarlink_core::is_from_app(&t.id) {
         let _ = crate::clipboard::copy_received_files_to_clipboard(saved);
     }
     let auto_open = t.open_on_arrival

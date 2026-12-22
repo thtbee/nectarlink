@@ -522,7 +522,10 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     // What's still to come has to fit on the drive actually holding it (and the
     // destination drive as well when staging fell back to `data_dir/incoming`).
     // The sender reads Busy as "not enough space" (TransferFailure::NoSpace).
-    let to_come = offer.total_size().saturating_sub(have.iter().sum());
+    let to_come = offer
+        .total_size()
+        .saturating_sub(have.iter().sum())
+        .saturating_add(room_to_copy_out(&offer.files, cfg!(target_os = "android")));
     let (staging_free, dest_free) = {
         let dir = dir.clone();
         let save = save_to.clone();

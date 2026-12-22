@@ -28,6 +28,16 @@ pub(crate) async fn send_handoff(
     enqueue_outgoing(shared, peer, files, false, Vec::new(), arrival).await
 }
 
+/// [`send`] for files another app on this device handed over: the receiver
+/// saves them and leaves its clipboard alone ([`is_from_app`]).
+pub(crate) async fn send_from_app(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    files: Vec<OutgoingFile>,
+) -> Result<String> {
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::FromApp).await
+}
+
 /// Starts sending files for the receiving device's share chooser.
 pub(crate) async fn send_share(
     shared: &Arc<Shared>,
@@ -211,6 +221,7 @@ enum Arrival {
     Save,
     Open,
     Share,
+    FromApp,
 }
 
 async fn enqueue_outgoing(
@@ -235,7 +246,7 @@ async fn enqueue_outgoing(
         return Err(Error::Denied);
     }
 
-    let id = new_id();
+    let id = if arrival == Arrival::FromApp { format!("{FROM_APP}{}", new_id()) } else { new_id() };
     if files.iter().any(|file| file.folder.as_deref().is_some_and(|f| !is_valid_folder(f))) {
         return Err(Error::Protocol("invalid folder name".into()));
     }

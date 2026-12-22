@@ -16,7 +16,6 @@ import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.files.OutgoingFiles
-import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.TransferPower
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.NotificationListener
@@ -672,6 +671,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val initialQueue = initialRawQueue?.map { it.toUi() }.orEmpty()
             updateLocalSendMulticast(lsEnabled)
             timeline.pruneOldTempCaches()
+            transfers.saveLeftovers()
             _state.update {
                 it.withDevices(
                     devices,
@@ -1911,10 +1911,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun sendFiles(
         pcId: String,
         uris: List<Uri>,
-        handoff: Boolean = false,
+        fromApp: Boolean = false,
         showOfflineToast: Boolean = false,
         onOpened: (() -> Unit)? = null,
-    ) = transfers.sendFiles(pcId, uris, handoff, showOfflineToast, onOpened)
+    ) = transfers.sendFiles(pcId, uris, fromApp, showOfflineToast, onOpened)
 
     /** Sends a folder the user picked, with everything in it. */
     fun sendFolder(pcId: String, tree: Uri) = transfers.sendFolder(pcId, tree)
@@ -1928,6 +1928,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun clearFinishedTransfers() = transfers.clearFinishedTransfers()
 
     fun cancelTransfer(id: String) = transfers.cancelTransfer(id)
+
+    /** Copies a finished transfer's files to Downloads again, after that failed. */
+    fun saveReceivedAgain(id: String) = transfers.saveAgain(id)
 
     fun pauseTransfer(id: String) = transfers.pauseTransfer(id)
 
@@ -2793,7 +2796,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Locks a PC, or puts it to sleep; says how it went. */
-    fun pcPower(id: String, sleep: Boolean) {
+    fun pcPower(id: String, sleep: Boolean, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -2804,7 +2807,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 
@@ -2825,7 +2828,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Shuts a PC down (D372); says how it went. */
-    fun pcShutdown(id: String) {
+    fun pcShutdown(id: String, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -2836,7 +2839,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 
@@ -2873,7 +2876,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Hibernates a PC that can (#355); says how it went. */
-    fun pcHibernate(id: String) {
+    fun pcHibernate(id: String, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -2884,7 +2887,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 
@@ -3485,37 +3488,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** Downloads `remotePath` from a paired PC (`storage.read`) and saves it into Downloads. */
-    fun downloadPcFile(
-        deviceId: String,
-        remotePath: String,
-        fileName: String,
-        onSaved: (Uri?) -> Unit,
-    ) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node
-            if (currentNode == null) {
-                withContext(Dispatchers.Main) { onSaved(null) }
-                return@launch
-            }
-            val cacheDir = java.io.File(context.cacheDir, CoreTimeline.PC_DOWNLOADS).apply { mkdirs() }
-            val safeName = fileName.replace(Regex("""[\\/:*?"<>|]"""), "_").ifBlank { "file" }
-            val tempFile = java.io.File(cacheDir, "${System.currentTimeMillis()}_$safeName")
-            val ok = runCatching {
-                currentNode.downloadRemoteStorage(deviceId, remotePath, tempFile.absolutePath)
-            }.getOrDefault(false)
-            val savedUri = if (ok && tempFile.exists()) {
-                ReceivedFiles.saveToDownloads(context, tempFile, safeName)
-            } else {
-                null
-            }
-            runCatching { tempFile.delete() }
-            withContext(Dispatchers.Main) {
-                onSaved(savedUri)
-            }
-        }
-    }
+    /**
+     * Gets `remotePath` from a paired PC (`storage.read`) into Downloads, as a transfer like
+     * any other: on Home's Transfers card and in a notification, with Cancel. [onStarted]
+     * hears on the main thread whether it's on its way.
+     */
+    fun downloadPcFile(deviceId: String, remotePath: String, onStarted: (Boolean) -> Unit) =
+        transfers.fetchFromPc(deviceId, remotePath, onStarted)
 
     /** Asks an online relay peer to broadcast a Wake-on-LAN magic packet (`wake.relay`). */
     fun wakeViaRelay(relayPeerId: String, mac: String, broadcast: String? = null) {

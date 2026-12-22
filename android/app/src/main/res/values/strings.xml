@@ -196,6 +196,11 @@
     <string name="transfer_resume">Resume</string>
     <string name="transfer_paused_progress">Paused · %1$s / %2$s</string>
     <string name="transfer_received_from">From %1$s · in Download/Nectarlink</string>
+    <string name="transfer_unsaved">Arrived, but couldn’t be saved to Downloads.</string>
+    <!-- %1$d files of %2$d couldn’t be copied from the app to Downloads. -->
+    <string name="transfer_unsaved_some">%1$d of %2$d files arrived, but couldn’t be saved to Downloads.</string>
+    <!-- Follows one of the two texts above, before a Try again button. -->
+    <string name="transfer_unsaved_no_space">The phone is too full. Make some space, then try again.</string>
     <string name="transfer_app_received_from">From %1$s · tap to install</string>
     <string name="transfer_install">Install</string>
     <string name="transfer_sent_to">Sent to %1$s</string>
@@ -332,6 +337,7 @@
     <string name="update_damaged">The download was damaged, so it wasn’t installed. Try again.</string>
     <string name="update_offline">The update couldn’t be downloaded. Try again when you’re online.</string>
     <string name="update_install_failed">Android didn’t install the update. Try again.</string>
+    <string name="update_withdrawn">This version isn’t available any more.</string>
     <string name="update_whats_new">What’s new</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking for updates…</string>
@@ -943,6 +949,8 @@
     <string name="widget_power_off">Power off</string>
     <string name="widget_power_off_title">Power off %1$s?</string>
     <string name="widget_choose_pc">Choose a PC</string>
+    <!-- A widget's button was tapped after Quit NectarLink. -->
+    <string name="widget_app_off">NectarLink is off. Open it to turn it on.</string>
     <string name="widget_power_offline">Power options show up while %1$s is connected.</string>
     <string name="widget_pc_no_pc">No PC paired</string>
     <string name="widget_pc_tap_to_pair">Tap to open NectarLink and pair a PC</string>
@@ -1612,7 +1620,7 @@
     <string name="update_done_title">NectarLink is updated to %1$s</string>
     <string name="update_done_text">Tap to open it. Your PCs reconnect on their own.</string>
     <string name="update_auto_title">Install updates automatically</string>
-    <string name="update_auto_text">New versions from GitHub install in the background.</string>
+    <string name="update_auto_text">New versions from GitHub install in the background over Wi-Fi. On mobile data a notification tells you.</string>
     <string name="update_check_auto_title">Check for updates automatically</string>
     <string name="update_check_auto_text">Looks for a new version on GitHub once a day, or every hour on Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>

@@ -77,6 +77,8 @@ private fun UpdatePanel(updater: AppUpdater, state: AppUpdater.State, update: Ap
                 state is AppUpdater.State.NeedsPermission -> stringResource(R.string.update_not_allowed)
                 failure == AppUpdater.Reason.Damaged -> stringResource(R.string.update_damaged)
                 failure == AppUpdater.Reason.Install -> stringResource(R.string.update_install_failed)
+                failure == AppUpdater.Reason.Unverified -> stringResource(R.string.update_unverified)
+                failure == AppUpdater.Reason.Withdrawn -> stringResource(R.string.update_withdrawn)
                 failure != null -> stringResource(R.string.update_offline)
                 else -> stringResource(R.string.update_text)
             }
@@ -98,10 +100,12 @@ private fun UpdatePanel(updater: AppUpdater, state: AppUpdater.State, update: Ap
                     is AppUpdater.State.NeedsPermission -> Button(onClick = { context.startActivity(updater.allowInstallsIntent()) }) {
                         Text(stringResource(R.string.action_allow))
                     }
-                    is AppUpdater.State.Available, is AppUpdater.State.Failed -> Button(onClick = {
-                        updater.requestInstall(update)?.let(context::startActivity)
-                    }) {
-                        Text(stringResource(if (failure != null) R.string.action_try_again else R.string.action_update))
+                    is AppUpdater.State.Available, is AppUpdater.State.Failed -> if (failure == AppUpdater.Reason.Withdrawn) {
+                        Button(onClick = updater::checkNow) { Text(stringResource(R.string.update_check)) }
+                    } else {
+                        Button(onClick = { updater.requestInstall(update)?.let(context::startActivity) }) {
+                            Text(stringResource(if (failure != null) R.string.action_try_again else R.string.action_update))
+                        }
                     }
                     else -> Unit
                 }
