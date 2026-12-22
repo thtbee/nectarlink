@@ -1002,10 +1002,10 @@ fn cancelled_transfers_persist_across_migration_prune_reassign_and_peer_removal(
     // Migrate from v12 (just before `cancelled_transfers`) to current schema.
     let conn = Connection::open_in_memory().unwrap();
     conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-    for sql in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+    for sql in &MIGRATIONS[..12] {
         conn.execute_batch(sql).unwrap();
     }
-    conn.pragma_update(None, "user_version", (MIGRATIONS.len() - 1) as i64).unwrap();
+    conn.pragma_update(None, "user_version", 12).unwrap();
     let store = Store::init(conn).unwrap();
 
     let peer_a = DeviceId([0x81; 32]);

@@ -47,6 +47,10 @@ pub struct NodeConfig {
     /// (`adb forward tcp:0 tcp:<usb_port>`). Typically `Some(53319)` on
     /// phones and `None` on PCs.
     pub usb_port: Option<u16>,
+    /// Pair only with another device: one that turns out to be reached at this
+    /// device's own address (another app here) is refused, unless adb opened
+    /// the tunnel it comes through. Phones turn this on.
+    pub pair_other_devices_only: bool,
     /// How long a password from another device stays on this clipboard.
     pub private_clip_lifetime: std::time::Duration,
     /// ADB server address on a PC (`127.0.0.1:5037`) for automatic USB
@@ -169,6 +173,7 @@ impl NodeConfig {
             capabilities: vec![nectarlink_protocol::capabilities::CAMERA_CONTINUITY.into()],
             localsend_port,
             usb_port: None,
+            pair_other_devices_only: false,
             private_clip_lifetime: std::time::Duration::from_secs(60),
             adb_server: None,
             transport: TransportTuning::from_env(),

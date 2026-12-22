@@ -314,14 +314,14 @@ where
                     tokio::time::timeout(Duration::from_secs(3), crate::wait_until_online(node, d.id)).await;
                 return Ok(Reply::Done { message: format!("✓ Paired with {}.", d.info.name) });
             }
-            Ok(NodeEvent::Pairing(PairingEvent::SasCode { code, .. })) => {
-                send(write, &Reply::PairCode { code }).await?;
+            Ok(NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. })) => {
+                send(write, &Reply::PairCode { code: code.clone() }).await?;
                 let matches = match read_line::<Request, _>(lines).await? {
                     Some(Request::Confirm { matches }) => matches,
                     Some(_) => bail!("expected the answer to the pairing code"),
                     None => bail!("the command stopped waiting"),
                 };
-                node.pairing_confirm(matches)?;
+                node.pairing_answer(&peer, &code, matches)?;
             }
             Ok(NodeEvent::Pairing(PairingEvent::Failed(why))) => bail!("pairing failed: {why:?}"),
             Ok(_) | Err(RecvError::Lagged(_)) => {}

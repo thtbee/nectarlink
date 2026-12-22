@@ -145,11 +145,11 @@ class CoreStateTest {
         assertEquals(PairingState.Idle, state.pairing)
 
         state = state.copy(pairing = PairingState.Connecting("a"))
-            .reduce(Event.PairingCode("a", "123456"))
-        assertEquals(PairingState.Comparing("a", "123456"), state.pairing)
+            .reduce(Event.PairingCode("a", "123456", pc("a", "Desk", 1).info, false))
+        assertEquals(PairingState.Comparing("a", "123456", "Desk", pc("a", "Desk", 1).info.kind), state.pairing)
 
         state = state.reduce(Event.Paired(pc("a", "Desk", 1)))
-        assertEquals(PairingState.Paired("Desk"), state.pairing)
+        assertEquals(PairingState.Paired("Desk", pc("a", "Desk", 1).info.kind), state.pairing)
 
         state = state.copy(pairing = PairingState.Joining).reduce(Event.PairingFailed(PairingFailure.Expired))
         assertEquals(PairingState.Failed(PairingFailure.Expired), state.pairing)

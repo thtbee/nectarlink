@@ -269,7 +269,11 @@ fn re_pairing_with_an_install_id_replaces_the_old_entry() {
     store.set_toggle(&old, "clipboard", false).unwrap();
     store.set_toggle(&old, "remote_input", true).unwrap();
     store.set_toggle(&old, "unlock", true).unwrap();
+    let limits = crate::proximity::Settings { notify: true, control: true, ..Default::default() };
+    store.set_proximity_settings(&old, &limits).unwrap();
     store.upsert_peer(&new, &phone, 200).unwrap();
+    assert_eq!(store.proximity_settings(&new).unwrap(), limits, "the limits come along with the switches");
+    assert_eq!(store.proximity_settings(&old).unwrap(), Default::default());
     let ids: Vec<DeviceId> = store.list_peers().unwrap().into_iter().map(|p| p.id).collect();
     assert_eq!(ids, vec![new], "the new pairing wins");
     assert_eq!(

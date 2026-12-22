@@ -161,7 +161,7 @@ class CoreStateEventsTest {
         Event.RemoteRing(PC, true),
         Event.Discovered(DiscoveredDevice("n", "Nearby")),
         Event.DiscoveryExpired("n"),
-        Event.PairingCode("n", "123456"),
+        Event.PairingCode("n", "123456", DeviceInfo("Nearby", DeviceKind.DESKTOP, "windows", "1", null, null), false),
         Event.Paired(paired("n", "Nearby", DeviceKind.DESKTOP, 40)),
         Event.PairingFailed(PairingFailure.Expired),
         Event.Capabilities(PC, listOf(Feature("files.send", FeatureStatus.Available))),
@@ -364,11 +364,27 @@ class CoreStateEventsTest {
         assertTrue(state.reduce(Event.DiscoveryExpired("n")).discovered.isEmpty())
 
         assertSame("not shown when nobody's pairing", state, state.reduce(Event.PairingFailed(PairingFailure.Rejected)))
-        state = state.copy(pairing = PairingState.Connecting("n")).reduce(Event.PairingCode("n", "123456"))
-        assertEquals(PairingState.Comparing("n", "123456"), state.pairing)
+        state = state.copy(pairing = PairingState.Connecting("n")).reduce(Event.PairingCode("n", "123456", DeviceInfo("Nearby", DeviceKind.DESKTOP, "windows", "1", null, null), false))
+        assertEquals(PairingState.Comparing("n", "123456", "Nearby", DeviceKind.DESKTOP), state.pairing)
         assertEquals(PairingState.Failed(PairingFailure.Declined), state.reduce(Event.PairingFailed(PairingFailure.Declined)).pairing)
         state = state.reduce(Event.Paired(paired("n", "Nearby", DeviceKind.DESKTOP, 40)))
-        assertEquals(PairingState.Paired("Nearby"), state.pairing)
+        assertEquals(PairingState.Paired("Nearby", DeviceKind.DESKTOP), state.pairing)
+    }
+
+    @Test
+    fun aDeviceThatAsksToPairDoesntReplaceWhatTheScreenShows() {
+        val tablet = DeviceInfo("Tab", DeviceKind.TABLET, "android", "16", null, null)
+        val asked = CoreState().reduce(Event.PairingCode("t", "654321", tablet, true))
+        assertEquals("the scanner stays", PairingState.Idle, asked.pairing)
+        assertEquals(PairingAsk("t", "654321", "Tab", DeviceKind.TABLET), asked.pairingAsk)
+
+        // Its end goes unseen; an expired QR code isn't its end.
+        val over = asked.reduce(Event.PairingFailed(PairingFailure.Declined))
+        assertEquals(PairingState.Idle, over.pairing)
+        assertNull(over.pairingAsk)
+        assertEquals(asked, asked.reduce(Event.PairingFailed(PairingFailure.Expired)))
+        // Pairing with another device in the meantime ends it too.
+        assertNull(asked.reduce(Event.Paired(paired("n", "Nearby", DeviceKind.DESKTOP, 40))).pairingAsk)
     }
 
     @Test

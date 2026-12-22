@@ -34,7 +34,7 @@ Implemented in `core/nectarlink-core/src/identity.rs`.
 
 ## Pairing Protocols (`ALPN_PAIR = "nectarlink-pair/0"`)
 
-Implemented in `core/nectarlink-protocol/src/pairing.rs` and `core/nectarlink-core/src/pairing.rs`. Pairing runs over a dedicated QUIC ALPN (`nectarlink-pair/0`) and enforces a 5-minute expiration (`PAIRING_TTL = 300s`) and a maximum of 5 failed attempts (`MAX_FAILED_ATTEMPTS = 5`) before invalidating the pairing session.
+Implemented in `core/nectarlink-protocol/src/pairing.rs` and `core/nectarlink-core/src/pairing.rs`. Pairing runs over a dedicated QUIC ALPN (`nectarlink-pair/0`) and enforces a 5-minute expiration (`PAIRING_TTL = 300s`) and a maximum of 5 failed code comparisons per device (`MAX_FAILED_ATTEMPTS = 5`) before invalidating the pairing session.
 
 ### 1. QR Code Pairing Flow
 

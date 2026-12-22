@@ -212,17 +212,48 @@ fn pairing_flow() {
     assert_eq!(s.apply(&NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Rejected))), Changes::NONE);
 
     s.set_pairing(PairingView::Starting);
-    let code = PairingEvent::SasCode { peer, code: "123456".into() };
+    let phone = nectarlink_core::DeviceInfo {
+        name: "Pixel".into(),
+        kind: DeviceKind::Phone,
+        os: "android".into(),
+        os_ver: "16".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+    };
+    let code = PairingEvent::SasCode { peer, code: "123456".into(), device: phone.clone(), asked: false };
     assert_eq!(s.apply(&NodeEvent::Pairing(code)), Changes::PAIRING);
-    assert_eq!(s.pairing, PairingView::Comparing { peer, code: "123456".into() });
+    assert_eq!(s.pairing, PairingView::Comparing { peer, code: "123456".into(), kind: DeviceKind::Phone });
 
     let mut device = paired(3, 30);
     device.info.name = "Pixel".into();
     s.apply(&NodeEvent::Pairing(PairingEvent::Paired(device)));
-    assert_eq!(s.pairing, PairingView::Paired { device: peer, name: "Pixel".into() });
+    assert_eq!(
+        s.pairing,
+        PairingView::Paired { device: peer, name: "Pixel".into(), kind: DeviceKind::Phone }
+    );
 
     s.apply(&NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Expired)));
     assert_eq!(s.pairing, PairingView::Failed(PairingFailure::Expired));
+
+    // While the QR code shows, a device that asks waits beside it.
+    let hosting =
+        PairingView::Hosting { uri: "nectarlink://pair".into(), expires_at: SystemTime::UNIX_EPOCH };
+    s.set_pairing(hosting.clone());
+    let asks =
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, code: "654321".into(), device: phone, asked: true });
+    assert_eq!(s.apply(&asks), Changes::PAIRING);
+    assert_eq!(s.pairing, hosting);
+    assert_eq!(s.pairing_ask.as_ref().map(|a| a.code.as_str()), Some("654321"));
+    // It gives up: the QR code stays. What follows a "no" here changes nothing.
+    let over = |why| NodeEvent::Pairing(PairingEvent::Failed(why));
+    s.apply(&over(PairingFailure::Unreachable));
+    assert_eq!((&s.pairing, &s.pairing_ask), (&hosting, &None));
+    assert_eq!(s.apply(&over(PairingFailure::Declined)), Changes::NONE);
+    // Pairing mode itself ended: the code on screen wouldn't work any more.
+    s.apply(&over(PairingFailure::Rejected));
+    assert_eq!(s.pairing, PairingView::Failed(PairingFailure::Rejected));
 }
 
 #[test]

@@ -76,8 +76,8 @@ pub(crate) async fn pair(node: &Node) -> Result<()> {
                 println!("✓ Paired with {}.", d.info.name);
                 return Ok(());
             }
-            Ok(NodeEvent::Pairing(PairingEvent::SasCode { code, .. })) => {
-                node.pairing_confirm(confirm_code(code).await?)?;
+            Ok(NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. })) => {
+                answer_code(node, &peer, code).await?;
             }
             Ok(NodeEvent::Pairing(PairingEvent::Failed(why))) => bail!("pairing failed: {why:?}"),
             Ok(_) | Err(RecvError::Lagged(_)) => {}
@@ -110,14 +110,20 @@ pub(crate) async fn nearby(node: &Node, peer: DeviceId) -> Result<()> {
                 return Ok(());
             }
             event = events.recv() => match event {
-                Ok(NodeEvent::Pairing(PairingEvent::SasCode { code, .. })) => {
-                    node.pairing_confirm(confirm_code(code).await?)?;
+                Ok(NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. })) => {
+                    answer_code(node, &peer, code).await?;
                 }
                 Ok(_) | Err(RecvError::Lagged(_)) => {}
                 Err(RecvError::Closed) => bail!("node stopped"),
             }
         }
     }
+}
+
+/// Asks the user to compare `peer`'s code and passes the answer on.
+async fn answer_code(node: &Node, peer: &DeviceId, code: String) -> Result<()> {
+    let matches = confirm_code(code.clone()).await?;
+    Ok(node.pairing_answer(peer, &code, matches)?)
 }
 
 /// Asks the user to compare the 6-digit code (stdin is read off the runtime).

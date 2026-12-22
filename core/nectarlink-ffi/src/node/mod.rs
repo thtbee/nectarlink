@@ -219,6 +219,7 @@ impl NectarlinkNode {
         config.usb_only = options.usb_only;
         config.downloads_dir = Some(PathBuf::from(options.downloads_dir));
         config.usb_port = options.usb_port;
+        config.pair_other_devices_only = true;
         config.key_protector = Some(Arc::new(KeyProtectorAdapter(key_protector)));
         if !config.capabilities.iter().any(|c| c == core::MIRROR_VIEW) {
             config.capabilities.push(core::MIRROR_VIEW.into());

@@ -129,6 +129,8 @@ internal fun App(
             override fun join(link: String) = core.joinWithLink(link)
             override fun pairNearby(id: String) = core.pairNearby(id)
             override fun confirm(matches: Boolean) = core.confirmCode(matches)
+            override fun compareAsk() = core.comparePairingAsk()
+            override fun ignoreAsk() = core.ignorePairingAsk()
             override fun reset() = core.resetPairing()
             override suspend fun showCode(): String? = core.pairingLink()
         }

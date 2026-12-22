@@ -11,9 +11,9 @@ use std::{
 };
 
 use nectarlink_core::{
-    Battery, CapabilityMatrix, DeviceId, DeviceInfo, DiscoveredDevice, LinkState, LocalSendPeer, MediaPlayer,
-    NodeEvent, Notification, PairedDevice, PairingEvent, PairingFailure, PhoneToggles, PowerLevel, Transfer,
-    TransferState,
+    Battery, CapabilityMatrix, DeviceId, DeviceInfo, DeviceKind, DiscoveredDevice, LinkState, LocalSendPeer,
+    MediaPlayer, NodeEvent, Notification, PairedDevice, PairingEvent, PairingFailure, PhoneToggles,
+    PowerLevel, Transfer, TransferState,
 };
 
 /// Which parts of the state changed, so listeners refresh only what they show.

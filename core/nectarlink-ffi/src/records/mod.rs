@@ -77,6 +77,11 @@ pub enum Event {
     PairingCode {
         peer: String,
         code: String,
+        /// What the other device says it is.
+        device: DeviceInfo,
+        /// It started this itself, over the network, while a pairing screen
+        /// was open here: say who asks before showing the code.
+        asked: bool,
     },
     Paired {
         device: PairedDevice,

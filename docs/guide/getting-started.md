@@ -132,6 +132,7 @@ NectarLink supports three ways to `pair` your phone and PC. All three methods es
 
 1. On your PC, open NectarLink. If no phone is paired yet, the pairing screen opens automatically. Otherwise, go to **Settings › Devices** and click **Pair a new device**.
 2. On your phone, open NectarLink and tap **Scan code** (or point your phone's built-in camera app at the QR code on the PC screen).
+   With another camera app, the phone asks first and then both devices show a 6-digit code to compare, as in Method 2.
 3. The QR code contains your PC's public key, local IP addresses, and a one-time 128-bit cryptographic secret (`s`) that expires after 5 minutes. Both devices verify the HMAC-SHA256 proof and complete pairing immediately.
 
 ### Method 2: 6-Digit Nearby Code (No Camera Needed)

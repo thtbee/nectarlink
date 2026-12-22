@@ -7,10 +7,10 @@ fn owed_unlock_forgets_cover_everyone_and_go_with_a_new_enrollment() {
     // From the version before: the table comes with the upgrade.
     let conn = Connection::open_in_memory().unwrap();
     conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-    for sql in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+    for sql in &MIGRATIONS[..11] {
         conn.execute_batch(sql).unwrap();
     }
-    conn.pragma_update(None, "user_version", (MIGRATIONS.len() - 1) as i64).unwrap();
+    conn.pragma_update(None, "user_version", 11).unwrap();
     let store = Store::init(conn).unwrap();
     let (phone, other) = (DeviceId([4; 32]), DeviceId([5; 32]));
     store.upsert_peer(&phone, &info("Pixel"), 1).unwrap();

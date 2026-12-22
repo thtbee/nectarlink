@@ -94,6 +94,8 @@ pub enum PairingView {
     Comparing {
         peer: DeviceId,
         code: String,
+        /// What the other device says it is.
+        kind: DeviceKind,
     },
     /// This user confirmed; waiting for the other device.
     Confirmed {
@@ -103,8 +105,19 @@ pub enum PairingView {
     Paired {
         device: DeviceId,
         name: String,
+        kind: DeviceKind,
     },
     Failed(PairingFailure),
+}
+
+/// A device that asks to pair by comparing codes while the pairing screen
+/// shows something else. Its code shows once the user takes it up.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairingAsk {
+    pub peer: DeviceId,
+    pub code: String,
+    pub name: String,
+    pub kind: DeviceKind,
 }
 
 /// A phone notification as the UI shows it. The icon bytes are kept on disk

@@ -20,6 +20,14 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.pairing_join(&link).await?) }).await
     }
 
+    /// Pairs with the device a pairing link names by comparing codes: for a
+    /// link opened from outside the app. The code arrives as
+    /// `Event::PairingCode`.
+    pub async fn pairing_join_compared(&self, link: String) -> Result<()> {
+        let node = self.node.clone();
+        self.run(async move { Ok(node.pairing_join_compared(&link).await?) }).await
+    }
+
     /// Starts nearby pairing with a discovered device in pairing mode; the
     /// code to compare arrives as `Event::PairingCode`.
     pub async fn pairing_start_nearby(&self, peer: String) -> Result<()> {
@@ -28,9 +36,9 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.pairing_start_nearby(peer).await?) }).await
     }
 
-    /// Answers the code comparison.
-    pub fn pairing_confirm(&self, codes_match: bool) -> Result<()> {
-        Ok(self.node.pairing_confirm(codes_match)?)
+    /// Answers the comparison of `code` with `peer`, and no other one.
+    pub fn pairing_answer(&self, peer: String, code: String, codes_match: bool) -> Result<()> {
+        Ok(self.node.pairing_answer(&parse_id(&peer)?, &code, codes_match)?)
     }
 
     pub fn pairing_cancel(&self) {

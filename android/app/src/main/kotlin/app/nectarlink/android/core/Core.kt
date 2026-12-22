@@ -2774,7 +2774,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      * Pairs with a link that arrived before the core finished starting (the
      * app was launched by opening the link).
      */
-    fun joinWhenReady(link: String) = pairing.joinWhenReady(link)
+    fun joinFromOutside(link: String) = pairing.joinFromOutside(link)
 
     /** Pairs with the PC whose QR code was scanned. */
     fun joinWithLink(link: String) = pairing.joinWithLink(link)
@@ -2789,6 +2789,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun pairNearby(peer: String) = pairing.pairNearby(peer)
 
     fun confirmCode(matches: Boolean) = pairing.confirmCode(matches)
+
+    fun comparePairingAsk() = pairing.compareAsk()
+
+    fun ignorePairingAsk() = pairing.ignoreAsk()
 
     /**
      * Keeps local discovery working, and accepts pairing, while the pairing

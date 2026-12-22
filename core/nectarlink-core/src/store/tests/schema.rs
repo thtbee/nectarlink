@@ -426,7 +426,8 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
             "{from}"
         );
         assert_eq!(rec.power, PowerLevel::Assist, "{from}");
-        assert_eq!(rec.info.install_id.as_deref(), (start_version >= 8).then_some(install), "{from}");
+        // Paired before 0.1.7: its install ID says nothing, so it isn't kept.
+        assert_eq!(rec.info.install_id, None, "{from}");
         let toggles = store.toggles(&peer).unwrap();
         assert_eq!((toggles.get("clipboard"), toggles.get("files")), (Some(&false), Some(&true)), "{from}");
 
@@ -513,6 +514,33 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
 }
 
 #[test]
+fn install_ids_from_before_0_1_7_go_and_later_ones_stay() {
+    let conn = Connection::open_in_memory().unwrap();
+    conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+    // v13 was the last before they went.
+    for sql in &MIGRATIONS[..13] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.pragma_update(None, "user_version", 13).unwrap();
+    let (before, after) = (DeviceId([0x61; 32]), DeviceId([0x62; 32]));
+    for (id, install, paired_at) in [
+        (before, "0123456789abcdef0123456789abcdef", 1_797_206_399i64),
+        (after, "fedcba9876543210fedcba9876543210", 1_797_206_400i64),
+    ] {
+        conn.execute(
+            "INSERT INTO peers (id, name, kind, os, os_ver, paired_at, install_id)
+                 VALUES (?1, 'Phone', 'phone', 'android', '16', ?2, ?3)",
+            params![id.as_bytes().as_slice(), paired_at, install],
+        )
+        .unwrap();
+    }
+    let store = Store::init(conn).unwrap();
+    let kept = |id: &DeviceId| store.get_peer(id).unwrap().expect("still paired").info.install_id;
+    assert_eq!(kept(&before), None);
+    assert_eq!(kept(&after).as_deref(), Some("fedcba9876543210fedcba9876543210"));
+}
+
+#[test]
 fn cleanup_peers_merges_only_the_same_install_id() {
     let dir = tempfile::tempdir().unwrap();
     let pixel = DeviceId([0xD0; 32]);
@@ -587,6 +615,10 @@ fn cleanup_peers_merges_only_the_same_install_id() {
         .unwrap();
     assert!(!meta_keys.iter().any(|k| k.ends_with(&old_phone.to_string())), "{meta_keys:?}");
     assert!(meta_keys.contains(&notify_hidden_key(&new_phone)), "the current entry's stay");
+    assert!(
+        meta_keys.contains(&crate::proximity::settings_key(&new_phone)),
+        "a limit it doesn't have yet comes along"
+    );
     let mut ids: Vec<DeviceId> = store.list_peers().unwrap().into_iter().map(|p| p.id).collect();
     ids.sort_by_key(|id| id.0);
     assert_eq!(

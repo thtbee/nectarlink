@@ -42,9 +42,15 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.PairingState
+import app.nectarlink.android.ui.pairing.KeepUncovered
 import app.nectarlink.android.ui.pairing.PairingActions
+import app.nectarlink.android.ui.pairing.PairingAskCard
 import app.nectarlink.android.ui.pairing.QrScanner
+import app.nectarlink.android.ui.pairing.comparedName
+import app.nectarlink.android.ui.pairing.pairedDeviceMeans
+import app.nectarlink.android.ui.pairing.rememberAnswerReady
 import app.nectarlink.android.ui.theme.liquidGlassCard
+import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.DiscoveredDevice
 import app.nectarlink.core.PairingFailure
 
@@ -120,6 +126,7 @@ internal fun PairStepContent(
 
             when (val p = state.pairing) {
                 PairingState.Idle -> {
+                    state.pairingAsk?.let { PairingAskCard(it, actions) }
                     Button(
                         onClick = { showQrScanner = !showQrScanner },
                         modifier = Modifier
@@ -192,10 +199,11 @@ internal fun PairStepContent(
                     )
                 }
                 is PairingState.Comparing -> {
-                    val peer = state.nameOf(p.peer) ?: stringResource(R.string.your_pc)
+                    val peer = state.comparedName(p) ?: stringResource(R.string.your_pc)
                     VerificationCodeWalkthroughCard(
                         peer = peer,
                         code = p.code,
+                        kind = p.kind,
                         confirmed = false,
                         onMatch = { actions.confirm(true) },
                         onReject = { actions.confirm(false) },
@@ -206,6 +214,7 @@ internal fun PairStepContent(
                     VerificationCodeWalkthroughCard(
                         peer = peer,
                         code = p.code,
+                        kind = null,
                         confirmed = true,
                         onMatch = {},
                         onReject = actions::reset,
@@ -279,6 +288,7 @@ private fun NearbyPcWalkthroughRow(
 private fun VerificationCodeWalkthroughCard(
     peer: String,
     code: String,
+    kind: DeviceKind?,
     confirmed: Boolean,
     onMatch: () -> Unit,
     onReject: () -> Unit,
@@ -318,6 +328,15 @@ private fun VerificationCodeWalkthroughCard(
                     Text(stringResource(R.string.action_cancel))
                 }
             } else {
+                KeepUncovered()
+                val ready = rememberAnswerReady(code)
+                if (kind != null) {
+                    Text(
+                        text = pairedDeviceMeans(kind),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -325,7 +344,7 @@ private fun VerificationCodeWalkthroughCard(
                     OutlinedButton(onClick = onReject, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.action_codes_differ))
                     }
-                    Button(onClick = onMatch, modifier = Modifier.weight(1f)) {
+                    Button(onClick = onMatch, enabled = ready, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.action_codes_match))
                     }
                 }

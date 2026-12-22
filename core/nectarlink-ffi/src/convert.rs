@@ -584,8 +584,8 @@ impl Event {
             NodeEvent::RemoteRing { device, on } => Event::RemoteRing { id: device.to_string(), on },
             NodeEvent::Discovered(device) => Event::Discovered { device: device.into() },
             NodeEvent::DiscoveryExpired(id) => Event::DiscoveryExpired { id: id.to_string() },
-            NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) => {
-                Event::PairingCode { peer: peer.to_string(), code }
+            NodeEvent::Pairing(PairingEvent::SasCode { peer, code, device, asked }) => {
+                Event::PairingCode { peer: peer.to_string(), code, device: device.into(), asked }
             }
             NodeEvent::Pairing(PairingEvent::Paired(device)) => Event::Paired { device: device.into() },
             NodeEvent::Pairing(PairingEvent::Failed(failure)) => {

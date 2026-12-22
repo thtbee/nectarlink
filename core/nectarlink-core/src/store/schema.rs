@@ -164,6 +164,11 @@ pub(super) const MIGRATIONS: &[&str] = &[
         ON cancelled_transfers(cancelled_at ASC);
     CREATE INDEX IF NOT EXISTS idx_cancelled_transfers_notify
         ON cancelled_transfers(peer_id, notify_peer) WHERE notify_peer != 0;",
+    // v14: up to 0.1.6 a device gave everyone the same install ID, so one of
+    // those doesn't tell who is pairing again. The IDs of pairings from before
+    // 0.1.7 (2026-12-14) go; what 0.1.7 gives is made for each peer, so none
+    // of these would match one again anyway.
+    "UPDATE peers SET install_id = NULL WHERE paired_at < 1797206400;",
 ];
 
 pub(super) fn migrate(conn: &Connection) -> Result<()> {
@@ -281,10 +286,17 @@ pub(super) fn cleanup_peers_in_tx(
             )?;
             conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str])?;
             conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str])?;
+            // The limits set for it go along with its switches, unless the new
+            // identity has its own by now.
+            for (old, new) in [
+                (notify_hidden_key(&row.id), notify_hidden_key(&winner_id)),
+                (crate::proximity::settings_key(&row.id), crate::proximity::settings_key(&winner_id)),
+            ] {
+                conn.execute("UPDATE OR IGNORE meta SET key = ?2 WHERE key = ?1", [&old, &new])?;
+                conn.execute("DELETE FROM meta WHERE key = ?1", [&old])?;
+            }
             // What unpairing removes of its settings too.
-            conn.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(&row.id)])?;
             conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(&row.id)])?;
-            conn.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(&row.id)])?;
             conn.execute("DELETE FROM peers WHERE id = ?1", [row.id.as_bytes().as_slice()])?;
             // What the app keeps for the device is still under its old identity.
             conn.execute("DELETE FROM meta WHERE key = ?1", [replaced_by_key(&winner_id)])?;

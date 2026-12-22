@@ -23,6 +23,8 @@ pub struct AppState {
     pub devices: Vec<DeviceView>,
     pub discovered: Vec<DiscoveredDevice>,
     pub pairing: PairingView,
+    /// Shown beside the QR code, which goes on working.
+    pub pairing_ask: Option<PairingAsk>,
     pub matrices: HashMap<DeviceId, CapabilityMatrix>,
     /// Bumped whenever `matrices` changes.
     pub matrices_version: u32,
@@ -176,13 +178,35 @@ impl AppState {
     }
 
     pub(super) fn apply_pairing(&mut self, event: &PairingEvent) -> Changes {
+        let hosting = matches!(self.pairing, PairingView::Starting | PairingView::Hosting { .. });
         let next = match event {
-            PairingEvent::SasCode { peer, code } => {
-                PairingView::Comparing { peer: *peer, code: code.clone() }
+            // A device the user didn't pick doesn't take the QR code away.
+            PairingEvent::SasCode { peer, code, device, asked: true } if hosting => {
+                self.pairing_ask = Some(PairingAsk {
+                    peer: *peer,
+                    code: code.clone(),
+                    name: device.name.clone(),
+                    kind: device.kind,
+                });
+                return Changes::PAIRING;
             }
-            PairingEvent::Paired(device) => {
-                PairingView::Paired { device: device.id, name: device.info.name.clone() }
+            PairingEvent::SasCode { peer, code, device, .. } => {
+                PairingView::Comparing { peer: *peer, code: code.clone(), kind: device.kind }
             }
+            PairingEvent::Paired(device) => PairingView::Paired {
+                device: device.id,
+                name: device.info.name.clone(),
+                kind: device.info.kind,
+            },
+            // The ask is over; the QR code still works.
+            PairingEvent::Failed(failure)
+                if hosting && *failure != PairingFailure::Expired && self.pairing_ask.is_some() =>
+            {
+                self.pairing_ask = None;
+                return Changes::PAIRING;
+            }
+            // The end of an ask this user turned down.
+            PairingEvent::Failed(PairingFailure::Declined) if hosting => return Changes::NONE,
             PairingEvent::Failed(failure) => {
                 // The core reports failures of attempts the UI isn't showing
                 // (e.g. a stranger's wrong code while idle); keep idle then.
@@ -222,8 +246,17 @@ impl AppState {
         if self.pairing == next {
             return Changes::NONE;
         }
+        // It goes with the QR code it was shown beside.
+        if !matches!(next, PairingView::Starting | PairingView::Hosting { .. }) {
+            self.pairing_ask = None;
+        }
         self.pairing = next;
         Changes::PAIRING
+    }
+
+    /// Takes the open ask, to show its code or turn it down.
+    pub fn take_pairing_ask(&mut self) -> Option<PairingAsk> {
+        self.pairing_ask.take()
     }
 
     pub fn set_wake(&mut self, next: crate::platform::wol::WakeStatus) -> Changes {
