@@ -4,11 +4,12 @@ package app.nectarlink.android.ui.home
 import app.nectarlink.android.core.Device
 
 /**
- * The order of the paired devices' cards on Home: PCs first, each kind in the order it was paired.
- * Who is connected doesn't change it, so the first card is the same one at every start.
+ * The order of the paired devices' cards on Home (#651): the connected ones first, PCs before
+ * phones and tablets, each in the order they were paired. Which one connected first doesn't
+ * matter, so with the same devices connected the first card is the same at every start.
  */
 internal fun homeDeviceCards(devices: List<Device>): List<Device> =
-    devices.sortedWith(compareBy<Device> { it.isAndroid }.thenBy { it.pairedAt })
+    devices.sortedWith(compareByDescending<Device> { it.online }.thenBy { it.isAndroid }.thenBy { it.pairedAt })
 
 /** The device Home shows: the saved choice while it's still paired, otherwise the first card (#1469). */
 internal fun resolveHomeDevice(deviceCards: List<Device>, selectedDeviceId: String?): Device? =

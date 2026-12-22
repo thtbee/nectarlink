@@ -274,6 +274,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **With two PCs connected, the phone's Home shows the same one at every start.** It was whichever
+  connected first.
 - **A phone near its PC moves off Bluetooth right away** when Wi-Fi or a cable can reach it. It could
   stay on the slower link for a minute.
 - **Folder sync never overwrites or deletes a file it couldn't check,** and keeps both versions when

@@ -40,24 +40,21 @@ class HomeDeviceCardsTest {
     }
 
     @Test
-    fun connectingInAnyOrderLeavesTheCardsWhereTheyAre() {
-        val inPairingOrder = listOf("pc1", "pc2", "phone1", "tablet")
+    fun connectedDevicesComeFirstWhateverOrderTheyConnectIn() {
         var state = start.link("pc2", lan)
-        assertEquals(inPairingOrder, state.cards())
+        assertEquals(listOf("pc2", "pc1", "phone1", "tablet"), state.cards())
         state = state.link("tablet", lan).link("pc1", lan)
-        assertEquals(inPairingOrder, state.cards())
-        assertEquals(inPairingOrder, state.link("pc1", Link.Offline(1L)).cards())
-        assertEquals(inPairingOrder, state.withDevicesOffline().cards())
-        assertEquals(listOf("pc2", "phone1", "tablet"), state.reduce(Event.DeviceRemoved("pc1")).cards())
+        assertEquals(listOf("pc1", "pc2", "tablet", "phone1"), state.cards())
+        assertEquals(state.cards(), start.link("pc1", lan).link("tablet", lan).link("pc2", lan).cards())
+        assertEquals(start.cards(), state.withDevicesOffline().cards())
+        assertEquals(listOf("pc2", "tablet", "phone1"), state.reduce(Event.DeviceRemoved("pc1")).cards())
     }
 
     @Test
-    fun theSameDeviceShowsAtEveryStartWhicheverConnectsFirst() {
-        for (first in listOf("pc1", "pc2")) {
-            val cards = homeDeviceCards(start.link(first, lan).devices)
-            assertEquals("pc1", resolveHomeDevice(cards, null)?.id)
-            assertEquals("pc2", resolveHomeDevice(cards, "pc2")?.id)
-        }
+    fun theChosenDeviceShowsWhoeverIsConnected() {
+        val cards = homeDeviceCards(start.link("pc1", lan).devices)
+        assertEquals("pc1", resolveHomeDevice(cards, null)?.id)
+        assertEquals("pc2", resolveHomeDevice(cards, "pc2")?.id)
     }
 
     @Test
