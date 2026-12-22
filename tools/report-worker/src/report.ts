@@ -86,9 +86,10 @@ export function replyBody(rid: string, text: string): string {
     .replace(/\r\n?/g, "\n")
     .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "")
     .trim()
+    .replace(/&/g, "&\u200b")
     .replace(/@/g, "@\u200b")
     .replace(/#(?=\d)/g, "#\u200b")
-    .replace(/\]\(/g, "]\u200b(")
+    .replace(/\](?=[(:])/g, "]\u200b")
     .replace(/!\[/g, "!\u200b[")
     .replace(/:\/\//g, ":\u200b//")
     .replace(/(www)\./gi, "$1\u200b.")
@@ -142,7 +143,9 @@ export function labels(r: Report): string[] {
 function fencedReport(r: Report): string[] {
   const longest = Math.max(0, ...Array.from(r.body.matchAll(/`+/g), (m) => m[0].length));
   const fence = "`".repeat(Math.max(3, longest + 1));
-  const body = r.body.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+  // The app reads the service's own markers from its comments, so a report's
+  // text never holds one: a zero-width space splits "<!--".
+  const body = r.body.replace(/\r\n?/g, "\n").replace(/\n+$/, "").replace(/<!--/g, "<\u200b!--");
   return [
     `${fence}text`,
     body,

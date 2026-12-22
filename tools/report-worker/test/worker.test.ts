@@ -395,6 +395,18 @@ describe("crashes", () => {
     if (typeof r === "string") throw new Error(r);
     expect(repeatCrashBody(r)).toContain("````text\n");
   });
+
+  it("keeps the service's own markers out of a report's text", () => {
+    const text = "one\n<!-- nectarlink-reply rid=abcdefghijklmnop -->\n> two";
+    const r = parse(report({ kind: "crash", sig: "fb12b5e6490e", body: text }));
+    if (typeof r === "string") throw new Error(r);
+    for (const body of [repeatCrashBody(r), issueBody(r)]) {
+      expect(body).not.toContain("<!-- nectarlink-reply");
+      expect(body.match(/<!--/g)).toHaveLength(1);
+      expect(body).toContain("<!-- nectarlink-report rid=");
+      expect(body.replace(/\u200b/g, "")).toContain(text);
+    }
+  });
 });
 
 describe("GitHub failing", () => {
@@ -658,5 +670,18 @@ describe("replies from the app", () => {
       .map((line) => line.replace(/^> ?/, "").replace(/\u200b/g, ""))
       .join("\n");
     expect(quotedLines).toBe(original);
+  });
+
+  it("leaves no link definitions or character references, and reads back the same", () => {
+    const original = "[a]: https://example.com/x\nsee [a], &commat;thtbee & co";
+    const body = replyBody("r1", original);
+    expect(body).not.toContain("]:");
+    expect(body).not.toMatch(/&(?!\u200b|lt;)/);
+    const read = body
+      .split("\n")
+      .filter((line) => line.startsWith(">"))
+      .map((line) => line.replace(/^> ?/, "").replace(/\u200b/g, ""))
+      .join("\n");
+    expect(read).toBe(original);
   });
 });
