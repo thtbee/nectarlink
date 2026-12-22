@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Install cargo-ndk
+description: >-
+  Puts cargo-ndk on an x64 Linux runner from its own release, checked against
+  a pinned SHA-256. Compiling it took a minute or two in every Android job.
+
+runs:
+  using: composite
+  steps:
+    - name: Download cargo-ndk (pinned, checked)
+      shell: bash
+      env:
+        # Keep in step with metadata/app.nectarlink.yml, which F-Droid builds with.
+        CARGO_NDK_VERSION: "4.1.2"
+        CARGO_NDK_SHA256: dc148bebbfcd7d5355e9858530d5a69c20ce69cf3268c54b9f63c60cb4c9a966
+      run: |
+        set -euo pipefail
+        name="cargo-ndk-x86_64-unknown-linux-musl-v$CARGO_NDK_VERSION"
+        dir="$RUNNER_TEMP/cargo-ndk"
+        mkdir -p "$dir"
+        curl -fsSL --retry 3 -o "$dir/$name.tgz" \
+          "https://github.com/bbqsrc/cargo-ndk/releases/download/v$CARGO_NDK_VERSION/$name.tgz"
+        printf '%s  %s\n' "$CARGO_NDK_SHA256" "$dir/$name.tgz" | sha256sum -c -
+        tar -xzf "$dir/$name.tgz" -C "$dir"
+        echo "$dir/$name" >> "$GITHUB_PATH"
+        PATH="$dir/$name:$PATH" cargo ndk --version

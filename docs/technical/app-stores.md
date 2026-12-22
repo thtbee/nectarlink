@@ -216,9 +216,10 @@ uninstalling first, as Android only accepts updates signed with the same key.
 
 The **Android store builds** job (`.github/workflows/ci.yml`) currently checks
 only the Google Play build (F-Droid is paused in CI; see above): it runs Play's
-unit tests and lint, builds Play's bundle (with and without banking pause) and
-Play's APK for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and runs
-`android/scripts/check-store-build.py play` on each:
+unit tests, builds Play's bundle and APK for `arm64-v8a`, `armeabi-v7a` and
+`x86_64`, and runs `android/scripts/check-store-build.py play` on each. On
+`main`, and in a pull request that touches the Play build, it also runs Play's
+lint and builds the bundle without banking pause. The script checks:
 
 - the merged manifest: the permissions and components Play leaves out are gone,
   none of the permissions Play reviews on their own that NectarLink doesn't use

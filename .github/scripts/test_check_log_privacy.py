@@ -19,6 +19,11 @@ class CheckLogPrivacyTest(unittest.TestCase):
         self.assertIn("x.rs:1", p)
         self.assertEqual(len(check('warn!(error = %e, "for {}", name);')), 1)
 
+    def test_a_message_over_two_lines_is_read_whole(self):
+        (p,) = check('warn!("can\'t open the file \\\n    {path}");')
+        self.assertIn("x.rs:1", p)
+        self.assertEqual(check('warn!(error = %e, "can\'t open \\\n    the file");'), [])
+
     def test_whole_device_ids_fail(self):
         self.assertEqual(len(check('debug!(%peer, "hi");')), 1)
         self.assertEqual(len(check('debug!(device = %d.id, "hi");')), 1)

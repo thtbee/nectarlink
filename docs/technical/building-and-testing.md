@@ -207,6 +207,8 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Android -Arm64
 ```
 
+Clippy doesn't need the desktop app's C++, so `desktop/app/build.rs` leaves it out there. For a quick `cargo check` of the desktop crate, set `NECTARLINK_LINT_ONLY=1` to do the same. Unset it for a build: nothing links with it.
+
 ### Targeted Rust Test Suites
 
 ```powershell

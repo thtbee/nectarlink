@@ -2,8 +2,13 @@
 # Builds everything a release ships, at a given version: the Windows
 # installers, Linux packages and CLI, and signed Android app, each checked
 # before it's uploaded (installs, starts, signature). Called by the release
-# workflow (a tag) and the nightly one (a build from main), so both ship
-# builds made and checked the same way.
+# workflow (a tag), the nightly one and the canary one (builds from main), so
+# all ship builds made and checked the same way.
+#
+# The signing keys are only in jobs of their own (android-signed, macos), which
+# compile nothing: they take the finished app, sign it and check it. They start
+# together, once everything is built. Artifacts named work-* go from one job to
+# the next and aren't published.
 name: Build
 
 on:
@@ -18,11 +23,16 @@ on:
         required: false
         type: string
         default: ""
+      signing-environment:
+        description: "The environment that holds the signing keys (docs/technical/releasing.md)"
+        required: true
+        type: string
+    # A secret of the signing environment is used instead of the one given here.
     secrets:
       ANDROID_KEYSTORE:
-        required: true
+        required: false
       ANDROID_KEYSTORE_PASSWORD:
-        required: true
+        required: false
       # The Mac app is signed and notarized when all five are set, else ad-hoc.
       APPLE_CERT_P12:
         description: "Base64 of the Developer ID Application certificate and its key (.p12)"
@@ -66,12 +76,14 @@ jobs:
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      # Reuses what earlier builds on main compiled; only main's runs save it,
-      # so nothing from a pull request ever reaches a release.
+      # Nightly and Canary reuse the dependencies CI compiled on main in the job
+      # of the same kind (ci.yml, the same shared-key), and save nothing. A
+      # release compiles everything itself.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
-          shared-key: release-windows-x64-v2
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          shared-key: app-release-windows-x64
+          save-if: false
       - name: Install Qt
         uses: ./.github/actions/install-qt
         with:
@@ -141,9 +153,10 @@ jobs:
           rustup show active-toolchain || rustup toolchain install
           rustup target add aarch64-pc-windows-msvc
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
-          shared-key: release-windows-arm64-v2
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          shared-key: app-release-windows-arm64
+          save-if: false
       - name: Install Qt (ARM64, with the x64 host tools)
         uses: ./.github/actions/install-qt
         with:
@@ -217,9 +230,10 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
-          shared-key: ${{ matrix.arch == 'x86_64' && 'release-linux-x64-v2' || 'release-linux-arm64-v2' }}
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          shared-key: app-release-linux-${{ matrix.arch == 'x86_64' && 'x64' || 'arm64' }}
+          save-if: false
       - name: Install system build dependencies
         run: |
           # The runner image's Microsoft repository sometimes answers 403; nothing here needs it.
@@ -411,7 +425,7 @@ jobs:
   linux-arm64-cli:
     name: Headless CLI (Linux ARM64)
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -421,9 +435,10 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
-          shared-key: release-linux-arm64-cli
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          shared-key: core-ubuntu-24.04-arm
+          save-if: false
       - name: Build the CLI
         run: cargo build --locked --release -p nectarlink-cli
       - name: Check and package the CLI
@@ -434,7 +449,7 @@ jobs:
           path: dist/*-linux-aarch64-cli.tar.xz
 
   android:
-    name: Android apps (signed)
+    name: Android apps
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -447,12 +462,8 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add aarch64-linux-android armv7-linux-androideabi
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: release-android
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-ndk
-        run: cargo install --locked cargo-ndk --version 4.1.2
+        uses: ./.github/actions/install-cargo-ndk
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
@@ -460,11 +471,59 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           cmdline-tools-version: "16111833"
-          packages: "platforms;android-37.1 ndk;30.0.16248370 build-tools;37.0.0"
+          packages: "platforms;android-37.1 ndk;30.0.16248370"
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # As for Rust: a release starts from nothing, and nothing is saved here.
+          cache-disabled: ${{ startsWith(github.ref, 'refs/tags/') }}
+          cache-read-only: true
       - name: Build unsigned
         working-directory: android
         run: ./gradlew --no-daemon assembleGithubRelease -Pnectarlink.unsigned=true -Pnectarlink.abis=arm64-v8a,armeabi-v7a
+      - name: Collect the app and its code map
+        # The release APK is minified, so a crash report from the phone names
+        # classes like HomeScreenKt$$ExternalSyntheticLambda120. R8's mapping
+        # turns them back into the code's names; it's published as a symbols
+        # zip, like the Windows PDBs.
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/github/release/app-github-release-unsigned.apk out/unsigned.apk
+          mapping=android/app/build/outputs/mapping/githubRelease/mapping.txt
+          test -s "$mapping"
+          (cd "$(dirname "$mapping")" && zip -q -9 "$GITHUB_WORKSPACE/out/Nectarlink-${VERSION}-android-symbols.zip" mapping.txt)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: work-android
+          path: out/
+          retention-days: 7
+
+  android-signed:
+    name: Android apps (signed)
+    needs: [windows, windows-arm64, linux, linux-arm64-cli, android, macos-app]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ inputs.signing-environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            android/scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: work-android
+          path: out
+      - name: Find the signing tools
+        run: |
+          # The runner has these; if a newer image drops them, get the same ones.
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          if [ ! -x "$tools/apksigner" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0" > /dev/null
+          fi
+          "$tools/apksigner" --version
+          echo "TOOLS=$tools" >> "$GITHUB_ENV"
       - name: Sign the finished APK
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
@@ -476,44 +535,33 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "${KEYSTORE:?}" | base64 -d > "$key"
           unset KEYSTORE
-          tools="$ANDROID_HOME/build-tools/37.0.0"
-          apk=android/app/build/outputs/apk/github/release/app-github-release-unsigned.apk
-          mkdir -p out
           sign() {
-            "$tools/zipalign" -P 16 -f 4 "$1" "$RUNNER_TEMP/aligned.apk"
-            "$tools/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias nectarlink \
+            "$TOOLS/zipalign" -P 16 -f 4 "$1" "$RUNNER_TEMP/aligned.apk"
+            "$TOOLS/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias nectarlink \
               --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --out "$2" "$RUNNER_TEMP/aligned.apk"
-            "$tools/apksigner" verify --print-certs "$2"
+            "$TOOLS/apksigner" verify --print-certs "$2"
+            chmod 644 "$2"
           }
           # One for every phone, whose name must stay: apps up to 0.1.7 update to
           # the file that ends in "-android.apk". Then the same without the other
           # processor's libraries, about half the size, which later apps pick.
-          sign "$apk" "out/Nectarlink-${VERSION}-android.apk"
+          sign out/unsigned.apk "out/Nectarlink-${VERSION}-android.apk"
           for pair in arm64-v8a:armeabi-v7a armeabi-v7a:arm64-v8a; do
             keep="${pair%%:*}"
-            cp "$apk" "$RUNNER_TEMP/one.apk"
+            cp out/unsigned.apk "$RUNNER_TEMP/one.apk"
             zip -q -d "$RUNNER_TEMP/one.apk" "lib/${pair##*:}/*"
             sign "$RUNNER_TEMP/one.apk" "out/Nectarlink-${VERSION}-android-$keep.apk"
           done
-      - name: Check the signed APKs' libraries and 16 KB alignment
-        run: |
-          readelf="$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          check() { python3 .github/scripts/check_apk_alignment.py "$1" "$readelf" "${@:2}"; }
-          check "out/Nectarlink-${VERSION}-android.apk" arm64-v8a armeabi-v7a
-          check "out/Nectarlink-${VERSION}-android-arm64-v8a.apk" arm64-v8a
-          check "out/Nectarlink-${VERSION}-android-armeabi-v7a.apk" armeabi-v7a
-      - name: Keep the code map
-        # The release APK is minified, so a crash report from the phone names
-        # classes like HomeScreenKt$$ExternalSyntheticLambda120. R8's mapping
-        # turns them back into the code's names; it's published as a symbols
-        # zip, like the Windows PDBs.
-        run: |
-          mapping=android/app/build/outputs/mapping/githubRelease/mapping.txt
-          test -s "$mapping"
-          (cd "$(dirname "$mapping")" && zip -q -9 "$GITHUB_WORKSPACE/out/Nectarlink-${VERSION}-android-symbols.zip" mapping.txt)
+          rm out/unsigned.apk
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
+      - name: Check the signed APKs' libraries and 16 KB alignment
+        run: |
+          check() { python3 .github/scripts/check_apk_alignment.py "$1" readelf "${@:2}"; }
+          check "out/Nectarlink-${VERSION}-android.apk" arm64-v8a armeabi-v7a
+          check "out/Nectarlink-${VERSION}-android-arm64-v8a.apk" arm64-v8a
+          check "out/Nectarlink-${VERSION}-android-armeabi-v7a.apk" armeabi-v7a
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android
@@ -521,11 +569,66 @@ jobs:
             out/*.apk
             out/*-symbols.zip
 
-  macos:
-    name: macOS DMG (universal)
+  # The universal Mac app's two halves, side by side.
+  macos-build:
+    name: macOS app (${{ matrix.arch }})
     runs-on: macos-latest
-    # Universal (two architectures) since #484: about twice the old build.
-    timeout-minutes: 90
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            target: aarch64-apple-darwin
+          - arch: x86_64
+            target: x86_64-apple-darwin
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Set the version
+        run: bash .github/scripts/set-version.sh "$VERSION"
+      - name: Install the pinned Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add "$TARGET"
+      # CI only builds the Apple silicon half, so there's no cache for the other.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ matrix.arch == 'arm64' && !startsWith(github.ref, 'refs/tags/') }}
+        with:
+          shared-key: app-release-macos-arm64
+          save-if: false
+      - name: Install Qt
+        uses: ./.github/actions/install-qt
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          arch: clang_64
+          cached-only: "true"
+      - name: Build
+        env:
+          # As build-dmg.sh sets it: Info.plist's LSMinimumSystemVersion.
+          MACOSX_DEPLOYMENT_TARGET: "14.4"
+        run: cargo build --locked --release --target "$TARGET" -p nectarlink-desktop -p nectarlink-mcp
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py "target/$TARGET/release/nectarlink-desktop"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: work-macos-${{ matrix.arch }}
+          path: |
+            target/${{ matrix.target }}/release/nectarlink-desktop
+            target/${{ matrix.target }}/release/nectarlink-agent
+          if-no-files-found: error
+          retention-days: 7
+
+  # Joins them and adds Qt, the camera extension and the notices.
+  macos-app:
+    name: macOS app (universal)
+    needs: macos-build
+    runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -534,10 +637,6 @@ jobs:
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: release-macos-universal-v2
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Qt
         uses: ./.github/actions/install-qt
         with:
@@ -545,10 +644,48 @@ jobs:
           host: mac
           arch: clang_64
           cached-only: "true"
-      - name: Build and stage the universal app
-        run: PREPARE_BUNDLE="$RUNNER_TEMP/NectarLink.app" bash desktop/packaging/macos/build-dmg.sh
-      - name: The release build has no dev-only QML loading
-        run: python3 scripts/check-no-dev-qml.py target/*-apple-darwin/release/nectarlink-desktop
+      # Where build-dmg.sh looks for them; with both there it compiles neither.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: work-macos-arm64
+          path: target/aarch64-apple-darwin/release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: work-macos-x86_64
+          path: target/x86_64-apple-darwin/release
+      - name: Stage the universal app
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            test -s "target/$target/release/nectarlink-desktop"
+            test -s "target/$target/release/nectarlink-agent"
+          done
+          PREPARE_BUNDLE="$RUNNER_TEMP/NectarLink.app" bash desktop/packaging/macos/build-dmg.sh
+      # A tar: artifacts keep neither the frameworks' links nor what may run.
+      - name: Pack it
+        run: COPYFILE_DISABLE=1 tar -czf "$RUNNER_TEMP/NectarLink.app.tar.gz" -C "$RUNNER_TEMP" NectarLink.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: work-macos-app
+          path: ${{ runner.temp }}/NectarLink.app.tar.gz
+          retention-days: 7
+
+  macos:
+    name: macOS DMG (universal)
+    needs: [windows, windows-arm64, linux, linux-arm64-cli, android, macos-app]
+    runs-on: macos-latest
+    timeout-minutes: 45
+    environment: ${{ inputs.signing-environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: work-macos-app
+          path: ${{ runner.temp }}
+      - name: Unpack the app
+        run: tar -xzf "$RUNNER_TEMP/NectarLink.app.tar.gz" -C "$RUNNER_TEMP"
       - name: Sign the finished app and package the DMG
         env:
           APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}

@@ -12,13 +12,13 @@ by the `Release` workflow's draft job:
 |---|---|
 | `Nectarlink-<version>-x64-setup.exe` | The `windows` job: `scripts/package.ps1`, then checks that it updates the last release and installs and uninstalls |
 | `Nectarlink-<version>-arm64-setup.exe` | The `windows-arm64` job: cross-compiled and packaged via `scripts/package.ps1 -Arch arm64` |
-| `Nectarlink-<version>-macos-universal.dmg` | The `macos` job: `desktop/packaging/macos/build-dmg.sh`, for Apple silicon and Intel in one app, signed and notarized when the Apple secrets are set (see Signing), then checks that it launches |
+| `Nectarlink-<version>-macos-universal.dmg` | `macos-build` compiles the app for Apple silicon and Intel side by side, `macos-app` joins them (`desktop/packaging/macos/build-dmg.sh`), and `macos` signs and notarizes it when the Apple secrets are set (see Signing), then checks that it launches |
 | `nectarlink_<version>_amd64.deb`, `nectarlink-<version>-1.x86_64.rpm`, `Nectarlink-<version>-x86_64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-x86_64.tar.gz` | The `linux` job's x86_64 build (Ubuntu 24.04), which checks that each package starts and that `install.sh` installs and removes it |
 | `nectarlink_<version>_arm64.deb`, `nectarlink-<version>-1.aarch64.rpm`, `Nectarlink-<version>-aarch64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-aarch64.tar.gz` | The `linux` job's aarch64 build, the same steps and checks on a native Ubuntu 24.04 ARM runner with Qt's `linux_gcc_arm64` (#356) |
 | `Nectarlink-<version>-linux-aarch64-cli.tar.xz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary and the example `node.toml`, and includes its GPL-3.0-or-later license and the headless node's systemd units |
 | `Nectarlink-<version>-linux-x86_64-cli.tar.xz` | The same archive for x86_64, made by the `linux` job's x86_64 build after the packages (the .deb and .rpm also carry `/usr/bin/nectarlink` and the units) |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
-| `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM, signed with the release key and checked with `apksigner verify` |
+| `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM. `android-signed` signs it with the release key and checks it with `apksigner verify` |
 | `Nectarlink-<version>-android-arm64-v8a.apk`, `Nectarlink-<version>-android-armeabi-v7a.apk` | The same app with one processor's libraries only, about half the size. The app updates itself to the phone's own; apps up to 0.1.7 and the PC take the one above, so its name stays |
 | `SHA256SUMS.txt` | The draft job, over every file above |
 
@@ -57,11 +57,26 @@ Linux install takes its own kind of package.
    summary paragraph before the first `###`, and a `### Downloads` table
    like the last release's.
 3. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
-   the commit to release.
-4. **Tag and push.** `git tag v<version>` on that commit and push the tag.
+   the commit to release. On main only the newest waiting push gets a run, so
+   a commit in between may have none: tag the one that ran, or start CI by hand
+   while the commit is the newest (`gh workflow run CI --ref main`), which
+   counts the same.
+4. **Device tests.** CI compiles the tests in `android/app/src/androidTest`,
+   but they need Android itself. Start an emulator with Android 11 or newer
+   and run them from `android/`:
+
+   ```
+   ./gradlew connectedGithubDebugAndroidTest -Pnectarlink.abis=x86_64
+   ```
+
+   Only with the emulator connected (`adb devices`): Gradle installs the app on
+   every device it finds, and removes it with its data afterwards. A skipped
+   test means the emulator lacks what it needs, such as a screen lock for the
+   unlock keys.
+5. **Tag and push.** `git tag v<version>` on that commit and push the tag.
    The `Release` workflow refuses a tag that doesn't match `Cargo.toml`. It
    builds with `build.yml`, the same workflow nightlies use.
-5. **Review the draft.** The workflow creates a draft release whose notes
+6. **Review the draft.** The workflow creates a draft release whose notes
    start with a short summary paragraph, then this version's CHANGELOG.md
    section in a part that opens on a click (`release-notes.py`). The summary
    is the paragraph under the version's heading in CHANGELOG.md, before its
@@ -70,7 +85,11 @@ Linux install takes its own kind of package.
    **Publish**. Publishing runs `channels.yml`, which
    points the stable feed at the release; installed copies on Stable see it
    within half a day, sooner when a paired PC tells its phone.
-6. **README.** Once the release is out, point its download table at the
+7. **Crashes it fixes.** For each crash issue this version fixes, add
+   `{ "sig": "<signature from the title>", "issue": <number>, "fixed_in": "<version>" }`
+   to `.github/known-crashes.json` on `main`. An app that crashed that way then
+   offers the update instead of sending another report.
+8. **README.** Once the release is out, point its download table at the
    new files. It links straight to each one: the two Windows installers,
    the four Linux desktop packages for x86_64 and the four for ARM64, the ARM64 CLI archive, the APK, and the
    Mac DMG on a row of its own.
@@ -119,12 +138,12 @@ reinstalling.
 ### Canary
 
 `canary.yml` builds `main` as it is, for people who want to try what landed
-before a nightly. It runs after each push to `main` that CI passed, when the
-apps changed (not for docs, `.github/` or `tools/report-worker/` alone), and
-only from a commit CI built and tested. GitHub keeps at most one canary
-waiting behind the running one, and a newer push replaces it, so builds
-never pile up. Start one by hand with `gh workflow run Canary` (`-f force=true`
-builds even when nothing changed).
+before a nightly. It runs twice a day (03:17 and 15:17 UTC) and builds the
+newest commit CI has built and tested, when the apps changed since the last
+canary (not for docs, `.github/` or `tools/report-worker/` alone). Start one by
+hand with `gh workflow run Canary` (`-f force=true` builds even when nothing
+changed). The new files are uploaded as a draft before the old canary goes, so
+its links keep working in the meantime.
 
 A canary is the pre-release under the tag `canary`, replaced each time, with
 fixed file names (`Nectarlink-canary-x64-setup.exe`, the APK, the DMG and the
@@ -137,10 +156,25 @@ next nightly or release updates it as usual.
 
 ## Signing
 
-**Android.** Release builds are signed with the key in the
-`ANDROID_KEYSTORE` (base64 of the `.jks`) and `ANDROID_KEYSTORE_PASSWORD`
-repository secrets; the key's alias is `nectarlink`. Android only installs an
-update signed with the same key as the installed app, so:
+Everything is compiled first, in jobs without any key. Once all of it is
+built, `android-signed` and `macos` in `build.yml` take the finished apps, sign
+them and check them. Their secrets belong to an environment
+(**Settings › Environments**), which the calling workflow names:
+
+| Environment | Used by | Runs from | Waits for a reviewer |
+|---|---|---|---|
+| `canary-signing` | Canary, Nightly | `main` | No |
+| `release-signing` | Release | tags `v*` | Yes, once per release |
+| `feed-signing` | Nightly, Channels: the update feed's key | `main` and tags `v*` | Yes |
+
+A secret in the environment is used before a repository secret of the same
+name. The feed's signer is compiled in a job of its own too (`signer`).
+
+**Android.** Release builds are signed with the key in `ANDROID_KEYSTORE`
+(base64 of the `.jks`) and `ANDROID_KEYSTORE_PASSWORD`; the key's alias is
+`nectarlink`. Both signing environments hold the same key, so a canary, a
+nightly and a release install over each other. Android only installs an update
+signed with the same key as the installed app, so:
 
 - Keep an offline backup of the keystore and its password. If the key is
   lost, no existing install can ever be updated again; everyone would have to
@@ -155,8 +189,8 @@ update signed with the same key as the installed app, so:
 every library, framework and executable inside out with a Developer ID
 certificate, the hardened runtime and `NectarLink.entitlements` (Qt Quick's
 JIT needs two of them), notarizes the app and the DMG with `notarytool` and
-staples the tickets. `build.yml` does it when these repository secrets are
-set, and falls back to an ad-hoc signature (the user must click "Open Anyway")
+staples the tickets. `build.yml` does it when these secrets are set in the
+signing environment, and falls back to an ad-hoc signature (the user must click "Open Anyway")
 when they aren't, as on forks:
 
 | Secret | What |

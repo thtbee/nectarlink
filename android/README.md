@@ -79,10 +79,8 @@ No signing keys or passwords are stored in the repository:
 
 - **Android:** set `NECTARLINK_KEYSTORE` (path to the `.jks` keystore, key alias
   `nectarlink`) and `NECTARLINK_KEYSTORE_PASSWORD` in the environment before
-  running `./gradlew assembleGithubRelease`. In CI (`.github/workflows/release.yml`),
-  these come from the `ANDROID_KEYSTORE` (base64) and
-  `ANDROID_KEYSTORE_PASSWORD` repository secrets, and the temporary `.jks` file
-  is deleted immediately after `apksigner verify`. When `NECTARLINK_KEYSTORE` is
+  running `./gradlew assembleGithubRelease`. In CI a job of its own signs the
+  finished APK ([releasing](../docs/technical/releasing.md#signing)). When `NECTARLINK_KEYSTORE` is
   unset locally, `assembleGithubRelease` signs `app-github-release.apk` with the debug key,
   for testing only; never publish that build.
 - **Windows:** `./scripts/package.ps1` builds `Nectarlink-<version>-x64-setup.exe`,

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `cargo xtask notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]`:
-//! the third-party notices shipped with the desktop app, for the OS the target
-//! triple names (Windows by default, Linux or macOS). Every crate compiled into
+//! `cargo xtask notices [--cli] <out> [--target <triple>]... [--qt <dir> --shipped <dir>]`:
+//! the third-party notices shipped with the desktop app (or, with `--cli`, the
+//! command-line program alone), for the OS the target triple names (Windows by
+//! default, Linux or macOS). Every crate compiled into
 //! the programs a package ships (normal dependencies for that target; not
 //! build or dev ones) with its license and the license files it ships, then
 //! Qt, what else the package bundles, the fonts and the icons.
@@ -16,6 +17,9 @@
 //! project's shared MIT notice) is printed once, at the end, and each crate
 //! names it there: every crate, every copyright line and every distinct text
 //! stays, only exact copies go.
+//!
+//! Some crates are published without their license files. For those the text
+//! comes from `LICENSES/`, and one offered under nothing there stops the build.
 
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
@@ -90,6 +94,7 @@ struct Crate {
     version: String,
     license: String,
     repository: String,
+    authors: Vec<String>,
     files: Vec<(String, String)>,
 }
 
@@ -104,8 +109,7 @@ struct Args<'a> {
 
 /// `<out> [--target <triple>]... [--qt <dir> --shipped <dir>]`.
 fn parse_args<'a>(args: &[&'a str]) -> Result<Args<'a>> {
-    let usage =
-        "usage: cargo xtask notices <out file> [--target <triple>]... [--qt <Qt folder> --shipped <folder>]";
+    let usage = "usage: cargo xtask notices [--cli] <out file> [--target <triple>]... [--qt <Qt folder> --shipped <folder>]";
     let [out, rest @ ..] = args else { bail!(usage) };
     let mut targets = Vec::new();
     let (mut qt, mut shipped) = (None, None);
@@ -155,7 +159,8 @@ pub fn run(args: &[&str]) -> Result<()> {
             by_name.entry((c.name.clone(), c.version.clone())).or_insert(c);
         }
     }
-    let crates: Vec<Crate> = by_name.into_values().collect();
+    let mut crates: Vec<Crate> = by_name.into_values().collect();
+    add_missing_licenses(&mut crates, &root)?;
     if cli {
         let mut text = String::from("NectarLink CLI: third-party notices\n");
         write_crates(&mut text, &crates)?;
@@ -375,17 +380,7 @@ fn shipped_crates(metadata: &Value, roots: &[&str]) -> Result<Vec<Crate>> {
         .map(|p| {
             let dir =
                 Path::new(p["manifest_path"].as_str().unwrap_or_default()).parent().map(Path::to_path_buf);
-            let mut files: Vec<(String, String)> = dir
-                .as_ref()
-                .and_then(|d| fs::read_dir(d).ok())
-                .into_iter()
-                .flatten()
-                .filter_map(|e| e.ok())
-                .filter(|e| e.path().is_file() && is_license_file(&e.file_name().to_string_lossy()))
-                .filter_map(|e| {
-                    Some((e.file_name().to_string_lossy().into_owned(), fs::read_to_string(e.path()).ok()?))
-                })
-                .collect();
+            let mut files = dir.as_deref().map(license_files).unwrap_or_default();
             // A license kept elsewhere in the crate, as its `license-file` says.
             if let (Some(dir), Some(named)) = (dir.as_ref(), p["license_file"].as_str()) {
                 let path = dir.join(named);
@@ -402,12 +397,66 @@ fn shipped_crates(metadata: &Value, roots: &[&str]) -> Result<Vec<Crate>> {
                 version: p["version"].as_str().unwrap_or_default().to_owned(),
                 license: p["license"].as_str().unwrap_or("see its files").to_owned(),
                 repository: p["repository"].as_str().unwrap_or_default().to_owned(),
+                authors: p["authors"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|a| Some(a.as_str()?.split('<').next()?.trim().to_owned()))
+                    .filter(|a| !a.is_empty())
+                    .collect(),
                 files,
             }
         })
         .collect();
     crates.sort_by(|a, b| (&a.name, &a.version).cmp(&(&b.name, &b.version)));
     Ok(crates)
+}
+
+/// The license files in a crate's folder, and all of a `LICENSES` folder in it.
+fn license_files(dir: &Path) -> Vec<(String, String)> {
+    let read = |dir: &Path, wanted: fn(&str) -> bool| -> Vec<(String, String)> {
+        fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().is_file() && wanted(&e.file_name().to_string_lossy()))
+            .filter_map(|e| {
+                Some((e.file_name().to_string_lossy().into_owned(), fs::read_to_string(e.path()).ok()?))
+            })
+            .collect()
+    };
+    let mut files = read(dir, is_license_file);
+    files.extend(read(&dir.join("LICENSES"), |_| true));
+    files
+}
+
+/// Gives each crate that ships no license file the text of one it's offered
+/// under, from `LICENSES/`: Apache-2.0 when it can be, which names no one, and
+/// otherwise MIT with the crate's authors in it.
+fn add_missing_licenses(crates: &mut [Crate], root: &Path) -> Result<()> {
+    let mut missing = Vec::new();
+    for c in crates.iter_mut().filter(|c| c.files.is_empty()) {
+        // "MIT OR Apache-2.0", or "MIT/Apache-2.0" in older crates.
+        let offered: Vec<&str> = c.license.split(" OR ").flat_map(|l| l.split('/')).map(str::trim).collect();
+        let Some(id) = ["Apache-2.0", "MIT"].into_iter().find(|id| offered.contains(id)) else {
+            missing.push(format!("{} {} ({})", c.name, c.version, c.license));
+            continue;
+        };
+        let path = license_file(root, id);
+        let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let holders =
+            if c.authors.is_empty() { format!("the {} authors", c.name) } else { c.authors.join(", ") };
+        let text = text.replace("<year> <copyright holders>", &holders);
+        c.files.push((format!("used under {id}"), text));
+    }
+    if !missing.is_empty() {
+        bail!(
+            "these crates ship no license text, and aren't offered under Apache-2.0 or MIT: {}. Find each \
+             one's text and add it here",
+            missing.join(", ")
+        );
+    }
+    Ok(())
 }
 
 /// A license file's text as printed: Windows line ends and trailing blank
@@ -591,6 +640,7 @@ mod tests {
             version: "1.0.0".into(),
             license: "MIT OR Apache-2.0".into(),
             repository: format!("https://example.org/{name}"),
+            authors: vec!["Ann Example".into()],
             files: files.iter().map(|(f, b)| ((*f).into(), (*b).into())).collect(),
         }
     }
@@ -601,6 +651,37 @@ mod tests {
         write_icons(&mut text, &crate::repo_root()).unwrap();
         assert!(text.contains("Material Symbols") && text.contains("Apache License"));
         assert!(text.contains("Lucide") && text.contains("ISC License"));
+    }
+
+    #[test]
+    fn a_crate_without_a_license_file_gets_the_text_it_offers() {
+        let root = crate::repo_root();
+        let mut crates =
+            vec![krate("own", &[("LICENSE", "own text")]), krate("both", &[]), krate("mit", &[])];
+        crates[2].license = "MIT".into();
+        add_missing_licenses(&mut crates, &root).unwrap();
+        assert_eq!(crates[0].files.len(), 1);
+        assert_eq!(crates[1].files[0].0, "used under Apache-2.0");
+        assert!(crates[1].files[0].1.contains("Version 2.0, January 2004"));
+        assert_eq!(crates[2].files[0].0, "used under MIT");
+        assert!(crates[2].files[0].1.contains("Copyright (c) Ann Example"));
+
+        let mut other = vec![krate("other", &[])];
+        other[0].license = "Unusual-1.0".into();
+        assert!(add_missing_licenses(&mut other, &root).unwrap_err().to_string().contains("other 1.0.0"));
+    }
+
+    #[test]
+    fn a_licenses_folder_in_a_crate_is_read_too() {
+        let dir = std::env::temp_dir().join(format!("nectarlink-notices-{}", std::process::id()));
+        fs::create_dir_all(dir.join("LICENSES")).unwrap();
+        for (file, text) in [("LICENSE-MIT", "a"), ("README.md", "b"), ("LICENSES/Apache-2.0.txt", "c")] {
+            fs::write(dir.join(file), text).unwrap();
+        }
+        let mut found: Vec<String> = license_files(&dir).into_iter().map(|(_, text)| text).collect();
+        found.sort();
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(found, ["a", "c"]);
     }
 
     #[test]

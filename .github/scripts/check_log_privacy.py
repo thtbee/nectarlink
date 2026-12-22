@@ -26,7 +26,8 @@ import sys
 from pathlib import Path
 
 MACRO = re.compile(r"\b(?:tracing::)?(trace|debug|info|warn|error)!\(")
-STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# Also over several lines, with a `\` line continuation.
+STRING = re.compile(r'"((?:[^"\\]|\\.)*)"', re.S)
 DEVICE_FIELD = re.compile(r"\b(peer|device|from)\s*=\s*%\s*([^,]+?)\s*(?:,|$)")
 # `%peer` is short for `peer = %peer`: the whole ID.
 DEVICE_SHORTHAND = re.compile(r"(?<![\w.])[%?]\s*(peer|device|from)\b(?!\s*[.=(])")

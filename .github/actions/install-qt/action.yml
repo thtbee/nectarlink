@@ -58,7 +58,8 @@ runs:
         arch: ${{ inputs.arch }}
         cache: false
         install-deps: false
-        # Qt 6.12's repository layout needs a current aqtinstall, pinned to a commit so nothing upstream reaches a build unreviewed.
+        # Qt 6.12's repository layout needs a current aqtinstall, pinned to a commit. The Python
+        # packages it needs aren't pinned, so builds that get published never come here (cached-only).
         aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
     # What install-qt-action sets after an install (its "Post-process
     # installed Qt"), for a restored Qt.
