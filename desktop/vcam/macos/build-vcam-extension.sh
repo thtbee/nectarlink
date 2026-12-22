@@ -32,7 +32,16 @@ EXT_BUNDLE="${OUT_DIR}/${EXT_ID}.systemextension"
 EXT_CONTENTS="${EXT_BUNDLE}/Contents"
 EXT_MACOS="${EXT_CONTENTS}/MacOS"
 VERSION="${VERSION:-0.0.0}"
-BUNDLE_VERSION="${BUNDLE_VERSION:-${VERSION%%-*}}"
+# One number that grows with every Nightly and release, as Android's versionCode
+# (.github/scripts/set-version.sh): macOS only replaces an installed extension
+# with one of another version.
+PLAIN_VERSION="${VERSION%%+*}"
+IFS=. read -r major minor patch <<<"${PLAIN_VERSION%%-*}"
+case "${PLAIN_VERSION}" in
+    *-nightly.*) build="${PLAIN_VERSION##*-nightly.}" ;;
+    *) build=999 ;;
+esac
+BUNDLE_VERSION=$((major * 10000000 + minor * 100000 + patch * 1000 + 10#${build}))
 TEAM_ID="${TEAM_ID:-}"
 GROUP_ID="${TEAM_ID:+${TEAM_ID}.}group.com.nectarlink.desktop"
 PLISTBUDDY=/usr/libexec/PlistBuddy
