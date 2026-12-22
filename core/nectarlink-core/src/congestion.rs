@@ -46,6 +46,11 @@ const BASE_FOR: Duration = Duration::from_secs(300);
 /// What may be sent before anything is known (RFC 9002, 7.2).
 const INITIAL_WINDOW: u64 = 14720;
 
+/// Unfinished: settings of the short-queue rule, read from the environment to try values.
+fn knob(name: &str, default: u64) -> u64 {
+    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+}
+
 #[derive(Debug, Clone, Copy)]
 struct Window {
     bytes: u64,
@@ -87,6 +92,17 @@ pub(crate) struct Steady {
     base: Base,
     /// How full the queue is: 0 when nothing waits, 1 at [`FULL_AT`] and more.
     full: f64,
+    waiting: Duration,
+    longest: Duration,
+    /// Lost since the last cut, the window before it and the wait then.
+    lost: u64,
+    peak: u64,
+    waited: Duration,
+    judged: bool,
+    slow_until: u64,
+    k: [u64; 4],
+    /// KB: the least window, and up to where waiting isn't its doing.
+    small: [u64; 2],
 }
 
 impl Steady {
@@ -99,11 +115,22 @@ impl Steady {
             grown: 0,
             base: Base { since: now, now: Duration::MAX, before: Duration::MAX },
             full: 0.0,
+            waiting: Duration::ZERO,
+            longest: Duration::ZERO,
+            lost: 0,
+            peak: 0,
+            waited: Duration::ZERO,
+            judged: true,
+            slow_until: 0,
+            // Lost, per mille of a window; the wait, percent of the longest; what's kept, percent;
+            // slow until this percent of the peak.
+            k: [knob("S_OVER", 0), knob("S_WAIT", 50), knob("S_KEEP", 60), knob("S_PAST", 125)],
+            small: [knob("S_LEAST", 0), knob("S_SMALL", 0)],
         }
     }
 
     fn least(&self) -> u64 {
-        2 * self.mtu
+        if self.near() { (self.small[0] << 10).max(2 * self.mtu) } else { 2 * self.mtu }
     }
 
     /// Whether the other device is on this network, by the round trip.
@@ -115,9 +142,30 @@ impl Steady {
     fn arrived(&mut self, now: Instant, sent: Instant, bytes: u64, app_limited: bool, rtt: Duration) {
         self.base.update(now, rtt);
         let waiting = rtt.saturating_sub(self.base.get());
+        self.waiting = waiting;
+        self.longest = self.longest.max(waiting);
         self.full = (waiting.as_secs_f64() / FULL_AT.as_secs_f64()).min(1.0);
+        if self.near() {
+            self.window.bytes = self.window.bytes.max(self.least());
+            if self.window.bytes <= self.small[1] << 10 {
+                self.full = 0.0;
+            }
+        }
         if app_limited || self.recovery_start.is_some_and(|start| sent <= start) {
             return;
+        }
+        let [over, wait, keep, past] = self.k;
+        if !self.judged {
+            self.judged = true;
+            if over > 0
+                && self.near()
+                && self.lost * 1000 >= self.peak * over
+                && self.waited * 100 >= self.longest * wait as u32
+            {
+                self.window.bytes = self.window.bytes.min(self.peak * keep / 100).max(self.least());
+                self.window.slow_start_until = self.window.bytes;
+                self.slow_until = self.peak * past / 100;
+            }
         }
         if self.window.bytes < self.window.slow_start_until {
             if self.full < 1.0 || !self.near() {
@@ -129,6 +177,7 @@ impl Steady {
         }
         let each_round = if self.near() {
             let by_room = (self.window.bytes / STEP) as f64 * (1.0 - self.full);
+            let by_room = if self.window.bytes < self.slow_until { 0.0 } else { by_room };
             (by_room as u64).max(self.window.bytes / LEAST_STEP).max(self.mtu)
         } else {
             self.mtu
@@ -159,12 +208,15 @@ impl Controller for Steady {
         sent: Instant,
         is_persistent_congestion: bool,
         is_ecn: bool,
-        _lost_bytes: u64,
+        lost_bytes: u64,
         _largest_lost_pn: u64,
     ) {
         if self.recovery_start.is_some_and(|start| sent <= start) {
+            self.lost += lost_bytes;
             return;
         }
+        (self.lost, self.peak, self.waited, self.judged) =
+            (lost_bytes, self.window.bytes, self.waiting, false);
         self.before_loss = (!is_ecn).then_some(self.window);
         self.recovery_start = Some(now);
         self.grown = 0;
