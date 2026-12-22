@@ -23,7 +23,11 @@ Item {
 
     readonly property real maxWidth: Math.min(width * 0.72, 560)
     readonly property bool hasUrl: text.indexOf("http://") >= 0 || text.indexOf("https://") >= 0
-    readonly property bool showActions: hover.hovered || copyButton.activeFocus || editButton.activeFocus
+    // A finger doesn't hover: its first tap beside the bubble shows the
+    // buttons for a while, rather than press one nobody can see.
+    property bool tapped: false
+    Timer { interval: 4000; running: note.tapped; onTriggered: note.tapped = false }
+    readonly property bool showActions: hover.hovered || tapped || copyButton.activeFocus || editButton.activeFocus
                                         || deleteButton.activeFocus
     readonly property string timeText: new Date(timestamp * 1000).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
 
@@ -125,7 +129,15 @@ Item {
         }
     }
 
+    MouseArea {
+        objectName: "actionsCover"
+        anchors.fill: actions
+        z: 3
+        enabled: !note.showActions
+        onPressed: note.tapped = true
+    }
     Row {
+        id: actions
         objectName: "actions"
         z: 2
         anchors.verticalCenter: bubble.verticalCenter

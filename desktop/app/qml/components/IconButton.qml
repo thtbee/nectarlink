@@ -43,6 +43,8 @@ FocusScope {
     readonly property real textWidth: contentRow.implicitWidth + 24
     readonly property string effectiveTip: label.length > 0 ? label : text
     property bool _tipShown: false
+    // Clicked: no tip again until the pointer comes back.
+    property bool _tipDone: false
     property bool _tipLoaded: false
 
     implicitWidth: hasText ? textWidth : (compact ? 32 : 36)
@@ -50,8 +52,8 @@ FocusScope {
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.38
     Component.onDestruction: _tipShown = false
-    onVisibleChanged: if (!visible) { _tipShown = false; tipAutoHide.stop() }
-    onEnabledChanged: if (!enabled) { _tipShown = false; tipAutoHide.stop() }
+    onVisibleChanged: if (!visible) { _tipShown = false }
+    onEnabledChanged: if (!enabled) { _tipShown = false }
 
     Accessible.role: Accessible.Button
     Accessible.name: hasText ? text : label
@@ -180,23 +182,15 @@ FocusScope {
         id: tipTimer
         interval: 450
         repeat: false
-        running: mouse.containsMouse && !mouse.pressed && button.enabled && button.visible && button.effectiveTip.length > 0 && !button._tipShown
+        running: mouse.containsMouse && !mouse.pressed && button.enabled && button.visible && button.effectiveTip.length > 0 && !button._tipShown && !button._tipDone
         onTriggered: {
             if (mouse.containsMouse && button.visible) {
                 button._tipLoaded = true
                 if (tooltipLoader.item)
                     tooltipLoader.item.reposition()
                 button._tipShown = true
-                tipAutoHide.restart()
             }
         }
-    }
-
-    Timer {
-        id: tipAutoHide
-        interval: 2400
-        repeat: false
-        onTriggered: button._tipShown = false
     }
 
     Loader {
@@ -255,10 +249,11 @@ FocusScope {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onContainsMouseChanged: if (!containsMouse) button._tipShown = false
+        cursorShape: Theme.controlCursor
+        onContainsMouseChanged: if (!containsMouse) { button._tipShown = false; button._tipDone = false }
         onClicked: {
             button._tipShown = false
+            button._tipDone = true
             button.clicked()
         }
     }

@@ -326,13 +326,21 @@ Item {
     // Copy the text (shown while hovered).
     IconButton {
         id: copyButton
+        // A finger's first tap here shows it (it can't hover).
+        property bool tapped: false
+        Timer { interval: 4000; running: copyButton.tapped; onTriggered: copyButton.tapped = false }
+        MouseArea {
+            anchors.fill: parent
+            enabled: copyButton.opacity === 0
+            onPressed: copyButton.tapped = true
+        }
         anchors.verticalCenter: content.verticalCenter
         anchors.left: bubble.mine ? undefined : content.right
         anchors.right: bubble.mine ? content.left : undefined
         anchors.margins: 4
         width: 32; height: 32
         visible: bubble.message.body.length > 0
-        opacity: bubbleHover.hovered || activeFocus ? 1 : 0
+        opacity: bubbleHover.hovered || activeFocus || tapped ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
         iconPath: Icons.copy
         label: qsTranslate("MessagesPage", "Copy text")

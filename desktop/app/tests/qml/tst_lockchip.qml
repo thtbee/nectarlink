@@ -43,6 +43,26 @@ Item {
             compare(chip.label, data.label)
         }
 
+        function test_the_keyboard_opens_the_page_too() {
+            AppController.highlightTarget = ""
+            chip.feature = { state: "locked", action: "enableAddon", target: "x" }
+            chip.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            compare(AppController.highlightTarget, "settings:camera")
+        }
+
+        function test_help_stays_until_asked_away() {
+            chip.feature = { state: "locked", action: "raisePower", target: "elevated" }
+            chip.forceActiveFocus(Qt.TabFocusReason)
+            verify(!chip.helpShown)
+            keyClick(Qt.Key_Space)
+            verify(chip.helpShown)
+            wait(2800)
+            verify(chip.helpShown, "long enough to read 25 words")
+            keyClick(Qt.Key_Escape)
+            verify(!chip.helpShown)
+        }
+
         function test_opens_the_settings_page_that_unlocks_it(data) {
             AppController.highlightTarget = ""
             chip.feature = { state: "locked", action: data.action, target: data.lock }

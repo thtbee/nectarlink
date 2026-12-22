@@ -74,6 +74,21 @@ Item {
             tryVerify(() => !loader.item.visible, 3000, "and hides when the pointer leaves")
         }
 
+        // It once went away after 2.4 s and came straight back, over and over.
+        function test_tooltip_stays_while_the_pointer_does() {
+            const b = createTemporaryObject(freshButton, root)
+            const loader = tooltipLoader(b)
+            mouseMove(b, b.width / 2, b.height / 2)
+            tryVerify(() => loader.item !== null && loader.item.opacity === 1, 3000)
+            wait(2700)
+            compare(loader.item.opacity, 1)
+            mouseClick(b, b.width / 2, b.height / 2)
+            tryVerify(() => !loader.item.visible, 2000)
+            wait(600)
+            verify(!loader.item.visible, "not again after a click")
+            mouseMove(root, 5, 5)
+        }
+
         // One icon is drawn, with or without text beside it.
         function test_draws_one_icon() {
             const b = createTemporaryObject(freshButton, root)

@@ -71,6 +71,20 @@ Item {
             tryCompare(actions, "opacity", 1, 1000)
         }
 
+        // A finger can't hover, so the first tap only shows them.
+        function test_a_tap_shows_the_buttons_before_it_presses_one() {
+            root.forceActiveFocus()
+            mouseMove(root, 1, root.height - 1)
+            const actions = findChild(note, "actions")
+            const button = findChild(note, "deleteButton")
+            tryCompare(actions, "opacity", 0, 1000)
+            touchEvent(button).press(0, button).commit().release(0, button).commit()
+            compare(deleteSpy.count, 0)
+            tryCompare(actions, "opacity", 1, 1000)
+            touchEvent(button).press(0, button).commit().release(0, button).commit()
+            compare(deleteSpy.count, 1)
+        }
+
         function test_a_day_label_adds_room_above_the_note() {
             const plain = note.height
             note.dayLabel = "Today"
