@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.chat
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
 import org.junit.Assert.assertEquals
@@ -361,5 +363,46 @@ class ChatNotesTest {
         )
         assertEquals(2, secondMissingOpens)
         assertEquals(0, decodeCalls)
+    }
+
+    @Test
+    fun `files are attached by what the other device takes`() {
+        val has = { ids: Set<String> -> { id: String -> id in ids } }
+        assertTrue(canAttach(online = true, toAndroid = false, has(setOf("files.send"))))
+        // A PC never has a phone's feature, so it mustn't be asked for it.
+        assertFalse(canAttach(online = true, toAndroid = false, has(setOf("pair.files"))))
+        assertTrue(canAttach(online = true, toAndroid = true, has(setOf("pair.files"))))
+        // Offline they wait.
+        assertTrue(canAttach(online = false, toAndroid = false, has(emptySet())))
+    }
+
+    @Test
+    fun `what was typed while a message was on its way stays`() {
+        assertEquals("", draftAfterSend("hello ", "hello"))
+        assertEquals("hello, and", draftAfterSend("hello, and", "hello"))
+    }
+
+    @Test
+    fun `the list follows a new message only from the end`() {
+        val old = note(incoming = true, timestamp = 1, id = "a")
+        val new = note(incoming = true, timestamp = 2, id = "b")
+        assertEquals(ChatArrival.FOLLOW, chatArrival(null, old, listOf(old), atEnd = true))
+        assertEquals(ChatArrival.FOLLOW, chatArrival(old, new, listOf(old, new), atEnd = true))
+        assertEquals(ChatArrival.TELL, chatArrival(old, new, listOf(old, new), atEnd = false))
+        // One's own message always comes into view.
+        val mine = note(incoming = false, timestamp = 2, id = "c")
+        assertEquals(ChatArrival.FOLLOW, chatArrival(old, mine, listOf(old, mine), atEnd = false))
+        // The newest was deleted: that's no new message.
+        assertEquals(ChatArrival.STAY, chatArrival(new, old, listOf(old), atEnd = false))
+    }
+
+    @Test
+    fun `a zoomed picture can't be dragged off the screen`() {
+        // A wide picture in an upright screen: 1000x500 shown as 1000x500 in 1000x2000.
+        val box = IntSize(1000, 2000)
+        assertEquals(Offset(0f, 0f), panLimit(IntSize(2000, 1000), box, 1f))
+        assertEquals(Offset(500f, 0f), panLimit(IntSize(2000, 1000), box, 2f))
+        assertEquals(Offset(2000f, 250f), panLimit(IntSize(2000, 1000), box, 5f))
+        assertEquals(Offset.Zero, panLimit(IntSize(0, 0), box, 2f))
     }
 }

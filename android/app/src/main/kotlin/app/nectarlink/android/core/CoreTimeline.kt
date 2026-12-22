@@ -162,6 +162,18 @@ internal class CoreTimeline(
         }
     }
 
+    /** Deletes this phone's copy of every note in the chat with [deviceId]. Its files stay on the timeline. */
+    fun clearChat(deviceId: String) {
+        host.scope.launch(Dispatchers.IO) {
+            host.awaitStart()
+            runCatching { node?.clearChatNotes(deviceId) }.onFailure {
+                Log.w(TAG, "couldn't clear a chat", it)
+                host.message(context.getString(R.string.data_clear_failed))
+            }
+            refresh()
+        }
+    }
+
     private fun onChatFailed(deviceId: String, e: NectarlinkException) {
         when (e) {
             // The composer says so from now on.

@@ -60,7 +60,7 @@ The chat between two devices shows the files, photos and recordings they sent ea
 - **On the PC**, the scroll wheel or a double click zooms, dragging moves a zoomed picture, the arrow keys go to the chat's other pictures, and Esc goes back. **Copy**, **Open in app** and **Save as…** sit at the top. A video shows a play button and plays in your usual video player. Other files open in their own app, as before.
 - **On the phone**, pinch or double tap to zoom and swipe to the next or previous picture; **Share** and **Open with** sit at the top. A video plays right in the chat with Android's own controls.
 
-Hover a note on the PC (or right-click it, or press and hold on a touch screen) to copy its text, edit a note this PC sent, or delete that single note after confirming. A long press on the phone, or right-clicking or hovering a file on the PC, still offers Open, Show in folder or Share, and Remove from chat.
+Hover a note on the PC (or right-click it, or press and hold on a touch screen) to copy its text, edit a note this PC sent, or delete that single note after confirming. On the phone, tap a message for the same. A long press there, or right-clicking or hovering a file on the PC, still offers Open, Show in folder or Share, and Remove from chat.
 
 **Clear chat**, in the PC's title bar or a chat's **⋮** on the phone, deletes all of the chat's notes on that device. Files stay, and the other device keeps its copy. To let old notes go on their own, pick a period under **Delete chat notes after** in the PC's **Settings › Storage and privacy**. Clearing the Timeline leaves chats alone.
 
