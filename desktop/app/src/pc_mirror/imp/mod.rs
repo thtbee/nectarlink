@@ -1544,7 +1544,16 @@ impl<'a> ScreenShare<'a> {
     /// window's place, or `None` for the screen. Follows a window that moved
     /// or changed size.
     fn find_place(&mut self) -> Result<Option<crate::play_on_phone::Place>, FrameStep> {
-        let place = self.watched.as_ref().and_then(crate::play_on_phone::Watched::place);
+        use crate::play_on_phone::{Look, Watched};
+        let place = match self.watched.as_ref().map(Watched::look) {
+            Some(Look::At(place)) => Some(place),
+            // Another tab is over the player: the phone keeps its last picture.
+            Some(Look::Held) => {
+                std::thread::sleep(self.frame_interval);
+                return Err(FrameStep::Skip);
+            }
+            Some(Look::Unknown) | None => None,
+        };
         #[cfg(windows)]
         let place = if let Some(hwnd) = self.chosen_window {
             if platform::browser::shareable_id(hwnd).as_deref() != self.options.window.as_deref() {

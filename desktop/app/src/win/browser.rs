@@ -256,7 +256,8 @@ fn shown(hwnd: HWND, minimized: bool) -> bool {
     }
 }
 
-fn title_of(hwnd: HWND) -> String {
+/// A window's title now.
+pub fn title_of(hwnd: HWND) -> String {
     let mut buffer = [0u16; 512];
     // SAFETY: the buffer's length bounds what's written.
     let len = unsafe { GetWindowTextW(hwnd, &mut buffer) };
@@ -422,7 +423,6 @@ impl Automation {
     }
 }
 
-/// A window's frame on screen, without its invisible resize borders.
 /// Whether `hwnd` is minimized: Windows draws nothing of it then, so a
 /// capture of it stays on its last picture.
 pub fn is_minimized(hwnd: HWND) -> bool {
@@ -440,6 +440,7 @@ pub fn restore_behind(hwnd: HWND) {
     }
 }
 
+/// A window's frame on screen, without its invisible resize borders.
 pub fn frame_of(hwnd: HWND) -> Option<RECT> {
     let mut rect = RECT::default();
     // SAFETY: writes one RECT.

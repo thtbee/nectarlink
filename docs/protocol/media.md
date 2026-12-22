@@ -121,8 +121,9 @@ open: for 10 minutes after the offer or after watching last stopped, so
 the phone can come back to it, and for as long as the connection lasts.
 It then streams the part of its screen the player's picture shows in (a
 browser's video, else its page, else its window) on the mirroring video
-stream, and its sound as Phone speaker does. Input from the phone is
-ignored while it watches. Anything else in that `mirror.start` is as for
+stream, and its sound as Phone speaker does. While another tab is over
+the player, no pictures are sent and the phone keeps the last one. Input
+from the phone is ignored while it watches. Anything else in that `mirror.start` is as for
 the PC's screen; without an offer the answer is `DENIED`, and the PC
 doesn't ask its user to share the screen.
 
