@@ -166,7 +166,7 @@ Item {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 10
                 spacing: 8
                 Button { variant: "text"; size: "sm"; text: qsTr("Ignore"); onClicked: Pairing.ignoreAsk() }
-                Button { variant: "tonal"; size: "sm"; text: qsTr("Compare codes"); onClicked: Pairing.compareAsk() }
+                Button { variant: "fill"; size: "sm"; text: qsTr("Compare codes"); onClicked: Pairing.compareAsk() }
             }
         }
 
@@ -208,7 +208,7 @@ Item {
                     anchors.right: parent.right
                     visible: panel.inTheWay === "firewall"
                     enabled: !Pairing.reachBusy
-                    variant: "tonal"
+                    variant: "fill"
                     size: "sm"
                     text: qsTr("Allow")
                     onClicked: Pairing.allowInFirewall()
