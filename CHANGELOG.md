@@ -8,6 +8,8 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **What's new is in Simplified Chinese** when the app is
+  ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.
 - **A calmer Home.** Your phone comes first, with one main action, **Mirror screen**, and the others
   beside it. A layout you made yourself is kept. Thanks to [@pederbe](https://github.com/pederbe)

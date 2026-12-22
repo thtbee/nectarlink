@@ -15,6 +15,7 @@ missing.
 
 ### New
 
+- What's new is in Simplified Chinese
 - Setup on the phone moves on by itself
 - A calmer Home
 - Choose what each PC can use on your phone
