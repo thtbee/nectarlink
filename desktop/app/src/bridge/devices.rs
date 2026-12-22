@@ -143,7 +143,7 @@ fn role_id(name: &str) -> i32 {
 
 /// Returns only the Qt roles that actually differ between `old` and `new`, so
 /// high-frequency RTT or battery updates don't force QML delegates to
-/// re-evaluate all 31 bindings on every tick.
+/// re-evaluate all 33 bindings on every tick.
 fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
     let mut roles = QList::<i32>::default();
     let mut push = |name: &str| roles.append(role_id(name));

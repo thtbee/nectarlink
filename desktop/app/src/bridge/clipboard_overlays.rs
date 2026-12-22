@@ -50,14 +50,14 @@ pub mod qobject {
         /// (`seconds` 0 keeps clips until they're deleted; `until`, when timed
         /// incognito ends in Unix seconds, or 0, #1611); empty before the core is up.
         #[qproperty(QString, clipboard_history_policy)]
-        /// Latest 4 timeline entries for the Home page card, as JSON.
+        /// Latest 8 timeline entries for the Home page card, as JSON.
         #[qproperty(QString, timeline_preview)]
         /// Whether the presentation laser pointer overlay is showing, and its
         /// normalized position on the primary screen (`0.0..=1.0`).
         #[qproperty(bool, laser_active)]
         #[qproperty(f32, laser_x)]
         #[qproperty(f32, laser_y)]
-        /// Slide-out edge Shelf state and JSON items (`""` while closed so nothing runs while hidden).
+        /// Whether the slide-out edge Shelf is open. `ShelfItems` holds what it shows.
         #[qproperty(bool, shelf_open)]
         /// The Shelf opened over a full-screen app, so it doesn't take focus
         /// (that can minimise a game) until search or an edit needs the keyboard.
@@ -1595,7 +1595,7 @@ fn resolve_online_drop_device(current_device_idx: i32) -> Option<(DeviceId, Stri
             .get(idx)
             .filter(|d| matches!(d.link, LinkState::Online { .. }))
             .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })));
-        chosen.map(|d| (d.id, d.info.name.clone()))
+        chosen.map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
     })
 }
 

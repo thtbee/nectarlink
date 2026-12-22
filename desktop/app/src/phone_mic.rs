@@ -228,7 +228,7 @@ pub fn phone() -> Option<(DeviceId, String)> {
             .find(|d| Some(d.id) == current)
             .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. }) && can(&d.id)))
             .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })))
-            .map(|d| (d.id, d.info.name.clone()))
+            .map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
     })
 }
 

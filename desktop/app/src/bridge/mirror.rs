@@ -1068,7 +1068,6 @@ fn app_failed(action: &str, label: &str, error: &AppManageError) -> String {
     format!("{failed} {why}")
 }
 
-/// A position on the screen, kept on it.
 /// Every paired phone that can't take input itself (HarmonyOS 5 and later,
 /// #541), with its HDC setup, for Settings.
 fn hdc_json() -> serde_json::Value {

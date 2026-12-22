@@ -6,7 +6,6 @@ import QtQuick
 ListModel {
     property int revision: 0
     property bool updating: false
-    property string activeArt: ""
     property string activeColors: ""
     property string playOnPhoneName: ""
     property bool canPlayOnPhone: false

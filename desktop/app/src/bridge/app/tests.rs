@@ -74,7 +74,7 @@ fn tray_summary_includes_battery_and_signal_strength() {
         unplug_at: None,
         plug_in_at: None,
     };
-    assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Cell 2/4");
+    assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Mobile signal 2/4");
 }
 
 // ---- What AppController shows QML ----

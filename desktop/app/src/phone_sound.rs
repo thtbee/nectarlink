@@ -189,7 +189,7 @@ fn sharing_phone(s: &AppState, device: DeviceId) -> Option<(DeviceId, String)> {
     let phone = s.devices.iter().find(|d| d.id == device)?;
     (matches!(phone.link, LinkState::Online { .. })
         && s.matrices.get(&device).and_then(|m| m.state("mirroring.sound")) == Some(FeatureState::Available))
-    .then(|| (device, phone.info.name.clone()))
+    .then(|| (device, s.name_of(&device).unwrap_or_else(|| phone.info.name.clone())))
 }
 
 /// Whether `device`'s sound is playing here without its screen's window.

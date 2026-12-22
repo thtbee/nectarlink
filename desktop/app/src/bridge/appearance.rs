@@ -108,18 +108,7 @@ impl cxx_qt::Initialize for qobject::Appearance {
         self.as_mut().set_toasts_enabled(true);
         let qt = self.qt_thread();
         super::attach(&APPEARANCE, qt.clone(), || self.as_mut().refresh_appearance());
-        // What AppController's refresh listened to when it set the phones' colors.
-        super::subscribe(
-            qt,
-            Changes::STATUS
-                | Changes::DEVICES
-                | Changes::CAPABILITIES
-                | Changes::RINGING
-                | Changes::REMOTE
-                | Changes::TOGGLES
-                | Changes::QUEUE,
-            Self::refresh_phone_colors,
-        );
+        super::subscribe(qt, Changes::STATUS | Changes::DEVICES, Self::refresh_phone_colors);
     }
 }
 

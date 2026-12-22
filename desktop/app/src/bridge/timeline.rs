@@ -114,10 +114,10 @@ pub mod qobject {
         /// Opens a file, photo, recording, or web link in its default application.
         #[qinvokable]
         fn open_entry(self: &TimelineModel, entry_id: &QString);
-        /// Reveals a saved file, folder, photo, or recording in File Explorer.
+        /// Reveals a saved file, folder, photo, or recording in the file manager.
         #[qinvokable]
         fn reveal_entry(self: &TimelineModel, entry_id: &QString);
-        /// Copies a clip, link URL, or saved photo to the Windows clipboard.
+        /// Copies a clip, link URL, or saved photo to the clipboard.
         #[qinvokable]
         fn copy_entry(self: &TimelineModel, entry_id: &QString);
         /// Sends a file, folder, clip, or link again to `device` (or the entry's device when `""`).
@@ -616,7 +616,7 @@ pub(super) fn media_kind(path: &str) -> &'static str {
     }
 }
 
-/// Shows an entry's saved file, folder, photo or recording in File Explorer.
+/// Shows an entry's saved file, folder, photo or recording in the file manager.
 pub(super) fn reveal(primary_path: &str) {
     if !primary_path.is_empty() {
         let path = Path::new(primary_path);
@@ -708,8 +708,9 @@ fn existing_paths(target: &str) -> Vec<std::path::PathBuf> {
 }
 
 fn build_rows(entries: &[TimelineEntry], initial_prev_ts: Option<i64>) -> Vec<Row> {
-    let device_names: std::collections::HashMap<DeviceId, String> =
-        core_host::host().hub.read(|s| s.devices.iter().map(|d| (d.id, d.info.name.clone())).collect());
+    let device_names: std::collections::HashMap<DeviceId, String> = core_host::host().hub.read(|s| {
+        s.devices.iter().map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()))).collect()
+    });
 
     let mut rows = Vec::with_capacity(entries.len());
     let mut prev_ts = initial_prev_ts.unwrap_or(0);
@@ -785,9 +786,9 @@ fn describe_entry(
             let exists = !paths.is_empty();
             let title = if entry.title.is_empty() {
                 match entry.kind {
-                    TimelineKind::Photo => "Photo".into(),
+                    TimelineKind::Photo => tr!("Timeline", "Photo"),
                     TimelineKind::Recording => tr!("Timeline", "Voice recording"),
-                    _ => "File".into(),
+                    _ => tr!("Timeline", "File"),
                 }
             } else {
                 entry.title.clone()
@@ -913,15 +914,15 @@ fn format_duration(secs: u32) -> String {
     let m = (secs % 3600) / 60;
     let s = secs % 60;
     if h > 0 {
-        format!("{h}h {m:02}m")
+        tr!("Timeline", "%1h %2m", h, format!("{m:02}"))
     } else if m > 0 {
-        format!("{m}m {s:02}s")
+        tr!("Timeline", "%1m %2s", m, format!("{s:02}"))
     } else {
-        format!("{s}s")
+        tr!("Timeline", "%1s", s)
     }
 }
 
-/// Compact JSON summary of the latest 4 timeline items for the Home page card.
+/// Compact JSON summary of the latest 8 timeline items for the Home page card.
 pub fn preview_json() -> String {
     let Some(node) = core_host::node() else {
         return "[]".into();

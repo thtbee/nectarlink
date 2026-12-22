@@ -52,7 +52,7 @@ pub mod qobject {
         #[qproperty(QString, ask_name)]
         #[qproperty(bool, asking)]
         /// Why pairing failed: "rejected", "declined", "expired",
-        /// "unreachable" or "other".
+        /// "unreachable", "not_pairing" or "other".
         #[qproperty(QString, failure)]
         /// Devices nearby in pairing mode: `[{ id, name }]`.
         #[qproperty(QList_QVariant, nearby)]

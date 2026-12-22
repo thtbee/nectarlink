@@ -156,7 +156,13 @@ impl qobject::TextsBackup {
                 .devices
                 .iter()
                 .filter(|d| !d.is_pc())
-                .map(|d| (d.id, Some(d.info.name.clone()), matches!(d.link, LinkState::Online { .. })))
+                .map(|d| {
+                    (
+                        d.id,
+                        Some(s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())),
+                        matches!(d.link, LinkState::Online { .. }),
+                    )
+                })
                 .collect();
             (s.devices.iter().map(|d| d.id).collect(), phones)
         });

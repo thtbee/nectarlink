@@ -22,16 +22,12 @@ pub struct View {
     pub app_filter: String,
     /// The phone deletes texts when asked (it offers `sms.delete`): deleting here can delete there too.
     pub phone_can_delete: bool,
-    /// Marking a conversation unread here marks it on the phone too: the phone offers
-    /// `sms.mark_unread` and the user turned on syncing the read state.
-    pub unread_syncs: bool,
     pub archived_threads: Value,
     pub available_apps: Value,
     pub has_chat_threads: bool,
     pub current_is_chat: bool,
     pub current_app_name: String,
     pub current_can_reply: bool,
-    pub current_is_group: bool,
     pub has_attachment: bool,
     pub attachment_preview: String,
     pub attachment_name: String,
@@ -68,7 +64,6 @@ pub fn view() -> View {
     let offers = |cap: &str| device.zip(node.as_ref()).is_some_and(|(d, n)| n.peer_offers(d, cap));
     let can_group = offers(nectarlink_core::SMS_GROUP);
     let phone_can_delete = offers(nectarlink_core::SMS_DELETE);
-    let unread_syncs = MARK_READ_ON_PHONE.load(Ordering::Relaxed) && offers(nectarlink_core::SMS_MARK_UNREAD);
     state(|s| {
         let app_filter = shown_filter(&s.app_filter, &hidden);
         // What was deleted or marked unread here (not on the phone).
@@ -134,17 +129,15 @@ pub fn view() -> View {
 
         let open_id = s.thread.as_deref();
         let current_is_chat = open_id.is_some_and(|id| id.starts_with("chat:"));
-        let (current_app_name, current_can_reply, current_is_group) = if current_is_chat {
+        let (current_app_name, current_can_reply) = if current_is_chat {
             let ct = open_id.and_then(|id| s.chat_threads.iter().find(|c| c.thread_id == id));
             (
                 ct.map(|c| if c.app_name.trim().is_empty() { "Chat".into() } else { c.app_name.clone() })
                     .unwrap_or_else(|| "Chat".into()),
                 ct.is_some_and(|c| c.active && c.reply_action_id.is_some()),
-                ct.is_some_and(|c| c.is_group),
             )
         } else {
-            let sms_thread = open_id.and_then(|id| s.threads.iter().find(|t| t.id == id));
-            ("SMS".into(), true, sms_thread.is_some_and(|t| t.addresses.len() > 1))
+            ("SMS".into(), true)
         };
 
         let messages = if current_is_chat {
@@ -196,7 +189,6 @@ pub fn view() -> View {
             compose_body: s.compose_body.clone().unwrap_or_default(),
             app_filter: app_filter.to_owned(),
             phone_can_delete,
-            unread_syncs,
             archived_threads,
             available_apps,
             has_chat_threads: s
@@ -206,7 +198,6 @@ pub fn view() -> View {
             current_is_chat,
             current_app_name,
             current_can_reply,
-            current_is_group,
             has_attachment,
             attachment_preview,
             attachment_name,

@@ -12,7 +12,7 @@ use std::{
 };
 
 use cxx_qt::{CxxQtType, Threading};
-use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QUrl, QVariant};
+use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QModelIndex, QString, QUrl, QVariant};
 use nectarlink_core::{DeviceId, LinkState, TimelineEntry, TimelineKind, TimelineQuery};
 use serde_json::json;
 
@@ -132,7 +132,7 @@ pub mod qobject {
         /// Opens an attachment's file.
         #[qinvokable]
         fn open_attachment(self: &ChatModel, entry_id: &QString);
-        /// Shows an attachment's file in File Explorer.
+        /// Shows an attachment's file in the file manager.
         #[qinvokable]
         fn show_attachment_in_folder(self: &ChatModel, entry_id: &QString);
         /// The chat's pictures shown in place, oldest first, as JSON
@@ -433,9 +433,12 @@ impl qobject::ChatModel {
                     }
                 }
                 Edit::Change(row) => {
+                    let (old, now) = (&self.rows[row], &new[row]);
+                    let roles =
+                        super::changed_roles(ROLES, USER_ROLE, |r| (role_value(old, r), role_value(now, r)));
                     self.as_mut().rust_mut().rows[row] = new[row].clone();
                     let index = self.index(row as i32, 0, &root);
-                    self.as_mut().data_changed(&index, &index, &QList::default());
+                    self.as_mut().data_changed(&index, &index, &roles);
                 }
             }
         }

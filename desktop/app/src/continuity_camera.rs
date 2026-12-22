@@ -202,7 +202,13 @@ fn start_on(pick: Pick, mode_raw: &str) -> bool {
             }
             Pick::Exact(id) => s.devices.iter().find(|d| d.id == id),
         }
-        .map(|d| (d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
+        .map(|d| {
+            (
+                d.id,
+                s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()),
+                matches!(d.link, LinkState::Online { .. }),
+            )
+        })
     });
     let Some((device_id, device_name, online)) = chosen else {
         if matches!(pick, Pick::Preferred(_)) {

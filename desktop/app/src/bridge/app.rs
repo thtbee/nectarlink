@@ -68,9 +68,8 @@ pub mod qobject {
         /// "starting", "ready" or "failed".
         #[qproperty(QString, status)]
         #[qproperty(QString, error)]
-        /// This PC's name and device ID, as phones see them.
+        /// This PC's name, as phones see it.
         #[qproperty(QString, device_name)]
-        #[qproperty(QString, device_id)]
         #[qproperty(bool, has_devices)]
         /// Bumped whenever any capability matrix changes, so bindings that
         /// call `featureState` re-evaluate.
@@ -372,14 +371,14 @@ pub mod qobject {
         #[qinvokable]
         fn file_picker_shown(self: &AppController, what: &QString, outcome: &QString);
 
-        /// Opens a paired phone's storage sync root in File Explorer.
+        /// Opens a paired phone's storage sync root in the file manager.
         #[qinvokable]
         fn open_phone_storage(self: &AppController, device: &QString);
         /// Releases idle UI caches and trims the working set when closed to tray.
         #[qinvokable]
         fn trim_working_set(self: &AppController);
 
-        /// Copies plain text to the Windows clipboard and shows a confirmation toast.
+        /// Copies plain text to the clipboard and shows a confirmation toast.
         #[qinvokable]
         fn copy_text(self: &AppController, text: &QString);
         /// Shows or hides the Dock icon on macOS, as the main window closes to the tray or
@@ -481,7 +480,6 @@ pub struct AppControllerRust {
     status: QString,
     error: QString,
     device_name: QString,
-    device_id: QString,
     has_devices: bool,
     caps_revision: i32,
     notifications_paused: bool,
@@ -684,7 +682,7 @@ impl qobject::AppController {
         let (devices, online, battery, waiting_count) = core_host::host().hub.read(|s| {
             let connected: Vec<_> =
                 s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
-            (s.devices.len(), connected.len(), tray_battery(&connected), waiting_in_queue(s))
+            (s.devices.len(), connected.len(), tray_battery(s, &connected), waiting_in_queue(s))
         });
         self.apply_tray_tooltip(devices, online, battery, waiting_count);
     }
@@ -709,7 +707,7 @@ impl qobject::AppController {
             tooltip = sharing;
         }
         if waiting_count > 0 {
-            tooltip.push_str(&format!(" · {waiting_count} waiting"));
+            tooltip = tr!("App", "%1 · %2 waiting", tooltip, waiting_count);
         }
         let tooltip_changed = self.rust().last_tray_tooltip != tooltip;
         if let Some(tray) = self.rust().tray.as_ref() {
@@ -732,7 +730,7 @@ impl qobject::AppController {
                     s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
                 let rows: Vec<_> =
                     s.devices.iter().map(|d| (d.id, matches!(d.link, LinkState::Online { .. }))).collect();
-                let battery = tray_battery(&connected);
+                let battery = tray_battery(s, &connected);
                 let waiting_count = waiting_in_queue(s);
                 (
                     s.core_status(),
@@ -770,9 +768,8 @@ impl qobject::AppController {
         }
         let (status_text, error) = match &status {
             CoreStatus::Starting => ("starting", String::new()),
-            CoreStatus::Ready { device_id, name } => {
+            CoreStatus::Ready { name, .. } => {
                 self.as_mut().set_device_name(QString::from(name));
-                self.as_mut().set_device_id(QString::from(&device_id.to_string()));
                 ("ready", String::new())
             }
             CoreStatus::Failed(message) => ("failed", message.clone()),

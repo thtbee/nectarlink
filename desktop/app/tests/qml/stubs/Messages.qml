@@ -18,14 +18,12 @@ QtObject {
     property string composeBody: ""
     property string appFilter: ""
     property bool phoneCanDelete: false
-    property bool unreadSyncs: false
     property string archivedThreads: "[]"
     property string availableApps: "[]"
     property bool hasChatThreads: false
     property bool currentIsChat: false
     property string currentAppName: "SMS"
     property bool currentCanReply: true
-    property bool currentIsGroup: false
     property bool canGroup: true
     property bool hasAttachment: false
     property string attachmentPreview: ""

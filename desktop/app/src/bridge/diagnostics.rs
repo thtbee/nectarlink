@@ -383,7 +383,7 @@ impl qobject::Diagnostics {
             s.devices
                 .iter()
                 .filter(|d| matches!(d.link, LinkState::Online { .. }))
-                .map(|d| (d.id, d.info.name.clone()))
+                .map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
                 .collect()
         });
         self.as_mut().set_link_test_busy(true);

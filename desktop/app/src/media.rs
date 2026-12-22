@@ -591,10 +591,35 @@ pub fn set_volume(device: DeviceId, level: u8) {
         s.set_toggles(device, Some(next))
     });
     core_host::spawn(async move {
-        let _ = node
-            .set_phone_toggle(device, "volume".into(), nectarlink_core::PhoneToggleValue::Level(level))
-            .await;
+        let level = nectarlink_core::PhoneToggleValue::Level(level);
+        if let Err(e) = node.set_phone_toggle(device, "volume".into(), level).await {
+            // Back to what the phone last said, not a volume it doesn't have.
+            let latest = node.phone_toggles(device);
+            core_host::host().hub.update(|s| s.set_toggles(device, latest));
+            show_message(describe(&e));
+        }
     });
+}
+
+/// How loud a phone gets back when it isn't known how loud it was: quiet, as
+/// someone may have it in their ears.
+const UNMUTED: u8 = 20;
+
+/// Each phone's volume from before it was muted here.
+static BEFORE_MUTE: Mutex<Option<HashMap<DeviceId, u8>>> = Mutex::new(None);
+
+/// Mutes a phone's media, whose volume is `now`, or puts back what it was.
+pub fn toggle_phone_mute(device: DeviceId, now: u8) {
+    let level = after_mute_press(lock(&BEFORE_MUTE).get_or_insert_default(), device, now);
+    set_volume(device, level);
+}
+
+fn after_mute_press(before: &mut HashMap<DeviceId, u8>, device: DeviceId, now: u8) -> u8 {
+    if now > 0 {
+        before.insert(device, now);
+        return 0;
+    }
+    before.get(&device).copied().unwrap_or(UNMUTED)
 }
 
 /// Changes the volume of the current player by `steps` wheel notches of 5%.
@@ -898,6 +923,17 @@ pub fn local_changed(mut players: Vec<nectarlink_core::MediaPlayer>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unmuting_a_phone_gives_back_its_own_volume() {
+        let (one, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let mut before = HashMap::new();
+        assert_eq!(after_mute_press(&mut before, one, 15), 0);
+        assert_eq!(after_mute_press(&mut before, one, 0), 15);
+        assert_eq!(after_mute_press(&mut before, one, 60), 0);
+        assert_eq!(after_mute_press(&mut before, one, 0), 60);
+        assert_eq!(after_mute_press(&mut before, other, 0), UNMUTED, "muted on the phone itself");
+    }
 
     #[test]
     fn wheel_notches_queue_for_one_worker() {
