@@ -18,8 +18,9 @@ use windows::{
         AppInstance,
         DataTransfer::StandardDataFormats,
     },
+    Management::Deployment::PackageManager,
     Storage::Streams::DataReader,
-    core::Interface,
+    core::{HSTRING, Interface},
 };
 
 /// Command-line flag to share files, URLs, or text with a paired phone.
@@ -371,7 +372,7 @@ fn powershell_env(
 /// console code page (CP866 on Russian Windows, for one), and Windows' error
 /// messages came out garbled in the log. Every command comes from Windows' own
 /// modules.
-fn powershell(script: &str, dir: Option<&Path>, name: Option<&str>) -> std::io::Result<std::process::Output> {
+fn powershell(script: &str, dir: Option<&Path>) -> std::io::Result<std::process::Output> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let script = format!(
@@ -390,9 +391,6 @@ fn powershell(script: &str, dir: Option<&Path>, name: Option<&str>) -> std::io::
     if let Some(dir) = dir {
         command.env("NECTARLINK_INSTDIR", dir);
     }
-    if let Some(name) = name {
-        command.env("NECTARLINK_PACKAGE", name);
-    }
     command.output()
 }
 
@@ -408,14 +406,28 @@ fn supports_capture(version: &str) -> bool {
 }
 
 fn registered(name: &str) -> bool {
-    powershell(
-        "Get-AppxPackage -Name $env:NECTARLINK_PACKAGE | Select-Object -ExpandProperty Version",
-        None,
-        Some(name),
-    )
-    .is_ok_and(|out| {
-        out.status.success() && String::from_utf8_lossy(&out.stdout).lines().any(supports_capture)
-    })
+    match installed_versions(name) {
+        Ok(versions) => versions.iter().any(|v| supports_capture(v)),
+        Err(e) => {
+            tracing::debug!(error = %e, "can't ask Windows which packages are registered");
+            false
+        }
+    }
+}
+
+/// The versions of the package called `name` that this user has registered.
+fn installed_versions(name: &str) -> windows::core::Result<Vec<String>> {
+    // "" is the user running this, which needs no administrator rights.
+    let packages = PackageManager::new()?.FindPackagesByUserSecurityId(&HSTRING::new())?;
+    let mut versions = Vec::new();
+    for package in packages {
+        let id = package.Id()?;
+        if id.Name()?.to_string() == name {
+            let v = id.Version()?;
+            versions.push(format!("{}.{}.{}.{}", v.Major, v.Minor, v.Build, v.Revision));
+        }
+    }
+    Ok(versions)
 }
 
 /// Registers the package in `dir`; Windows' message if it can't.
@@ -423,50 +435,17 @@ fn register(dir: &Path) -> Result<(), String> {
     let script = "try { Add-AppxPackage -Register \"$env:NECTARLINK_INSTDIR\\AppxManifest.xml\" \
                   -ExternalLocation $env:NECTARLINK_INSTDIR -ErrorAction Stop } \
                   catch { $_.Exception.Message; exit 1 }";
-    let out = powershell(script, Some(dir), None).map_err(|e| e.to_string())?;
+    let out = powershell(script, Some(dir)).map_err(|e| e.to_string())?;
     if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stdout).trim().to_owned()) }
 }
 
 /// Starts this exe as the elevated helper (the UAC prompt) and waits for it.
 /// `Ok(false)` when the prompt is declined or the helper fails.
-fn run_elevated(exe: &Path) -> windows::core::Result<bool> {
-    use windows::{
-        Win32::{
-            Foundation::{CloseHandle, WAIT_OBJECT_0},
-            System::Threading::{GetExitCodeProcess, WaitForSingleObject},
-            UI::{
-                Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW},
-                WindowsAndMessaging::SW_HIDE,
-            },
-        },
-        core::{HSTRING, PCWSTR, w},
-    };
-    let file = HSTRING::from(exe.as_os_str());
-    let parameters = HSTRING::from(REGISTER_ARG);
-    let mut info = SHELLEXECUTEINFOW {
-        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
-        fMask: SEE_MASK_NOCLOSEPROCESS,
-        lpVerb: w!("runas"),
-        lpFile: PCWSTR(file.as_ptr()),
-        lpParameters: PCWSTR(parameters.as_ptr()),
-        nShow: SW_HIDE.0,
-        ..Default::default()
-    };
-    // SAFETY: the structure and its strings outlive the call; the process
-    // handle is waited on and closed.
-    unsafe {
-        if ShellExecuteExW(&mut info).is_err() {
-            // Most often: the user said no to the prompt.
-            return Ok(false);
-        }
-        if info.hProcess.is_invalid() {
-            return Ok(false);
-        }
-        let waited = WaitForSingleObject(info.hProcess, 60_000);
-        let mut exit_code = 1u32;
-        let _ = GetExitCodeProcess(info.hProcess, &mut exit_code);
-        let _ = CloseHandle(info.hProcess);
-        Ok(waited == WAIT_OBJECT_0 && exit_code == 0)
+fn run_elevated(exe: &Path) -> Result<bool, String> {
+    match super::elevated::start(exe, REGISTER_ARG) {
+        Ok(helper) => Ok(helper.wait(std::time::Duration::from_secs(60)) == Some(0)),
+        Err(super::elevated::Error::Declined) => Ok(false),
+        Err(super::elevated::Error::Other(error)) => Err(error),
     }
 }
 
@@ -761,7 +740,6 @@ mod tests {
         let out = powershell(
             "$env:PSModulePath; (Get-Command Add-AppxPackage).Name; [string](Test-Path env:CARGO_MANIFEST_DIR)",
             None,
-            None,
         )
         .unwrap();
         assert!(out.status.success());
@@ -779,7 +757,7 @@ mod tests {
     fn powershell_output_is_utf8_whatever_the_code_page() {
         // Cyrillic, CJK and an emoji: none of them survive an OEM code page.
         let text = "\u{41e}\u{448}\u{438}\u{431}\u{43a}\u{430} \u{9519}\u{8bef} \u{1f41d}";
-        let out = powershell("$env:NECTARLINK_PACKAGE", None, Some(text)).unwrap();
+        let out = powershell("$env:NECTARLINK_INSTDIR", Some(Path::new(text))).unwrap();
         assert!(out.status.success());
         assert_eq!(String::from_utf8(out.stdout).unwrap().trim_end(), text);
     }
