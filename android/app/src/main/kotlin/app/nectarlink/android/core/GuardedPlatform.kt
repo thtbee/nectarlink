@@ -328,6 +328,10 @@ internal class GuardedPlatform internal constructor(
         inner.storageOpenRead(path)
     }
 
+    override fun storageStagingDir(path: String): String? = guard("storageStagingDir", null) {
+        inner.storageStagingDir(path)
+    }
+
     override fun storageWrite(path: String, stagedPath: String, modified: Long?): StorageWriteDone = guardStorage("storageWrite") {
         inner.storageWrite(path, stagedPath, modified)
     }

@@ -717,6 +717,8 @@ internal class PhonePlatform(
 
     override fun storageOpenRead(path: String): StorageReadFile = storage().openRead(path)
 
+    override fun storageStagingDir(path: String): String? = storage().stagingDir(path)
+
     override fun storageWrite(path: String, stagedPath: String, modified: Long?): StorageWriteDone =
         storage().write(path, stagedPath, modified)
 

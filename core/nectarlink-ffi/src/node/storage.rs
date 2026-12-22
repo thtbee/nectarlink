@@ -80,53 +80,15 @@ impl NectarlinkNode {
             .collect())
     }
 
-    /// Downloads a remote file from a connected paired device (`storage.read`) in
-    /// 128 KiB chunks into `local_dest`.
+    /// Downloads a remote file from a connected paired device (`storage.read`)
+    /// into `local_dest`, which is there only when all of it arrived.
     pub fn download_remote_storage(&self, peer: String, remote_path: String, local_dest: String) -> bool {
         let Ok(peer_id) = parse_id(&peer) else {
             return false;
         };
         let node = self.node.clone();
         self.block_on_rt(async move {
-            use tokio::io::AsyncWriteExt;
-            // tokio's file I/O keeps the runtime's two worker threads free.
-            if let Some(parent) = std::path::Path::new(&local_dest).parent()
-                && !parent.as_os_str().is_empty()
-            {
-                let _ = tokio::fs::create_dir_all(parent).await;
-            }
-            let Ok(mut f) = tokio::fs::File::create(&local_dest).await else {
-                return false;
-            };
-            let mut offset = 0u64;
-            let chunk_len = 128 * 1024u64;
-            // Complete only once every byte the peer says the file has is
-            // here: a read that comes back short or empty before then (the
-            // file shrank, the peer stopped) is a failed download, not a
-            // smaller file.
-            let complete = loop {
-                let Ok((meta, chunk)) =
-                    node.storage_read(peer_id, remote_path.clone(), offset, Some(chunk_len)).await
-                else {
-                    break false;
-                };
-                if meta.size == 0 {
-                    break true;
-                }
-                if chunk.is_empty() || f.write_all(&chunk).await.is_err() {
-                    break false;
-                }
-                offset += chunk.len() as u64;
-                if offset >= meta.size {
-                    break true;
-                }
-            };
-            if complete && f.flush().await.is_ok() {
-                return true;
-            }
-            drop(f);
-            let _ = tokio::fs::remove_file(&local_dest).await;
-            false
+            node.storage_download(peer_id, remote_path, local_dest.into()).await.is_ok()
         })
     }
 }

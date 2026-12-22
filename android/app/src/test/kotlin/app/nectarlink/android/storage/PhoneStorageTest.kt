@@ -397,6 +397,24 @@ class PhoneStorageTest {
     }
 
     @Test
+    fun uploadsThatBrokeOffAreRemovedAfterADay() {
+        val dir = Files.createTempDirectory("staging").toFile()
+        try {
+            val now = System.currentTimeMillis()
+            val peer = File(dir, "pc").apply { mkdirs() }
+            val old = File(peer, "old.part").apply { writeText("half") }
+            val fresh = File(peer, "fresh.part").apply { writeText("half") }
+            assertTrue(old.setLastModified(now - 25L * 60 * 60 * 1000))
+            PhoneStorage.removeOldStaged(dir, now)
+            assertFalse(old.exists())
+            assertTrue("one that may still go on", fresh.exists())
+            PhoneStorage.removeOldStaged(File(dir, "missing"), now)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun aCopyReplacesAFileThatWontBeRenamedOnto() {
         val dir = Files.createTempDirectory("swap").toFile()
         try {

@@ -2208,7 +2208,7 @@
     {
       "access": "write",
       "confirm": "first_use",
-      "description": "Copies a file from this PC to a folder on the phone. An existing file there is replaced.",
+      "description": "Copies a file from this PC to a folder on the phone. An existing file there is replaced. Returns a transfer id to follow with transfers_list.",
       "destructiveHint": false,
       "grant": "storage:write",
       "id": "storage.upload",

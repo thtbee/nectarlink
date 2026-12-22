@@ -335,12 +335,13 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
         .collect();
     assert!(left.is_empty(), "no part files left: {left:?}");
     call("storage.mkdir", json!({ "path": "Download/Agent" })).await.unwrap();
-    call(
+    let upload = call(
         "storage.upload",
         json!({ "source": saved_path.to_string_lossy(), "path": "Download/Agent/copy.txt" }),
     )
     .await
     .unwrap();
+    wait_transfer(&gw, &caller, upload["transfer_id"].as_str().unwrap(), "done").await;
     assert!(files.path().join("Download").join("Agent").join("copy.txt").is_file());
     call("storage.rename", json!({ "from": "Download/Agent/copy.txt", "to": "Download/Agent/moved.txt" }))
         .await
@@ -1062,6 +1063,102 @@ impl Platform for SlowPhone {
             _ => self.storage.open_read(path),
         }
     }
+}
+
+/// Phone storage that takes its time to put an upload in its place.
+#[derive(Debug)]
+struct PhoneThatFinishesLater {
+    storage: FolderStorage,
+    finish: Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+impl Platform for PhoneThatFinishesLater {
+    fn storage_write(
+        &self,
+        path: &str,
+        staged: &std::path::Path,
+        modified: Option<i64>,
+    ) -> Result<nectarlink_core::StorageWriteDone, StorageError> {
+        let _ = self.finish.lock().unwrap().recv_timeout(Duration::from_secs(20));
+        self.storage.write(path, staged, modified)
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
+    let (phone_dir, pc_dir, files, save, sources) = (
+        TempDir::new().unwrap(),
+        TempDir::new().unwrap(),
+        TempDir::new().unwrap(),
+        TempDir::new().unwrap(),
+        TempDir::new().unwrap(),
+    );
+    let (finish, finished) = std::sync::mpsc::channel();
+    let platform = Arc::new(PhoneThatFinishesLater {
+        storage: FolderStorage::new(files.path().to_path_buf()),
+        finish: Mutex::new(finished),
+    });
+    let mut phone_cfg = config(&phone_dir, "Test Phone", DeviceKind::Phone);
+    phone_cfg.capabilities.push(nectarlink_core::STORAGE_WRITE.into());
+    let phone = Node::start(phone_cfg, platform).await.unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    pc.set_device_toggle(phone.device_id(), "storage", true).unwrap();
+    phone.set_device_toggle(pc.device_id(), "storage", true).unwrap();
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> =
+        [Scope::Storage, Scope::Files].into_iter().map(|s| Grant::new(s, Access::Write)).collect();
+    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let short_timeout = Duration::from_millis(500);
+    let gw =
+        Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store).with_run_timeout(short_timeout);
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    let payload: Vec<u8> = (0..(300 * 1024)).map(|i| (i % 251) as u8).collect();
+    let source = sources.path().join("video.bin");
+    std::fs::write(&source, &payload).unwrap();
+    let upload = |to: &str| json!({ "source": source.to_string_lossy(), "path": to });
+
+    // 1. The phone is still at it past the gateway's action timeout.
+    let started = gw.invoke(&caller, "storage.upload", upload("Download/video.bin")).await.unwrap();
+    let id = started["transfer_id"].as_str().unwrap().to_owned();
+    assert_eq!(started["size"], payload.len());
+    tokio::time::sleep(short_timeout + Duration::from_millis(200)).await;
+    let running = find_transfer(&gw, &caller, &id).await.expect("visible in transfers.list");
+    assert_eq!(running["state"], "running");
+    assert_eq!(running["names"], json!(["video.bin"]));
+    finish.send(()).unwrap();
+    let done = wait_transfer(&gw, &caller, &id, "done").await;
+    assert_eq!(done["bytes_done"], payload.len());
+    assert_eq!(std::fs::read(files.path().join("Download").join("video.bin")).unwrap(), payload);
+
+    // 2. Cancelling answers at once, whatever the phone is doing.
+    let started = gw.invoke(&caller, "storage.upload", upload("Download/other.bin")).await.unwrap();
+    let id = started["transfer_id"].as_str().unwrap().to_owned();
+    gw.invoke(&caller, "transfer.control", json!({ "id": id, "action": "cancel" })).await.unwrap();
+    wait_transfer(&gw, &caller, &id, "cancelled").await;
+    finish.send(()).unwrap();
+
+    // 3. What can't start says so right away.
+    let missing = json!({ "source": sources.path().to_string_lossy(), "path": "Download/x.bin" });
+    let not_a_file = gw.invoke(&caller, "storage.upload", missing).await.unwrap_err();
+    assert_eq!(not_a_file.code, Code::InvalidArguments);
+
+    pc.shutdown().await;
+    phone.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
