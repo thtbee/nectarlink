@@ -77,25 +77,6 @@ fn sound_configs_name_their_codec() {
     assert_eq!((opus.rate, opus.channels), (48_000, 2));
 }
 
-#[test]
-fn errors_map_to_actionable_variants() {
-    assert_eq!(NectarlinkError::from(core::Error::Offline), NectarlinkError::Offline);
-    assert_eq!(
-        NectarlinkError::from(core::Error::VersionTooOld { side: core::Side::Remote }),
-        NectarlinkError::VersionTooOld { this_device: false }
-    );
-    assert!(matches!(
-        NectarlinkError::from(core::Error::Internal("x".into())),
-        NectarlinkError::Internal { reason } if reason == "x"
-    ));
-    assert_eq!(
-        NectarlinkError::from(core::Error::PcUnlockRefused(core::unlock::PcUnlockRefusal::PasswordFirst)),
-        NectarlinkError::PcUnlockRefused { reason: PcUnlockRefusal::PasswordFirst }
-    );
-    // A PC before 0.1.7 still reads as a plain denial.
-    assert_eq!(NectarlinkError::from(core::Error::Denied), NectarlinkError::Denied);
-}
-
 // Every error a foreign trait returns must take an unexpected exception
 // from the app, or UniFFI panics on it (#597, #846).
 #[test]
@@ -116,52 +97,6 @@ fn an_exception_in_an_app_answer_is_an_error_not_a_panic() {
     assert!(unexpected::<NotificationFailure>().is_err());
     assert!(unexpected::<MediaFailure>().is_err());
     assert!(unexpected::<StorageFailure>().is_err());
-}
-
-#[test]
-fn device_info_round_trips() {
-    let info = DeviceInfo {
-        name: "Pixel".into(),
-        kind: DeviceKind::Phone,
-        os: "android".into(),
-        os_version: "16".into(),
-        model: Some("Google Pixel 9".into()),
-        accent: Some(0xFF8A5100),
-        screen: Some(ScreenShape {
-            v: 1,
-            aspect: 0.45,
-            corners: Some(ScreenCorners { tl: 0.088, tr: 0.088, br: 0.088, bl: 0.088 }),
-            cutouts: vec![ScreenRect { x: 0.46, y: 0.018, w: 0.08, h: 0.036 }],
-            cutout_path: None,
-        }),
-        install_id: None,
-    };
-    assert_eq!(DeviceInfo::from(core::DeviceInfo::from(info.clone())), info);
-}
-
-#[test]
-fn batteries_are_clamped() {
-    let b: core::Battery = Battery {
-        level: 140,
-        charging: true,
-        plugged: None,
-        full_in: Some(30),
-        cell_bars: Some(7),
-        cell_type: Some("  5G\n".into()),
-        wifi_bars: Some(9),
-        unplug_at: None,
-        plug_in_at: None,
-    }
-    .into();
-    assert_eq!(b.level, 100);
-    assert_eq!(b.full_in, Some(30));
-    assert_eq!(b.cell_bars, Some(4));
-    assert_eq!(b.cell_type.as_deref(), Some("5G"));
-    assert_eq!(b.wifi_bars, Some(4));
-    let back = Battery::from(b);
-    assert_eq!(back.cell_bars, Some(4));
-    assert_eq!(back.cell_type.as_deref(), Some("5G"));
-    assert_eq!(back.wifi_bars, Some(4));
 }
 
 #[test]

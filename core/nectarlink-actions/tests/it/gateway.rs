@@ -616,7 +616,9 @@ async fn notifications_history_filters_by_client_devices_and_redacts_codes() {
     assert_eq!(list[0]["key"], "n-a");
     assert!(!list[0]["body"].as_str().unwrap().contains("482913"));
 
-    let hidden_probe =
-        s.gw.invoke(&s.caller, "notifications.history", json!({ "query": "482913" })).await.unwrap();
-    assert!(hidden_probe["notifications"].as_array().unwrap().is_empty());
+    // A search finds the words around a hidden code, and no part of it.
+    for (query, found) in [("login code", 1), ("4", 0), ("48", 0), ("482913", 0)] {
+        let out = s.gw.invoke(&s.caller, "notifications.history", json!({ "query": query })).await.unwrap();
+        assert_eq!(out["notifications"].as_array().unwrap().len(), found, "{query}");
+    }
 }
