@@ -1131,7 +1131,7 @@ fn bind_multicast_socket(port: u16) -> std::io::Result<UdpSocket> {
 
 fn local_ipv4_addrs() -> Vec<Ipv4Addr> {
     let mut out = vec![Ipv4Addr::LOCALHOST];
-    if let Ok(sock) = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
+    if let Ok(sock) = std::net::UdpSocket::bind((crate::loopback::any_v4(), 0))
         && sock.connect((Ipv4Addr::new(8, 8, 8, 8), 80)).is_ok()
         && let Ok(SocketAddr::V4(local)) = sock.local_addr()
         && !out.contains(local.ip())
