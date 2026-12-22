@@ -47,7 +47,7 @@ pub(super) fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended
                 });
                 gallery_changed();
             }
-            crate::transfers::open(first);
+            open_photo_file(first);
         }
         Intent::Copy { item_id: _, notify_ui, rotation_quarter_turns } => {
             if let Some(node) = core_host::node() {
@@ -119,6 +119,24 @@ pub(super) fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended
         }
         Intent::GallerySave(_) => unreachable!("handled before single-file intents"),
     }
+}
+
+/// Opens a photo or video that came from the phone in this PC's app for it.
+/// The name is the phone's, so anything else is shown in its folder instead.
+pub(super) fn open_photo_file(path: &Path) {
+    if opens_as_photo(path) {
+        crate::transfers::open(path);
+    } else {
+        show_message(tr!(
+            "Photos",
+            "What came isn't a photo or video, so it didn't open. It's shown in its folder."
+        ));
+        crate::transfers::show_in_folder(path);
+    }
+}
+
+pub(super) fn opens_as_photo(path: &Path) -> bool {
+    path.file_name().and_then(|n| n.to_str()).is_some_and(crate::phone_files::is_picture_or_video)
 }
 
 fn complete_gallery_batch(

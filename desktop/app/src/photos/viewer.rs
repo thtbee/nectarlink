@@ -161,7 +161,7 @@ pub fn open_item(id: String) {
         return;
     }
     match prepare_open(&id) {
-        OpenAction::Cached(existing) => crate::transfers::open(&existing),
+        OpenAction::Cached(existing) => open_photo_file(&existing),
         OpenAction::Fetch(device) => {
             gallery_changed();
             let Some(node) = core_host::node() else {
@@ -208,7 +208,7 @@ pub fn open_latest_photo(device: DeviceId) {
 
     if let Some((id, Some(path))) = cached_or_first {
         let _ = id;
-        crate::transfers::open(&path);
+        open_photo_file(&path);
         return;
     }
 
@@ -249,7 +249,7 @@ pub fn open_latest_photo(device: DeviceId) {
     });
     if !online {
         if let Some(path) = timeline_fallback {
-            crate::transfers::open(&path);
+            open_photo_file(&path);
         } else {
             show_message(tr!("Photos", "The phone isn't connected right now."));
         }
@@ -262,7 +262,7 @@ pub fn open_latest_photo(device: DeviceId) {
             Ok(items) => {
                 let Some(item) = items.into_iter().next() else {
                     if let Some(path) = timeline_fallback {
-                        crate::transfers::open(&path);
+                        open_photo_file(&path);
                     } else {
                         show_message(tr!("Photos", "No recent photos found on the phone."));
                     }
@@ -272,7 +272,7 @@ pub fn open_latest_photo(device: DeviceId) {
                 for ext in ["jpg", "jpeg", "png", "webp", "heic"] {
                     let candidate = dir.join(format!("full-{:016x}.{ext}", fingerprint(&item.id)));
                     if candidate.exists() {
-                        crate::transfers::open(&candidate);
+                        open_photo_file(&candidate);
                         return;
                     }
                 }
@@ -280,7 +280,7 @@ pub fn open_latest_photo(device: DeviceId) {
                     Ok(transfer) => asked(transfer, Intent::Open { item_id: Some(item.id) }),
                     Err(e) => {
                         if let Some(path) = timeline_fallback {
-                            crate::transfers::open(&path);
+                            open_photo_file(&path);
                         } else {
                             show_photo_error(&e);
                         }
@@ -289,7 +289,7 @@ pub fn open_latest_photo(device: DeviceId) {
             }
             Err(e) => {
                 if let Some(path) = timeline_fallback {
-                    crate::transfers::open(&path);
+                    open_photo_file(&path);
                 } else {
                     show_photo_error(&e);
                 }

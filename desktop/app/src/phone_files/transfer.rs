@@ -87,8 +87,7 @@ pub(super) async fn plan_download(
 /// Saves the files and folders at `paths` (in the folder shown) to `folder`,
 /// or the folder received files go to.
 pub fn save_items(paths: Vec<String>, folder: Option<PathBuf>) {
-    let picked: Vec<(String, StorageEntry)> =
-        state(|s| paths.iter().filter_map(|p| s.find(p).map(|e| (p.clone(), e.clone()))).collect());
+    let picked = state(|s| s.find_all(&paths));
     if picked.is_empty() {
         return;
     }

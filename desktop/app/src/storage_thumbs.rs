@@ -32,7 +32,18 @@ pub const DEFAULT_CACHE_MAX_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Callback invoked when a scheduled thumbnail request completes (`Some(path)` on
 /// success, `None` when the phone has no thumbnail or the request failed).
-pub type ThumbCallback = Arc<dyn Fn(ThumbKey, Option<PathBuf>) + Send + Sync>;
+pub type ThumbCallback = Arc<dyn Fn(ThumbKey, Fetched) + Send + Sync>;
+
+/// How fetching a thumbnail from the phone ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fetched {
+    /// Its place on disk.
+    Saved(PathBuf),
+    /// The phone has none for that file: asking again won't change it.
+    NoneThere,
+    /// It didn't come this time.
+    Failed,
+}
 
 /// Normalizes a Unix millisecond modification time for [`ThumbKey`].
 ///
@@ -167,10 +178,6 @@ impl DiskThumbCache {
         if let Err(e) = std::fs::write(&tmp, bytes) {
             let _ = std::fs::remove_file(&tmp);
             return Err(e);
-        }
-        // Windows refuses rename over an existing target; remove if already present.
-        if dest.exists() {
-            let _ = std::fs::remove_file(&dest);
         }
         if let Err(e) = std::fs::rename(&tmp, &dest) {
             let _ = std::fs::remove_file(&tmp);
@@ -495,6 +502,16 @@ pub enum FetchOutcome {
     Timeout,
 }
 
+impl From<Fetched> for FetchOutcome {
+    fn from(fetched: Fetched) -> Self {
+        match fetched {
+            Fetched::Saved(path) => FetchOutcome::Hit(path),
+            Fetched::NoneThere => FetchOutcome::NotFound,
+            Fetched::Failed => FetchOutcome::Unavailable,
+        }
+    }
+}
+
 /// Returns a cached thumbnail immediately or blocks up to `timeout` for the
 /// coalesced `storage.thumb` fetch to complete. On timeout, leaves a started fetch
 /// running so slow thumbnails still land in the disk cache for the next request.
@@ -519,8 +536,8 @@ where
         return FetchOutcome::Unavailable;
     }
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    let cb: ThumbCallback = Arc::new(move |_k, path| {
-        let _ = tx.try_send(path);
+    let cb: ThumbCallback = Arc::new(move |_k, fetched| {
+        let _ = tx.try_send(fetched);
     });
     let waiter = Arc::downgrade(&cb);
     match start_req(key.clone(), cb) {
@@ -540,14 +557,13 @@ where
 
 #[cfg_attr(not(windows), allow(dead_code))]
 fn wait_for_fetch(
-    rx: std::sync::mpsc::Receiver<Option<PathBuf>>,
+    rx: std::sync::mpsc::Receiver<Fetched>,
     timeout: Duration,
     stop: Option<&AtomicBool>,
 ) -> FetchOutcome {
     let Some(stop) = stop else {
         return match rx.recv_timeout(timeout) {
-            Ok(Some(path)) => FetchOutcome::Hit(path),
-            Ok(None) => FetchOutcome::NotFound,
+            Ok(fetched) => fetched.into(),
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => FetchOutcome::Timeout,
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => FetchOutcome::Unavailable,
         };
@@ -562,8 +578,7 @@ fn wait_for_fetch(
         };
         let slice = left.min(Duration::from_millis(50));
         match rx.recv_timeout(slice) {
-            Ok(Some(path)) => return FetchOutcome::Hit(path),
-            Ok(None) => return FetchOutcome::NotFound,
+            Ok(fetched) => return fetched.into(),
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return FetchOutcome::Unavailable,
         }
@@ -643,12 +658,12 @@ pub fn cancel_device(device: DeviceId) {
 
 fn spawn_fetch(key: ThumbKey, mut cancel_rx: oneshot::Receiver<()>) {
     let Some(node) = core_host::node() else {
-        finish_fetch(key, None);
+        finish_fetch(key, Fetched::Failed);
         return;
     };
     core_host::spawn(async move {
         if !can_fetch_from(key.device) {
-            finish_fetch(key, None);
+            finish_fetch(key, Fetched::Failed);
             return;
         }
         let fetched = tokio::select! {
@@ -667,7 +682,7 @@ fn spawn_fetch(key: ThumbKey, mut cancel_rx: oneshot::Receiver<()>) {
                         })
                     });
                 if skip_write {
-                    None
+                    Fetched::Failed
                 } else {
                     let key_for_put = key.clone();
                     let result = tokio::task::spawn_blocking(move || {
@@ -682,19 +697,28 @@ fn spawn_fetch(key: ThumbKey, mut cancel_rx: oneshot::Receiver<()>) {
                     .await
                     .unwrap_or(Some(None));
                     let Some(path) = result else { return };
-                    path
+                    path.map_or(Fetched::Failed, Fetched::Saved)
                 }
             }
             Err(e) => {
                 tracing::debug!(error = %e, "storage thumbnail request failed");
-                None
+                failed_fetch(&e)
             }
         };
         finish_fetch(key, saved);
     });
 }
 
-fn finish_fetch(key: ThumbKey, path: Option<PathBuf>) {
+/// What a failed request says about the file: only the phone's own "there's
+/// none" is about the file, the rest is about now.
+fn failed_fetch(error: &nectarlink_core::Error) -> Fetched {
+    match error {
+        nectarlink_core::Error::NotFound | nectarlink_core::Error::Unsupported => Fetched::NoneThere,
+        _ => Fetched::Failed,
+    }
+}
+
+fn finish_fetch(key: ThumbKey, fetched: Fetched) {
     let (callbacks, next_start) = manager(|m| {
         // If cancelled while finishing, the key was already removed from `cancels`.
         if m.cancels.remove(&key).is_none() {
@@ -712,7 +736,7 @@ fn finish_fetch(key: ThumbKey, path: Option<PathBuf>) {
         spawn_fetch(next_key, rx);
     }
     for cb in callbacks {
-        cb(key.clone(), path.clone());
+        cb(key.clone(), fetched.clone());
     }
 }
 
@@ -737,6 +761,28 @@ mod tests {
         assert_ne!(base.digest(), key(1, "DCIM/IMG_1.jpg", 1001, 1700000000).digest());
         assert_ne!(base.digest(), key(1, "DCIM/IMG_1.jpg", 1000, 1700000001).digest());
         assert_eq!(base.digest(), key(1, "DCIM/IMG_1.jpg", 1000, 1700000000).digest());
+    }
+
+    #[test]
+    fn only_the_phones_no_is_kept_as_no_thumbnail() {
+        use nectarlink_core::Error;
+        assert_eq!(failed_fetch(&Error::NotFound), Fetched::NoneThere);
+        assert_eq!(failed_fetch(&Error::Unsupported), Fetched::NoneThere);
+        assert_eq!(failed_fetch(&Error::Timeout), Fetched::Failed);
+        assert_eq!(failed_fetch(&Error::Offline), Fetched::Failed);
+        assert_eq!(failed_fetch(&Error::Denied), Fetched::Failed);
+    }
+
+    #[test]
+    fn putting_a_thumbnail_again_replaces_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut cache = DiskThumbCache::open(dir.path().to_path_buf(), 1000);
+        let k = key(1, "DCIM/a.jpg", 1, 1);
+        let first = cache.put(&k, b"old").unwrap();
+        let second = cache.put(&k, b"newer").unwrap();
+        assert_eq!(first, second);
+        assert_eq!(std::fs::read(second).unwrap(), b"newer");
+        assert_eq!((cache.len(), cache.total_bytes()), (1, 5));
     }
 
     #[test]
@@ -922,7 +968,7 @@ mod tests {
         let cached_path = cache.lock().unwrap().put(&k, b"fake-jpeg").unwrap();
         assert_eq!(scheduler.lock().unwrap().complete(&k), None);
         let cb = saved_cb.lock().unwrap().take().unwrap();
-        cb(k.clone(), Some(cached_path.clone()));
+        cb(k.clone(), Fetched::Saved(cached_path.clone()));
 
         // A follow-up request hits the disk cache immediately.
         let second = fetch_blocking_with(k.clone(), Duration::from_millis(15), None, |req_key, _cb| {
