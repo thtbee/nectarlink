@@ -1045,6 +1045,7 @@ fn main() {
         build_macos_beacon();
         build_macos_sysext();
         build_macos_vcam();
+        println!("cargo:rustc-link-lib=framework=Accelerate");
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=Carbon");
         println!("cargo:rustc-link-lib=framework=Network");

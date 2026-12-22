@@ -26,7 +26,7 @@
 		<string>@APP_GROUP_ID@.camera-extension</string>
 	</dict>
 	<key>LSMinimumSystemVersion</key>
-	<string>12.3</string>
+	<string>14.4</string>
 	<key>NSSystemExtensionUsageDescription</key>
 	<string>NectarLink uses a Camera Extension to provide your phone's camera as a virtual webcam to apps like Zoom, Teams, and Meet.</string>
 </dict>

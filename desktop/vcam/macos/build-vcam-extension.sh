@@ -79,8 +79,9 @@ swift_build() {
     chmod 0755 "${output}"
 }
 
-swift_build "${EXT_MACOS}/${EXT_ID}" 12.3 \
+swift_build "${EXT_MACOS}/${EXT_ID}" 14.4 \
     -parse-as-library \
+    -framework Accelerate \
     -framework CoreMedia \
     -framework CoreMediaIO \
     -framework CoreVideo \

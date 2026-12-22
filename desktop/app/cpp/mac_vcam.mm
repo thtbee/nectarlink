@@ -8,6 +8,7 @@
 // client enqueues sample buffers on it (CMIODeviceStartStream plus the buffer
 // queue of the stream), which the extension then shows as the camera's picture.
 
+#import <Accelerate/Accelerate.h>
 #import <CoreMedia/CoreMedia.h>
 #import <CoreMediaIO/CMIOHardware.h>
 #import <CoreVideo/CoreVideo.h>
@@ -39,7 +40,7 @@ enum {
 // show either full-frame.
 static const int32_t kSinkLongEdge = 1920;
 static const int32_t kSinkShortEdge = 1080;
-static const uint32_t kSlate = 0xFF121318; // #121318, the extension's idle slate
+static const Pixel_8888 kSlate = {0x18, 0x13, 0x12, 0xFF}; // #121318 as BGRA, the extension's idle slate
 static NSString *const kDeviceUID = @"8E6C3B74-5D4A-4B9E-9A12-7C8F1E2D3A40";
 static NSString *const kDeviceName = @"NectarLink Webcam";
 
@@ -209,7 +210,7 @@ static int connect_locked() {
 }
 
 // Aspect-fits the BGRX picture (src_w x src_h pixels of a frame whose rows are
-// src_stride bytes apart) into dst_w x dst_h, the bars in the idle slate.
+// src_stride bytes apart) into dst_w x dst_h, smoothly, the bars in the idle slate.
 static void fit_frame(const uint8_t *src, size_t src_stride, uint32_t src_w, uint32_t src_h, bool mirror,
                       uint8_t *dst, size_t dst_stride, int dst_w, int dst_h) {
     const double scale = std::min((double)dst_w / src_w, (double)dst_h / src_h);
@@ -218,30 +219,25 @@ static void fit_frame(const uint8_t *src, size_t src_stride, uint32_t src_w, uin
     const int off_x = (dst_w - fit_w) / 2;
     const int off_y = (dst_h - fit_h) / 2;
 
-    std::vector<uint32_t> xmap(fit_w);
-    for (int dx = 0; dx < fit_w; dx++) {
-        uint32_t sx = std::min(src_w - 1, (uint32_t)(((uint64_t)dx * src_w) / fit_w));
-        xmap[dx] = mirror ? src_w - 1 - sx : sx;
+    const vImage_Buffer whole = {dst, (vImagePixelCount)dst_h, (vImagePixelCount)dst_w, dst_stride};
+    if (fit_w < dst_w || fit_h < dst_h) {
+        vImageBufferFill_ARGB8888(&whole, kSlate, kvImageNoFlags);
     }
-
-    for (int y = 0; y < dst_h; y++) {
-        uint32_t *row = (uint32_t *)(dst + (size_t)y * dst_stride);
-        if (y < off_y || y >= off_y + fit_h) {
-            for (int x = 0; x < dst_w; x++) {
-                row[x] = kSlate;
-            }
-            continue;
+    const vImage_Buffer from = {(void *)src, (vImagePixelCount)src_h, (vImagePixelCount)src_w, src_stride};
+    const vImage_Buffer to = {dst + (size_t)off_y * dst_stride + (size_t)off_x * 4, (vImagePixelCount)fit_h,
+                              (vImagePixelCount)fit_w, dst_stride};
+    // "ARGB" is any four 8-bit channels: here B, G, R, X.
+    if (vImageScale_ARGB8888(&from, &to, NULL, kvImageNoFlags) != kvImageNoError) {
+        vImageBufferFill_ARGB8888(&whole, kSlate, kvImageNoFlags);
+        return;
+    }
+    for (int y = 0; y < fit_h; y++) {
+        uint32_t *row = (uint32_t *)((uint8_t *)to.data + (size_t)y * dst_stride);
+        for (int x = 0; x < fit_w; x++) {
+            row[x] |= 0xFF000000u;
         }
-        for (int x = 0; x < off_x; x++) {
-            row[x] = kSlate;
-        }
-        const uint32_t sy = std::min(src_h - 1, (uint32_t)(((uint64_t)(y - off_y) * src_h) / fit_h));
-        const uint32_t *src_row = (const uint32_t *)(src + (size_t)sy * src_stride);
-        for (int dx = 0; dx < fit_w; dx++) {
-            row[off_x + dx] = src_row[xmap[dx]] | 0xFF000000u;
-        }
-        for (int x = off_x + fit_w; x < dst_w; x++) {
-            row[x] = kSlate;
+        if (mirror) {
+            std::reverse(row, row + fit_w);
         }
     }
 }
