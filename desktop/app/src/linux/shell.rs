@@ -35,6 +35,32 @@ pub(crate) fn spawn_detached(program: &str, args: &[&str]) -> Result<(), String>
     spawn_and_reap(cmd).map_err(|e| format!("{program}: {e}"))
 }
 
+/// Opens the first of `programs` that starts here; whether one did. One that
+/// ends with an error right away (a settings page this version doesn't have)
+/// didn't.
+pub(crate) fn open_first(programs: &[(&str, &[&str])]) -> bool {
+    programs.iter().any(|(program, args)| {
+        let started = Command::new(program)
+            .args(*args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        let Ok(mut child) = started else { return false };
+        for _ in 0..10 {
+            match child.try_wait() {
+                Ok(Some(status)) => return status.success(),
+                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(50)),
+                Err(_) => return false,
+            }
+        }
+        let _ = std::thread::Builder::new().name("child-reaper".into()).spawn(move || {
+            let _ = child.wait();
+        });
+        true
+    })
+}
+
 /// Validates that `url` uses an allowed scheme (`http`, `https`, `mailto`, `tel`,
 /// `sms`, `mms`, `geo`, `nectarlink`), does not begin with `-`, and contains no
 /// control or whitespace characters.
@@ -997,6 +1023,13 @@ fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_program_that_really_opens_is_used() {
+        assert!(open_first(&[("nl-no-such-program", &[]), ("false", &[]), ("true", &[])]));
+        assert!(!open_first(&[("nl-no-such-program", &[]), ("false", &[])]));
+        assert!(open_first(&[("sleep", &["2"]), ("false", &[])]), "still running: open");
+    }
 
     #[test]
     fn gnome_files_gets_one_item_so_it_opens_one_window() {

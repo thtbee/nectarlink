@@ -536,10 +536,10 @@ remember_firewall() {
     if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
         # The user's shell expands these, so a quote in the folder name stays a quote.
         # shellcheck disable=SC2016
-        NL_DIR="$dir" NL_PORT="$DATA_PORT" su -s /bin/sh "$TARGET_USER" \
-            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_PORT" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
+        NL_DIR="$dir" NL_PORT="$DATA_PORT" NL_LOCALSEND="$LOCALSEND_PORT" su -s /bin/sh "$TARGET_USER" \
+            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_PORT" "$NL_LOCALSEND" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
     elif [ "$(id -u)" -ne 0 ]; then
-        if mkdir -p "$dir"; then printf '%s\n' "$DATA_PORT" > "$dir/firewall_verified" || true; fi
+        if mkdir -p "$dir"; then printf '%s\n' "$DATA_PORT" "$LOCALSEND_PORT" > "$dir/firewall_verified" || true; fi
     fi
 }
 
@@ -559,8 +559,10 @@ setup_firewall() {
             ;;
         firewalld)
             say "Opening NectarLink's ports to your local network only"
+            # For good, and in the running firewall: reloading it would drop what
+            # other programs (Docker, say) added since it started.
             firewalld_rules add > "$WORK/firewalld.sh"
-            echo "firewall-cmd --reload" >> "$WORK/firewalld.sh"
+            firewalld_rules add | sed 's/ --permanent//' >> "$WORK/firewalld.sh"
             admin sh -e "$WORK/firewalld.sh" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
             remember_firewall
             good "Ready: phones on your network can reach this PC"
@@ -745,7 +747,7 @@ uninstall() {
                 ;;
             firewalld)
                 firewalld_rules remove | sed 's/$/ || true/' > "$WORK/firewalld.sh"
-                echo "firewall-cmd --reload" >> "$WORK/firewalld.sh"
+                firewalld_rules remove | sed -e 's/ --permanent//' -e 's/$/ || true/' >> "$WORK/firewalld.sh"
                 admin sh "$WORK/firewalld.sh" || true
                 good "NectarLink's ports are closed again"
                 ;;
