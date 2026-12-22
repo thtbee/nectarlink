@@ -3,14 +3,18 @@
 //! connected agents, their activity, the confirmation waiting for the user,
 //! and the setup snippet for each kind of client.
 
-use std::pin::Pin;
+use std::{
+    pin::Pin,
+    sync::{Mutex, OnceLock},
+    time::Duration,
+};
 
-use cxx_qt::Threading;
+use cxx_qt::{CxxQtThread, Threading};
 use cxx_qt_lib::QString;
 use nectarlink_actions::{Decision, Grant};
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::state::Changes;
+use crate::{state::Changes, worker::Coalesced};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -23,8 +27,12 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_singleton]
-        /// The agents, as JSON: `[{ id, label, name, kind, preset, grants, readOnly, paused, lastUsed }]`.
+        /// The agents, as JSON: `[{ id, label, name, kind, preset, grants, devices, remembered, paused,
+        /// lastUsed }]`. `devices` is null for an agent that may use all of them. Kept up to date
+        /// while the page shows (`showPage`), as is `activity`.
         #[qproperty(QString, clients)]
+        /// The paired devices, as JSON: `[{ id, name }]`.
+        #[qproperty(QString, devices)]
         /// Recent activity, newest first, as JSON.
         #[qproperty(QString, activity)]
         /// The confirmation waiting for the user, as JSON, or "".
@@ -38,8 +46,15 @@ pub mod qobject {
     impl cxx_qt::Initialize for Agents {}
 
     unsafe extern "RustQt" {
+        /// Settings > AI agents is on screen (or not).
         #[qinvokable]
-        fn refresh(self: Pin<&mut Agents>);
+        #[cxx_name = "showPage"]
+        fn show_page(self: &Agents, shown: bool);
+        /// Which activity to show: one agent's (`id`) or everyone's (""), and
+        /// how much of it.
+        #[qinvokable]
+        #[cxx_name = "showActivity"]
+        fn show_activity(self: &Agents, id: &QString, count: i32);
         /// Adds an agent; `preset` is "read_only" or "everyday". Returns "" or why it failed.
         #[qinvokable]
         #[cxx_name = "addAgent"]
@@ -71,20 +86,122 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAccess"]
         fn set_access(self: &Agents, id: &QString, scope: &QString, level: &QString);
+        /// Asks again before `action`, which was always allowed for this agent.
+        #[qinvokable]
+        #[cxx_name = "askAgain"]
+        fn ask_again(self: &Agents, id: &QString, action: &QString);
+        /// Limits an agent to chosen devices, at first every one paired now,
+        /// or lets it use all of them.
+        #[qinvokable]
+        #[cxx_name = "limitDevices"]
+        fn limit_devices(self: &Agents, id: &QString, limited: bool);
+        /// Whether an agent limited to chosen devices may use `device`.
+        #[qinvokable]
+        #[cxx_name = "allowDevice"]
+        fn allow_device(self: &Agents, id: &QString, device: &QString, allowed: bool);
     }
 }
 
 #[derive(Default)]
 pub struct AgentsRust {
     clients: QString,
+    devices: QString,
     activity: QString,
     confirmation: QString,
     port: i32,
 }
 
+/// What the page shows, read away from the GUI thread.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct View {
+    shown: bool,
+    /// Only this agent's activity.
+    agent: Option<String>,
+    count: usize,
+}
+
+static VIEW: Mutex<View> = Mutex::new(View { shown: false, agent: None, count: ACTIVITY });
+/// How many rows the page starts with, and the most it asks for.
+const ACTIVITY: usize = 30;
+const MOST_ACTIVITY: usize = 1_000;
+static AGENTS: OnceLock<Mutex<Option<CxxQtThread<qobject::Agents>>>> = OnceLock::new();
+/// An agent working through a list calls many times a second.
+static LISTS: Coalesced = Coalesced::new("agents-page", Duration::from_millis(500));
+
+fn view() -> std::sync::MutexGuard<'static, View> {
+    VIEW.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Reads what the page shows from the database, and shows it.
+fn read_lists() {
+    let view = view().clone();
+    let Some(qt) = AGENTS.get().and_then(|qt| qt.lock().unwrap_or_else(|e| e.into_inner()).clone()) else {
+        return;
+    };
+    if !view.shown {
+        return;
+    }
+    let clients = Value::Array(crate::agents::clients().iter().map(client_json).collect()).to_string();
+    let activity: Vec<Value> = crate::agents::activity(view.agent.as_deref(), view.count)
+        .into_iter()
+        .map(|a| {
+            json!({
+                "ts": a.ts, "client": a.client_name, "action": a.action, "device": a.device,
+                "summary": a.summary, "decision": a.decision, "confirm": a.confirm,
+            })
+        })
+        .collect();
+    let activity = Value::Array(activity).to_string();
+    let devices = Value::Array(
+        paired().into_iter().map(|(id, name)| json!({ "id": id, "name": name })).collect::<Vec<_>>(),
+    )
+    .to_string();
+    let _ = qt.queue(move |mut object| {
+        object.as_mut().set_clients(QString::from(&clients));
+        object.as_mut().set_devices(QString::from(&devices));
+        object.as_mut().set_activity(QString::from(&activity));
+        object.as_mut().set_port(i32::from(crate::agents::port().unwrap_or(0)));
+    });
+}
+
+/// The paired devices, by the names they go by here.
+fn paired() -> Vec<(String, String)> {
+    crate::core_host::host().hub.read(|s| {
+        s.devices
+            .iter()
+            .map(|d| (d.id.to_string(), s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
+            .collect()
+    })
+}
+
+fn client_json(c: &nectarlink_actions::Client) -> Value {
+    json!({
+        "id": c.id,
+        "label": c.label,
+        "name": c.display_name,
+        "kind": c.kind,
+        "preset": preset_of(&c.grants),
+        "grants": c.grants_text(),
+        "devices": c.devices,
+        "remembered": c.remembered,
+        "paused": c.paused,
+        "lastUsed": c.last_used.unwrap_or(0),
+    })
+}
+
 impl cxx_qt::Initialize for qobject::Agents {
     fn initialize(self: Pin<&mut Self>) {
-        super::subscribe(self.qt_thread(), Changes::REMOTE | Changes::PREFS, Self::refresh);
+        let qt = self.qt_thread();
+        super::attach(&AGENTS, qt.clone(), || ());
+        super::subscribe(qt, Changes::AGENTS | Changes::PREFS | Changes::DEVICES, Self::refresh);
+    }
+}
+
+impl Drop for AgentsRust {
+    fn drop(&mut self) {
+        if let Some(cell) = AGENTS.get() {
+            *cell.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        }
     }
 }
 
@@ -98,47 +215,85 @@ fn preset_of(grants: &std::collections::BTreeSet<Grant>) -> &'static str {
     }
 }
 
+/// Gives an agent `level` in one area. What it was always allowed there is
+/// asked about again: turning an area off and on starts over.
+fn set_level(c: &mut nectarlink_actions::Client, scope: nectarlink_actions::Scope, level: &str) {
+    let access = match level {
+        "read" => Some(nectarlink_actions::Access::Read),
+        "write" => Some(nectarlink_actions::Access::Write),
+        _ => None,
+    };
+    let before: Vec<Grant> = c.grants.iter().filter(|g| g.scope == scope).copied().collect();
+    let after: Vec<Grant> = access.map(|access| Grant::new(scope, access)).into_iter().collect();
+    if before == after {
+        return;
+    }
+    c.grants.retain(|g| g.scope != scope);
+    c.grants.extend(after);
+    for action in nectarlink_actions::registry::all().iter().filter(|a| a.scope == scope) {
+        c.remembered.remove(action.id);
+    }
+}
+
+/// Limits an agent to `paired`, or lifts its limit.
+fn set_limited(c: &mut nectarlink_actions::Client, limited: bool, paired: Vec<String>) {
+    if !limited {
+        c.devices = None;
+    } else if c.devices.is_none() {
+        c.devices = Some(paired.into_iter().collect());
+    }
+}
+
 impl qobject::Agents {
-    pub fn refresh(mut self: Pin<&mut Self>) {
-        let clients: Vec<_> = crate::agents::clients()
-            .into_iter()
-            .map(|c| {
-                json!({
-                    "id": c.id,
-                    "label": c.label,
-                    "name": c.display_name,
-                    "kind": c.kind,
-                    "preset": preset_of(&c.grants),
-                    "grants": c.grants_text(),
-                    "readOnly": c.read_only,
-                    "paused": c.paused,
-                    "lastUsed": c.last_used.unwrap_or(0),
-                })
-            })
-            .collect();
-        let activity: Vec<_> = crate::agents::activity(100)
-            .into_iter()
-            .map(|a| {
-                json!({
-                    "ts": a.ts, "client": a.client_name, "action": a.action, "device": a.device,
-                    "summary": a.summary, "decision": a.decision, "confirm": a.confirm,
-                })
-            })
-            .collect();
+    /// The confirmation at once, and the page's lists soon while it shows.
+    fn refresh(mut self: Pin<&mut Self>) {
         let confirmation = crate::agents::current_confirmation()
-            .map(|r| {
-                json!({
-                    "id": r.id, "client": r.client, "action": r.action, "title": r.title, "device": r.device,
-                    "details": r.details.iter().map(|(k, v)| json!({ "label": k, "value": v })).collect::<Vec<_>>(),
-                    "canRemember": r.can_remember,
-                })
-                .to_string()
-            })
+            .map(|r| confirmation_json(&r).to_string())
             .unwrap_or_default();
-        self.as_mut().set_clients(QString::from(&serde_json::Value::Array(clients).to_string()));
-        self.as_mut().set_activity(QString::from(&serde_json::Value::Array(activity).to_string()));
         self.as_mut().set_confirmation(QString::from(&confirmation));
-        self.as_mut().set_port(i32::from(crate::agents::port().unwrap_or(0)));
+        if view().shown {
+            LISTS.ask(read_lists);
+        }
+    }
+
+    pub fn show_page(&self, shown: bool) {
+        view().shown = shown;
+        if shown {
+            LISTS.ask(read_lists);
+        }
+    }
+
+    pub fn show_activity(&self, id: &QString, count: i32) {
+        {
+            let mut view = view();
+            view.agent = Some(String::from(id)).filter(|id| !id.is_empty());
+            view.count = usize::try_from(count).unwrap_or(ACTIVITY).clamp(1, MOST_ACTIVITY);
+        }
+        LISTS.ask(read_lists);
+    }
+
+    pub fn ask_again(&self, id: &QString, action: &QString) {
+        crate::agents::update_client(&String::from(id), |c| {
+            c.remembered.remove(&String::from(action));
+        });
+    }
+
+    pub fn limit_devices(&self, id: &QString, limited: bool) {
+        let paired = paired().into_iter().map(|(id, _)| id).collect();
+        crate::agents::update_client(&String::from(id), |c| set_limited(c, limited, paired));
+    }
+
+    pub fn allow_device(&self, id: &QString, device: &QString, allowed: bool) {
+        let Some(device) = super::parse_device(device) else { return };
+        crate::agents::update_client(&String::from(id), |c| {
+            if let Some(devices) = &mut c.devices {
+                if allowed {
+                    devices.insert(device.to_string());
+                } else {
+                    devices.remove(&device.to_string());
+                }
+            }
+        });
     }
 
     pub fn add_agent(&self, label: &QString, name: &QString, kind: &QString, preset: &QString) -> QString {
@@ -195,19 +350,20 @@ impl qobject::Agents {
     pub fn set_access(&self, id: &QString, scope: &QString, level: &QString) {
         let Some(scope) = nectarlink_actions::Scope::parse(&String::from(scope)) else { return };
         let level = String::from(level);
-        crate::agents::update_client(&String::from(id), |c| {
-            c.grants.retain(|g| g.scope != scope);
-            match level.as_str() {
-                "read" => {
-                    c.grants.insert(Grant::new(scope, nectarlink_actions::Access::Read));
-                }
-                "write" => {
-                    c.grants.insert(Grant::new(scope, nectarlink_actions::Access::Write));
-                }
-                _ => {}
-            }
-        });
+        crate::agents::update_client(&String::from(id), |c| set_level(c, scope, &level));
     }
+}
+
+/// The confirmation as `AgentConfirmSheet.qml` reads it.
+fn confirmation_json(r: &nectarlink_actions::ConfirmRequest) -> Value {
+    let lines = |lines: &[(String, String)]| -> Vec<Value> {
+        lines.iter().map(|(label, value)| json!({ "label": label, "value": value })).collect()
+    };
+    json!({
+        "id": r.id, "client": r.client, "action": r.action, "title": r.title, "device": r.device,
+        "target": lines(&r.target), "details": lines(&r.details),
+        "canRemember": r.can_remember,
+    })
 }
 
 /// The `nectarlink-agent` command next to the app.
@@ -360,13 +516,57 @@ mod tests {
 
     #[test]
     fn every_action_that_asks_has_a_translated_title() {
-        let sheet = include_str!("../../qml/components/AgentConfirmSheet.qml");
+        let words = include_str!("../../qml/components/AgentWords.qml");
         for a in nectarlink_actions::registry::all() {
             if a.confirm == nectarlink_actions::ConfirmRule::Never {
                 continue;
             }
-            let case = format!("case \"{}\": return qsTr(\"{}\")", a.id, a.title);
-            assert!(sheet.contains(&case), "AgentConfirmSheet.qml needs: {case}");
+            let case =
+                format!("case \"{}\": return qsTranslate(\"AgentConfirmSheet\", \"{}\")", a.id, a.title);
+            assert!(words.contains(&case), "AgentWords.qml needs: {case}");
         }
+    }
+
+    fn client() -> nectarlink_actions::Client {
+        nectarlink_actions::Client {
+            id: "c_1".into(),
+            label: "my-agent".into(),
+            display_name: "My agent".into(),
+            kind: "cli".into(),
+            grants: nectarlink_actions::preset_everyday(),
+            devices: None,
+            remembered: ["files.send".to_owned(), "phone.settings_set".to_owned()].into(),
+            paused: false,
+            created: 1,
+            last_used: None,
+        }
+    }
+
+    #[test]
+    fn changing_an_area_asks_again_about_what_was_always_allowed_there() {
+        use nectarlink_actions::Scope;
+        let mut c = client();
+        // Picking the level it has already changes nothing.
+        set_level(&mut c, Scope::Files, "write");
+        assert!(c.remembered.contains("files.send"));
+        set_level(&mut c, Scope::Files, "off");
+        set_level(&mut c, Scope::Files, "write");
+        assert!(!c.remembered.contains("files.send"));
+        assert!(c.remembered.contains("phone.settings_set"), "other areas keep theirs");
+        assert_eq!(c.grants, nectarlink_actions::preset_everyday());
+    }
+
+    #[test]
+    fn an_agent_is_limited_to_what_is_paired_when_the_user_limits_it() {
+        let mut c = client();
+        assert_eq!(client_json(&c)["devices"], Value::Null, "every device until then");
+        set_limited(&mut c, true, vec!["a".into(), "b".into()]);
+        assert_eq!(client_json(&c)["devices"], json!(["a", "b"]));
+        // Asked again, the choice made since stays.
+        c.devices = Some(["a".to_owned()].into());
+        set_limited(&mut c, true, vec!["a".into(), "b".into()]);
+        assert_eq!(c.devices, Some(["a".to_owned()].into()));
+        set_limited(&mut c, false, Vec::new());
+        assert_eq!(c.devices, None);
     }
 }

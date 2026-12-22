@@ -254,8 +254,8 @@ pub enum Target {
 }
 
 pub type HandlerFuture = Pin<Box<dyn Future<Output = Result<Value, ActionError>> + Send>>;
-/// Runs an action with checked arguments. Gets the gateway's context and
-/// the arguments as JSON (already validated against the input schema).
+/// Runs an action. Gets the gateway's context and the arguments as JSON, as
+/// [`ActionDef::check`] let them through.
 pub type Handler = fn(Ctx, Value) -> HandlerFuture;
 
 /// One thing an agent can do.
@@ -280,7 +280,9 @@ pub struct ActionDef {
     /// Reaches people or systems outside the user's own devices.
     pub open_world: bool,
     pub input: fn() -> Value,
-    pub output: fn() -> Value,
+    /// Whether arguments make sense at all ([`crate::check`]), so the user is
+    /// never asked about a call that can't work.
+    pub check: fn(&Value) -> Result<(), ActionError>,
     pub run: Handler,
 }
 

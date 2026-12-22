@@ -12,38 +12,7 @@ Sheet {
     }
     property bool armed: false
 
-    // What the agent asks for, in the user's language. Only actions that can
-    // ask the user are here; anything else shows the title it came with.
-    function titleFor(action, fallback) {
-        switch (action) {
-        case "notification.dismiss": return qsTr("Dismiss a notification")
-        case "notification.action": return qsTr("Press a notification button")
-        case "notification.reply": return qsTr("Reply to a notification")
-        case "sms.send": return qsTr("Send a text message")
-        case "chat.reply": return qsTr("Reply in a chat")
-        case "call.dial": return qsTr("Place a call")
-        case "call.control": return qsTr("Control the current call")
-        case "clipboard.history_delete": return qsTr("Delete a clipboard entry")
-        case "files.send": return qsTr("Send files to a device")
-        case "link.open": return qsTr("Open a link on a device")
-        case "pc.lock": return qsTr("Lock this PC")
-        case "pc.power": return qsTr("Lock, sleep or shut down a PC")
-        case "pc.wake": return qsTr("Wake a PC")
-        case "phone.settings_set": return qsTr("Change a phone quick setting")
-        case "photos.save": return qsTr("Copy photos to this PC")
-        case "photos.delete": return qsTr("Delete photos")
-        case "storage.save": return qsTr("Copy a phone file to this PC")
-        case "storage.upload": return qsTr("Put a file on the phone")
-        case "storage.mkdir": return qsTr("Make a folder on the phone")
-        case "storage.rename": return qsTr("Rename or move a phone file")
-        case "storage.delete": return qsTr("Delete a phone file")
-        case "mirror.open": return qsTr("Open a phone app on this PC")
-        case "app.uninstall": return qsTr("Uninstall a phone app")
-        case "deck.run": return qsTr("Press a Deck tile")
-        case "transfer.accept": return qsTr("Accept incoming files")
-        default: return fallback
-        }
-    }
+    AgentWords { id: words }
 
     opened: request !== null
     dismissable: false
@@ -69,7 +38,7 @@ Sheet {
             width: parent.width
             role: "headline"
             wrapMode: Text.WordWrap
-            text: sheet.request ? qsTr("%1 wants to: %2").arg(sheet.request.client).arg(sheet.titleFor(sheet.request.action, sheet.request.title)) : ""
+            text: sheet.request ? qsTr("%1 wants to: %2").arg(sheet.request.client).arg(words.titleFor(sheet.request.action, sheet.request.title)) : ""
         }
         Txt {
             width: parent.width
@@ -79,39 +48,76 @@ Sheet {
             text: sheet.request && sheet.request.device ? qsTr("On %1").arg(sheet.request.device) : ""
         }
 
+        // Who or what it reaches, outside the box that scrolls: however long
+        // the rest is, this is always in view.
+        Column {
+            objectName: "agentTarget"
+            width: parent.width
+            spacing: 8
+            visible: targetLines.count > 0
+            Repeater {
+                id: targetLines
+                model: sheet.request && sheet.request.target ? sheet.request.target : []
+                AgentRequestLine {
+                    required property var modelData
+                    width: parent.width
+                    label: words.labelFor(modelData.label)
+                    value: words.valueFor(modelData.label, modelData.value)
+                }
+            }
+        }
+
         Rectangle {
+            id: detailsBox
             width: parent.width
             height: Math.min(detailsColumn.implicitHeight + 24, 280)
             radius: Theme.radiusMd
             color: Theme.surfaceContainerHigh
             visible: sheet.request !== null && sheet.request.details.length > 0
             Flickable {
+                id: detailsFlick
+                objectName: "agentDetails"
                 anchors.fill: parent
                 anchors.margins: 12
                 contentHeight: detailsColumn.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
                 Column {
                     id: detailsColumn
                     width: parent.width
                     spacing: 8
                     Repeater {
                         model: sheet.request ? sheet.request.details : []
-                        Column {
+                        AgentRequestLine {
                             required property var modelData
                             width: detailsColumn.width
-                            spacing: 2
-                            Txt { text: modelData.label; role: "label"; muted: true }
-                            Txt {
-                                width: parent.width
-                                text: modelData.value
-                                wrapMode: Text.WrapAnywhere
-                                textFormat: Text.PlainText
-                            }
+                            label: words.labelFor(modelData.label)
+                            value: words.valueFor(modelData.label, modelData.value)
                         }
                     }
                 }
             }
+            // There's more below: the text fades out at the edge.
+            Rectangle {
+                objectName: "agentMoreBelow"
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
+                height: 36
+                radius: detailsBox.radius
+                visible: detailsFlick.contentHeight - detailsFlick.contentY > detailsFlick.height + 1
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.alpha(detailsBox.color, 0) }
+                    GradientStop { position: 1; color: detailsBox.color }
+                }
+            }
+            ScrollRail { flick: detailsFlick; inset: 2 }
+        }
+        Txt {
+            width: parent.width
+            role: "caption"
+            wrapMode: Text.WordWrap
+            visible: detailsBox.visible && detailsFlick.contentHeight > detailsFlick.height + 1
+            text: qsTr("Scroll to read all of it before you allow it.")
         }
 
         Txt {

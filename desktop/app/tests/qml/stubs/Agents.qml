@@ -8,15 +8,24 @@ QtObject {
     function addAgent(label, name, kind, preset) { return "" }
     function clearActivity() {}
     property string clients: "[]"
+    property string devices: "[]"
     property string confirmation: ""
     property var answers: []
+    // What the page asked for, each as [function, arguments...].
+    property var calls: []
+    function called(what) { calls = calls.concat([what]) }
     function answer(id, decision) {
         answers = answers.concat([[id, decision]])
         confirmation = ""
     }
     function prompt(label) { return "" }
     function remove(id) {}
-    function setAccess(id, scope, level) {}
+    function setAccess(id, scope, level) { called(["setAccess", id, scope, level]) }
     function setPaused(id, paused) {}
     function snippet(label, channel) { return "" }
+    function showPage(shown) { called(["showPage", shown]) }
+    function showActivity(id, count) { called(["showActivity", id, count]) }
+    function askAgain(id, action) { called(["askAgain", id, action]) }
+    function limitDevices(id, limited) { called(["limitDevices", id, limited]) }
+    function allowDevice(id, device, allowed) { called(["allowDevice", id, device, allowed]) }
 }

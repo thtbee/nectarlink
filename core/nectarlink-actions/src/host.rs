@@ -25,7 +25,10 @@ pub struct ConfirmRequest {
     pub title: String,
     /// The device it acts on, by name.
     pub device: Option<String>,
-    /// Label and value pairs, shown in full.
+    /// Who or what the action reaches, as label and value pairs. Always in
+    /// view, above the rest.
+    pub target: Vec<(String, String)>,
+    /// Everything else, as label and value pairs, shown in full.
     pub details: Vec<(String, String)>,
     /// Whether "Always allow for this agent" may be offered.
     pub can_remember: bool,

@@ -2,8 +2,6 @@
 //! Every action agents can use, in one list. Pairing, permissions, keys,
 //! updates and wiping data are deliberately not here, and a test keeps it so.
 
-use serde_json::Value;
-
 use crate::{
     def::{
         Access::{Read, Write},
@@ -12,10 +10,6 @@ use crate::{
     handlers::{self as h, *},
     more as m,
 };
-
-fn obj() -> Value {
-    serde_json::json!({ "type": "object" })
-}
 
 macro_rules! action {
     ($id:literal, $title:literal, $desc:literal, $ts:expr, $scope:expr, $access:expr, $risk:expr, $confirm:expr,
@@ -36,7 +30,7 @@ macro_rules! action {
             idempotent: $idem,
             open_world: $open,
             input: schema_of::<$input>,
-            output: obj,
+            check: |args| crate::check::input::<$input>($id, args),
             run: $run,
         }
     };
@@ -314,10 +308,6 @@ static ACTIONS: &[ActionDef] = &[
 /// Every action.
 pub fn all() -> &'static [ActionDef] {
     ACTIONS
-}
-
-pub fn find(id: &str) -> Option<&'static ActionDef> {
-    ACTIONS.iter().find(|a| a.id == id || a.tool_name() == id)
 }
 
 #[cfg(test)]

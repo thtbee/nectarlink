@@ -29,7 +29,8 @@ pub const MAX_WAIT: Duration = Duration::from_secs(50);
 /// One event as agents see it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Event {
-    /// Grows by one per event; pass the last one seen as `since`.
+    /// Grows by one per event, also across the app's restarts; pass the last
+    /// one seen as `since`.
     pub seq: u64,
     /// Unix seconds.
     pub ts: i64,
@@ -59,7 +60,18 @@ pub const KINDS: [&str; 13] = [
     "phone_settings.changed",
 ];
 
-#[derive(Debug, Default)]
+/// What [`EventLog::wait`] found.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Found {
+    pub events: Vec<Event>,
+    /// Some events after `since` are no longer kept.
+    pub missed: bool,
+    /// Where to go on from: past everything looked at, also what the reader
+    /// may not see.
+    pub next: u64,
+}
+
+#[derive(Debug)]
 struct Inner {
     events: VecDeque<Event>,
     next: u64,
@@ -69,15 +81,39 @@ struct Inner {
     online: HashMap<DeviceId, bool>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct EventLog {
     inner: Mutex<Inner>,
     arrived: Notify,
 }
 
+impl Default for EventLog {
+    fn default() -> EventLog {
+        EventLog::new()
+    }
+}
+
 impl EventLog {
+    /// An empty log. Its numbers start at the time in milliseconds, so they're
+    /// past those of the log before the app restarted, and a reader that comes
+    /// back with one of those is told it missed some.
     pub fn new() -> EventLog {
-        EventLog::default()
+        let start = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(1, |d| d.as_millis() as u64);
+        EventLog::starting_at(start)
+    }
+
+    fn starting_at(next: u64) -> EventLog {
+        EventLog {
+            inner: Mutex::new(Inner {
+                events: VecDeque::new(),
+                next,
+                transfers: HashMap::new(),
+                online: HashMap::new(),
+            }),
+            arrived: Notify::new(),
+        }
     }
 
     /// Keeps the core event if agents care about it.
@@ -94,20 +130,20 @@ impl EventLog {
         self.arrived.notify_waiters();
     }
 
-    /// The newest sequence number, 0 before anything happened.
+    /// The newest sequence number, or where the numbers start before anything happened.
     pub fn last_seq(&self) -> u64 {
         lock(&self.inner).next
     }
 
-    /// Events after `since` that `keep` lets through, oldest first, and
-    /// whether some were already dropped. Waits up to `wait` for the first.
+    /// Events after `since` that `keep` lets through, oldest first. Waits up
+    /// to `wait` for the first.
     pub async fn wait(
         &self,
         since: u64,
         wait: Duration,
         limit: usize,
         keep: impl Fn(&Event) -> bool,
-    ) -> (Vec<Event>, bool) {
+    ) -> Found {
         let deadline = tokio::time::Instant::now() + wait.min(MAX_WAIT);
         loop {
             // Register before looking, so an event between the look and the
@@ -115,9 +151,9 @@ impl EventLog {
             let arrived = self.arrived.notified();
             tokio::pin!(arrived);
             arrived.as_mut().enable();
-            let (found, missed) = self.after(since, limit, &keep);
-            if !found.is_empty() || tokio::time::Instant::now() >= deadline {
-                return (found, missed);
+            let found = self.after(since, limit, &keep);
+            if !found.events.is_empty() || tokio::time::Instant::now() >= deadline {
+                return found;
             }
             if tokio::time::timeout_at(deadline, arrived).await.is_err() {
                 return self.after(since, limit, &keep);
@@ -125,12 +161,20 @@ impl EventLog {
         }
     }
 
-    fn after(&self, since: u64, limit: usize, keep: &impl Fn(&Event) -> bool) -> (Vec<Event>, bool) {
+    fn after(&self, since: u64, limit: usize, keep: &impl Fn(&Event) -> bool) -> Found {
         let inner = lock(&self.inner);
         let oldest = inner.events.front().map(|e| e.seq).unwrap_or(inner.next.saturating_add(1));
-        let missed = since > 0 && since < oldest.saturating_sub(1);
-        let found = inner.events.iter().filter(|e| e.seq > since && keep(e)).take(limit).cloned().collect();
-        (found, missed)
+        // A number this log never gave (the clock was set back meanwhile) is
+        // from another one: start over.
+        let from = if since > inner.next { 0 } else { since };
+        let missed = since > 0 && from < oldest.saturating_sub(1);
+        let events: Vec<Event> =
+            inner.events.iter().filter(|e| e.seq > from && keep(e)).take(limit).cloned().collect();
+        let next = match events.last() {
+            Some(last) if events.len() >= limit => last.seq,
+            _ => inner.next,
+        };
+        Found { events, missed, next }
     }
 }
 
