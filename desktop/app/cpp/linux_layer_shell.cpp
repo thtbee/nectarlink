@@ -390,6 +390,11 @@ void linux_tray_setup(
         // Take Photo, Scan Document, Separator, Open, Now playing, Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
         const bool enabled = st.phoneActionsEnabled;
         auto *menu = new QMenu();
+        // First, while a phone views this PC (linux_tray_set_sharing).
+        QAction *stopSharing = menu->addAction(st.stopSharingLabel);
+        stopSharing->setVisible(!st.stopSharingLabel.isEmpty());
+        QObject::connect(stopSharing, &QAction::triggered, menu, []() { pushTrayAction("STOP_SHARING"); });
+
         QAction *takePhoto = menu->addAction(photoStr);
         takePhoto->setEnabled(enabled);
         QObject::connect(takePhoto, &QAction::triggered, menu, []() { pushTrayAction("TAKE_PHOTO"); });
@@ -425,6 +430,7 @@ void linux_tray_setup(
         QObject::connect(menu->addAction(quitStr), &QAction::triggered, menu, []() { pushTrayAction("QUIT"); });
 
         st.menu = menu;
+        st.stopSharingAction = stopSharing;
         st.takePhotoAction = takePhoto;
         st.scanDocumentAction = scanDoc;
         st.findPhoneAction = findPhone;
@@ -529,7 +535,8 @@ void linux_tray_set_tooltip(rust::Str tooltip)
 namespace {
 // The tray icon as asked for: the theme's one-colour icon when that's chosen and
 // the theme has it, else the app's own, with a red dot in its corner while
-// something is waiting. A panel can't recolour the icon once it has the dot.
+// something is waiting, and a red light in a white ring in the corner below while
+// a phone views this PC. A panel can't recolour the icon once it has either.
 QIcon linuxTrayIcon(const LinuxTrayState &st)
 {
 #ifdef __APPLE__
@@ -559,7 +566,8 @@ QIcon linuxTrayIcon(const LinuxTrayState &st)
         icon = appIcon();
     if (icon.isNull() && !st.iconPath.isEmpty())
         icon = QIcon(st.iconPath);
-    if (!st.badge || icon.isNull())
+    const bool live = !st.stopSharingLabel.isEmpty();
+    if ((!st.badge && !live) || icon.isNull())
         return icon;
     QIcon marked;
     for (const int side : { 16, 22, 24, 32, 48, 64 }) {
@@ -569,13 +577,24 @@ QIcon linuxTrayIcon(const LinuxTrayState &st)
         // A scaled display gives a pixmap with more pixels than `side`; the
         // painter works in the pixmap's own (logical) units.
         const qreal width = pixmap.deviceIndependentSize().width();
-        const qreal radius = width * 0.22;
-        const qreal edge = radius + width * 0.04;
         QPainter painter(&pixmap);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0xE5, 0x39, 0x35));
-        painter.drawEllipse(QPointF(width - edge, edge), radius, radius);
+        if (st.badge) {
+            const qreal radius = width * 0.22;
+            const qreal edge = radius + width * 0.04;
+            painter.setBrush(QColor(0xE5, 0x39, 0x35));
+            painter.drawEllipse(QPointF(width - edge, edge), radius, radius);
+        }
+        if (live) {
+            // As mark.rs draws it on Windows.
+            const qreal radius = width * 0.28;
+            const QPointF centre(width - radius, width - radius);
+            painter.setBrush(Qt::white);
+            painter.drawEllipse(centre, radius, radius);
+            painter.setBrush(QColor(0xE5, 0x39, 0x35));
+            painter.drawEllipse(centre, radius * 0.7, radius * 0.7);
+        }
         painter.end();
         marked.addPixmap(pixmap);
     }
@@ -642,6 +661,32 @@ void linux_tray_set_badge(bool waiting)
 #else
     // macOS and Windows draw theirs elsewhere (mac_status_item.mm, win/tray.rs).
     (void)waiting;
+#endif
+}
+
+void linux_tray_set_sharing(rust::Str stop_label)
+{
+#if defined(__linux__)
+    QCoreApplication *app = QCoreApplication::instance();
+    if (!app)
+        return;
+    const QString label = QString::fromUtf8(stop_label.data(), static_cast<qsizetype>(stop_label.size()));
+    // Queued as linux_tray_set_badge is, so the last one asked for stays.
+    QMetaObject::invokeMethod(
+        app,
+        [label]() {
+            auto &st = linuxTray();
+            st.stopSharingLabel = label;
+            if (auto *act = st.stopSharingAction.data()) {
+                act->setText(label);
+                act->setVisible(!label.isEmpty());
+            }
+            if (auto *tray = st.icon.data())
+                tray->setIcon(linuxTrayIcon(st));
+        },
+        Qt::QueuedConnection);
+#else
+    (void)stop_label;
 #endif
 }
 

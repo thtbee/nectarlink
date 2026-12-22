@@ -616,6 +616,7 @@ impl cxx_qt::Initialize for qobject::AppController {
             }
             Err(e) => tracing::warn!(error = %e, "no tray icon"),
         }
+        crate::sharing_sign::start();
         #[cfg(any(windows, target_os = "linux"))]
         self.refresh_media_tray();
     }
@@ -686,6 +687,9 @@ impl qobject::AppController {
             ),
             (_, n) => tr!("App", "NectarLink · %1 devices connected", n),
         };
+        if let Some(sharing) = crate::sharing_sign::tooltip() {
+            tooltip = sharing;
+        }
         if waiting_count > 0 {
             tooltip.push_str(&format!(" · {waiting_count} waiting"));
         }

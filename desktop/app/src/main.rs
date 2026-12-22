@@ -124,6 +124,7 @@ pub(crate) use nectarlink_desktop_logic::section_status;
 mod send_to;
 mod settings;
 mod setup;
+mod sharing_sign;
 mod startup;
 mod state;
 mod storage;

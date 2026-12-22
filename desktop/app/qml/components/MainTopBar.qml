@@ -26,6 +26,11 @@ Item {
         anchors.left: backToHome.visible ? backToHome.right : parent.left
         anchors.leftMargin: backToHome.visible ? 6 : Theme.contentPadding
         anchors.verticalCenter: parent.verticalCenter
+        // A long name leaves room for the actions, and for the sharing pill while it shows.
+        width: Math.min(implicitWidth, Math.max(60, (sharingPill.rtl ? parent.width - topBarActions.x - topBarActions.width : topBarActions.x)
+            - (backToHome.visible ? backToHome.width + Theme.contentPadding : Theme.contentPadding) - 16
+            - (sharingPill.shown ? sharingPill.leastWidth + 16 : 0)))
+        elide: Text.ElideRight
         text: window.page === "home" ? qsTranslate("MainWindow", "Home")
             : window.page === "notifications" ? qsTranslate("MainWindow", "Notifications")
             : window.page === "timeline" ? qsTranslate("MainWindow", "Timeline")
@@ -54,6 +59,8 @@ Item {
         readonly property real room: actionsStart - titleEnd - 32
         readonly property real offset: Math.max(titleEnd + 16,
             Math.min((parent.width - width) / 2, actionsStart - width - 16))
+        // The light and Stop alone, for a title bar with no room for the text.
+        readonly property real leastWidth: 14 + 10 + 8 + stopSharing.width + 4
         readonly property bool camera: Prompts.pcMirrorCamera
         readonly property string fullText: camera
             ? (Prompts.pcMirrorDeviceName.length > 0
@@ -64,11 +71,11 @@ Item {
                 : qsTranslate("MainWindow", "Sharing screen")
 
         height: 34
-        width: Math.max(0, Math.min(14 + 10 + 8 + sharingLabel.implicitWidth + 12 + stopSharing.width + 4, room))
+        width: Math.max(leastWidth, Math.min(14 + 10 + 8 + sharingLabel.implicitWidth + 12 + stopSharing.width + 4, room))
         radius: height / 2
         x: rtl ? parent.width - width - offset : offset
         anchors.verticalCenter: parent.verticalCenter
-        visible: (shown || opacity > 0) && room > 120
+        visible: shown || opacity > 0
         opacity: shown ? 1 : 0
         scale: shown ? 1 : 0.94
         color: Theme.errorContainer
@@ -125,6 +132,7 @@ Item {
             anchors.right: stopSharing.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
+            visible: width > 24
             text: sharingPill.fullText
             role: "label"
             color: Theme.errorContainerContent

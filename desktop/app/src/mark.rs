@@ -206,7 +206,18 @@ const BADGE_RED: [u8; 3] = [0xE5, 0x39, 0x35];
 pub fn draw_badge_dot(rgba: &mut [u8], size: usize) {
     let radius = size as f32 * 0.22;
     let edge = radius + size as f32 * 0.04;
-    fill_disc(rgba, size, (size as f32 - edge, edge), radius);
+    fill_disc(rgba, size, (size as f32 - edge, edge), radius, BADGE_RED);
+}
+
+/// Marks the icon while a phone views this PC: a red disc in a white ring in the
+/// bottom right corner, like a recording light. It shows beside the unread dot.
+// Only Windows shares its screen and draws its own icon (Linux: linux_layer_shell.cpp).
+#[allow(dead_code)]
+pub fn draw_live_mark(rgba: &mut [u8], size: usize) {
+    let radius = size as f32 * 0.28;
+    let centre = (size as f32 - radius, size as f32 - radius);
+    fill_disc(rgba, size, centre, radius, [0xFF; 3]);
+    fill_disc(rgba, size, centre, radius * 0.7, BADGE_RED);
 }
 
 /// A red disc filling a `size`×`size` icon: the badge on a Windows taskbar
@@ -214,13 +225,13 @@ pub fn draw_badge_dot(rgba: &mut [u8], size: usize) {
 #[allow(dead_code)]
 pub fn badge_disc(size: usize) -> Vec<u8> {
     let mut rgba = vec![0u8; size * size * 4];
-    fill_disc(&mut rgba, size, (size as f32 / 2.0, size as f32 / 2.0), size as f32 * 0.46);
+    fill_disc(&mut rgba, size, (size as f32 / 2.0, size as f32 / 2.0), size as f32 * 0.46, BADGE_RED);
     rgba
 }
 
-/// Paints a red disc at `centre` (pixels from the top left) over straight-alpha
+/// Paints a disc of `colour` at `centre` (pixels from the top left) over straight-alpha
 /// RGBA, `size`×`size`.
-fn fill_disc(rgba: &mut [u8], size: usize, centre: (f32, f32), radius: f32) {
+fn fill_disc(rgba: &mut [u8], size: usize, centre: (f32, f32), radius: f32, colour: [u8; 3]) {
     debug_assert_eq!(rgba.len(), size * size * 4);
     for py in 0..size {
         for px in 0..size {
@@ -232,8 +243,8 @@ fn fill_disc(rgba: &mut [u8], size: usize, centre: (f32, f32), radius: f32) {
             let i = (py * size + px) * 4;
             let below = f32::from(rgba[i + 3]) / 255.0;
             let alpha = cover + below * (1.0 - cover);
-            for (channel, red) in rgba[i..i + 3].iter_mut().zip(BADGE_RED) {
-                let mixed = (f32::from(red) * cover + f32::from(*channel) * below * (1.0 - cover)) / alpha;
+            for (channel, over) in rgba[i..i + 3].iter_mut().zip(colour) {
+                let mixed = (f32::from(over) * cover + f32::from(*channel) * below * (1.0 - cover)) / alpha;
                 *channel = mixed.round() as u8;
             }
             rgba[i + 3] = (alpha * 255.0).round() as u8;
@@ -612,6 +623,18 @@ mod tests {
         assert_eq!(pixel(&img, size, 8, 8), [0xE5, 0x39, 0x35, 255]);
         assert_eq!(pixel(&img, size, 0, 0)[3], 0);
         assert_eq!(pixel(&img, size, 15, 15)[3], 0);
+    }
+
+    #[test]
+    fn the_live_mark_sits_bottom_right_beside_the_unread_dot() {
+        let size = 32;
+        let mut img = vec![0u8; size * size * 4];
+        draw_badge_dot(&mut img, size);
+        draw_live_mark(&mut img, size);
+        assert_eq!(pixel(&img, size, 23, 23), [0xE5, 0x39, 0x35, 255], "the light");
+        assert_eq!(pixel(&img, size, 23, 15), [255, 255, 255, 255], "its ring");
+        assert_eq!(pixel(&img, size, 25, 6), [0xE5, 0x39, 0x35, 255], "the dot stays");
+        assert_eq!(pixel(&img, size, 4, 28)[3], 0, "bottom left");
     }
 
     #[test]

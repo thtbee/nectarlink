@@ -170,6 +170,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let take_photo = to_wide(&labels.take_photo);
     let scan_doc = to_wide(&labels.scan_document);
     let link = to_wide(&labels.open_link);
+    let stop_sharing = super::icon::sharing().map(|label| to_wide(&label));
     let pause = to_wide(if crate::notifications::paused() {
         &labels.resume_notifications
     } else {
@@ -182,6 +183,10 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let command = unsafe {
         let Ok(menu): windows::core::Result<HMENU> = CreatePopupMenu() else { return };
         let find_flags = if CAN_FIND_PHONE.with(Cell::get) { MF_STRING } else { MF_STRING | MF_GRAYED };
+        if let Some(stop) = &stop_sharing {
+            let _ = AppendMenuW(menu, MF_STRING, CMD_STOP_SHARING as usize, PCWSTR(stop.as_ptr()));
+            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+        }
         let _ = AppendMenuW(menu, find_flags, CMD_TAKE_PHOTO as usize, PCWSTR(take_photo.as_ptr()));
         let _ = AppendMenuW(menu, find_flags, CMD_SCAN_DOCUMENT as usize, PCWSTR(scan_doc.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
@@ -205,6 +210,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         command.0 as u32
     };
     match command {
+        CMD_STOP_SHARING => emit(TrayEvent::StopSharing),
         CMD_TAKE_PHOTO => emit(TrayEvent::TakePhoto),
         CMD_SCAN_DOCUMENT => emit(TrayEvent::ScanDocument),
         CMD_OPEN => emit(TrayEvent::Open),

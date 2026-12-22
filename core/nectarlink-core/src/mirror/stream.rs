@@ -424,6 +424,10 @@ impl Shared {
         self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).insert((peer, session));
     }
 
+    pub(crate) fn has_outgoing_mirror_session(&self, peer: &DeviceId, session: u32) -> bool {
+        self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(&(*peer, session))
+    }
+
     pub(crate) fn remove_outgoing_mirror_session(&self, peer: &DeviceId, session: u32) {
         self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&(*peer, session));
     }

@@ -183,6 +183,7 @@ fn parse_tray_helper_action_maps_all_menu_items() {
     assert_eq!(parse_tray_helper_action("TAKE_PHOTO"), Some(TrayEvent::TakePhoto));
     assert_eq!(parse_tray_helper_action("SCAN_DOCUMENT"), Some(TrayEvent::ScanDocument));
     assert_eq!(parse_tray_helper_action("FIND_PHONE"), Some(TrayEvent::FindPhone));
+    assert_eq!(parse_tray_helper_action("STOP_SHARING"), Some(TrayEvent::StopSharing));
     assert_eq!(parse_tray_helper_action("OPEN_LINK"), Some(TrayEvent::OpenLinkOnPhone));
     assert_eq!(parse_tray_helper_action("SHOW_ISLAND"), Some(TrayEvent::ShowIsland));
     assert_eq!(parse_tray_helper_action("QUIT"), Some(TrayEvent::Quit));

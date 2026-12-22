@@ -145,6 +145,20 @@ async fn a_phone_views_the_pcs_webcam_only_from_a_pc_that_offers_it() {
     assert!(matches!(again, Err(Error::Denied)), "{again:?}");
     with_timeout("the screen, allowed once still", phone.node.mirror_start(pc_id, screen)).await.unwrap();
 
+    // Switching from the screen to the webcam ends the screen's one-time allow.
+    pc.node.set_pc_camera_session_allowed(phone_id, true);
+    with_timeout("the webcam after the screen", phone.node.mirror_start(pc_id, options.clone()))
+        .await
+        .unwrap();
+    with_timeout("stop the webcam", phone.node.mirror_stop(pc_id, MIRROR_SCREEN)).await;
+    eventually("the PC stops a third time", || {
+        pc.platform.mirror_asks.lock().unwrap().iter().filter(|a| *a == "stop 0").count() >= 3
+    })
+    .await;
+    let screen = MirrorStart { camera: false, ..options.clone() };
+    let again = with_timeout("the screen again", phone.node.mirror_start(pc_id, screen)).await;
+    assert!(matches!(again, Err(Error::Denied)), "{again:?}");
+
     // A PC without a webcam to share says so before asking: no prompt, no screen instead.
     let mut old_pc = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE]).await;
     pair_qr(&mut old_pc, &mut phone).await;
