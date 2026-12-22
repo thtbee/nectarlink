@@ -141,6 +141,9 @@ pub fn start_server(server: SocketAddr) -> bool {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
+        // The server stays in the folder it starts in, and Windows can't
+        // remove a folder something runs in: not the app's own.
+        cmd.current_dir(std::env::temp_dir());
     }
     let mut child = match cmd.spawn() {
         Ok(child) => child,

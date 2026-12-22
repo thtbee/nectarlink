@@ -111,6 +111,26 @@ function Check-Closed($folder) {
     }
 }
 
+# A program running in $path, which keeps the folder open.
+function Hold-Folder($path) {
+    $holder = Start-Process "$env:SystemRoot\System32\ping.exe" -ArgumentList '-n 600 127.0.0.1' -WorkingDirectory $path -WindowStyle Hidden -PassThru
+    Start-Sleep 1
+    if ($holder.HasExited) { throw "Nothing keeps $path open" }
+    $holder
+}
+
+function Stop-Holder($holder) {
+    $holder | Stop-Process -Force
+    $holder.WaitForExit()
+}
+
+# Tells a folder from another one made later under its name.
+function Folder-Id($path) {
+    $id = fsutil.exe file queryFileID $path
+    if ($LASTEXITCODE) { throw "No file ID for $path" }
+    "$id"
+}
+
 function Set-TestOwner($path, $sid) {
     icacls.exe $path /setowner "*$sid" | Out-Null
     if ($LASTEXITCODE -or (Get-Acl $path).GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid) {
@@ -138,8 +158,17 @@ try {
         throw 'Setup changed a populated folder'
     }
     Remove-Item -LiteralPath $keep
+    # Something runs in the empty folder: setup can't make its own, so it stops.
+    $holder = Hold-Folder $folder
+    try { Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder" -refusal 'Setup ' }
+    finally { Stop-Holder $holder }
+    if (!(Test-Path $folder) -or (Get-ChildItem -LiteralPath $folder -Force)) { throw 'Setup used a folder in use' }
+    # An empty folder makes way for a new one.
+    $was = Folder-Id $folder
     Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder"
     Check-Install $folder 1
+    if ((Folder-Id $folder) -eq $was) { throw 'Setup took over the folder that was there' }
+    Check-Closed $folder
     $files = @("$folder\nectarlink-desktop.exe", "$folder\uninstall.exe", "$folder\platforms\qwindows.dll")
     foreach ($file in $files) { Set-TestOwner $file $user.SID.Value }
     $agent = Join-Path $folder 'nectarlink-agent.exe'
@@ -179,6 +208,37 @@ Upgrade $folder 0
 if (Test-Path -LiteralPath $planted) { throw 'Planted file left in place' }
 Check-Closed $folder
 Uninstall $folder
+Write-Host "PASS: $case"
+
+$case = 'AdminOnly=1 folder that inherits again'
+# As on a drive's root: others may change what's made in it, not the folder itself.
+$parent2 = "C:\nl2-$id"
+New-Item -ItemType Directory -Path $parent2 | Out-Null
+Set-TestOwner $parent2 'S-1-5-32-544'
+icacls.exe $parent2 /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:RX' '*S-1-5-11:(OI)(CI)(IO)M' | Out-Null
+if ($LASTEXITCODE) { throw 'Could not set up the parent folder' }
+$adminFolder = Join-Path $parent2 'Nectarlink'
+Invoke-Setup $Setup "/ADMINONLY=1 /D=$adminFolder"
+Check-Install $adminFolder 1
+icacls.exe $adminFolder /inheritance:e | Out-Null
+if ($LASTEXITCODE) { throw 'Could not turn on inheritance' }
+$was = Folder-Id $adminFolder
+$holder = Hold-Folder $adminFolder
+try {
+    # Still in use: the update goes on in the same folder, and the next one tries again.
+    Upgrade $adminFolder 1
+    if ((Folder-Id $adminFolder) -ne $was -or (Get-ItemProperty $reg).RenewFolder -ne 1) { throw 'Folder in use not noted' }
+    Check-Closed $adminFolder
+    # Twice: no task for a folder someone keeps open.
+    Invoke-Setup $Setup
+    Check-Install $adminFolder 2
+    if (Get-ScheduledTask -TaskName 'Nectarlink Update' -ErrorAction SilentlyContinue) { throw 'Update task kept' }
+} finally { Stop-Holder $holder }
+Upgrade $adminFolder 1
+if ((Folder-Id $adminFolder) -eq $was -or $null -ne (Get-ItemProperty $reg).RenewFolder) { throw 'Folder not made anew' }
+Check-Closed $adminFolder
+Uninstall $adminFolder
+Remove-Item -LiteralPath $parent2 -Recurse -Force
 Write-Host "PASS: $case"
 
 $case = 'AdminOnly=0 install under a writable parent'
