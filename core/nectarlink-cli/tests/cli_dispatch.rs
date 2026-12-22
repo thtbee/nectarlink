@@ -1612,6 +1612,7 @@ remote_files     off
 pc_folders       off
 unlock           off
 backup           off
+contacts_backup  off
 --- stderr
 
 ==> [pc] nectarlink toggle "Test Phone" storage on <==
