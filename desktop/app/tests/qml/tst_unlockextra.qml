@@ -66,7 +66,7 @@ Item {
             AppController.capsRevision++
             // The section opens after the card was made.
             section.visible = true
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
         }
 
         function cleanup() {

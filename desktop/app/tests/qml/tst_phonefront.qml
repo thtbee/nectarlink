@@ -46,7 +46,7 @@ Item {
         function show(data) {
             front.screenData = data.screen
             front.kind = data.kind
-            waitForRendering(front)
+            waitForRendering(front, 500)
         }
 
         function test_the_slot_is_the_same_for_every_screen_data() { return screens() }
@@ -224,18 +224,18 @@ Item {
             Preferences.colorMode = "dark"
             Preferences.seed = "black"
             front.accent = "#B7791F"
-            waitForRendering(front)
+            waitForRendering(front, 500)
             verify(front.art.monochrome)
             compare(front.art.frameFill, Qt.color("#1B1D21"))
             compare(front.art.screenTop, Qt.color("#262930"))
 
             Preferences.seed = "ocean"
-            waitForRendering(front)
+            waitForRendering(front, 500)
             verify(!front.art.monochrome)
             compare(front.art.seedColor, Theme.primary)
 
             Preferences.seed = "phone"
-            waitForRendering(front)
+            waitForRendering(front, 500)
             compare(front.art.seedColor, Qt.color("#B7791F"))
 
             Preferences.seed = ""

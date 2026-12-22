@@ -127,7 +127,7 @@ Item {
         // Lets the window lay out and draw what changed (columns, rows and
         // the cards put back in reading order) before a click aims at it.
         function settle() {
-            waitForRendering(root, 1000)
+            waitForRendering(root, 500)
             wait(30)
         }
 

@@ -267,12 +267,12 @@ Item {
             try {
                 tryVerify(() => island.visible)
                 tryCompare(island, "expanded", true, 1500)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const silence = root.findByObjectName(island.contentItem, "islandSilence")
                 verify(silence, "a Silence button beside Answer")
                 tryVerify(() => silence.visible && silence.width > 0)
                 compare(silence.Accessible.name, "Silence")
-                waitForRendering(silence)
+                waitForRendering(silence, 500)
                 mouseClick(silence)
                 compare(PhoneCall.silences, 1)
                 // Silenced here or on the phone: still ringing for the caller, nothing more to silence.
@@ -522,7 +522,7 @@ Item {
             try {
                 start("t1", "video.mp4")
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
 
@@ -985,7 +985,7 @@ Item {
             try {
                 compare(island.mode, "media")
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 mouseMove(pill, 2, 2)
@@ -994,7 +994,7 @@ Item {
 
                 const dismissBtn = root.findByObjectName(island.contentItem, "mediaDismissButton")
                 tryVerify(() => dismissBtn !== null && dismissBtn.visible && dismissBtn.width > 0)
-                waitForRendering(dismissBtn)
+                waitForRendering(dismissBtn, 500)
                 mouseClick(dismissBtn)
 
                 compare(island.mode, "idle")
@@ -1044,7 +1044,7 @@ Item {
             try {
                 compare(island.mode, "media")
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 mouseClick(pill, pill.width / 2, pill.height / 2, Qt.MiddleButton)
@@ -1068,7 +1068,7 @@ Item {
             player("phone1", "spotify", "Phone Song")
             try {
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 verify(!island.contextMenuWindow.opened)
@@ -1113,7 +1113,7 @@ Item {
             const t = start("t1", "photo.jpg")
             compare(island.mode, "transfer")
             tryVerify(() => island.visible)
-            waitForRendering(island.contentItem)
+            waitForRendering(island.contentItem, 500)
             const pill = root.findByObjectName(island.contentItem, "islandPill")
             verify(pill !== null)
             mouseClick(pill, pill.width / 2, pill.height / 2, Qt.MiddleButton)
@@ -1165,7 +1165,7 @@ Item {
             try {
                 compare(island.mode, "transfer")
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 mouseMove(pill, 2, 2)
@@ -1174,7 +1174,7 @@ Item {
 
                 const closeBtn = root.findByObjectName(island.contentItem, "transferCloseButton")
                 tryVerify(() => closeBtn !== null && closeBtn.visible && closeBtn.width > 0)
-                waitForRendering(closeBtn)
+                waitForRendering(closeBtn, 500)
 
                 // Dismissing the menu leaves both the transfer and the pill alone.
                 AppController.islandTransferMenuAction = ""
@@ -1224,7 +1224,7 @@ Item {
             try {
                 compare(island.mode, "transfer")
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 mouseMove(pill, 2, 2)
@@ -1233,7 +1233,7 @@ Item {
 
                 const closeBtn = root.findByObjectName(island.contentItem, "transferCloseButton")
                 tryVerify(() => closeBtn !== null && closeBtn.visible && closeBtn.width > 0)
-                waitForRendering(closeBtn)
+                waitForRendering(closeBtn, 500)
 
                 AppController.islandTransferMenuAction = "cancel"
                 mouseClick(closeBtn)
@@ -1267,7 +1267,7 @@ Item {
             // With motion on, the outgoing view stays visible while fading out.
             Appearance.reduceMotion = false
             try {
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 ring(true)
                 verify(compact.visible, "compact view stays visible while fading out")
                 verify(compact.opacity + expanded.opacity > 0.5, "expanding never drops both views at once")
@@ -1325,7 +1325,7 @@ Item {
             try {
                 compare(island.mode, "notification")
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 mouseMove(pill, 2, 2)
@@ -1354,7 +1354,7 @@ Item {
                 compare(island.mode, "transfer")
                 verify(island.transferJustFinished)
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 mouseMove(pill, 2, 2)
@@ -1423,7 +1423,7 @@ Item {
         function test_small_pill_uses_a_concentric_icon_and_shows_a_label_when_it_fits() {
             underAWindow()
             verify(island.small)
-            waitForRendering(island.contentItem)
+            waitForRendering(island.contentItem, 500)
 
             const pill = root.findByObjectName(island.contentItem, "islandPill")
             const slot = root.findByObjectName(island.contentItem, "compactLeftSlot")
@@ -2226,7 +2226,7 @@ Item {
             player("phone1", "spotify", "Keyboard Track")
             try {
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 verify(pill.focus, "pill accepts keyboard focus when focus is possible")
@@ -2243,7 +2243,7 @@ Item {
             player("phone1", "spotify", "Keyboard Track")
             try {
                 tryVerify(() => island.visible)
-                waitForRendering(island.contentItem)
+                waitForRendering(island.contentItem, 500)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
                 verify(pill.focus)

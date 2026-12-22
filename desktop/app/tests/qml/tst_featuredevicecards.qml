@@ -91,7 +91,7 @@ Item {
                                  proximity: "", awayControl: false })
             tryVerify(() => logic.devices.length === 1)
             AppController.capsRevision++
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
         }
 
         function cleanup() {
@@ -137,7 +137,7 @@ Item {
         function test_a_phone_that_isnt_connected_has_no_ask_button() {
             DeviceList.setProperty(0, "online", false)
             tryVerify(() => logic.devices.length === 1 && !logic.devices[0].online)
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
             tryVerify(() => !storageAsk())
             compare(storageRow().reason, "Waiting for Pixel 9 to allow this")
         }
@@ -191,7 +191,7 @@ Item {
             compare(AppController.deviceToggles("p1")[0].on, true)
             // The write bumps the revision, then the capability matrix moves.
             AppController.capsRevision++
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
             compare(storageToggle(), toggle, "the same switch, not a new one in its place")
             compare(storageRow(), row)
             compare(findChild(cards, "toggle:files"), files, "and its neighbours")
@@ -205,11 +205,11 @@ Item {
             DeviceList.setProperty(0, "proximity", "near")
             DeviceList.setProperty(0, "online", false)
             tryVerify(() => logic.devices.length === 1 && !logic.devices[0].online)
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
             compare(storageToggle(), toggle, "the card wasn't made again")
             DeviceList.setProperty(0, "name", "Pixel 10")
             tryVerify(() => logic.devices[0].name === "Pixel 10")
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
             compare(storageToggle(), toggle)
             compare(storageToggle().label, "Show the phone in File Explorer")
         }
@@ -281,7 +281,7 @@ Item {
             AppController.deviceTogglesFor = { p1: [{ name: "call_audio", on: on }] }
             AppController.featureStates = { "p1:calls.audio": audio, "p1:calls.audio_app": app }
             AppController.capsRevision++
-            waitForRendering(callCards)
+            waitForRendering(callCards, 500)
         }
         function callRow() { return findChild(callCards, "row:call_audio") }
         function callToggle() { return findChild(callCards, "toggle:call_audio") }
@@ -336,7 +336,7 @@ Item {
                                  proximity: "", awayControl: false })
             tryVerify(() => logic.devices.length === 1 && logic.devices[0].id === "pc1")
             compare(logic.devices[0].role, "pc")
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
             verify(findChild(cards, "row:files"))
             compare(findChild(cards, "row:storage"), null)
         }
@@ -345,7 +345,7 @@ Item {
             AppController.deviceTogglesFor = { p1: [{ name: "links", on: true }] }
             AppController.featureStates = { "p1:device.links_to_pc": { state: "available" } }
             AppController.capsRevision++
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
             compare(findChild(cards, "row:links").title, "Open links from this phone")
 
             DeviceList.clear()
@@ -353,7 +353,7 @@ Item {
             DeviceList.append({ deviceId: "pc1", name: "Studio PC", kind: "laptop", os: "macos", online: false,
                                  proximity: "", awayControl: false })
             tryVerify(() => logic.devices.length === 1 && logic.devices[0].role === "pc")
-            waitForRendering(cards)
+            waitForRendering(cards, 500)
             const row = findChild(cards, "row:links")
             compare(row.title, "Open links from this PC")
             // No feature behind it: a plain switch, offline or not.

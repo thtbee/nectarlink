@@ -46,7 +46,7 @@ Item {
         function test_opens_the_settings_page_that_unlocks_it(data) {
             AppController.highlightTarget = ""
             chip.feature = { state: "locked", action: data.action, target: data.lock }
-            waitForRendering(chip)
+            waitForRendering(chip, 500)
             mouseClick(chip)
             compare(AppController.highlightTarget, data.target)
         }

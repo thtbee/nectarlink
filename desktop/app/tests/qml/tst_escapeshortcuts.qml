@@ -166,7 +166,7 @@ Item {
 
         function test_device_menu_row_menu_and_covered_by_sheet() {
             deviceMenu.open()
-            waitForRendering(deviceMenu)
+            waitForRendering(deviceMenu, 500)
             const rowMenu = findChild(deviceMenu, "deviceRowMenu")
             verify(rowMenu !== null)
             deviceMenu.openRowMenu(anchorButton, 10, 10, "dev-a", false)
@@ -210,7 +210,7 @@ Item {
         }
 
         function test_rail_menu_takes_escape_over_page_and_closes_when_covered() {
-            waitForRendering(railStack)
+            waitForRendering(railStack, 500)
             const railMenu = findChild(root.Window.contentItem, "railMenu")
             verify(railMenu !== null)
 

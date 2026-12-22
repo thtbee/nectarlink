@@ -73,7 +73,7 @@ Item {
 
         function test_nothing_pinned_lists_every_device() {
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
             verify(root.row("a") && root.row("b") && root.row("c"))
             verify(!root.find(menu, "pinnedLabel").visible)
             mouseClick(root.row("b"))
@@ -84,7 +84,7 @@ Item {
 
         function test_pins_in_the_rail_are_left_out_and_folded_ones_come_first() {
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
             const card = root.find(menu, "deviceMenuCard")
             const tall = card.height
             menu.close()
@@ -93,7 +93,7 @@ Item {
             menu.excluded = ["a"]
             menu.folded = ["c"]
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
             verify(root.row("a") === null, "shown in the rail")
             verify(root.find(menu, "pinnedLabel").visible)
             const folded = root.row("c")
@@ -113,7 +113,7 @@ Item {
 
         function test_the_pin_button_pins_without_picking_or_closing() {
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
             const r = root.row("b")
             const pin = root.find(r, "devicePin")
             verify(pin)
@@ -131,7 +131,7 @@ Item {
 
         function test_the_pin_is_a_tab_stop_after_its_row() {
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
             const r = root.row("a")
             r.forceActiveFocus(Qt.TabFocusReason)
             keyClick(Qt.Key_Tab)
@@ -147,7 +147,7 @@ Item {
             root.setDevices(9)
             Preferences.railDevices = JSON.stringify(["a", "b", "c", "d", "e", "f", "g", "h"])
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
             verify(menu.pinsFull)
             verify(!root.find(root.row("i"), "devicePin").enabled)
             verify(root.find(root.row("a"), "devicePin").enabled, "unpinning still works")
@@ -158,7 +158,7 @@ Item {
         // under Pair a new device.
         function test_share_by_qr_code_closes_the_list_and_asks_for_the_sheet() {
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
             const share = root.findShown(menu, "deviceMenuShareRow")
             verify(share)
             verify(share.y > root.findShown(menu, "deviceMenuPairRow").y)

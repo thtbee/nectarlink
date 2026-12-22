@@ -75,7 +75,7 @@ Item {
         // earlier test closed, say): the mouse waits for it to go.
         function waitForTheList() {
             tryVerify(() => !find(pane, "filesNameSheet").visible, 2000, "no sheet over the list")
-            waitForRendering(pane)
+            waitForRendering(pane, 500)
         }
 
         // Presses `path`'s row and takes the pointer out of the list (onto the
@@ -578,7 +578,7 @@ Item {
             PhoneFiles.jobName = "a-very-long-phone-backup-archive-2026-12-05.tar.gz"
             PhoneFiles.jobBytes = 50 * 1024 * 1024
             PhoneFiles.jobBytesDone = 12 * 1024 * 1024
-            waitForRendering(pane)
+            waitForRendering(pane, 500)
 
             const jobText = find(pane, "filesJobText")
             const jobBytes = find(pane, "filesJobBytes")
@@ -603,7 +603,7 @@ Item {
                 video,
                 PhoneFiles.row("notes.pdf", false, false)
             ])
-            waitForRendering(pane)
+            waitForRendering(pane, 500)
 
             compare(PhoneFiles.neededThumbs, ["DCIM/IMG_1.jpg", "DCIM/clip.mp4"],
                     "only photo and video rows ask for thumbnails")
@@ -619,7 +619,7 @@ Item {
             // Leaving the folder cancels the still-pending video thumbnail without cancelling the ready photo.
             PhoneFiles.folder = "Documents"
             PhoneFiles.fill("Documents", [PhoneFiles.row("notes.txt", false, false)])
-            waitForRendering(pane)
+            waitForRendering(pane, 500)
             verify(PhoneFiles.droppedThumbs.indexOf("DCIM/clip.mp4") >= 0,
                    "pending thumbnail is cancelled when its row leaves view")
             compare(PhoneFiles.droppedThumbs.indexOf("DCIM/IMG_1.jpg"), -1,

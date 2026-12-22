@@ -53,7 +53,7 @@ Item {
         function test_add_multiple_recipients_via_plus_comma_and_suggestions_then_send() {
             page.startNew()
             compare(page.composing, true)
-            waitForRendering(page)
+            waitForRendering(page, 500)
 
             const toField = root.find(page, "toField")
             const addBtn = root.find(page, "addRecipientButton")
@@ -64,7 +64,7 @@ Item {
             // Search for Alice and pick her via the + button (resolves contact match).
             toField.text = "Ali"
             compare(page.recipientMatches.length, 1)
-            waitForRendering(addBtn)
+            waitForRendering(addBtn, 500)
             mouseClick(addBtn)
             compare(page.composeRecipients.length, 1)
             compare(page.composeRecipients[0].number, "+15550100")
@@ -83,22 +83,22 @@ Item {
             compare(toField.text, "")
 
             // Remove the first chip via its remove button, then re-add another with +.
-            waitForRendering(page)
+            waitForRendering(page, 500)
             const rmBtn = root.find(page, "removeRecipientBtn_0")
             tryVerify(() => rmBtn !== null && rmBtn.visible && rmBtn.width > 0)
-            waitForRendering(rmBtn)
+            waitForRendering(rmBtn, 500)
             mouseClick(rmBtn)
             compare(page.composeRecipients.length, 1)
             compare(page.composeRecipients[0].number, "+15550101")
 
             toField.text = "+15550102"
-            waitForRendering(addBtn)
+            waitForRendering(addBtn, 500)
             mouseClick(addBtn)
             compare(page.composeRecipients.length, 2)
 
             // Send with both recipients as chips and verify Messages.sendTo payload.
             bodyField.text = "Meet at 5"
-            waitForRendering(sendBtn)
+            waitForRendering(sendBtn, 500)
             mouseClick(sendBtn)
             compare(Messages.lastAsk("sendTo"), "+15550101, +15550102")
             compare(page.composeRecipients.length, 0)
@@ -107,7 +107,7 @@ Item {
 
         function test_backspace_removes_last_chip_and_pending_input_joins_on_send() {
             page.startNew()
-            waitForRendering(page)
+            waitForRendering(page, 500)
             const toField = root.find(page, "toField")
             const bodyField = root.find(page, "composeBodyInput")
             const sendBtn = root.find(page, "composeSendButton")
@@ -119,7 +119,7 @@ Item {
 
             toField.forceActiveFocus()
             tryVerify(() => toField.activeFocus)
-            waitForRendering(toField)
+            waitForRendering(toField, 500)
             keyClick(Qt.Key_Backspace)
             compare(page.composeRecipients.length, 1)
             compare(page.composeRecipients[0].number, "+15550100")
@@ -127,7 +127,7 @@ Item {
             // Leave a second number typed (not yet committed as a chip) and hit Send.
             toField.text = "+15550109"
             bodyField.text = "Hey all"
-            waitForRendering(sendBtn)
+            waitForRendering(sendBtn, 500)
             mouseClick(sendBtn)
             compare(Messages.lastAsk("sendTo"), "+15550100, +15550109")
         }
@@ -148,7 +148,7 @@ Item {
         function test_one_person_when_the_phone_cannot_send_group_texts() {
             Messages.canGroup = false
             page.startNew()
-            waitForRendering(page)
+            waitForRendering(page, 500)
             const toField = root.find(page, "toField")
             const bodyField = root.find(page, "composeBodyInput")
             const sendBtn = root.find(page, "composeSendButton")
@@ -176,7 +176,7 @@ Item {
 
         function test_a_group_text_holds_up_to_twenty_people() {
             page.startNew()
-            waitForRendering(page)
+            waitForRendering(page, 500)
             const numbers = []
             for (let i = 0; i < 25; i++)
                 numbers.push("+1555010" + (i < 10 ? "0" + i : i))
@@ -229,7 +229,7 @@ Item {
                 appName: "SMS", appIcon: "", canReply: true, lastSender: "", active: true
             }])
             Messages.thread = "g1"
-            waitForRendering(page)
+            waitForRendering(page, 500)
             const bodyField = root.find(page, "composeBodyInput")
             verify(bodyField)
             verify(!bodyField.readOnly)

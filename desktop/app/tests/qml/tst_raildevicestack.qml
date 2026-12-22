@@ -47,6 +47,8 @@ Item {
         DeviceList.revision++
     }
 
+    FontMetrics { id: metrics }
+
     TestCase {
         name: "RailDeviceStack"
         when: windowShown
@@ -63,6 +65,18 @@ Item {
             root.current = 0
             pickedSpy.clear()
             moreSpy.clear()
+        }
+
+        // Two words that take a label's two lines, whatever font the test finds:
+        // each is over half as wide as the label.
+        function twoLineName() {
+            const label = root.find(root.find(stack, "railPin_0"), "railDeviceLabel")
+            metrics.font = label.font
+            let word = "D"
+            while (metrics.advanceWidth(word) < label.width * 0.6)
+                word += "e"
+            verify(metrics.advanceWidth(word) < label.width, "a word fits a line")
+            return word + " " + word
         }
 
         function test_fit_uses_names_then_compact_then_folds() {
@@ -99,7 +113,7 @@ Item {
 
         function test_short_names_keep_one_line() {
             stack.height = 400
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             verify(!stack.namesWrap)
             verify(!stack.twoLines)
             compare(stack.tallNeed, stack.fullNeed)
@@ -112,15 +126,14 @@ Item {
         }
 
         function test_long_name_wraps_to_two_lines_then_elides() {
-            // The offscreen test runner has no fonts: every character is a box
-            // as wide as the font size, so a 76 px label holds six of them a line.
+            const name = twoLineName()
             root.setDevices([
                 { deviceId: "a", name: "Pixel", kind: "phone", online: true },
-                { deviceId: "b", name: "Den TV box", kind: "laptop", online: false },
+                { deviceId: "b", name: name, kind: "laptop", online: false },
                 { deviceId: "c", name: "Laptop", kind: "laptop", online: true }
             ])
             stack.height = 400
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             verify(stack.namesWrap)
             verify(stack.twoLines)
             compare(stack.itemHeight, stack.tallHeight)
@@ -140,8 +153,8 @@ Item {
             verify(!longLabel.truncated)
             verify(longLabel.y + longLabel.height <= pin1.height)
             // The whole name is still in the tooltip and spoken.
-            compare(pin1.tip, "Den TV box · Not connected")
-            compare(pin1.Accessible.name, "Den TV box, not connected")
+            compare(pin1.tip, name + " · Not connected")
+            compare(pin1.Accessible.name, name + ", not connected")
 
             // Too long for two lines: cut short on the second.
             root.setDevices([
@@ -149,7 +162,7 @@ Item {
                 { deviceId: "b", name: "The big laptop in the living room upstairs by the window", kind: "laptop", online: false },
                 { deviceId: "c", name: "Laptop", kind: "laptop", online: true }
             ])
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             const elided = root.find(root.find(stack, "railPin_1"), "railDeviceLabel")
             compare(elided.lineCount, 2)
             verify(elided.truncated)
@@ -158,7 +171,7 @@ Item {
 
             // No room for tall items: one line, cut short, as before.
             stack.height = 200
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             verify(stack.namesWrap)
             verify(!stack.twoLines)
             verify(!stack.compact)
@@ -171,16 +184,17 @@ Item {
 
         function test_unpinned_device_more_stands_for_counts() {
             // c isn't pinned; showing it, More carries its name.
+            const name = twoLineName()
             root.setDevices([
                 { deviceId: "a", name: "Pixel", kind: "phone", online: true },
                 { deviceId: "b", name: "Tab", kind: "tablet", online: false },
-                { deviceId: "c", name: "Den TV box", kind: "laptop", online: true }
+                { deviceId: "c", name: name, kind: "laptop", online: true }
             ])
             stack.height = 400
             verify(!stack.namesWrap, "a device More doesn't show doesn't count")
             root.current = 2
             verify(stack.namesWrap)
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             const more = root.find(stack, "railMore")
             verify(more.showsDevice)
             compare(root.find(more, "railDeviceLabel").lineCount, 2)
@@ -202,7 +216,7 @@ Item {
         }
 
         function test_status_in_words_and_dimmed_offline() {
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             const pin0 = root.find(stack, "railPin_0")
             const pin1 = root.find(stack, "railPin_1")
             const more = root.find(stack, "railMore")
@@ -223,7 +237,7 @@ Item {
         }
 
         function test_selection_follows_the_device_and_a_click_picks_by_id() {
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             const pin0 = root.find(stack, "railPin_0")
             const pin1 = root.find(stack, "railPin_1")
             verify(pin0.selected)
@@ -248,7 +262,7 @@ Item {
 
         function test_badges_skip_the_device_shown() {
             stack.badges = ({ a: 3, b: 2, c: 5 })
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             const pin0 = root.find(stack, "railPin_0")
             const pin1 = root.find(stack, "railPin_1")
             const more = root.find(stack, "railMore")
@@ -269,7 +283,7 @@ Item {
 
         function test_short_rail_goes_compact_then_folds() {
             stack.height = 121
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             verify(stack.compact)
             compare(stack.shownIds, ["a", "b"])
             const pin0 = root.find(stack, "railPin_0")
@@ -286,7 +300,7 @@ Item {
         }
 
         function test_keyboard_moves_a_pin_and_keeps_focus() {
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             root.find(stack, "railPin_0").forceActiveFocus(Qt.TabFocusReason)
             keyClick(Qt.Key_Down)
             compare(Preferences.railDevices, JSON.stringify(["a", "b"]), "plain arrows don't move it")
@@ -317,7 +331,7 @@ Item {
         }
 
         function test_drag_reorders_and_a_release_outside_cancels() {
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             // Full items from the bottom: More at 148, b at 94, a at 40.
             compare(stack.contentTop, 40)
             const x = stack.width / 2
@@ -330,7 +344,7 @@ Item {
             tryCompare(Preferences, "railDevices", JSON.stringify(["b", "a"]))
             compare(pickedSpy.count, 0, "a drag doesn't pick the device")
 
-            waitForRendering(stack)
+            waitForRendering(stack, 500)
             mousePress(stack, x, 60)
             mouseMove(stack, x, 80, -1, Qt.LeftButton)
             mouseMove(stack, 300, 120, -1, Qt.LeftButton)

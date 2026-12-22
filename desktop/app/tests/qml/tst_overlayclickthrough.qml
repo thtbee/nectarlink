@@ -76,7 +76,7 @@ Item {
 
         function test_command_palette_clicks_stay_in_palette() {
             palette.visible = true
-            waitForRendering(palette)
+            waitForRendering(palette, 500)
 
             const row = findChild(palette, "commandPaletteRow_0")
             verify(row !== null)
@@ -94,14 +94,14 @@ Item {
             pageUntouched("palette scrim")
 
             palette.visible = false
-            waitForRendering(root)
+            waitForRendering(root, 500)
             mouseClick(root, 8, 8)
             compare(root.pageButtonClicks, 1, "page works again once palette closes")
         }
 
         function test_device_menu_clicks_stay_in_menu() {
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
 
             const pairRow = findChild(menu, "deviceMenuPairRow")
             verify(pairRow !== null)
@@ -111,7 +111,7 @@ Item {
             pageUntouched("device menu pair row")
 
             menu.open()
-            waitForRendering(menu)
+            waitForRendering(menu, 500)
             const card = findChild(menu, "deviceMenuCard")
             verify(card !== null)
             // The card's top-right padding: at (8, 8) the right-click lands on

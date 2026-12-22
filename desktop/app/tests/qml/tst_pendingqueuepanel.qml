@@ -98,7 +98,7 @@ Item {
 
             panel.open()
             verify(panel.opened)
-            waitForRendering(panel)
+            waitForRendering(panel, 500)
             compare(panel.waitingCount, 2)
             // 2 device headers + 3 items = 5 rows, grouped by device.
             compare(panel.rows.map(r => r.kind === "head" ? "#" + r.deviceName : r.id),
@@ -144,7 +144,7 @@ Item {
         function test_empty_queue_shows_empty_note() {
             panel.open()
             verify(panel.opened)
-            waitForRendering(panel)
+            waitForRendering(panel, 500)
             compare(panel.rows.length, 0)
             const empty = root.named(panel, "pendingEmptyText")
             verify(empty && empty.visible)
@@ -167,7 +167,7 @@ Item {
 
             panel.open()
             verify(panel.opened)
-            waitForRendering(panel)
+            waitForRendering(panel, 500)
             compare(panel.rows.length, 0)
             compare(panel.waitingCount, 0)
             compare(panel.hasFailedOrExpired, false)
@@ -192,7 +192,7 @@ Item {
             ])
             // The global flag stays stale (false): the panel must go by its own rows.
             TransferList.sendQueue = JSON.stringify(liveAndFailed)
-            waitForRendering(panel)
+            waitForRendering(panel, 500)
             compare(panel.waitingCount, 0)
             compare(panel.hasFailedOrExpired, true)
             verify(footer.visible)
@@ -210,7 +210,7 @@ Item {
                 }
             ])
             TransferList.sendQueue = JSON.stringify(liveAndExpired)
-            waitForRendering(panel)
+            waitForRendering(panel, 500)
             compare(panel.waitingCount, 0)
             compare(panel.hasFailedOrExpired, true)
             verify(footer.visible)
