@@ -4,9 +4,12 @@ use std::cell::{Cell, RefCell};
 
 use super::*;
 
-/// Stand-in outputs: each with its level and mute (`None`: unplugged).
+/// An output's name, and its level and mute (`None`: unplugged).
+type Output = (&'static str, Option<(u8, bool)>);
+
+/// Stand-in outputs.
 struct Fake {
-    devices: RefCell<Vec<(&'static str, Option<(u8, bool)>)>>,
+    devices: RefCell<Vec<Output>>,
     default: Cell<Option<&'static str>>,
     works: Cell<bool>,
 }

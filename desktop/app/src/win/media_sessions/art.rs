@@ -18,6 +18,14 @@ struct TrackArt {
     since: Option<Instant>,
 }
 
+/// What an app says it's playing.
+pub(super) struct Playing<'a> {
+    pub(super) id: &'a str,
+    pub(super) title: &'a Option<String>,
+    pub(super) artist: &'a Option<String>,
+    pub(super) album: &'a Option<String>,
+}
+
 /// Artwork per track, read once: reading it takes a moment.
 /// If a player updates its title before its thumbnail stream is ready, we retry
 /// on subsequent snapshots instead of permanently locking out `None`, and also
@@ -64,14 +72,12 @@ impl ArtCache {
 
     pub(super) fn get(
         &mut self,
-        id: &str,
-        title: &Option<String>,
-        artist: &Option<String>,
-        album: &Option<String>,
+        playing: Playing,
         has_smtc_thumb: bool,
         now: Instant,
         read: impl FnOnce() -> Option<Vec<u8>>,
     ) -> Option<Cover> {
+        let Playing { id, title, artist, album } = playing;
         let track = Self::track_key(id, title, artist, album);
         let known = self.by_track.get(&track);
         if let Some(TrackArt { cover: Some(cover), since, .. }) = known

@@ -179,7 +179,12 @@ pub(super) fn player(
     }
     let has_smtc_thumb = properties.Thumbnail().is_ok();
     let (art_key, art_bytes) = art
-        .get(raw_aumid, &title, &artist, &album, has_smtc_thumb, Instant::now(), || thumbnail(&properties))
+        .get(
+            Playing { id: raw_aumid, title: &title, artist: &artist, album: &album },
+            has_smtc_thumb,
+            Instant::now(),
+            || thumbnail(&properties),
+        )
         .unzip();
     Ok(Some(MediaPlayer {
         app: resolved_app,
