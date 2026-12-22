@@ -43,6 +43,7 @@ import app.nectarlink.core.reportLatestAnswer
 import app.nectarlink.core.reportReplyAnswer
 import app.nectarlink.core.reportReplyRequest
 import app.nectarlink.core.reportReplySent
+import app.nectarlink.core.reportStart
 import app.nectarlink.core.reportThread
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -180,6 +181,8 @@ object Reports {
      * the log. True once it's sent or kept to send later. Blocking.
      */
     fun sendCrash(context: Context, card: CrashCard, devices: List<Device>): Boolean {
+        // Nothing a PC sent for an earlier report.
+        reportStart()
         reportPrepare(card.area, "", "", false, 15, phone(context), devices.map(::other))
         val outgoing = reportOutgoing(card.sig) ?: return false
         return when (deliver(outgoing, follow = true)) {
@@ -226,7 +229,10 @@ object Reports {
                 val ownReply = answers != null && notice is app.nectarlink.core.ReportNotice.Replied &&
                     reportThread(followed.rid, answers.first, answers.second)?.lastOrNull()?.who == "you"
                 if (ownReply) return@runCatching
-                val latest = answers?.let { (s, b) -> reportLatestAnswer(followed.rid, s, b) }
+                // Only an answer that wasn't there at the last check is a reply;
+                // a closing comes with the newest one there is.
+                val seen = if (notice is app.nectarlink.core.ReportNotice.Replied) followed.comments else 0uL
+                val latest = answers?.let { (s, b) -> reportLatestAnswer(followed.rid, s, b, seen) }
                 // A comment from someone outside the project isn't announced:
                 // its text never shows in the app.
                 if (notice is app.nectarlink.core.ReportNotice.Replied && answers?.first?.toInt() == 200 && latest == null) return@runCatching

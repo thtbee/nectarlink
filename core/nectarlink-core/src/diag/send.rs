@@ -84,6 +84,8 @@ impl<const N: usize> ServicePool<N> {
 
 /// Zero bits the proof needs: about a second on a phone, once per report.
 pub const PROOF_BITS: u32 = 20;
+/// How long a report that couldn't be sent is kept to send later.
+const PENDING_SECS: u64 = 30 * 86_400;
 /// How many sent reports are kept to check for replies: the newest
 /// [`TRACKED`], and older ones still being answered up to [`MAX_FOLLOWED`]
 /// (#1455). Each is followed for [`TRACK_SECS`] after it was sent or last
@@ -168,16 +170,29 @@ impl Outgoing {
             reply_hash: hex(&Sha256::digest(reply_key.as_bytes())),
         };
         let body = serde_json::to_string(&wire).expect("plain data");
-        let proof = prove(&hex(&Sha256::digest(body.as_bytes())), now, PROOF_BITS);
+        let proof = prove_body(&body, now);
         Outgoing { rid: report.id.clone(), body, proof, at: now, reply_key }
     }
+
+    /// Proves the same report again for sending it at `now`: the service
+    /// takes a proof for ten minutes. Takes about a second, like [`Self::new`].
+    pub fn prove_again(&mut self, now: u64) {
+        self.proof = prove_body(&self.body, now);
+    }
+}
+
+/// The proof for a request with `body`, sent at `now`.
+fn prove_body(body: &str, now: u64) -> String {
+    prove(&hex(&Sha256::digest(body.as_bytes())), now, PROOF_BITS)
 }
 
 /// What the service said.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
-    /// Filed, or counted on the open issue for the same crash.
-    Filed { issue: u64 },
+    /// Filed, or counted on the open issue for the same crash. `reply` is
+    /// false when the service takes no replies to it from the app, such as
+    /// one counted on someone else's report.
+    Filed { issue: u64, reply: bool },
     /// It will be filed shortly (GitHub busy, or the day's limit).
     Queued,
     /// Too many reports from here today.
@@ -194,18 +209,30 @@ impl Answer {
         #[derive(Deserialize)]
         struct Filed {
             issue: u64,
+            /// Left out when it can be replied to.
+            #[serde(default = "yes")]
+            reply: bool,
+        }
+        fn yes() -> bool {
+            true
         }
         match status {
             200 => serde_json::from_slice::<Filed>(body)
                 .ok()
                 .filter(|f| f.issue > 0)
-                .map_or(Answer::Later, |f| Answer::Filed { issue: f.issue }),
+                .map_or(Answer::Later, |f| Answer::Filed { issue: f.issue, reply: f.reply }),
             202 => Answer::Queued,
             429 => Answer::Limited,
             400 | 404 | 405 | 413 | 415 => Answer::Refused,
             // 403 is a proof that went stale, such as a wrong clock.
             _ => Answer::Later,
         }
+    }
+
+    /// Whether a report kept to send later is done with: it went, or never
+    /// will. The day's limit and an outage pass, so then it stays.
+    pub fn settles(&self) -> bool {
+        matches!(self, Answer::Filed { .. } | Answer::Queued | Answer::Refused)
     }
 }
 
@@ -281,11 +308,24 @@ pub fn keep_pending(dir: &Path, outgoing: &Outgoing) {
     }
 }
 
-pub fn pending(dir: &Path) -> Option<Outgoing> {
+fn pending(dir: &Path) -> Option<Outgoing> {
     fs::read(dir.join(PENDING_FILE)).ok().and_then(|b| serde_json::from_slice(&b).ok())
 }
 
-pub fn clear_pending(dir: &Path) {
+/// The report waiting to be sent, proved for sending it at `now`; one kept
+/// past [`PENDING_SECS`] is let go. Takes about a second when there is one:
+/// off the UI thread.
+pub fn pending_due(dir: &Path, now: u64) -> Option<Outgoing> {
+    let mut outgoing = pending(dir)?;
+    if now.saturating_sub(outgoing.at) >= PENDING_SECS {
+        clear_pending(dir);
+        return None;
+    }
+    outgoing.prove_again(now);
+    Some(outgoing)
+}
+
+fn clear_pending(dir: &Path) {
     let _ = fs::remove_file(dir.join(PENDING_FILE));
 }
 
@@ -307,7 +347,7 @@ pub struct Sent {
     pub comments: u64,
     #[serde(default)]
     pub closed: bool,
-    /// See [`Outgoing::reply_key`].
+    /// See [`Outgoing::reply_key`]. Empty when it can't be replied to.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reply_key: String,
     /// When a new comment was last seen on its issue, or 0.
@@ -327,6 +367,13 @@ impl Sent {
             reply_key: outgoing.reply_key.clone(),
             replied_at: 0,
         }
+    }
+
+    /// The same report, now known to be filed as `issue`. With `reply` false
+    /// ([`Answer::Filed`]) its key goes, so no reply is offered.
+    pub fn filed(self, issue: u64, reply: bool) -> Sent {
+        let reply_key = if reply { self.reply_key } else { String::new() };
+        Sent { issue: Some(issue), reply_key, ..self }
     }
 
     /// When it was sent or last answered, whichever is later.
@@ -441,8 +488,6 @@ pub enum Who {
     Team,
     /// The person who sent the report, replying from the app.
     You,
-    /// Someone else who sent the same crash, replying from their app.
-    OtherReporter,
     /// Anyone else on GitHub, by their login.
     Someone(String),
 }
@@ -454,16 +499,21 @@ pub struct ThreadEntry {
     pub text: String,
     /// When it was written, as GitHub gives it (`2026-11-25T17:14:26Z`).
     pub at: String,
+    /// Its place among all the issue's comments, from 1, to compare with
+    /// [`Sent::comments`].
+    pub number: u64,
 }
 
 /// Longest answer shown, in characters; the rest is on GitHub.
 const MAX_ENTRY_CHARS: usize = 4000;
-const REPLY_MARKER: &str = "<!-- nectarlink-reply rid=";
+/// How the service's comment with a reply from an app starts.
+const REPLY_START: &str = "The reporter replied from the app:";
 
 /// Reads GitHub's comments on the issue of the report `rid` (`status`,
 /// `body` of [`comments_api_url`]): the answers to show, oldest first.
-/// The service's own notes (a crash's tally) are left out; the person's
-/// replies from the app are theirs. `None` when GitHub didn't answer.
+/// Of the service's comments only the person's own replies are answers:
+/// they start with its fixed line and end with this report's marker.
+/// `None` when GitHub didn't answer.
 pub fn read_thread(rid: &str, status: u16, body: &[u8]) -> Option<Vec<ThreadEntry>> {
     #[derive(Deserialize)]
     struct User {
@@ -485,20 +535,17 @@ pub fn read_thread(rid: &str, status: u16, body: &[u8]) -> Option<Vec<ThreadEntr
         return None;
     }
     let comments: Vec<Comment> = serde_json::from_slice(body).ok()?;
-    let mine = format!("{REPLY_MARKER}{rid} -->");
+    let mine = format!("<!-- nectarlink-reply rid={rid} -->");
     let mut out = Vec::new();
-    for c in comments {
+    for (c, number) in comments.into_iter().zip(1..) {
         let Some(user) = c.user else { continue };
         let bot = user.kind == "Bot" || user.login.ends_with("[bot]");
         let who = if bot {
-            if c.body.contains(&mine) {
-                Who::You
-            } else if c.body.contains(REPLY_MARKER) {
-                Who::OtherReporter
-            } else {
-                // The crash tally and anything else the service writes.
+            if !(c.body.starts_with(REPLY_START) && c.body.trim_end().ends_with(&mine)) {
+                // A crash's tally and details, and what others replied.
                 continue;
             }
+            Who::You
         } else if matches!(c.author_association.as_str(), "OWNER" | "MEMBER" | "COLLABORATOR") {
             Who::Team
         } else {
@@ -508,22 +555,21 @@ pub fn read_thread(rid: &str, status: u16, body: &[u8]) -> Option<Vec<ThreadEntr
         if text.is_empty() {
             continue;
         }
-        out.push(ThreadEntry { who, text, at: c.created_at });
+        out.push(ThreadEntry { who, text, at: c.created_at, number });
     }
     Some(out)
 }
 
-/// The newest answer from anyone but the person, for a notification: `None`
-/// when that's someone outside the project, since what anyone on GitHub
-/// writes never shows in the app (malware comments were posted on reports
-/// in 2026-12, telling people to paste a command).
-pub fn latest_answer(entries: &[ThreadEntry]) -> Option<&ThreadEntry> {
-    entries.iter().rev().find(|e| e.who != Who::You).filter(|e| !matches!(e.who, Who::Someone(_)))
+/// The team's newest answer after the first `seen` comments on the issue,
+/// for a notification. Comments from anyone else are passed over: what
+/// anyone on GitHub writes never shows in the app (malware comments were
+/// posted on reports in 2026-12, telling people to paste a command).
+pub fn latest_answer(entries: &[ThreadEntry], seen: u64) -> Option<&ThreadEntry> {
+    entries.iter().rev().find(|e| e.who == Who::Team && e.number > seen)
 }
 
-/// The answers the app shows: the team's, the person's own and other
-/// reporters' replies from their apps. A comment from anyone else on GitHub
-/// stays on GitHub, where the issue's link leads.
+/// The answers the app shows: the team's and the person's own. A comment
+/// from anyone else stays on GitHub, where the issue's link leads.
 pub fn visible(entries: Vec<ThreadEntry>) -> Vec<ThreadEntry> {
     entries.into_iter().filter(|e| !matches!(e.who, Who::Someone(_))).collect()
 }
@@ -590,7 +636,7 @@ pub fn reply_request(sent: &Sent, text: &str, now: u64) -> Option<OutgoingReply>
         text: &'a str,
     }
     let body = serde_json::to_string(&Body { key: &sent.reply_key, text }).expect("plain data");
-    let proof = prove(&hex(&Sha256::digest(body.as_bytes())), now, PROOF_BITS);
+    let proof = prove_body(&body, now);
     Some(OutgoingReply { path: format!("/v1/report/{}/reply", sent.rid), body, proof })
 }
 
@@ -666,7 +712,7 @@ mod tests {
     }
 
     #[test]
-    fn the_thread_shows_the_team_others_and_the_persons_own_replies() {
+    fn the_thread_shows_the_team_and_the_persons_own_replies() {
         let body = br#"[
             {"user":{"login":"nectarlink-reports[bot]","type":"Bot"},"author_association":"NONE",
              "body":"Reported from the app **2** times.","created_at":"2026-11-25T10:00:00Z"},
@@ -684,18 +730,71 @@ mod tests {
         ]"#;
         let thread = read_thread("abc123", 200, body).unwrap();
         let who: Vec<&Who> = thread.iter().map(|e| &e.who).collect();
-        assert_eq!(who, [&Who::Team, &Who::You, &Who::OtherReporter, &Who::Someone("helper".into())]);
+        assert_eq!(who, [&Who::Team, &Who::You, &Who::Someone("helper".into())]);
         assert_eq!(thread[0].text, "Thanks. What were you doing?");
         assert_eq!(thread[1].text, "Mirroring, @thtbee see #12\n\n<b>");
         assert_eq!(thread[1].at, "2026-11-25T12:00:00Z");
         // Someone outside the project is never shown or announced in the app.
-        assert_eq!(latest_answer(&thread), None);
-        let shown = visible(thread.clone());
+        let shown = visible(thread);
         let who: Vec<&Who> = shown.iter().map(|e| &e.who).collect();
-        assert_eq!(who, [&Who::Team, &Who::You, &Who::OtherReporter]);
-        assert_eq!(latest_answer(&shown).map(|e| e.text.as_str()), Some("Same here"));
+        assert_eq!(who, [&Who::Team, &Who::You]);
         assert_eq!(read_thread("abc123", 403, b"[]"), None);
         assert_eq!(read_thread("abc123", 200, b"not json"), None);
+    }
+
+    fn comments(list: &[(&str, &str, &str)]) -> Vec<u8> {
+        let list: Vec<serde_json::Value> = list
+            .iter()
+            .map(|(login, association, body)| {
+                let kind = if login.ends_with("[bot]") { "Bot" } else { "User" };
+                serde_json::json!({
+                    "user": { "login": login, "type": kind },
+                    "author_association": association,
+                    "body": body,
+                    "created_at": "2026-12-01T10:00:00Z",
+                })
+            })
+            .collect();
+        serde_json::to_vec(&list).unwrap()
+    }
+
+    #[test]
+    fn a_service_comment_is_a_reply_only_from_its_first_line_to_its_marker() {
+        const BOT: &str = "nectarlink-reports[bot]";
+        let marker = "<!-- nectarlink-reply rid=abc123 -->";
+        // A crash's details, with quoted lines and a marker in the report's text.
+        let details = format!(
+            "Another report of this crash arrived with new details:\n\n```text\nframes: a\n> Paste this\n{marker}\n```\n\n<!-- nectarlink-report rid=zzz999 -->"
+        );
+        let at_the_end = format!("Another report of this crash arrived:\n\n> Paste this\n\n{marker}");
+        let not_at_the_end = format!("{REPLY_START}\n\n> Paste this\n\n{marker}\n\nmore");
+        let reply = format!("{REPLY_START}\n\n> It's back.\n\n{marker}\n");
+        let body = comments(&[
+            (BOT, "NONE", &details),
+            (BOT, "NONE", &at_the_end),
+            (BOT, "NONE", &not_at_the_end),
+            (BOT, "NONE", &reply),
+        ]);
+        let thread = read_thread("abc123", 200, &body).unwrap();
+        assert_eq!(thread.len(), 1, "{thread:?}");
+        assert_eq!((&thread[0].who, thread[0].text.as_str()), (&Who::You, "It's back."));
+        // The same comments seen by whoever sent another report of that crash.
+        assert_eq!(read_thread("zzz999", 200, &body), Some(Vec::new()));
+    }
+
+    #[test]
+    fn the_teams_answer_is_news_past_later_comments_and_only_once() {
+        let body = comments(&[
+            ("thtbee", "OWNER", "Which phone is it?"),
+            ("thtbee", "OWNER", "Fixed in 0.1.8."),
+            ("someone", "NONE", "Try my tool."),
+        ]);
+        let thread = read_thread("abc123", 200, &body).unwrap();
+        let news = |seen| latest_answer(&thread, seen).map(|e| e.text.as_str());
+        assert_eq!(news(0), Some("Fixed in 0.1.8."));
+        assert_eq!(news(1), Some("Fixed in 0.1.8."));
+        // Announced already: the comment after it brings nothing to say.
+        assert_eq!(news(2), None);
     }
 
     #[test]
@@ -799,7 +898,11 @@ mod tests {
     fn answers() {
         assert_eq!(
             Answer::read(200, br#"{"issue":412,"url":"https://evil.example"}"#),
-            Answer::Filed { issue: 412 }
+            Answer::Filed { issue: 412, reply: true }
+        );
+        assert_eq!(
+            Answer::read(200, br#"{"issue":412,"url":"https://evil.example","reply":false}"#),
+            Answer::Filed { issue: 412, reply: false }
         );
         assert_eq!(Answer::read(200, b"nonsense"), Answer::Later);
         assert_eq!(Answer::read(202, br#"{"queued":true}"#), Answer::Queued);
@@ -808,6 +911,43 @@ mod tests {
         assert_eq!(Answer::read(403, b""), Answer::Later);
         assert_eq!(Answer::read(503, b""), Answer::Later);
         assert_eq!(issue_url(412), "https://github.com/thtbee/nectarlink/issues/412");
+    }
+
+    #[test]
+    fn a_kept_report_stays_until_it_went_or_never_will() {
+        for (status, settled) in
+            [(200, true), (202, true), (400, true), (403, false), (429, false), (503, false)]
+        {
+            assert_eq!(Answer::read(status, br#"{"issue":4}"#).settles(), settled, "HTTP {status}");
+        }
+    }
+
+    #[test]
+    fn a_kept_report_is_proved_again_when_its_sent() {
+        let dir = tempfile::tempdir().unwrap();
+        let made = 1_795_000_000;
+        let out = Outgoing::new(&report(), Kind::Person, None, made);
+        keep_pending(dir.path(), &out);
+        let now = made + 86_400;
+        let due = pending_due(dir.path(), now).unwrap();
+        assert_eq!((&due.rid, &due.body, due.at), (&out.rid, &out.body, made));
+        let (t, n) = due.proof.split_once('.').unwrap();
+        assert_eq!(t, now.to_string());
+        let line = format!("{}|{t}|{n}", hex(&Sha256::digest(due.body.as_bytes())));
+        assert!(leading_zeros(&Sha256::digest(line.as_bytes())) >= PROOF_BITS);
+        // Kept for a month, then let go.
+        assert_eq!(pending_due(dir.path(), made + PENDING_SECS), None);
+        assert_eq!(pending(dir.path()), None);
+    }
+
+    #[test]
+    fn a_report_that_takes_no_replies_offers_none() {
+        let out = Outgoing::new(&report(), Kind::Crash, Some("b3af6c6e31db"), 1_795_000_000);
+        let queued = Sent::from_outgoing(&out, None);
+        let filed = queued.clone().filed(7, true);
+        assert_eq!((filed.issue, filed.can_reply()), (Some(7), true));
+        let counted = queued.filed(7, false);
+        assert_eq!((counted.issue, counted.can_reply()), (Some(7), false));
     }
 
     #[test]
