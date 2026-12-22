@@ -183,7 +183,6 @@ pub fn load_threads() {
                             now_ms(),
                         );
                     });
-                    crate::bridge::home_discovery::update_home_sms(device, &threads);
                     s.threads = threads;
                     s.photos.extend(photos);
                     s.status = Status::Ready;

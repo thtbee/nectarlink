@@ -472,18 +472,6 @@ Item {
                 return null
             }
         }
-        readonly property var summaryData: {
-            if (HomeDiscovery.homeSummaryRevision < 0)
-                return ({})
-            const raw = HomeDiscovery.homeSummary(home.deviceId)
-            if (!raw || raw.length === 0)
-                return ({})
-            try {
-                return JSON.parse(raw)
-            } catch (e) {
-                return ({})
-            }
-        }
         readonly property bool canAnimateHero: !Theme.reduceMotion && !page.resizing && home.visible && page.visible
                                                && Qt.application.state === Qt.ApplicationActive
         readonly property bool ringing: Prompts.ringingDevices.includes(home.deviceId)

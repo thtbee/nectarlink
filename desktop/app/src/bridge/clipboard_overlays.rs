@@ -652,7 +652,7 @@ impl qobject::ClipboardOverlays {
             return;
         }
         if let (Some(dev), _, true) = resolve_shelf_device(super::app::current_device()) {
-            super::home_discovery::refresh_shelf_photo_if_needed(dev, true);
+            super::home_discovery::refresh_photo(dev, true);
         }
         super::shelf_items::refresh_now();
     }
@@ -1219,7 +1219,7 @@ pub(super) fn shelf_files(now: &Shelf) -> ShelfOnDisk {
                 }
             }
             _ if online => {
-                super::home_discovery::refresh_shelf_photo_if_needed(dev, false);
+                super::home_discovery::refresh_photo(dev, false);
             }
             _ => {}
         }
