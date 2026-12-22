@@ -26,6 +26,23 @@ fn merge_addrs(
 }
 
 impl Shared {
+    /// Stores what `peer` says about itself, and shows its current name on the clips in
+    /// clipboard history too.
+    pub(crate) fn update_peer_info(&self, peer: &DeviceId, info: &DeviceInfo) -> crate::Result<()> {
+        let before = self.store.peer(peer).ok().flatten().map(|p| p.info.name.clone());
+        self.store.update_info(peer, info)?;
+        let Some(now) = self.store.peer(peer).ok().flatten() else { return Ok(()) };
+        let shared_name = self
+            .store
+            .list_peers()
+            .is_ok_and(|all| all.iter().any(|p| p.id != *peer && Some(&p.info.name) == before.as_ref()));
+        let old = before.as_deref().filter(|_| !shared_name);
+        if self.clipboard_history.rename_device(peer, old, &now.info.name) {
+            self.emit(NodeEvent::ClipboardHistoryChanged);
+        }
+        Ok(())
+    }
+
     /// Adds addresses `peer` can be reached at to the ones known, for dialing. Only
     /// those this device may use as it's set now stay among them, so call it for each
     /// device when that changes; a tunnel's address goes with the tunnel.

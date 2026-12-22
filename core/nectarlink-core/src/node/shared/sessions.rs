@@ -70,7 +70,7 @@ impl Shared {
             self.emit(NodeEvent::LocalSendChanged);
         }
         let remote_device = remote.device.sanitized();
-        if let Err(e) = self.store.update_info(&peer, &remote_device) {
+        if let Err(e) = self.update_peer_info(&peer, &remote_device) {
             tracing::warn!(error = %e, "failed to update peer info");
         }
         // What the apps show is what's stored, so the event carries that.

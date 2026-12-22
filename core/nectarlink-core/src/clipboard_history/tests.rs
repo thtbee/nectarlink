@@ -646,3 +646,31 @@ fn deduplicates_line_endings_legacy_images_and_edits() {
     assert_eq!(same_img, "clip_00000003");
     assert_eq!(reopened.list(None).len(), 2);
 }
+
+#[test]
+fn a_renamed_device_shows_its_current_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+    let desk = DeviceId([1; 32]);
+    let laptop = DeviceId([2; 32]);
+    store.record_received_text("from the desk", "Desktop", desk).unwrap();
+    store.record_received_text("from the laptop", "Laptop", laptop).unwrap();
+    store.record_text("to both", "Desktop", false);
+    store.record_text("to both", "Laptop", false);
+    let name_of = |store: &ClipboardHistoryStore, text: &str| store.list(Some(text))[0].device_name.clone();
+
+    assert!(!store.rename_device(&desk, Some("Desktop"), "Desktop"), "the same name");
+    assert!(store.rename_device(&desk, Some("Desktop"), "Studio"));
+    assert_eq!(name_of(&store, "from the desk"), "Studio");
+    assert_eq!(name_of(&store, "from the laptop"), "Laptop");
+    assert_eq!(name_of(&store, "to both"), "Studio, Laptop");
+
+    // Another device has the old name too: only what this one sent is surely its own.
+    assert!(store.rename_device(&desk, None, "Tower"));
+    assert_eq!(name_of(&store, "from the desk"), "Tower");
+    assert_eq!(name_of(&store, "to both"), "Studio, Laptop");
+
+    drop(store);
+    let reopened = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+    assert_eq!(name_of(&reopened, "from the desk"), "Tower");
+}

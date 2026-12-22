@@ -259,6 +259,35 @@ impl ClipboardHistoryStore {
         true
     }
 
+    /// Shows `device` under its current `name` on the clips it sent, and on those that went to it
+    /// under `old`, its name until now (`None` when another device has that name too: those clips
+    /// don't say which of them it was). Returns whether any clip changed.
+    pub(crate) fn rename_device(&self, device: &DeviceId, old: Option<&str>, name: &str) -> bool {
+        let mut s = self.lock_state();
+        let mut changed = false;
+        for item in &mut s.items {
+            let entry = &mut item.entry;
+            let shown = if entry.incoming {
+                if entry.device_id.as_ref() != Some(device) {
+                    continue;
+                }
+                name.to_owned()
+            } else {
+                let Some(old) = old else { continue };
+                let names = entry.device_name.split(", ").map(|n| if n == old { name } else { n });
+                names.collect::<Vec<_>>().join(", ")
+            };
+            if entry.device_name != shown {
+                entry.device_name = shown;
+                changed = true;
+            }
+        }
+        if changed && let Err(e) = self.save_locked(&s) {
+            tracing::warn!(error = %e, "failed to save a device's new name in clipboard history");
+        }
+        changed
+    }
+
     pub(crate) fn policy(&self) -> (bool, usize, i64) {
         let s = self.lock_state();
         (s.incognito, s.max_items, s.retention_secs)
