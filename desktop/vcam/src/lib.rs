@@ -65,7 +65,7 @@ pub unsafe extern "system" fn DllGetClassObject(
         let clsid = unsafe { *rclsid };
         let factory: IClassFactory = match clsid {
             CLSID_NECTARLINK_VCAM => {
-                let _ = unsafe { MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) };
+                start_media_foundation();
                 VcamClassFactory::new().into()
             }
             directshow::CLSID => VcamClassFactory::directshow().into(),
@@ -78,6 +78,19 @@ pub unsafe extern "system" fn DllGetClassObject(
         unsafe { unk.query(riid, ppv) }
     }))
     .unwrap_or(E_UNEXPECTED)
+}
+
+/// Starts Media Foundation for this process, once: it counts its starts, and
+/// nothing here tells when the last camera is gone to pair them with an end.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn start_media_foundation() {
+    static STARTED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+    let mut started = STARTED.lock().unwrap_or_else(|e| e.into_inner());
+    if !*started {
+        // SAFETY: a plain call with this SDK's version.
+        *started = unsafe { MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) }.is_ok();
+    }
 }
 
 /// Standard COM DLL unload check.

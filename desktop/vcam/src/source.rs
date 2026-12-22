@@ -53,7 +53,7 @@ use windows::{
 
 use crate::channel::{CameraChannel, OWNER_SID_ATTRIBUTE, SECRET_ATTRIBUTE};
 use crate::gpu::GpuReader;
-use crate::shm::{SharedFrameMapping, bgrx_to_nv12, render_placeholder_bgrx};
+use crate::shm::{MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, bgrx_to_nv12, render_placeholder_bgrx};
 
 /// Runs `f`, turning a panic into `E_UNEXPECTED` instead of unwinding across COM.
 fn guarded<T>(f: impl FnOnce() -> windows::core::Result<T>) -> windows::core::Result<T> {
@@ -170,8 +170,22 @@ impl ObjectGuard {
 
 impl Drop for ObjectGuard {
     fn drop(&mut self) {
-        ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
+        one_less();
     }
+}
+
+/// Counts one object or lock less, never below none: a lock let go of twice
+/// would otherwise keep the DLL loaded for good.
+fn one_less() {
+    let _ = ACTIVE_OBJECTS.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
+}
+
+/// Whether the camera can make a frame of this size.
+fn makes(width: u32, height: u32) -> bool {
+    (2..=MAX_WIDTH).contains(&width)
+        && (2..=MAX_HEIGHT).contains(&height)
+        && width.is_multiple_of(2)
+        && height.is_multiple_of(2)
 }
 
 /// Builds an `IMFMediaType` for uncompressed `RGB32` or `NV12` video at `width × height` @ `fps`.
@@ -1058,8 +1072,11 @@ impl IMFMediaStream_Impl for VcamMediaStream_Impl {
                 let mt = handler.GetCurrentMediaType()?;
                 let subtype = mt.GetGUID(&MF_MT_SUBTYPE)?;
                 let frame_size = mt.GetUINT64(&MF_MT_FRAME_SIZE)?;
-                let width = ((frame_size >> 32) as u32).max(1);
-                let height = (frame_size as u32).max(1);
+                let width = (frame_size >> 32) as u32;
+                let height = frame_size as u32;
+                if !makes(width, height) {
+                    return Err(E_INVALIDARG.into());
+                }
 
                 let bgrx_len = (width as usize) * (height as usize) * 4;
                 let out_bytes = if subtype == MFVideoFormat_NV12 {
@@ -1702,7 +1719,7 @@ impl IClassFactory_Impl for VcamClassFactory_Impl {
             if flock.as_bool() {
                 ACTIVE_OBJECTS.fetch_add(1, Ordering::Relaxed);
             } else {
-                ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
+                one_less();
             }
             Ok(())
         })
@@ -1714,6 +1731,17 @@ mod tests {
     use windows::Win32::Media::MediaFoundation::{MF_VERSION, MFSTARTUP_NOSOCKET, MFShutdown, MFStartup};
 
     use super::*;
+
+    #[test]
+    fn only_sizes_the_camera_offers_room_for_are_made() {
+        for (width, height, _) in MODES {
+            assert!(makes(*width, *height));
+        }
+        for (width, height) in [(0, 0), (1281, 720), (1280, 721), (MAX_WIDTH + 2, 720), (1280, u32::MAX - 1)]
+        {
+            assert!(!makes(width, height), "{width} x {height}");
+        }
+    }
 
     #[test]
     fn modes_include_4k_2160p_and_source_advertises_six_media_types() {
