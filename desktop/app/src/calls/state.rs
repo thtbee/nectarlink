@@ -514,10 +514,7 @@ pub(super) fn answer_refused(error: &Error) -> bool {
 /// all, its sound stays there.
 fn forget_answered_here(device: DeviceId, call: &str, command: CallCommand, error: &Error) {
     if command == CallCommand::Answer && answer_refused(error) {
-        ANSWERED_HERE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .take_if(|(d, id)| *d == device && id == call);
+        ANSWERED_HERE.lock().unwrap_or_else(|e| e.into_inner()).take_if(|(d, id)| *d == device && id == call);
     }
 }
 
