@@ -538,7 +538,12 @@ Section "Install"
     ; A clean copy: nothing left over from an older version.
     RMDir /r "$INSTDIR\qml"
     RMDir /r "$INSTDIR\platforms"
-    ; Qt plugins 0.1.6 and older shipped and newer versions don't.
+    ; Qt loads every plugin it finds in these, so one a newer version no
+    ; longer ships mustn't stay.
+    RMDir /r "$INSTDIR\imageformats"
+    RMDir /r "$INSTDIR\iconengines"
+    ; Qt files older versions shipped and newer ones don't.
+    Delete "$INSTDIR\Qt6Svg.dll"
     RMDir /r "$INSTDIR\tls"
     RMDir /r "$INSTDIR\networkinformation"
     !insertmacro MoveAsideCameraFiles

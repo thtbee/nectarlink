@@ -122,6 +122,13 @@ if (Test-Path $staged) {
         -not (Test-Path $installed) -or (Get-FileHash $installed).Hash -ne (Get-FileHash $_.FullName).Hash
     } | ForEach-Object { $_.Name })
     Check "the update put every file in place$(if ($stale) { " (not: $($stale -join ', '))" })" ($stale.Count -eq 0)
+    # Qt loads whatever is in its plugin folders: none of the old version's stay.
+    $extra = @('imageformats', 'iconengines', 'platforms' | ForEach-Object {
+        $plugins = $_
+        Get-ChildItem (Join-Path $dir $plugins) -File -ErrorAction SilentlyContinue |
+            Where-Object { -not (Test-Path (Join-Path $staged "$plugins\$($_.Name)")) } | ForEach-Object { $_.Name }
+    })
+    Check "the update left no old plugins$(if ($extra) { " (left: $($extra -join ', '))" })" ($extra.Count -eq 0)
 }
 RunOnce $newVersion
 Check "the update kept this PC's identity" ((Get-FileHash $identity -Algorithm SHA256).Hash -eq $identityHash)
