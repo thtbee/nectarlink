@@ -508,7 +508,7 @@ pub(super) fn dial_failed(
     let mdns_seen_ago_secs = seen_ago.map(|age| age.as_secs());
     let addresses_match =
         !mdns.is_empty() && saved.len() == mdns.len() && saved.iter().all(|a| mdns.contains(a));
-    let local = node.local_nets.get(crate::usb_net::LIVE_FRESH);
+    let local = node.local_nets.recent();
     let interfaces = local.nets.chunk_by(|a, b| a.index == b.index).count();
     tracing::debug!(peer = %peer.short(), error = %error, retry_in = ?backoff,
         saved_addrs = saved.len(), ?mdns_seen_ago_secs, mdns_addrs = mdns.len(), addresses_match,
