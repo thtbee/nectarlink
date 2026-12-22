@@ -163,7 +163,7 @@ When anything plays on your PCs or on the phone, the phone's Home shows **Now pl
 
 Tap the **Now playing** chevron to fold the card down to one row. To hide it completely, turn off **Show Now playing on Home** under **Settings › Appearance**. Both controls leave playback running.
 
-With **Volume buttons control your PC** on in the phone's Settings, the phone's volume buttons change a playing PC's volume, unless something plays on the phone itself. On Windows they press the PC's own volume keys, so Windows shows its volume pop-up as it would for a key on the PC. The volume slider on the phone sets the level without the pop-up. On Linux and macOS both set the level.
+With **Volume buttons control your PC** on in the phone's Settings, the phone's volume buttons change a playing PC's volume, unless something plays on the phone itself or the phone is that PC's speaker: then they change how loud the phone is. On Windows they press the PC's own volume keys, so Windows shows its volume pop-up as it would for a key on the PC. The volume slider on the phone sets the level without the pop-up. On Linux and macOS both set the level.
 
 What plays on your PCs also shows in the phone's notifications and media controls. To keep it out of them, turn off **Show PC media in notifications** under **Settings › Sound and media**. **Now playing** in the app and the home-screen widgets keep working. The volume buttons work through that notification's media controls, so with it off, **Volume buttons control your PC** turns off too and can't be changed. Your choice for the volume buttons comes back when you turn the notification on again.
 

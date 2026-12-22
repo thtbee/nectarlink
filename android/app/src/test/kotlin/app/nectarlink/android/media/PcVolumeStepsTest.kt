@@ -101,4 +101,18 @@ class PcVolumeStepsTest {
             ),
         )
     }
+
+    /** Phone as speaker: the PC's volume doesn't change how loud its sound is here (#1641). */
+    @Test
+    fun volumeKeysStayThePhonesWhileItPlaysThePcsSound() {
+        fun routed(phoneIsSpeaker: Boolean) = PcMedia.shouldRouteVolumeKeys(
+            showNotification = true,
+            volumeKeys = true,
+            pcPlaying = true,
+            phonePlaying = false,
+            phoneIsSpeaker = phoneIsSpeaker,
+        )
+        assertTrue(routed(phoneIsSpeaker = false))
+        assertFalse(routed(phoneIsSpeaker = true))
+    }
 }
