@@ -49,7 +49,8 @@ exceptions = [
 ]
 
 [bans]
-multiple-versions = "allow"
+# Listed, not refused: most come with iroh and Windows' crates.
+multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
 
