@@ -11,7 +11,6 @@ import java.io.File
 import java.lang.reflect.Method
 import java.net.ServerSocket
 import java.net.Socket
-import java.security.MessageDigest
 import kotlin.concurrent.thread
 
 /**
@@ -61,7 +60,6 @@ object InputServer {
     private const val VOLUME_POLL_MS = 30L
     private const val VOLUME_SETTLE_MS = 600L
     private const val MAX_VOLUME_PRESSES = 200
-    private const val AUTH_TIMEOUT_MS = 2_000
     internal const val MAX_TOKEN_CHARS = 128
     internal const val MAX_LINE_CHARS = 256 * 1024
     internal const val MAX_APP_USER = 100_000
@@ -100,7 +98,6 @@ object InputServer {
     /** Starts an info diagnostic line from the helper to the app's log (#1509). */
     internal const val DIAG = "IL\t"
     private const val MAX_DIAG_CHARS = 400
-    private const val MAX_CLIENTS = 16
     /** How often a helper that [STAY]s checks its APK is still installed. */
     private const val APK_CHECK_MS = 30_000L
     /** How long one `MANAGE` command may take before the helper gives up on it. */
@@ -116,14 +113,6 @@ object InputServer {
     // The installed package, so a build with an applicationIdSuffix (".dev")
     // grants itself and gets the attach broadcast, not the release app.
     private const val PKG = app.nectarlink.android.BuildConfig.APPLICATION_ID
-
-    private val clientPool = java.util.concurrent.ThreadPoolExecutor(
-        0,
-        MAX_CLIENTS,
-        60L,
-        java.util.concurrent.TimeUnit.SECONDS,
-        java.util.concurrent.SynchronousQueue(),
-    ) { r -> Thread(r, "nectarlink-input-client") }
 
     private val windows = java.util.Collections.synchronizedSet(LinkedHashSet<AppDisplay>())
     @Volatile private var serverSocket: ServerSocket? = null
@@ -771,18 +760,7 @@ object InputServer {
         serverSocket = server
         println("ready ${server.localPort}")
         System.out.flush()
-        while (!server.isClosed) {
-            val client = runCatching { server.accept() }.getOrNull() ?: continue
-            try {
-                clientPool.execute {
-                    // One connection failing (an Android audio bug, #518) must
-                    // not take the helper, and so input and mirroring, with it.
-                    runCatching { serve(client, token, injector) }.onFailure { System.err.println("connection failed: $it") }
-                }
-            } catch (_: java.util.concurrent.RejectedExecutionException) {
-                runCatching { client.close() }
-            }
-        }
+        HelperDoor(server, token) { client, reader, first -> serve(client, reader, first, injector) }.run()
     }
 
     /**
@@ -1561,29 +1539,18 @@ object InputServer {
         }
     }
 
-    private fun serve(client: Socket, token: String, injector: Injector) {
+    /** What a connection that signed in ([HelperDoor]) asked for with its [first] line. */
+    private fun serve(client: Socket, reader: java.io.BufferedReader, first: String, injector: Injector) {
         client.use {
-            client.tcpNoDelay = true
-            client.soTimeout = AUTH_TIMEOUT_MS
-            val reader = client.inputStream.bufferedReader()
-            var given = runCatching { reader.nextLine(MAX_TOKEN_CHARS) }.getOrNull() ?: return
-            // The app first checks this is the helper it started (HelperProof).
-            if (runCatching { HelperProof.answerIfChallenge(given, token, client.getOutputStream()) }.getOrElse { return }) {
-                given = runCatching { reader.nextLine(MAX_TOKEN_CHARS) }.getOrNull() ?: return
-            }
-            // Compared in constant time: the token is the only key.
-            if (!MessageDigest.isEqual(given.toByteArray(), token.toByteArray())) return
-            val first = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
-            client.soTimeout = 0
-            if (first != null && first.startsWith("V ")) return appWindow(client, first, reader)
+            if (first.startsWith("V ")) return appWindow(client, first, reader)
             if (first == "A") return streamDeviceAudio(client.getOutputStream())
             if (first == "CALL") return CallAudio.serve(client)
-            if (first != null && first.startsWith("CALLAPP ")) {
+            if (first.startsWith("CALLAPP ")) {
                 return AppCallAudio.serve(client, first.removePrefix("CALLAPP ").toIntOrNull())
             }
             if (first == "VOICECHATS") return VoiceChats.serve(client)
             if (first == "CALLCHECK") return CallAudio.check(client)
-            if (first == "APPS" || (first != null && first.startsWith("APPS "))) {
+            if (first == "APPS" || first.startsWith("APPS ")) {
                 val ownerId = first.removePrefix("APPS").trim().toIntOrNull()?.takeIf { it in 0..MAX_APP_USER } ?: 0
                 return listSecondaryApps(client.getOutputStream(), ownerId)
             }
@@ -1593,7 +1560,7 @@ object InputServer {
                 return
             }
             // Its own connection, so a slow `pm` never holds up input.
-            if (first != null && first.startsWith("MANAGE ")) {
+            if (first.startsWith("MANAGE ")) {
                 val answer = if (app.nectarlink.android.BuildConfig.PLAY) MANAGE_REFUSED else manageAnswer(first, run = ::runForResult)
                 client.getOutputStream().apply {
                     write("$answer\n".toByteArray(Charsets.UTF_8))
@@ -1602,7 +1569,7 @@ object InputServer {
                 return
             }
             // Dedicated binary transfer for a copied image (#1499), keeping the control line fast.
-            if (first != null && first.startsWith("$CLIP_IMAGE_CMD ")) {
+            if (first.startsWith("$CLIP_IMAGE_CMD ")) {
                 val reqSeq = digitsToLong(first.removePrefix("$CLIP_IMAGE_CMD ").trim())
                 servePendingClipImage(client.getOutputStream(), reqSeq)
                 return
