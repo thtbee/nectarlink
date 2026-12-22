@@ -145,8 +145,9 @@ pub(super) fn handle_get_or_head(
                     stream.write_all(&chunk[..take]).map_err(|_| "500 Internal Server Error")?;
                     remaining -= take as u64;
                 }
-                Ok(_) => break,
-                Err(_) => return Err("502 Bad Gateway"),
+                // Shorter than promised: closing the connection tells Finder,
+                // which would wait for the rest otherwise.
+                Ok(_) | Err(_) => return Err("502 Bad Gateway"),
             }
         }
         Ok::<(), &'static str>(())

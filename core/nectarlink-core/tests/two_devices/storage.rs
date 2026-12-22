@@ -39,6 +39,42 @@ async fn a_phone_browses_a_pcs_shared_folders() {
     assert!(phone.node.storage_list(pc_id, "").await.is_err());
 }
 
+/// A file that turns out shorter than the phone said, or can't be read to its
+/// end, breaks the stream off: the reader never takes the part for the file.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_read_that_breaks_off_isnt_taken_for_a_whole_file() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("a.bin"), vec![7u8; 40]).unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    phone.platform.storage_missing.store(60, std::sync::atomic::Ordering::Relaxed);
+    // The reset can overtake what was sent, the answer with the length too.
+    let opened = with_timeout("open", pc.node.storage_read_stream(phone_id, "a.bin", 0, None)).await;
+    if let Ok((meta, mut recv)) = opened {
+        assert_eq!(meta.length, 100);
+        let ended = loop {
+            match with_timeout("read", recv.read_chunk(64 * 1024)).await {
+                Ok(Some(_)) => {}
+                Ok(None) => break "as a whole file",
+                Err(_) => break "broken off",
+            }
+        };
+        assert_eq!(ended, "broken off");
+    }
+    assert!(pc.node.storage_read(phone_id, "a.bin", 0, None).await.is_err());
+
+    phone.platform.storage_missing.store(0, std::sync::atomic::Ordering::Relaxed);
+    let (_, bytes) = with_timeout("whole", pc.node.storage_read(phone_id, "a.bin", 0, None)).await.unwrap();
+    assert_eq!(bytes.len(), 40);
+}
+
 /// Each device needs its own switch on the PC, and the app hears once about
 /// one that asked without it.
 #[tokio::test(flavor = "multi_thread")]

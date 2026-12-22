@@ -236,7 +236,7 @@ fn read_remote_slice(device: DeviceId, rel_path: &str, offset: u64, size: usize)
     let rel_owned = rel_path.to_owned();
     let max_len = size as u64;
     core_host::host().runtime.block_on(async move {
-        let (_, mut recv) = node
+        let (meta, mut recv) = node
             .storage_read_stream(device, &rel_owned, offset, Some(max_len))
             .await
             .map_err(|e| storage_errno(&e))?;
@@ -254,11 +254,23 @@ fn read_remote_slice(device: DeviceId, rel_path: &str, offset: u64, size: usize)
                 Err(_) => return Err(-libc::EIO),
             }
         }
+        all_arrived(out.len() as u64, meta.length)?;
         if out.len() > size {
             out.truncate(size);
         }
         Ok(out)
     })
+}
+
+/// Whether a read brought what the phone said it would. A phone from before
+/// 0.1.7 ends one that broke off like a whole one, and the part must neither
+/// pass for the file here nor be saved over it.
+pub(super) fn all_arrived(got: u64, promised: u64) -> Result<(), i32> {
+    if got < promised {
+        tracing::debug!(got, promised, "a read from the phone broke off");
+        return Err(-libc::EIO);
+    }
+    Ok(())
 }
 
 pub(super) fn io_errno(error: &std::io::Error) -> i32 {
