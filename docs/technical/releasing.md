@@ -19,6 +19,7 @@ by the `Release` workflow's draft job:
 | `Nectarlink-<version>-linux-x86_64-cli.tar.xz` | The same archive for x86_64, made by the `linux` job's x86_64 build after the packages (the .deb and .rpm also carry `/usr/bin/nectarlink` and the units) |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
 | `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM, signed with the release key and checked with `apksigner verify` |
+| `Nectarlink-<version>-android-arm64-v8a.apk`, `Nectarlink-<version>-android-armeabi-v7a.apk` | The same app with one processor's libraries only, about half the size. The app updates itself to the phone's own; apps up to 0.1.7 and the PC take the one above, so its name stays |
 | `SHA256SUMS.txt` | The draft job, over every file above |
 
 The Windows and Android jobs also make `Nectarlink-<version>-windows-x64-symbols.zip`,
