@@ -2,6 +2,7 @@
 
 use super::*;
 
+mod accents;
 mod keys;
 mod motion;
 mod watch;

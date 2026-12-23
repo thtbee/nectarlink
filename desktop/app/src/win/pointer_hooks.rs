@@ -59,7 +59,7 @@ use windows::Win32::{
     UI::{
         HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
         Input::KeyboardAndMouse::{
-            GetAsyncKeyState, GetKeyState, ToUnicodeEx, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VK_XBUTTON1,
+            GetAsyncKeyState, GetKeyState, HKL, ToUnicodeEx, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VK_XBUTTON1,
             VK_XBUTTON2,
         },
         Shell::{
@@ -86,8 +86,8 @@ use windows::core::w;
 
 use super::edge_drop;
 use crate::pointer_flow::{
-    self, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, Held, KeyAction, KeyEvent, KeyOwners, KeyTo,
-    NearEdge, OnPhone, PcKey, Report, Seen, Shortcut, Side, vk,
+    self, Accents, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, Held, KeyAction, KeyEvent, KeyOwners,
+    KeyTo, NearEdge, OnPhone, PcKey, Report, Seen, Shortcut, Side, Stroke, Typed, vk,
 };
 
 /// What the hooks saw, and what came back from the phone.
@@ -968,6 +968,8 @@ struct Mods {
     win: bool,
     /// Win went down and nothing else since: on its own, it opens Start.
     win_alone: bool,
+    /// Accents that wait for their letter. Dropped with these as the mouse goes over anew.
+    accents: Accents,
 }
 
 impl Mods {
@@ -998,6 +1000,7 @@ impl Mods {
             win: mods & pointer_flow::MOD_WIN != 0,
             caps,
             win_alone: false,
+            accents: Accents::default(),
         }
     }
 
@@ -1005,35 +1008,75 @@ impl Mods {
         Held { ctrl: self.ctrl, alt: self.alt, shift: self.shift, win: self.win }
     }
 
-    /// What the key types on the PC's keyboard layout, with these held.
-    fn text(&self, code: u16, scan: u16) -> Option<String> {
-        let mut state = [0u8; 256];
-        let set = |state: &mut [u8; 256], k: u16| state[k as usize] = 0x80;
-        if self.shift {
-            set(&mut state, vk::SHIFT);
-        }
-        if self.ctrl {
-            set(&mut state, vk::CONTROL);
-        }
-        if self.alt {
-            set(&mut state, vk::MENU);
-        }
-        if self.caps {
-            state[vk::CAPITAL as usize] = 0x01;
-        }
+    /// What the key types on the PC's keyboard layout, with these held: with
+    /// the accent typed before it, or nothing yet when it's one (#1450).
+    fn text(&mut self, code: u16, scan: u16) -> Option<String> {
+        // The window being typed into has it: this thread keeps the one it started with.
+        self.text_on(super::input::foreground_layout(), code, scan)
+    }
+
+    fn text_on(&mut self, layout: HKL, code: u16, scan: u16) -> Option<String> {
+        let stroke =
+            Stroke { code, scan, shift: self.shift, ctrl: self.ctrl, alt: self.alt, caps: self.caps };
+        self.accents.key(layout.0 as isize, stroke, |strokes| typed_on(layout, strokes))
+    }
+}
+
+/// The key state `ToUnicodeEx` reads, with what was held at `stroke`.
+fn key_state(stroke: &Stroke) -> [u8; 256] {
+    let mut state = [0u8; 256];
+    let held = [(vk::SHIFT, stroke.shift), (vk::CONTROL, stroke.ctrl), (vk::MENU, stroke.alt)];
+    for (key, _) in held.into_iter().filter(|&(_, on)| on) {
+        state[usize::from(key)] = 0x80;
+    }
+    if stroke.caps {
+        state[usize::from(vk::CAPITAL)] = 0x01;
+    }
+    state
+}
+
+/// What the last of `strokes` types on `layout`, pressed after the others.
+///
+/// Windows keeps the accent of a dead key with the layout, so they're all
+/// replayed at once and nothing is left there, neither before (an accent typed
+/// here just before the mouse went over) nor after: the next key typed on
+/// this PC would get it.
+fn typed_on(layout: HKL, strokes: &[Stroke]) -> Typed {
+    drop_waiting_accent(layout);
+    let mut typed = Typed::Nothing;
+    for stroke in strokes {
         let mut buf = [0u16; 8];
-        // SAFETY: a key state of 256 bytes and a buffer for the result; flag 4
-        // leaves the layout's dead-key state alone.
+        // SAFETY: a key state of 256 bytes and a buffer for the result.
         let n = unsafe {
-            // The window being typed into has it: this thread keeps the one it started with.
-            let layout = super::input::foreground_layout();
-            ToUnicodeEx(code as u32, scan as u32, &state, &mut buf, 4, Some(layout))
+            let state = key_state(stroke);
+            ToUnicodeEx(u32::from(stroke.code), u32::from(stroke.scan), &state, &mut buf, 0, Some(layout))
         };
-        if n <= 0 {
-            return None;
+        typed = match usize::try_from(n) {
+            Err(_) => Typed::Waits,
+            Ok(0) => Typed::Nothing,
+            Ok(n) => Typed::Text(String::from_utf16_lossy(&buf[..n.min(buf.len())])),
+        };
+    }
+    if !matches!(typed, Typed::Text(_)) {
+        drop_waiting_accent(layout);
+    }
+    typed
+}
+
+/// Takes an accent that waits off `layout`: Space after it types it, and with
+/// none there Space changes nothing.
+fn drop_waiting_accent(layout: HKL) {
+    // Space's scan code, the same on every keyboard.
+    const SPACE_SCAN: u32 = 0x39;
+    for _ in 0..4 {
+        let mut buf = [0u16; 8];
+        // SAFETY: a key state of 256 bytes and a buffer for the result.
+        let n =
+            unsafe { ToUnicodeEx(u32::from(vk::SPACE), SPACE_SCAN, &[0u8; 256], &mut buf, 0, Some(layout)) };
+        // Negative: the layout made another accent of the two.
+        if n >= 0 {
+            return;
         }
-        let text = String::from_utf16_lossy(&buf[..n as usize]);
-        (!text.chars().any(char::is_control)).then_some(text)
     }
 }
 
@@ -1359,7 +1402,10 @@ impl Flow {
                 let _ = out.send(back);
             }
             (State::OnPhone { .. }, Event::Key { code, scan, down }) => self.key(code, scan, down),
-            (_, Event::Fired) => self.mods.win_alone = false,
+            (_, Event::Fired) => {
+                self.mods.win_alone = false;
+                self.mods.accents.forget();
+            }
             (State::Watching(_), Event::Switch) => self.go_over_from_here(),
             (State::OnPhone { .. }, Event::Switch) => self.come_back_from_shortcut("shortcut"),
             // Pressed again before the phone answered: it stays.
@@ -1403,6 +1449,9 @@ impl Flow {
         let State::OnPhone { out, .. } = &self.state else { return };
         let (ctrl, alt, shift) = (self.mods.ctrl, self.mods.alt, self.mods.shift);
         let action = pointer_flow::phone_key_action(code, ctrl, alt, shift, crate::settings::enter_sends());
+        if action != KeyAction::Text && !vk::is_modifier(code) {
+            self.mods.accents.forget();
+        }
         let input = match action {
             KeyAction::Key(key) => Some(MirrorInput::Key { key: key.into() }),
             KeyAction::Text => self.mods.text(code, scan).map(|text| MirrorInput::Text { text }),
@@ -1445,7 +1494,11 @@ impl Flow {
             return;
         }
         let held = self.mods.held();
-        let input = match pointer_flow::pc_key(code, held) {
+        let key = pointer_flow::pc_key(code, held);
+        if key != PcKey::Text && !vk::is_modifier(code) {
+            self.mods.accents.forget();
+        }
+        let input = match key {
             PcKey::Key(key) => Some(RemoteInput::Key { key: key.into(), mods: held.mods() }),
             PcKey::Text => self.mods.text(code, scan).map(|text| RemoteInput::Text { text }),
             PcKey::Leave => {
@@ -1673,8 +1726,14 @@ mod tests {
 
     use windows::Win32::{
         System::Threading::GetCurrentProcessId,
-        UI::WindowsAndMessaging::{
-            GetWindowRect, GetWindowThreadProcessId, HTCLIENT, IsWindowVisible, SendMessageW, WindowFromPoint,
+        UI::{
+            Input::KeyboardAndMouse::{
+                GetKeyboardLayoutList, KLF_NOTELLSHELL, LoadKeyboardLayoutW, UnloadKeyboardLayout,
+            },
+            WindowsAndMessaging::{
+                GetWindowRect, GetWindowThreadProcessId, HTCLIENT, IsWindowVisible, SendMessageW,
+                WindowFromPoint,
+            },
         },
     };
 
@@ -1867,6 +1926,79 @@ mod tests {
         flow.handle(win(true));
         flow.handle(win(false));
         assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(_)]), "on its own it opens Start there");
+    }
+
+    /// A layout with the Greek tone, and whether to unload it: one this PC has
+    /// already, or, on CI only, a loaded one. A user's list stays as it is.
+    fn greek_layout() -> Option<(HKL, bool)> {
+        const GREEK: usize = 0x0408;
+        let mut layouts = [HKL::default(); 64];
+        // SAFETY: Windows writes at most as many handles as the slice holds.
+        let count = unsafe { GetKeyboardLayoutList(Some(&mut layouts)) };
+        let count = usize::try_from(count).unwrap_or(0).min(layouts.len());
+        // The low word is the language, the high one the plain layout of it.
+        let plain = (GREEK << 16) | GREEK;
+        if let Some(&layout) = layouts[..count].iter().find(|l| l.0 as usize & 0xFFFF_FFFF == plain) {
+            return Some((layout, false));
+        }
+        std::env::var_os("CI")?;
+        // SAFETY: a valid layout name; unloaded again by the test.
+        let layout = unsafe { LoadKeyboardLayoutW(w!("00000408"), KLF_NOTELLSHELL) }.ok()?;
+        (layout.0 as usize & 0xFFFF == GREEK).then_some((layout, true))
+    }
+
+    /// The layout composes, as for a keyboard plugged in, and keeps nothing
+    /// for the next key typed on this PC (#1450).
+    #[test]
+    fn windows_puts_the_greek_tone_on_the_letter() {
+        const TONE: (u16, u16) = (0xBA, 0x27);
+        const IOTA: (u16, u16) = (0x49, 0x17);
+        const SPACE: (u16, u16) = (vk::SPACE, 0x39);
+        let Some((layout, unload)) = greek_layout() else {
+            println!("no Greek layout here: not checked");
+            return;
+        };
+        let mut mods = Mods::default();
+        let press = |mods: &mut Mods, key: (u16, u16)| mods.text_on(layout, key.0, key.1);
+        let plain = [TONE, IOTA, IOTA, TONE].map(|key| press(&mut mods, key));
+        mods.shift = true;
+        let capital = press(&mut mods, IOTA);
+        // An accent that waits goes with the modifiers, and isn't left with the layout.
+        mods = Mods::default();
+        let dropped = press(&mut mods, TONE);
+        mods = Mods::default();
+        let after = press(&mut mods, IOTA);
+        let alone = [TONE, SPACE].map(|key| press(&mut mods, key));
+        if unload {
+            // SAFETY: the layout this test loaded.
+            let _ = unsafe { UnloadKeyboardLayout(layout) };
+        }
+        assert_eq!(plain.each_ref().map(Option::as_deref), [None, Some("\u{3af}"), Some("\u{3b9}"), None]);
+        assert_eq!(capital.as_deref(), Some("\u{38a}"));
+        assert_eq!((dropped, after.as_deref()), (None, Some("\u{3b9}")));
+        assert_eq!(alone[0], None);
+        assert!(alone[1].as_deref().is_some_and(|accent| accent.chars().count() == 1 && accent != " "));
+    }
+
+    #[test]
+    fn an_arrow_or_a_shortcut_drops_the_accent() {
+        for to_pc in [false, true] {
+            for between in [vk::LEFT, vk::BACK, vk::ESCAPE] {
+                let (mut flow, _sent) = on_phone();
+                flow.to_pc = to_pc;
+                flow.mods.accents.key(1, Stroke::default(), |_| Typed::Waits);
+                // Shift on its own is for the next letter.
+                flow.handle(Event::Key { code: vk::LSHIFT, scan: 0x2A, down: true });
+                assert!(flow.mods.accents.any_waiting());
+                flow.handle(Event::Key { code: between, scan: 0, down: true });
+                assert!(!flow.mods.accents.any_waiting());
+            }
+            let (mut flow, _sent) = on_phone();
+            flow.to_pc = to_pc;
+            flow.mods.accents.key(1, Stroke::default(), |_| Typed::Waits);
+            flow.handle(Event::Fired);
+            assert!(!flow.mods.accents.any_waiting());
+        }
     }
 
     /// The window under (`x`, `y`) and the process it belongs to.

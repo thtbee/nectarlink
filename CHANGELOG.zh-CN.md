@@ -315,6 +315,8 @@ missing.
   用电脑键盘操作旁边的手机时，按键会遵循当前键盘布局
 - The keyboard works on another PC beside this one after NectarLink restarts
   重启 NectarLink 后，键盘也能操作旁边的另一台电脑
+- Accents reach the device beside your PC
+  在旁边的设备上输入时，重音符号不再丢失
 - The device you pick on the PC stays selected
   在电脑上选中的设备不会再自动切换
 - The camera window says when the picture stopped and why
