@@ -34,9 +34,9 @@ struct PhotoLibrary: Sendable {
         let first: [PHAssetCollectionSubtype] = [.smartAlbumUserLibrary, .smartAlbumScreenshots]
         let more: [PHAssetCollectionSubtype] = [.smartAlbumFavorites, .smartAlbumVideos, .smartAlbumSelfPortraits, .smartAlbumLivePhotos]
         let smart = { (subtype: PHAssetCollectionSubtype) in
-            PHAssetCollection.fetchAssetCollections(with: .smartAlbum, subtype: subtype, options: nil).all
+            Self.all(PHAssetCollection.fetchAssetCollections(with: .smartAlbum, subtype: subtype, options: nil))
         }
-        let own = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .any, options: nil).all
+        let own = Self.all(PHAssetCollection.fetchAssetCollections(with: .album, subtype: .any, options: nil))
         return first.flatMap(smart).compactMap(album)
             + (more.flatMap(smart) + own).compactMap(album).sorted { $0.count > $1.count }
     }
@@ -107,12 +107,17 @@ struct PhotoLibrary: Sendable {
     }
 
     private static func item(_ asset: PHAsset, id: String, date: Int64) -> PhotoItem {
-        PhotoItem(
-            id: id, name: original(asset)?.originalFilename ?? "IMG", date: date,
-            // Photos doesn't tell apps the size before it has the file.
-            size: 0, width: UInt32(asset.pixelWidth), height: UInt32(asset.pixelHeight),
+        let resource = original(asset)
+        return PhotoItem(
+            id: id, name: resource?.originalFilename ?? "IMG", date: date, size: size(resource), width: UInt32(asset.pixelWidth), height: UInt32(asset.pixelHeight),
             duration: asset.mediaType == .video ? UInt32(asset.duration * 1000) : nil, album: nil
         )
+    }
+
+    /// 0 before iOS 27, where Photos doesn't tell an app the size before it has the file.
+    private static func size(_ resource: PHAssetResource?) -> UInt64 {
+        guard #available(iOS 27, *), let size = resource?.__dataSize else { return 0 }
+        return size.uint64Value
     }
 
     // MARK: Pictures
@@ -139,14 +144,12 @@ struct PhotoLibrary: Sendable {
 
     /// `image` as a JPEG of at most `limit` bytes and `side` pixels: rather less sharp than too large.
     static func jpeg(_ image: UIImage, side: Int, limit: Int) -> Data? {
-        let longer = max(image.size.width * image.scale, image.size.height * image.scale)
-        guard longer > 0 else { return nil }
-        for (scale, quality) in [(1.0, 0.8), (1, 0.6), (1, 0.4), (0.7, 0.5), (0.5, 0.4)] {
-            let factor = min(1, Double(side) / longer) * scale
-            let size = CGSize(
-                width: max(1, (image.size.width * image.scale * factor).rounded()),
-                height: max(1, (image.size.height * image.scale * factor).rounded())
-            )
+        let width = image.size.width * image.scale, height = image.size.height * image.scale
+        guard width > 0, height > 0 else { return nil }
+        let steps: [(scale: CGFloat, quality: CGFloat)] = [(1, 0.8), (1, 0.6), (1, 0.4), (0.7, 0.5), (0.5, 0.4)]
+        for (scale, quality) in steps {
+            let factor = min(1, CGFloat(side) / max(width, height)) * scale
+            let size = CGSize(width: max(1, (width * factor).rounded()), height: max(1, (height * factor).rounded()))
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
             format.opaque = true
@@ -254,11 +257,15 @@ struct PhotoLibrary: Sendable {
         let assets = assets(Array(ids.prefix(Self.batch)))
         guard !assets.isEmpty else { return }
         nonisolated(unsafe) let deleted = assets as NSArray
-        PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest.deleteAssets(deleted) }
+        PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(deleted) }, completionHandler: nil)
+    }
+
+    private static func all<Thing: AnyObject>(_ result: PHFetchResult<Thing>) -> [Thing] {
+        result.objects(at: IndexSet(integersIn: 0..<result.count))
     }
 
     private func assets(_ ids: [String]) -> [PHAsset] {
-        PHAsset.fetchAssets(withLocalIdentifiers: ids.map(Self.localIdentifier), options: nil).all
+        Self.all(PHAsset.fetchAssets(withLocalIdentifiers: ids.map(Self.localIdentifier), options: nil))
     }
 
     // MARK: New ones
@@ -269,18 +276,15 @@ struct PhotoLibrary: Sendable {
         options.predicate = NSPredicate(format: "creationDate > %@ AND mediaType == %d", date as NSDate, PHAssetMediaType.image.rawValue)
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         options.fetchLimit = limit
-        return PHAsset.fetchAssets(with: options).all.reversed().compactMap { asset in
+        return Self.all(PHAsset.fetchAssets(with: options)).reversed().compactMap { asset in
             guard let preview = Self.jpeg(asset, side: Self.previewSide, limit: Self.previewLimit) else { return nil }
+            let resource = Self.original(asset)
             return Photo(
-                id: Self.id(asset.localIdentifier), name: Self.original(asset).map(Self.name) ?? "IMG", size: 0,
+                id: Self.id(asset.localIdentifier), name: resource.map(Self.name) ?? "IMG", size: Self.size(resource),
                 taken: Self.date(asset) / 1000, screenshot: asset.mediaSubtypes.contains(.photoScreenshot), thumb: preview
             )
         }
     }
-}
-
-extension PHFetchResult where ObjectType: NSObject {
-    fileprivate var all: [ObjectType] { objects(at: IndexSet(integersIn: 0..<count)) }
 }
 
 /// Tells when the photo library changed: once for a burst of changes.

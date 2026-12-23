@@ -17,7 +17,7 @@ final class BackgroundTime {
         guard id == .invalid else { return }
         id = UIApplication.shared.beginBackgroundTask(withName: "app.nectarlink.close") { [weak self] in
             // iOS stops the app for good if this isn't given back at once.
-            MainActor.assumeIsolated { self?.end() }
+            self?.end()
         }
     }
 

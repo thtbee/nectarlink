@@ -123,7 +123,8 @@ struct KeyVaultTests {
         let secret = Data((0..<32).map { UInt8($0) })
         let sealed = try protector.protect(plaintext: secret)
         #expect(sealed.count == 32 + 12 + 16)
-        #expect(sealed != (try protector.protect(plaintext: secret)))
+        let again = try protector.protect(plaintext: secret)
+        #expect(sealed != again)
         #expect(try protector.unprotect(ciphertext: sealed) == secret)
     }
 

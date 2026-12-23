@@ -19,7 +19,7 @@ struct Arrival: Identifiable, Equatable, Sendable {
     let pcName: String
     let kind: Kind
 
-    /// One line about it. `nil` for a task that still runs: nothing to say yet.
+    /// One line about it.
     var text: String {
         switch kind {
         case .link(let url):

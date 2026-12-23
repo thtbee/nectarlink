@@ -39,12 +39,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(
-        _ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?
-    ) -> UIInterfaceOrientationMask {
-        ScreenTurning.allowed
-    }
-
-    func application(
         _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         stage.services.model.notifier.activate()
@@ -77,6 +71,7 @@ final class Stage {
             guard let state = name.flatMap(PreviewModel.State.init) else { return }
             services.lifecycle.disappeared()
             services = AppServices(preview: state)
+            ScreenStates.prepare(services.model, services.router)
             return
         }
         #endif
