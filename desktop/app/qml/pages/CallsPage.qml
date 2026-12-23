@@ -873,9 +873,12 @@ Item {
         Txt {
             id: dayHeader
             width: parent.width
-            height: row.newDay ? implicitHeight + 18 : 0
+            // Its own height: one worked out from implicitHeight is a binding loop,
+            // as text that can be cut short measures itself by its height.
+            height: row.newDay ? undefined : 0
             visible: row.newDay
-            topPadding: 10
+            topPadding: 19
+            bottomPadding: 9
             leftPadding: 20
             role: "label"
             muted: true

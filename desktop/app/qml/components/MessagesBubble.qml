@@ -48,9 +48,10 @@ Item {
     Txt {
         id: day
         width: parent.width
-        height: bubble.newDay ? implicitHeight + 20 : 0
+        height: bubble.newDay ? undefined : 0
         visible: bubble.newDay
-        topPadding: 8
+        topPadding: 18
+        bottomPadding: 10
         horizontalAlignment: Text.AlignHCenter
         role: "label"
         muted: true
@@ -62,8 +63,10 @@ Item {
         anchors.top: day.bottom
         anchors.left: parent.left
         anchors.leftMargin: 30
-        height: bubble.showSender ? implicitHeight + 2 : 0
+        height: bubble.showSender ? undefined : 0
         visible: bubble.showSender
+        topPadding: 1
+        bottomPadding: 1
         role: "bodySmall"
         muted: true
         text: bubble.message.sender || ""
