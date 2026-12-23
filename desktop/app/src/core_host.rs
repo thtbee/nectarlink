@@ -239,6 +239,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         cap::BACKUP_CONTACTS_SHOW.into(),
         cap::TOGGLES_SHOW.into(),
         cap::MIRROR_VIEW.into(),
+        cap::MIRROR_VIEW_ASK.into(),
         cap::MIRROR_APP_PROFILES.into(),
         cap::MIRROR_LISTEN.into(),
         // The phone's sound may come as Opus, about a tenth of PCM's data (#1043);
@@ -1511,6 +1512,7 @@ mod capability_tests {
         "backup.contacts.show",
         "toggles.show",
         "mirror.view",
+        "mirror.view.ask",
         "mirror.app_profiles",
         "mirror.listen",
         "mirror.audio.opus",

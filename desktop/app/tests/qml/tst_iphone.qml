@@ -61,7 +61,8 @@ Item {
             "calls.audio_test", "mirroring.control", "mirroring.app_windows", "mirroring.app_uninstall",
             "mirroring.app_manage", "mirroring.app_list_all", "mirroring.key_mapping", "mirroring.sound",
             "mirroring.sound_from_phone"]
-        readonly property var later: ["camera.continuity", "remote.pc_files", "mirroring.view", "mirroring.audio",
+        readonly property var later: ["camera.continuity", "remote.pc_files", "mirroring.view", "mirroring.view_from_phone",
+            "mirroring.audio",
             "camera.webcam_screen", "mirror.windows", "mirror.camera", "camera.webcam", "media.phone_mic",
             "media.play_on_phone", "files.storage", "files.browse_phone", "files.recordings", "notifications.mirror",
             "calls.alerts", "calls.control", "media.phone_control", "messages.sms", "calls.log", "calls.dial", "calls.audio"]
