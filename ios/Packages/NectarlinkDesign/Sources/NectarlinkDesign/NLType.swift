@@ -56,24 +56,19 @@ enum Face: String, CaseIterable {
     case monoBold = "SpaceMono-Bold"
 
     /// The faces iOS took. Registered once, the first time one is asked for.
-    private static let available: [Face: CTFont] = {
-        var found: [Face: CTFont] = [:]
-        for face in Face.allCases {
-            guard let url = Bundle.module.url(forResource: face.rawValue, withExtension: "ttf", subdirectory: "Fonts")
-            else { continue }
-            // Fails when it's registered already, which is as good.
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-            if let font = UIFont(name: face.rawValue, size: 17) {
-                found[face] = font as CTFont
-            }
-        }
-        return found
-    }()
+    private static let available = Set(allCases.filter { face in
+        guard let url = Bundle.module.url(forResource: face.rawValue, withExtension: "ttf", subdirectory: "Fonts")
+        else { return false }
+        // Fails when it's registered already, which is as good.
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        return UIFont(name: face.rawValue, size: 17) != nil
+    })
 
     /// Whether the face has every letter of `text`. A title half in one face and half in
     /// another looks broken, so it's all or nothing.
     func covers(_ text: String) -> Bool {
-        guard let font = Self.available[self] else { return false }
+        guard Self.available.contains(self) else { return false }
+        let font = CTFontCreateWithName(rawValue as CFString, 17, nil)
         let units = Array(text.utf16.filter { $0 != 0x200E && $0 != 0x200F })
         guard !units.isEmpty else { return true }
         var glyphs = [CGGlyph](repeating: 0, count: units.count)
