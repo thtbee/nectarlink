@@ -1347,9 +1347,11 @@ impl qobject::AppController {
 
     pub fn open_phone_storage(&self, device: &QString) {
         let Some(id) = super::parse_device(device) else { return };
-        if let Err(e) = crate::storage::open_in_explorer(id) {
-            show_message(e);
-        }
+        crate::transfers::while_opening_on_linux(move || {
+            if let Err(e) = crate::storage::open_in_explorer(id) {
+                show_message(e);
+            }
+        });
     }
 
     pub fn trim_working_set(&self) {

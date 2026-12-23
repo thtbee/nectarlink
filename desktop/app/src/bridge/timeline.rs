@@ -551,12 +551,9 @@ pub(super) fn open(entry: &TimelineEntry, primary_path: &str) {
     match entry.kind {
         TimelineKind::File | TimelineKind::Photo | TimelineKind::Recording => {
             if !primary_path.is_empty() {
-                let path = Path::new(primary_path);
-                if path.exists() {
-                    crate::transfers::open(path);
-                } else {
+                crate::transfers::open_or(primary_path.into(), || {
                     show_message(tr!("Timeline", "That file was moved or deleted."));
-                }
+                });
             }
         }
         TimelineKind::Link => {
@@ -564,9 +561,12 @@ pub(super) fn open(entry: &TimelineEntry, primary_path: &str) {
             // Entries come from other devices: open web and map links only.
             match crate::links::as_link(url) {
                 Some(url) => {
-                    if let Err(e) = crate::links::open_here(url) {
-                        show_message(e);
-                    }
+                    let url = url.to_owned();
+                    crate::transfers::while_opening_on_linux(move || {
+                        if let Err(e) = crate::links::open_here(&url) {
+                            show_message(e);
+                        }
+                    });
                 }
                 None => show_message(tr!("Timeline", "That isn't a web link.")),
             }
@@ -619,12 +619,9 @@ pub(super) fn media_kind(path: &str) -> &'static str {
 /// Shows an entry's saved file, folder, photo or recording in the file manager.
 pub(super) fn reveal(primary_path: &str) {
     if !primary_path.is_empty() {
-        let path = Path::new(primary_path);
-        if path.exists() {
-            crate::transfers::show_in_folder(path);
-        } else {
+        crate::transfers::show_in_folder_or(primary_path.into(), || {
             show_message(tr!("Timeline", "That file was moved or deleted."));
-        }
+        });
     }
 }
 

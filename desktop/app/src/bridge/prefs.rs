@@ -651,22 +651,26 @@ pub mod qobject {
         #[cxx_name = "movePinnedApp"]
         fn move_pinned_app(self: Pin<&mut Preferences>, device_id: &QString, key: &QString, to: &QString);
         /// Saves the preferences to a settings file (#1607), from a picker's
-        /// `file:` URL; whether it did. Says so either way.
+        /// `file:` URL, in the background. Says whether it did.
         #[qinvokable]
         #[cxx_name = "exportSettings"]
-        fn export_settings(self: &Preferences, url: &QString) -> bool;
-        /// What importing the settings file at a picker's URL would do, as
-        /// JSON `{ ok, error, applied, changed, skipped, excluded }`, without
-        /// changing anything (#1607).
+        fn export_settings(self: &Preferences, url: &QString);
+        /// Works out what importing the settings file at a picker's URL would
+        /// do, without changing anything (#1607); `settingsFileChecked` has it.
         #[qinvokable]
         #[cxx_name = "checkSettingsFile"]
-        fn check_settings_file(self: &Preferences, url: &QString) -> QString;
-        /// Imports the settings file at a picker's URL (#1607): its valid keys
-        /// apply, the rest stay as they are. Says how it went; the same JSON
-        /// as `checkSettingsFile`.
+        fn check_settings_file(self: &Preferences, url: &QString);
+        /// What `checkSettingsFile` found for `url`, as JSON `{ ok, error,
+        /// applied, changed, skipped, excluded, shortened }`.
+        #[qsignal]
+        #[cxx_name = "settingsFileChecked"]
+        fn settings_file_checked(self: Pin<&mut Preferences>, url: QString, report: QString);
+        /// Imports the settings file at a picker's URL (#1607), read in the
+        /// background: its valid keys apply, the rest stay as they are. Says
+        /// how it went.
         #[qinvokable]
         #[cxx_name = "importSettings"]
-        fn import_settings(self: Pin<&mut Preferences>, url: &QString) -> QString;
+        fn import_settings(self: &Preferences, url: &QString);
         /// A phone's apps hidden from Apps (#1606) as a JSON list of app keys.
         #[qinvokable]
         #[cxx_name = "hiddenApps"]

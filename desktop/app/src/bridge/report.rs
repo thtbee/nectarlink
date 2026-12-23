@@ -119,8 +119,7 @@ pub mod qobject {
         fn looks_like_contact(self: &Report, text: &QString) -> bool;
 
         /// Opens a new GitHub issue for the report made last, with its
-        /// area, versions and description filled in. False when there's
-        /// none, or the browser didn't open.
+        /// area, versions and description filled in. False when there's none.
         #[qinvokable]
         #[cxx_name = "openOnGithub"]
         fn open_on_github(self: &Report) -> bool;
@@ -276,13 +275,12 @@ impl qobject::Report {
         else {
             return false;
         };
-        match crate::platform::shell::open_url(&url) {
-            Ok(()) => true,
-            Err(e) => {
+        crate::transfers::while_opening_on_linux(move || {
+            if let Err(e) = crate::platform::shell::open_url(&url) {
                 tracing::warn!(error = %e, "can't open the new issue page");
-                false
             }
-        }
+        });
+        true
     }
 }
 
@@ -466,7 +464,15 @@ impl qobject::Report {
 
     pub fn open_sent_issue(&self) -> bool {
         let issue = *self.sent_issue();
-        issue > 0 && crate::platform::shell::open_url(&send::issue_url(issue as u64)).is_ok()
+        if issue <= 0 {
+            return false;
+        }
+        crate::transfers::while_opening_on_linux(move || {
+            if let Err(e) = crate::platform::shell::open_url(&send::issue_url(issue as u64)) {
+                tracing::warn!(error = %e, "can't open the sent report's page");
+            }
+        });
+        true
     }
 }
 

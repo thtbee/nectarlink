@@ -156,9 +156,11 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
     if let Some(dev_str) = id.strip_prefix("action:phone_storage:")
         && let Ok(dev) = dev_str.parse::<DeviceId>()
     {
-        if let Err(e) = crate::storage::open_in_explorer(dev) {
-            show_message(e);
-        }
+        crate::transfers::while_opening_on_linux(move || {
+            if let Err(e) = crate::storage::open_in_explorer(dev) {
+                show_message(e);
+            }
+        });
         return None;
     }
     if let Some(dev_str) = id.strip_prefix("action:handoff_file:")
@@ -222,12 +224,9 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
     }
 
     if let Some(path_str) = id.strip_prefix("timeline_open:") {
-        let path = PathBuf::from(path_str);
-        if path.exists() {
-            crate::transfers::open(&path);
-        } else {
+        crate::transfers::open_or(PathBuf::from(path_str), || {
             show_message(tr!("CommandPalette", "That file is no longer in its saved location."));
-        }
+        });
         return None;
     }
 
@@ -253,7 +252,10 @@ fn open_voice_recordings(device: DeviceId) {
     let data_dir = &core_host::host().data_dir;
     let settings = crate::settings::saved(data_dir);
     let folder = crate::recordings::effective_folder(settings.recordings_folder.as_deref());
-    let _ = std::fs::create_dir_all(&folder);
+    let made = folder.clone();
+    crate::transfers::while_opening(move || {
+        let _ = std::fs::create_dir_all(&made);
+    });
     crate::transfers::open(&folder);
     let phone_name =
         core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));

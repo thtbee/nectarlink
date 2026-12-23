@@ -632,6 +632,10 @@ pub fn run_last_suggestion() {
         return;
     };
     crate::platform::toast::remove(TOAST_GROUP, "clip_suggestion");
+    crate::transfers::while_opening_on_linux(move || run_suggestion(device, &suggestion));
+}
+
+fn run_suggestion(device: DeviceId, suggestion: &ClipSuggestion) {
     let result = match suggestion.kind {
         ClipKind::WebLink => crate::platform::shell::open_url(&suggestion.target),
         ClipKind::StreetAddress => crate::platform::shell::open_maps(&suggestion.target),

@@ -971,47 +971,12 @@ impl qobject::ClipboardOverlays {
 
         match kind_str.as_str() {
             "photo" | "screenshot" => {
-                let p = std::path::Path::new(&s);
-                if !s.is_empty() && p.exists() {
-                    match action_str.as_str() {
-                        "folder" | "reveal" | "save" => crate::transfers::show_in_folder(p),
-                        "copy" => {
-                            let mime = match p
-                                .extension()
-                                .and_then(|e| e.to_str())
-                                .map(str::to_ascii_lowercase)
-                                .as_deref()
-                            {
-                                Some("png") => "image/png",
-                                _ => "image/jpeg",
-                            };
-                            let p = p.to_path_buf();
-                            // Reading and decoding a whole photo takes a while.
-                            nectarlink_core::threads::spawn("copy-photo", move || {
-                                match std::fs::read(&p)
-                                    .map_err(|e| e.to_string())
-                                    .and_then(|b| crate::platform::clipboard::write_image(mime, &b))
-                                {
-                                    Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
-                                    Err(_) => show_message(tr!(
-                                        "App",
-                                        "The photo couldn't be copied to the clipboard."
-                                    )),
-                                }
-                            });
-                        }
-                        _ => crate::transfers::open(p),
-                    }
-                } else if !s.is_empty()
-                    && let (Some(dev), _, _) = resolve_shelf_device(super::app::current_device())
-                {
-                    let toast_action = match action_str.as_str() {
-                        "save" => Some(crate::photos::ACTION_SAVE),
-                        "copy" => Some(crate::photos::ACTION_COPY),
-                        _ => None,
-                    };
-                    crate::photos::on_toast(&format!("{dev} {s}"), toast_action);
+                if s.is_empty() {
+                    return;
                 }
+                let (device, _, _) = resolve_shelf_device(super::app::current_device());
+                // Whether it's there can take a while to say, on a drive that sleeps.
+                crate::transfers::while_opening(move || activate_shelf_photo(s, &action_str, device));
             }
             "clip" => {
                 if !s.is_empty() {
@@ -1021,19 +986,53 @@ impl qobject::ClipboardOverlays {
                 }
             }
             "file" => {
-                let p = std::path::Path::new(&s);
-                if !s.is_empty() && p.exists() {
-                    if action_str == "folder" || action_str == "reveal" {
-                        crate::transfers::show_in_folder(p);
-                    } else {
-                        crate::transfers::open(p);
-                    }
+                let gone = || show_message(tr!("App", "That file is no longer in its saved location."));
+                if s.is_empty() {
+                    gone();
+                } else if action_str == "folder" || action_str == "reveal" {
+                    crate::transfers::show_in_folder_or(s.into(), gone);
                 } else {
-                    show_message(tr!("App", "That file is no longer in its saved location."));
+                    crate::transfers::open_or(s.into(), gone);
                 }
             }
             _ => {}
         }
+    }
+}
+
+/// Opens, shows or copies a photo of the Shelf: the file `photo` names on this
+/// PC, or else the photo of `device` with that ID.
+fn activate_shelf_photo(photo: String, action: &str, device: Option<DeviceId>) {
+    let path = std::path::PathBuf::from(&photo);
+    if !path.exists() {
+        let Some(device) = device else { return };
+        let toast_action = match action {
+            "save" => Some(crate::photos::ACTION_SAVE),
+            "copy" => Some(crate::photos::ACTION_COPY),
+            _ => None,
+        };
+        return crate::photos::on_toast(&format!("{device} {photo}"), toast_action);
+    }
+    match action {
+        "folder" | "reveal" | "save" => crate::transfers::show_in_folder(&path),
+        "copy" => {
+            let mime = match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref()
+            {
+                Some("png") => "image/png",
+                _ => "image/jpeg",
+            };
+            // Reading and decoding a whole photo takes a while.
+            nectarlink_core::threads::spawn("copy-photo", move || {
+                match std::fs::read(&path)
+                    .map_err(|e| e.to_string())
+                    .and_then(|b| crate::platform::clipboard::write_image(mime, &b))
+                {
+                    Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
+                    Err(_) => show_message(tr!("App", "The photo couldn't be copied to the clipboard.")),
+                }
+            });
+        }
+        _ => crate::transfers::open(&path),
     }
 }
 

@@ -113,9 +113,12 @@ QtObject {
     property string settingsFileReport: '{"ok":true,"error":"","applied":3,"changed":2,"skipped":[],"excluded":0}'
     property var settingsExports: []
     property var settingsImports: []
-    function exportSettings(url) { settingsExports = settingsExports.concat([url]); return true }
-    function checkSettingsFile(url) { return settingsFileReport }
-    function importSettings(url) { settingsImports = settingsImports.concat([url]); return settingsFileReport }
+    function exportSettings(url) { settingsExports = settingsExports.concat([url]) }
+    signal settingsFileChecked(string url, string report)
+    // Off: the file's folder hasn't answered yet.
+    property bool settingsFileAnswers: true
+    function checkSettingsFile(url) { if (settingsFileAnswers) settingsFileChecked(url, settingsFileReport) }
+    function importSettings(url) { settingsImports = settingsImports.concat([url]) }
     // Apps hidden from the Apps page, and phones whose page leaves out turned-off apps (#1606).
     property var hidden: ({})
     property var hideOff: ({})

@@ -384,8 +384,46 @@ pub fn resume(id: &str) {
     }
 }
 
-/// Opens a received file with its app (or a folder in File Explorer).
+/// Opens files and folders, one after another: the folder can be on a drive that's
+/// slow to answer, and on Linux the desktop can take seconds to start an app.
+static OPENS: crate::worker::Worker = crate::worker::Worker::new("open-files");
+
+/// Runs `job`, which opens something or first looks whether it's still there,
+/// off the calling thread and after what was opened before it.
+pub fn while_opening(job: impl FnOnce() + Send + 'static) {
+    OPENS.run(job);
+}
+
+/// The same for what only Linux takes long over (a link, NectarLink's own
+/// folders); elsewhere `job` runs here.
+pub fn while_opening_on_linux(job: impl FnOnce() + Send + 'static) {
+    if cfg!(target_os = "linux") { OPENS.run(job) } else { job() }
+}
+
+/// Opens a received file with its app (or a folder in File Explorer). Returns
+/// at once; a file that doesn't open is logged.
 pub fn open(path: &Path) {
+    let path = path.to_path_buf();
+    while_opening(move || open_now(&path));
+}
+
+/// Shows a received file or folder in File Explorer, selected. Returns at once.
+pub fn show_in_folder(path: &Path) {
+    let path = path.to_path_buf();
+    while_opening(move || show_in_folder_now(&path));
+}
+
+/// [`open`] for a file that may be gone: then `gone` runs instead.
+pub fn open_or(path: PathBuf, gone: impl FnOnce() + Send + 'static) {
+    while_opening(move || if path.exists() { open_now(&path) } else { gone() });
+}
+
+/// [`show_in_folder`] for a file that may be gone: then `gone` runs instead.
+pub fn show_in_folder_or(path: PathBuf, gone: impl FnOnce() + Send + 'static) {
+    while_opening(move || if path.exists() { show_in_folder_now(&path) } else { gone() });
+}
+
+fn open_now(path: &Path) {
     if path.to_str().is_some_and(|s| s.starts_with("req:")) {
         crate::bridge::app::request_activation();
         return;
@@ -408,8 +446,7 @@ pub fn open(path: &Path) {
     }
 }
 
-/// Shows a received file or folder in File Explorer, selected.
-pub fn show_in_folder(path: &Path) {
+fn show_in_folder_now(path: &Path) {
     if path.to_str().is_some_and(|s| s.starts_with("req:")) {
         crate::bridge::app::request_activation();
         return;
@@ -454,7 +491,7 @@ pub fn show_files_in_folder(folder: &Path, files: &[PathBuf]) {
         // Files a failed placement left elsewhere: show where they are.
         let target = match existing.first().and_then(|first| first.parent()) {
             Some(parent) if existing.iter().all(|p| p.parent() == Some(parent)) => parent.to_path_buf(),
-            Some(_) => return show_in_folder(existing[0]),
+            Some(_) => return show_in_folder_now(existing[0]),
             None => folder,
         };
         if !target.exists() {

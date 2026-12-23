@@ -3,8 +3,9 @@
 //! `crate::settings::transfer`'s; this reads and writes it for Settings and
 //! applies an imported one to the running app.
 
-use std::pin::Pin;
+use std::{path::Path, pin::Pin};
 
+use cxx_qt::Threading;
 use cxx_qt_lib::QString;
 
 use super::{folders::folder_from_url, qobject};
@@ -17,7 +18,11 @@ use crate::{
     },
 };
 
-/// What checking or importing a file found, for Settings: `{ ok, error,
+/// Reads and writes the files, in the order asked: the user's folder can be on
+/// a drive that's slow to answer.
+static FILES: crate::worker::Worker = crate::worker::Worker::new("settings-file");
+
+/// What checking a file found, for Settings: `{ ok, error,
 /// applied, changed, skipped, excluded, shortened }`, `skipped` the keys
 /// left out, in name order, and `shortened` what's then kept for less time
 /// than now, as `{ key, days }`.
@@ -49,21 +54,21 @@ fn report(result: &Result<transfer::Imported, String>) -> QString {
     QString::from(&value.to_string())
 }
 
-/// The text of the settings file a picker's URL names, or why it can't be read.
-fn read_file(url: &QString) -> Result<String, String> {
+/// The text of the settings file at `path` (none: the picker's URL named no
+/// file here), or why it can't be read.
+fn read_file(path: Option<&Path>) -> Result<String, String> {
     let unreadable = || tr!("Prefs", "Couldn't read this file.");
-    let path = folder_from_url(url).ok_or_else(unreadable)?;
-    let size = std::fs::metadata(&path).map_err(|_| unreadable())?.len();
+    let path = path.ok_or_else(unreadable)?;
+    let size = std::fs::metadata(path).map_err(|_| unreadable())?.len();
     if size > transfer::MAX_FILE_BYTES {
         return Err(tr!("Prefs", "This isn't a NectarLink settings file."));
     }
-    std::fs::read_to_string(&path).map_err(|_| tr!("Prefs", "This isn't a NectarLink settings file."))
+    std::fs::read_to_string(path).map_err(|_| tr!("Prefs", "This isn't a NectarLink settings file."))
 }
 
-/// The file at `url` read for importing over `current`.
-fn read_import(url: &QString, current: &Settings) -> Result<transfer::Imported, String> {
-    let text = read_file(url)?;
-    transfer::import(&text, current).map_err(|error| match error {
+/// The text [`read_file`] gave, read for importing over `current`.
+fn read_import(text: Result<String, String>, current: &Settings) -> Result<transfer::Imported, String> {
+    transfer::import(&text?, current).map_err(|error| match error {
         ImportError::NotJson | ImportError::NotSettings => {
             tr!("Prefs", "This isn't a NectarLink settings file.")
         }
@@ -73,42 +78,60 @@ fn read_import(url: &QString, current: &Settings) -> Result<transfer::Imported, 
     })
 }
 
+/// Writes a settings file only its user can read; whether it's all on the disk.
+fn write_file(path: Option<&Path>, text: &str) -> bool {
+    path.is_some_and(|path| {
+        crate::settings::create_private_file(path)
+            .and_then(|mut file| {
+                use std::io::Write;
+                file.write_all(text.as_bytes())?;
+                file.sync_all()
+            })
+            .inspect_err(|e| tracing::warn!(error = %e, "can't export the settings"))
+            .is_ok()
+    })
+}
+
 impl qobject::Preferences {
-    pub fn export_settings(&self, url: &QString) -> bool {
+    pub fn export_settings(&self, url: &QString) {
         let text = transfer::export(&self.current_settings(), env!("CARGO_PKG_VERSION"));
-        let saved = folder_from_url(url).is_some_and(|path| {
-            crate::settings::create_private_file(&path)
-                .and_then(|mut file| {
-                    use std::io::Write;
-                    file.write_all(text.as_bytes())?;
-                    file.sync_all()
-                })
-                .inspect_err(|e| tracing::warn!(error = %e, "can't export the settings"))
-                .is_ok()
+        let path = folder_from_url(url);
+        FILES.run(move || {
+            show_message(if write_file(path.as_deref(), &text) {
+                tr!("Prefs", "Settings saved to a file.")
+            } else {
+                tr!("Prefs", "Couldn't save the settings.")
+            });
         });
-        show_message(if saved {
-            tr!("Prefs", "Settings saved to a file.")
-        } else {
-            tr!("Prefs", "Couldn't save the settings.")
-        });
-        saved
     }
 
-    pub fn check_settings_file(&self, url: &QString) -> QString {
-        report(&read_import(url, &self.current_settings()))
+    pub fn check_settings_file(&self, url: &QString) {
+        let (qt, path, url) = (self.qt_thread(), folder_from_url(url), String::from(url));
+        FILES.run(move || {
+            let text = read_file(path.as_deref());
+            let _ = qt.queue(move |p| {
+                let found = report(&read_import(text, &p.current_settings()));
+                p.settings_file_checked(QString::from(&url), found);
+            });
+        });
     }
 
-    pub fn import_settings(mut self: Pin<&mut Self>, url: &QString) -> QString {
-        let current = self.current_settings();
-        let result = read_import(url, &current);
-        match &result {
-            Ok(imported) => {
-                self.as_mut().apply_imported(&current, imported.settings.clone());
-                show_message(tr!("Prefs", "Settings imported."));
-            }
-            Err(error) => show_message(error.clone()),
-        }
-        report(&result)
+    pub fn import_settings(&self, url: &QString) {
+        let (qt, path) = (self.qt_thread(), folder_from_url(url));
+        FILES.run(move || {
+            let text = read_file(path.as_deref());
+            let _ = qt.queue(move |p| {
+                // Over the settings as they are now: some may have changed since it was picked.
+                let current = p.current_settings();
+                match read_import(text, &current) {
+                    Ok(imported) => {
+                        p.apply_imported(&current, imported.settings);
+                        show_message(tr!("Prefs", "Settings imported."));
+                    }
+                    Err(error) => show_message(error),
+                }
+            });
+        });
     }
 
     /// Puts imported settings to work, as if each had been changed here: the

@@ -1315,6 +1315,24 @@ Item {
             Preferences.settingsFileReport = '{"ok":true,"error":"","applied":3,"changed":2,"skipped":[],"excluded":0}'
         }
 
+        // A slow folder answers later: only the file picked last is asked about.
+        function test_a_settings_file_that_answers_late_doesnt_replace_a_newer_pick() {
+            const page = make()
+            page.showSection("general")
+            Preferences.settingsFileAnswers = false
+            page.askToImport("file:///S:/slow.json")
+            page.askToImport("file:///C:/Users/me/second.json")
+            const sheet = () => onDemandParts(page).map((p) => p.item).find((it) => it && it.objectName === "settingsImportSheet")
+            verify(!sheet() || !sheet().opened, "nothing shows until the file is read")
+            Preferences.settingsFileChecked("file:///S:/slow.json", Preferences.settingsFileReport)
+            verify(!sheet() || !sheet().opened, "another file was picked since")
+            Preferences.settingsFileChecked("file:///C:/Users/me/second.json", Preferences.settingsFileReport)
+            verify(sheet() && sheet().opened)
+            compare(sheet().url, "file:///C:/Users/me/second.json")
+            sheet().close()
+            Preferences.settingsFileAnswers = true
+        }
+
         function test_importing_says_what_shorter_retention_deletes() {
             const page = make()
             page.showSection("general")

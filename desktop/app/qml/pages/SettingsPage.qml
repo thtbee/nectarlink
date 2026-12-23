@@ -834,10 +834,25 @@ Item {
     // file changes and what it leaves out, and asks.
     function exportSettings() { settingsExporter.load().open() }
     function importSettings() { settingsImporter.load().open() }
+    // The file being looked at; its folder can take a while to answer.
+    property string importAsked: ""
     function askToImport(url) {
-        let report = { ok: false, error: "", applied: 0, changed: 0, skipped: [], shortened: [] }
-        try { report = JSON.parse(Preferences.checkSettingsFile(url)) } catch (e) {}
-        settingsImportSheet.load().ask(url, report)
+        importAsked = url
+        Preferences.checkSettingsFile(url)
+    }
+    Connections {
+        target: Preferences
+        function onSettingsFileChecked(url, found) {
+            if (url === "" || url !== page.importAsked)
+                return
+            page.importAsked = ""
+            // Another page by now: nothing pops up over it.
+            if (!page.visible)
+                return
+            let report = { ok: false, error: "", applied: 0, changed: 0, skipped: [], shortened: [] }
+            try { report = JSON.parse(found) } catch (e) {}
+            settingsImportSheet.load().ask(url, report)
+        }
     }
 
     // What an import deletes by keeping something for less time than now,

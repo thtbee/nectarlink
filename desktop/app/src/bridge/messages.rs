@@ -9,6 +9,10 @@ use cxx_qt_lib::QString;
 
 use crate::{i18n::tr, messages, state::Changes};
 
+/// Copies and saves a conversation's pictures, in the order asked: the folder
+/// to save to can be slow to answer.
+static PICTURES: crate::worker::Worker = crate::worker::Worker::new("message-pictures");
+
 #[cxx_qt::bridge]
 pub mod qobject {
     unsafe extern "C++" {
@@ -445,23 +449,25 @@ impl qobject::Messages {
     }
 
     pub fn copy_image(&self, url: &QString) {
-        match messages::copy_picture(&String::from(url)) {
+        let url = String::from(url);
+        PICTURES.run(move || match messages::copy_picture(&url) {
             Ok(()) => crate::bridge::app::show_message(tr!("App", "Copied to clipboard.")),
             Err(reason) => {
                 tracing::warn!(reason, "can't copy a picture");
                 crate::bridge::app::show_message(tr!("App", "Couldn't copy to the clipboard."));
             }
-        }
+        });
     }
 
     pub fn save_image(&self, url: &QString, to: &QString) {
-        match messages::save_picture(&String::from(url), &String::from(to)) {
+        let (url, to) = (String::from(url), String::from(to));
+        PICTURES.run(move || match messages::save_picture(&url, &to) {
             Ok(()) => crate::bridge::app::show_message(tr!("Messages", "Picture saved.")),
             Err(reason) => {
                 tracing::warn!(reason, "can't save a picture");
                 crate::bridge::app::show_message(tr!("Messages", "The picture couldn't be saved."));
             }
-        }
+        });
     }
 
     pub fn image_save_suggestion(&self, url: &QString) -> QString {
