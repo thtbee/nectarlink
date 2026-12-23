@@ -15,7 +15,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  CRATES: -p nectarlink-iphone-bt
+  CRATES: -p nectarlink-iphone-bt -p nectarlink-iphone-radio
 
 jobs:
   crates:

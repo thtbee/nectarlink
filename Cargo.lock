@@ -2764,6 +2764,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nectarlink-iphone-radio"
+version = "0.1.7"
+dependencies = [
+ "nectarlink-iphone-bt",
+ "tokio",
+ "tracing",
+ "windows 0.101.0",
+ "zbus",
+]
+
+[[package]]
 name = "nectarlink-mcp"
 version = "0.1.7"
 dependencies = [

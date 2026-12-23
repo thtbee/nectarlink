@@ -217,7 +217,7 @@ fn note(bench: &Bench, app: &str, title: &str, ago: i64) -> Note {
 /// A bench that is connected, its first list given out.
 fn connected() -> Bench {
     let mut bench = Bench::default();
-    bench.secs(12);
+    bench.secs(17);
     bench.out();
     bench
 }
@@ -331,7 +331,7 @@ fn an_empty_iphone_takes_the_list_away_only_after_a_while() {
     let mut bench = Bench::default();
     bench.secs(5);
     assert_eq!(list(&bench.events()), None, "it may still be on its way");
-    bench.secs(10);
+    bench.secs(12);
     assert_eq!(list(&bench.events()).map(<[_]>::len), Some(0));
 }
 
@@ -458,7 +458,7 @@ fn a_time_zone_away_the_time_is_when_it_came() {
     let events = bench.events();
     let [Event::Posted(alert)] = events.as_slice() else { panic!("{events:?}") };
     let when = alert.when;
-    assert!((when / 1000 - (crate::fake::START + 12)).abs() <= 1, "{when}");
+    assert!((when / 1000 - (crate::fake::START + 17)).abs() <= 1, "{when}");
     // And it stays that, so what was cleared is known again.
     bench.phone.in_reach(false);
     bench.secs(5);

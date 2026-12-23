@@ -241,9 +241,15 @@ const BLOCKED_RETRY_LATER: Duration = Duration::from_secs(60);
 /// After this many tries a blocked service is asked less often.
 const BLOCKED_TRIES: u32 = 40;
 /// How long a silent subscription is left alone before it's made again: one
-/// made before the iPhone's user tapped Allow never says anything.
-const SILENT: [Duration; 4] =
-    [Duration::from_secs(30), Duration::from_secs(60), Duration::from_secs(120), Duration::from_secs(600)];
+/// made before the iPhone's user tapped Allow never says anything, and one the
+/// iPhone still had from the last time doesn't start over.
+const SILENT: [Duration; 5] = [
+    Duration::from_secs(5),
+    Duration::from_secs(30),
+    Duration::from_secs(60),
+    Duration::from_secs(120),
+    Duration::from_secs(600),
+];
 /// After an incoming call stops ringing, how long its "active call" may take.
 const ANSWERED_WITHIN: Duration = Duration::from_secs(3);
 /// Player values come in a burst: they're given out together.

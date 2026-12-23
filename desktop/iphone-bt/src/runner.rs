@@ -40,6 +40,7 @@ pub enum Status {
 
 /// What comes out of a runner.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::large_enum_variant, reason = "a few a minute; boxing would only add an allocation")]
 pub enum Out {
     Status(Status),
     Event(Event),

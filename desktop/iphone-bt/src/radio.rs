@@ -59,7 +59,7 @@ pub trait Radio {
 }
 
 /// A link to one iPhone, in reach or not. Dropping it lets go of the iPhone.
-pub trait Link {
+pub trait Link: Send {
     fn is_connected(&self) -> bool;
 
     /// Tries to reach the iPhone now. Whether it did shows in
