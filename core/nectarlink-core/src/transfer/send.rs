@@ -733,7 +733,7 @@ async fn expire_after_wait(shared: &Shared, id: &str, expires_at: i64) {
         return;
     }
     for _ in 0..20 {
-        match shared.store.expire_stale_queue_items(crate::now_unix_ms().max(expires_at)) {
+        match shared.expire_queue(crate::now_unix_ms().max(expires_at)) {
             Ok(_) => return,
             Err(e) => {
                 tracing::debug!(error = %e, "can't expire the queue item yet");

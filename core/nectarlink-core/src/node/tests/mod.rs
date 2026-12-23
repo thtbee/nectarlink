@@ -3,6 +3,7 @@
 use super::*;
 
 mod network_change_tests;
+mod new_socket_tests;
 
 #[cfg(test)]
 mod clipboard_expiry_tests;
@@ -15,6 +16,9 @@ mod seen_on_lan_tests;
 
 #[cfg(test)]
 mod dial_step_tests;
+
+#[cfg(test)]
+mod asleep_tests;
 
 #[cfg(test)]
 mod wake_tests;

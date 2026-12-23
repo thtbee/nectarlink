@@ -434,6 +434,15 @@ pub const PHOTOS_TRASH: &str = "photos.trash";
 /// (unless it offers `photos.delete.ask`), and a PC doesn't offer Move. Sent by phone/android.
 pub const PHOTOS_TRASH_CHECK: &str = "photos.trash-check";
 
+/// Knows devices that sleep (`presence.sleeps`): one of them that isn't connected isn't gone, so
+/// nothing alerts, runs a rule or dials it. Sent by phone/android, pc/windows, pc/linux, pc/macos,
+/// server.
+pub const PRESENCE_KNOWS_SLEEP: &str = "presence.knows-sleep";
+
+/// Its system stops the app whenever it isn't open (an iPhone): it isn't connected most of the
+/// time, and connects by itself when it's opened. Sent by nobody yet.
+pub const PRESENCE_SLEEPS: &str = "presence.sleeps";
+
 /// Sends (phone) or follows (PC) whether the phone is near the PC. Sent by phone/android,
 /// pc/windows, pc/linux, pc/macos.
 pub const PROXIMITY: &str = "proximity";
@@ -682,6 +691,8 @@ pub const ALL: &[&str] = &[
     PHOTOS_SHOW,
     PHOTOS_TRASH,
     PHOTOS_TRASH_CHECK,
+    PRESENCE_KNOWS_SLEEP,
+    PRESENCE_SLEEPS,
     PROXIMITY,
     PROXIMITY_ASK,
     RECORDER,

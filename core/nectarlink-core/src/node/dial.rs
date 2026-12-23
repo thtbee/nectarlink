@@ -31,19 +31,21 @@ pub(super) async fn await_dial_with_wake<T, E>(
     }
 }
 
-/// Dials `peer`, interrupting an in-flight non-USB dial if a USB tunnel comes up while waiting.
+/// Dials `peer`, interrupting an in-flight non-USB dial if a USB tunnel comes up while waiting,
+/// or once it can't get through any more (`give_up_dial`).
 async fn dial_with_usb_interrupt(
     node: &Arc<Shared>,
     peer: DeviceId,
-    wake: &Notify,
+    signals: &DialSignals,
     lan_timeouts: &mut u32,
     backoff: Duration,
 ) -> bool {
     let result = if node.usb_peer_addr(&peer).is_some() {
         node.dial(peer, lan_timeouts).await
     } else {
-        let Some(result) = await_dial_with_wake(node.dial(peer, lan_timeouts), wake, || {
-            node.usb_peer_addr(&peer).is_some() && node.session(&peer).is_none()
+        let Some(result) = await_dial_with_wake(node.dial(peer, lan_timeouts), &signals.wake, || {
+            signals.give_up_dial.swap(false, std::sync::atomic::Ordering::Relaxed)
+                || (node.usb_peer_addr(&peer).is_some() && node.session(&peer).is_none())
         })
         .await
         else {
@@ -231,6 +233,9 @@ pub(super) struct DialView {
     /// network came back or changed, or Reconnect was turned on. The other
     /// device has no reason to be dialing just now.
     pub(super) own_change: bool,
+    /// The peer is one that sleeps ([`crate::node::peer_sleeps`]): not connected, its app
+    /// most likely isn't running.
+    pub(super) peer_sleeps: bool,
 }
 
 /// The next thing the reconnect loop does for a peer it has no session with.
@@ -251,6 +256,12 @@ pub(super) fn dial_step(view: DialView) -> DialStep {
     // Reconnecting is off for this device, or there's no network it could
     // be on: don't dial until that changes (which wakes this loop).
     if !view.reconnects || view.nothing_to_dial {
+        return DialStep::Idle;
+    }
+    // It connects by itself when it's opened, and until then nothing answers. One try
+    // when this device just came (back) onto a network, in case it's open now: it may
+    // have dialed before this one could hear it.
+    if view.peer_sleeps && !view.own_change && !view.usb_outbound {
         return DialStep::Idle;
     }
     // Plugged in: the PC dials through the cable. Dial only if it hasn't by then.
@@ -303,6 +314,7 @@ pub(super) struct DialSignals {
     pub(super) wake: Arc<Notify>,
     pub(super) own_change: Arc<std::sync::atomic::AtomicBool>,
     pub(super) reconnect_on: Arc<std::sync::atomic::AtomicBool>,
+    pub(super) give_up_dial: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl DialSignals {
@@ -339,7 +351,7 @@ pub(super) async fn maintain(
     cancel: CancellationToken,
 ) {
     use std::sync::atomic::Ordering::Relaxed;
-    let DialSignals { wake, own_change, reconnect_on } = &signals;
+    let DialSignals { wake, own_change, reconnect_on, give_up_dial } = &signals;
     let mut backoff = BACKOFF_MIN;
     let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
@@ -383,9 +395,15 @@ pub(super) async fn maintain(
             };
             // A short-lived session (< 15s) just dropped (e.g. mobile data transition or
             // remote peer rejected non-LAN path): purge non-LAN addresses.
-            if purge_non_lan && let Some(n) = shared.upgrade() {
+            // Not one that ended because an app that sleeps was closed again.
+            if purge_non_lan
+                && !session.closed_because(SLEEPING)
+                && let Some(n) = shared.upgrade()
+            {
                 n.purge_non_lan_addrs(&peer);
             }
+            let sleeps_here = shared.upgrade().is_some_and(|n| n.sleeps_here());
+            let wait = if sleeps_here { open_redial_wait(wait, Duration::ZERO) } else { wait };
             // Sleep with exponential backoff so we never flap in a loop.
             let jitter = wait.mul_f64(rand::random::<f64>() * 0.2);
             let deadline = tokio::time::Instant::now() + wait + jitter;
@@ -403,19 +421,23 @@ pub(super) async fn maintain(
         }
         let view = DialView {
             reconnects: node.reconnects(&peer) && !node.removed_by_peer(&peer),
-            nothing_to_dial: node.nothing_to_dial(&peer),
+            nothing_to_dial: node.nothing_to_dial(&peer) || node.sleep.is_suspended(),
             usb_inbound,
             waited_for_usb,
             usb_outbound: node.usb_peer_addr(&peer).is_some(),
-            higher_id: node.id > peer,
+            // Nobody dials a device that sleeps, so it never waits for the other one to.
+            higher_id: node.id > peer && !node.sleeps_here(),
             backoff_at_min: backoff == BACKOFF_MIN,
             own_change: own_change.load(Relaxed),
+            peer_sleeps: node.sleeps(&peer),
         };
         let step = dial_step(view);
         if matches!(step, DialStep::Dial | DialStep::DeferThenDial) {
             own_change.store(false, Relaxed);
             reconnect_on.store(false, Relaxed);
+            give_up_dial.store(false, Relaxed);
         }
+        let dialing = std::time::Instant::now();
         let ok = match step {
             DialStep::Idle => {
                 lan_timeouts = 0;
@@ -460,10 +482,10 @@ pub(super) async fn maintain(
                 if again.session(&peer).is_some() || !again.reconnects(&peer) {
                     continue;
                 }
-                dial_with_usb_interrupt(&again, peer, wake, &mut lan_timeouts, backoff).await
+                dial_with_usb_interrupt(&again, peer, &signals, &mut lan_timeouts, backoff).await
             }
             DialStep::Dial => {
-                let ok = dial_with_usb_interrupt(&node, peer, wake, &mut lan_timeouts, backoff).await;
+                let ok = dial_with_usb_interrupt(&node, peer, &signals, &mut lan_timeouts, backoff).await;
                 drop(node);
                 ok
             }
@@ -478,6 +500,7 @@ pub(super) async fn maintain(
         tokio::pin!(screen_on);
         screen_on.as_mut().enable();
         let wait = redial_wait(backoff, node.screen_interactive(), &mut quiet);
+        let wait = if node.sleeps_here() { open_redial_wait(wait, dialing.elapsed()) } else { wait };
         drop(node);
         // Up to 20% jitter so many devices don't retry in lockstep.
         let jitter = wait.mul_f64(rand::random::<f64>() * 0.2);

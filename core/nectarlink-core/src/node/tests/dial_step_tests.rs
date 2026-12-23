@@ -14,6 +14,7 @@ fn offline() -> DialView {
         higher_id: false,
         backoff_at_min: true,
         own_change: false,
+        peer_sleeps: false,
     }
 }
 
@@ -60,6 +61,18 @@ fn the_higher_id_dials_at_once_after_a_change_on_its_own_side() {
     // Still nothing while there's nothing it may dial.
     assert_eq!(dial_step(DialView { nothing_to_dial: true, ..higher }), DialStep::Idle);
     assert_eq!(dial_step(DialView { reconnects: false, ..higher }), DialStep::Idle);
+}
+
+#[test]
+fn a_device_that_sleeps_is_dialed_only_after_a_change_here() {
+    let asleep = DialView { peer_sleeps: true, ..offline() };
+    assert_eq!(dial_step(asleep), DialStep::Idle);
+    assert_eq!(dial_step(DialView { backoff_at_min: false, ..asleep }), DialStep::Idle);
+    assert_eq!(dial_step(DialView { higher_id: true, ..asleep }), DialStep::Idle);
+    // This PC woke up or came onto a network: once, in case the app is open.
+    assert_eq!(dial_step(DialView { own_change: true, ..asleep }), DialStep::Dial);
+    assert_eq!(dial_step(DialView { own_change: true, nothing_to_dial: true, ..asleep }), DialStep::Idle);
+    assert_eq!(dial_step(DialView { own_change: true, reconnects: false, ..asleep }), DialStep::Idle);
 }
 
 #[test]

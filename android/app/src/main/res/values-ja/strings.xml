@@ -44,6 +44,7 @@
     <string name="pair_unreached_vpn">VPNがオンになっています。それでも接続できない場合は、ペアリング中はオフにしてください。</string>
     <string name="pair_open_wifi">Wi-Fi設定</string>
     <string name="pair_failed_not_pairing">相手のデバイスはペアリングの準備ができていません。相手のペアリング画面を開いてから、もう一度お試しください。</string>
+    <string name="pair_failed_too_old">相手のデバイスのNectarLinkが古すぎます。相手側で更新してから、もう一度ペアリングしてください。</string>
     <string name="pair_failed_other">それはNectarLinkのペアリングコードではないか、何か不具合が起きたようです。</string>
     <string name="your_pc">お使いのPC</string>
     <string name="camera_permission_needed">NectarLinkでペアリングコードを読み取るにはカメラが必要です。記録されるものはありません。</string>

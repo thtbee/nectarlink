@@ -69,7 +69,8 @@ impl Shared {
 
     /// Whether `peer` was heard over mDNS on this network in the last `within`.
     pub(crate) fn heard_on_lan(&self, peer: &DeviceId, within: Duration) -> bool {
-        lock(&self.lan_heard).get(peer).is_some_and(|at| at.elapsed() < within)
+        // The system's search says when a device is gone, not again and again that it's here.
+        self.sleep.is_listed(peer) || lock(&self.lan_heard).get(peer).is_some_and(|at| at.elapsed() < within)
     }
 
     /// Whether this device may dial `addr` for `peer` with the switches as they are now.
@@ -229,7 +230,8 @@ impl Shared {
 
     /// Stores a newly paired device and starts keeping it connected.
     pub async fn complete_pairing(self: &Arc<Self>, peer: DeviceId, info: DeviceInfo) -> Result<()> {
-        let info = info.sanitized();
+        // The version was for the pairing alone; each session says it.
+        let info = DeviceInfo { app: None, ..info.sanitized() };
         let paired_at = crate::now_unix();
         let mut reassigned_queue = false;
         // The same physical device paired again (after a reinstall it has a new identity):
@@ -276,12 +278,15 @@ impl Shared {
         tracing::info!(peer = %peer.short(), "paired");
         let device = PairedDevice {
             id: peer,
+            sleeps: is_iphone(&info),
             info,
             paired_at,
             link: LinkState::Offline { last_seen: None },
             can_wake: false,
             reconnect: true,
             removed_by_peer: false,
+            asleep: false,
+            too_old: false,
         };
         // It may have removed this device before; now they're paired again.
         self.dialed_as_paired(peer);
@@ -391,7 +396,7 @@ impl Shared {
             sup.cancel.cancel();
         }
         if let Some(session) = lock(&self.sessions).remove(peer) {
-            session.close(CLOSE_NORMAL, b"unpaired");
+            session.close(CLOSE_NORMAL, UNPAIRED);
         }
         if existed {
             self.renew_beacon_key().await;
@@ -407,6 +412,7 @@ impl Shared {
             self.memory.remove_endpoint_info(key);
         }
         lock(&self.links).remove(peer);
+        self.sleep.forget(peer);
         lock(&self.lan_seen).remove(peer);
         lock(&self.lan_heard).remove(peer);
         lock(&self.mdns_retried).remove(peer);

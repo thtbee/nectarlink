@@ -116,6 +116,7 @@ impl From<DeviceInfo> for core::DeviceInfo {
             accent: i.accent,
             screen: i.screen.map(Into::into),
             install_id: i.install_id,
+            app: None,
         }
         .sanitized()
     }
@@ -204,6 +205,7 @@ impl From<core::PairedDevice> for PairedDevice {
             can_wake: d.can_wake,
             reconnect: d.reconnect,
             removed_by_peer: d.removed_by_peer,
+            too_old: d.too_old,
         }
     }
 }
@@ -238,6 +240,7 @@ impl From<core::PairingFailure> for PairingFailure {
             core::PairingFailure::Expired => PairingFailure::Expired,
             core::PairingFailure::Unreachable => PairingFailure::Unreachable,
             core::PairingFailure::NotPairing => PairingFailure::NotPairing,
+            core::PairingFailure::TooOld => PairingFailure::TooOld,
             core::PairingFailure::Other(message) => PairingFailure::Other { message },
         }
     }
@@ -703,6 +706,12 @@ impl Event {
             NodeEvent::RemovedByPeer { device, removed } => {
                 Event::RemovedByPeer { id: device.to_string(), removed }
             }
+            NodeEvent::TooOldChanged { device, too_old } => {
+                Event::TooOldChanged { id: device.to_string(), too_old }
+            }
+            NodeEvent::NetworkStuck => Event::NetworkStuck,
+            // About a phone that sleeps: only PCs show and wait for one.
+            NodeEvent::AsleepChanged { .. } | NodeEvent::QueueDropped { .. } => return None,
             NodeEvent::DeckLayout { device, layout } => {
                 Event::DeckLayout { id: device.to_string(), layout: layout.into() }
             }

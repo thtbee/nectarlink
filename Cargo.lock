@@ -2635,6 +2635,7 @@ dependencies = [
  "nectarlink-core",
  "nectarlink-protocol",
  "netdev 0.48.1",
+ "netwatch",
  "noq-proto",
  "opus",
  "opusic-sys",

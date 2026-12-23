@@ -31,6 +31,21 @@ pub(super) struct RawQueueRow {
     payload_blob: Option<Vec<u8>>,
 }
 
+impl RawQueueRow {
+    pub(super) fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(super) fn kind(&self) -> &str {
+        &self.kind_str
+    }
+
+    /// The device it's for, as stored.
+    pub(super) fn peer(&self) -> &str {
+        &self.peer_str
+    }
+}
+
 pub(super) fn raw_queue_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<RawQueueRow> {
     Ok(RawQueueRow {
         id: row.get(0)?,
@@ -67,6 +82,17 @@ pub(super) fn lookup_peer_name_conn(c: &Connection, peer: &DeviceId) -> String {
     .ok()
     .filter(|s| !s.trim().is_empty())
     .unwrap_or_else(|| peer.short().to_owned())
+}
+
+/// Whether the paired device `peer_str` (as `send_queue` has it) is one that sleeps, for
+/// callers that hold the database already.
+pub(super) fn peer_sleeps_conn(c: &Connection, peer_str: &str) -> rusqlite::Result<bool> {
+    let Ok(peer) = peer_str.parse::<DeviceId>() else { return Ok(false) };
+    let record = c
+        .prepare_cached(&format!("{SELECT} WHERE id = ?1"))?
+        .query_row([peer.as_bytes().as_slice()], row_to_peer)
+        .optional()?;
+    Ok(record.is_some_and(|record| crate::node::peer_sleeps(&record)))
 }
 
 /// Decoded row from `send_queue`: `(item, payload, payload_blob, next_retry_ms)`.
@@ -298,6 +324,7 @@ pub(super) fn row_to_peer(row: &rusqlite::Row<'_>) -> rusqlite::Result<PeerRecor
             accent: accent.and_then(|a| u32::try_from(a).ok()),
             screen: decode_screen(&screen),
             install_id: row.get(14)?,
+            app: None,
         },
         paired_at: row.get(7)?,
         last_seen: row.get(8)?,

@@ -152,12 +152,16 @@ mod tests {
                 accent: None,
                 screen: None,
                 install_id: None,
+                app: None,
             },
             paired_at: 0,
             link,
             can_wake: false,
             reconnect: true,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
+            too_old: false,
         }
     }
 

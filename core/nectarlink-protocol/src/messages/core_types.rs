@@ -441,6 +441,12 @@ pub struct DeviceInfo {
     /// core never sends (`install_id_from`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub install_id: Option<String>,
+    /// The version of its app, only in pairing messages and only from versions that
+    /// know devices that sleep (`presence.sleeps`): a device that sleeps doesn't pair
+    /// with one that leaves this out (protocol §9.7). Everywhere else [`Hello::app`]
+    /// says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
 }
 
 /// Never prints the install ID: it tells the device apart for good.
@@ -455,6 +461,7 @@ impl std::fmt::Debug for DeviceInfo {
             .field("accent", &self.accent)
             .field("screen", &self.screen)
             .field("install_id", &self.install_id.is_some())
+            .field("app", &self.app)
             .finish()
     }
 }
@@ -490,6 +497,8 @@ impl DeviceInfo {
             self.model.map(|m| clean_device_text(&m, MAX_DEVICE_NAME_CHARS)).filter(|m| !m.is_empty());
         self.screen = self.screen.and_then(ScreenShape::sanitized);
         self.install_id = self.install_id.filter(|id| is_valid_install_id(id));
+        // An odd one is still one: that there is a version at all is what counts.
+        self.app = self.app.map(|v| clean_device_text(&v, MAX_DEVICE_OS_CHARS));
         self
     }
 }

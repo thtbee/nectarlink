@@ -54,6 +54,7 @@ async fn connections_to_an_announced_relay(away: bool) -> usize {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
     config.lan_discovery = false;
@@ -291,7 +292,12 @@ fn an_offline_device_is_dialed_less_often_while_the_screen_is_off() {
 }
 
 fn dial_signals() -> DialSignals {
-    DialSignals { wake: Default::default(), own_change: Default::default(), reconnect_on: Default::default() }
+    DialSignals {
+        wake: Default::default(),
+        own_change: Default::default(),
+        reconnect_on: Default::default(),
+        give_up_dial: Default::default(),
+    }
 }
 
 #[tokio::test]
@@ -384,6 +390,7 @@ async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info.clone(), "0.0.0-test");
     config.localsend_port = 0;
@@ -398,6 +405,7 @@ async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_
             wake: signals.wake.clone(),
             own_change: signals.own_change.clone(),
             reconnect_on: signals.reconnect_on.clone(),
+            give_up_dial: Default::default(),
             cancel: node.shared.cancel.child_token(),
         },
     );

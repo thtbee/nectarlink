@@ -1356,6 +1356,7 @@ pub(super) fn info(name: &str, kind: DeviceKind) -> DeviceInfo {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     }
 }
 
@@ -1368,8 +1369,18 @@ pub(super) fn init_logging() {
 }
 
 pub(super) async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind) -> TestDevice {
+    start_as(dir, name, info(name, kind)).await
+}
+
+/// A pretend iPhone: a phone whose system stops the app whenever it isn't open.
+pub(super) async fn start_iphone_in(dir: TempDir) -> TestDevice {
+    let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
+    start_as(dir, "iPhone", info).await
+}
+
+async fn start_as(dir: TempDir, name: &'static str, info: DeviceInfo) -> TestDevice {
     init_logging();
-    let mut config = NodeConfig::new(dir.path(), info(name, kind), "0.0.1-test");
+    let mut config = NodeConfig::new(dir.path(), info, "0.0.1-test");
     config.private_clip_lifetime = Duration::from_millis(300);
     config.lan_discovery = false;
     config.away_mode = false;

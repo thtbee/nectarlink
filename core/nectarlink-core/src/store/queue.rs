@@ -451,7 +451,7 @@ impl Store {
                 ));
             }
         }
-        let ttl_ms = kind.ttl_ms();
+        let ttl_ms = kind.ttl_ms_for(self.peer(peer)?.is_some_and(|p| crate::node::peer_sleeps(&p)));
         let expires_at = custom_expires_at.unwrap_or_else(|| now_ms.saturating_add(ttl_ms));
         let (title, detail) = payload.title_and_detail();
         let (bytes_total, files_total) = payload.totals(payload_blob);
@@ -679,46 +679,60 @@ impl Store {
 
     /// Marks any `'waiting'` queue items whose `expires_at <= now_ms` as `'expired'`
     /// with the appropriate per-type expiry message and deletes any staged files.
-    /// Returns how many items expired.
-    pub fn expire_stale_queue_items(&self, now_ms: i64) -> Result<usize> {
+    /// Returns them as they were; one that can't be read is left out.
+    pub(crate) fn expire_queue_items(&self, now_ms: i64) -> Result<Vec<ExpiredItem>> {
         // Staged files stay, as for a failed item, so Retry still has them;
         // clearing finished items removes them.
-        let expired: Vec<String> = self.with(|c| {
-            let mut stmt = c.prepare_cached(
-                "SELECT id, kind FROM send_queue WHERE status = 'waiting' AND expires_at > 0 AND expires_at <= ?1",
-            )?;
-            let stale: Vec<(String, String)> = stmt
-                .query_map([now_ms], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect::<rusqlite::Result<Vec<_>>>()?;
+        self.with(|c| {
+            let stale: Vec<RawQueueRow> = {
+                let mut stmt = c.prepare_cached(&format!(
+                    "{SELECT_SEND_QUEUE}
+                     WHERE status = 'waiting' AND expires_at > 0 AND expires_at <= ?1 ORDER BY seq ASC"
+                ))?;
+                stmt.query_map([now_ms], raw_queue_row)?.collect::<rusqlite::Result<Vec<_>>>()?
+            };
             if stale.is_empty() {
                 return Ok(Vec::new());
             }
             let tx = c.unchecked_transaction()?;
             let mut out = Vec::with_capacity(stale.len());
-            for (id, kind_str) in stale {
-                let kind = QueueKind::from_str_opt(&kind_str).unwrap_or(QueueKind::Files);
+            for mut raw in stale {
+                let kind = QueueKind::from_str_opt(raw.kind()).unwrap_or(QueueKind::Files);
+                let sleeps = peer_sleeps_conn(&tx, raw.peer())?;
+                let read = decode_queue_row(&tx, &self.queue_seal, &mut raw, false);
+                let link = match &read {
+                    Some((_, QueuePayload::Link { url, .. }, ..)) => Some(url.clone()),
+                    _ => None,
+                };
+                let item = read.map(|(item, ..)| item).or_else(|| plain_queue_item(&tx, &raw));
                 // Nothing keeps a clip or link past its deadline, not even for Retry.
-                if kind.is_sealed() {
-                    if tx.execute("DELETE FROM send_queue WHERE id = ?1", [&id])? > 0 {
-                        out.push(id);
-                    }
-                    continue;
-                }
-                let msg = kind.expiry_error_message();
-                let updated = tx.execute(
-                    "UPDATE send_queue
-                     SET status = 'expired', next_retry_ms = 0, error_msg = ?2
-                     WHERE id = ?1 AND status = 'waiting'",
-                    params![id, msg],
-                )?;
-                if updated > 0 {
-                    out.push(id);
+                let gone = if kind.is_sealed() {
+                    tx.execute("DELETE FROM send_queue WHERE id = ?1", [raw.id()])?
+                } else {
+                    tx.execute(
+                        "UPDATE send_queue
+                         SET status = 'expired', next_retry_ms = 0, error_msg = ?2
+                         WHERE id = ?1 AND status = 'waiting'",
+                        params![raw.id(), kind.expiry_error_message_for(sleeps)],
+                    )?
+                };
+                if gone > 0
+                    && let Some(mut item) = item
+                {
+                    let error = kind.expiry_error_message_for(sleeps).to_owned();
+                    item.status = QueueStatus::Expired { error };
+                    out.push(ExpiredItem { item, link, sleeps });
                 }
             }
             tx.commit()?;
             Ok(out)
-        })?;
-        Ok(expired.len())
+        })
+    }
+
+    /// [`Self::expire_queue_items`], returning how many expired.
+    #[cfg(test)]
+    pub fn expire_stale_queue_items(&self, now_ms: i64) -> Result<usize> {
+        Ok(self.expire_queue_items(now_ms)?.len())
     }
 
     /// Reapplies `policy` to waiting clipboard items in `send_queue` (#1300):
@@ -1135,7 +1149,7 @@ impl Store {
                 ));
             }
         }
-        let expires_at = now_ms.saturating_add(kind.ttl_ms());
+        let expires_at = now_ms.saturating_add(kind.ttl_ms_for(peer_sleeps_conn(&tx, &peer_str)?));
         let updated = tx.execute(
             "UPDATE send_queue
              SET status = 'waiting', attempts = 0, next_retry_ms = 0,
@@ -1226,7 +1240,7 @@ impl Store {
                     continue;
                 }
             }
-            let expires_at = now_ms.saturating_add(kind.ttl_ms());
+            let expires_at = now_ms.saturating_add(kind.ttl_ms_for(peer_sleeps_conn(&tx, &peer_str)?));
             let updated = tx.execute(
                 "UPDATE send_queue
                  SET status = 'waiting', attempts = 0, next_retry_ms = 0,

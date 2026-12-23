@@ -272,6 +272,7 @@ mod tests {
                 accent: None,
                 screen: None,
                 install_id: None,
+                app: None,
             },
             asked: false,
         }));

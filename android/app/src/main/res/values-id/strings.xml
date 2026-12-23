@@ -1481,6 +1481,7 @@
     <string name="pair_unreached_vpn">VPN aktif. Jika masih tidak berhasil, matikan selama pemasangan.</string>
     <string name="pair_open_wifi">Pengaturan Wi-Fi</string>
     <string name="pair_failed_not_pairing">Perangkat lain belum siap dipasangkan. Buka layar pemasangannya, lalu coba lagi.</string>
+    <string name="pair_failed_too_old">NectarLink di perangkat lain terlalu lama. Perbarui di sana, lalu pasangkan lagi.</string>
     <string name="pair_failed_other">Ini bukan kode pemasangan NectarLink, atau terjadi kesalahan.</string>
     <string name="your_pc">PC Anda</string>
     <string name="camera_permission_needed">NectarLink memerlukan kamera untuk memindai kode pemasangan. Tidak ada yang direkam.</string>
