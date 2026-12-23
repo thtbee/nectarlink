@@ -394,7 +394,7 @@ internal class PhonePlatform(
         val asked = android.os.SystemClock.elapsedRealtime()
         val info = Elevated.pointerStart(edge, y) ?: return PointerEntry.Unable
         Log.i(TAG, "the pointer for the PC's mouse took ${android.os.SystemClock.elapsedRealtime() - asked} ms")
-        PcInput.pointerEntered(pcId)
+        PcInput.pointerEntered(context, pcId)
         // Its keys type on the phone now: with Assist on demand, Assist comes
         // on for them, to hide the phone's keyboard as they type (#892, #921).
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, true)
@@ -404,7 +404,7 @@ internal class PhonePlatform(
     override fun pointerMove(pcId: String, dx: Int, dy: Int, buttons: UByte, wheel: Byte) {
         // The screen isn't shared with that PC any more, and it has to ask.
         if (!PcInput.mayControl(context, pcId)) return PcInput.sharingEnded(context, pcId)
-        Elevated.pointerMove(dx, dy, PcInput.buttons(context, buttons.toInt()), wheel.toInt())
+        Elevated.pointerMove(dx, dy, PcInput.buttons(context, pcId, buttons.toInt()), wheel.toInt())
     }
 
     override fun pointerWhere(pcId: String): PointerPosition? =

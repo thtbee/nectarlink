@@ -28,7 +28,9 @@ import app.nectarlink.core.TouchPhase
  *
  * NectarLink's own screens and questions are for whoever holds the phone. A PC may leave
  * them (Back, Home), but not tap or type in them, and an answer that comes right after a
- * PC's own tap isn't taken for the owner's.
+ * PC's own tap isn't taken for the owner's. The exception is a PC that shows it has USB
+ * debugging access to this phone ([PcAdbAccess], #1699): it can do all of that anyway, and
+ * a phone whose screen is broken has no other way in.
  */
 internal object PcInput {
     internal enum class Verdict { TAKE, NOT_SHARED, OWN_SCREEN }
@@ -42,10 +44,14 @@ internal object PcInput {
     /** How long after a PC's tap an answer to one of the phone's questions counts as that tap. */
     internal const val PC_TAP_MS = 2_000L
     private const val TOAST_EVERY_MS = 5_000L
+    /** A PC held back while it's being asked for its USB debugging access: how long before the phone says so. */
+    private const val ASKING_MS = 2_000L
 
     /** The PC whose mouse is over the phone's screen, between pointer.enter and pointer.leave. */
     @Volatile private var pointerFrom: String? = null
+    /** The last tap of a PC without USB debugging access, and that PC. */
     @Volatile private var lastTapMs = 0L
+    @Volatile private var lastTapFrom: String? = null
     @Volatile private var lastToastMs = 0L
 
     /** The fingers a PC has down on the phone's screen. */
@@ -60,9 +66,21 @@ internal object PcInput {
 
     internal fun mayControl(asks: Boolean, shared: Boolean): Boolean = !asks || shared
 
-    fun pointerEntered(pcId: String) {
+    fun pointerEntered(context: Context, pcId: String) {
+        pointerEntered(pcId)
+        PcAdbAccess.refresh(context, pcId)
+    }
+
+    internal fun pointerEntered(pcId: String) {
         pointerFrom = pcId
     }
+
+    /** This phone's screen is shared with [pcId] now: what it may reach is known before its first tap. */
+    fun sharingStarted(context: Context, pcId: String) = PcAdbAccess.refresh(context, pcId)
+
+    /** Whether [pcId] acts on the phone's screen now, with one of NectarLink's screens in front. */
+    fun usesOwnScreen(pcId: String): Boolean =
+        ownScreenInFront() && (pointerFrom == pcId || MirrorService.sharesScreenWith(pcId))
 
     /** The mouse of [pcId] went back, or that PC is gone; whether its mouse was here. */
     fun pointerLeft(pcId: String): Boolean {
@@ -86,12 +104,14 @@ internal object PcInput {
     fun takes(context: Context, pcId: String, input: MirrorInputEvent, typing: Boolean): Boolean {
         val touch = input as? MirrorInputEvent.Touch
         val control = mayControl(context, pcId)
+        val hasAdb = PcAdbAccess.holds(pcId)
         val verdict = verdict(
             input,
             shared = MirrorService.sharesScreenWith(pcId),
             pointer = control && pointerFrom == pcId,
             typing = control && typing,
             ownScreen = ownScreenInFront(),
+            hasAdb = hasAdb,
             fingerDown = touch != null && touch.pointer in fingersDown,
         )
         if (touch?.action == TouchPhase.UP) {
@@ -100,22 +120,48 @@ internal object PcInput {
             fingersDown += touch.pointer
         }
         when (verdict) {
-            Verdict.TAKE -> if (presses(input)) lastTapMs = SystemClock.elapsedRealtime()
-            Verdict.OWN_SCREEN -> sayOwnScreen(context)
+            Verdict.TAKE -> if (presses(input)) pressed(context, pcId, hasAdb, moving = touch?.action == TouchPhase.MOVE)
+            Verdict.OWN_SCREEN -> heldBack(context, pcId)
             Verdict.NOT_SHARED -> Unit
         }
         return verdict == Verdict.TAKE
     }
 
-    /** The mouse [buttons] a PC's pointer may press now: none on NectarLink's own screens. */
-    fun buttons(context: Context, buttons: Int): Int {
+    /**
+     * The mouse [buttons] the pointer of [pcId] may press now: none on NectarLink's own screens,
+     * unless that PC has USB debugging access to this phone.
+     */
+    fun buttons(context: Context, pcId: String, buttons: Int): Int {
         if (buttons == 0) return 0
-        if (ownScreenInFront()) {
-            sayOwnScreen(context)
+        val hasAdb = PcAdbAccess.holds(pcId)
+        if (ownScreenInFront() && !hasAdb) {
+            heldBack(context, pcId)
             return 0
         }
-        lastTapMs = SystemClock.elapsedRealtime()
+        pressed(context, pcId, hasAdb)
         return buttons
+    }
+
+    /**
+     * [pcId] pressed something here. An answer right after it counts as that PC's ([answeredByPc]),
+     * unless the PC [hasAdb]. That is asked again while the PC goes on, [moving] a finger aside.
+     */
+    private fun pressed(context: Context, pcId: String, hasAdb: Boolean, moving: Boolean = false) {
+        if (!hasAdb) {
+            lastTapMs = SystemClock.elapsedRealtime()
+            lastTapFrom = pcId
+        }
+        if (!moving) PcAdbAccess.refresh(context, pcId)
+    }
+
+    /**
+     * [pcId] pressed something on one of NectarLink's screens and may not. If it hasn't shown
+     * whether it has USB debugging access, that is asked, and the phone says why only when it
+     * hasn't, or takes long to answer.
+     */
+    private fun heldBack(context: Context, pcId: String) {
+        PcAdbAccess.refresh(context, pcId, blocked = true) { sayOwnScreen(context) }
+        if (!PcAdbAccess.justAsked(pcId, ASKING_MS)) sayOwnScreen(context)
     }
 
     internal fun verdict(
@@ -124,6 +170,7 @@ internal object PcInput {
         pointer: Boolean,
         typing: Boolean,
         ownScreen: Boolean,
+        hasAdb: Boolean = false,
         fingerDown: Boolean = false,
     ): Verdict {
         // A finger that went down has to come up again, whatever changed meanwhile.
@@ -136,7 +183,7 @@ internal object PcInput {
         val allowed = shared || pointer || (typing && types(input))
         return when {
             !allowed -> Verdict.NOT_SHARED
-            ownScreen && !(input is MirrorInputEvent.Key && input.key in LEAVING_KEYS) -> Verdict.OWN_SCREEN
+            ownScreen && !hasAdb && !(input is MirrorInputEvent.Key && input.key in LEAVING_KEYS) -> Verdict.OWN_SCREEN
             else -> Verdict.TAKE
         }
     }
@@ -164,15 +211,21 @@ internal object PcInput {
     /**
      * Whether the yes just given to one of the phone's questions may be a PC's own tap. It
      * then doesn't count, and the phone says to tap it here. For the answers themselves:
-     * call it as the answer arrives.
+     * call it as the answer arrives. The tap of a PC with USB debugging access counts as
+     * the owner's.
      */
     fun answeredByPc(context: Context): Boolean {
         if (!isPcTap(lastTapMs, SystemClock.elapsedRealtime())) return false
+        // It may have the access and only not have shown it yet: its next tap counts then.
+        lastTapFrom?.let { PcAdbAccess.refresh(context, it, blocked = true) }
         toast(context, R.string.pc_input_answer_here)
         return true
     }
 
     internal fun isPcTap(tapMs: Long, nowMs: Long): Boolean = tapMs != 0L && nowMs - tapMs < PC_TAP_MS
+
+    /** The PCs that act on the phone's screen now. */
+    private fun controllingPcs(): Set<String> = setOfNotNull(pointerFrom, MirrorService.sharesScreenWith())
 
     private fun ownScreenInFront(): Boolean = synchronized(ownScreens) { ownScreens.isNotEmpty() }
 
@@ -197,7 +250,9 @@ internal object PcInput {
 
         override fun onActivityResumed(activity: Activity) {
             closeInAppWindow(activity)
-            if (displayOf(activity) == Display.DEFAULT_DISPLAY) synchronized(ownScreens) { ownScreens += activity }
+            if (displayOf(activity) != Display.DEFAULT_DISPLAY) return
+            synchronized(ownScreens) { ownScreens += activity }
+            controllingPcs().forEach { PcAdbAccess.refresh(activity, it) }
         }
 
         override fun onActivityPaused(activity: Activity) {

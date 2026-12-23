@@ -183,8 +183,9 @@
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Burada, ekranınızdakilerin yanında çalışırlar.</string>
     <string name="app_window_ask_title">%1$s, %2$s uygulamasını açmak istiyor</string>
     <string name="app_window_ask_text">Bilgisayarda bir pencerede göstermek için dokunun.</string>
-    <string name="pc_input_own_screen">NectarLink\'in kendi ekranları yalnızca telefondaki dokunuşlara yanıt verir. Geri veya Ana ekran ile çıkabilirsiniz.</string>
-    <string name="pc_input_answer_here">Buna telefonun kendisinde dokunun.</string>
+    <string name="pc_input_own_screen">Buraya yalnızca telefondan veya USB hata ayıklama erişimi olan bir bilgisayardan dokunulabilir. Geri veya Ana ekran ile çıkın.</string>
+    <string name="pc_input_answer_here">Buna telefondan veya USB hata ayıklama erişimi olan bir bilgisayardan dokunun.</string>
+    <string name="pc_own_screens_note">NectarLink\'in bu telefondaki kendi ekranları ve soruları, bu bilgisayardan gelen dokunuşları yalnızca bilgisayarın telefona kabloyla veya Kablosuz hata ayıklama ile USB hata ayıklama erişimi varken kabul eder. Telefonun ekranı kırıksa işe yarar. Bunun için burada bir şeye dokunmanız gerekmez.</string>
     <string name="app_window_locked">Telefon kilitli. Kilidini açın, ardından uygulamayı yeniden açın.</string>
     <string name="action_close_all">Tümünü kapat</string>
     <string name="sms_title">Bilgisayarınızdan mesajlaşın</string>

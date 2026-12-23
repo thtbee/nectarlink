@@ -176,8 +176,9 @@
     <string name="app_windows_text">Affichées sur %1$s. Elles tournent ici, à côté de ce qui est sur votre écran.</string>
     <string name="app_window_ask_title">%1$s souhaite ouvrir %2$s</string>
     <string name="app_window_ask_text">Touchez pour l\'afficher dans une fenêtre sur le PC.</string>
-    <string name="pc_input_own_screen">Les écrans de NectarLink ne réagissent qu\'aux touchers faits sur le téléphone. Retour ou Accueil permet d\'en sortir.</string>
-    <string name="pc_input_answer_here">Touchez ceci sur le téléphone lui-même.</string>
+    <string name="pc_input_own_screen">Ici, seuls le téléphone ou un PC autorisé pour le débogage USB peuvent toucher. Retour ou Accueil pour sortir.</string>
+    <string name="pc_input_answer_here">Touchez ceci sur le téléphone, ou depuis un PC autorisé pour le débogage USB.</string>
+    <string name="pc_own_screens_note">Les écrans et les questions de NectarLink sur ce téléphone n\'acceptent les touchers de ce PC que tant qu\'il a accès au téléphone par le débogage USB, via le câble ou le débogage sans fil. C\'est utile si l\'écran du téléphone est cassé. Il n\'y a rien à toucher ici pour cela.</string>
     <string name="app_window_locked">Le téléphone est verrouillé. Déverrouillez-le, puis rouvrez l\'application.</string>
     <string name="action_close_all">Tout fermer</string>
     <string name="sms_title">Envoyer des SMS depuis votre PC</string>

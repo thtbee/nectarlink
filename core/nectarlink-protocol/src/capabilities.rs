@@ -3,6 +3,10 @@
 //! The capability IDs a device may announce in `hello.caps` and
 //! `hello.update` (docs/protocol/capabilities.md), one constant per ID.
 
+/// Shows a paired phone that it has debugging access to that phone over adb (`adb.prove`). Sent by
+/// pc/windows, pc/linux, pc/macos.
+pub const ADB_PROOF: &str = "adb.proof";
+
 /// The virtual camera add-on is installed. Sent by pc/windows, pc/linux, pc/macos. Needed by
 /// camera.webcam: desktop.
 pub const ADDON_VCAM: &str = "addon.vcam";
@@ -575,6 +579,7 @@ pub const WALLPAPER_SEND: &str = "wallpaper.send";
 
 /// Every ID above, sorted.
 pub const ALL: &[&str] = &[
+    ADB_PROOF,
     ADDON_VCAM,
     BACKUP_CONTACTS,
     BACKUP_CONTACTS_SHOW,

@@ -8,6 +8,12 @@ package app.nectarlink.android.core
  */
 object CapabilityIds {
     /**
+     * Shows a paired phone that it has debugging access to that phone over adb (`adb.prove`). Sent
+     * by pc/windows, pc/linux, pc/macos.
+     */
+    const val ADB_PROOF = "adb.proof"
+
+    /**
      * The virtual camera add-on is installed. Sent by pc/windows, pc/linux, pc/macos. Needed by
      * camera.webcam: desktop.
      */
@@ -831,6 +837,7 @@ object CapabilityIds {
 
     /** Every ID above, sorted. */
     val ALL: List<String> = listOf(
+        ADB_PROOF,
         ADDON_VCAM,
         BACKUP_CONTACTS,
         BACKUP_CONTACTS_SHOW,

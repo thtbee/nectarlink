@@ -60,3 +60,46 @@ shell reads as single words (letters, digits and `._/=~+-:`):
   - `appops set app.nectarlink <OP> allow` (`OP` in capitals and `_`)
   - `cmd notification allow_dnd app.nectarlink`
   - `cmd notification allow_listener app.nectarlink/<component>`
+
+## 4. A PC shows its debugging access
+
+A PC the phone's debugging lets in can already tap, type and change anything on
+it (`adb shell`). The phone uses that to decide what else it takes from that PC:
+taps on NectarLink's own screens ([mirroring](mirror.md) §4), which matter on a
+phone whose own screen is broken.
+
+| Capability | Offered by | Meaning |
+|---|---|---|
+| `adb.proof` | PC | Shows a phone that it has debugging access to it, when asked |
+
+```
+t = "adb.prove"   id = n   b = { nonce: text }
+t = "ok"          re = n
+```
+
+1. While USB debugging is on with a cable in, or wireless debugging is on, the
+   phone sends `adb.prove` to a paired PC with a new random `nonce`, 32 lowercase
+   hexadecimal characters. It goes over the PC's own session, so no other
+   device sees it.
+2. The PC looks for the phone among the devices its adb lists as `device`, over
+   USB or wireless, and runs in its shell what it runs before a USB tunnel
+   ([v0](v0.md) §9.3): `content query --uri
+   content://app.nectarlink.adbprobe/usb/<PC's device ID>/<nonce>`. It checks
+   that NectarLink owns that provider and that the answer names this phone.
+3. The provider keeps the nonce for the PC the URI names, only when the caller's
+   UID is the shell's or root's. Android runs a computer's commands as the shell
+   only after it accepted that computer's debugging key.
+4. The PC answers `ok`, or `UNSUPPORTED` when its adb doesn't reach the phone.
+
+The phone **MUST** go only by the nonce: it has to be there, kept for the ID of
+the PC it asked, each used once. The PC's answer proves nothing. A phone **MUST
+NOT** take a proof as lasting, since it can't see its user revoke a debugging
+key: this implementation counts one for 3 minutes, asks again after 2 while the
+PC goes on, and drops them all when the cable comes out or debugging is turned
+on or off.
+
+What it shows is that this PC, now, can have commands run in the phone's shell,
+itself or through something that hands them on for it: another computer the
+phone's debugging lets in, or an app on the phone the user gave the shell to
+(Shizuku, an app paired to wireless debugging). NectarLink's own Elevated helper
+isn't one: it runs only its listed commands, and this isn't among them.

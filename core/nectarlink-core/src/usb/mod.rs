@@ -158,8 +158,8 @@ const NONCE_TTL: Duration = Duration::from_secs(120);
 /// Nonces a phone keeps at most; the oldest goes first.
 const MAX_NONCES: usize = 4;
 
-/// A fresh nonce for one tunnel, as lowercase hex.
-fn new_nonce() -> String {
+/// A fresh nonce for one tunnel (or one [`crate::adb_proof`]), as lowercase hex.
+pub(crate) fn new_nonce() -> String {
     let bytes: [u8; NONCE_BYTES] = rand::random();
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }

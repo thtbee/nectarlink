@@ -175,6 +175,7 @@ pub mod types {
     pub const STORAGE_THUMB_DATA: &str = "storage.thumb.data";
     pub const ELEVATED_USB_START: &str = "elevated.usb.start";
     pub const ELEVATED_USB_READY: &str = "elevated.usb.ready";
+    pub const ADB_PROVE: &str = "adb.prove";
     pub const MIC_START: &str = "mic.start";
     pub const MIC_STOP: &str = "mic.stop";
     pub const DIAG_ASK: &str = "diag.ask";

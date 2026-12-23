@@ -177,8 +177,9 @@
     <string name="app_windows_text">显示在 %1$s 上。它们在这里运行，与屏幕上的内容并排显示。</string>
     <string name="app_window_ask_title">%1$s 想要打开 %2$s</string>
     <string name="app_window_ask_text">点按即可在电脑的窗口中显示。</string>
-    <string name="pc_input_own_screen">NectarLink 自身的界面只响应手机上的点按。按返回键或主屏幕键即可离开。</string>
-    <string name="pc_input_answer_here">请直接在手机上点按此处。</string>
+    <string name="pc_input_own_screen">只有手机本身或已获 USB 调试授权的电脑可以点按这里。按返回键或主屏幕键离开。</string>
+    <string name="pc_input_answer_here">请在手机上，或从已获 USB 调试授权的电脑点按此处。</string>
+    <string name="pc_own_screens_note">只有当这台电脑通过数据线或无线调试拥有对手机的 USB 调试权限时，这部手机上 NectarLink 自身的界面和询问才接受来自它的点按。手机屏幕损坏时会很有用，无需在这里进行任何操作。</string>
     <string name="app_window_locked">手机已锁定。请解锁后再打开应用。</string>
     <string name="action_close_all">全部关闭</string>
     <string name="sms_title">从电脑收发短信</string>

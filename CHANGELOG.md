@@ -42,6 +42,10 @@ change things that need a step from you, and its notes say so.
   it. Turn it on in **Settings › Camera** on Windows; the phone asks first, unless you let this PC start
   its camera without asking. Thanks to [@biswassudipta05](https://github.com/biswassudipta05) for the
   idea ([#1665](https://github.com/thtbee/nectarlink/issues/1665)).
+- **Use NectarLink's own screens from the PC when the phone's screen is broken.** They take taps from a
+  PC that has USB debugging access to the phone, over a cable or Wireless debugging. Thanks to
+  [@princemalikxp](https://github.com/princemalikxp) for the report
+  ([#1699](https://github.com/thtbee/nectarlink/issues/1699)).
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.

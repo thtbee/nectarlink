@@ -165,6 +165,7 @@ rest on a server.
 | `mirror.audio.opus` | Plays a phone's sound sent as Opus, about a tenth of the data of PCM ([mirroring](mirror.md) §5) | app update |
 | `mirror.capture.sound` | Sends its sound with its screen to a phone that views it and asks (Sound on phone, [mirroring](mirror.md) §2) | app update; offered with `mirror.capture` |
 | `mirror.camera` | Streams its webcam, instead of its screen, to a phone that views it (`MirrorStart.camera`, [mirroring](mirror.md)) | Linux |
+| `adb.proof` | Shows a phone that this PC has debugging access to it, when the phone asks ([Elevated over USB](elevated-usb.md) §4) | adb on the PC |
 | `elevated.usb` | Starts a USB-connected phone's Elevated helper over adb ([Elevated over USB](elevated-usb.md)) | adb on the PC |
 | `mirror.displays` | Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`, [mirroring](mirror.md)) | Windows; Linux on Wayland; offered with `mirror.capture` |
 | `mirror.windows` | Lists its app windows (`mirror.windows`) and shares the one a phone picks (`MirrorStart.window`, [mirroring](mirror.md)) | Windows; offered with `mirror.capture` |

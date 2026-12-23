@@ -182,8 +182,9 @@
     <string name="app_windows_text">%1$sに表示されます。画面の内容と並んで、ここで動作します。</string>
     <string name="app_window_ask_title">%1$s が %2$s を開こうとしています</string>
     <string name="app_window_ask_text">タップすると、PCのウィンドウに表示します。</string>
-    <string name="pc_input_own_screen">NectarLink 自体の画面は、スマートフォンでのタップにのみ反応します。「戻る」または「ホーム」で画面を離れられます。</string>
-    <string name="pc_input_answer_here">これはスマートフォン本体でタップしてください。</string>
+    <string name="pc_input_own_screen">ここをタップできるのは、スマートフォン本体か USB デバッグを許可した PC だけです。「戻る」か「ホーム」で離れます。</string>
+    <string name="pc_input_answer_here">これはスマートフォン本体か、USB デバッグを許可した PC からタップしてください。</string>
+    <string name="pc_own_screens_note">このスマートフォンの NectarLink 自体の画面や確認は、この PC がケーブルまたはワイヤレス デバッグで USB デバッグのアクセスを持っている間だけ、PC からのタップを受け付けます。画面が壊れたスマートフォンで役立ちます。ここで操作する必要はありません。</string>
     <string name="app_window_locked">スマートフォンがロックされています。ロックを解除してから、もう一度アプリを開いてください。</string>
     <string name="action_close_all">すべて閉じる</string>
     <string name="sms_title">PCからのテキスト</string>

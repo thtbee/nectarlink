@@ -1600,6 +1600,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         return null
     }
 
+    /** Whether [pcId] showed that it has USB debugging access to this phone right now ([app.nectarlink.android.mirror.PcAdbAccess]). */
+    suspend fun pcHasAdbAccess(pcId: String): Boolean {
+        startJob?.join()
+        return try {
+            node?.hasAdbAccess(pcId) == true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     /** Accepted codecs from the connected PC; an unknown receiver gets H.264. */
     suspend fun webcamCodecs(pcId: String): List<String> {
         startJob?.join()

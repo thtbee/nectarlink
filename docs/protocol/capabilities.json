@@ -9,6 +9,11 @@
   },
   "capabilities": [
     {
+      "id": "adb.proof",
+      "doc": "Shows a paired phone that it has debugging access to that phone over adb (`adb.prove`)",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
       "id": "addon.vcam",
       "doc": "The virtual camera add-on is installed",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],

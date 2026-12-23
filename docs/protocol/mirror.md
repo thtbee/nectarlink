@@ -327,7 +327,9 @@ While one of NectarLink's own screens is in front on the phone, only `back`,
 `home`, `recents`, `lock`, `keyboard_on` and `keyboard_off` go through, and
 `pointer.move` moves without its buttons. The phone says so on its screen. An
 answer to one of the phone's questions within 2 s of that PC's own tap doesn't
-count. Phones before 0.1.8 took input whenever mirroring was on for the PC.
+count. Neither holds for a PC that shows it has USB debugging access to the
+phone (`adb.prove`, [Elevated over USB](elevated-usb.md) §4): its taps and keys
+go through on those screens, and its answers count. Phones before 0.1.8 took input whenever mirroring was on for the PC.
 
 The Windows app maps the left button to a finger, right-click to Back,
 middle-click to Home, Ctrl+C to syncing the phone's clipboard back to the PC,

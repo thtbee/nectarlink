@@ -351,6 +351,14 @@ impl Node {
         .await
     }
 
+    /// Phone: whether `pc` has debugging access to this phone over adb right now, by asking
+    /// it to hand a one-time code back through this phone's shell
+    /// (`docs/protocol/elevated-usb.md` §4). `false` for a PC that can't show it.
+    pub async fn has_adb_access(&self, pc: DeviceId) -> Result<bool> {
+        let session = self.connected(&pc)?;
+        crate::adb_proof::ask(&self.shared, &session).await
+    }
+
     /// Asks a paired phone to stream its microphone; the phone asks its
     /// user. Sound then arrives through [`Platform::mic_sink`](crate::Platform::mic_sink).
     pub async fn mic_start(&self, peer: DeviceId) -> Result<()> {

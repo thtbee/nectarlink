@@ -179,8 +179,9 @@
     <string name="app_windows_text">Показываются на %1$s. Они работают здесь, рядом с тем, что на вашем экране.</string>
     <string name="app_window_ask_title">%1$s хочет открыть %2$s</string>
     <string name="app_window_ask_text">Нажмите, чтобы показать его в окне на ПК.</string>
-    <string name="pc_input_own_screen">Экраны самого NectarLink реагируют на нажатия только на телефоне. Выйти из них можно кнопкой «Назад» или «Домой».</string>
-    <string name="pc_input_answer_here">Нажмите это на самом телефоне.</string>
+    <string name="pc_input_own_screen">Нажимать здесь можно только на телефоне или с ПК с доступом по USB-отладке. Выход: «Назад» или «Домой».</string>
+    <string name="pc_input_answer_here">Нажмите это на телефоне или с ПК с доступом по USB-отладке.</string>
+    <string name="pc_own_screens_note">Экраны и вопросы самого NectarLink на этом телефоне принимают нажатия с этого ПК, только пока у него есть доступ к телефону по USB-отладке: через кабель или отладку по Wi-Fi. Это помогает, если экран телефона разбит. Нажимать здесь ничего не нужно.</string>
     <string name="app_window_locked">Телефон заблокирован. Разблокируйте его и снова откройте приложение.</string>
     <string name="action_close_all">Закрыть все</string>
     <string name="sms_title">Сообщения с ПК</string>
