@@ -1,6 +1,6 @@
 [package]
 name = "nectarlink-ffi"
-description = "UniFFI bindings for nectarlink-core (used by the Android app)"
+description = "UniFFI bindings for nectarlink-core (used by the Android and iPhone apps)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,7 @@ publish = false
 crate-type = ["cdylib", "lib"]
 
 [[bin]]
-# Generates the Kotlin bindings: see android/README.md.
+# Generates the Kotlin and Swift bindings: see android/README.md and ios/README.md.
 name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
 required-features = ["bindgen"]
