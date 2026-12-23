@@ -77,3 +77,4 @@ ios/Packages/*/.build/
 ios/Packages/*/.swiftpm/
 DerivedData/
 ios/build/
+ios/Resources/ThirdPartyNotices.txt
