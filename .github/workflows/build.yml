@@ -330,6 +330,8 @@ jobs:
             grep -F "./usr/lib/nectarlink/$file" /tmp/nectarlink-deb-files
             grep -Fx "/usr/lib/nectarlink/$file" /tmp/nectarlink-rpm-files
             grep -E "^Nectarlink-[^/]+/$file\$" /tmp/nectarlink-tar-files
+            # An AppImage makes the folder for a file it unpacks, but not for a symlink.
+            mkdir -p "/tmp/squashfs-root/usr/$(dirname "$file")"
             (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/$file" >/dev/null)
             test -e "/tmp/squashfs-root/usr/$file" || test -L "/tmp/squashfs-root/usr/$file"
           done
