@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import Observation
+
+/// Where the user is: the tab, what's opened on top of each, and the sheet. Every way into
+/// the app (a tap, a link, a notification, a Shortcut) goes through here.
+@MainActor
+@Observable
+final class Router {
+    enum Tab: String, Hashable, Sendable, CaseIterable {
+        case home, remote, settings
+    }
+
+    /// A screen that opens on top of a tab. A `String` is a PC's ID.
+    enum Destination: Hashable, Sendable {
+        case timeline
+        case clipboard
+        case chat(String)
+        case pcControls(String)
+        case deck(String)
+        case received
+        case pc(String)
+        case appearance
+        case connection
+        case files
+        case shortcuts
+        case help
+        case doctor
+        case report
+        case yourReports
+        case about
+        case licences
+    }
+
+    enum Sheet: Hashable, Identifiable, Sendable {
+        /// Pairing from its start: the network question first, when it wasn't answered yet.
+        case pair
+        /// A pairing link opened from outside the app.
+        case pairFromLink(PairingLink)
+        case pcPicker
+        case sendFiles
+        case sendPhotos
+        case scan
+
+        var id: Self { self }
+    }
+
+    var tab: Tab = .home
+    var homePath: [Destination] = []
+    var remotePath: [Destination] = []
+    var settingsPath: [Destination] = []
+    var sheet: Sheet?
+
+    /// Opens a screen on the tab that's showing.
+    func open(_ destination: Destination) {
+        switch tab {
+        case .home: homePath.append(destination)
+        case .remote: remotePath.append(destination)
+        case .settings: settingsPath.append(destination)
+        }
+    }
+
+    /// Opens a screen on its own, from outside: a notification, a link, a Shortcut.
+    func jump(to tab: Tab, _ destination: Destination? = nil) {
+        sheet = nil
+        self.tab = tab
+        let path = destination.map { [$0] } ?? []
+        switch tab {
+        case .home: homePath = path
+        case .remote: remotePath = path
+        case .settings: settingsPath = path
+        }
+    }
+
+    /// Leaves every screen about a PC that was just unpaired.
+    func leave(pc id: String) {
+        let isAbout: (Destination) -> Bool = { destination in
+            switch destination {
+            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc): pc == id
+            default: false
+            }
+        }
+        for path in [\Router.homePath, \.remotePath, \.settingsPath] {
+            if let first = self[keyPath: path].firstIndex(where: isAbout) {
+                self[keyPath: path].removeSubrange(first...)
+            }
+        }
+    }
+}

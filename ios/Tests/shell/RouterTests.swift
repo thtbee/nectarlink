@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Testing
+@testable import NectarLink
+
+@MainActor
+@Suite("Router")
+struct RouterTests {
+    @Test func opensOnTheTabThatShows() {
+        let router = Router()
+        router.open(.timeline)
+        router.tab = .settings
+        router.open(.about)
+        #expect(router.homePath == [.timeline])
+        #expect(router.settingsPath == [.about])
+    }
+
+    @Test func jumpingPutsTheSheetAwayAndStartsOver() {
+        let router = Router()
+        router.open(.timeline)
+        router.sheet = .pcPicker
+        router.jump(to: .home, .received)
+        #expect(router.sheet == nil)
+        #expect(router.homePath == [.received])
+    }
+
+    @Test func leavesTheScreensOfAPCThatIsGone() {
+        let router = Router()
+        router.homePath = [.timeline, .chat("a"), .received]
+        router.settingsPath = [.pc("b")]
+        router.leave(pc: "a")
+        #expect(router.homePath == [.timeline])
+        #expect(router.settingsPath == [.pc("b")])
+    }
+}
+
+@Suite("PairingLink")
+struct PairingLinkTests {
+    @Test func readsTheNameAndThePC() {
+        let link = PairingLink(" nectarlink://pair?v=0&id=abc&s=secret&n=Studio%20PC\n")
+        #expect(link?.peer == "abc")
+        #expect(link?.name == "Studio PC")
+        #expect(link?.text == "nectarlink://pair?v=0&id=abc&s=secret&n=Studio%20PC")
+    }
+
+    @Test(arguments: [
+        "", "https://nectarlink.org/pair?id=abc", "nectarlink://open?id=abc", "nectarlink://pair?v=0", "nectarlink://pair?id=",
+        "WIFI:S:Home;T:WPA;P:secret;;",
+    ])
+    func refusesAnythingElse(_ text: String) {
+        #expect(PairingLink(text) == nil)
+    }
+
+    @Test func aNameCannotCarryLineBreaksOrGoOnForever() {
+        #expect(PairingLink("nectarlink://pair?id=a&n=One%0ATwo")?.name == "OneTwo")
+        #expect(PairingLink("nectarlink://pair?id=a&n=" + String(repeating: "x", count: 500))?.name?.count == 64)
+        #expect(PairingLink("nectarlink://pair?id=a&n=%20")?.name == nil)
+    }
+}
