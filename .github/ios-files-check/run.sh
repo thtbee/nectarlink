@@ -33,6 +33,16 @@ cp "$shell/App.swift" "$here/stubs/AppFiles.swift" \
   $a/Features/Files/{OutgoingSources,PickedItems,WorkLedger,ContinuedRun,TransferWords,TransferNotices,SendJob,TransferCenter,ReceivedStore}.swift \
   $a/Features/Shortcuts/PCActionRunner.swift $a/Intents/PCAction.swift "$s/NectarLink/"
 cp ios/Tests/files/{WorkLedgerTests,OutgoingSourcesTests,TransferCenterTests,FilesLogicTests}.swift ios/Packages/NectarlinkShared/Tests/NectarlinkSharedTests/{Outbox,ItemTypes,ControlNotes}Tests.swift "$p/Tests/AppTests/"
+cat >"$p/Tests/AppTests/Helpers.swift" <<'SWIFT'
+import Foundation
+@testable import NectarLink
+@MainActor func makeModel() -> AppModel { AppModel(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)") ?? .standard) }
+func temporaryFolder() throws -> URL {
+    let folder = URL.temporaryDirectory.appending(path: "nl-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder
+}
+SWIFT
 python3 - "$p" <<'PY'
 import glob, re, sys
 root = sys.argv[1]
