@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: iOS design
+
+# The iPhone app's design package on its own: it compiles, its tests pass, and
+# every component is photographed in both looks, light and dark, at the largest
+# text size, right to left and with the accessibility settings on. The pictures
+# are kept as an artifact for a person to look at. Doesn't need the Rust core,
+# so it isn't part of ios.yml.
+on:
+  push:
+    branches: ["ios/**"]
+    paths:
+      - ios/Packages/NectarlinkDesign/**
+      - ios/Resources/**
+      - ios/Tests/Design/**
+      - .github/workflows/ios-design.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-design-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    name: Pictures (iOS ${{ matrix.ios }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ios: "27"
+            runner: xcode-27
+            phone: iPhone 18 Pro
+          - ios: "26"
+            runner: macos-26
+            phone: iPhone 17 Pro
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Make the project
+        working-directory: ios/Packages/NectarlinkDesign/Gallery
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
+          xcodegen
+      - name: Pick the phone
+        env:
+          IOS: ${{ matrix.ios }}
+          PHONE: ${{ matrix.phone }}
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available --json | jq -r --arg ios "iOS-$IOS-" --arg phone "$PHONE" '
+            [.devices | to_entries[] | select(.key | contains($ios)) | .key as $os
+             | .value[] | select(.name == $phone) | {os: $os, udid}] | sort_by(.os) | last | .udid // empty')
+          [ -n "$udid" ] || { xcrun simctl list devices available; echo "no $PHONE with iOS $IOS"; exit 1; }
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+      - name: Build
+        working-directory: ios/Packages/NectarlinkDesign/Gallery
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Gallery.xcodeproj -scheme Gallery -destination "id=$UDID" \
+            -derivedDataPath build | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning:|BUILD|TEST BUILD" || {
+              tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Test and take the pictures
+        working-directory: ios/Packages/NectarlinkDesign/Gallery
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Gallery.xcodeproj -scheme Gallery -destination "id=$UDID" \
+            -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/shots.xcresult" \
+            -skip-testing:Shots/ShotsTests/testAccessibilitySettings | tee "$RUNNER_TEMP/test.log" \
+            | grep -E "AUDIT|error:|✘|passed|failed|TEST"
+      - name: Again with the accessibility settings on
+        if: ${{ !cancelled() && env.UDID != '' }}
+        working-directory: ios/Packages/NectarlinkDesign/Gallery
+        run: |
+          set -o pipefail
+          xcrun simctl ui "$UDID" increase_contrast enabled
+          for key in ReduceMotionEnabled EnhancedBackgroundContrastEnabled; do
+            xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility "$key" -bool true
+          done
+          xcodebuild test-without-building -project Gallery.xcodeproj -scheme Gallery -destination "id=$UDID" \
+            -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/settings.xcresult" \
+            -only-testing:Shots/ShotsTests/testAccessibilitySettings | tee -a "$RUNNER_TEMP/test.log" \
+            | grep -E "AUDIT|error:|✘|passed|failed|TEST"
+      - name: Collect the pictures
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p shots
+          for bundle in "$RUNNER_TEMP"/*.xcresult; do
+            [ -e "$bundle" ] || continue
+            xcrun xcresulttool export attachments --path "$bundle" --output-path "$RUNNER_TEMP/out"
+            jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' "$RUNNER_TEMP/out/manifest.json" |
+              while IFS=$'\t' read -r file name; do
+                # "home-bloom-light-1_0_<uuid>.png" → "home-bloom-light-1.png"
+                case "$name" in *.png) mv "$RUNNER_TEMP/out/$file" "shots/$(sed -E 's/_[0-9]+_[0-9A-F-]{36}//' <<< "$name")";; esac
+              done
+            rm -rf "$RUNNER_TEMP/out"
+          done
+          ls shots | wc -l
+          grep -hE "^AUDIT" "$RUNNER_TEMP/test.log" | sort -u > shots/audit.txt || true
+          wc -l shots/audit.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: design-pictures-ios${{ matrix.ios }}
+          path: shots
+          retention-days: 14
+      # Temporary: what this SDK really offers.
+      - name: The SDK's interfaces
+        if: ${{ !cancelled() && matrix.ios == '27' }}
+        run: |
+          mkdir -p sdk; root=$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks
+          for name in SwiftUI SwiftUICore; do
+            cp "$root/$name.framework/Modules/$name.swiftmodule/arm64-apple-ios-simulator.swiftinterface" "sdk/$name.swift"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() && matrix.ios == '27' }}
+        with:
+          name: sdk-interfaces
+          path: sdk
+          retention-days: 3

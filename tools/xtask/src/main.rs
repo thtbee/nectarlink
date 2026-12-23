@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Repository automation. Run as `cargo xtask <task>`.
 //!
-//! - `tokens`: generates the desktop and Android themes
-//!   (`desktop/app/qml/Tokens.qml`, `android/.../ui/theme/Tokens.kt`) from
-//!   `docs/design/tokens.json`, the single source of truth.
+//! - `tokens`: generates the desktop, Android and iPhone themes
+//!   (`desktop/app/qml/Tokens.qml`, `android/.../ui/theme/Tokens.kt`,
+//!   `ios/Packages/NectarlinkDesign/.../Tokens.swift`) from
+//!   `docs/design/tokens.json`, the single source of truth, and copies the
+//!   fonts the iPhone app bundles (see `swift.rs`).
 //! - `tokens --check`: fails if the generated files are out of date (CI).
 //! - `notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]`: the
 //!   third-party notices shipped with the desktop app, for the OS of the target
@@ -13,8 +15,8 @@
 //! - `icons [--check]`: the desktop app's icon font, `Icons.qml` and the
 //!   Linux symbolic icon, from `docs/design/icons.json` (see `icons.rs`).
 //! - `hicolor <dir>`: the mark as the Linux packages' hicolor icons.
-//! - `capabilities [--check]`: the capability ID constants for the core and
-//!   the Android app, from `docs/protocol/capabilities.json` (see
+//! - `capabilities [--check]`: the capability ID constants for the core, the
+//!   Android app and the iPhone app, from `docs/protocol/capabilities.json` (see
 //!   `capabilities.rs`).
 
 mod capabilities;
@@ -25,6 +27,7 @@ mod mark;
 mod notices;
 mod qt_sbom;
 mod strings;
+mod swift;
 
 use std::{
     fs,
@@ -79,14 +82,18 @@ fn tokens(check: bool) -> Result<()> {
     let source = fs::read_to_string(root.join(TOKENS)).with_context(|| format!("reading {TOKENS}"))?;
     let tokens: Value = serde_json::from_str(&source).with_context(|| format!("parsing {TOKENS}"))?;
     validate(&tokens)?;
-    let outputs = [(QML_OUT, render_qml(&tokens)?), (KOTLIN_OUT, render_kotlin(&tokens)?)];
+    let outputs = [
+        (QML_OUT, render_qml(&tokens)?),
+        (KOTLIN_OUT, render_kotlin(&tokens)?),
+        (swift::TOKENS_OUT, swift::tokens(&tokens)?),
+    ];
 
-    let mut stale = Vec::new();
+    let mut stale = swift::fonts(&root, check)?;
     for (path, content) in outputs {
         let out = root.join(path);
         if check {
             if fs::read_to_string(&out).unwrap_or_default() != content {
-                stale.push(path);
+                stale.push(path.to_owned());
             }
         } else {
             if let Some(dir) = out.parent() {
