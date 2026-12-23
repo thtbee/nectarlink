@@ -34,7 +34,7 @@ final class TimelineModel {
     private(set) var loaded: Filter?
     private(set) var isLoadingMore = false
 
-    static let pageSize: UInt32 = 50
+    nonisolated static let pageSize: UInt32 = 50
 
     typealias Page = @Sendable (Filter, _ offset: UInt32) async -> TimelinePage?
 

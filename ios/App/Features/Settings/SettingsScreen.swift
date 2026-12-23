@@ -193,7 +193,7 @@ struct FilesSettingsScreen: View {
     @State private var message: NLMessage?
 
     private static let choices: [UInt32] = [7, 30, 90, 365]
-    private static let entries: UInt32 = 5_000
+    nonisolated private static let entries: UInt32 = 5_000
 
     var body: some View {
         NLScreen(String(localized: "settings.files", defaultValue: "Files and history")) {
