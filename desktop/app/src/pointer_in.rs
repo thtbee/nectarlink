@@ -171,6 +171,8 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
         nectarlink_core::input_drops::dropped(from, crate::remote::DROP_KIND, "secure_desktop");
         return;
     }
+    #[cfg(windows)]
+    platform::hidden_admin::input_comes();
     crate::remote::note_pointer_peer(*from);
     moved_with(
         from,

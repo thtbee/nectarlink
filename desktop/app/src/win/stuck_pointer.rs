@@ -126,7 +126,7 @@ fn explain(at: Option<(i32, i32)>) {
 }
 
 /// What kind of window `hwnd` is.
-fn kind_of(hwnd: HWND) -> &'static str {
+pub(super) fn kind_of(hwnd: HWND) -> &'static str {
     if hwnd.is_invalid() {
         return "none";
     }
@@ -147,7 +147,7 @@ fn kind_of(hwnd: HWND) -> &'static str {
 
 /// Whether `hwnd`'s program runs as administrator: Windows keeps input made by
 /// ordinary programs from reaching such a window. `None` when it can't be told.
-fn elevated(hwnd: HWND) -> Option<bool> {
+pub(super) fn elevated(hwnd: HWND) -> Option<bool> {
     let mut pid = 0u32;
     // SAFETY: process and token queries on handles checked and closed here.
     unsafe {

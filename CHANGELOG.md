@@ -537,6 +537,10 @@ change things that need a step from you, and its notes say so.
   moved a finger on it while NectarLink was stopping or starting on the phone, that movement was
   never sent, and every one after it waited behind it. Sticks on the Gamepad could stop the same way
   ([#1631](https://github.com/thtbee/nectarlink/issues/1631)).
+- **The phone can move the PC's pointer again when every window is closed.** A program running as
+  administrator without a window could hold the focus, and Windows then ignored the phone. NectarLink now
+  takes the focus back from it. Thanks to [@wsjohncai](https://github.com/wsjohncai) for reporting and
+  testing it ([#1643](https://github.com/thtbee/nectarlink/issues/1643)).
 - **The PC app no longer crashes on Windows when a file picker opens a second time.** When
   Windows' file picker was still counted as open, Send files, Send a folder, Hand off, LocalSend
   and the webcam's video closed it and opened it again at once, and the old picker's late answer

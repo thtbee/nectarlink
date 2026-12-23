@@ -409,6 +409,8 @@ missing.
   修复部分手机的通知无法传到电脑的问题
 - Control PC's touchpad no longer stops moving the pointer until the phone app restarts
   修复“控制电脑”的触控板失灵、需重启应用才能恢复的问题
+- The phone can move the PC's pointer again when every window is closed
+  关闭所有窗口后，手机可以重新移动电脑的光标
 - The PC app no longer crashes on Windows when a file picker opens a second time
   修复在 Windows 上再次打开文件选择窗口时崩溃的问题
 - The phone app no longer runs out of memory after you copy pictures

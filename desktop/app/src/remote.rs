@@ -434,6 +434,16 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
         return Err(nectarlink_core::ACCESSIBILITY_REQUIRED.into());
     }
     let _ = crate::input_share::enter_remote(*peer);
+    #[cfg(windows)]
+    if !matches!(
+        input,
+        RemoteInput::Laser { .. }
+            | RemoteInput::Pad { .. }
+            | RemoteInput::PadOff
+            | RemoteInput::Magnify { .. }
+    ) {
+        platform::hidden_admin::input_comes();
+    }
     if matches!(input, RemoteInput::Move { .. } | RemoteInput::Button { .. } | RemoteInput::Scroll { .. }) {
         note_pointer_peer(*peer);
     }

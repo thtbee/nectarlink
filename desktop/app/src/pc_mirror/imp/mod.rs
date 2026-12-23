@@ -558,6 +558,8 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         return;
     }
     let _ = crate::input_share::enter_remote(*peer);
+    #[cfg(windows)]
+    platform::hidden_admin::input_comes();
     let inject = || match input {
         MirrorInput::Touch { action, x, y, pointer: 0 } if x.is_finite() && y.is_finite() => {
             crate::remote::handle_mirror_touch(*peer, action, || {
