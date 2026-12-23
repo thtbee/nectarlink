@@ -24,12 +24,22 @@ struct GamepadTests {
         #expect(PadMath.stick(x: .nan, y: 1).isCentred)
     }
 
-    @Test("the d-pad presses two directions between them", arguments: [
-        (10.0, 0.0, PadState.Buttons.right), (0, -10, .up), (-10, 0, .left), (0, 10, .down),
-        (10, -10, [.right, .up]), (-10, 10, [.left, .down]), (1, 1, []),
-    ])
-    func cross(dx: Double, dy: Double, buttons: PadState.Buttons) {
-        #expect(PadMath.cross(dx: dx, dy: dy, deadZone: 4) == buttons)
+    private struct Thumb {
+        let dx: Double
+        let dy: Double
+        let presses: PadState.Buttons
+    }
+
+    @Test("the d-pad presses two directions between them")
+    func cross() {
+        let thumbs = [
+            Thumb(dx: 10, dy: 0, presses: .right), Thumb(dx: 0, dy: -10, presses: .up), Thumb(dx: -10, dy: 0, presses: .left),
+            Thumb(dx: 0, dy: 10, presses: .down), Thumb(dx: 10, dy: -10, presses: [.right, .up]),
+            Thumb(dx: -10, dy: 10, presses: [.left, .down]), Thumb(dx: 1, dy: 1, presses: []),
+        ]
+        for thumb in thumbs {
+            #expect(PadMath.cross(dx: thumb.dx, dy: thumb.dy, deadZone: 4) == thumb.presses, "\(thumb.dx), \(thumb.dy)")
+        }
     }
 
     @Test("triggers rest at zero")
