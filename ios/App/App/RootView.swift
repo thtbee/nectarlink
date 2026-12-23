@@ -7,18 +7,19 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @Environment(\.nlTheme) private var theme
 
     var body: some View {
-        Group {
-            if model.welcomeSeen { Tabs() } else { WelcomeScreen(finish: finish) }
-        }
-        .safeAreaInset(edge: .top) {
+        // Above the page and not over it: a banner must never cover the way back.
+        VStack(spacing: 0) {
             if let arrival = model.arrivals.first {
                 ArrivalBanner(arrival: arrival)
             } else if model.access.photosInUse {
                 PhotosInUseBanner()
             }
+            if model.welcomeSeen { Tabs() } else { WelcomeScreen(finish: finish) }
         }
+        .background { theme.colors.page.ignoresSafeArea() }
         .nlAnimation(.standard, value: model.arrivals.first)
         .nlAnimation(.standard, value: model.access.photosInUse)
         .onChange(of: model.access.photosInUse) { _, inUse in UIApplication.shared.isIdleTimerDisabled = inUse }
