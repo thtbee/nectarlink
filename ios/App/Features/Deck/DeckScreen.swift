@@ -111,19 +111,21 @@ struct DeckScreen: View {
         if pages.count > 1 { pagePicker(pages) }
     }
 
+    @ViewBuilder
     private func pagePicker(_ pages: [DeckPage]) -> some View {
-        ScrollView(isSideways ? .vertical : .horizontal) {
-            let layout = isSideways
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: NLSpace.xs))
-                : AnyLayout(HStackLayout(spacing: NLSpace.xs))
-            layout {
-                ForEach(pages, id: \.id) { item in
-                    ChoiceChip(item.shownName, isChosen: item.id == shownPage(pages), isName: true) { page = item.id }
-                }
-            }
+        if isSideways {
+            VStack(alignment: .leading, spacing: NLSpace.xxs) { chips(pages) }
+        } else {
+            ScrollView(.horizontal) { HStack(spacing: NLSpace.xs) { chips(pages) } }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func chips(_ pages: [DeckPage]) -> some View {
+        ForEach(pages, id: \.id) { item in
+            ChoiceChip(item.shownName, isChosen: item.id == shownPage(pages), isName: true) { page = item.id }
+        }
     }
 
     private func shownPage(_ pages: [DeckPage]) -> String? {
