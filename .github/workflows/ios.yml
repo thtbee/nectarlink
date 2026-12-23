@@ -102,6 +102,20 @@ jobs:
             echo "deps_run=$(run_with "$deps")"
           } | tee -a "$GITHUB_OUTPUT"
 
+  # What needs neither the core nor a Mac: every text in every language, and the
+  # tests of the scripts the other jobs use.
+  texts:
+    name: Texts and scripts
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: python3 ios/scripts/check-strings.py
+      - run: python3 -m unittest discover -s ios/scripts -p 'test_*.py'
+      - run: shellcheck ios/scripts/*.sh scripts/build-ios-core.sh
+
   # Both iPhone targets, on Linux, where there's no wait for a Mac: checking Rust
   # needs no Apple software once the C code inside some crates is left out
   # (ios-check-cc.sh). Building it for real is the core and device jobs' part.
