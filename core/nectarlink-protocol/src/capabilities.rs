@@ -260,7 +260,8 @@ pub const MIRROR_CAMERA: &str = "mirror.camera";
 
 /// Streams its screen to a device that views it (a phone: with the system's capture prompt at
 /// Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
-/// mirroring.control: phone, mirroring.key_mapping: phone, camera.webcam_screen: phone.
+/// mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping: phone,
+/// camera.webcam_screen: phone.
 pub const MIRROR_CAPTURE: &str = "mirror.capture";
 
 /// Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
@@ -329,6 +330,10 @@ pub const MIRROR_TOUCH_MULTI: &str = "mirror.touch.multi";
 /// desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop, camera.webcam_screen:
 /// desktop.
 pub const MIRROR_VIEW: &str = "mirror.view";
+
+/// Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it. Sent
+/// by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
+pub const MIRROR_VIEW_ASK: &str = "mirror.view.ask";
 
 /// Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android. Needed by
 /// mirroring.app_windows: phone.
@@ -670,6 +675,7 @@ pub const ALL: &[&str] = &[
     MIRROR_SOUND,
     MIRROR_TOUCH_MULTI,
     MIRROR_VIEW,
+    MIRROR_VIEW_ASK,
     MIRROR_VIRTUAL_DISPLAY,
     MIRROR_VOLUME,
     MIRROR_WINDOWS,

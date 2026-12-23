@@ -40,6 +40,7 @@ const PHONE_TO_PC: &[&str] = &[
     types::DECK_PRESS,
     types::DECK_IMAGE,
     types::LINUX_UNLOCK_FROM_PHONE,
+    types::MIRROR_VIEW_ASK,
 ];
 
 /// The services a phone opens streams for with a PC only.

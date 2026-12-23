@@ -255,6 +255,9 @@ impl Platform for RecordingPlatform {
         self.mirror_asks.lock().unwrap().push(format!("sink {session}"));
         Some(self.screen.clone())
     }
+    fn phone_screen_asked(&self, _peer: &nectarlink_core::DeviceId) {
+        self.mirror_asks.lock().unwrap().push("show the phone's screen".into());
+    }
     fn ordered_pc_mirror_control(&self) -> bool {
         self.ordered_pc_mirror_control.load(std::sync::atomic::Ordering::Relaxed)
     }

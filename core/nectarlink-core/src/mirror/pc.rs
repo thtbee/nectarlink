@@ -520,7 +520,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     if shared.clear_mirror_stop(&peer, mirroring, mirror::OP_VIDEO, &stopped) {
         sink.ended();
         if matches!(end, ShowEnd::ConnectionLost(_)) {
-            let code = CONNECTION_LOST.to_owned();
+            let code = if shared.sleeps(&peer) { PHONE_ASLEEP } else { CONNECTION_LOST }.to_owned();
             shared.emit(NodeEvent::MirrorNotice { device: peer, session: mirroring, code });
         }
         shared.emit(NodeEvent::Mirroring { device: peer, session: mirroring, on: false });

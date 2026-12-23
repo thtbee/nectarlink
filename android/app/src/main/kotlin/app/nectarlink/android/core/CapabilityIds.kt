@@ -376,7 +376,8 @@ object CapabilityIds {
     /**
      * Streams its screen to a device that views it (a phone: with the system's capture prompt at
      * Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
-     * mirroring.control: phone, mirroring.key_mapping: phone, camera.webcam_screen: phone.
+     * mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping: phone,
+     * camera.webcam_screen: phone.
      */
     const val MIRROR_CAPTURE = "mirror.capture"
 
@@ -478,6 +479,12 @@ object CapabilityIds {
      * camera.webcam_screen: desktop.
      */
     const val MIRROR_VIEW = "mirror.view"
+
+    /**
+     * Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it.
+     * Sent by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
+     */
+    const val MIRROR_VIEW_ASK = "mirror.view.ask"
 
     /**
      * Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
@@ -932,6 +939,7 @@ object CapabilityIds {
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,
         MIRROR_VIEW,
+        MIRROR_VIEW_ASK,
         MIRROR_VIRTUAL_DISPLAY,
         MIRROR_VOLUME,
         MIRROR_WINDOWS,

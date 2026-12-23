@@ -36,6 +36,7 @@ mod links;
 mod localsend;
 mod media;
 mod mirror;
+mod mirror_iphone;
 mod notifications;
 mod pairing;
 mod pc_mirror;

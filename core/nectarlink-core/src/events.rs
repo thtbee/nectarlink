@@ -263,7 +263,7 @@ pub enum NodeEvent {
     },
     /// A phone says something about a mirroring shown here (`mirror.notice`),
     /// by code (`mirror::NOTICE_*`), or this side does that the connection went
-    /// (`MIRROR_CONNECTION_LOST`); `Mirroring` with `on: false` follows that one.
+    /// (`MIRROR_CONNECTION_LOST`, or `MIRROR_PHONE_ASLEEP`); `Mirroring` with `on: false` follows that one.
     MirrorNotice {
         device: DeviceId,
         session: u32,

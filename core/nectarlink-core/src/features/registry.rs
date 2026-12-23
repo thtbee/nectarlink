@@ -704,6 +704,18 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // The phone's screen on the PC, started from the phone.
+    FeatureDef {
+        id: "mirroring.view_from_phone",
+        group: FeatureGroup::Mirroring,
+        requires: &[
+            phone(cap::MIRROR_CAPTURE, UPDATE),
+            desktop(cap::MIRROR_VIEW_ASK, UPDATE),
+            Requirement::PhoneAllows("mirroring"),
+            DeviceToggle("mirroring"),
+        ],
+        partial: None,
+    },
     // Started from the phone (#398).
     FeatureDef {
         id: "mirroring.sound_from_phone",

@@ -129,6 +129,9 @@ pub mod types {
     /// Phone → PC: play my sound (#398). The PC starts its phone sound as
     /// if its user had turned it on; answered `ok`.
     pub const MIRROR_LISTEN_ASK: &str = "mirror.listen.ask";
+    /// Phone → PC: show my screen. The PC asks for it with an ordinary
+    /// `mirror.start`; answered `ok`.
+    pub const MIRROR_VIEW_ASK: &str = "mirror.view.ask";
     pub const MIRROR_KEYFRAME: &str = "mirror.keyframe";
     /// PC → phone: open a notification's screen in an app window that's
     /// already open (`mirror::NOTIFICATION_LINK`); not answered.
