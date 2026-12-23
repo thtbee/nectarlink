@@ -232,8 +232,15 @@ impl QueuedFileSpec {
     /// Verifies that the file still exists on disk and has the exact same `size` and `mtime_ms`
     /// recorded when it was enqueued.
     pub fn verify_integrity(&self) -> std::result::Result<(), String> {
-        let meta = std::fs::metadata(&self.path)
-            .map_err(|_| format!("File was deleted before sending: {}", self.name))?;
+        let meta = std::fs::metadata(&self.path).map_err(|_| {
+            if self.staged {
+                // Sent straight from what another app opened, and this app ended before
+                // that or a copy was done: there's nothing left to read.
+                crate::transfer::SHARE_AGAIN.to_owned()
+            } else {
+                format!("File was deleted before sending: {}", self.name)
+            }
+        })?;
         if meta.len() != self.size || file_mtime_ms(&meta) != self.mtime_ms {
             return Err(format!("File was modified before sending: {}", self.name));
         }

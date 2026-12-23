@@ -20,7 +20,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── incoming/
 │   └── <peer_id>/<transfer_id>/  In-flight .part files for resumable transfers
 ├── queue_staging/
-│   └── <queue_id>/               Staged copies of ephemeral Android ContentResolver FDs
+│   └── <queue_id>/               Copies of shared Android files (open FDs) that have to wait
 ├── notification-rules.json       Per-app notification mute/banner rules (desktop)
 ├── notification-history.json     Dismissed notifications, 1 to 30 days (desktop)
 ├── messages-local.json           Conversations archived, deleted or marked unread here (desktop)
@@ -141,7 +141,7 @@ Whenever a user sends files, folders, links, clipboard payloads, voice recording
    - Maximum active file bytes across the queue: `MAX_QUEUE_ACTIVE_BYTES = 10 GiB` (`10 * 1024 * 1024 * 1024` bytes).
    - Maximum queued clipboard image size: `MAX_QUEUE_CLIPBOARD_IMAGE_BYTES = 50 MiB` in `store/queue.rs` (`clip::MAX_IMAGE_BYTES = 32 MiB` on the wire).
 4. **Pre-Send File Integrity Verification (`QueuedFileSpec::verify_integrity`)**: When a file is enqueued, `Store` records its `size` and last-modified timestamp (`mtime_ms`). Immediately before opening the QUIC stream, `verify_integrity` re-stats the path; if the file was deleted, truncated, or modified after queueing, the item transitions to `QueueStatus::Failed` with a descriptive error rather than streaming corrupt or unintended data.
-5. **Ephemeral File Descriptor Staging (`stage_file_for_queue`)**: On Android, files shared from `content://` URIs may be backed by transient `ContentResolver` file descriptors that close when the share activity finishes. `Node` copies transient inputs into `<data_dir>/queue_staging/<queue_id>/<idx>_<sanitized_name>` (`staged: true`) and deletes the staging directory (`cleanup_staging_id`) as soon as the item completes, is canceled, or is pruned.
+5. **Ephemeral File Descriptor Staging (`stage_file_for_queue`)**: On Android, files shared from `content://` URIs may be backed by transient `ContentResolver` file descriptors that close when the share activity finishes. With the PC connected and no other file on its way to it, they're sent straight from the open descriptor (`OpenSources` in `transfer/open.rs`). When they have to wait (PC not connected, other files ahead, connection dropped, paused), and for a source that can't be read twice such as a pipe, `Node` copies them into `<data_dir>/queue_staging/<queue_id>/<idx>_<sanitized_name>` (`staged: true`) and deletes that directory (`cleanup_staging_id`) as soon as the item completes, is canceled, or is pruned. An item whose descriptor went with the app's last run before there was a copy fails at the next start with `TransferFailure::ShareAgain`; one that can't be copied for lack of space fails with `NoSpaceToWait` when the peer isn't back within a minute.
 6. **Crash Recovery and Zero-Polling Coordinator**:
    - On startup, `Store::reset_interrupted_sending` resets any item left in `'sending'` state by a previous process crash back to `'waiting'` (`next_retry_ms = 0`).
    - The background queue coordinator (`node/queue.rs`) never busy-polls SQLite: it computes the exact next wakeup deadline (`Store::next_queue_wake_ms`) across pending retry timers and TTL expirations, and awaits `std::future::pending()` when the queue is empty until woken by `queue_notify` (triggered on enqueue, retry, or peer session connection).

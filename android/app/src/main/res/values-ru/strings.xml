@@ -224,6 +224,8 @@
     <string name="transfer_no_space">Недостаточно места.</string>
     <string name="transfer_failed_integrity">Файл пришёл повреждённым. Отправьте его ещё раз.</string>
     <string name="transfer_failed">Передача не прошла.</string>
+    <string name="transfer_share_again">NectarLink закрылся до окончания отправки. Поделитесь ещё раз.</string>
+    <string name="transfer_no_space_to_wait">Соединение прервалось, а на этом телефоне нет места для копии на потом. Поделитесь ещё раз.</string>
     <string name="transfer_nothing">Эти файлы не удаётся открыть.</string>
     <string name="transfer_off_for">Передача файлов отключена для %1$s.</string>
     <string name="transfer_pick_pc">На какой ПК отправить?</string>

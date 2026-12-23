@@ -37,6 +37,7 @@ mod localsend;
 mod media;
 mod mirror;
 mod notifications;
+mod open_files;
 mod pairing;
 mod pc_mirror;
 mod photos;

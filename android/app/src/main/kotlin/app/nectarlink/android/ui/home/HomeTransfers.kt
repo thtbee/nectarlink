@@ -218,6 +218,8 @@ private fun TransferRow(
             "unreachable" -> stringResource(R.string.transfer_unreachable, peerName)
             "noSpace" -> stringResource(R.string.transfer_no_space)
             "integrity" -> stringResource(R.string.transfer_failed_integrity)
+            "shareAgain" -> stringResource(R.string.transfer_share_again)
+            "noSpaceToWait" -> stringResource(R.string.transfer_no_space_to_wait)
             else -> stringResource(R.string.transfer_failed)
         }
     }

@@ -685,7 +685,10 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
                 TransferFailure::Integrity => {
                     tr!("SendTo", "The file arrived damaged. Send it again.")
                 }
-                TransferFailure::Interrupted | TransferFailure::Other(_) => {
+                TransferFailure::Interrupted
+                | TransferFailure::ShareAgain
+                | TransferFailure::NoSpaceToWait
+                | TransferFailure::Other(_) => {
                     tr!("SendTo", "The transfer didn't go through.")
                 }
             };

@@ -311,6 +311,8 @@ internal fun queueReason(reason: String): String = when {
     reason == "BLAKE3 integrity check failed" -> stringResource(R.string.queue_label_integrity)
     reason == "File sharing is disabled for this device" -> stringResource(R.string.queue_label_disabled)
     reason == "Cannot read source files" -> stringResource(R.string.queue_label_read_files)
+    reason == "Has to be shared again" -> stringResource(R.string.transfer_share_again)
+    reason == "Not enough storage space here to send it later" -> stringResource(R.string.transfer_no_space_to_wait)
     reason == "Failed to send" -> stringResource(R.string.queue_label_send)
     // A queued link that went out but got no answer: it may not have opened.
     reason == "Sent, but the device didn't answer" -> stringResource(R.string.error_timed_out)

@@ -157,10 +157,18 @@ impl Node {
     pub fn retry_queue_item(&self, id: &str) -> Result<bool> {
         let retried = self.shared.store.retry_queue_item(id, crate::now_unix_ms())?;
         if retried {
+            transfer::fail_lost_sends(&self.shared)?;
             self.shared.emit(NodeEvent::QueueChanged);
             self.shared.queue_notify.notify_waiters();
         }
         Ok(retried)
+    }
+
+    /// Ends the queued sends whose files went with this app's last run, each with
+    /// [`TransferFailure::ShareAgain`](crate::TransferFailure::ShareAgain). Called once the
+    /// app listens to [`Node::events`], so it hears of them.
+    pub fn fail_lost_sends(&self) -> Result<()> {
+        transfer::fail_lost_sends(&self.shared)
     }
 
     /// Resets all failed or expired queue items (optionally filtered to `peer`)
@@ -168,6 +176,7 @@ impl Node {
     pub fn retry_all_failed_queue_items(&self, peer: Option<DeviceId>) -> Result<u32> {
         let count = self.shared.store.retry_all_failed_queue_items(peer.as_ref(), crate::now_unix_ms())?;
         if count > 0 {
+            transfer::fail_lost_sends(&self.shared)?;
             self.shared.emit(NodeEvent::QueueChanged);
             self.shared.queue_notify.notify_waiters();
         }

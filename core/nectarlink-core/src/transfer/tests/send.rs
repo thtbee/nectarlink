@@ -27,7 +27,7 @@ fn queueing_files_reads_paths_and_stages_open_files_in_one_go() {
         },
     ];
 
-    let (specs, entries) = prepare_outgoing(files, &stage, &crate::NoopPlatform, None).unwrap();
+    let (specs, entries, _) = prepare_outgoing(files, &stage, &crate::NoopPlatform, None, false).unwrap();
 
     assert_eq!(specs.len(), 2);
     assert_eq!((specs[0].path.as_path(), specs[0].size, specs[0].staged), (on_disk.as_path(), 12, false));
@@ -57,7 +57,7 @@ fn queueing_a_missing_file_fails_and_leaves_what_was_staged_for_cleanup() {
         },
         OutgoingFile { name: "b".into(), folder: None, source: FileSource::Path(dir.path().join("gone")) },
     ];
-    let err = prepare_outgoing(files, &stage, &crate::NoopPlatform, None).unwrap_err();
+    let err = prepare_outgoing(files, &stage, &crate::NoopPlatform, None, false).unwrap_err();
     assert!(matches!(err, Error::Io(ref e) if e.kind() == std::io::ErrorKind::NotFound));
     assert!(stage.exists(), "the caller removes the staging folder");
 }
@@ -84,7 +84,7 @@ fn prepare_outgoing_queues_uri_by_reference_and_enforces_copy_budget() {
     let files =
         vec![OutgoingFile { name: "clip.mp4".into(), folder: None, source: FileSource::Uri(uri.clone()) }];
     // Even with a 0-byte staging budget, a by-reference URI queues without copying.
-    let (specs, entries) = prepare_outgoing(files, &stage, platform.as_ref(), Some(0)).unwrap();
+    let (specs, entries, _) = prepare_outgoing(files, &stage, platform.as_ref(), Some(0), false).unwrap();
     assert_eq!(specs.len(), 1);
     assert!(!specs[0].staged);
     assert_eq!(specs[0].uri.as_deref(), Some(uri.as_str()));
@@ -115,7 +115,7 @@ fn prepare_outgoing_queues_uri_by_reference_and_enforces_copy_budget() {
         folder: None,
         source: FileSource::File(std::fs::File::open(&copy_src).unwrap()),
     }];
-    let err = prepare_outgoing(copy_files, &stage, platform.as_ref(), Some(32)).unwrap_err();
+    let err = prepare_outgoing(copy_files, &stage, platform.as_ref(), Some(32), false).unwrap_err();
     match err {
         Error::QueueFull(q) => {
             assert_eq!(q.kind, crate::QueueFullKind::BytesLimit);
