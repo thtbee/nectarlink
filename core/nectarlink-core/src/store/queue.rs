@@ -790,7 +790,6 @@ impl Store {
         })
     }
 
-    /// Returns whether `peer` has any `'waiting'` or `'sending'` items in `send_queue`.
     /// Whether files wait or are on their way to `peer`.
     pub(crate) fn has_active_files_for_peer(&self, peer: &DeviceId) -> Result<bool> {
         let peer_str = peer.to_string();
@@ -806,6 +805,7 @@ impl Store {
         })
     }
 
+    /// Returns whether `peer` has any `'waiting'` or `'sending'` items in `send_queue`.
     pub fn has_active_queue_for_peer(&self, peer: &DeviceId) -> Result<bool> {
         let peer_str = peer.to_string();
         self.with(|c| {
