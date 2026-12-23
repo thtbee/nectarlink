@@ -660,6 +660,11 @@ impl Default for Bench {
 
 impl Bench {
     pub fn with(phone: Iphone) -> Bench {
+        Bench::recorded(phone, crate::record::Recording::default())
+    }
+
+    /// Like [`Bench::with`], with everything written down.
+    pub fn recorded(phone: Iphone, recording: crate::record::Recording) -> Bench {
         let (messages, inbox) = channel();
         let out: Arc<Mutex<Vec<Out>>> = Arc::default();
         let at: Arc<Mutex<Duration>> = Arc::default();
@@ -667,7 +672,8 @@ impl Bench {
         let clock = Box::new(move || Bench::now(*clock.lock().unwrap_or_else(|e| e.into_inner())));
         let runner = Runner::new(phone.radio(), ADDRESS, clock, messages, move |o| {
             sink.lock().unwrap_or_else(|e| e.into_inner()).push(o);
-        });
+        })
+        .recorded(recording);
         Bench { phone, runner, inbox, out, at }
     }
 

@@ -19,6 +19,7 @@ pub mod ancs;
 pub mod battery;
 pub mod clock;
 pub mod radio;
+pub mod record;
 pub mod runner;
 pub mod session;
 

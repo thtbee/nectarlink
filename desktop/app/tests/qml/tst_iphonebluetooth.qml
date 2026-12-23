@@ -74,17 +74,36 @@ Item {
         function setUp(step, changes) {
             IphoneBluetooth.setup = JSON.stringify(Object.assign({ device: "iphone", step: step, code: "", reason: "", phones: [] }, changes || {}))
         }
+        // Once it's there and stays where it is: the card and its rows move
+        // when something in them comes or goes.
         function press(item) {
-            tryVerify(() => item.visible && item.width > 0)
-            tryVerify(() => item.interactive === undefined || item.interactive)
+            tryVerify(() => item.visible && item.width > 0 && item.interactive)
+            let last = ""
+            tryVerify(() => {
+                const at = item.mapToItem(root, 0, 0)
+                const now = at.x + "," + at.y
+                const still = now === last
+                last = now
+                return still
+            })
             mouseClick(item)
+        }
+        function device(id, changes) {
+            return Object.assign({
+                deviceId: id, name: "Pixel", rawName: "", hasNickname: false, kind: "phone", os: "android", osVersion: "16",
+                model: "", online: true, asleep: false, sleeps: false, path: "lan", rttMs: 12, battery: 80, charging: false,
+                batteryPlugged: "", batteryFullIn: -1, batteryUnplugAt: 0, batteryPlugInAt: 0, cellBars: -1, cellType: "",
+                wifiBars: 3, power: "basic", lastSeen: 1700000000, pairedAt: 0, accent: "", screen: "", reconnect: true,
+                proximity: "", proximityReason: "", removedByPeer: false, notifyHeldAway: false, awayNotify: true,
+                awayControl: false, proximityLevel: "room", proximityRssi: -999
+            }, changes || {})
         }
 
         function init() {
             IphoneBluetooth.reset()
             DeviceList.clear()
-            DeviceList.append({ deviceId: "pixel", name: "Pixel", os: "android", kind: "phone", online: true, asleep: false })
-            DeviceList.append({ deviceId: "iphone", name: "Anna's iPhone", os: "ios", kind: "phone", online: false, asleep: true })
+            DeviceList.append(device("pixel"))
+            DeviceList.append(device("iphone", { name: "Anna's iPhone", os: "ios", online: false, asleep: true, sleeps: true }))
             DeviceList.revision += 1
             NotificationList.reset()
             AppController.featureStates = ({ "iphone:notifications.mirror": toSetUp, "iphone:calls.alerts": toSetUp })
@@ -114,7 +133,7 @@ Item {
             const sheet = open(null)
             setUp("looking", { phones: [{ address: "A4:83", name: "Anna's iPhone", paired: false }, { address: "B0:01", name: "", paired: true }] })
             verify(find(sheet, "looking").visible && !find(sheet, "intro").visible)
-            verify(texts(sheet).indexOf("Paired with this PC already") >= 0)
+            tryVerify(() => texts(sheet).indexOf("Paired with this PC already") >= 0)
             verify(texts(sheet).indexOf("B0:01") >= 0, "one without a name goes by its address")
             press(find(sheet, "choose:A4:83"))
             compare(IphoneBluetooth.calls, ["choose:A4:83"])

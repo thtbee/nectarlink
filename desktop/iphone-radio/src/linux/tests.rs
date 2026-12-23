@@ -353,6 +353,7 @@ fn bridge(bus: &TestBus) -> (Handle, Receiver<Out>) {
         move || radio,
         fake::ADDRESS,
         clock,
+        None,
         move |o| {
             let _ = out.send(o);
         },

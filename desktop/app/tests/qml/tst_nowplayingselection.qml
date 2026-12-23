@@ -28,7 +28,7 @@ Item {
             canPause: true,
             canNext: true,
             canPrevious: true,
-            volumeSteps: false
+            volumeSteps: false,
             canSeek: false
         })
         MediaList.revision++

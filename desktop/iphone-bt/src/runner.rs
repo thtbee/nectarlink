@@ -17,6 +17,7 @@ use crate::{
     Channel,
     clock::Now,
     radio::{Adapter, Heard, Link, OpenError, Radio, Tell},
+    record::{Recording, What},
     session::{Act, ActError, Event, Fault, Memory, Part, Parts, Session},
 };
 
@@ -105,6 +106,7 @@ pub struct Runner<R: Radio> {
     clock: Clock,
     messages: Sender<Msg>,
     out: Box<dyn FnMut(Out) + Send>,
+    recording: Option<Recording>,
 
     status: Status,
     last: Option<Now>,
@@ -155,6 +157,7 @@ impl<R: Radio> Runner<R> {
             clock,
             messages,
             out: Box::new(out),
+            recording: None,
             status: Status::Starting,
             last: None,
             adapter: None,
@@ -173,6 +176,19 @@ impl<R: Radio> Runner<R> {
             found: None,
             acts: 0,
             replies: HashMap::new(),
+        }
+    }
+
+    /// Writes everything down from here on, as it's taken in.
+    #[must_use]
+    pub fn recorded(mut self, recording: Recording) -> Runner<R> {
+        self.recording = Some(recording);
+        self
+    }
+
+    fn record(&self, what: impl FnOnce() -> What) {
+        if let Some(recording) = &self.recording {
+            recording.add((self.clock)(), what());
         }
     }
 
@@ -230,6 +246,7 @@ impl<R: Radio> Runner<R> {
                 Heard::Connected(true) => self.connected(now),
                 Heard::Connected(false) => self.lost(now),
                 Heard::ServicesChanged => {
+                    self.record(|| What::ServicesChanged);
                     self.looks = 0;
                     self.found = None;
                     if self.session.is_some() {
@@ -237,6 +254,7 @@ impl<R: Radio> Runner<R> {
                     }
                 }
                 Heard::Value(channel, value) => {
+                    self.record(|| What::Value(channel, value.clone()));
                     if let Some(session) = &mut self.session {
                         session.notified(now, channel, &value);
                     }
@@ -322,6 +340,7 @@ impl<R: Radio> Runner<R> {
         if self.session.is_some() {
             return;
         }
+        self.record(|| What::Connected(true));
         self.opens = 0;
         self.reaches = 0;
         self.session = Some(Session::new(self.memory.take().unwrap_or_default()));
@@ -336,6 +355,7 @@ impl<R: Radio> Runner<R> {
         self.look_due = None;
         self.reach_due = now.at + nth(&REACH_AGAIN, 0);
         if let Some(session) = self.session.take() {
+            self.record(|| What::Connected(false));
             let (events, memory) = session.end();
             self.memory = Some(memory);
             self.emit(events);
@@ -369,6 +389,9 @@ impl<R: Radio> Runner<R> {
             return;
         };
         let result = link.look(self.looks > 0);
+        if let Some(recording) = &self.recording {
+            recording.add((self.clock)(), What::Found(result.clone()));
+        }
         let missing = match &result {
             Ok(channels) => !channels.contains(&Channel::NotificationSource),
             Err(_) => true,
@@ -396,6 +419,9 @@ impl<R: Radio> Runner<R> {
             session.tick(now);
             let Some(op) = session.next(now) else { break };
             let result = link.run(&op);
+            if let Some(recording) = &self.recording {
+                recording.add((self.clock)(), What::Did(op, result.clone()));
+            }
             let gone = matches!(result, Err(Fault::Gone));
             session.done((self.clock)(), result);
             if gone {
@@ -482,17 +508,20 @@ impl Drop for Handle {
 }
 
 /// Runs a bridge to the iPhone at `address` on a thread of its own, on which
-/// `radio` is made and `out` is called.
+/// `radio` is made and `out` is called. `recording` takes everything down.
 pub fn start<R: Radio>(
     radio: impl FnOnce() -> R + Send + 'static,
     address: &str,
     clock: Clock,
+    recording: Option<Recording>,
     out: impl FnMut(Out) + Send + 'static,
 ) -> std::io::Result<Handle> {
     let (messages, inbox) = channel();
     let (address, sender) = (address.to_owned(), messages.clone());
     let thread = std::thread::Builder::new().name("iphone-bt".into()).spawn(move || {
-        run(Runner::new(radio(), &address, clock, sender, out), &inbox);
+        let mut runner = Runner::new(radio(), &address, clock, sender, out);
+        runner.recording = recording;
+        run(runner, &inbox);
     })?;
     Ok(Handle { messages, thread: Some(thread) })
 }

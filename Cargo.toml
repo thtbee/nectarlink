@@ -18,6 +18,7 @@ members = [
     "desktop/shellmenu",
     "desktop/thumbprov",
     "desktop/vcam",
+    "tools/iphone-test",
     "tools/xtask",
 ]
 # Patched crates, used through [patch.crates-io] below; the Qt spike builds on
