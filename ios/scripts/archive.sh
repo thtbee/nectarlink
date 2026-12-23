@@ -81,6 +81,7 @@ codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q group.app.nectar
     echo "The archived app lost its app group." >&2
     exit 1
 }
+python3 scripts/check-ios-store-build.py "$app"
 
 $upload || exit 0
 

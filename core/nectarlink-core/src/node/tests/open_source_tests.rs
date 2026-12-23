@@ -19,6 +19,7 @@ async fn node(dir: &tempfile::TempDir) -> Node {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
     config.lan_discovery = false;
