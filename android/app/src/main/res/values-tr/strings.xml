@@ -228,8 +228,8 @@
     <string name="transfer_no_space">Yeterli alan yok.</string>
     <string name="transfer_failed_integrity">Dosya hasarlı geldi. Yeniden gönderin.</string>
     <string name="transfer_failed">Aktarım tamamlanamadı.</string>
-    <string name="transfer_share_again">NectarLink bu gönderilmeden kapandı. Yeniden paylaş.</string>
-    <string name="transfer_no_space_to_wait">Bağlantı koptu ve bu telefonda sonrası için bir kopya saklayacak yer yok. Yeniden paylaş.</string>
+    <string name="transfer_share_again">NectarLink, bu gönderilmeden kapandı. Yeniden paylaşın.</string>
+    <string name="transfer_no_space_to_wait">Bağlantı koptu ve bu telefonda sonrası için bir kopya saklayacak yer yok. Yeniden paylaşın.</string>
     <string name="transfer_nothing">Bu dosyalar açılamıyor.</string>
     <string name="transfer_off_for">%1$s için dosyalar kapalı.</string>
     <string name="transfer_pick_pc">Hangi bilgisayara gönderilsin?</string>

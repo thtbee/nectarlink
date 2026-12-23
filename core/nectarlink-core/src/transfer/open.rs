@@ -39,7 +39,7 @@ impl OpenSources {
     }
 
     /// Keeps the files of transfer `id` open, if it has any.
-    pub(super) fn keep(&self, id: &str, files: Vec<OpenSource>) {
+    pub(crate) fn keep(&self, id: &str, files: Vec<OpenSource>) {
         if files.iter().any(Option::is_some) {
             let held =
                 Held { files, sending: tokio::sync::watch::Sender::new(false), copying: Arc::default() };
@@ -47,7 +47,7 @@ impl OpenSources {
         }
     }
 
-    pub(super) fn has(&self, id: &str) -> bool {
+    pub(crate) fn has(&self, id: &str) -> bool {
         self.map().contains_key(id)
     }
 
@@ -68,7 +68,7 @@ impl OpenSources {
     }
 
     /// Whether transfer `id` is being worked on, as that changes.
-    pub(super) fn watch(&self, id: &str) -> Option<tokio::sync::watch::Receiver<bool>> {
+    pub(crate) fn watch(&self, id: &str) -> Option<tokio::sync::watch::Receiver<bool>> {
         self.map().get(id).map(|held| held.sending.subscribe())
     }
 

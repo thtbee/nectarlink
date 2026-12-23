@@ -1532,7 +1532,7 @@ const TAKEN_WITHIN: Duration = Duration::from_secs(2);
 /// whenever it isn't the one being sent: another went into the queue just before it, the
 /// connection dropped before its turn, or it's tried again later. The one being sent
 /// does that itself ([`deliver_queued_files`]). Ends when nothing is open any more.
-async fn copy_unless_sent(
+pub(crate) async fn copy_unless_sent(
     shared: &Arc<Shared>,
     transfer: &Transfer,
     specs: &[crate::QueuedFileSpec],
@@ -1542,6 +1542,11 @@ async fn copy_unless_sent(
     let (id, peer) = (transfer.id.as_str(), &transfer.device);
     let mut other = sending.clone();
     while sending.wait_for(|sending| !sending).await.is_ok() {
+        // Once copied, it's closed with "not sending" as its last word, and that goes on
+        // being the answer above.
+        if cancel.is_cancelled() || !shared.open_sources.has(id) {
+            return;
+        }
         let changed = shared.queue_notify.notified();
         tokio::pin!(changed);
         changed.as_mut().enable();
@@ -1620,6 +1625,8 @@ pub(crate) fn fail_lost_sends(shared: &Shared) -> Result<()> {
             })
             .collect();
         tracing::info!(files = entries.len(), "shared files are gone with the app's last run");
+        // What was copied when it ended is no use without the rest.
+        cleanup_staging_id(shared, &item.id);
         let transfer = Transfer {
             id: item.id,
             device: item.peer,

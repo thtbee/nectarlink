@@ -37,3 +37,6 @@ mod queue_persist_tests;
 
 #[cfg(test)]
 mod photo_mark_tests;
+
+#[cfg(test)]
+mod open_source_tests;
