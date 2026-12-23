@@ -29,6 +29,13 @@ struct ReceivedScreen: View {
         model.transfers.filter { $0.direction == .incoming && !$0.isOver }
     }
 
+    /// What didn't get here, with why: a full iPhone, mostly.
+    private var failed: [Transfer] {
+        model.transfers.filter { transfer in
+            if case .failed(let reason) = transfer.status { transfer.direction == .incoming && reason != "interrupted" } else { false }
+        }
+    }
+
     private var shown: [ReceivedItem] {
         let items = store.items ?? []
         return search.isEmpty ? items : items.filter { $0.name.localizedStandardContains(search) }
@@ -68,7 +75,7 @@ struct ReceivedScreen: View {
     }
 
     @ViewBuilder private var content: some View {
-        if store.items?.isEmpty == true, incoming.isEmpty {
+        if store.items?.isEmpty == true, incoming.isEmpty, failed.isEmpty {
             ScrollView {
                 NLEmpty(
                     String(localized: "received.empty_title", defaultValue: "Nothing here yet"),
@@ -82,6 +89,9 @@ struct ReceivedScreen: View {
             List(selection: $chosen) {
                 ForEach(incoming, id: \.id) { transfer in
                     IncomingRow(transfer: transfer, center: center).nlListRow()
+                }
+                ForEach(failed, id: \.id) { transfer in
+                    FailedRow(transfer: transfer).nlListRow()
                 }
                 ForEach(shown) { item in
                     ReceivedRow(item: item)
@@ -266,6 +276,22 @@ struct IncomingRow: View {
             return String(localized: "transfer.paused_going_on", defaultValue: "iPhone paused this. It goes on now.")
         }
         return TransferWords.progress(done: Int64(clamping: transfer.done), of: Int64(clamping: transfer.total))
+    }
+}
+
+/// A file that couldn't be received. The PC keeps it and can send it again.
+private struct FailedRow: View {
+    let transfer: Transfer
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let reason = if case .failed(let reason) = transfer.status { reason } else { "other" }
+        let pc = model.pc(transfer.deviceId)?.name ?? String(localized: "problem.your_pc", defaultValue: "Your PC")
+        NLProgressRow(
+            TransferWords.title(names: transfer.names, files: Int(transfer.files)),
+            detail: TransferWords.failure(reason, incoming: true, pc: pc), icon: .receive, value: nil, state: .failed
+        )
+        .accessibilityIdentifier("received.failed")
     }
 }
 

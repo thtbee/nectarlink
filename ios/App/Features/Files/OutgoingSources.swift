@@ -218,8 +218,9 @@ final class OutgoingSources: Sendable {
 
     /// Opens the file at `address` for reading and hands over its descriptor, which the
     /// caller closes. Blocks, for as long as iCloud takes when the file isn't on the iPhone:
-    /// never on the main thread. None when it's gone.
-    func open(_ address: String) -> Int32? {
+    /// never on the main thread. None when it's gone. `waiting` gets the coordinator, whose
+    /// `cancel` ends the wait.
+    func open(_ address: String, waiting: ((NSFileCoordinator) -> Void)? = nil) -> Int32? {
         guard let (id, index) = Self.parse(address), let batch = batch(id), batch.items.indices.contains(index) else { return nil }
         switch batch.items[index].place {
         case .own(let path):
@@ -228,7 +229,7 @@ final class OutgoingSources: Sendable {
             guard let root = resolve(bookmark, of: batch) else { return nil }
             return Self.withAccess(to: root) {
                 let file = path.map { root.appending(path: $0) } ?? root
-                return try? Self.coordinated(file) { Self.descriptor($0) }
+                return try? Self.coordinated(file, cancel: waiting) { Self.descriptor($0) }
             } ?? nil
         }
     }

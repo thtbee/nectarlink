@@ -6,6 +6,10 @@ import UniformTypeIdentifiers
 
 /// Writes what another app shares into the outbox, one thing after the other. Files go from
 /// disk to disk: iOS gives an extension about 120 MB, less than one long video.
+///
+/// A provider isn't for several threads, so it's asked on the main one. Its answers come on
+/// others, and files are moved or copied there.
+@MainActor
 enum SharedItems {
     /// Adds what `provider` has to `draft`. Throws when it can't be read.
     static func add(_ provider: NSItemProvider, to draft: inout Outbox.Draft) async throws {
@@ -95,19 +99,22 @@ enum SharedItems {
 
     private static func url(of provider: NSItemProvider) async throws -> URL {
         try await load { done in
-            _ = provider.loadObject(ofClass: URL.self) { url, error in
-                done(Result { try url ?? { throw error ?? CocoaError(.fileReadUnknown) }() })
+            provider.loadObject(ofClass: URL.self) { url, error in
+                done(answer(url, error))
             }
-            return nil
         }
     }
 
     private static func text(of provider: NSItemProvider) async throws -> String {
         try await load { done in
             provider.loadObject(ofClass: String.self) { text, error in
-                done(Result { try text ?? { throw error ?? CocoaError(.fileReadUnknown) }() })
+                done(answer(text, error))
             }
         }
+    }
+
+    private nonisolated static func answer<T>(_ value: T?, _ error: (any Error)?) -> Result<T, any Error> {
+        if let value { .success(value) } else { .failure(error ?? CocoaError(.fileReadUnknown)) }
     }
 
     /// Waits for one of the provider's callbacks, and stops it when the user cancels.

@@ -184,7 +184,13 @@ struct SendFilesToPC: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let ready = try Self.gather(files)
-        let result = try await PCActionDesk.perform(.files(ready.map(\.url), names: ready.map(\.name)), on: pc?.id)
+        let action = PCAction.files(ready.map(\.url), names: ready.map(\.name))
+        let result: PCActionResult
+        if #available(iOS 27, *) {
+            result = try await sendWithoutHurry(action)
+        } else {
+            result = try await PCActionDesk.perform(action, on: pc?.id)
+        }
         return .result(dialog: IntentDialog(result.said))
     }
 
@@ -215,10 +221,23 @@ struct SendFilesToPC: LiveActivityIntent {
     }
 }
 
+/// On iOS 27 a large send may take longer than 30 seconds, as long as its progress moves.
+@available(iOS 27, *)
+extension SendFilesToPC: LongRunningIntent {
+    private func sendWithoutHurry(_ action: PCAction) async throws -> PCActionResult {
+        let progress = progress, pc = pc?.id
+        progress.totalUnitCount = 1000
+        return try await performBackgroundTask {
+            try await PCActionDesk.perform(action, on: pc) { progress.completedUnitCount = Int64($0 * 1000) }
+        }
+    }
+}
+
 private extension PCActionResult {
     var said: LocalizedStringResource {
         switch self {
         case .done: LocalizedStringResource("intent.sent", defaultValue: "Sent.")
+        case .unfinished: LocalizedStringResource("intent.unfinished", defaultValue: "Not all of it is sent yet. Open NectarLink to go on.")
         case .waiting: LocalizedStringResource("intent.waiting", defaultValue: "It's sent when your PC is back and NectarLink is open.")
         }
     }
