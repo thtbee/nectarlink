@@ -600,6 +600,9 @@ fn released(dir: &TempDir) -> std::process::Command {
     let program = std::env::var_os("NECTARLINK_0_1_7").expect("NECTARLINK_0_1_7 names the 0.1.7 program");
     let mut command = std::process::Command::new(program);
     command.arg("--data-dir").arg(dir.path()).args(["--name", "Old PC", "--no-lan"]);
+    if let Ok(log) = std::env::var("NECTARLINK_0_1_7_LOG") {
+        command.args(["--log", &log]);
+    }
     command.stdin(std::process::Stdio::null());
     command
 }
