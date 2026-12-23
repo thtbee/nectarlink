@@ -508,6 +508,10 @@
     <string name="remote_scroll_strip">Molette : glissez vers le haut ou le bas pour défiler sur le PC</string>
     <string name="remote_scroll_up">Défiler vers le haut</string>
     <string name="remote_scroll_down">Défiler vers le bas</string>
+    <string name="remote_pointer_left">Déplacer le pointeur vers la gauche</string>
+    <string name="remote_pointer_right">Déplacer le pointeur vers la droite</string>
+    <string name="remote_pointer_up">Déplacer le pointeur vers le haut</string>
+    <string name="remote_pointer_down">Déplacer le pointeur vers le bas</string>
     <string name="remote_left_click">Gauche</string>
     <string name="remote_right_click">Droite</string>
     <string name="remote_middle_click">Milieu</string>
@@ -673,6 +677,7 @@
     <string name="deck_commands_denied_title">Autoriser les commandes sur %1$s</string>
     <string name="deck_commands_denied_text">Pour exécuter des commandes shell depuis ce téléphone, activez «Exécuter les commandes shell Deck» pour ce téléphone dans NectarLink › Paramètres › Contrôle sur %1$s.</string>
     <string name="deck_hint">Personnalisez les tuiles dans Deck sur %1$s</string>
+    <string name="deck_touchpad_close">Fermer le pavé tactile</string>
     <string name="pc_audio_volume">Volume</string>
     <string name="pc_audio_mute">Couper le son</string>
     <string name="pc_audio_unmute">Rétablir le son</string>
@@ -1427,6 +1432,7 @@
     <string name="guide_deck_phone_1">Sur l\'Accueil, touchez Deck sous Contrôle, puis une tuile pour déclencher son action.</string>
     <string name="guide_deck_pc_1">Personnalisez les pages et tuiles Deck dans NectarLink sur votre PC.</string>
     <string name="guide_deck_opt_1">Plein écran : étend la grille Deck sur tout l\'écran de votre téléphone.</string>
+    <string name="guide_deck_opt_2">Tuile Pavé tactile : ouvre un petit pavé tactile par-dessus Deck, pour un geste ou un clic rapide. Ajoutez-la dans Deck sur votre PC.</string>
     <string name="guide_deck_privacy">Les dispositions Deck et statistiques système restent entre votre téléphone et votre PC associé.</string>
     <string name="guide_deck_limits">Les tuiles de commandes shell nécessitent d\'activer Exécuter les commandes shell Deck pour ce téléphone dans Paramètres PC › Contrôle.</string>
     <string name="guide_desk_title">Mode Bureau</string>

@@ -543,6 +543,10 @@
     <string name="remote_scroll_strip">Scrollrad: Zum Scrollen auf dem PC nach oben oder unten ziehen</string>
     <string name="remote_scroll_up">Nach oben scrollen</string>
     <string name="remote_scroll_down">Nach unten scrollen</string>
+    <string name="remote_pointer_left">Zeiger nach links bewegen</string>
+    <string name="remote_pointer_right">Zeiger nach rechts bewegen</string>
+    <string name="remote_pointer_up">Zeiger nach oben bewegen</string>
+    <string name="remote_pointer_down">Zeiger nach unten bewegen</string>
     <string name="remote_left_click">Links</string>
     <string name="remote_right_click">Rechts</string>
     <string name="remote_middle_click">Mitte</string>
@@ -717,6 +721,7 @@
     <string name="deck_commands_denied_title">Befehle auf %1$s erlauben</string>
     <string name="deck_commands_denied_text">Um Shell-Befehle von diesem Telefon auszuführen, aktiviere „Deck-Shell-Befehle ausführen“ für dieses Telefon unter „NectarLink › Einstellungen › Steuerung“ auf %1$s.</string>
     <string name="deck_hint">Kacheln im Deck auf %1$s anpassen</string>
+    <string name="deck_touchpad_close">Touchpad schließen</string>
     <string name="pc_audio_volume">Lautstärke</string>
     <string name="pc_audio_mute">Stummschalten</string>
     <string name="pc_audio_unmute">Stummschaltung aufheben</string>
@@ -1587,6 +1592,7 @@
     <string name="guide_deck_phone_1">Tippe auf der Startseite unter „Steuerung“ auf „Deck“ und dann auf eine Kachel, um ihre Aktion auszulösen.</string>
     <string name="guide_deck_pc_1">Passe Deck-Seiten und -Kacheln in NectarLink auf deinem PC an.</string>
     <string name="guide_deck_opt_1">Vollbild: Erweitert das Deck-Raster über den gesamten Telefonbildschirm.</string>
+    <string name="guide_deck_opt_2">Touchpad-Kachel: Öffnet ein kleines Touchpad über Deck, für eine schnelle Bewegung oder einen Klick. Füge sie in Deck auf deinem PC hinzu.</string>
     <string name="guide_deck_privacy">Deck-Layouts und Systemwerte bleiben ausschließlich zwischen deinem Telefon und deinem gekoppelten PC.</string>
     <string name="guide_deck_limits">Kacheln mit Shell-Befehlen erfordern, dass „Deck-Shell-Befehle ausführen“ für dieses Telefon in den PC-Einstellungen › Steuerung aktiviert ist.</string>
 

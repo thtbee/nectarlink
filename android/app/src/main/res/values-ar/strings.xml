@@ -549,6 +549,10 @@
     <string name="remote_scroll_strip">عجلة التمرير: اسحب لأعلى أو لأسفل للتمرير على الكمبيوتر</string>
     <string name="remote_scroll_up">التمرير لأعلى</string>
     <string name="remote_scroll_down">التمرير لأسفل</string>
+    <string name="remote_pointer_left">تحريك المؤشر إلى اليسار</string>
+    <string name="remote_pointer_right">تحريك المؤشر إلى اليمين</string>
+    <string name="remote_pointer_up">تحريك المؤشر إلى الأعلى</string>
+    <string name="remote_pointer_down">تحريك المؤشر إلى الأسفل</string>
     <string name="remote_left_click">أيسر</string>
     <string name="remote_right_click">أيمن</string>
     <string name="remote_middle_click">أوسط</string>
@@ -722,6 +726,7 @@
     <string name="deck_commands_denied_title">السماح بالأوامر على %1$s</string>
     <string name="deck_commands_denied_text">لتشغيل أوامر shell من هذا الهاتف، فعّل \"تشغيل أوامر shell من Deck\" لهذا الهاتف في NectarLink › الإعدادات › التحكم على %1$s.</string>
     <string name="deck_hint">تخصيص المربعات في Deck على %1$s</string>
+    <string name="deck_touchpad_close">إغلاق لوحة اللمس</string>
     <string name="pc_audio_volume">مستوى الصوت</string>
     <string name="pc_audio_mute">كتم الصوت</string>
     <string name="pc_audio_unmute">إلغاء كتم الصوت</string>
@@ -1491,6 +1496,7 @@
     <string name="guide_deck_phone_1">في الرئيسية، انقر على Deck ضمن \"التحكم\"، ثم انقر على أي مربع لتنفيذ إجرائه.</string>
     <string name="guide_deck_pc_1">خصّص صفحات Deck ومربعاته في NectarLink على الكمبيوتر.</string>
     <string name="guide_deck_opt_1">ملء الشاشة: يوسّع شبكة Deck لتملأ شاشة هاتفك.</string>
+    <string name="guide_deck_opt_2">مربع لوحة اللمس: يفتح لوحة لمس صغيرة فوق Deck لحركة أو نقرة سريعة. أضفه من Deck على الكمبيوتر.</string>
     <string name="guide_deck_privacy">تظل تخطيطات Deck وإحصائيات النظام بين هاتفك والكمبيوتر المقترن.</string>
     <string name="guide_deck_limits">تتطلب مربعات أوامر Shell تفعيل خيار تشغيل أوامر shell من Deck لهذا الهاتف في إعدادات الكمبيوتر › التحكم.</string>
     <string name="guide_desk_title">وضع المكتب</string>

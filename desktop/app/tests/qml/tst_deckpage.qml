@@ -22,7 +22,8 @@ Item {
             DeckController.pagesJson = JSON.stringify([{ id: "main", name: "Main", tiles: [
                 { id: "t1", kind: "media_play_pause", label: "Play / pause", icon: "play", color: "amber", param: "", subtitle: "" },
                 { id: "t2", kind: "shortcut", label: "New tab", icon: "keyboard", color: "amber", param: "t", ctrl: true, subtitle: "" },
-                { id: "t3", kind: "restart_pc", label: "Reboot", icon: "restart", color: "amber", param: "", subtitle: "" }
+                { id: "t3", kind: "restart_pc", label: "Reboot", icon: "restart", color: "amber", param: "", subtitle: "" },
+                { id: "t4", kind: "touchpad", label: "Touchpad", icon: "touchpad", color: "blue", param: "", subtitle: "" }
             ] }])
             page.onMac = false
             DeckController.calls = []
@@ -85,6 +86,29 @@ Item {
             verify(sheet.opened)
             compare(sheet.tileId, "t3")
             sheet.close()
+        }
+
+        // The touchpad opens on the phone (#1704): here it's only edited.
+        function test_the_touchpad_tile_is_edited_here_and_opens_on_the_phone() {
+            waitForRendering(page, 500)
+            const pad = tile("t4")
+            compare(page.iconPathFor("touchpad", "touchpad"), Icons.touchpad)
+            verify(page.iconChoices.includes("touchpad"))
+            verify(!pad.runs)
+            mouseClick(pad, 40, 90)
+            compare(DeckController.calls, [], "nothing runs on the PC")
+            const sheet = editor()
+            verify(sheet.opened)
+            compare(sheet.tileId, "t4")
+            const note = findChild(sheet, "deckTouchpadNote")
+            tryVerify(() => note.visible)
+            sheet.selectKind("volume_up")
+            verify(!note.visible)
+            sheet.close()
+            verify(page.availableChoices.some(c => c.id === "touchpad"))
+            verify(!page.stepChoices.some(c => c.id === "touchpad"), "not a step of a macro")
+            page.onMac = true
+            verify(!page.availableChoices.some(c => c.id === "touchpad"), "a Mac takes no input from a phone")
         }
 
         function test_the_keyboard_runs_edits_and_opens_the_menu() {

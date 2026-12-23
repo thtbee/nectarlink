@@ -591,6 +591,7 @@
     <string name="guide_deck_phone_1">Di Beranda, ketuk Deck di bawah Kontrol, lalu ketuk ubin mana pun untuk menjalankan aksinya.</string>
     <string name="guide_deck_pc_1">Sesuaikan halaman dan ubin Deck di NectarLink pada PC Anda.</string>
     <string name="guide_deck_opt_1">Layar penuh: Memperluas kisi Deck ke seluruh layar ponsel Anda.</string>
+    <string name="guide_deck_opt_2">Ubin Touchpad: Membuka touchpad kecil di atas Deck untuk gerakan atau klik cepat. Tambahkan di Deck pada PC Anda.</string>
     <string name="guide_deck_privacy">Tata letak Deck dan statistik sistem hanya berada di antara ponsel dan PC yang dipasangkan.</string>
     <string name="guide_deck_limits">Ubin perintah shell memerlukan Jalankan perintah shell Deck diaktifkan untuk ponsel ini di Pengaturan PC › Kontrol.</string>
     <string name="guide_desk_title">Mode meja</string>
@@ -759,6 +760,10 @@
     <string name="remote_scroll_strip">Roda gulir: seret ke atas atau ke bawah untuk menggulir di PC</string>
     <string name="remote_scroll_up">Gulir ke atas</string>
     <string name="remote_scroll_down">Gulir ke bawah</string>
+    <string name="remote_pointer_left">Gerakkan penunjuk ke kiri</string>
+    <string name="remote_pointer_right">Gerakkan penunjuk ke kanan</string>
+    <string name="remote_pointer_up">Gerakkan penunjuk ke atas</string>
+    <string name="remote_pointer_down">Gerakkan penunjuk ke bawah</string>
     <string name="remote_left_click">Kiri</string>
     <string name="remote_right_click">Kanan</string>
     <string name="remote_middle_click">Tengah</string>
@@ -904,6 +909,7 @@
     <string name="deck_commands_denied_title">Izinkan perintah di %1$s</string>
     <string name="deck_commands_denied_text">Untuk menjalankan perintah shell dari ponsel ini, aktifkan “Jalankan perintah shell Deck” untuk ponsel ini di NectarLink › Pengaturan › Kontrol pada %1$s.</string>
     <string name="deck_hint">Sesuaikan ubin di Deck pada %1$s</string>
+    <string name="deck_touchpad_close">Tutup touchpad</string>
     <string name="deck_tile_with_badge">%1$s, %2$s</string>
     <string name="deck_default_page_main">Utama</string>
     <string name="deck_default_play_pause">Putar / jeda</string>

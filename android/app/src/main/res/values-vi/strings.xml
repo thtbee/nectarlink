@@ -537,6 +537,10 @@
 <string name="remote_scroll_strip">Con lăn cuộn: kéo lên hoặc xuống để cuộn trên PC</string>
 <string name="remote_scroll_up">Cuộn lên</string>
 <string name="remote_scroll_down">Cuộn xuống</string>
+<string name="remote_pointer_left">Di chuyển con trỏ sang trái</string>
+<string name="remote_pointer_right">Di chuyển con trỏ sang phải</string>
+<string name="remote_pointer_up">Di chuyển con trỏ lên</string>
+<string name="remote_pointer_down">Di chuyển con trỏ xuống</string>
 <string name="remote_left_click">Trái</string>
 <string name="remote_right_click">Phải</string>
 <string name="remote_middle_click">Giữa</string>
@@ -709,6 +713,7 @@
 <string name="deck_commands_denied_title">Cho phép lệnh trên %1$s</string>
 <string name="deck_commands_denied_text">Để chạy lệnh shell từ điện thoại này, hãy bật “Chạy lệnh shell của Deck” cho điện thoại này trong NectarLink › Cài đặt › Điều khiển trên %1$s.</string>
 <string name="deck_hint">Tùy chỉnh các ô trong Deck trên %1$s</string>
+<string name="deck_touchpad_close">Đóng touchpad</string>
 <string name="pc_audio_volume">Âm lượng</string>
 <string name="pc_audio_mute">Tắt tiếng</string>
 <string name="pc_audio_unmute">Bật tiếng</string>
@@ -1519,6 +1524,7 @@
     <string name="guide_deck_phone_1">Trên Trang chủ, chạm Deck trong Điều khiển, rồi chạm bất kỳ ô nào để kích hoạt hành động của nó.</string>
 <string name="guide_deck_pc_1">Tùy chỉnh các trang và ô Deck trong NectarLink trên PC.</string>
 <string name="guide_deck_opt_1">Toàn màn hình: Mở rộng lưới Deck trên khắp màn hình điện thoại.</string>
+<string name="guide_deck_opt_2">Ô Touchpad: Mở một touchpad nhỏ trên Deck để di chuyển hoặc bấm nhanh. Thêm ô này trong Deck trên PC.</string>
 <string name="guide_deck_privacy">Bố cục Deck và thông số hệ thống chỉ nằm giữa điện thoại và PC đã ghép nối.</string>
 <string name="guide_deck_limits">Các ô lệnh shell cần bật Chạy lệnh shell của Deck cho điện thoại này trong Cài đặt PC › Điều khiển.</string>
 <!-- 24. Desk Mode -->

@@ -47,6 +47,31 @@ fn plain_tiles_keep_their_kinds_alone_and_inside_other_tiles() {
 }
 
 #[test]
+fn a_touchpad_tile_goes_to_the_phone_and_stands_alone() {
+    let pad = DeckAction::Touchpad;
+    assert_eq!(pad.kind(), deck_kinds::TOUCHPAD);
+    assert!(pad.is_valid() && !pad.requires_commands_toggle());
+    let json = serde_json::to_string(&pad).unwrap();
+    assert_eq!(json, r#"{"kind":"touchpad"}"#);
+    assert_eq!(serde_json::from_str::<DeckAction>(&json).unwrap(), pad);
+
+    let mut config = DeckConfig::default_deck();
+    let tile = &mut config.pages[0].tiles[0];
+    tile.icon = deck_kinds::default_icon(pad.kind()).into();
+    tile.label = deck_kinds::default_label(pad.kind()).into();
+    tile.action = pad.clone();
+    let wire = config.to_wire_layout();
+    assert!(wire.is_valid());
+    let sent = &wire.sanitized().unwrap().pages[0].tiles[0];
+    assert_eq!((sent.kind.as_str(), sent.icon.as_str()), (deck_kinds::TOUCHPAD, deck_icons::TOUCHPAD));
+
+    // It opens something on the phone, so it's no step or side of another tile.
+    assert!(!pad.fits_in_macro());
+    assert!(!DeckAction::Macro { steps: vec![step(pad.clone(), 0)] }.is_valid());
+    assert!(!DeckAction::Toggle { on: Box::new(pad), off: Box::new(DeckAction::MicMute) }.is_valid());
+}
+
+#[test]
 fn a_macro_is_some_ordinary_actions_with_short_pauses() {
     let ok =
         DeckAction::Macro { steps: vec![step(DeckAction::MediaPlayPause, 500), step(DeckAction::LockPc, 0)] };

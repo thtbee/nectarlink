@@ -543,6 +543,10 @@
     <string name="remote_scroll_strip">Kaydırma tekerleği: bilgisayarda kaydırmak için yukarı veya aşağı sürükleyin</string>
     <string name="remote_scroll_up">Yukarı kaydır</string>
     <string name="remote_scroll_down">Aşağı kaydır</string>
+    <string name="remote_pointer_left">İşaretçiyi sola taşı</string>
+    <string name="remote_pointer_right">İşaretçiyi sağa taşı</string>
+    <string name="remote_pointer_up">İşaretçiyi yukarı taşı</string>
+    <string name="remote_pointer_down">İşaretçiyi aşağı taşı</string>
     <string name="remote_left_click">Sol</string>
     <string name="remote_right_click">Sağ</string>
     <string name="remote_middle_click">Orta</string>
@@ -717,6 +721,7 @@
     <string name="deck_commands_denied_title">%1$s üzerinde komutlara izin verin</string>
     <string name="deck_commands_denied_text">Bu telefondan kabuk komutları çalıştırmak için %1$s üzerinde NectarLink › Ayarlar › Kontrol bölümünde bu telefon için “Deck kabuk komutlarını çalıştır” seçeneğini açın.</string>
     <string name="deck_hint">Kutucukları %1$s üzerindeki Deck\'ten özelleştirin</string>
+    <string name="deck_touchpad_close">Dokunmatik yüzeyi kapat</string>
     <string name="pc_audio_volume">Ses düzeyi</string>
     <string name="pc_audio_mute">Sesi kapat</string>
     <string name="pc_audio_unmute">Sesi aç</string>
@@ -1586,6 +1591,7 @@
     <string name="guide_deck_phone_1">Ana Sayfa\'da Kontrol altındaki Deck seçeneğine, ardından eylemini tetiklemek için herhangi bir kutucuğa dokunun.</string>
     <string name="guide_deck_pc_1">Deck sayfalarını ve kutucuklarını bilgisayarınızdaki NectarLink\'te özelleştirin.</string>
     <string name="guide_deck_opt_1">Tam ekran: Deck ızgarasını telefon ekranınızın tamamına yayar.</string>
+    <string name="guide_deck_opt_2">Dokunmatik yüzey kutucuğu: Hızlı bir hareket veya tıklama için Deck üzerinde küçük bir dokunmatik yüzey açar. Bilgisayarınızdaki Deck\'ten ekleyin.</string>
     <string name="guide_deck_privacy">Deck düzenleri ve sistem istatistikleri telefonunuz ile eşleştirilmiş bilgisayarınız arasında kalır.</string>
     <string name="guide_deck_limits">Kabuk komutu kutucukları, bilgisayardaki Ayarlar › Kontrol bölümünde bu telefon için Deck kabuk komutlarını çalıştır seçeneğinin açık olmasını gerektirir.</string>
 

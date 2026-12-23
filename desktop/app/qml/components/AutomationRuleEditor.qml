@@ -27,9 +27,13 @@ Column {
         let pages = []
         try { pages = JSON.parse(DeckController.pagesJson || "[]") } catch (e) {}
         const out = []
-        pages.forEach((p) => (p.tiles || []).forEach((t) => out.push({ value: t.id, label: t.label || t.id })))
+        pages.forEach((p) => (p.tiles || []).forEach((t) => out.push({
+            value: t.id, label: t.label || t.id, runs: t.kind !== "touchpad"
+        })))
         return out
     }
+    // The touchpad opens on the phone: a rule has nothing to run (#1704).
+    readonly property var runnableTiles: tiles.filter((t) => t.runs)
     readonly property string argument: action === "run_command" ? command.text.trim()
         : action === "deck_tile" ? tile : ""
     readonly property bool complete: argument.length > 0 || (action !== "run_command" && action !== "deck_tile")
@@ -142,11 +146,11 @@ Column {
         visible: editor.open && editor.action === "deck_tile"
         stackBelow: true
         title: qsTr("Deck tile")
-        description: editor.tiles.length === 0 ? qsTr("The Deck has no tiles yet. Add one on the Deck page first.") : ""
+        description: editor.runnableTiles.length === 0 ? qsTr("The Deck has no tiles yet. Add one on the Deck page first.") : ""
         Segmented {
             objectName: "automationRuleTile"
-            visible: editor.tiles.length > 0
-            options: editor.tiles
+            visible: editor.runnableTiles.length > 0
+            options: editor.runnableTiles
             value: editor.tile
             onPicked: (value) => editor.tile = value
         }

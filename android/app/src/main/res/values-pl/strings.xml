@@ -553,6 +553,10 @@
     <string name="remote_scroll_strip">Kółko przewijania: przeciągnij w górę lub w dół, aby przewijać na komputerze</string>
     <string name="remote_scroll_up">Przewiń w górę</string>
     <string name="remote_scroll_down">Przewiń w dół</string>
+    <string name="remote_pointer_left">Przesuń kursor w lewo</string>
+    <string name="remote_pointer_right">Przesuń kursor w prawo</string>
+    <string name="remote_pointer_up">Przesuń kursor w górę</string>
+    <string name="remote_pointer_down">Przesuń kursor w dół</string>
     <string name="remote_left_click">Lewy</string>
     <string name="remote_right_click">Prawy</string>
     <string name="remote_middle_click">Środkowy</string>
@@ -729,6 +733,7 @@
     <string name="deck_commands_denied_title">Zezwól na polecenia na %1$s</string>
     <string name="deck_commands_denied_text">Aby uruchamiać polecenia powłoki z tego telefonu, włącz dla niego opcję „Uruchamianie poleceń powłoki z Deck” w NectarLink › Ustawienia › Sterowanie na %1$s.</string>
     <string name="deck_hint">Dostosuj kafelki w Deck na %1$s</string>
+    <string name="deck_touchpad_close">Zamknij touchpad</string>
     <string name="pc_audio_volume">Głośność</string>
     <string name="pc_audio_mute">Wycisz</string>
     <string name="pc_audio_unmute">Wyłącz wyciszenie</string>
@@ -1602,6 +1607,7 @@
     <string name="guide_deck_phone_1">Na ekranie głównym dotknij Deck w sekcji Sterowanie, a następnie dotknij dowolnego kafelka, aby wykonać przypisaną mu akcję.</string>
     <string name="guide_deck_pc_1">Dostosuj strony i kafelki Deck w NectarLink na komputerze.</string>
     <string name="guide_deck_opt_1">Pełny ekran: rozszerza siatkę Deck na cały ekran telefonu.</string>
+    <string name="guide_deck_opt_2">Kafelek Touchpad: otwiera mały touchpad nad Deck, by szybko przesunąć kursor lub kliknąć. Dodaj go w Deck na komputerze.</string>
     <string name="guide_deck_privacy">Układy Deck i statystyki systemu są wymieniane tylko między telefonem a sparowanym komputerem.</string>
     <string name="guide_deck_limits">Kafelki poleceń powłoki wymagają włączenia opcji Uruchamianie poleceń powłoki z Deck dla tego telefonu w ustawieniach komputera › Sterowanie.</string>
 

@@ -179,7 +179,9 @@ mod tests {
             (ciborium::Value::Text("action".into()), ciborium::Value::Text("sideways".into())),
         ]);
         assert!(ciborium::Value::deserialized::<RemoteInput>(&odd).is_err());
-        for kind in [deck_kinds::ZOOM_IN, deck_kinds::ZOOM_OUT, deck_kinds::MAGNIFIER_OFF] {
+        for kind in
+            [deck_kinds::ZOOM_IN, deck_kinds::ZOOM_OUT, deck_kinds::MAGNIFIER_OFF, deck_kinds::TOUCHPAD]
+        {
             assert!(deck_kinds::ALL.contains(&kind));
             assert!(deck_icons::ALL.contains(&deck_kinds::default_icon(kind)));
         }

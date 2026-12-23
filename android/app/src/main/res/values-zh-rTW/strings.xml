@@ -529,6 +529,10 @@
     <string name="remote_scroll_strip">滾輪：上下拖曳即可在電腦上捲動</string>
     <string name="remote_scroll_up">向上捲動</string>
     <string name="remote_scroll_down">向下捲動</string>
+    <string name="remote_pointer_left">向左移動指標</string>
+    <string name="remote_pointer_right">向右移動指標</string>
+    <string name="remote_pointer_up">向上移動指標</string>
+    <string name="remote_pointer_down">向下移動指標</string>
     <string name="remote_left_click">左鍵</string>
     <string name="remote_right_click">右鍵</string>
     <string name="remote_middle_click">中鍵</string>
@@ -698,6 +702,7 @@
     <string name="deck_commands_denied_title">在 %1$s 上允許執行指令</string>
     <string name="deck_commands_denied_text">要從本手機執行 shell 指令，請在 %1$s 上的 NectarLink › 設定 › 控制中為本手機開啟「執行 Deck shell 指令」。</string>
     <string name="deck_hint">在 %1$s 的 Deck 中自訂圖塊</string>
+    <string name="deck_touchpad_close">關閉觸控板</string>
     <string name="pc_audio_volume">音量</string>
     <string name="pc_audio_mute">靜音</string>
     <string name="pc_audio_unmute">取消靜音</string>
@@ -1458,6 +1463,7 @@
     <string name="guide_deck_phone_1">在首頁的「控制」下輕觸「Deck」，然後輕觸任何圖磚即可觸發其操作。</string>
     <string name="guide_deck_pc_1">在電腦上的 NectarLink 中自訂 Deck 頁面和圖塊。</string>
     <string name="guide_deck_opt_1">全螢幕：將 Deck 網格延伸至整個手機螢幕。</string>
+    <string name="guide_deck_opt_2">觸控板圖塊：在 Deck 上開啟小型觸控板，方便快速移動或點按。請在電腦上的 Deck 中新增。</string>
     <string name="guide_deck_privacy">Deck 版面和系統狀態僅在手機與已配對電腦之間傳輸。</string>
     <string name="guide_deck_limits">Shell 指令圖塊需要先在電腦端的設定 › 控制中為此手機啟用「執行 Deck shell 指令」。</string>
     <string name="guide_desk_title">桌面模式</string>

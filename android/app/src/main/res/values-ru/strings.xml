@@ -540,6 +540,10 @@
     <string name="remote_scroll_strip">Колесо прокрутки: проведите вверх или вниз, чтобы прокручивать на ПК</string>
     <string name="remote_scroll_up">Прокрутить вверх</string>
     <string name="remote_scroll_down">Прокрутить вниз</string>
+    <string name="remote_pointer_left">Сдвинуть указатель влево</string>
+    <string name="remote_pointer_right">Сдвинуть указатель вправо</string>
+    <string name="remote_pointer_up">Сдвинуть указатель вверх</string>
+    <string name="remote_pointer_down">Сдвинуть указатель вниз</string>
     <string name="remote_left_click">Левая</string>
     <string name="remote_right_click">Правая</string>
     <string name="remote_middle_click">Средняя</string>
@@ -711,6 +715,7 @@
     <string name="deck_commands_denied_title">Разрешите команды на %1$s</string>
     <string name="deck_commands_denied_text">Чтобы выполнять команды с этого телефона, включите для него «Выполнять команды Deck» в NectarLink › Настройки › Управление на %1$s.</string>
     <string name="deck_hint">Настройте плитки в Deck на %1$s</string>
+    <string name="deck_touchpad_close">Закрыть тачпад</string>
     <string name="pc_audio_volume">Громкость</string>
     <string name="pc_audio_mute">Выключить звук</string>
     <string name="pc_audio_unmute">Включить звук</string>
@@ -1476,6 +1481,7 @@
     <string name="guide_deck_phone_1">На главной нажмите «Deck» в разделе «Управление», а затем любую плитку, чтобы выполнить её действие.</string>
     <string name="guide_deck_pc_1">Настраивайте страницы и плитки Deck в NectarLink на ПК.</string>
     <string name="guide_deck_opt_1">Полный экран: разворачивает сетку Deck на весь экран телефона.</string>
+    <string name="guide_deck_opt_2">Плитка «Тачпад»: открывает небольшой тачпад поверх Deck, чтобы быстро сдвинуть указатель или щёлкнуть. Добавьте её в Deck на ПК.</string>
     <string name="guide_deck_privacy">Раскладки Deck и данные о системе остаются между телефоном и связанным ПК.</string>
     <string name="guide_deck_limits">Для плиток с командами оболочки в настройках ПК › Управление должно быть включено «Выполнять команды Deck» для этого телефона.</string>
     <string name="guide_desk_title">Настольный режим</string>

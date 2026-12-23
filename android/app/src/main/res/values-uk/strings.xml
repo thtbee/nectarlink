@@ -553,6 +553,10 @@
     <string name="remote_scroll_strip">Коліщатко прокручування: проведіть вгору або вниз, щоб прокручувати на ПК</string>
     <string name="remote_scroll_up">Прокрутити вгору</string>
     <string name="remote_scroll_down">Прокрутити вниз</string>
+    <string name="remote_pointer_left">Посунути вказівник ліворуч</string>
+    <string name="remote_pointer_right">Посунути вказівник праворуч</string>
+    <string name="remote_pointer_up">Посунути вказівник угору</string>
+    <string name="remote_pointer_down">Посунути вказівник униз</string>
     <string name="remote_left_click">Ліва</string>
     <string name="remote_right_click">Права</string>
     <string name="remote_middle_click">Середня</string>
@@ -729,6 +733,7 @@
     <string name="deck_commands_denied_title">Дозвольте команди на %1$s</string>
     <string name="deck_commands_denied_text">Щоб виконувати команди оболонки з цього телефона, увімкніть «Виконувати команди оболонки з Deck» для цього телефона в NectarLink › Налаштування › Керування на %1$s.</string>
     <string name="deck_hint">Налаштовуйте плитки в Deck на %1$s</string>
+    <string name="deck_touchpad_close">Закрити тачпад</string>
     <string name="pc_audio_volume">Гучність</string>
     <string name="pc_audio_mute">Вимкнути звук</string>
     <string name="pc_audio_unmute">Увімкнути звук</string>
@@ -1602,6 +1607,7 @@
     <string name="guide_deck_phone_1">На головній натисніть «Deck» у розділі «Керування», а потім будь-яку плитку, щоб виконати її дію.</string>
     <string name="guide_deck_pc_1">Налаштовуйте сторінки й плитки Deck у NectarLink на ПК.</string>
     <string name="guide_deck_opt_1">На весь екран: розгортає сітку Deck на весь екран телефона.</string>
+    <string name="guide_deck_opt_2">Плитка «Тачпад»: відкриває невеликий тачпад поверх Deck, щоб швидко посунути вказівник або клацнути. Додайте її в Deck на ПК.</string>
     <string name="guide_deck_privacy">Макети Deck і показники системи лишаються між телефоном і спареним ПК.</string>
     <string name="guide_deck_limits">Плитки команд оболонки потребують увімкненого «Виконувати команди оболонки з Deck» для цього телефона в Налаштування ПК › Керування.</string>
 

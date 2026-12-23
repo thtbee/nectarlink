@@ -538,6 +538,10 @@
     <string name="remote_scroll_strip">スクロールホイール：上下にドラッグするとPCでスクロールします</string>
     <string name="remote_scroll_up">上にスクロール</string>
     <string name="remote_scroll_down">下にスクロール</string>
+    <string name="remote_pointer_left">ポインターを左に移動</string>
+    <string name="remote_pointer_right">ポインターを右に移動</string>
+    <string name="remote_pointer_up">ポインターを上に移動</string>
+    <string name="remote_pointer_down">ポインターを下に移動</string>
     <string name="remote_left_click">左</string>
     <string name="remote_right_click">右</string>
     <string name="remote_middle_click">中ボタン</string>
@@ -711,6 +715,7 @@
     <string name="deck_commands_denied_title">%1$s でのコマンドを許可する</string>
     <string name="deck_commands_denied_text">このスマートフォンでシェルコマンドを実行するには、NectarLink › 設定 › 操作の %1$s で、このスマートフォンの「Deck のシェルコマンドを実行」をオンにしてください。</string>
     <string name="deck_hint">%1$s の Deck でタイルをカスタマイズする</string>
+    <string name="deck_touchpad_close">タッチパッドを閉じる</string>
     <string name="pc_audio_volume">音量</string>
     <string name="pc_audio_mute">ミュート</string>
     <string name="pc_audio_unmute">ミュート解除</string>
@@ -1578,6 +1583,7 @@
     <string name="guide_deck_phone_1">ホーム画面で「操作」の「Deck」をタップし、任意のタイルをタップしてそのアクションを実行します。</string>
     <string name="guide_deck_pc_1">PC版NectarLinkで、Deck のページやタイルをカスタマイズできます。</string>
     <string name="guide_deck_opt_1">全画面表示：Deck のグリッドをスマートフォンの画面に拡大表示します。</string>
+    <string name="guide_deck_opt_2">タッチパッドのタイル：Deck の上に小さなタッチパッドを開き、すばやく移動やクリックができます。PCの Deck で追加してください。</string>
     <string name="guide_deck_privacy">Deck のレイアウトやシステム統計情報は、スマートフォンとペアリング済みのPC間で共有されます。</string>
     <string name="guide_deck_limits">シェルコマンドタイルを使用するには、PC側の設定 › 操作でこのスマートフォン用の「Deck のシェルコマンドを実行」を有効にする必要があります。</string>
 

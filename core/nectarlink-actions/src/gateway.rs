@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_core::{DeviceId, Node};
+use nectarlink_core::{DeckAction, DeviceId, Node};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use tokio::{sync::watch, time::Instant as TokioInstant};
@@ -502,6 +502,12 @@ impl Gateway {
         let tile = self.host.deck_tile(id).ok_or_else(|| {
             ActionError::new(Code::NotFound, "There's no Deck tile with that id. See deck_tiles.")
         })?;
+        if tile.action == DeckAction::Touchpad {
+            return Err(ActionError::new(
+                Code::Unsupported,
+                "This tile opens a touchpad on the phone. It runs nothing on the PC.",
+            ));
+        }
         let effects = TileEffects::of(&tile.action);
         if effects.restarts {
             return Err(ActionError::new(

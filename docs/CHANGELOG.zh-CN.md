@@ -41,6 +41,8 @@ missing.
   以 Root 启动 Shizuku 时，Elevated 也能正常使用
 - Turn off other devices' battery alerts on the phone
   可在手机上关闭其他设备的电量提醒
+- A Touchpad tile for Deck
+  Deck 新增触控板磁贴，点按即可在手机上打开小触控板
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself

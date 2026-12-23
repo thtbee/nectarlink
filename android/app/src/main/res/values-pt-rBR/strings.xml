@@ -544,6 +544,10 @@
     <string name="remote_scroll_strip">Roda de rolagem: arraste para cima ou para baixo para rolar no PC</string>
     <string name="remote_scroll_up">Rolar para cima</string>
     <string name="remote_scroll_down">Rolar para baixo</string>
+    <string name="remote_pointer_left">Mover o ponteiro para a esquerda</string>
+    <string name="remote_pointer_right">Mover o ponteiro para a direita</string>
+    <string name="remote_pointer_up">Mover o ponteiro para cima</string>
+    <string name="remote_pointer_down">Mover o ponteiro para baixo</string>
     <string name="remote_left_click">Clique esquerdo</string>
     <string name="remote_right_click">Clique direito</string>
     <string name="remote_middle_click">Clique do meio</string>
@@ -718,6 +722,7 @@
     <string name="deck_commands_denied_title">Permitir comandos em %1$s</string>
     <string name="deck_commands_denied_text">Para executar comandos do shell por este celular, ative “Executar comandos do shell do Deck” para este celular em NectarLink › Configurações › Controle em %1$s.</string>
     <string name="deck_hint">Personalize os botões do Deck em %1$s</string>
+    <string name="deck_touchpad_close">Fechar o touchpad</string>
     <string name="pc_audio_volume">Volume</string>
     <string name="pc_audio_mute">Silenciar</string>
     <string name="pc_audio_unmute">Ativar som</string>
@@ -1588,6 +1593,7 @@
     <string name="guide_deck_phone_1">Na tela Início, toque em Deck em Controle e depois em qualquer botão para executar a ação.</string>
     <string name="guide_deck_pc_1">Personalize as páginas e os botões do Deck no NectarLink do PC.</string>
     <string name="guide_deck_opt_1">Tela inteira: amplia a grade do Deck para ocupar a tela do celular.</string>
+    <string name="guide_deck_opt_2">Botão Touchpad: abre um pequeno touchpad sobre o Deck para um movimento ou clique rápido. Adicione-o no Deck do PC.</string>
     <string name="guide_deck_privacy">Os layouts do Deck e as estatísticas do sistema são compartilhados somente entre este celular e o PC pareado.</string>
     <string name="guide_deck_limits">Botões com comando do shell exigem “Executar comandos do shell do Deck” ativado para este celular em Configurações › Controle no PC.</string>
 

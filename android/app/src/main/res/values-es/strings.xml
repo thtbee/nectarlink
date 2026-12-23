@@ -550,6 +550,10 @@
     <string name="remote_scroll_strip">Rueda de desplazamiento: arrastra hacia arriba o abajo para desplazarte en el PC</string>
     <string name="remote_scroll_up">Desplazar hacia arriba</string>
     <string name="remote_scroll_down">Desplazar hacia abajo</string>
+    <string name="remote_pointer_left">Mover el puntero a la izquierda</string>
+    <string name="remote_pointer_right">Mover el puntero a la derecha</string>
+    <string name="remote_pointer_up">Mover el puntero hacia arriba</string>
+    <string name="remote_pointer_down">Mover el puntero hacia abajo</string>
     <string name="remote_left_click">Izquierdo</string>
     <string name="remote_right_click">Derecho</string>
     <string name="remote_middle_click">Central</string>
@@ -725,6 +729,7 @@
     <string name="deck_commands_denied_title">Permitir comandos en %1$s</string>
     <string name="deck_commands_denied_text">Para ejecutar comandos de shell desde este teléfono, activa “Ejecutar comandos de shell de Deck” para este teléfono en NectarLink › Ajustes › Control en %1$s.</string>
     <string name="deck_hint">Personaliza los mosaicos en Deck en %1$s</string>
+    <string name="deck_touchpad_close">Cerrar el panel táctil</string>
     <string name="pc_audio_volume">Volumen</string>
     <string name="pc_audio_mute">Silenciar</string>
     <string name="pc_audio_unmute">Activar sonido</string>
@@ -1597,6 +1602,7 @@
     <string name="guide_deck_phone_1">En Inicio, toca Deck en Control y después cualquier mosaico para ejecutar su acción.</string>
     <string name="guide_deck_pc_1">Personaliza las páginas y mosaicos de Deck en NectarLink en tu PC.</string>
     <string name="guide_deck_opt_1">Pantalla completa: expande la cuadrícula de Deck en la pantalla de tu teléfono.</string>
+    <string name="guide_deck_opt_2">Mosaico Panel táctil: abre un pequeño panel táctil sobre Deck para un movimiento o un clic rápido. Añádelo en Deck en tu PC.</string>
     <string name="guide_deck_privacy">Los diseños de Deck y las estadísticas del sistema permanecen entre tu teléfono y el PC emparejado.</string>
     <string name="guide_deck_limits">Los mosaicos de comandos de shell requieren que actives Ejecutar comandos de shell de Deck para este teléfono en Ajustes › Control del PC.</string>
 
