@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# For this branch while it's being written: records what Bonjour's own daemon puts on a
+# network, for the tests of the discovery that reads it. Removed before it's merged.
+name: Record Bonjour
+
+on:
+  push:
+    branches: [ios/unlock-nearby]
+    paths: [".github/workflows/ios-unlock-nearby-record.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo build --locked -p nectarlink-cli
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: cli, path: target/debug/nectarlink }
+  record:
+    needs: cli
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: [mDNSResponder-878.270.2, mDNSResponder-2200.140.11]
+    steps:
+      - name: Build Bonjour's daemon
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -yq --no-install-recommends flex bison tcpdump clang libblocksruntime-dev libmbedtls-dev libssl-dev >/dev/null
+          git clone -q --depth 1 --branch ${{ matrix.tag }} https://github.com/apple-oss-distributions/mDNSResponder src
+          cd src/mDNSPosix
+          NEW=(); [ "${{ matrix.tag }}" = mDNSResponder-878.270.2 ] || NEW=("CC=clang -std=gnu17 -fblocks -Qunused-arguments -Wno-error -Wl,--no-as-needed -lBlocksRuntime")
+          make "${NEW[@]}" os=linux HAVE_IPV6=1 tls=no CFLAGS_EXTRA= Daemon libdns_sd Clients > "$RUNNER_TEMP/make.log" 2>&1 || { grep -m 20 -E 'error|Error' "$RUNNER_TEMP/make.log"; tail -20 "$RUNNER_TEMP/make.log"; }
+          find . ../Clients -name 'mdnsd' -type f -o -name 'dns-sd' -type f -o -name 'libdns_sd.so*' -type f
+      - name: Record
+        run: |
+          MDNSD=$(find "$PWD/src" -name mdnsd -type f | head -1); DNSSD=$(find "$PWD/src" -name dns-sd -type f | head -1)
+          LIB=$(dirname "$(find "$PWD/src" -name 'libdns_sd.so*' -type f | head -1)")
+          for l in "$LIB"/libdns_sd.so; do sudo ln -sf "$l" "$LIB/libdns_sd.so.1"; done
+          cat > "$RUNNER_TEMP/ask.py" <<'PY'
+          import socket, struct, sys, time
+          s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind(("", 5353)); me = socket.inet_aton("192.168.77.1")
+          s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, socket.inet_aton("224.0.0.251") + me)
+          s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, me)
+          s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
+          name = b"\x0b_nectarlink\x04_udp\x05local\x00"
+          for _ in range(int(sys.argv[1])):
+              s.sendto(struct.pack(">6H", 0, 0, 1, 0, 0, 0) + name + struct.pack(">2H", 12, 1), ("224.0.0.251", 5353)); time.sleep(1.3)
+          PY
+          cat > "$RUNNER_TEMP/show.py" <<'PY'
+          import struct, sys
+          d = open(sys.argv[1], "rb").read(); i = 24; first = None
+          while i < len(d):
+              s, u, n, _ = struct.unpack("<4I", d[i:i+16]); p = d[i+16:i+16+n]; i += 16 + n
+              t = s + u / 1e6; first = first or t
+              if p[12:14] == b"\x08\x00": src = ".".join(map(str, p[26:30])); body = p[14 + (p[14] & 15) * 4 + 8:]
+              else: src = p[22:38].hex(); body = p[14 + 40 + 8:]
+              print(f"{t-first:8.3f} {src} q={int.from_bytes(body[4:6],'big')} an={int.from_bytes(body[6:8],'big')} ns={int.from_bytes(body[8:10],'big')} ar={int.from_bytes(body[10:12],'big')} {body.hex()}")
+          PY
+          sudo ip netns add phone; sudo ip netns add pc
+          sudo ip link add p0 netns phone type veth peer name c0 netns pc
+          sudo ip -n phone addr add 192.168.77.2/24 dev p0; sudo ip -n pc addr add 192.168.77.1/24 dev c0
+          for x in "phone p0" "pc c0"; do set -- $x; sudo ip -n $1 link set lo up; sudo ip -n $1 link set $2 up multicast on; sudo ip -n $1 route add default dev $2; done
+          sleep 3
+          sudo ip netns exec pc tcpdump -U -i c0 -w "$RUNNER_TEMP/b.pcap" udp port 5353 2>/dev/null &
+          sleep 1
+          sudo hostname Test-iPhone
+          sudo ip netns exec phone "$MDNSD" -foreground > "$RUNNER_TEMP/mdnsd.log" 2>&1 &
+          sleep 4
+          ID=$(python3 -c "import base64;print(base64.b32encode(bytes([0x58]+[0x66]*31)).decode().rstrip('=').lower())")
+          echo "instance $ID"
+          sudo ip netns exec phone env LD_LIBRARY_PATH="$LIB" "$DNSSD" -R "$ID" _nectarlink._udp . 50123 "user-data=Test iPhone" > "$RUNNER_TEMP/r.log" 2>&1 &
+          sleep 5
+          sudo ip netns exec pc python3 "$RUNNER_TEMP/ask.py" 4
+          sudo pkill -x dns-sd; sleep 3
+          sudo pkill tcpdump; sleep 1
+          cat "$RUNNER_TEMP/r.log"; tail -20 "$RUNNER_TEMP/mdnsd.log"
+          sudo python3 "$RUNNER_TEMP/show.py" "$RUNNER_TEMP/b.pcap"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: cli, path: cli }
+      - name: A PC lists it, also on a busy network
+        run: |
+          DNSSD=$(find "$PWD/src" -name dns-sd -type f | head -1); LIB=$(dirname "$(find "$PWD/src" -name 'libdns_sd.so*' -type f | head -1)")
+          chmod +x cli/nectarlink; NL="$PWD/cli/nectarlink"; W="$RUNNER_TEMP/live"; mkdir -p "$W"
+          id() { openssl genpkey -algorithm ed25519 2>/dev/null | openssl pkey -pubout -outform DER | tail -c 32 | python3 -c "import base64,sys;print(base64.b32encode(sys.stdin.buffer.read()).decode().rstrip('=').lower())"; }
+          phones() { for i in $(seq "$1"); do sudo ip netns exec phone env LD_LIBRARY_PATH="$LIB" "$DNSSD" -R "$(id)" _nectarlink._udp . $((50000 + i)) "user-data=iPhone $i" >/dev/null 2>&1 & done; sleep 4; }
+          look() { sudo rm -rf "$W/pc"; sudo ip netns exec pc "$NL" --data-dir "$W/pc" nearby --wait "$1" 2>/dev/null; }
+          phones 1; echo "--- one iPhone"; look 5 | tee "$W/one"; grep -q 'iPhone 1' "$W/one"
+          sudo pkill -x dns-sd; sleep 1
+          for i in $(seq 12); do sudo ip netns exec phone "$NL" --data-dir "$W/peer$i" pair >/dev/null 2>&1 & done; sleep 6
+          measure() { for w in 2 3 5; do n=""; for r in 1 2 3 4 5; do n="$n $(look $w | grep -vc 'iPhone\|Looking\|No devices' || true)"; done; echo "$1: of 12 other PCs after $w s:$n"; done; }
+          measure "no iPhone"; phones 30; look 5 | grep -c iPhone; measure "30 iPhones"

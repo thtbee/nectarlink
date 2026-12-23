@@ -310,6 +310,16 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::unlock::FromPhoneRefusal::NotReady)
     }
 
+    /// A paired phone asks this Linux PC to start an unlock: tells the lock screen
+    /// that waits for it to begin an ordinary attempt. Unlocks nothing itself.
+    /// `Err` says why there is none, for the phone to show. It must not block.
+    fn linux_unlock_from_phone(
+        &self,
+        _phone: crate::DeviceId,
+    ) -> Result<(), crate::unlock::FromPhoneRefusal> {
+        Err(crate::unlock::FromPhoneRefusal::NotReady)
+    }
+
     /// Lock or sleep this PC (a paired phone asked). A lock runs before the
     /// phone gets its answer, which says whether it worked; the others run
     /// after it. `Err` holds a reason for logs.
@@ -379,6 +389,20 @@ pub trait Platform: Send + Sync + 'static {
     /// it named `….jpg`, where this phone can make one. Empty: as it is.
     fn open_photo(&self, _id: &str, _shows: &[String]) -> Result<crate::OutgoingFile, String> {
         Err("this device doesn't share photos".into())
+    }
+
+    /// Like [`open_photo`](Self::open_photo) for a PC that keeps the photo and
+    /// asked for JPEG: a HEIC or HEIF photo at its full size, with its date
+    /// and place, named `….jpg`; anything else, and a photo this phone can't
+    /// convert, as it is.
+    fn open_photo_as_jpeg(&self, id: &str) -> Result<crate::OutgoingFile, String> {
+        self.open_photo(id, &[])
+    }
+
+    /// Whether this phone's user chose which photos the app may see, so there
+    /// are more than [`photo_list`](Self::photo_list) gives.
+    fn photos_limited(&self) -> bool {
+        false
     }
 
     /// Open a platform content reference (such as an Android `content://` URI
@@ -466,6 +490,11 @@ pub trait Platform: Send + Sync + 'static {
 
     /// A paired phone asked this PC to play its sound (`mirror.listen.ask`, #398).
     fn phone_sound_asked(&self, _peer: &nectarlink_protocol::DeviceId) {}
+
+    /// A paired phone asked this PC to show its screen (`mirror.view.ask`): ask for it
+    /// with [`Node::mirror_start`](crate::Node::mirror_start), as when the PC's own user
+    /// does.
+    fn phone_screen_asked(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
     /// The PC's mouse or keyboard on this phone's mirrored screen or app
     /// window (checked, and only while it offers `mirror.input`, or

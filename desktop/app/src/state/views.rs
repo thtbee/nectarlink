@@ -29,6 +29,11 @@ pub struct DeviceView {
     pub reconnect: bool,
     /// Whether it removed this PC over there (`PairedDevice::removed_by_peer`).
     pub removed_by_peer: bool,
+    /// Whether it sleeps whenever its app isn't open, connected or not
+    /// (`PairedDevice::sleeps`): an iPhone does.
+    pub sleeps: bool,
+    /// Whether it's asleep now, which is no fault (`PairedDevice::asleep`).
+    pub asleep: bool,
     /// What the phone last said about being near this PC (#862), while
     /// connected.
     pub proximity: Option<nectarlink_core::ProximityView>,
@@ -44,6 +49,11 @@ impl DeviceView {
             DeviceKind::Phone | DeviceKind::Tablet => false,
             DeviceKind::Unknown => matches!(self.info.os.as_str(), "windows" | "macos" | "linux"),
         }
+    }
+
+    /// An iPhone or iPad.
+    pub fn is_iphone(&self) -> bool {
+        self.info.os == "ios"
     }
 
     /// Whether copies here stop going to this phone by themselves: it limits
@@ -67,6 +77,8 @@ impl From<PairedDevice> for DeviceView {
             power: PowerLevel::Basic,
             reconnect: d.reconnect,
             removed_by_peer: d.removed_by_peer,
+            sleeps: d.sleeps,
+            asleep: d.asleep,
             proximity: None,
         }
     }

@@ -199,6 +199,50 @@ async fn gallery_albums_paging_thumbs_download_and_toggles() {
     assert!(matches!(pc.node.fetch_photos(phone_id, vec!["media:4".into()]).await, Err(Error::Denied)));
 }
 
+/// An iPhone shares the photos its user chose, answers slowly, and makes a
+/// JPEG of a HEIC photo when the PC keeps it as one.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_iphones_photos_say_theyre_chosen_and_come_as_jpeg_when_asked() {
+    use std::sync::atomic::Ordering;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW]).await;
+    let mut phone = device_with("iPhone", DeviceKind::Phone, &[nectarlink_core::PHOTOS_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let page = pc.node.photo_page(phone_id, None, None, 10).await.unwrap();
+    assert!(!page.limited && page.items.len() == 5);
+
+    // Slower than any other request may be.
+    phone.platform.photos_limited.store(true, Ordering::SeqCst);
+    phone.platform.photos_slow_ms.store(11_000, Ordering::SeqCst);
+    let page = pc.node.photo_page(phone_id, None, None, 10).await.unwrap();
+    assert!(page.limited && page.items.len() == 5);
+    phone.platform.photos_slow_ms.store(0, Ordering::SeqCst);
+
+    let pixels = data(200_000, 9);
+    for (id, name) in [("media:1", "IMG_1.HEIC"), ("media:2", "VID_2.mp4"), ("media:3", "Shot_3.png")] {
+        let path = phone.dir.path().join(name);
+        std::fs::write(&path, &pixels).unwrap();
+        phone.platform.photos.lock().unwrap().insert(id.into(), path);
+    }
+    let ids = vec!["media:1".to_owned(), "media:2".to_owned(), "media:3".to_owned()];
+    let names = |files: &[std::path::PathBuf]| -> Vec<String> {
+        files.iter().map(|f| f.file_name().unwrap().to_string_lossy().into_owned()).collect()
+    };
+    let to = pc.dir.path().join("as-jpeg");
+    let id = with_timeout("as JPEG", pc.node.fetch_photos_as_jpeg_to(phone_id, ids.clone(), to.clone()))
+        .await
+        .unwrap();
+    let files = wait_transfer(&mut pc, &id, "the JPEGs", saved).await;
+    assert_eq!(names(&files), ["IMG_1.jpg", "VID_2.mp4", "Shot_3.png"]);
+    assert!(files.iter().all(|f| f.parent() == Some(to.as_path())), "{files:?}");
+
+    let to = pc.dir.path().join("as-they-are");
+    let id = with_timeout("as they are", pc.node.fetch_photos_to(phone_id, ids, to)).await.unwrap();
+    let files = wait_transfer(&mut pc, &id, "the originals", saved).await;
+    assert_eq!(names(&files), ["IMG_1.HEIC", "VID_2.mp4", "Shot_3.png"]);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn continuity_camera_photo_and_scan_flow() {
     use nectarlink_core::{CameraCaptureMode, CameraCaptureResultMeta};

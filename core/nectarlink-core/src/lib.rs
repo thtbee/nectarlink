@@ -136,6 +136,7 @@ pub use mic::{MicSink, TOGGLE as MIC_TOGGLE};
 pub use mirror::{
     ASKS_FIRST, AppManageError, AppManageRefusal, CONNECTION_LOST as MIRROR_CONNECTION_LOST, MirrorEndReason,
     MirrorSend, MirrorSink, MirrorStream, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE,
+    PHONE_ASLEEP as MIRROR_PHONE_ASLEEP,
 };
 #[cfg(feature = "adb")]
 pub use nectarlink_adb::{
@@ -155,8 +156,8 @@ pub use nectarlink_protocol::{
         MirrorPower, MirrorResize, MirrorRotate, MirrorStart, MirrorWindow, Notification, NotificationAction,
         NotificationChatMessage, NotificationConversation, NotificationLive, PcAudioSet, PcRadioSet,
         PcWakeInfo, PhoneApp, PhoneToggleSet, PhoneToggleValue, PhoneToggles, PhotoAlbum, PhotoItem,
-        PhotoNew as Photo, PhotoThumb, PointerAt, PointerEdge, PointerMove, PointerScreen, PowerLevel,
-        ScreenCorners, ScreenRect, ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread,
+        PhotoItems, PhotoNew as Photo, PhotoThumb, PointerAt, PointerEdge, PointerMove, PointerScreen,
+        PowerLevel, ScreenCorners, ScreenRect, ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread,
         StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
         StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
         StorageWriteOffer, TaskNotify, TouchAction, WatchFile, WebcamConfig, WebcamPicture, WebcamStart,
@@ -195,7 +196,8 @@ pub use nectarlink_protocol::{
             OPUS_RATE as MIRROR_OPUS_RATE, PCM as MIRROR_PCM, PEN as MIRROR_PEN, POINTER as MIRROR_POINTER,
             RESIZE_DPI as MIRROR_RESIZE_DPI, SCREEN as MIRROR_SCREEN, SCREEN_PICKUP as MIRROR_SCREEN_PICKUP,
             SOUND as MIRROR_SOUND, TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
-            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
+            VIEW_ASK as MIRROR_VIEW_ASK, VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME,
+            WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
@@ -231,7 +233,7 @@ pub use nectarlink_protocol::{
     },
     pairing::PairingUri,
 };
-pub use node::{DataRetentionCounts, Node, PeerDiagnostics, PeerPermissions};
+pub use node::{DataRetentionCounts, LanAnnouncement, Node, PeerDiagnostics, PeerPermissions};
 pub use notifications::{
     CHAT_ID as NOTIFY_CHAT_ID, NotificationError, SAME_PICTURES as NOTIFY_SAME_PICTURES, SHOW as NOTIFY_SHOW,
 };

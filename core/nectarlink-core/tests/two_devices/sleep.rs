@@ -193,6 +193,45 @@ async fn suspending_never_takes_longer_than_it_may() {
     .await;
 }
 
+/// What Bonjour announces for an iPhone, whose app may not do it itself: its name, and
+/// only while its pairing screen is open. A PC announces itself.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_iphone_is_announced_only_while_it_can_be_paired_with() {
+    let mut phone = iphone().await;
+    let pc = device("Desktop", DeviceKind::Desktop).await;
+    pc.node.set_discovery_fast(true);
+    assert_eq!(pc.node.system_announcement(), None);
+    assert_eq!(phone.node.system_announcement(), None);
+
+    let told = |phone: &mut TestDevice| {
+        drain(phone).iter().filter(|e| matches!(e, NodeEvent::LanAnnouncementChanged)).count()
+    };
+    drain(&mut phone);
+    phone.node.set_discovery_fast(true);
+    let shown = phone.node.system_announcement().expect("its pairing screen is open");
+    assert_eq!((shown.service.as_str(), shown.instance.len()), ("_nectarlink._udp", 52));
+    assert_ne!(shown.port, 0);
+    assert_eq!(shown.txt, ["user-data=iPhone"]);
+    assert_eq!(told(&mut phone), 1);
+    phone.node.set_discovery_fast(true);
+    assert_eq!(told(&mut phone), 0, "nothing changed");
+
+    phone.node.suspend(Duration::from_secs(4)).await;
+    assert_eq!(phone.node.system_announcement(), None, "its app is stopped");
+    assert_eq!(told(&mut phone), 1);
+    phone.node.resume().await;
+    assert_eq!(phone.node.system_announcement().map(|a| a.instance), Some(shown.instance));
+    assert_eq!(told(&mut phone), 1);
+
+    phone.node.set_discovery_fast(false);
+    assert_eq!(phone.node.system_announcement(), None);
+    assert_eq!(told(&mut phone), 1);
+    // A pairing code on its screen counts too.
+    phone.node.pairing_start_qr().await.unwrap();
+    assert!(phone.node.system_announcement().is_some());
+    assert_eq!(told(&mut phone), 1);
+}
+
 /// Opened again while the app still waits for something to go out: that ends at once
 /// and the session is kept.
 #[tokio::test(flavor = "multi_thread")]
@@ -404,6 +443,38 @@ async fn it_pairs_with_a_pc_the_systems_search_found() {
     assert_eq!(phone.node.discovered_devices().len(), 1);
     phone.node.lan_peer_lost(&instance(other_id));
     assert!(phone.node.discovered_devices().is_empty());
+}
+
+/// The other way round: a PC lists an iPhone from what it has Bonjour announce, and
+/// starts pairing with it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_pairs_with_an_iphone_it_found_by_its_announcement() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = iphone().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_discovery_fast(true);
+    let said = phone.node.system_announcement().expect("its pairing screen is open");
+    assert_eq!(said.instance, instance(phone_id));
+    let name = said.txt.iter().find_map(|t| t.strip_prefix("user-data="));
+    pc.node.lan_peer_seen(&said.instance, &["127.0.0.1".into()], said.port, name);
+    wait_for(&mut pc, "the iPhone in the list", |e| match e {
+        NodeEvent::Discovered(d) if d.id == phone_id && d.name.as_deref() == Some("iPhone") => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let node = pc.node.clone();
+    let pairing = tokio::spawn(async move { node.pairing_start_nearby(phone_id).await });
+    let code = |e: &NodeEvent| match e {
+        NodeEvent::Pairing(PairingEvent::SasCode { code, .. }) => Some(code.clone()),
+        _ => None,
+    };
+    assert_eq!(wait_for(&mut pc, "a code", code).await, wait_for(&mut phone, "a code", code).await);
+    pc.node.pairing_confirm(true).unwrap();
+    phone.node.pairing_confirm(true).unwrap();
+    with_timeout("pairing", pairing).await.unwrap().expect("paired");
+    wait_online(&mut pc, phone_id).await;
+    wait_online(&mut phone, pc_id).await;
 }
 
 /// Quitting the app isn't told apart from closing it, and never as "shutdown". Turning

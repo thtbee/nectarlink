@@ -1003,6 +1003,9 @@ pub struct Settings {
     /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects (#802).
     #[serde(default, alias = "clear_photo_thumbnails_on_disconnect")]
     pub clear_photo_thumbnails_on_disconnect: bool,
+    /// Save an iPhone's HEIC photos as JPEG, which the iPhone makes of them.
+    #[serde(default)]
+    pub iphone_photos_as_jpeg: bool,
 }
 
 /// Settings layouts (#813).
@@ -1266,6 +1269,7 @@ impl Default for Settings {
             hide_from_screen_capture: false,
             ring_sound: None,
             clear_photo_thumbnails_on_disconnect: false,
+            iphone_photos_as_jpeg: false,
         }
     }
 }

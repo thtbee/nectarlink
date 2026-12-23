@@ -376,7 +376,8 @@ object CapabilityIds {
     /**
      * Streams its screen to a device that views it (a phone: with the system's capture prompt at
      * Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
-     * mirroring.control: phone, mirroring.key_mapping: phone, camera.webcam_screen: phone.
+     * mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping: phone,
+     * camera.webcam_screen: phone.
      */
     const val MIRROR_CAPTURE = "mirror.capture"
 
@@ -478,6 +479,12 @@ object CapabilityIds {
      * camera.webcam_screen: desktop.
      */
     const val MIRROR_VIEW = "mirror.view"
+
+    /**
+     * Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it.
+     * Sent by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
+     */
+    const val MIRROR_VIEW_ASK = "mirror.view.ask"
 
     /**
      * Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
@@ -807,8 +814,15 @@ object CapabilityIds {
     const val UNLOCK_KEY = "unlock.key"
 
     /**
+     * Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start
+     * a Linux unlock. Sent by pc/linux. Needed by device.unlock_from_phone on linux: desktop.
+     */
+    const val UNLOCK_LINUX_FROM_PHONE = "unlock.linux.from-phone"
+
+    /**
      * Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key.
-     * Sent by phone/android. Needed by device.unlock on linux: phone.
+     * Sent by phone/android. Needed by device.unlock on linux: phone, device.unlock_from_phone on
+     * linux: phone.
      */
     const val UNLOCK_LINUX_KEY = "unlock.linux.key"
 
@@ -925,6 +939,7 @@ object CapabilityIds {
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,
         MIRROR_VIEW,
+        MIRROR_VIEW_ASK,
         MIRROR_VIRTUAL_DISPLAY,
         MIRROR_VOLUME,
         MIRROR_WINDOWS,
@@ -984,6 +999,7 @@ object CapabilityIds {
         TOGGLES_VOLUMES,
         TOGGLES_WIFI,
         UNLOCK_KEY,
+        UNLOCK_LINUX_FROM_PHONE,
         UNLOCK_LINUX_KEY,
         UNLOCK_LINUX_PC,
         UNLOCK_PC,

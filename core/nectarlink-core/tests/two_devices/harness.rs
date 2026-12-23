@@ -99,6 +99,10 @@ pub(super) struct RecordingPlatform {
     pub(super) photos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
     /// Optional barrier `open_photo` waits on to simulate a slow platform call.
     pub(super) photo_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// This phone's user chose which photos it shares, as on iOS.
+    pub(super) photos_limited: std::sync::atomic::AtomicBool,
+    /// How long listing the photos takes, in ms.
+    pub(super) photos_slow_ms: std::sync::atomic::AtomicU64,
     /// The formats each `open_photo` was told the PC shows.
     pub(super) photo_shows: Mutex<Vec<Vec<String>>>,
     pub(super) remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
@@ -123,6 +127,12 @@ pub(super) struct RecordingPlatform {
     pub(super) unlock_initiator: Mutex<Option<nectarlink_core::DeviceId>>,
     /// Why the PC refuses an unlock a phone asks for, whichever phone asks.
     pub(super) unlock_from_phone_refusal: Mutex<Option<nectarlink_core::unlock::FromPhoneRefusal>>,
+    /// Holds the next use of the phone's key until the test lets it go.
+    pub(super) unlock_pause: Mutex<Option<LinuxUnlockPause>>,
+    /// How often the phone was asked to sign for a Linux PC.
+    pub(super) linux_sign_asks: std::sync::atomic::AtomicUsize,
+    /// A signature the phone answers with instead of a new one.
+    pub(super) linux_old_signature: Mutex<Option<Vec<u8>>>,
     pub(super) linux_unlock_asks: Mutex<Vec<nectarlink_core::linux_unlock::Ask>>,
     pub(super) linux_unlock_keys: Mutex<std::collections::HashMap<(nectarlink_core::DeviceId, u32), Vec<u8>>>,
     pub(super) linux_enrollment_pause: Mutex<Option<LinuxUnlockPause>>,
@@ -244,6 +254,9 @@ impl Platform for RecordingPlatform {
     ) -> Option<Arc<dyn nectarlink_core::MirrorSink>> {
         self.mirror_asks.lock().unwrap().push(format!("sink {session}"));
         Some(self.screen.clone())
+    }
+    fn phone_screen_asked(&self, _peer: &nectarlink_core::DeviceId) {
+        self.mirror_asks.lock().unwrap().push("show the phone's screen".into());
     }
     fn ordered_pc_mirror_control(&self) -> bool {
         self.ordered_pc_mirror_control.load(std::sync::atomic::Ordering::Relaxed)
@@ -860,6 +873,17 @@ impl Platform for RecordingPlatform {
         }
         Ok(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
     }
+    fn open_photo_as_jpeg(&self, id: &str) -> Result<OutgoingFile, String> {
+        // As an iPhone does: only HEIC is converted.
+        let mut file = self.open_photo(id, &[])?;
+        if let Some(stem) = file.name.strip_suffix(".HEIC") {
+            file.name = format!("{stem}.jpg");
+        }
+        Ok(file)
+    }
+    fn photos_limited(&self) -> bool {
+        self.photos_limited.load(std::sync::atomic::Ordering::SeqCst)
+    }
     fn photo_albums(&self) -> Result<Vec<nectarlink_core::PhotoAlbum>, String> {
         use nectarlink_core::PhotoAlbum;
         Ok(vec![
@@ -879,6 +903,11 @@ impl Platform for RecordingPlatform {
         limit: u32,
     ) -> Result<Vec<nectarlink_core::PhotoItem>, String> {
         use nectarlink_core::PhotoItem;
+        let ms = self.photos_slow_ms.load(std::sync::atomic::Ordering::SeqCst);
+        if ms > 0 {
+            // Latency a test injects on purpose.
+            std::thread::sleep(Duration::from_millis(ms));
+        }
         let all = vec![
             PhotoItem {
                 id: "media:4".into(),
@@ -1029,6 +1058,12 @@ impl Platform for RecordingPlatform {
             Err(nectarlink_core::unlock::FromPhoneRefusal::NotEnrolled)
         }
     }
+    fn linux_unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
+        self.unlock_from_phone(phone)
+    }
     fn unlock_wrap(
         &self,
         _pc: &nectarlink_core::DeviceId,
@@ -1049,6 +1084,7 @@ impl Platform for RecordingPlatform {
         wrapped: &[u8],
     ) -> Result<Vec<u8>, nectarlink_core::unlock::KeyRefusal> {
         self.unlock_asks.lock().unwrap().push(ask.clone());
+        wait_for_linux_biometric(&self.unlock_pause, &nectarlink_core::linux_unlock::Attempt::new())?;
         let key: Vec<u8> = wrapped.iter().skip(1).map(|b| b ^ FAKE_KEYSTORE_KEY).collect();
         match *self.unlock_answer.lock().unwrap() {
             FakeKeystore::Works => Ok(key),
@@ -1085,9 +1121,14 @@ impl Platform for RecordingPlatform {
         use nectarlink_core::unlock::KeyRefusal;
         use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
 
+        self.linux_sign_asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if let Some(old) = self.linux_old_signature.lock().unwrap().take() {
+            return Ok(old);
+        }
         match *self.unlock_answer.lock().unwrap() {
             FakeKeystore::Declines => return Err(KeyRefusal::Declined),
             FakeKeystore::Dismissed => return Err(KeyRefusal::Dismissed),
+            FakeKeystore::KeyGone => return Err(KeyRefusal::KeyGone),
             _ => {}
         }
         let keys = self.linux_unlock_keys.lock().unwrap();

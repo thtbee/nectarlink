@@ -14,7 +14,7 @@ use ring::{
     signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair},
 };
 
-use crate::relay::{read_signature, send_all, verify_signature};
+use crate::relay::{WaitingLine, read_signature, send_all, verify_signature};
 
 #[test]
 fn only_a_signature_over_this_attempt_authenticates() {
@@ -48,6 +48,33 @@ fn relay_rejects_malformed_messages() {
         } else {
             assert!(result.is_err());
         }
+    }
+}
+
+#[test]
+fn only_a_start_from_the_relay_begins_an_attempt() {
+    let next = |said: &[u8]| {
+        let (mut server, client) = UnixStream::pair().unwrap();
+        server.write_all(said).unwrap();
+        server.shutdown(Shutdown::Write).unwrap();
+        let mut line = WaitingLine::over(client);
+        [line.next_start().is_ok(), line.next_start().is_ok()]
+    };
+    let waiting = "{\"version\":2,\"event\":\"waiting\"}\n";
+    let start = "{\"version\":2,\"event\":\"start\"}\n";
+    assert_eq!(next(format!("{waiting}{start}{start}").as_bytes()), [true, true]);
+    // An event of a later NectarLink is no start.
+    let later = "{\"version\":2,\"event\":\"near\"}\n";
+    assert_eq!(next(format!("{waiting}{later}{start}").as_bytes()), [true, false]);
+    for wrong in [
+        waiting.to_owned(),
+        start.trim_end().to_owned(),
+        "{\"version\":2,\"event\":\"replaced\"}\n".to_owned(),
+        "{\"version\":3,\"event\":\"start\"}\n".to_owned(),
+        "{\"version\":2,\"signature\":[1]}\n".to_owned(),
+        format!("{}\n", " ".repeat(5000)),
+    ] {
+        assert!(!next(wrong.as_bytes())[0], "{wrong:?}");
     }
 }
 

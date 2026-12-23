@@ -613,6 +613,13 @@ impl core::Platform for PlatformAdapter {
         let file = self.0.open_photo(id.to_owned(), shows.to_vec()).ok_or("it's gone")?;
         file_to_send(file).map_err(|e| e.to_string())
     }
+    fn open_photo_as_jpeg(&self, id: &str) -> Result<core::OutgoingFile, String> {
+        let file = self.0.open_photo_as_jpeg(id.to_owned()).ok_or("it's gone")?;
+        file_to_send(file).map_err(|e| e.to_string())
+    }
+    fn photos_limited(&self) -> bool {
+        self.0.photos_limited()
+    }
     fn open_uri(&self, uri: &str) -> Result<std::fs::File, String> {
         #[cfg(unix)]
         {

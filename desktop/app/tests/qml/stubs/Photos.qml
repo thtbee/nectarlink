@@ -15,6 +15,7 @@ ListModel {
     property string album: ""
     property string albums: "[]"
     property string saveFolder: ""
+    property bool limited: false
     property string busyItem: ""
     // The photo here to drag out, and what was asked for and dragged.
     property string dragReady: ""
@@ -98,6 +99,10 @@ ListModel {
     function saveRotated(id, folder, quarterTurns) {
         savedRotatedCalls = savedRotatedCalls.concat([{ id: id, folder: folder, quarterTurns: quarterTurns }])
     }
+    property var savedAsJpeg: []
+    function saveItemsAsJpeg(ids, folder) { savedAsJpeg = savedAsJpeg.concat([ids]) }
+    property int waitingSavesCancelled: 0
+    function cancelWaitingSave() { waitingSavesCancelled++ }
     function shareItems(ids) {}
     function copyItems(ids) { copiedCalls = copiedCalls.concat([ids]) }
     function copyRotated(id, quarterTurns) {

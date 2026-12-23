@@ -35,7 +35,7 @@ $module = Join-Path $imports 'app\nectarlink'
 if (Test-Path $imports) { Remove-Item -Recurse -Force $imports }
 New-Item -ItemType Directory -Force $module | Out-Null
 
-$singletons = @('Theme', 'Tokens', 'Icons', 'StrokeIcons', 'Links', 'ModalStack', 'Format')
+$singletons = @('Theme', 'Tokens', 'Icons', 'StrokeIcons', 'Links', 'ModalStack', 'Format', 'Iphone')
 foreach ($name in $singletons) { Copy-Item (Join-Path $qml "$name.qml") $module }
 $components = Get-ChildItem (Join-Path $qml 'components') -Filter *.qml
 $components | Copy-Item -Destination $module
@@ -53,6 +53,7 @@ Copy-Item (Join-Path $qml 'CameraWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\SettingsPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\DeckPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\HomePage.qml') $module
+Copy-Item (Join-Path $qml 'pages\CallsPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\ChatPage.qml') $module
 Copy-Item (Join-Path $qml 'EdgeDropWindow.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
@@ -60,6 +61,9 @@ $stubs | Copy-Item -Destination $module
 # Stand-ins for the app's C++ items, such as the mirror window's VideoView.
 $itemStubs = Get-ChildItem (Join-Path $tests 'stubs\items') -Filter *.qml
 $itemStubs | Copy-Item -Destination $module
+
+# And for Quickshell, which the guide's lock screen example runs in.
+Copy-Item -Recurse (Join-Path $tests 'stubs\quickshell\Quickshell') $imports
 
 $lines = @('module app.nectarlink')
 foreach ($name in $singletons + @($stubs | ForEach-Object BaseName)) {
@@ -85,6 +89,7 @@ $lines += 'CameraWindow 1.0 CameraWindow.qml'
 $lines += 'SettingsPage 1.0 SettingsPage.qml'
 $lines += 'DeckPage 1.0 DeckPage.qml'
 $lines += 'HomePage 1.0 HomePage.qml'
+$lines += 'CallsPage 1.0 CallsPage.qml'
 $lines += 'ChatPage 1.0 ChatPage.qml'
 $lines += 'EdgeDropWindow 1.0 EdgeDropWindow.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
@@ -96,7 +101,7 @@ $env:QT_QPA_FONTDIR = Join-Path $repo 'assets\fonts'
 
 # qmltestrunner takes one folder, so each group gets a copy of its tests, as
 # deep in a small copy of the repository as in the real one: some reach for
-# ../../qml or the fonts in ../../../../assets.
+# ../../qml, or the fonts and the guide's example in ../../../..
 $run = Join-Path $imports 'run'
 foreach ($files in 'assets\fonts\*.ttf', 'assets\icons\*.ttf') {
     $to = Join-Path $run (Split-Path -Parent $files)
@@ -105,6 +110,8 @@ foreach ($files in 'assets\fonts\*.ttf', 'assets\icons\*.ttf') {
 }
 New-Item -ItemType Directory -Force (Join-Path $run 'desktop\app\tests') | Out-Null
 Copy-Item -Recurse $qml (Join-Path $run 'desktop\app\qml')
+New-Item -ItemType Directory -Force (Join-Path $run 'docs\guide\examples') | Out-Null
+Copy-Item (Join-Path $repo 'docs\guide\examples\*.qml') (Join-Path $run 'docs\guide\examples')
 
 # About how long the slow ones take, in seconds, to spread them evenly. One
 # that's missing here only makes its group a little longer.

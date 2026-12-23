@@ -432,8 +432,10 @@ Item {
             id: emptyState
             objectName: "emptyState"
             iconPath: Icons.bell
+            readonly property bool notHere: !page.hasAnyNotifications && Iphone.out(page.notificationsFeature)
             title: page.hasAnyNotifications && page.hasActiveFilter
                 ? qsTr("No matching notifications")
+                : notHere ? Iphone.title(page.notificationsFeature)
                 : page.needsNotificationAccess
                     ? qsTr("Notification access is off")
                     : page.notificationsToggleOff
@@ -441,6 +443,7 @@ Item {
                         : qsTr("No notifications yet")
             body: page.hasAnyNotifications && page.hasActiveFilter
                 ? qsTr("Clear the search or filter to see your notifications.")
+                : notHere ? qsTr("NectarLink can't show an iPhone's notifications on this PC yet.")
                 : DeviceList.count === 0
                     ? qsTr("Pair your phone to view and dismiss notifications here.")
                     : page.needsNotificationAccess
@@ -452,11 +455,11 @@ Item {
                                     ? qsTr("New alerts from your phones appear here as they arrive.")
                                     : qsTr("New alerts from your phone appear here as they arrive."))
                                 : qsTr("Connect your phone to view notifications here.")
-            offline: !page.hasAnyNotifications && !page.notificationsAvailable && page.phoneOffline
+            offline: !page.hasAnyNotifications && !notHere && !Iphone.asleep(page.statusDeviceId) && !page.notificationsAvailable && page.phoneOffline
 
             LockChip {
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: !page.hasAnyNotifications && DeviceList.count > 0 && label.length > 0
+                visible: !page.hasAnyNotifications && !emptyState.notHere && DeviceList.count > 0 && label.length > 0
                 maxWidth: 360
                 feature: page.notificationsFeature
             }

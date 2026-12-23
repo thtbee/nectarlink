@@ -219,6 +219,13 @@ pub trait Platform: Send + Sync {
     /// extensions). A photo in another one goes as a JPEG of it named
     /// `….jpg`, where the phone can make one; otherwise as it is.
     fn open_photo(&self, id: String, shows: Vec<String>) -> Option<FileToSend>;
+    /// Like `open_photo` for a PC that keeps the photo and asked for JPEG: a
+    /// HEIC or HEIF photo at its full size, with its date and place, named
+    /// `….jpg`; anything else, or one that can't be converted, as it is.
+    fn open_photo_as_jpeg(&self, id: String) -> Option<FileToSend>;
+    /// Whether the user chose which photos the app may see, so there are more
+    /// on the phone than `photo_list` gives. PCs say so.
+    fn photos_limited(&self) -> bool;
     /// Opens a persisted content URI (passed earlier via `FileToSend::Uri`) as
     /// a detached readable file descriptor, or `null` when it can no longer be
     /// opened. The core takes ownership and closes it.

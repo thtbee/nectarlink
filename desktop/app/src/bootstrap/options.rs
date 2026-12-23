@@ -42,6 +42,9 @@ pub(crate) struct Options {
     pub(crate) linux_phone_unlock: bool,
     #[cfg(target_os = "linux")]
     pub(crate) linux_unlock_request: Option<Result<platform::phone_unlock::Request, &'static str>>,
+    /// Run by a lock screen while it's locked: prints `start` when the phone asks to unlock.
+    #[cfg(target_os = "linux")]
+    pub(crate) linux_unlock_wait: bool,
     /// Elevated helper (Windows): register the sparse package and exit (#84).
     pub(crate) register_package: bool,
     /// Out-of-process Windows 11 Widget Board COM server (`--widget-provider`).
@@ -112,6 +115,11 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
             Some("--linux-unlock-devices") => {
                 in_share = false;
                 options.linux_unlock_request = Some(Ok(platform::phone_unlock::Request::Devices {}));
+            }
+            #[cfg(target_os = "linux")]
+            Some("--linux-unlock-wait") => {
+                in_share = false;
+                options.linux_unlock_wait = true;
             }
             #[cfg(target_os = "linux")]
             Some("--linux-unlock-enroll") => {

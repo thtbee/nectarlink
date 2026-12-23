@@ -114,7 +114,7 @@ Column {
                             }
                             Txt {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: card.online ? qsTr("Connected") : qsTr("Not connected")
+                                text: card.online ? qsTr("Connected") : Iphone.awayWord(card.deviceId, qsTr("Not connected"))
                                 role: "bodySmall"
                                 muted: true
                             }
@@ -177,7 +177,8 @@ Column {
                                 Toggle {
                                     id: entryToggle
                                     objectName: "toggle:" + entry.row.toggle
-                                    visible: !entry.unsupported || entry.on
+                                    // On an iPhone there's nothing to switch.
+                                    visible: !entry.unsupported || (entry.on && !entry.block.iphone)
                                     anchors.verticalCenter: parent.verticalCenter
                                     label: entry.row.title
                                     Accessible.description: entry.reason

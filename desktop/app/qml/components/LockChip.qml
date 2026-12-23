@@ -26,8 +26,10 @@ Rectangle {
         default: return s.state === "unsupported" ? unsupportedLabel(s.reason || "") : ""
         }
     }
-    // The core's UnsupportedReason, e.g. "windows:22000", "android:11", "harmonyos" or "headless".
+    // The core's UnsupportedReason, e.g. "windows:22000", "android:11", "harmonyos", "headless" or "iphone".
     function unsupportedLabel(reason) {
+        if (Iphone.out(feature))
+            return Iphone.label(feature)
         const [kind, needs] = reason.split(":")
         if (kind === "windows")
             return needs === "22000" ? qsTr("Needs Windows 11") : qsTr("Needs a newer Windows")
@@ -73,7 +75,7 @@ Rectangle {
         case "allowOnPhone":
             return qsTr("The phone hasn't allowed this for this PC yet. Settings › Permissions can ask it.")
         default:
-            return label
+            return Iphone.out(s) ? Iphone.words(s) : label
         }
     }
 

@@ -71,7 +71,7 @@ pub(in crate::bridge) fn ring_device(device: DeviceId, on: bool) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         if let Err(e) = node.ring(device, on).await {
-            show_message(describe(&e));
+            show_message(describe_for(device, &e));
         }
     });
 }

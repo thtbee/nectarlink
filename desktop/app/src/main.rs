@@ -136,6 +136,7 @@ mod session_end;
 mod settings;
 mod setup;
 mod sharing_sign;
+mod sleepers;
 mod speakers;
 mod startup;
 mod state;
@@ -335,6 +336,16 @@ fn main() -> ExitCode {
     if options.version {
         println!("nectarlink-desktop {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
+    }
+    #[cfg(target_os = "linux")]
+    if options.linux_unlock_wait {
+        return match platform::phone_unlock::run_wait() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("nectarlink: phone unlock: {error}");
+                ExitCode::FAILURE
+            }
+        };
     }
     #[cfg(target_os = "linux")]
     if let Some(request) = options.linux_unlock_request {
@@ -537,6 +548,7 @@ fn main() -> ExitCode {
     let startup_settings = settings::saved(&data_dir);
     settings::set_usb_debugging(startup_settings.usb_debugging);
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
+    settings::set_iphone_photos_as_jpeg(startup_settings.iphone_photos_as_jpeg);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
         storage_thumbs::clear_cache_at(&data_dir);

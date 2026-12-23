@@ -54,6 +54,12 @@ You do not need to click Save before using a photo in another Windows program:
 3. Use **Save** to keep the originals on your PC, in the folder shown at the top of the page (click it to choose another), or **Save to folder…** under **More** (`⋯`) or in the Photos menu to choose a destination once. NectarLink fetches up to 200 items at a time and shows progress in the bottom-right card. When copying ends, the card stays open until you close it. It shows how many photos were copied, or how far a copy got if it stopped, and a **Show files** button that opens the folder with the copied files selected (on Linux, when the file manager supports selecting). If part of a batch cannot be saved to the chosen folder, the result reports what was saved and what remains.
 4. Use **Move** to save originals to the displayed destination and send them to the phone's trash. Move requires Android 11 or newer, an up-to-date NectarLink app, and **All files access**. NectarLink saves and verifies the destination before asking the phone to trash any originals.
 
+### Photos from an iPhone
+
+- An iPhone answers only while NectarLink is open on it. When it's asleep, the photos seen before stay on the page; open NectarLink on the iPhone to load more. A save that was running waits and goes on by itself.
+- If you let NectarLink see only some of your photos, the page says so. **Choose more** asks the iPhone to show its list of photos.
+- iPhones take photos as HEIC, which many Windows apps don't open. **Settings › Photos › Save iPhone photos as JPEG** (off by default) has the iPhone make a JPEG of the same size, with its date and place, when you save one. With it off, **Save as JPEG** is in the Photos menu for HEIC photos. **Move** always keeps the original file.
+
 ### Deleting Photos from Your PC
 
 1. Select one or more photos or videos as above.

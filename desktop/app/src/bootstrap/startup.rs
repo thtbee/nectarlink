@@ -69,6 +69,13 @@ impl Platform for DesktopPlatform {
     ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
         platform::unlock::request_from_phone(phone)
     }
+    #[cfg(target_os = "linux")]
+    fn linux_unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
+        platform::phone_unlock::start_from_phone(phone)
+    }
 
     fn power(&self, action: PowerAction) -> Result<(), String> {
         links::power(action)
@@ -189,6 +196,10 @@ impl Platform for DesktopPlatform {
     fn phone_sound_asked(&self, peer: &nectarlink_core::DeviceId) {
         tracing::info!(peer = %peer.short(), "the phone asked to play its sound here");
         phone_sound::set_on(*peer, true);
+    }
+    fn phone_screen_asked(&self, peer: &nectarlink_core::DeviceId) {
+        tracing::info!(peer = %peer.short(), "the phone asked to show its screen here");
+        mirror::start_from_phone(*peer);
     }
     fn webcam_sink(
         &self,

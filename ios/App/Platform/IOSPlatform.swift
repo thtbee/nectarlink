@@ -2,6 +2,7 @@
 import Foundation
 import NectarlinkCore
 import NectarlinkShared
+import ScreenCaptureKit
 
 /// What the core asks of the iPhone. Whatever isn't here answers "can't", from the defaults
 /// in `Packages/NectarlinkCore`.
@@ -17,6 +18,11 @@ final class IOSPlatform: Platform {
         var task: @MainActor @Sendable (String, TaskNotify) -> Void
         /// A PC asked for photos just now.
         var photosAskedFor: @MainActor @Sendable () -> Void
+        /// A PC would like to see this iPhone's screen, or doesn't any more.
+        var mirrorAskedFor: @MainActor @Sendable (MirrorRequest) -> Void = { _ in }
+        var mirrorStopped: @MainActor @Sendable (String) async -> Void = { _ in }
+        /// The PC missed something and needs a whole picture.
+        var wholePictureAskedFor: @Sendable (String) -> Void = { _ in }
     }
 
     private let screens: Screens
@@ -46,6 +52,26 @@ final class IOSPlatform: Platform {
         self.isShared = isShared
         self.openFile = openFile
         self.facts = facts
+    }
+
+    // MARK: This iPhone's screen
+
+    /// True once the user can be asked: the picture comes when they've said yes.
+    func mirrorRequested(pcId: String, options: MirrorOptions) -> Bool {
+        guard IOSCapabilities.showsScreen, MirrorCenter.canTake(options) else { return false }
+        let request = MirrorRequest(pc: pcId, options)
+        Task { @MainActor in screens.mirrorAskedFor(request) }
+        return true
+    }
+
+    func mirrorStopRequested(pcId: String, session: UInt32) {
+        guard session == 0 else { return }
+        Task { @MainActor in await screens.mirrorStopped(pcId) }
+    }
+
+    func mirrorKeyframeRequested(pcId: String, session: UInt32) {
+        guard session == 0 else { return }
+        screens.wholePictureAskedFor(pcId)
     }
 
     // MARK: Find my iPhone
@@ -167,12 +193,18 @@ final class IOSPlatform: Platform {
 
 /// The capabilities an iPhone has beyond those every device has. The core adds nothing to them.
 enum IOSCapabilities {
-    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false) -> [String] {
+    /// Whether iOS lets the app share the whole screen: from iOS 27 on, where it's allowed.
+    static var showsScreen: Bool {
+        if #available(iOS 27, *) { SCContentSharingPicker.shared.isAvailable } else { false }
+    }
+
+    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
         var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk]
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
         // iOS asks on the iPhone before a photo is deleted.
         if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }
+        if screen { ids += [CapabilityID.mirrorCapture, CapabilityID.mirrorAudioPlayback] }
         if contacts { ids += [CapabilityID.contactsRead, CapabilityID.backupContacts] }
         return ids
     }

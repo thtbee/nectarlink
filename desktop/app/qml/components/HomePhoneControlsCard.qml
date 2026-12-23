@@ -11,7 +11,7 @@ HomeCardFrame {
     required property HomeLayoutController arrange
     required property Item page
 
-    readonly property var chosen: arrange.itemsOf("phoneControls")
+    readonly property var chosen: arrange.itemsOf("phoneControls").filter(i => !arrange.itemAbsent(i))
     function shows(item) { return chosen.indexOf(item) >= 0 }
     readonly property bool connected: home.online && state !== null
     readonly property bool expanded: sections.soundShown
@@ -23,7 +23,7 @@ HomeCardFrame {
     headerActions: [
         Button {
             anchors.verticalCenter: parent.verticalCenter
-            visible: phoneControls.connected
+            visible: phoneControls.connected && !Iphone.out(phoneControls.volumeFeature)
             variant: "text"
             size: "sm"
             text: sections.soundOpen ? qsTranslate("HomePage", "Less") : qsTranslate("HomePage", "Sound and display")

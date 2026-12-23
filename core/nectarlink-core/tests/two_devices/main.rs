@@ -36,6 +36,7 @@ mod links;
 mod localsend;
 mod media;
 mod mirror;
+mod mirror_iphone;
 mod notifications;
 mod pairing;
 mod pc_mirror;
@@ -48,6 +49,7 @@ mod sleep;
 mod status;
 mod storage;
 mod unlock;
+mod unlock_iphone;
 mod usb;
 
 use harness::*;

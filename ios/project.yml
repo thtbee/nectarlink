@@ -108,6 +108,8 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*]
+        # Showing the screen on a PC goes on while another app is open (iOS 27).
+        UIBackgroundModes: [screen-capture]
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
         ITSAppUsesNonExemptEncryption: true
     entitlements:

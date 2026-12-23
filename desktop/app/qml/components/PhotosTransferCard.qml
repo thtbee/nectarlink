@@ -18,6 +18,7 @@ Rectangle {
                                 Math.max(170, page.height * 0.45), page.height - 24))
     readonly property var job: page.photoDownload
     readonly property bool jobDone: job !== null && job.done === true
+    readonly property bool waiting: job !== null && !jobDone && job.waiting === true
     readonly property bool hasTransfers: {
         for (let i = 0; i < transferItems.count; i++) {
             const row = transferItems.itemAt(i)
@@ -196,9 +197,31 @@ Rectangle {
                     .arg(transferCard.job.batch).arg(transferCard.job.batches)
                     .arg(transferCard.job.completed).arg(transferCard.job.queued) : ""
             }
+            // The phone fell asleep in the middle: the save goes on by itself
+            // once its app is open.
+            RowLayout {
+                width: parent.width
+                visible: transferCard.waiting
+                spacing: 8
+                Txt {
+                    objectName: "photoTransferWaiting"
+                    Layout.fillWidth: true
+                    role: "bodySmall"
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideNone
+                    text: Iphone.wakeHint(page.deviceName)
+                }
+                IconButton {
+                    objectName: "cancelWaitingSave"
+                    iconSize: 16
+                    iconPath: Icons.close
+                    label: qsTranslate("PhotosPage", "Cancel transfer")
+                    onClicked: Photos.cancelWaitingSave()
+                }
+            }
             Txt {
                 width: parent.width
-                visible: Photos.saving && !transferCard.hasTransfers && !transferCard.jobDone
+                visible: Photos.saving && !transferCard.hasTransfers && !transferCard.jobDone && !transferCard.waiting
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.Wrap
@@ -235,7 +258,8 @@ Rectangle {
                             text: transfer.status === "paused" ? qsTranslate("PhotosPage", "Paused")
                                 : transfer.status === "preparing" ? qsTranslate("TransferItem", "Preparing · %1 of %2")
                                     .arg(Format.bytes(transfer.done)).arg(Format.bytes(transfer.total))
-                                : transfer.status === "waiting" ? qsTranslate("PhotosPage", "Waiting for %1").arg(page.deviceName)
+                                : transfer.status === "waiting" ? (Iphone.asleep(page.deviceId) ? Iphone.wakeHint(page.deviceName)
+                                    : qsTranslate("PhotosPage", "Waiting for %1").arg(page.deviceName))
                                 : qsTranslate("PhotosPage", "%1% · %2 / %3").arg(Math.floor(transfer.progress * 100))
                                     .arg(Format.bytes(transfer.done)).arg(Format.bytes(transfer.total))
                                     + (transfer.rate > 0 ? " · " + qsTranslate("PhotosPage", "%1/s").arg(Format.bytes(transfer.rate)) : "")

@@ -11,7 +11,12 @@ import os
 @MainActor
 @Observable
 final class MirrorCenter {
-    static let shared = MirrorCenter()
+    static let shared: MirrorCenter = {
+        #if DEBUG
+        if let made = MirrorPreview.center() { return made }
+        #endif
+        return MirrorCenter()
+    }()
 
     enum Phase: Equatable, Sendable {
         case idle

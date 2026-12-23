@@ -26,13 +26,22 @@ use crate::{
     Error, Result,
     node::Shared,
     session::Session,
-    unlock::{self, KeyRefusal, Requests},
+    unlock::{self, KeyRefusal, PcUnlockRefusal, Requests},
 };
 
 pub const PC: &str = linux_unlock::CAP_PC;
 pub const KEY: &str = linux_unlock::CAP_KEY;
+/// Capability a PC offers only while its lock screen waits for the phone's tap.
+pub const FROM_PHONE: &str = linux_unlock::CAP_FROM_PHONE;
 pub const REQUEST_TTL: Duration = Duration::from_secs(30);
 const ENROLL_TTL: Duration = unlock::ENROLL_TTL;
+/// How long a check of the path waits for a local one on a connection that just began.
+const PATH_SETTLE: Duration = Duration::from_secs(2);
+/// The same on a PC whose phone just woke: it can be back over a relay first and
+/// find the direct path right after.
+const WOKEN_PATH_SETTLE: Duration = Duration::from_secs(5);
+/// How long after a denial a phone's connection may still turn out to be ending.
+const SESSION_END: Duration = Duration::from_millis(500);
 pub type Attempt = tokio_util::sync::CancellationToken;
 
 /// The names confirmed during enrollment and retained on the phone.
@@ -131,6 +140,27 @@ fn has_local_path(shared: &Shared, session: &Session) -> bool {
         .is_some_and(|(addr, usb)| usb || shared.is_unlock_local_ip(&session.peer, addr.ip()))
 }
 
+/// Whether `session` is over, or is within `max`.
+async fn ended_within(session: &Session, max: Duration) -> bool {
+    !session.is_alive() || tokio::time::timeout(max, session.cancel.cancelled()).await.is_ok()
+}
+
+/// Waits up to `max` for a local path. Whoever calls it checks again.
+async fn wait_for_local_path(shared: &Shared, session: &Session, max: Duration) {
+    let mut paths = session.path_events();
+    let settled = async {
+        while !has_local_path(shared, session) {
+            // A path can also become local without an event of its own, once this
+            // device's own networks or the other one's announcement are known.
+            tokio::select! {
+                event = paths.next() => if event.is_none() { return },
+                () = tokio::time::sleep(Duration::from_millis(250)) => {}
+            }
+        }
+    };
+    let _ = tokio::time::timeout(max, settled).await;
+}
+
 async fn local_path_lost(shared: &Shared, session: &Session, mut events: PathEventStream) {
     while let Some(event) = events.next().await {
         match event {
@@ -162,6 +192,15 @@ pub enum Refusal {
     NotDirect,
 }
 
+impl From<Refusal> for PcUnlockRefusal {
+    fn from(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::Off => PcUnlockRefusal::Off,
+            Refusal::NotDirect => PcUnlockRefusal::Away,
+        }
+    }
+}
+
 /// Why this device would refuse a Linux phone unlock over `session` right
 /// now, if it would.
 pub(crate) fn refusal(shared: &Shared, session: &Session) -> Option<Refusal> {
@@ -175,6 +214,16 @@ pub(crate) fn refusal(shared: &Shared, session: &Session) -> Option<Refusal> {
 }
 
 fn check(shared: &Shared, session: &Session, local_cap: &str, peer_cap: &str) -> Result<()> {
+    check_offers(shared, session, local_cap, peer_cap)?;
+    if let Some(refusal) = refusal(shared, session) {
+        tracing::info!(peer = %session.peer.short(), %refusal, "Linux phone unlock refused");
+        return Err(Error::Denied);
+    }
+    Ok(())
+}
+
+/// The part of [`check`] that has nothing to do with the switch or the path.
+fn check_offers(shared: &Shared, session: &Session, local_cap: &str, peer_cap: &str) -> Result<()> {
     if !session.is_alive() {
         return Err(Error::Offline);
     }
@@ -183,10 +232,6 @@ fn check(shared: &Shared, session: &Session, local_cap: &str, peer_cap: &str) ->
     }
     if !shared.we_offer(local_cap) || !shared.offers(&session.peer, peer_cap)? {
         return Err(Error::Unsupported);
-    }
-    if let Some(refusal) = refusal(shared, session) {
-        tracing::info!(peer = %session.peer.short(), %refusal, "Linux phone unlock refused");
-        return Err(Error::Denied);
     }
     Ok(())
 }
@@ -297,7 +342,14 @@ pub(crate) fn prepare_background(
     }
     if matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN) {
         let paths = session.path_events();
-        check(shared, session, KEY, PC).map_err(gate_reply)?;
+        if shared.sleeps_here() && refusal(shared, session) == Some(Refusal::NotDirect) {
+            // This app was opened a moment ago for this very request, and the
+            // connection may not have found its direct path yet: `respond` waits
+            // for it and checks everything then.
+            check_offers(shared, session, KEY, PC).map_err(gate_reply)?;
+        } else {
+            check(shared, session, KEY, PC).map_err(gate_reply)?;
+        }
         // Reserve this slot before the reader can see a following cancel message.
         let current = shared
             .linux_unlock_activity
@@ -328,6 +380,9 @@ async fn respond(
         }
     };
 
+    if shared.sleeps_here() {
+        wait_for_local_path(shared, session, PATH_SETTLE).await;
+    }
     check(shared, session, KEY, PC).map_err(gate_reply)?;
     let invalid = || Envelope::error(ErrorCode::BadMessage, "invalid Linux phone unlock request");
     let encode_error = |_| Envelope::error(ErrorCode::Internal, "failed to encode Linux phone unlock reply");
@@ -377,6 +432,51 @@ async fn respond(
     }
 }
 
+/// PC side: a phone asks this PC to start an unlock (`unlock.linux.v1.from-phone`).
+/// It carries nothing and grants nothing: the lock screen that waits for it then
+/// begins an ordinary attempt, with its own challenge and the phone's biometric.
+async fn start_from_phone(shared: &Shared, session: &Session, env: &Envelope) -> Envelope {
+    if env.has_body() {
+        return Envelope::error(ErrorCode::BadMessage, "invalid unlock.linux.v1.from-phone");
+    }
+    if shared.toggle_on(&session.peer, unlock::TOGGLE) {
+        wait_for_local_path(shared, session, PATH_SETTLE).await;
+    }
+    let started = match refusal(shared, session) {
+        Some(refusal) => Err(refusal.into()),
+        None if !shared.we_offer(PC) => Err(PcUnlockRefusal::NotReady),
+        None => shared.platform.linux_unlock_from_phone(session.peer).map_err(PcUnlockRefusal::from),
+    };
+    match started {
+        Ok(()) => Envelope::empty(types::LINUX_UNLOCK_FROM_PHONE),
+        Err(refusal) => {
+            tracing::info!(
+                peer = %session.peer.short(),
+                reason = refusal.wire(),
+                "refused a Linux unlock the phone asked for"
+            );
+            Envelope::error(ErrorCode::Denied, refusal.wire())
+        }
+    }
+}
+
+/// Phone side: asks the PC's lock screen, which waits for it, to start an unlock.
+/// The PC's challenge follows as for one started on the PC.
+pub(crate) async fn request_from_phone(shared: &Shared, session: &Session) -> Result<()> {
+    if shared.toggle_on(&session.peer, unlock::TOGGLE) {
+        wait_for_local_path(shared, session, PATH_SETTLE).await;
+    }
+    if let Some(refusal) = refusal(shared, session) {
+        return Err(Error::PcUnlockRefused(refusal.into()));
+    }
+    if !shared.offers(&session.peer, FROM_PHONE)? {
+        return Err(Error::Unsupported);
+    }
+    let ask = Envelope::empty(types::LINUX_UNLOCK_FROM_PHONE);
+    let reply = session.request(ask, crate::session::REQUEST_TIMEOUT).await?;
+    reply.expect(types::LINUX_UNLOCK_FROM_PHONE).map_err(unlock::from_phone_refusal)
+}
+
 pub(crate) async fn handle(
     shared: &Shared,
     session: &Session,
@@ -389,6 +489,13 @@ pub(crate) async fn handle(
             && let Ok(id) = env.body::<u64>()
         {
             shared.linux_unlock_activity.cancel_request(session, id);
+        }
+        return Ok(true);
+    }
+    if env.t == types::LINUX_UNLOCK_FROM_PHONE {
+        let reply = start_from_phone(shared, session, env).await;
+        if env.id.is_some() {
+            session.send(reply.reply_to(env.id)).await?;
         }
         return Ok(true);
     }
@@ -455,6 +562,54 @@ pub(crate) async fn sign(
         return Err(Error::Protocol("invalid Linux signature".into()));
     }
     Ok(signed.signature)
+}
+
+/// [`sign`] for a lock screen that also waits for a phone whose app its system
+/// stopped: until [`REQUEST_TTL`] is over, the phone may come back (its user opens
+/// the app) and is asked then. Any other phone that isn't connected is
+/// [`Error::Offline`] at once, as with [`sign`].
+///
+/// The challenge stays the one the caller's PAM transaction made, so waiting
+/// accepts nothing it wouldn't have accepted before.
+pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChallenge) -> Result<Vec<u8>> {
+    let phone = challenge.phone;
+    let give_up = tokio::time::sleep(REQUEST_TTL);
+    tokio::pin!(give_up);
+    let mut events = shared.subscribe();
+    if shared.session(&phone).is_none() && !shared.is_asleep(&phone) {
+        return Err(Error::Offline);
+    }
+    loop {
+        if let Some(session) = shared.session(&phone) {
+            let asked = async {
+                if shared.sleeps(&phone) {
+                    wait_for_local_path(shared, &session, WOKEN_PATH_SETTLE).await;
+                }
+                sign(shared, &session, challenge).await
+            };
+            let answer = tokio::select! {
+                answer = asked => answer,
+                () = &mut give_up => return Err(Error::Timeout),
+            };
+            // Its app was stopped before it answered, or its old connection was
+            // already dead: it's asked again once it's back. A connection that ends
+            // loses its path first, which reads as a denial until it's over.
+            let may_be_gone = matches!(answer, Err(Error::Offline | Error::Denied)) && shared.sleeps(&phone);
+            if !may_be_gone || !ended_within(&session, SESSION_END).await {
+                return answer;
+            }
+        } else if !shared.toggle_on(&phone, unlock::TOGGLE) {
+            // Turned off, or unpaired, while it waited.
+            return Err(Error::Denied);
+        }
+        tokio::select! {
+            // Whatever changed, look again; and once a second in case events were missed.
+            _ = events.recv() => {}
+            () = tokio::time::sleep(Duration::from_secs(1)) => {}
+            () = &mut give_up => return Err(Error::Timeout),
+            () = shared.cancel.cancelled() => return Err(Error::Offline),
+        }
+    }
 }
 
 pub(crate) async fn forget(session: &Session, uid: Option<u32>) -> Result<()> {
