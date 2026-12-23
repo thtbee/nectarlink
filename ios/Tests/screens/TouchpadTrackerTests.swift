@@ -161,14 +161,17 @@ struct TouchpadTrackerTests {
         hand.time += 0.1
         hand.down(1)
         hand.move(x: 60, y: 0)
-        #expect(hand.pad.cancelled() == [.button(.left, .up)])
+        let letGo = hand.pad.cancelled()
+        #expect(letGo == [.button(.left, .up)])
         #expect(hand.pad.fingerCount == 0)
-        #expect(hand.pad.cancelled().isEmpty)
+        let again = hand.pad.cancelled()
+        #expect(again.isEmpty)
 
         var switching = Hand()
         switching.down(3)
         switching.move(x: 40, y: 0)
-        #expect(switching.pad.cancelled() == [.gesture(.switcherDone)])
+        let done = switching.pad.cancelled()
+        #expect(done == [.gesture(.switcherDone)])
     }
 
     @Test("a second finger ends a drag")
@@ -290,10 +293,8 @@ struct TouchpadTrackerTests {
     @Test("the strip scrolls a notch at a time, against the finger")
     func strip() {
         var strip = ScrollStrip()
-        #expect(strip.drag(points: 10) == nil)
-        let notches = strip.drag(points: 10)
-        #expect(notches != nil)
-        #expect(notches! < -1)
-        #expect(strip.drag(points: -1) == nil)
+        let steps = [10, 10, -1].map { strip.drag(points: $0) }
+        #expect(steps[0] == nil && steps[2] == nil)
+        #expect((steps[1] ?? 0) < -1)
     }
 }

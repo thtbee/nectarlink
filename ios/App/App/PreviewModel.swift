@@ -327,9 +327,9 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
 
     override func sendChat(id: String, text: String) async throws -> String {
         try note("chat")
-        let note = UUID().uuidString
-        change({ $0.timeline.insert(PreviewScreens.note(note, text, incoming: false, at: .now), at: 0) }, [.timelineChanged])
-        return note
+        let new = UUID().uuidString
+        change({ $0.timeline.insert(PreviewScreens.note(new, text, incoming: false, at: .now), at: 0) }, [.timelineChanged])
+        return new
     }
     override func editChat(id: String, noteId: String, text: String) async throws {
         change({ screens in

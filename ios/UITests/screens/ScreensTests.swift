@@ -115,7 +115,7 @@ final class HomeScreensTests: ScreenCase {
         launch("connected", ["busy"])
         app.swipeUp()
         expectText("Holiday.mov")
-        expectText("Not enough space on your PC.")
+        expectText("Not enough space on Studio PC.")
         picture("home-busy")
     }
 
