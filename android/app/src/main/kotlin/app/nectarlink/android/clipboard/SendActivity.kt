@@ -501,8 +501,8 @@ class SendActivity : ComponentActivity() {
             return trimmed.substring(0, end).trimEnd() + "…"
         }
 
-        /** What a list's items start with, in text made from one. */
-        private val BULLETS = Regex("(?m)^\\s*[•◦▪‣*-]\\s+")
+        /** What a list's items start with, in text made from one. Within a line: across blank ones it would try each again. */
+        private val BULLETS = Regex("(?m)^[ \\t\\u00a0]*[•◦▪‣*-][ \\t\\u00a0]+")
         private val SPACES = Regex("[\\s\\u00a0]+")
 
         /**

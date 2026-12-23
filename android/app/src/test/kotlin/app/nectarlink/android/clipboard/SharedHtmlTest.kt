@@ -34,4 +34,9 @@ class SharedHtmlTest {
         assertFalse(reads("Hello<img src=\"https://example.com/seen.png\">", "Hello"))
         assertFalse(reads("<p></p>", "Hello"))
     }
+
+    @Test(timeout = 5_000)
+    fun `many blank lines don't hold up the question`() {
+        assertTrue(reads("<p>Hello world</p>", "Hello" + "\n".repeat(100_000) + "world"))
+    }
 }
