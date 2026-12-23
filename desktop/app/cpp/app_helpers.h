@@ -261,8 +261,8 @@ bool linux_clipboard_write_files(rust::Slice<const rust::String> paths);
 // Quitting (#814). Watches for Qt starting to end the app, and for the
 // session ending, so no window holds its close back then.
 void watch_app_quit();
-// Keeps the rest of a click that closed one of our windows from the window
-// underneath (#1653). Windows only; nothing elsewhere.
+// Keeps the second press of a double click that closed one of our windows from
+// the window underneath (#1653). Windows only; nothing elsewhere.
 void guard_closing_clicks();
 // Qt has started to end the app (QEvent::Quit or aboutToQuit).
 bool app_quit_in_progress();

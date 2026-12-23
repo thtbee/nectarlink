@@ -14,6 +14,8 @@ pub mod bluetooth_link;
 pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
+#[cfg(test)]
+mod closing_click;
 pub mod crash_note;
 pub mod displays;
 pub mod doctor;

@@ -80,8 +80,8 @@ pub mod ffi {
         /// Watches for Qt ending the app and for the session ending, so no
         /// window holds its close back then (#814). After the app is made.
         fn watch_app_quit();
-        /// Keeps the rest of a click that closed one of our windows from the
-        /// window underneath (#1653, Windows). After the app is made.
+        /// Keeps the second press of a double click that closed one of our windows
+        /// from the window underneath (#1653, Windows). After the app is made.
         fn guard_closing_clicks();
         /// Qt has started to end the app (a quit event, from us or the system).
         fn app_quit_in_progress() -> bool;
