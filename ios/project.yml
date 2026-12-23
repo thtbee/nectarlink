@@ -51,7 +51,7 @@ targetTemplates:
     sources:
       - path: Resources
         optional: true
-        includes: ["*.xcstrings", "PrivacyInfo.xcprivacy"]
+        includes: ["Localizable.xcstrings", "InfoPlist.xcstrings", "PrivacyInfo.xcprivacy"]
     dependencies:
       - package: NectarlinkDesign
       - package: NectarlinkShared
@@ -64,7 +64,7 @@ targets:
       - path: App
       - path: Resources
         optional: true
-        includes: ["Assets.xcassets", "Assets.xcassets/**", "AppIcon.icon", "AppIcon.icon/**", "ThirdPartyNotices.txt"]
+        includes: ["Assets.xcassets", "Assets.xcassets/**", "AppIcon.icon", "AppIcon.icon/**", "AppShortcuts.xcstrings", "ThirdPartyNotices.txt"]
     dependencies:
       - package: NectarlinkCore
       - target: NectarLinkShare
