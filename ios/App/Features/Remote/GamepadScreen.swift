@@ -49,8 +49,11 @@ final class Gamepad {
         let session = RemoteSession(pcID: pc, node: node)
         self.session = session
         defer {
-            session.send(.padOff)
-            self.session = nil
+            // Another run may have taken over by now: its controller stays plugged in.
+            if self.session === session {
+                session.send(.padOff)
+                self.session = nil
+            }
         }
         repeat {
             do {
