@@ -288,6 +288,13 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         return transfer.id
     }
 
+    /// The PC asks for the picture as soon as it's told that there's one.
+    override func askPcToShowScreen(id: String) async throws {
+        await MainActor.run { MirrorCenter.shared.requested(MirrorRequest(pc: id)) }
+    }
+    override func mirrorOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
+    override func mirrorStop(pcId: String, session: UInt32) async throws {}
+
     override func pauseTransfer(transferId: String) {}
     override func resumeTransfer(transferId: String) {}
     override func cancelTransfer(transferId: String) {}

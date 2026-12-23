@@ -37,16 +37,8 @@ enum MirrorPreview {
         override func endBecause(reason: MirrorEndReason) {}
     }
 
-    /// A PC that takes the picture as soon as it's told about it.
-    private final class Node: NectarlinkNode, @unchecked Sendable {
-        convenience init() { self.init(noHandle: .init()) }
-        override func peerOffers(id: String, capability: String) throws -> Bool { true }
-        override func askPcToShowScreen(id: String) async throws {
-            await MainActor.run { MirrorCenter.shared.requested(MirrorRequest(pc: id)) }
-        }
-        override func mirrorOpen(pcId: String) async throws -> MirrorStream { Stream() }
-        override func mirrorStop(pcId: String, session: UInt32) async throws {}
-    }
+    /// Where the made-up core sends its picture: nowhere.
+    nonisolated static func stream() -> MirrorStream { Stream() }
 
     static func center() -> MirrorCenter? {
         requested().map { MirrorCenter(source: Screen(isAvailable: $0 != .unavailable), isOnScreen: { true }) }
@@ -54,7 +46,6 @@ enum MirrorPreview {
 
     static func prepare(_ model: AppModel, _ router: Router) {
         guard let state = requested(), let pc = model.pc else { return }
-        model.setPreviewNode(Node())
         let center = MirrorCenter.shared
         center.attach(model, openScreen: { _ in }, notify: { _, _, _ in }, workEnded: {})
         router.sheet = .showScreen(pc.id)

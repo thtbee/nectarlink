@@ -6,4 +6,7 @@ final class MirrorPipeline: @unchecked Sendable {
     func requestWhole() {}
     func stop() {}
 }
-@MainActor enum MirrorPreview { static func center() -> MirrorCenter? { nil } }
+@MainActor enum MirrorPreview {
+    static func center() -> MirrorCenter? { nil }
+    nonisolated static func stream() -> MirrorStream { MirrorStream(noHandle: .init()) }
+}
