@@ -356,7 +356,7 @@ impl Shared {
         if caps.contains(capabilities::PRESENCE_KNOWS_SLEEP) {
             return Ok(());
         }
-        tracing::info!(peer = %peer.short(), app = %hello.app, "it doesn't know devices that sleep; not reconnecting to it");
+        tracing::info!(peer = %peer.short(), app = ?hello.app, "it doesn't know devices that sleep; not reconnecting to it");
         conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
         self.store.update_capabilities(peer, Some(&caps), None)?;
         self.store.set_toggle(peer, RECONNECT_TOGGLE, false)?;
