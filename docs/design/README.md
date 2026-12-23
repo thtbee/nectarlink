@@ -4,7 +4,7 @@ Contents:
 
 | Path | What it is |
 |---|---|
-| `tokens.json` | Single source of truth for colors (per theme and seed), type, spacing, shapes, elevation, motion and icon sizes. QML and Compose themes are generated from it |
+| `tokens.json` | Single source of truth for colors (per theme and seed), type, spacing, shapes, elevation, motion and icon sizes. QML, Compose and SwiftUI themes are generated from it |
 | `icons.json` | The icon set: each icon name the app uses, its Material Symbols Rounded glyph and, for the icons the desktop app had before that set, their stroke drawing, which it draws instead. `cargo xtask icons` cuts the desktop font and writes `Icons.qml` from it (`assets/icons/README.md`) |
 | `themes/index.html` | Theme overview from October 2026, before Hive, Glass and Fluent: Home screens, color roles, typography, components |
 | `mockups/index.html` | Core flows as drawn in October 2026; the apps have moved on: pairing, phone setup, Choose your power, notifications, messages, mirroring and app windows, Deck, Power settings |
@@ -61,6 +61,10 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
 - Both themes share the same components and layout; themes only change tokens.
 - Fonts are bundled (SIL OFL): Figtree (UI), Instrument Serif (Graphite display),
   Space Mono (Graphite labels). No fonts from the web at runtime.
+- The iPhone app sets its text in San Francisco, which has the letters of every language the app
+  speaks, and keeps Instrument Serif and Space Mono for Graphite's titles and labels where they have
+  every letter of the text. Its icons are SF Symbols, its bars and sheets Apple's own glass; cards stay
+  opaque. The components and a gallery that shows them all are in `ios/Packages/NectarlinkDesign`.
 - Icons sit at the sizes in `tokens.json` "icons" (12, 16, 18, 20, 24, 32, 40) and nothing
   between. On Android they are Material Symbols Rounded (Apache-2.0).
 - On the desktop, the app keeps its own stroke icons (`icons.json` "strokes": SVG paths on a

@@ -53,15 +53,6 @@ jobs:
           [ -n "$udid" ] || { xcrun simctl list devices available; echo "no $PHONE with iOS $IOS"; exit 1; }
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
-      - name: The icon in every appearance
-        run: |
-          mkdir -p shots
-          tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
-          [ -x "$tool" ] || { echo "no ictool"; exit 0; }
-          for look in Default Dark TintedLight TintedDark ClearLight ClearDark; do
-            "$tool" ios/Resources/AppIcon.icon --export-image --output-file "shots/icon-$look.png" \
-              --platform iOS --rendition "$look" --width 512 --height 512 --scale 1 || "$tool" --help || true
-          done
       - name: Make the project
         working-directory: ios/Packages/NectarlinkDesign/Gallery
         run: |
@@ -98,6 +89,18 @@ jobs:
             -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/settings.xcresult" \
             -only-testing:Shots/ShotsTests/testAccessibilitySettings | tee -a "$RUNNER_TEMP/test.log" \
             | grep -E "AUDIT|error:|✘|passed|failed|TEST"
+      - name: The icon in every appearance
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          mkdir -p shots
+          tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+          [ -x "$tool" ] || { echo "no ictool"; exit 0; }
+          for look in Default Dark TintedLight TintedDark ClearLight ClearDark; do
+            "$tool" ios/Resources/AppIcon.icon --export-image --output-file "shots/icon-$look.png" \
+              --platform iOS --rendition "$look" --width 512 --height 512 --scale 1 </dev/null
+          done
       - name: Collect the pictures
         if: ${{ !cancelled() }}
         run: |
@@ -127,7 +130,7 @@ jobs:
         run: |
           mkdir -p sdk; root=$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks
           for name in SwiftUI SwiftUICore; do
-            cp "$root/$name.framework/Modules/$name.swiftmodule/arm64-apple-ios-simulator.swiftinterface" "sdk/$name.swift"
+            cp "$root/$name.framework/Modules/$name.swiftmodule/arm64-apple-ios-simulator.swiftinterface" "sdk/$name.swift" || find "$root/$name.framework/" -maxdepth 4 | head
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() && matrix.ios == '27' }}
