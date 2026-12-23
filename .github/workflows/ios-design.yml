@@ -8,7 +8,8 @@ name: iOS design
 # so it isn't part of ios.yml.
 on:
   push:
-    branches: ["ios/**"]
+    # Not on every branch of the app: one that merges the package would photograph it again.
+    branches: [feat/ios, ios/design]
     paths:
       - ios/Packages/NectarlinkDesign/**
       - ios/Resources/**
