@@ -42,7 +42,7 @@ struct WelcomeScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: NLSpace.md) {
+        VStack(spacing: NLSpace.xxs) {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(Page.allCases) { page in
@@ -72,10 +72,20 @@ struct WelcomeScreen: View {
                     .frame(width: 8, height: 8)
             }
         }
+        // As tall as anything that can be used: VoiceOver turns the pages here.
+        .frame(minWidth: NLSpace.target, minHeight: NLSpace.target)
+        .contentShape(Rectangle())
         .accessibilityElement()
         .accessibilityLabel(
             String(localized: "welcome.page", defaultValue: "Page \(current.rawValue + 1) of \(Page.allCases.count)")
         )
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: turn(by: 1)
+            case .decrement: turn(by: -1)
+            @unknown default: break
+            }
+        }
     }
 
     @ViewBuilder private var buttons: some View {
@@ -86,7 +96,7 @@ struct WelcomeScreen: View {
                 NLButton(String(localized: "welcome.look_around", defaultValue: "Look around first"), kind: .plain, fills: true) { finish(false) }
                     .accessibilityIdentifier("welcome.look_around")
             } else {
-                NLButton(String(localized: "action.continue", defaultValue: "Continue"), fills: true, action: next)
+                NLButton(String(localized: "action.continue", defaultValue: "Continue"), fills: true) { turn(by: 1) }
                     .accessibilityIdentifier("welcome.continue")
                 NLButton(String(localized: "welcome.skip", defaultValue: "Skip"), kind: .plain, fills: true) { finish(false) }
                     .accessibilityIdentifier("welcome.skip")
@@ -94,8 +104,8 @@ struct WelcomeScreen: View {
         }
     }
 
-    private func next() {
-        let next = Page(rawValue: current.rawValue + 1)
+    private func turn(by pages: Int) {
+        guard let next = Page(rawValue: current.rawValue + pages) else { return }
         if reduceMotion { page = next } else { withAnimation(.smooth) { page = next } }
     }
 }
