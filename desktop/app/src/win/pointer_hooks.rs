@@ -2027,8 +2027,11 @@ mod tests {
         }
         std::env::var_os("CI")?;
         // SAFETY: a valid layout name; unloaded again by the test.
-        let layout = unsafe { LoadKeyboardLayoutW(w!("00000408"), KLF_NOTELLSHELL) }.ok()?;
-        (layout.0 as usize & 0xFFFF == GREEK).then_some((layout, true))
+        let layout =
+            unsafe { LoadKeyboardLayoutW(w!("00000408"), KLF_NOTELLSHELL) }.expect("CI has the Greek layout");
+        // Another one would have been put in its place.
+        assert_eq!(layout.0 as usize & 0xFFFF, GREEK, "CI loads the Greek layout");
+        Some((layout, true))
     }
 
     /// The layout composes, as for a keyboard plugged in, and keeps nothing
