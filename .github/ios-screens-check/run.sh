@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Puts the app's logic into a Swift package that builds on Linux, with small stand-ins for
+# Apple's frameworks, and runs its tests.
+set -euo pipefail
+gen=$1
+root=$PWD
+here=$root/.github/ios-screens-check
+# Always the same place, so what a run before compiled of the core's Swift is still good.
+p=/tmp/screens-pkg
+rm -rf "$p/Sources" "$p/Tests" "$p/Package.swift"
+mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,NectarLink} "$p/Tests/AppTests"
+cp "$here/Package.swift" "$p/"
+cp "$gen"/*FFI.h "$p/Sources/NectarlinkCoreFFI/include/"
+header=$(basename "$gen"/*FFI.h)
+ffi=${header%.h}
+echo "module $ffi { header \"$header\" export * }" >"$p/Sources/NectarlinkCoreFFI/include/module.modulemap"
+echo "" >"$p/Sources/NectarlinkCoreFFI/empty.c"
+sed -i "s/FFI_MODULE/$ffi/" "$p/Package.swift"
+mv "$p/Sources/NectarlinkCoreFFI" "$p/Sources/$ffi" 2>/dev/null || true
+cp "$gen"/*.swift "$p/Sources/NectarlinkCore/"
+cp ios/Packages/NectarlinkCore/Sources/NectarlinkCore/*.swift "$p/Sources/NectarlinkCore/"
+cp ios/Packages/NectarlinkShared/Sources/NectarlinkShared/{AppGroup,Snapshot,CapabilityID}.swift "$p/Sources/NectarlinkShared/"
+find "$p/Sources" -type f -exec touch -d 2026-01-01T00:00:00Z {} +
+cp "$here"/stubs/os.swift "$p/Sources/os/"
+cp "$here"/stubs/NectarlinkDesign.swift "$p/Sources/NectarlinkDesign/"
+cp "$here"/stubs/App.swift "$p/Sources/NectarLink/"
+a=ios/App
+cp $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,Arrivals,SnapshotWriter,PreviewModel}.swift \
+  $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift "$p/Sources/NectarLink/"
+f=$a/Features
+cp $f/Remote/Input/*.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.swift $f/Clipboard/ClipSearch.swift \
+  $f/Chat/{ChatItems,ChatOutbox}.swift $f/Home/HomeActivity.swift $f/PcControls/{PCSwitches,TrackPosition}.swift \
+  $f/Deck/{DeckTiles,DeckModel}.swift $f/Doctor/DoctorChecks.swift $f/About/LicenceNotice.swift $f/Reports/ReportDraft.swift \
+  $a/Platform/Folders.swift "$p/Sources/NectarLink/"
+cp "$here"/stubs/Screens.swift "$p/Sources/NectarLink/"
+cp ios/Tests/screens/*.swift "$p/Tests/AppTests/"
+python3 - "$p" <<'PY'
+import re, sys
+root = sys.argv[1]
+def edit(path, change):
+    s = open(f"{root}/{path}").read()
+    s = change(s)
+    open(f"{root}/{path}", "w").write(s)
+edit("Sources/NectarlinkShared/Snapshot.swift", lambda s: s.replace(", .completeFileProtectionUntilFirstUserAuthentication", ""))
+edit("Sources/NectarlinkShared/AppGroup.swift", lambda s: s.replace("FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)", "nil"))
+edit("Sources/NectarLink/DeckModel.swift", lambda s: s[:s.index("/// The pictures of every PC's Deck")].replace("import ImageIO\n", "").replace("import SwiftUI\n", ""))
+edit("Sources/NectarLink/ChatOutbox.swift", lambda s: s.replace(", .completeFileProtectionUntilFirstUserAuthentication", ""))
+edit("Sources/NectarLink/Folders.swift", lambda s: s.replace("attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]", "attributes: nil"))
+icons = open("ios/Packages/NectarlinkDesign/Sources/NectarlinkDesign/NLIcon.swift").read()
+icons = icons[:icons.index("/// An icon at one of the design's sizes")].replace("import SwiftUI", "")
+icons = "\n".join(l for l in icons.split("\n") if "var image: Image" not in l)
+open(f"{root}/Sources/NectarlinkDesign/NLIcon.swift", "w").write(icons)
+states = open("ios/App/Features/ScreenStates.swift").read()
+screens = states[states.index("/// What the made-up core has for the screens."):states.index("/// A report service that isn't there.")]
+start = screens.index("        let size = CGSize(width: 320")
+end = screens.index("    }()", start)
+screens = screens[:start] + "        return Data()\n" + screens[end:]
+open(f"{root}/Sources/NectarLink/PreviewScreens.swift", "w").write("import Foundation\nimport NectarlinkCore\n" + screens)
+PY
+sed -i "/^import CoreGraphics$/d" "$p"/Sources/NectarLink/*.swift "$p"/Tests/AppTests/*.swift
+cd "$p"
+export LD_LIBRARY_PATH=$root/target/debug
+swift build --build-tests -Xlinker -L"$root/target/debug" -Xlinker -lnectarlink_ffi 2>&1 | grep -v "^\[" | sed "s#$p#pkg#g" | tail -400
+swift test --skip-build -Xlinker -L"$root/target/debug" -Xlinker -lnectarlink_ffi 2>&1 | tail -150

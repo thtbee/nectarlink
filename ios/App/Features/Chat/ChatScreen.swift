@@ -12,8 +12,9 @@ import UIKit
 struct ChatScreen: View {
     let pcID: String
 
+    init(pcID: String) { self.pcID = pcID }
+
     @Environment(AppModel.self) private var model
-    @Environment(\.chatOutbox) private var outbox
     @Environment(\.nlTheme) private var theme
     @State private var items: [ChatItem] = []
     @State private var hasMore = false
@@ -31,6 +32,7 @@ struct ChatScreen: View {
     @FocusState private var isWriting: Bool
 
     private static let step = 100
+    private let outbox = ChatOutbox.shared
 
     private struct ReadKey: Hashable {
         var revision: Int
@@ -39,6 +41,7 @@ struct ChatScreen: View {
 
     var body: some View {
         let pc = model.pc(pcID)
+        let name = pc?.name ?? ""
         notes(pc)
             .safeAreaInset(edge: .bottom, spacing: 0) { if let pc { composer(pc) } }
             .nlPage()
@@ -60,8 +63,8 @@ struct ChatScreen: View {
             .nlConfirm(
                 String(localized: "chat.delete_ask", defaultValue: "Delete this note?"),
                 message: pc?.isConnected == true
-                    ? String(localized: "chat.delete_both", defaultValue: "It's deleted on \(pc?.name ?? "") too.")
-                    : String(localized: "chat.delete_here", defaultValue: "\(pc?.name ?? "") is offline, so it stays there."),
+                    ? String(localized: "chat.delete_both", defaultValue: "It's deleted on \(name) too.")
+                    : String(localized: "chat.delete_here", defaultValue: "\(name) is offline, so it stays there."),
                 button: HistoryActions.delete,
                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
             ) { if let deleting { delete(deleting) } }
@@ -329,10 +332,6 @@ struct ChatScreen: View {
         }
         return (entries, more)
     }
-}
-
-extension EnvironmentValues {
-    @Entry var chatOutbox: ChatOutbox = .shared
 }
 
 /// Photos or files to this PC, through the send sheets.

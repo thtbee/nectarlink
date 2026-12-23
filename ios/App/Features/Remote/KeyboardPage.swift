@@ -67,6 +67,7 @@ struct KeyboardPage: View {
     let close: () -> Void
 
     @Environment(\.nlTheme) private var theme
+    @Environment(\.dictation) private var dictation
     @State private var isTyping = false
     @State private var modifiers: [KeyModifier] = []
 
@@ -75,8 +76,10 @@ struct KeyboardPage: View {
             Pad(pc: pc, session: session, showsHint: false)
                 .frame(minHeight: 60)
             keys
+            DictationLine(pc: pc)
             HStack(spacing: NLSpace.xs) {
                 field
+                DictateButton(session: session)
                 if isTyping {
                     NLIconButton(.hideKeyboard, label: String(localized: "remote.close_keyboard", defaultValue: "Close the keyboard"), kind: .secondary) {
                         isTyping = false
@@ -105,7 +108,10 @@ struct KeyboardPage: View {
             label: prompt,
             font: .preferredFont(forTextStyle: .body),
             textColor: theme.colors.text,
-            send: { session?.send($0) }
+            send: {
+                session?.send($0)
+                dictation?.startOver()
+            }
         )
         .background { shape.fill(theme.colors.card) }
         .overlay { shape.strokeBorder(isTyping ? theme.colors.primary : theme.colors.line, lineWidth: isTyping ? 2 : 1).allowsHitTesting(false) }

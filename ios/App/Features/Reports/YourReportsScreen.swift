@@ -66,7 +66,7 @@ private struct ReportThread: View {
         NLCard {
             VStack(alignment: .leading, spacing: 2) {
                 NLText(title, .headline)
-                NLText(String(localized: "reports.sent_on", defaultValue: "Sent \(Date(timeIntervalSince1970: TimeInterval(report.at)).formatted(date: .abbreviated, time: .omitted))"), .footnote)
+                NLText(String(localized: "reports.sent_on", defaultValue: "Sent \(day)", comment: "Sent, and the day"), .footnote)
                     .foregroundStyle(ink.secondary)
             }
             .accessibilityElement(children: .combine)
@@ -83,6 +83,10 @@ private struct ReportThread: View {
             }
             if report.canReply { composer }
         }
+    }
+
+    private var day: String {
+        Date(timeIntervalSince1970: TimeInterval(report.at)).formatted(date: .abbreviated, time: .omitted)
     }
 
     private var title: String {
@@ -150,87 +154,6 @@ private struct ReportThread: View {
             if result == .sent {
                 reply = ""
                 await reload()
-            }
-        }
-    }
-}
-
-/// After a crash, on Home: offers to send a report about it, once. Nothing goes by itself.
-struct CrashCardSection: View {
-    let say: (NLMessage) -> Void
-
-    @Environment(AppModel.self) private var model
-    @Environment(Router.self) private var router
-    @Environment(\.reportService) private var service
-    @Environment(\.openURL) private var openURL
-    @State private var card: CrashCard?
-    @State private var fixedIn: String?
-    @State private var isSending = false
-
-    var body: some View {
-        Group {
-            if card != nil {
-                NLCard {
-                    NLText(String(localized: "crash.title", defaultValue: "NectarLink closed unexpectedly"), .headline)
-                    if let fixedIn {
-                        NLText(String(localized: "crash.fixed", defaultValue: "This is fixed in version \(fixedIn)."), .callout)
-                        HStack(spacing: NLSpace.xs) {
-                            NLButton(String(localized: "crash.update", defaultValue: "Update"), size: .compact) {
-                                put(away: false)
-                                openURL(URL(string: "itms-apps://apps.apple.com/search?term=NectarLink")!)
-                            }
-                            notNow
-                        }
-                    } else {
-                        NLText(String(localized: "crash.why", defaultValue: "A report helps us fix it. It says where in NectarLink it happened, with versions and models, and becomes public. It has nothing you wrote or sent."), .callout)
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: NLSpace.xs) { choices }
-                            VStack(alignment: .leading, spacing: NLSpace.xs) { choices }
-                        }
-                        NLButton(String(localized: "crash.never", defaultValue: "Don't ask about crashes"), kind: .plain, size: .compact) { put(away: true) }
-                    }
-                }
-                .accessibilityIdentifier("home.crash")
-            }
-        }
-        .task {
-            guard card == nil, let found = await service.crash() else { return }
-            card = found
-            fixedIn = await service.crashFix()
-        }
-    }
-
-    @ViewBuilder private var choices: some View {
-        NLButton(String(localized: "crash.send", defaultValue: "Send report"), size: .compact, isLoading: isSending) { send() }
-            .accessibilityIdentifier("home.crash.send")
-        NLButton(String(localized: "crash.look", defaultValue: "Look first"), kind: .secondary, size: .compact) {
-            put(away: false)
-            router.open(.report)
-        }
-        notNow
-    }
-
-    private var notNow: some View {
-        NLButton(String(localized: "crash.not_now", defaultValue: "Not now"), kind: .plain, size: .compact) { put(away: false) }
-    }
-
-    private func put(away forever: Bool) {
-        card = nil
-        Task { await service.crashAnswered(neverAgain: forever) }
-    }
-
-    private func send() {
-        guard let card else { return }
-        isSending = true
-        Task {
-            let facts = await ReportFacts.read(model)
-            let went = await service.sendCrash(card, facts: facts)
-            isSending = false
-            if went {
-                put(away: false)
-                say(NLMessage(String(localized: "crash.sent", defaultValue: "Thanks, the report is sent.")))
-            } else {
-                say(NLMessage(String(localized: "report.failed", defaultValue: "The report couldn't be sent. Try again in a while."), isError: true))
             }
         }
     }

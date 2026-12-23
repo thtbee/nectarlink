@@ -25,7 +25,7 @@ struct ClipboardScreen: View {
             } else {
                 if let pc = model.pc { PasteCard(pc: pc) { message = NLMessage($0) }.listRowInsets(EdgeInsets()) .nlListRow() }
                 if let clips {
-                    let shown = Self.matching(clips, search)
+                    let shown = ClipSearch.matching(clips, search)
                     if shown.isEmpty {
                         if clips.isEmpty {
                             empty(String(localized: "clipboard.empty", defaultValue: "Copied text from your PC shows here.")) {}
@@ -64,15 +64,6 @@ struct ClipboardScreen: View {
         ) { run { try $0.clearClipboardHistory() } }
         .nlToast($message)
         .task(id: model.clipboardRevision) { await read() }
-    }
-
-    static func matching(_ clips: [ClipboardHistoryEntry], _ search: String) -> [ClipboardHistoryEntry] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return clips }
-        return clips.filter { clip in
-            [clip.text, clip.deviceName, clip.kind == .image ? HistoryText.picture : ""]
-                .contains { $0.localizedStandardContains(query) }
-        }
     }
 
     private func empty(_ text: String, @ViewBuilder actions: () -> some View) -> some View {

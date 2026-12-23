@@ -47,12 +47,13 @@ struct DoctorScreen: View {
     }
 
     private var facts: DoctorFacts {
-        DoctorFacts(
-            network: switch model.localNetwork {
-            case .ok: .ok
-            case .noWifi: .noWifi
-            case .refused: .refused
-            },
+        let network: DoctorFacts.Network = switch model.localNetwork {
+        case .ok: .ok
+        case .noWifi: .noWifi
+        case .refused: .refused
+        }
+        return DoctorFacts(
+            network: network,
             pc: model.pc.map { pc in
                 DoctorFacts.PC(
                     name: pc.name, isConnected: pc.isConnected, isNearby: model.isNearby(pc.id), needsUpdate: pc.needsUpdate,

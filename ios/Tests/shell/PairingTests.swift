@@ -20,6 +20,8 @@ final class PairingNode: NectarlinkNode, @unchecked Sendable {
         if let failure { throw failure }
     }
 
+    override func peerOffers(id: String, capability: String) throws -> Bool { false }
+    override func replacedDevices() throws -> [ReplacedDevice] { [] }
     override func setDiscoveryFast(fast: Bool) { calls.withLock { $0.append("fast \(fast)") } }
     override func discoveredDevices() -> [DiscoveredDevice] {
         [DiscoveredDevice(id: "pc", name: "Studio PC"), DiscoveredDevice(id: "quiet", name: nil)]

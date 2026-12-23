@@ -92,10 +92,10 @@ struct TimelineModelTests {
         let clips = [
             PreviewScreens.clip("a", "Honey Lane", at: .now), PreviewScreens.clip("b", "", at: .now, kind: .image),
         ]
-        #expect(ClipboardScreen.matching(clips, " honey ").map(\.id) == ["a"])
-        #expect(ClipboardScreen.matching(clips, HistoryText.picture).map(\.id) == ["b"])
-        #expect(ClipboardScreen.matching(clips, "studio").count == 2)
-        #expect(ClipboardScreen.matching(clips, "").count == 2)
+        #expect(ClipSearch.matching(clips, " honey ").map(\.id) == ["a"])
+        #expect(ClipSearch.matching(clips, HistoryText.picture).map(\.id) == ["b"])
+        #expect(ClipSearch.matching(clips, "studio").count == 2)
+        #expect(ClipSearch.matching(clips, "").count == 2)
     }
 
     @Test("a clip's text looks secret by what the core keeps beside its title too")
@@ -187,7 +187,7 @@ struct ChatTests {
 
     @Test("notes written offline wait, go in order, and stay when one can't go")
     func outbox() async throws {
-        let file = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "waiting.json")
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "waiting.json")
         let outbox = ChatOutbox(file: file)
         outbox.add("one", for: "pc")
         outbox.add("two", for: "pc")

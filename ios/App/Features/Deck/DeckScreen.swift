@@ -14,13 +14,12 @@ struct DeckScreen: View {
     @State private var session: RemoteSession?
     @State private var page: String?
     @State private var asking: DeckTile?
-    @State private var accessRound = 0
 
     var body: some View {
         Group {
             if let pc = model.pc(pcID) {
                 content(pc)
-                    .task(id: Key(isConnected: pc.isConnected, core: model.node.map(ObjectIdentifier.init), round: accessRound)) { await open(pc) }
+                    .task(id: Key(isConnected: pc.isConnected, core: model.node.map(ObjectIdentifier.init))) { await open(pc) }
                     .task(id: PicturesKey(layout: pc.deck, revision: model.deckImageRevision)) { await loadPictures(pc) }
                     .keepsScreenOn(pc.isConnected)
             } else {
@@ -36,8 +35,6 @@ struct DeckScreen: View {
     private struct Key: Hashable {
         var isConnected: Bool
         var core: ObjectIdentifier?
-        /// Goes up to ask the PC again whether it takes input.
-        var round: Int
     }
 
     private struct PicturesKey: Hashable {
@@ -114,19 +111,21 @@ struct DeckScreen: View {
         if pages.count > 1 { pagePicker(pages) }
     }
 
+    @ViewBuilder
     private func pagePicker(_ pages: [DeckPage]) -> some View {
-        ScrollView(isSideways ? .vertical : .horizontal) {
-            let layout = isSideways
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: NLSpace.xs))
-                : AnyLayout(HStackLayout(spacing: NLSpace.xs))
-            layout {
-                ForEach(pages, id: \.id) { item in
-                    ChoiceChip(item.shownName, isChosen: item.id == shownPage(pages), isName: true) { page = item.id }
-                }
-            }
+        if isSideways {
+            VStack(alignment: .leading, spacing: NLSpace.xxs) { chips(pages) }
+        } else {
+            ScrollView(.horizontal) { HStack(spacing: NLSpace.xs) { chips(pages) } }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func chips(_ pages: [DeckPage]) -> some View {
+        ForEach(pages, id: \.id) { item in
+            ChoiceChip(item.shownName, isChosen: item.id == shownPage(pages), isName: true) { page = item.id }
+        }
     }
 
     private func shownPage(_ pages: [DeckPage]) -> String? {
@@ -199,7 +198,7 @@ struct DeckScreen: View {
                 } catch {
                     let access = RemoteAccess(error)
                     // Off for this iPhone altogether: the page says so, and waits for it.
-                    if access == .denied { accessRound += 1 }
+                    if access == .denied { session?.refused(access) }
                     return access
                 }
             }

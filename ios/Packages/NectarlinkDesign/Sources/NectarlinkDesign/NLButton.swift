@@ -63,6 +63,8 @@ public struct NLButtonLabel: View {
     private let icon: NLIcon?
     @Environment(\.nlTheme) private var theme
     @Environment(\.nlButtonLoading) private var isLoading
+    @Environment(\.nlButtonCompact) private var isCompact
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(_ title: String, icon: NLIcon? = nil) {
         self.title = title
@@ -70,20 +72,38 @@ public struct NLButtonLabel: View {
     }
 
     public var body: some View {
+        if typeSize.isAccessibilitySize {
+            // The icon only takes the words' room when both don't fit on one line.
+            ViewThatFits(in: .horizontal) {
+                label.fixedSize(horizontal: true, vertical: false)
+                if isLoading { label } else { words }
+            }
+        } else {
+            label
+        }
+    }
+
+    private var label: some View {
         HStack(spacing: NLSpace.xs) {
             if isLoading {
                 NLSpinner()
             } else if let icon {
-                NLIconView(icon, .medium)
+                NLIconView(icon, isCompact ? .small : .medium)
             }
-            NLText(title, theme.isGraphite ? .label : .headline)
-                .multilineTextAlignment(.center)
+            words
         }
+    }
+
+    private var words: some View {
+        NLText(title, theme.isGraphite ? .label : isCompact ? .callout : .headline)
+            .fontWeight(theme.isGraphite ? nil : .semibold)
+            .multilineTextAlignment(.center)
     }
 }
 
 extension EnvironmentValues {
     @Entry var nlButtonLoading = false
+    @Entry var nlButtonCompact = false
 }
 
 /// The style behind `NLButton`: `.buttonStyle(NLButtonStyle(.secondary))`.
@@ -118,9 +138,11 @@ public struct NLButtonStyle: ButtonStyle {
 
         var body: some View {
             let ink = theme.ink(surface)
-            let shape = RoundedRectangle(cornerRadius: min(theme.shape.button, 100), style: .continuous)
+            // A pill on one line. On several it stays a rounded box rather than an egg.
+            let shape = RoundedRectangle(cornerRadius: min(theme.shape.button, 30), style: .continuous)
             configuration.label
                 .environment(\.nlButtonLoading, isLoading)
+                .environment(\.nlButtonCompact, size == .compact)
                 .foregroundStyle(words(ink))
                 .padding(.horizontal, kind == .plain ? NLSpace.sm : size == .regular ? NLSpace.lg - 4 : NLSpace.md)
                 .padding(.vertical, size == .regular ? NLSpace.sm : NLSpace.xs - 1)

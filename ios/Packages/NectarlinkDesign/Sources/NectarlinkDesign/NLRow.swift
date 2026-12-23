@@ -151,7 +151,7 @@ public struct NLSliderRow: View {
             }
             .accessibilityHidden(true)
             HStack(spacing: NLSpace.sm) {
-                if let icon { NLIconView(icon).foregroundStyle(ink.secondary) }
+                if let icon { NLRowIcon(icon).foregroundStyle(ink.secondary) }
                 Slider(value: $value, in: range) { Text(verbatim: title) } onEditingChanged: { if !$0 { onEnd() } }
                     .tint(surface == .hero ? ink.text : theme.colors.primary)
                     .accessibilityValue(format(value))
@@ -163,6 +163,20 @@ public struct NLSliderRow: View {
         .padding(.horizontal, NLSpace.md)
         .padding(.top, NLSpace.sm)
         .padding(.bottom, NLSpace.xxs)
+    }
+}
+
+/// A row's icon in a column of one width, so the names under each other line up.
+struct NLRowIcon: View {
+    private let icon: NLIcon
+    @ScaledMetric(relativeTo: .body) private var width: CGFloat = 28
+
+    init(_ icon: NLIcon) {
+        self.icon = icon
+    }
+
+    var body: some View {
+        NLIconView(icon).frame(width: min(width, 56))
     }
 }
 
@@ -207,7 +221,7 @@ struct RowLine<Trailing: View>: View {
         let strength = isEnabled ? 1 : theme.unavailable
         HStack(alignment: .center, spacing: NLSpace.sm) {
             if let icon, !typeSize.isAccessibilitySize {
-                NLIconView(icon)
+                NLRowIcon(icon)
                     .foregroundStyle(isDanger ? ink.danger : ink.secondary)
                     .opacity(strength)
             }

@@ -34,6 +34,9 @@ enum ScreenStates {
         /// Two things play, one without a cover or a length.
         case twoPlayers = "two-players"
         case nothingOffered = "nothing-offered"
+        /// The PC lacks the driver for a controller, or can't zoom.
+        case gamepadDriver = "gamepad-driver"
+        case noZoom = "no-zoom"
     }
 
     nonisolated static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-nl-ui-test") }
@@ -123,6 +126,10 @@ enum ScreenStates {
                 $0.capabilities = []
                 $0.players = []
             }
+        case .gamepadDriver:
+            node.screens.withLock { $0.errors["plug"] = .Unsupported }
+        case .noZoom:
+            node.screens.withLock { $0.errors["magnify"] = .Unsupported }
         case .crash, .reports, .reportsOffline: break
         }
     }

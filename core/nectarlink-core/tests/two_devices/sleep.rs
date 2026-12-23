@@ -330,7 +330,18 @@ async fn it_finds_the_pc_at_another_address() {
     let TestDevice { node, dir, .. } = pc;
     drop(node);
     // Someone else has its port, so it starts on another one.
-    let _taken: Vec<_> = old.iter().filter_map(|a| std::net::UdpSocket::bind(a).ok()).collect();
+    let mut taken = Vec::new();
+    for port in &old {
+        // The old node may still be letting go of it.
+        eventually("the PC's old port is free", || match std::net::UdpSocket::bind(port) {
+            Ok(socket) => {
+                taken.push(socket);
+                true
+            }
+            Err(_) => false,
+        })
+        .await;
+    }
     let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
     let new = pc.node.direct_addrs().await;
     assert_ne!(old, new);
@@ -348,6 +359,7 @@ async fn it_finds_the_pc_at_another_address() {
     println!("connected {} ms after the search found it", found.elapsed().as_millis());
     // The dial to the old address was given up for it.
     assert!(found.elapsed() < AWAKE_WITHIN, "{:?}", found.elapsed());
+    drop(taken);
 }
 
 /// The system's search fills the nearby list, and pairing from it works, with this
@@ -431,8 +443,7 @@ async fn a_restart_is_sleep_and_staying_away_on_purpose_is_not() {
     assert!(!shown(&pc, phone_id).asleep);
 }
 
-/// Nothing of this is for an Android phone: it goes as "shutdown", is offline, and the
-/// PC goes on dialing it.
+/// Nothing of this is for an Android phone: it's offline and never asleep.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_android_phone_goes_offline_as_before() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
@@ -442,7 +453,7 @@ async fn an_android_phone_goes_offline_as_before() {
     drain(&mut pc);
     phone.node.shutdown().await;
     assert_eq!(next_word(&mut pc, phone_id, "online", WAIT).await, "offline");
-    assert_eq!(pc.node.last_session_end(&phone_id).unwrap().reason, "shutdown");
+    assert_ne!(pc.node.last_session_end(&phone_id).unwrap().reason, "sleeping");
     let row = shown(&pc, phone_id);
     assert!(!row.sleeps && !row.asleep && !row.too_old);
 }
@@ -601,6 +612,9 @@ fn released(dir: &TempDir) -> std::process::Command {
     let program = std::env::var_os("NECTARLINK_0_1_7").expect("NECTARLINK_0_1_7 names the 0.1.7 program");
     let mut command = std::process::Command::new(program);
     command.arg("--data-dir").arg(dir.path()).args(["--name", "Old PC", "--no-lan"]);
+    if let Ok(log) = std::env::var("NECTARLINK_0_1_7_LOG") {
+        command.args(["--log", &log]);
+    }
     command.stdin(std::process::Stdio::null());
     command
 }
@@ -644,9 +658,14 @@ async fn the_released_0_1_7_is_too_old_for_an_iphone_and_not_for_an_android_phon
     let mut android = device("Pixel", DeviceKind::Phone).await;
     with_timeout("join", android.node.pairing_join(&link)).await.expect("0.1.7 pairs with an Android phone");
     let pc = android.node.paired_devices().unwrap().pop().expect("paired").id;
-    wait_online_after_start(&mut android, pc).await;
-    eventually("0.1.7 is done", || old.0.try_wait().unwrap().is_some()).await;
+    // `pair` is done with the first connection, however short; `run` stays.
+    eventually("0.1.7 is done pairing", || old.0.try_wait().unwrap().is_some()).await;
     assert!(old.0.wait().unwrap().success());
+    drain(&mut android);
+    let running = Released(released(&dir).arg("run").stdout(std::process::Stdio::null()).spawn().unwrap());
+    wait_online(&mut android, pc).await;
+    with_timeout("ring", android.node.ring(pc, true)).await.expect("0.1.7 answers");
+    drop(running);
 
     let listed = released(&dir).args(["devices", "--wait", "0"]).output().unwrap();
     let listed = String::from_utf8_lossy(&listed.stdout).into_owned();

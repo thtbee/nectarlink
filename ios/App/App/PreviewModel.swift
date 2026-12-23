@@ -145,7 +145,7 @@ enum PreviewModel {
         pc.features = [
             "device.find_phone", "device.battery", "device.pc_actions", "device.pc_hibernate", "device.pc_shutdown",
             "device.pc_restart", "device.pc_screen_off", "device.links_to_pc", "device.links_to_phone", "clipboard.pc_to_phone",
-            "files.send", "media.pc_control", "media.pc_audio", "input.remote", "input.gestures", "input.deck",
+            "files.send", "media.pc_control", "media.pc_audio", "input.remote", "input.gestures", "input.deck", "input.gamepad", "input.magnifier",
         ].map { Feature(id: $0, status: .available) }
         if pc.isConnected {
             pc.battery = Battery(level: 82, charging: true, plugged: "ac")
@@ -327,9 +327,9 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
 
     override func sendChat(id: String, text: String) async throws -> String {
         try note("chat")
-        let note = UUID().uuidString
-        change({ $0.timeline.insert(PreviewScreens.note(note, text, incoming: false, at: .now), at: 0) }, [.timelineChanged])
-        return note
+        let new = UUID().uuidString
+        change({ $0.timeline.insert(PreviewScreens.note(new, text, incoming: false, at: .now), at: 0) }, [.timelineChanged])
+        return new
     }
     override func editChat(id: String, noteId: String, text: String) async throws {
         change({ screens in
@@ -363,6 +363,13 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func remoteGesture(id: String, gesture: String) async throws { try note("gesture \(gesture)") }
     override func remoteText(id: String, text: String) async throws { try note("text \(text)") }
     override func remoteKey(id: String, key: String, mods: [String]) async throws { try note("key \((mods + [key]).joined(separator: "+"))") }
+    override func remoteMagnify(id: String, action: String) async throws { try note("magnify") }
+    override func remotePad(
+        id: String, buttons: UInt16, lt: UInt8, rt: UInt8, lx: Int16, ly: Int16, rx: Int16, ry: Int16, reliable: Bool
+    ) async throws {
+        try note(reliable ? "plug" : "pad")
+    }
+    override func remotePadOff(id: String) async throws { try note("padOff") }
     override func remoteSlide(id: String, action: String) async throws { try note("slide \(action)") }
 
     override func deviceToggles(id: String) throws -> [DeviceToggle] {
