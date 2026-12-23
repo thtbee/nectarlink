@@ -27,6 +27,7 @@ jobs:
     outputs:
       core_os: '["ubuntu-latest", "windows-latest"]'
       linux_arch: '["x64"]'
+      core: "true"
       desktop: "true"
       android: "true"
       fast_profile: "true"
