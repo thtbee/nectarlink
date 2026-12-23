@@ -14,7 +14,7 @@ use ring::rand::{SecureRandom, SystemRandom};
 use rustix::process::{geteuid, getuid};
 
 use crate::{
-    relay::{request_signature, verify_signature},
+    relay::{WaitingLine, request_signature, verify_signature},
     store::{DEFAULT_ENROLLMENT_DIR, EnrollmentStore},
 };
 
@@ -26,6 +26,10 @@ const PAM_SERVICE: c_int = 1;
 const PAM_USER: c_int = 2;
 const PAM_RHOST: c_int = 4;
 const SERVICE: &[u8] = b"nectarlink-phone-lock";
+/// How long the phone has to answer one attempt.
+const ATTEMPT: Duration = Duration::from_secs(30);
+/// Attempts the phone may start in one transaction before it's denied.
+const MAX_STARTS: usize = 5;
 
 #[repr(C)]
 struct PamHandle {
@@ -44,7 +48,7 @@ unsafe extern "C" fn pam_sm_authenticate(
     argc: c_int,
     argv: *const *const c_char,
 ) -> c_int {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = Instant::now() + ATTEMPT;
     // Linux-PAM owns the handle and the module arguments for this call.
     match std::panic::catch_unwind(|| unsafe { authenticate(pamh, argc, argv, deadline) }) {
         Ok(Ok(())) => PAM_SUCCESS,
@@ -109,6 +113,10 @@ struct Arguments<'a> {
     /// One more PAM service the administrator lets run this module, such as
     /// `kde-fingerprint`, which KDE's lock screen starts beside the password.
     allow_service: Option<&'a str>,
+    /// `yes`: an attempt also waits for a phone that's asleep to be opened.
+    wait_asleep: Option<&'a str>,
+    /// `phone`: nothing is asked until the phone starts it.
+    start: Option<&'a str>,
 }
 
 impl<'a> Arguments<'a> {
@@ -120,6 +128,8 @@ impl<'a> Arguments<'a> {
                 "enrollment_dir" => &mut parsed.enrollment_dir,
                 "runtime_dir" => &mut parsed.runtime_dir,
                 "allow_service" => &mut parsed.allow_service,
+                "wait_asleep" if value == "yes" => &mut parsed.wait_asleep,
+                "start" if value == "phone" => &mut parsed.start,
                 _ => return Err(()),
             };
             if slot.is_some() || value.is_empty() {
@@ -133,7 +143,7 @@ impl<'a> Arguments<'a> {
 
 // Linux-PAM keeps the module arguments alive for the duration of the call.
 unsafe fn module_arguments<'a>(argc: c_int, argv: *const *const c_char) -> Result<Arguments<'a>, ()> {
-    if !(0..=3).contains(&argc) || (argc > 0 && argv.is_null()) {
+    if !(0..=5).contains(&argc) || (argc > 0 && argv.is_null()) {
         return Err(());
     }
     let mut args = Vec::with_capacity(argc as usize);
@@ -163,12 +173,61 @@ unsafe fn authenticate(
     let enrollment_dir = Path::new(args.enrollment_dir.unwrap_or(DEFAULT_ENROLLMENT_DIR));
     let runtime_dir =
         args.runtime_dir.map_or_else(|| PathBuf::from(format!("/run/user/{uid}")), PathBuf::from);
+    let attempt =
+        Attempt { enrollment_dir, runtime_dir: &runtime_dir, uid, wait_asleep: args.wait_asleep.is_some() };
+    if args.start.is_some() { attempt.started_by_phone() } else { attempt.run(deadline) }
+}
+
+/// What one transaction's attempts have in common.
+struct Attempt<'a> {
+    enrollment_dir: &'a Path,
+    runtime_dir: &'a Path,
+    uid: u32,
+    wait_asleep: bool,
+}
+
+impl Attempt<'_> {
+    /// Waits for the phone to start an attempt, as often as it does. Each one is
+    /// complete in itself, with its own challenge and its own 30 seconds.
+    fn started_by_phone(&self) -> Result<(), Failure> {
+        let store = EnrollmentStore::open(self.enrollment_dir).map_err(availability)?;
+        let (enrollment, _) = store.load(self.uid).map_err(availability)?;
+        let mut line =
+            WaitingLine::open(self.runtime_dir, self.uid, &enrollment.phone, Instant::now() + ATTEMPT)
+                .map_err(availability)?;
+        for denied in 0..MAX_STARTS {
+            // NectarLink quit, or another lock screen took over: the phone can't
+            // start anything here any more, which by itself is no denial.
+            line.next_start()
+                .map_err(|_| if denied == 0 { Failure::Unavailable } else { Failure::Denied })?;
+            match self.run(Instant::now() + ATTEMPT) {
+                Err(Failure::Denied) => {}
+                other => return other,
+            }
+        }
+        Err(Failure::Denied)
+    }
+
+    fn run(&self, deadline: Instant) -> Result<(), Failure> {
+        let &Self { enrollment_dir, runtime_dir, uid, wait_asleep } = self;
+        authenticate_once(enrollment_dir, runtime_dir, uid, wait_asleep, deadline)
+    }
+}
+
+fn authenticate_once(
+    enrollment_dir: &Path,
+    runtime_dir: &Path,
+    uid: u32,
+    wait_asleep: bool,
+    deadline: Instant,
+) -> Result<(), Failure> {
     let store = EnrollmentStore::open(enrollment_dir).map_err(availability)?;
     let (enrollment, generation) = store.load(uid).map_err(availability)?;
     let mut nonce = [0; 32];
     SystemRandom::new().fill(&mut nonce).map_err(|_| Failure::Denied)?;
     let challenge = LinuxUnlockChallenge { pc: enrollment.pc, phone: enrollment.phone, uid, nonce };
-    let signature = request_signature(&runtime_dir, &challenge, deadline).map_err(availability)?;
+    let signature =
+        request_signature(runtime_dir, &challenge, wait_asleep, deadline).map_err(availability)?;
     // From here on every failure is a denial, a revoked enrollment included.
     if !verify_signature(&enrollment.public_key, &challenge, &signature) {
         return Err(Failure::Denied);
@@ -256,6 +315,17 @@ mod tests {
         assert!(Arguments::parse(["allow_service="]).is_err());
         assert!(Arguments::parse(["allow_service"]).is_err());
         assert!(Arguments::parse(["debug=1"]).is_err());
+        assert!(args.wait_asleep.is_none() && args.start.is_none());
+    }
+
+    #[test]
+    fn waiting_is_off_unless_its_named_exactly() {
+        let args = Arguments::parse(["wait_asleep=yes", "start=phone"]).unwrap();
+        assert!(args.wait_asleep.is_some() && args.start.is_some());
+        for wrong in ["wait_asleep=no", "wait_asleep=1", "wait_asleep=", "start=pc", "start=", "start"] {
+            assert!(Arguments::parse([wrong]).is_err(), "{wrong}");
+        }
+        assert!(Arguments::parse(["start=phone", "start=phone"]).is_err());
     }
 
     #[test]
