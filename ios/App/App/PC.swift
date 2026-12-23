@@ -80,6 +80,7 @@ struct PC: Identifiable, Hashable, Sendable {
         canWake = device.canWake
         reconnect = device.reconnect
         removedByPeer = device.removedByPeer
+        needsUpdate = device.tooOld
     }
 
     var isConnected: Bool {
@@ -87,7 +88,9 @@ struct PC: Identifiable, Hashable, Sendable {
     }
 
     /// "Windows", "Linux" or "macOS", as people write it.
-    var systemName: String {
+    var systemName: String { Self.systemName(os) }
+
+    static func systemName(_ os: String) -> String {
         switch os {
         case "windows": "Windows"
         case "linux": "Linux"
@@ -177,6 +180,8 @@ extension Array where Element == PC {
             change(id) { $0.reconnect = on }
         case .removedByPeer(let id, let removed):
             change(id) { $0.removedByPeer = removed }
+        case .tooOldChanged(let id, let tooOld):
+            change(id) { $0.needsUpdate = tooOld }
         case .remoteRing(let id, let on):
             change(id) { $0.isRinging = on }
         case .deckLayout(let id, let layout):

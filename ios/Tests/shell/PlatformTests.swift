@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import AVFoundation
+import CryptoKit
+import Foundation
+import NectarlinkCore
+import NectarlinkShared
+import Network
+import Testing
+import UIKit
+@testable import NectarLink
+
+@Suite("Discovery")
+struct DiscoveryTests {
+    @Test func aBonjourNameIsTheSameIDInAnotherAlphabet() {
+        // The 32 bytes 0…31 in both alphabets.
+        let base32 = "aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+        let zBase32 = "yyyoryarywdyqnyjbefoadeqbhebnrounoktcfaadrpbs8y7daxo"
+        #expect(Discovery.deviceID(base32) == zBase32)
+        #expect(Discovery.deviceID(base32.uppercased()) == zBase32)
+    }
+
+    @Test func addressesAreWrittenAsText() throws {
+        var v4 = sockaddr_in()
+        v4.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        v4.sin_family = sa_family_t(AF_INET)
+        inet_pton(AF_INET, "192.168.1.20", &v4.sin_addr)
+        let text = withUnsafePointer(to: &v4) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { BonjourResolver.text($0) }
+        }
+        #expect(text == "192.168.1.20")
+    }
+
+    @Test func aRefusalIsToldFromOtherErrors() {
+        #expect(Discovery.isRefusal(.dns(DNSServiceErrorType(-65570))))
+        #expect(!Discovery.isRefusal(.dns(DNSServiceErrorType(-65563))))
+        #expect(!Discovery.isRefusal(.posix(.ENETDOWN)))
+    }
+
+    /// A PC on this Mac's network, played by the system's own Bonjour.
+    @Test(.timeLimit(.minutes(1))) func findsAServiceWithItsNameAndAddresses() async throws {
+        let id = "aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+        let listener = try NWListener(using: .udp)
+        listener.service = NWListener.Service(
+            name: id, type: Discovery.service, txtRecord: NWTXTRecord([Discovery.nameKey: "Studio PC"])
+        )
+        listener.newConnectionHandler = { $0.cancel() }
+        listener.start(queue: .global())
+        defer { listener.cancel() }
+
+        let (events, continuation) = AsyncStream.makeStream(of: Discovery.Event.self)
+        let discovery = Discovery { continuation.yield($0) }
+        discovery.start()
+        defer { discovery.stop() }
+        for await event in events {
+            guard case .seen(let pc) = event, pc.id == id else { continue }
+            #expect(pc.name == "Studio PC")
+            #expect(pc.port == listener.port?.rawValue)
+            #expect(!pc.addresses.isEmpty)
+            break
+        }
+    }
+}
+
+@Suite("Platform")
+struct PlatformTests {
+    @Test func theRingIsASoundThatPlays() throws {
+        let player = try AVAudioPlayer(data: Ringer.tone())
+        #expect(abs(player.duration - 1) < 0.01)
+    }
+
+    @Test func aClipLandsOnTheClipboard() {
+        let board = Pasteboard()
+        #expect(board.write("plain", html: "<b>plain</b>", rtf: "{\\rtf1 plain}"))
+        #expect(UIPasteboard.general.hasStrings)
+        #expect(UIPasteboard.general.types.contains("public.html"))
+    }
+
+    @Test func aPasswordGoesUnlessSomethingWasCopiedSince() {
+        let board = Pasteboard()
+        #expect(board.writePrivate("hunter2"))
+        board.clearPrivate()
+        #expect(UIPasteboard.general.numberOfItems == 0)
+
+        #expect(board.writePrivate("hunter2"))
+        #expect(board.write("mine"))
+        board.clearPrivate()
+        #expect(UIPasteboard.general.hasStrings)
+    }
+
+    @Test func onlyWebLinksAreShown() async throws {
+        let shown = Box<[URL]>([])
+        let records = UnlockRecords(file: try temporaryFolder().appending(path: "keys"))
+        let platform = IOSPlatform(
+            screens: .init(ring: { _ in }, link: { _, url in shown.value.append(url) }, task: { _, _ in }),
+            unlock: UnlockKeys(chip: FakeChip(), records: records, prompter: UnlockPrompter(desk: await UnlockDesk())),
+            openFile: { _ in nil }, facts: { nil }
+        )
+        #expect(platform.openLink(fromId: "pc", url: "https://nectarlink.org"))
+        #expect(!platform.openLink(fromId: "pc", url: "tel:123"))
+        #expect(!platform.openLink(fromId: "pc", url: "javascript:alert(1)"))
+        try await eventually { shown.value.count == 1 }
+    }
+
+    @Test func aNewIPhoneIsCalledByItsHardwareName() {
+        #expect(ThisDevice.model("iPhone17,1") == "iPhone 16 Pro")
+        #expect(ThisDevice.model("iPhone99,1") == "iPhone99,1")
+        #expect(!ThisDevice.identifier.isEmpty)
+    }
+
+    @Test @MainActor func aNotificationKnowsWhatItOpens() throws {
+        let url = try #require(URL(string: "https://nectarlink.org/a?b=c:d"))
+        for target in [Notifier.Target.link(url), .chat("pc:1"), .received, .home] {
+            #expect(Notifier.Target(["nl.open": target.text]) == target)
+        }
+        #expect(Notifier.Target(["nl.open": "outbox"]) == .home)
+        #expect(Notifier.Target([:]) == .home)
+    }
+
+    @Test @MainActor func arrivalsReplaceTheirEarlierSelves() throws {
+        let arrivals = Arrivals()
+        let url = try #require(URL(string: "https://nectarlink.org"))
+        let link = Arrival(id: "1", pc: "a", pcName: "A", kind: .link(url))
+        arrivals.add(link)
+        arrivals.add(Arrival(id: "2", pc: "b", pcName: "B", kind: .logRequest))
+        arrivals.add(link)
+        #expect(arrivals.items.map(\.id) == ["1", "2"])
+        arrivals.forget(pc: "a")
+        #expect(arrivals.first?.id == "2")
+    }
+}
+
+@Suite("Snapshot")
+struct SnapshotTests {
+    @Test func readsBackWhatItWrote() async throws {
+        let file = try temporaryFolder().appending(path: "snapshot.json")
+        let changes = NodeLifecycleTests.Counter()
+        let writer = SnapshotWriter(file: file) { changes.up() }
+        let pc = await PreviewModel.pc()
+        let snapshot = Snapshot(pcs: [.init(pc)], selected: pc.id, connectedOnce: true, at: Date(timeIntervalSince1970: 5))
+        await writer.write(snapshot)
+        #expect(Snapshot.read(from: file) == snapshot)
+        #expect(snapshot.selectedPC?.link == .connected)
+        #expect(snapshot.selectedPC?.deck.first?.page == "Main")
+
+        // Only the time differs: nothing to write, nothing to refresh.
+        await writer.write(Snapshot(pcs: [.init(pc)], selected: pc.id, connectedOnce: true, at: Date(timeIntervalSince1970: 9)))
+        #expect(changes.value == 1)
+        #expect(Snapshot.read(from: file)?.writtenMs == 5000)
+    }
+
+    @Test func aFileFromANewerAppIsLeftAlone() throws {
+        let file = try temporaryFolder().appending(path: "snapshot.json")
+        try Data(#"{"version":2,"written_ms":1,"connected_once":true,"pcs":[]}"#.utf8).write(to: file)
+        #expect(Snapshot.read(from: file) == nil)
+        #expect(Snapshot.read(from: file.appending(path: "none")) == nil)
+    }
+
+    @Test func theKeysAreTheOnesTheExtensionsRead() throws {
+        let snapshot = Snapshot(
+            writtenMs: 1, connectedOnce: false, selected: nil,
+            pcs: [.init(id: "a", name: "A", os: "linux", link: .offline, lastSeenMs: 2, canWake: true)]
+        )
+        let json = try #require(String(data: JSONEncoder().encode(snapshot), encoding: .utf8))
+        for key in ["written_ms", "connected_once", "last_seen_ms", "can_wake"] { #expect(json.contains("\"\(key)\"")) }
+    }
+}

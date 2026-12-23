@@ -1633,6 +1633,7 @@ impl Two {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         };
 
         let mut pc_cfg = NodeConfig::new(state[0].path(), make_info("PC", DeviceKind::Desktop), "0.1.8-test");

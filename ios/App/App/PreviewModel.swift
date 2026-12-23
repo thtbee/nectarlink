@@ -22,6 +22,23 @@ enum PreviewModel {
         case pcTooOld = "pc-too-old"
         case needsPairingAgain = "needs-pairing-again"
         case startFailed = "start-failed"
+        /// Restarted and not unlocked since.
+        case locked
+        /// Pairing, at each of its steps.
+        case pair
+        case pairConnecting = "pair-connecting"
+        case pairCompare = "pair-compare"
+        case paired
+        case pairNoAnswer = "pair-no-answer"
+        case pairNoNetwork = "pair-no-network"
+        case pairNetworkRefused = "pair-network-refused"
+        case pairTooOld = "pair-too-old"
+        /// A link from the Camera app.
+        case pairLink = "pair-link"
+        /// The PC looks for this iPhone.
+        case ringing
+        case linkArrived = "link-arrived"
+        case unlockAsked = "unlock-asked"
     }
 
     /// The state asked for on the command line.
@@ -67,8 +84,57 @@ enum PreviewModel {
             model.setStatus(.needsPairingAgain)
         case .startFailed:
             model.setStatus(.failed)
+        case .locked:
+            model.setStatus(.waitingForUnlock)
+        case .pair, .pairConnecting, .pairCompare, .paired, .pairNoAnswer, .pairNoNetwork, .pairTooOld:
+            model.startPreview()
+        case .pairNetworkRefused:
+            model.startPreview()
+            model.localNetwork = .refused
+        case .pairLink:
+            break
+        case .ringing:
+            model.preview(PreviewNode(), pcs: [pc()])
+            model.apply([.ring(id: studio, on: true)])
+        case .linkArrived:
+            model.preview(PreviewNode(), pcs: [pc()])
+            if let url = URL(string: "https://nectarlink.org/guide") {
+                model.arrivals.add(Arrival(id: "link", pc: studio, pcName: "Studio PC", kind: .link(url)))
+            }
+        case .unlockAsked:
+            model.preview(PreviewNode(), pcs: [pc()])
+            let desk = model.unlockDesk
+            Task { _ = await desk.ask(UnlockQuestion(.unlock, pc: studio, pcName: "Studio PC", accountName: "Alex")) }
         }
+        model.welcomeSeen = state != .firstRun
         return model
+    }
+
+    /// Opens the pairing sheet at the step `state` is about.
+    @MainActor
+    static func prepare(_ flow: PairingFlow, _ router: Router, _ state: State) {
+        let compared = PairingFlow.Comparison(peer: studio, code: "482913", name: "Studio PC", system: "Windows")
+        let trouble = { (failure: PairingFailure, why: PairingUnreached?, network: AppModel.LocalNetwork) in
+            PairingFlow.Step.failed(.from(failure, unreached: why, network: network))
+        }
+        let step: PairingFlow.Step? = switch state {
+        case .pair: .looking
+        case .pairConnecting: .connecting(name: "Studio PC")
+        case .pairCompare: .comparing(compared)
+        case .paired: .paired(id: studio, name: "Studio PC")
+        case .pairNoAnswer: trouble(.unreachable, .noAnswer, .ok)
+        case .pairNoNetwork: trouble(.unreachable, .noNetwork, .noWifi)
+        case .pairNetworkRefused: trouble(.unreachable, .noAnswer, .refused)
+        case .pairTooOld: trouble(.tooOld, nil, .ok)
+        default: nil
+        }
+        if let step {
+            flow.show(step)
+            router.sheet = .pair
+        }
+        if state == .pairLink, let link = PairingLink("nectarlink://pair?v=0&id=\(studio)&s=c2VjcmV0&n=Studio%20PC") {
+            router.sheet = .pairFromLink(link)
+        }
     }
 
     static func pc(connection: PC.Connection = .connected(.init(roundTrip: 4))) -> PC {
@@ -128,12 +194,19 @@ enum PreviewModel {
 /// takes what a screen asks for without doing it. A call that isn't overridden here would
 /// crash, so a screen that starts to use one adds it.
 final class PreviewNode: NectarlinkNode, @unchecked Sendable {
+    /// Where its events go. Set before anything else uses it.
+    nonisolated(unsafe) var send: (@MainActor @Sendable ([Event]) -> Void)?
+
     convenience init() { self.init(noHandle: .init()) }
+
+    private static let studioInfo = DeviceInfo(
+        name: "Studio PC", kind: .desktop, os: "windows", osVersion: "11", model: nil, accent: nil
+    )
 
     override func deviceId() -> String { "this-iphone" }
     override func pairedDevices() throws -> [PairedDevice] { [] }
     override func replacedDevices() throws -> [ReplacedDevice] { [] }
-    override func discoveredDevices() -> [DiscoveredDevice] { [] }
+    override func discoveredDevices() -> [DiscoveredDevice] { [DiscoveredDevice(id: PreviewModel.studio, name: "Studio PC")] }
     override func peerOffers(id: String, capability: String) throws -> Bool { true }
     override func capabilities(id: String) throws -> [Feature] { [] }
     override func setReconnect(id: String, on: Bool) throws {}
@@ -143,14 +216,33 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func refresh() async {}
     override func networkChanged() async {}
     override func shutdown() async {}
+    override func suspend(deadlineMs: UInt32) async {}
+    override func resume() async {}
+    override func stopRinging() async throws {}
+    override func reportLogAnswer(id: String, share: Bool) async throws {}
+    override func unlockFromPhone(id: String) async throws {}
+    override func setAwayMode(enabled: Bool) {}
+    override func updateDeviceInfo(info: DeviceInfo) async {}
 
     override func setDiscoveryFast(fast: Bool) {}
     override func pairingStartQr() async throws -> String { "" }
     override func pairingJoin(link: String) async throws {}
-    override func pairingJoinCompared(link: String) async throws {}
-    override func pairingStartNearby(peer: String) async throws {}
+    override func pairingJoinCompared(link: String) async throws { await showCode() }
+    override func pairingStartNearby(peer: String) async throws { await showCode() }
     override func pairingUnreached() -> PairingUnreached? { nil }
-    override func pairingAnswer(peer: String, code: String, codesMatch: Bool) throws {}
+    override func pairingAnswer(peer: String, code: String, codesMatch: Bool) throws {
+        guard codesMatch else { return }
+        let device = PairedDevice(
+            id: PreviewModel.studio, info: Self.studioInfo, pairedAt: 1, link: .online(relayed: false, rttMs: 4),
+            canWake: true, reconnect: true
+        )
+        Task { await send?([.deviceAdded(device: device), .paired(device: device)]) }
+    }
+
+    private func showCode() async {
+        await send?([.pairingCode(peer: PreviewModel.studio, code: "482913", device: Self.studioInfo, asked: false)])
+    }
+
     override func pairingCancel() {}
 
     override func sendQueue(peerId: String?) throws -> [FfiQueueItem] { [] }
@@ -161,9 +253,15 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
 extension AppModel {
     /// Puts made-up PCs in, connected to a core that does nothing.
     func preview(_ node: NectarlinkNode, pcs: [PC]) {
+        (node as? PreviewNode)?.send = { [weak self] events in self?.apply(events) }
         setPreviewNode(node)
         show(CoreSnapshot(pcs: pcs))
         setStatus(.running)
+    }
+
+    /// Stands in for the core's first start.
+    func startPreview() {
+        if node == nil { preview(PreviewNode(), pcs: []) }
     }
 }
 #endif

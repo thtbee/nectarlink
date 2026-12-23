@@ -41,6 +41,8 @@ final class Router {
         case sendFiles
         case sendPhotos
         case scan
+        /// Something from the share sheet that waits because its PC is gone or none was chosen.
+        case sendWaiting
 
         var id: Self { self }
     }

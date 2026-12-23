@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import Observation
+import UserNotifications
+
+/// Local notifications, for what a PC sends while the app is still running off screen.
+@MainActor
+@Observable
+final class Notifier: NSObject {
+    enum Permission: Equatable, Sendable { case undecided, allowed, refused }
+
+    /// What a tap on a notification opens.
+    enum Target: Equatable, Sendable {
+        case link(URL)
+        case chat(String)
+        case received
+        case home
+
+        fileprivate static let key = "nl.open"
+
+        init(_ info: [AnyHashable: Any]) {
+            guard let text = info[Self.key] as? String else {
+                self = .home
+                return
+            }
+            if text.hasPrefix("chat:") {
+                self = .chat(String(text.dropFirst(5)))
+            } else if text.hasPrefix("link:"), let url = URL(string: String(text.dropFirst(5))) {
+                self = .link(url)
+            } else if text == "received" {
+                self = .received
+            } else {
+                self = .home
+            }
+        }
+
+        var text: String {
+            switch self {
+            case .link(let url): "link:" + url.absoluteString
+            case .chat(let pc): "chat:" + pc
+            case .received: "received"
+            case .home: "home"
+            }
+        }
+    }
+
+    private(set) var permission: Permission = .undecided
+    @ObservationIgnored var opened: (@MainActor (Target) -> Void)?
+
+    /// Before the app finished launching, or a tap that started it is lost.
+    func activate() {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
+    func refresh() async {
+        permission = Self.permission(await UNUserNotificationCenter.current().notificationSettings().authorizationStatus)
+    }
+
+    /// Asks once; later it only tells what was chosen.
+    @discardableResult
+    func ask() async -> Bool {
+        let allowed = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        await refresh()
+        return allowed
+    }
+
+    func post(id: String, title: String, body: String, opens target: Target) {
+        guard permission == .allowed else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.userInfo = [Target.key: target.text]
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+
+    func withdraw(id: String) {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+    }
+
+    nonisolated static func permission(_ status: UNAuthorizationStatus) -> Permission {
+        switch status {
+        case .notDetermined: .undecided
+        case .denied: .refused
+        default: .allowed
+        }
+    }
+}
+
+extension Notifier: UNUserNotificationCenterDelegate {
+    /// In the app its own banner says it.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        []
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let target = Target(response.notification.request.content.userInfo)
+        await MainActor.run { opened?(target) }
+    }
+}

@@ -1,26 +1,71 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import NectarlinkDesign
+import Observation
 import SwiftUI
+import UIKit
 
 @main
 struct NectarLinkApp: App {
-    @State private var model: AppModel
-    @State private var router = Router()
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some Scene {
+        WindowGroup {
+            let services = delegate.stage.services
+            RootView()
+                .environment(services.model)
+                .environment(services.router)
+                .environment(services.pairing)
+                .nlTheme(services.model.appearance)
+                .onOpenURL { delegate.stage.open($0) }
+                .id(ObjectIdentifier(services))
+        }
+        .onChange(of: scenePhase, initial: true) {
+            delegate.stage.services.scene(isActive: scenePhase == .active, isBackground: scenePhase == .background)
+        }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Made before the first screen, and also when iOS starts the app without one, for a
+    /// Shortcut.
+    let stage = Stage()
+
+    func application(
+        _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        stage.services.model.notifier.activate()
+        return true
+    }
+}
+
+/// Holds the one app there is, or in a Debug build a made-up one.
+@MainActor
+@Observable
+final class Stage {
+    private(set) var services: AppServices
 
     init() {
         #if DEBUG
         if let state = PreviewModel.requested() {
-            _model = State(initialValue: PreviewModel.make(state))
+            services = AppServices(preview: state)
             return
         }
         #endif
-        _model = State(initialValue: AppModel())
+        services = AppServices()
     }
 
-    var body: some Scene {
-        WindowGroup {
-            RootView()
-                .environment(model)
-                .environment(router)
+    func open(_ url: URL) {
+        #if DEBUG
+        // `nectarlink://ui-test?state=connected`: for iPhones where nobody can type a command line.
+        if url.host() == "ui-test" {
+            let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "state" }?.value
+            guard let state = name.flatMap(PreviewModel.State.init) else { return }
+            services.lifecycle.disappeared()
+            services = AppServices(preview: state)
+            return
         }
+        #endif
+        services.opened(url)
     }
 }

@@ -44,6 +44,7 @@
     <string name="pair_unreached_vpn">Uma VPN está ativa. Se ainda não funcionar, desative-a durante o pareamento.</string>
     <string name="pair_open_wifi">Configurações de Wi-Fi</string>
     <string name="pair_failed_not_pairing">O outro dispositivo não está pronto para parear. Abra a tela de pareamento dele e tente de novo.</string>
+    <string name="pair_failed_too_old">O NectarLink no outro dispositivo é muito antigo. Atualize-o lá e pareie de novo.</string>
     <string name="pair_failed_other">Esse não é um código de pareamento do NectarLink ou algo deu errado.</string>
     <string name="your_pc">seu PC</string>
     <string name="camera_permission_needed">O NectarLink precisa acessar a câmera para ler o código de pareamento. Nada é gravado.</string>

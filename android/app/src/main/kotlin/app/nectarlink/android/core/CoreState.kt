@@ -538,6 +538,8 @@ data class CoreState(
         }
         // Core opens Settings at that PC's away limits.
         is Event.ProximityAsked -> this
+        // Only an iPhone's, whose app is stopped whenever it isn't open.
+        is Event.TooOldChanged, is Event.NetworkStuck -> this
         is Event.Battery -> update(event.id) { it.copy(battery = event.battery) }
         is Event.Capabilities -> update(event.id) { it.copy(features = event.features) }
         is Event.DeckLayout -> update(event.id) { it.copy(deckLayout = event.layout) }
@@ -711,6 +713,8 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorCaptureFailed,
     is Event.PcMirrorSecureScreen,
     is Event.ProximityAsked,
+    is Event.TooOldChanged,
+    is Event.NetworkStuck,
     -> false
     else -> true
 }

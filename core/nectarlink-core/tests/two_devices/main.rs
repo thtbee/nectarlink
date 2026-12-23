@@ -44,6 +44,7 @@ mod proximity;
 mod queue;
 mod reconnect;
 mod resume;
+mod sleep;
 mod status;
 mod storage;
 mod unlock;

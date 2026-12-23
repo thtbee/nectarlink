@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 import NectarlinkCore
+import NectarlinkDesign
+import NectarlinkShared
 import Observation
 import os
 
@@ -61,6 +63,15 @@ final class AppModel {
     private(set) var pcs: [PC] = []
     private(set) var selectedID: String?
     var localNetwork: LocalNetwork = .ok
+    /// The PC that makes this iPhone ring, by its ID.
+    private(set) var ringingID: String?
+    /// PCs that Bonjour sees on this network right now.
+    private(set) var nearbyIDs: Set<String> = []
+    /// Links, ended tasks and questions from PCs that the user hasn't looked at yet.
+    let arrivals = Arrivals()
+    let notifier = Notifier()
+    /// Asks before a PC is unlocked.
+    let unlockDesk = UnlockDesk()
     /// File transfers, newest first: running ones and the latest finished.
     private(set) var transfers: [Transfer] = []
     /// The last thing that didn't work, until it's shown and put away.
@@ -79,19 +90,72 @@ final class AppModel {
         self?.apply(events)
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let defaults: UserDefaults
+    /// Called when a PC, its state or the choice of one changed.
+    @ObservationIgnored var pcsChanged: (@MainActor () -> Void)?
     /// Starts or wakes the core for `readyNode`. Set by `NodeLifecycle`.
     @ObservationIgnored var bringUp: (@MainActor () async throws -> Void)?
+    /// Lets the core sleep again after `readyNode`. Set by `NodeLifecycle`.
+    @ObservationIgnored var letGo: (@MainActor () -> Void)?
     @ObservationIgnored private var observers: [@MainActor (Event) -> Void] = []
     @ObservationIgnored private var waiting: [UUID: CheckedContinuation<Void, Never>] = [:]
     @ObservationIgnored private static let log = Logger(subsystem: "app.nectarlink", category: "model")
 
     private static let selectedKey = "selectedPC"
+    private static let nameKey = "deviceName"
+    private static let mobileDataKey = "usesMobileData"
+    private static let welcomeKey = "welcomeSeen"
+    static let appearanceKey = "appearance"
     private static let transfersKept = 60
 
-    init(defaults: UserDefaults = .standard) {
+    /// - Parameter shared: Where the extensions can read the look: the App Group.
+    init(defaults: UserDefaults = .standard, shared: UserDefaults? = UserDefaults(suiteName: AppGroup.identifier)) {
+        let shared = shared ?? defaults
         self.defaults = defaults
+        self.shared = shared
         selectedID = defaults.string(forKey: Self.selectedKey)
+        deviceName = defaults.string(forKey: Self.nameKey) ?? ThisDevice.defaultName
+        usesMobileData = defaults.bool(forKey: Self.mobileDataKey)
+        welcomeSeen = defaults.bool(forKey: Self.welcomeKey)
+        appearance = shared.data(forKey: Self.appearanceKey)
+            .flatMap { try? JSONDecoder().decode(NLAppearance.self, from: $0) } ?? NLAppearance()
+    }
+
+    // MARK: Settings
+
+    @ObservationIgnored private let shared: UserDefaults
+
+    /// What PCs call this iPhone.
+    private(set) var deviceName: String
+    /// Whether PCs are reached over mobile data too, through a relay when it has to be.
+    private(set) var usesMobileData: Bool
+    /// The welcome pages were gone through or skipped.
+    var welcomeSeen: Bool {
+        didSet { defaults.set(welcomeSeen, forKey: Self.welcomeKey) }
+    }
+    /// The look the user chose. Extensions read it from the App Group.
+    var appearance: NLAppearance {
+        didSet {
+            guard appearance != oldValue else { return }
+            shared.set(try? JSONEncoder().encode(appearance), forKey: Self.appearanceKey)
+        }
+    }
+
+    /// Gives this iPhone another name on its PCs. An empty one goes back to "iPhone 16 Pro".
+    func rename(_ name: String) async {
+        let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
+        if name.isEmpty { defaults.removeObject(forKey: Self.nameKey) } else { defaults.set(name, forKey: Self.nameKey) }
+        deviceName = name.isEmpty ? ThisDevice.defaultName : name
+        guard node != nil else { return }
+        let info = ThisDevice.info(name: deviceName, installID: nil)
+        await perform { await $0.updateDeviceInfo(info: info) }
+    }
+
+    func setUsesMobileData(_ on: Bool) async {
+        usesMobileData = on
+        defaults.set(on, forKey: Self.mobileDataKey)
+        guard node != nil else { return }
+        await perform { $0.setAwayMode(enabled: on) }
     }
 
     // MARK: PCs
@@ -109,6 +173,25 @@ final class AppModel {
         guard pcs.contains(where: { $0.id == id }) else { return }
         selectedID = id
         defaults.set(id, forKey: Self.selectedKey)
+        pcsChanged?()
+    }
+
+    /// The PC that makes this iPhone ring.
+    var ringing: PC? { ringingID.flatMap(pc) }
+
+    /// Whether the PC answers on this network, connected or not.
+    func isNearby(_ id: String) -> Bool { nearbyIDs.contains(id) }
+
+    /// Unlocks a PC with Face ID: asks it, and it asks back for the key.
+    func unlock(_ id: String) async {
+        unlockDesk.expect(id)
+        await perform(pc: id) { try await $0.unlockFromPhone(id: id) }
+    }
+
+    /// Stops ringing, here and on the PC that asked for it.
+    func stopRinging() async {
+        ringingID = nil
+        await perform { try await $0.stopRinging() }
     }
 
     // MARK: Asking the core
@@ -173,6 +256,11 @@ final class AppModel {
         return node
     }
 
+    /// The action from outside is done: the core may sleep now, not only when its time is up.
+    func outsideEnded() {
+        letGo?()
+    }
+
     /// Wakes a PC that's asleep or off (Wake-on-LAN).
     func wake(_ id: String) async {
         await perform(pc: id) { try await $0.wake(id: id, network: nil) }
@@ -223,11 +311,15 @@ final class AppModel {
             pcs[index].players = []
             pcs[index].isRinging = false
         }
+        ringingID = nil
+        nearbyIDs = []
+        pcsChanged?()
         setStatus(status)
     }
 
     func show(_ start: CoreSnapshot) {
         pcs = start.pcs
+        pcsChanged?()
         queueRevision += 1
         timelineRevision += 1
         clipboardRevision += 1
@@ -264,15 +356,23 @@ final class AppModel {
             case .capabilities(let id, _): stale.insert(id)
             case .deviceAdded(let device): stale.insert(device.id)
             case .deviceRemoved(let id): forgot(id)
+            case .ring(let id, let on): ringingID = on ? id : (ringingID == id ? nil : ringingID)
             default: break
             }
         }
         // One change for the whole batch, so the screens redraw once.
-        if pcs != self.pcs { self.pcs = pcs }
+        if pcs != self.pcs {
+            self.pcs = pcs
+            pcsChanged?()
+        }
         for id in stale { readCapabilities(of: id) }
         for event in events {
             for observer in observers { observer(event) }
         }
+    }
+
+    func setNearby(_ ids: Set<String>) {
+        if ids != nearbyIDs { nearbyIDs = ids }
     }
 
     private func note(_ transfer: Transfer) {
@@ -304,6 +404,7 @@ final class AppModel {
     /// The PC in use is gone. If it was only installed again and has a new ID, it stays in use.
     private func forgot(_ id: String) {
         transfers.removeAll { $0.deviceId == id }
+        arrivals.forget(pc: id)
         guard selectedID == id, let node else { return }
         Task {
             let replaced = await Task.detached { (try? node.replacedDevices()) ?? [] }.value
@@ -347,36 +448,6 @@ struct CoreSnapshot: Sendable {
         Set(asked.filter { (try? node.peerOffers(id: id, capability: $0)) == true })
     }
 
-    /// The capabilities a screen asks about.
-    static let asked: [String] = [
-        "chat.messages",
-        "clip.image",
-        "clip.no_history",
-        "clip.write",
-        "core.ping",
-        "deck.actions",
-        "device.battery",
-        "device.ring",
-        "diag.link",
-        "diag.report",
-        "files.transfer",
-        "input.gestures",
-        "input.inject",
-        "link.open",
-        "media.control",
-        "media.remote",
-        "mirror.displays",
-        "pc.audio",
-        "pc.power",
-        "pc.power.hibernate",
-        "pc.power.restart",
-        "pc.power.screen-off",
-        "pc.power.shutdown",
-        "pc.radios",
-        "pc.wake",
-        "photos.show",
-        "presence.knows-sleep",
-        "storage.read",
-        "task.notify",
-    ]
+    /// Every ID there is: a screen can ask for any of them.
+    static let asked = CapabilityID.all
 }

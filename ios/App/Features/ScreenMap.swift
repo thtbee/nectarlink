@@ -20,6 +20,10 @@ enum ScreenMap {
 
     @ViewBuilder
     static func sheet(_ sheet: Router.Sheet) -> some View {
-        Text(verbatim: String(describing: sheet))
+        switch sheet {
+        case .pair: PairScreen()
+        case .pairFromLink(let link): PairScreen(link: link)
+        default: Text(verbatim: String(describing: sheet))
+        }
     }
 }

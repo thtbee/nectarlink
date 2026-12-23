@@ -1,0 +1,354 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import BackgroundTasks
+import Foundation
+import LocalAuthentication
+import NectarlinkCore
+import NectarlinkShared
+import os
+import Synchronization
+import UIKit
+import WidgetKit
+
+/// Puts the app together: the model, the core's life, discovery, and what goes between them.
+@MainActor
+final class AppServices {
+    let model: AppModel
+    let router = Router()
+    let lifecycle: NodeLifecycle
+    let pairing: PairingFlow
+
+    private let ringer = Ringer()
+    private let snapshots: SnapshotWriter
+    /// Calls into the core about what Bonjour finds, in order and off the main thread.
+    private let sightings = DispatchQueue(label: "app.nectarlink.sightings")
+    private let notes = NotesBox()
+    private var discovery: Discovery?
+    private var networkWatch: NetworkWatch?
+    private var networks = NetworkWatch.Networks(local: true, interfaces: [])
+    private var networkRefused = false
+    private var refusalCheck: Task<Void, Never>?
+    private var observers: [any NSObjectProtocol] = []
+    private var wasActive = false
+    private let launched = ContinuousClock.now
+    private let isPreview: Bool
+    private static let log = Logger(subsystem: "app.nectarlink", category: "app")
+
+    /// What only the main actor knows, for a report asked for on another thread.
+    private final class NotesBox: Sendable {
+        let value = Mutex(PhoneReport.Notes())
+    }
+
+    /// The app as it is.
+    convenience init() {
+        let folders = Folders.standard
+        do {
+            try folders.prepare()
+        } catch {
+            // The start fails with it, and says so on the screen.
+            Self.log.error("can't make the app's folders: \(error.localizedDescription, privacy: .public)")
+        }
+        self.init(model: AppModel(), folders: folders, isPreview: false)
+        startWatching()
+    }
+
+    #if DEBUG
+    /// Made-up states for previews and UI tests: no core, no network, no files.
+    convenience init(preview state: PreviewModel.State) {
+        let folder = URL.temporaryDirectory.appending(path: "preview", directoryHint: .isDirectory)
+        self.init(model: PreviewModel.make(state), folders: Folders(data: folder, received: folder, diagnostics: folder), isPreview: true)
+        // What the made-up core sends, the pairing screen hears too.
+        model.observe { [weak self] event in self?.pairing.note(event) }
+        PreviewModel.prepare(pairing, router, state)
+    }
+    #endif
+
+    private init(model: AppModel, folders: Folders, isPreview: Bool) {
+        self.model = model
+        self.isPreview = isPreview
+        let defaults = model.defaults
+        let vault = KeyVault(data: folders.data)
+        let desk = model.unlockDesk, arrivals = model.arrivals, notifier = model.notifier
+        let ringer = ringer, notes = notes
+
+        let platform = IOSPlatform(
+            screens: .init(
+                ring: { on in
+                    Task {
+                        if on {
+                            await ringer.start { Task { @MainActor in await model.stopRinging() } }
+                        } else {
+                            await ringer.stop()
+                        }
+                    }
+                },
+                link: { pc, url in
+                    let name = Self.name(of: pc, in: model)
+                    let arrival = Arrival(id: "link:\(pc):\(url.absoluteString)", pc: pc, pcName: name, kind: .link(url))
+                    arrivals.add(arrival)
+                    Self.notify(notifier, arrival, opens: .link(url))
+                },
+                task: { pc, task in
+                    let name = Self.name(of: pc, in: model)
+                    let arrival = Arrival(id: "task:\(pc):\(task.id)", pc: pc, pcName: name, kind: .task(task))
+                    guard !task.active else { return }
+                    arrivals.add(arrival)
+                    Self.notify(notifier, arrival, opens: .home)
+                }
+            ),
+            unlock: UnlockKeys(
+                chip: SecureEnclaveChip(),
+                records: UnlockRecords(file: folders.data.appending(path: "unlock-keys.json", directoryHint: .notDirectory)),
+                prompter: UnlockPrompter(desk: desk)
+            ),
+            openFile: { OutgoingSources.shared.open($0) },
+            facts: { PhoneReport.make(notes.value.withLock { $0 }) }
+        )
+
+        let engine = NodeLifecycle.Engine(
+            start: { bridge in
+                let (name, mobileData, system) = await MainActor.run {
+                    (model.deviceName, model.usesMobileData, UIDevice.current.systemVersion)
+                }
+                notes.value.withLock { $0.system = system }
+                initLogging(
+                    filter: "info,iroh=warn,iroh::net_report=error",
+                    diagDir: folders.diagnostics.path(percentEncoded: false),
+                    dataDir: folders.data.path(percentEncoded: false),
+                    version: ThisDevice.appVersion
+                )
+                let seed = try vault.installSeed()
+                let info = await ThisDevice.info(name: name, installID: installIdFrom(platformId: seed))
+                return try NectarlinkNode.start(
+                    options: NodeOptions(
+                        dataDir: folders.data.path(percentEncoded: false),
+                        device: info,
+                        appVersion: ThisDevice.appVersion,
+                        power: .notApplicable,
+                        awayMode: mobileData,
+                        downloadsDir: folders.received.path(percentEncoded: false),
+                        usbPort: nil,
+                        capabilities: IOSCapabilities.now(canUnlock: Self.hasBiometrics),
+                        lanDiscovery: false
+                    ),
+                    platform: platform,
+                    keyProtector: KeychainKeyProtector(store: vault.store),
+                    listener: bridge
+                )
+            },
+            setKeyAside: { try setDeviceKeyAside(dataDir: folders.data.path(percentEncoded: false)) }
+        )
+        lifecycle = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
+        snapshots = SnapshotWriter(file: isPreview ? nil : AppGroup.snapshot) {
+            Task { @MainActor in ControlCenter.shared.reloadAllControls() }
+        }
+        let lifecycle = lifecycle
+        #if DEBUG
+        if isPreview {
+            pairing = PairingFlow(model: model, mayStart: { model.node != nil }, start: { model.startPreview() })
+            return
+        }
+        #endif
+        pairing = PairingFlow(model: model, mayStart: { lifecycle.mayStart }, start: { try await lifecycle.begin() })
+    }
+
+    /// Whether this iPhone has Face ID or Touch ID, set up or not.
+    nonisolated static var hasBiometrics: Bool {
+        let context = LAContext()
+        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        return context.biometryType != .none
+    }
+
+    private static func name(of pc: String, in model: AppModel) -> String {
+        model.pc(pc)?.name ?? String(localized: "problem.your_pc", defaultValue: "Your PC")
+    }
+
+    /// On screen the app's own banner says it.
+    private static func notify(_ notifier: Notifier, _ arrival: Arrival, opens target: Notifier.Target) {
+        guard UIApplication.shared.applicationState != .active else { return }
+        notifier.post(id: arrival.id, title: arrival.pcName, body: arrival.text, opens: target)
+    }
+
+    // MARK: Running
+
+    private func startWatching() {
+        model.pcsChanged = { [weak self] in self?.writeSnapshot() }
+        model.observe { [weak self] event in self?.note(event) }
+        lifecycle.onAwake = { [weak self] node in self?.awake(node) }
+        lifecycle.onAsleep = { [weak self] in self?.discovery?.stop() }
+        model.unlockDesk.notify = { [weak self] question in
+            self?.model.notifier.post(
+                id: "unlock:\(question.pc)",
+                title: question.pcName,
+                body: String(localized: "unlock.notification", defaultValue: "Open NectarLink to unlock \(question.pcName)."),
+                opens: .home
+            )
+        }
+        model.notifier.opened = { [weak self] target in self?.open(target) }
+
+        // Through the main queue and not a task each: these must stay in order.
+        discovery = Discovery { [weak self] event in
+            DispatchQueue.main.async { self?.found(event) }
+        }
+        networkWatch = NetworkWatch { [weak self] networks in
+            DispatchQueue.main.async { self?.moved(to: networks) }
+        }
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let center = NotificationCenter.default
+        for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification, .NSProcessInfoPowerStateDidChange] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reportBattery() }
+            })
+        }
+        observers.append(center.addObserver(
+            forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.lifecycle.unlocked() }
+        })
+    }
+
+    /// The scene came or went.
+    func scene(isActive: Bool, isBackground: Bool) {
+        guard !isPreview else { return }
+        if isBackground {
+            lifecycle.disappeared()
+            return
+        }
+        lifecycle.appeared()
+        guard isActive else { return }
+        wasActive = true
+        Task {
+            // Changed in Settings meanwhile, perhaps.
+            await model.notifier.refresh()
+            noteFacts()
+        }
+        // "Local Network" may have been turned on: only looking again tells.
+        if networkRefused, model.node != nil { discovery?.start() }
+    }
+
+    /// A link opened the app.
+    func opened(_ url: URL) {
+        guard let link = PairingLink(url.absoluteString) else { return }
+        let atStart = !wasActive || launched.duration(to: .now) < .seconds(2)
+        guard LinkInbox(defaults: model.defaults).take(link, atStart: atStart) else {
+            Self.log.notice("an old pairing link came again: left alone")
+            return
+        }
+        guard router.sheet != .pairFromLink(link) else { return }
+        router.sheet = .pairFromLink(link)
+    }
+
+    private func open(_ target: Notifier.Target) {
+        switch target {
+        case .link(let url):
+            model.arrivals.items.filter { $0.kind == .link(url) }.forEach { model.arrivals.dismiss($0.id) }
+            UIApplication.shared.open(url)
+        case .chat(let pc): router.jump(to: .home, .chat(pc))
+        case .received: router.jump(to: .home, .received)
+        case .home: router.jump(to: .home)
+        }
+    }
+
+    private func awake(_ node: NectarlinkNode) {
+        discovery?.start()
+        let local = networks.local
+        Task.detached { node.setLocalNetwork(available: local) }
+        reportBattery()
+        writeSnapshot()
+    }
+
+    private func note(_ event: Event) {
+        pairing.note(event)
+        switch event {
+        case .diagLogAsked(let pc):
+            let arrival = Arrival(id: "log:\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .logRequest)
+            model.arrivals.add(arrival)
+            Self.notify(model.notifier, arrival, opens: .home)
+        case .chatReceived(let pc, let id, let text):
+            guard UIApplication.shared.applicationState != .active else { return }
+            model.notifier.post(id: "chat:\(id)", title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))
+        default: break
+        }
+    }
+
+    // MARK: Network
+
+    private func moved(to new: NetworkWatch.Networks) {
+        guard new != networks else { return }
+        networks = new
+        showNetwork()
+        guard let node = model.node else { return }
+        Task.detached {
+            node.setLocalNetwork(available: new.local)
+            await node.networkChanged()
+        }
+        discovery?.start()
+    }
+
+    private func found(_ event: Discovery.Event) {
+        switch event {
+        case .seen(let pc):
+            model.setNearby(model.nearbyIDs.union([Discovery.deviceID(pc.id)]))
+            guard let node = model.node else { return }
+            sightings.async { node.lanPeerSeen(id: pc.id, addresses: pc.addresses, port: pc.port, name: pc.name) }
+        case .lost(let id):
+            model.setNearby(model.nearbyIDs.subtracting([Discovery.deviceID(id)]))
+            guard let node = model.node else { return }
+            sightings.async { node.lanPeerLost(id: id) }
+        case .access(true):
+            refusalCheck?.cancel()
+            networkRefused = false
+            showNetwork()
+        case .access(false):
+            // Also what Bonjour says while iOS still asks the user. Its question covers the
+            // app, which isn't active then: only a no that lasts on screen is one.
+            refusalCheck?.cancel()
+            refusalCheck = Task {
+                guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                while UIApplication.shared.applicationState != .active {
+                    guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+                }
+                networkRefused = true
+                showNetwork()
+            }
+        }
+    }
+
+    private func showNetwork() {
+        model.localNetwork = networks.local ? (networkRefused ? .refused : .ok) : .noWifi
+        noteFacts()
+    }
+
+    // MARK: Told to others
+
+    private func reportBattery() {
+        guard let node = model.node else { return }
+        let device = UIDevice.current
+        guard device.batteryLevel >= 0 else { return }
+        let battery = Battery(
+            level: UInt8((device.batteryLevel * 100).rounded()),
+            charging: device.batteryState == .charging || device.batteryState == .full,
+            plugged: nil,
+            saver: ProcessInfo.processInfo.isLowPowerModeEnabled
+        )
+        Task.detached { await node.updateBattery(battery: battery) }
+    }
+
+    private func writeSnapshot() {
+        let snapshot = Snapshot(
+            pcs: model.pcs.map(Snapshot.PC.init),
+            selected: model.pc?.id,
+            connectedOnce: model.defaults.bool(forKey: NodeLifecycle.connectedOnceKey) || model.pcs.contains(where: \.isConnected)
+        )
+        Task { await snapshots.write(snapshot) }
+    }
+
+    private func noteFacts() {
+        let localNetwork = model.localNetwork, notifications = model.notifier.permission
+        let refresh = UIApplication.shared.backgroundRefreshStatus == .available
+        notes.value.withLock {
+            $0.localNetwork = localNetwork
+            $0.notifications = notifications
+            $0.backgroundRefresh = refresh
+        }
+    }
+}

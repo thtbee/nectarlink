@@ -325,6 +325,12 @@ impl Store {
         })
     }
 
+    /// Moves everything written into the database file itself and empties its log, once
+    /// whatever is being written is done.
+    pub fn checkpoint(&self) -> Result<()> {
+        self.with(|c| c.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())))
+    }
+
     fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {
         let conn = self.lock_conn()?;
         f(&conn).map_err(Error::from)

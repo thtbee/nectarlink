@@ -125,6 +125,7 @@ mod tests {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         };
         assert!(is_pc(&device(DeviceKind::Desktop, "windows")));
         assert!(is_pc(&device(DeviceKind::Laptop, "macos")));

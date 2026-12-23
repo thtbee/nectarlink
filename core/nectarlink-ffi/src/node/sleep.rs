@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MPL-2.0
+//! For an app its system stops whenever it isn't open (iOS).
+
+use super::*;
+
+#[uniffi::export]
+impl NectarlinkNode {
+    /// The app left the screen and is about to be stopped: lets what is on its way go
+    /// out, closes every session as asleep and brings the database up to date. Returns
+    /// within `deadline_ms`, the time the system gives. Nothing is dialed or accepted
+    /// until `resume`, which ends this at once if it still waits, with the sessions
+    /// kept. Harmless twice.
+    pub async fn suspend(&self, deadline_ms: u32) {
+        let node = self.node.clone();
+        let deadline = Duration::from_millis(u64::from(deadline_ms));
+        self.run(async move { node.suspend(deadline).await }).await;
+    }
+
+    /// The app is open again: new sockets, always, and a dial to every PC at once and
+    /// then every few seconds. Returns once those have started. Needs no `suspend`
+    /// before it, and is harmless twice. `Event::NetworkStuck` follows within two
+    /// seconds if the new sockets don't work.
+    pub async fn resume(&self) {
+        let node = self.node.clone();
+        self.run(async move { node.resume().await }).await;
+    }
+
+    /// Bonjour found a NectarLink device (`_nectarlink._udp`), or something about it
+    /// changed. `id` is the entry's instance name as it is, `addresses` its addresses
+    /// as text (any that can't be used are skipped), and `name` its TXT record's
+    /// `user-data`: the device's name while it can be paired with. Quick, from any
+    /// thread.
+    pub fn lan_peer_seen(&self, id: String, addresses: Vec<String>, port: u16, name: Option<String>) {
+        self.node.lan_peer_seen(&id, &addresses, port, name.as_deref());
+    }
+
+    /// Bonjour lost the entry with the instance name `id`.
+    pub fn lan_peer_lost(&self, id: String) {
+        self.node.lan_peer_lost(&id);
+    }
+}
