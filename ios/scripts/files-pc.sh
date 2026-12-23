@@ -23,12 +23,22 @@ receive = "file"
 TOML
     "$client" --log info daemon --config "$dir/node.toml" >"$dir/files-pc.log" 2>&1 &
     files_pc_pids=($!)
+    # A code is good for five minutes and the tests can take longer to get here, so a new one
+    # is shown until somebody took it.
     (
         until grep -q "NectarLink is running as" "$dir/files-pc.log"; do sleep 0.2; done
-        "$client" --data-dir "$dir/data" pair >"$dir/files-pair.log" 2>&1 &
-        until grep -q 'nectarlink://pair' "$dir/files-pair.log"; do sleep 0.2; done
-        grep -o 'nectarlink://pair[^"[:space:]]*' "$dir/files-pair.log" | head -1 >"$dir/link.part"
-        mv "$dir/link.part" "$dir/link"
+        until grep -q "Paired with" "$dir/files-pair.log" 2>/dev/null; do
+            "$client" --data-dir "$dir/data" pair >"$dir/files-pair.log" 2>&1 &
+            pairing=$!
+            until grep -q 'nectarlink://pair' "$dir/files-pair.log" || ! kill -0 "$pairing" 2>/dev/null; do sleep 0.2; done
+            if grep -o 'nectarlink://pair[^"[:space:]]*' "$dir/files-pair.log" | head -1 | grep . >"$dir/link.part"; then
+                mv "$dir/link.part" "$dir/link"
+            fi
+            wait "$pairing" || sleep 1
+        done
+    ) &
+    files_pc_pids+=($!)
+    (
         while :; do
             for order in "$dir"/send/*.order; do
                 [ -e "$order" ] || continue
