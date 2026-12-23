@@ -125,6 +125,14 @@ pub(super) const LINUX_UNLOCK_REQUIREMENTS: &[Requirement] = &[
     Requirement::PhoneAllows(crate::unlock::TOGGLE),
     DeviceToggle(crate::unlock::TOGGLE),
 ];
+/// `device.unlock_from_phone` with a Linux PC and an iPhone. The PC offers its part
+/// only while its lock screen waits for the phone: nothing to update otherwise.
+pub(super) const LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS: &[Requirement] = &[
+    phone(cap::UNLOCK_LINUX_KEY, UPDATE),
+    desktop(cap::UNLOCK_LINUX_FROM_PHONE, UPDATE),
+    Requirement::PhoneAllows(crate::unlock::TOGGLE),
+    DeviceToggle(crate::unlock::TOGGLE),
+];
 
 /// Every feature, in display order. Capability IDs are listed in
 /// docs/protocol/capabilities.md.

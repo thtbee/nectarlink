@@ -1456,6 +1456,16 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
         &linux_unlock,
         &["device.unlock on linux: phone=unlock.linux.key desktop=unlock.linux.pc"],
     );
+    // And `device.unlock_from_phone` with a Linux PC and an iPhone these.
+    let linux_from_phone = vec![format!(
+        "device.unlock_from_phone on linux:{}",
+        requirement_caps(LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS)
+    )];
+    assert_lines(
+        "LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS",
+        &linux_from_phone,
+        &["device.unlock_from_phone on linux: phone=unlock.linux.key desktop=unlock.linux.from-phone"],
+    );
     assert_lines(
         "ANDROID_PAIR_FEATURES",
         &registry_lines(ANDROID_PAIR_FEATURES),
@@ -1591,6 +1601,7 @@ fn the_capability_list_matches_the_core() {
         }
     }
     need("device.unlock on linux", LINUX_UNLOCK_REQUIREMENTS);
+    need("device.unlock_from_phone on linux", LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS);
     for (feature, cap) in HEADLESS_FEATURES {
         if let Some(cap) = cap {
             expected.entry((*cap).to_owned()).or_default().insert(format!("{feature}: server"));

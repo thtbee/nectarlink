@@ -33,6 +33,7 @@ pub mod types {
     pub const LINUX_UNLOCK_SIGNED: &str = "unlock.linux.v1.signed";
     pub const LINUX_UNLOCK_FORGET: &str = "unlock.linux.v1.forget";
     pub const LINUX_UNLOCK_CANCEL: &str = "unlock.linux.v1.cancel";
+    pub const LINUX_UNLOCK_FROM_PHONE: &str = "unlock.linux.v1.from-phone";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";

@@ -180,6 +180,35 @@ fn an_iphone_without_biometrics_cant_unlock() {
     );
 }
 
+/// A Linux PC is unlocked from the iPhone only while its lock screen waits for it.
+/// An Android phone sees what it always did.
+#[test]
+fn an_iphone_starts_an_unlock_only_while_a_linux_lock_screen_waits() {
+    const START: &str = "device.unlock_from_phone";
+    let waiting = whole_pc("linux", "6.12");
+    let mut unlocked = waiting.clone();
+    unlocked.caps.remove("unlock.linux.from-phone");
+    let phone = iphone(DeviceKind::Phone, &[]);
+    assert_eq!(pair(&waiting, &phone).state(START), Some(FeatureState::Available));
+    assert_eq!(pair(&phone, &waiting).state(START), Some(FeatureState::Available));
+    assert_eq!(
+        pair(&phone, &unlocked).state(START),
+        Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })
+    );
+    // Windows' own capability isn't what counts there, nor Linux's on Windows.
+    let mut windows_only = windows();
+    windows_only.caps.remove("unlock.linux.from-phone");
+    assert_eq!(pair(&phone, &windows_only).state(START), Some(FeatureState::Available));
+
+    let mut android = android();
+    android.caps.extend(["unlock.key", "unlock.linux.key"].map(str::to_owned));
+    let mut linux = waiting.clone();
+    linux.caps.remove("unlock.pc.from-phone");
+    let mut before = linux.clone();
+    before.caps.remove("unlock.linux.from-phone");
+    assert_eq!(pair(&linux, &android), pair(&before, &android));
+}
+
 /// The same answer on the iPhone as on the PC.
 #[test]
 fn an_iphone_and_its_pc_agree() {

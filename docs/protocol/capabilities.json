@@ -807,10 +807,16 @@
       "needed_by": ["device.unlock: phone", "device.unlock_from_phone: phone"]
     },
     {
+      "id": "unlock.linux.from-phone",
+      "doc": "Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start a Linux unlock",
+      "sent_by": ["pc/linux"],
+      "needed_by": ["device.unlock_from_phone on linux: desktop"]
+    },
+    {
       "id": "unlock.linux.key",
       "doc": "Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key",
       "sent_by": ["phone/android"],
-      "needed_by": ["device.unlock on linux: phone"]
+      "needed_by": ["device.unlock on linux: phone", "device.unlock_from_phone on linux: phone"]
     },
     {
       "id": "unlock.linux.pc",

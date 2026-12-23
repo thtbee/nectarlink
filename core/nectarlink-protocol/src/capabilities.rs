@@ -558,8 +558,13 @@ pub const TOGGLES_WIFI: &str = "toggles.wifi";
 /// Sent by phone/android. Needed by device.unlock: phone, device.unlock_from_phone: phone.
 pub const UNLOCK_KEY: &str = "unlock.key";
 
+/// Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start a
+/// Linux unlock. Sent by pc/linux. Needed by device.unlock_from_phone on linux: desktop.
+pub const UNLOCK_LINUX_FROM_PHONE: &str = "unlock.linux.from-phone";
+
 /// Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key.
-/// Sent by phone/android. Needed by device.unlock on linux: phone.
+/// Sent by phone/android. Needed by device.unlock on linux: phone, device.unlock_from_phone on
+/// linux: phone.
 pub const UNLOCK_LINUX_KEY: &str = "unlock.linux.key";
 
 /// Requests a biometric signature to unlock a Linux session. Sent by pc/linux. Needed by
@@ -724,6 +729,7 @@ pub const ALL: &[&str] = &[
     TOGGLES_VOLUMES,
     TOGGLES_WIFI,
     UNLOCK_KEY,
+    UNLOCK_LINUX_FROM_PHONE,
     UNLOCK_LINUX_KEY,
     UNLOCK_LINUX_PC,
     UNLOCK_PC,
