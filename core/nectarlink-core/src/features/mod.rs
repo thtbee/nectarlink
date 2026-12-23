@@ -230,11 +230,17 @@ pub enum UnsupportedReason {
     /// The PC is a server without a screen (`nectarlink daemon`, #731): it
     /// only does what it offers, and nothing installs the rest.
     Headless,
+    /// The phone is an iPhone (or iPad), and iOS lets no app do this.
+    NotOnIphone,
+    /// The phone is an iPhone (or iPad), and its app doesn't do this yet.
+    /// There's no newer app to offer.
+    NotYetOnIphone,
 }
 
 impl UnsupportedReason {
     /// A stable key for UIs and bindings: `deviceKinds`, `android:<release>`,
-    /// `windows:<build>`, `notOnThisDevice`, `harmonyos` or `headless`.
+    /// `windows:<build>`, `notOnThisDevice`, `harmonyos`, `headless`, `iphone`
+    /// (never) or `iphoneLater` (not yet).
     pub fn describe(self) -> String {
         match self {
             UnsupportedReason::DeviceKinds => "deviceKinds".into(),
@@ -243,6 +249,8 @@ impl UnsupportedReason {
             UnsupportedReason::NotOnThisDevice => "notOnThisDevice".into(),
             UnsupportedReason::HarmonyOs => "harmonyos".into(),
             UnsupportedReason::Headless => "headless".into(),
+            UnsupportedReason::NotOnIphone => "iphone".into(),
+            UnsupportedReason::NotYetOnIphone => "iphoneLater".into(),
         }
     }
 }
@@ -306,6 +314,7 @@ impl DeviceFacts {
     pub fn for_os(os: &str) -> Self {
         let (kind, power) = match os {
             "android" => (DeviceKind::Phone, PowerLevel::Basic),
+            iphone::OS => (DeviceKind::Phone, PowerLevel::NotApplicable),
             _ => (DeviceKind::Desktop, PowerLevel::NotApplicable),
         };
         DeviceFacts { kind, os: os.to_owned(), os_ver: String::new(), caps: BTreeSet::new(), power }
@@ -318,6 +327,11 @@ impl DeviceFacts {
     /// A server without a screen (#731): what it doesn't offer, it never will.
     fn headless(&self) -> bool {
         self.kind == DeviceKind::Server
+    }
+
+    /// An iPhone or iPad.
+    fn iphone(&self) -> bool {
+        self.os == iphone::OS
     }
 
     /// The Android release (`"16"` → 16), if this is an Android device.
@@ -342,7 +356,7 @@ fn role_from(kind: DeviceKind, os: &str) -> Option<Role> {
         DeviceKind::Phone | DeviceKind::Tablet => Some(Role::Phone),
         DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Server => Some(Role::Desktop),
         DeviceKind::Unknown => match os {
-            "android" => Some(Role::Phone),
+            "android" | iphone::OS => Some(Role::Phone),
             "windows" | "macos" | "linux" => Some(Role::Desktop),
             _ => None,
         },
@@ -436,7 +450,7 @@ pub struct MatrixInputs<'a> {
 
 /// Computes the state of every feature in [`FEATURES`] and
 /// [`ANDROID_PAIR_FEATURES`] for one pair: the first for a phone (or
-/// tablet) and a PC, the second for two Android devices; the other list is
+/// tablet) and a PC, the second for two phones; the other list is
 /// Unsupported for the pair.
 pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
     let (local, peer) = (inputs.local, inputs.peer);
@@ -445,7 +459,7 @@ pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
         (Some(Role::Desktop), Some(Role::Phone)) => Some((peer, local)),
         _ => None,
     };
-    let android_pair = local.os == "android" && peer.os == "android";
+    let phone_pair = local.role() == Some(Role::Phone) && peer.role() == Some(Role::Phone);
     let desktop_pair = local.role() == Some(Role::Desktop) && peer.role() == Some(Role::Desktop);
     let run = |list: &'static [FeatureDef], applies: Option<(&DeviceFacts, &DeviceFacts)>, gated: bool| {
         list.iter()
@@ -458,28 +472,34 @@ pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
                     {
                         FeatureState::Unsupported { reason: UnsupportedReason::Headless }
                     }
-                    Some((phone, desktop)) => {
-                        let ctx = Context {
-                            phone,
-                            desktop,
-                            local,
-                            peer,
-                            paths: inputs.paths,
-                            toggles: inputs.toggles,
-                            peer_allows: inputs.peer_allows,
-                        };
-                        evaluate(def, &ctx)
-                    }
+                    Some((phone, desktop)) => match iphone_blocks(def.id, phone, desktop) {
+                        // What iOS doesn't allow, or its app doesn't do yet:
+                        // never something to unlock or update.
+                        Some(reason) => FeatureState::Unsupported { reason },
+                        None => {
+                            let ctx = Context {
+                                feature: def.id,
+                                phone,
+                                desktop,
+                                local,
+                                peer,
+                                paths: inputs.paths,
+                                toggles: inputs.toggles,
+                                peer_allows: inputs.peer_allows,
+                            };
+                            evaluate(def, &ctx)
+                        }
+                    },
                     None => FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds },
                 };
                 (def.id, state)
             })
             .collect::<Vec<_>>()
     };
-    // In a pair of Android devices, "phone" requirements are about the
-    // other device (and its Android version).
+    // In a pair of phones, "phone" requirements are about the other device
+    // (and its Android version).
     let mut features = run(FEATURES, pc_pair, true);
-    features.extend(run(ANDROID_PAIR_FEATURES, android_pair.then_some((peer, local)), false));
+    features.extend(run(ANDROID_PAIR_FEATURES, phone_pair.then_some((peer, local)), false));
     features.extend(run(DESKTOP_PAIR_FEATURES, desktop_pair.then_some((peer, local)), false));
     let features = features.into_iter().collect();
     CapabilityMatrix { device, features }
@@ -505,7 +525,19 @@ fn headless_allows(feature: &str, desktop: &DeviceFacts) -> bool {
         .any(|(id, needs)| *id == feature && needs.is_none_or(|cap| desktop.caps.contains(cap)))
 }
 
+/// Why an iPhone rules `feature` out, whatever else holds. `phone` and
+/// `other` are as [`compute`] hands them out: in a pair of phones, the other
+/// phone and this one.
+fn iphone_blocks(feature: &str, phone: &DeviceFacts, other: &DeviceFacts) -> Option<UnsupportedReason> {
+    if other.role() == Some(Role::Phone) {
+        return iphone::blocks_pair(feature, other.iphone(), phone.iphone());
+    }
+    phone.iphone().then(|| iphone::blocks(feature, |cap| phone.caps.contains(cap))).flatten()
+}
+
 struct Context<'a> {
+    /// The feature being worked out.
+    feature: &'a str,
     phone: &'a DeviceFacts,
     desktop: &'a DeviceFacts,
     local: &'a DeviceFacts,
@@ -545,6 +577,12 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
             if facts.headless() {
                 return Check::Impossible(UnsupportedReason::Headless);
             }
+            if role == Role::Phone
+                && facts.iphone()
+                && let Some(reason) = iphone_lacks(unlock, ctx)
+            {
+                return Check::Impossible(reason);
+            }
             match unlock {
                 // Assist is the phone's accessibility service, which the
                 // phone says its system won't run (HarmonyOS 5 and later).
@@ -568,6 +606,11 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
             if facts.headless() {
                 return Check::Impossible(UnsupportedReason::Headless);
             }
+            if facts.iphone()
+                && let Some(reason) = iphone_lacks(unlock, ctx)
+            {
+                return Check::Impossible(reason);
+            }
             let role = facts.role().unwrap_or(Role::Phone);
             match unlock {
                 Unlock::Permission(p) => Check::Unlockable(Upgrade::new(UpgradeAction::GrantPermission(p))),
@@ -576,6 +619,9 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
                     Check::Unlockable(Upgrade::new(UpgradeAction::UpdateApp(role)))
                 }
             }
+        }
+        Requirement::PowerAtLeast(_) | Requirement::AndroidAtLeast(_) if ctx.phone.iphone() => {
+            Check::Impossible(UnsupportedReason::NotOnIphone)
         }
         Requirement::PowerAtLeast(level) => {
             if power_rank(ctx.phone.power) >= power_rank(level) {
@@ -614,6 +660,23 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
     }
 }
 
+/// Why nothing gives an iPhone a capability it doesn't announce: iOS has no
+/// power levels and only some of Android's permissions, and no update brings
+/// what its app doesn't do yet. `None` when `unlock` is worth offering.
+fn iphone_lacks(unlock: Unlock, ctx: &Context<'_>) -> Option<UnsupportedReason> {
+    let offered = match unlock {
+        Unlock::Power(_) => false,
+        Unlock::Permission(p) => iphone::has_permission(p),
+        Unlock::UpdateApp => !iphone::is_later(ctx.feature),
+        Unlock::Addon(_) => true,
+    };
+    match offered {
+        true => None,
+        false if iphone::is_later(ctx.feature) => Some(UnsupportedReason::NotYetOnIphone),
+        false => Some(UnsupportedReason::NotOnIphone),
+    }
+}
+
 /// This device's own switch for the peer.
 fn local_toggle(toggle: &'static str, ctx: &Context<'_>) -> Check {
     let on = ctx.toggles.get(toggle).copied().or_else(|| toggle_default(toggle)).unwrap_or(false);
@@ -641,14 +704,21 @@ pub const PERMISSION_CAPS: &[(Permission, &[&str])] = &[
     (Permission::WriteSettings, &[cap::TOGGLES_BRIGHTNESS]),
 ];
 
-/// Each Android permission a phone's features use, and whether the phone
-/// has it, read from what it announces. Empty for a device that announced
-/// nothing (never connected), so nothing is claimed about it.
-pub fn phone_permissions(caps: &BTreeSet<String>) -> Vec<(Permission, bool)> {
+/// Each permission the features of a phone running `os` use, and whether the
+/// phone has it, read from what it announces. Empty for a device that
+/// announced nothing (never connected), so nothing is claimed about it. An
+/// iPhone has only the ones iOS knows, and only those it has: one it doesn't
+/// announce may be something its app doesn't do yet.
+pub fn phone_permissions(os: &str, caps: &BTreeSet<String>) -> Vec<(Permission, bool)> {
     if caps.is_empty() {
         return Vec::new();
     }
-    PERMISSION_CAPS.iter().map(|(p, ids)| (*p, ids.iter().any(|id| caps.contains(*id)))).collect()
+    let iphone = os == iphone::OS;
+    PERMISSION_CAPS
+        .iter()
+        .map(|(p, ids)| (*p, ids.iter().any(|id| caps.contains(*id))))
+        .filter(|(p, has)| !iphone || (*has && iphone::has_permission(*p)))
+        .collect()
 }
 
 /// Lowest-effort upgrade among unmet requirements, and the first reason the
@@ -708,11 +778,14 @@ fn evaluate(def: &FeatureDef, ctx: &Context<'_>) -> FeatureState {
     }
 }
 
+mod iphone;
 mod registry;
 mod roles;
 
 pub use registry::*;
 pub(crate) use roles::*;
 
+#[cfg(test)]
+mod iphone_tests;
 #[cfg(test)]
 mod tests;

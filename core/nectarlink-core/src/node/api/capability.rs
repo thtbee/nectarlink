@@ -32,7 +32,7 @@ impl Node {
         let can_ask = record.caps.contains(PermAsk::CAP);
         Ok(PeerPermissions {
             power: record.power.effective(),
-            permissions: features::phone_permissions(&record.caps),
+            permissions: features::phone_permissions(&record.info.os, &record.caps),
             allows: lock(&self.shared.peer_allows).get(&peer).cloned(),
             can_ask,
         })

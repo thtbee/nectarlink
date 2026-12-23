@@ -999,10 +999,10 @@ fn announced_allows_keep_known_switches_only() {
 
 #[test]
 fn a_phone_permission_counts_as_allowed_from_its_capabilities() {
-    assert!(phone_permissions(&BTreeSet::new()).is_empty(), "never connected: nothing claimed");
+    assert!(phone_permissions("android", &BTreeSet::new()).is_empty(), "never connected: nothing claimed");
     let caps: BTreeSet<String> =
         ["notify.mirror", "call.state", "photos.read"].iter().map(|c| (*c).to_owned()).collect();
-    let perms: HashMap<Permission, bool> = phone_permissions(&caps).into_iter().collect();
+    let perms: HashMap<Permission, bool> = phone_permissions("android", &caps).into_iter().collect();
     assert_eq!(perms.get(&Permission::NotificationAccess), Some(&true));
     assert_eq!(perms.get(&Permission::Phone), Some(&true));
     assert_eq!(perms.get(&Permission::Contacts), Some(&false));
@@ -1617,7 +1617,7 @@ fn state_lines(m: &CapabilityMatrix, list: &[FeatureDef]) -> Vec<String> {
 #[test]
 fn pinned_states_for_a_peer_that_announced_nothing() {
     assert!(sanitize_capabilities(Vec::<String>::new()).is_empty());
-    assert!(phone_permissions(&BTreeSet::new()).is_empty());
+    assert!(phone_permissions("android", &BTreeSet::new()).is_empty());
 
     // The same on every PC OS.
     const SILENT_PHONE_ON_A_PC: &[&str] = &[
