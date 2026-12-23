@@ -59,6 +59,7 @@ enum FilesPreview {
     static func prepare(_ model: AppModel, _ router: Router) {
         guard let state = requested(), let pc = model.pc else { return }
         let center = TransferCenter.shared
+        model.observe { if case .transfer(let transfer) = $0 { center.apply(transfer) } }
         switch state {
         case .received:
             fill(center.received)
@@ -69,7 +70,6 @@ enum FilesPreview {
             fill(center.received)
             let transfer = PreviewModel.transfer("big", .incoming, ["Holiday.mov"], total: 2_400_000_000, done: 900_000_000, .running)
             model.apply([.transfer(transfer: transfer)])
-            center.apply(transfer)
             router.homePath = [.received]
         case .shareFrom:
             fill(center.received)
@@ -82,7 +82,6 @@ enum FilesPreview {
             }
             router.homePath = [.received]
         case .outbox:
-            model.preview(Sender(model), pcs: [pc])
             router.sheet = .sendFiles
             center.nodeStarted()
             report()
@@ -96,25 +95,14 @@ enum FilesPreview {
         }
     }
 
-    /// A core that has sent everything as soon as it's asked to.
-    private final class Sender: NectarlinkNode, @unchecked Sendable {
-        private weak var model: AppModel?
-
-        convenience init(_ model: AppModel) {
-            self.init(noHandle: .init())
-            self.model = model
-        }
-
-        override func peerOffers(id: String, capability: String) throws -> Bool { true }
-        override func sendQueue(peerId: String?) throws -> [FfiQueueItem] { [] }
-        override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String {
-            let names = files.map { if case .uri(let name, _, _) = $0 { name } else { "?" } }
-            await MainActor.run { [model] in
-                let sent = PreviewModel.transfer("shared", .outgoing, names, total: 600_000_000, done: 600_000_000, .done(saved: []))
-                model?.apply([.transfer(transfer: sent)])
-            }
-            return "shared"
-        }
+    /// What the made-up core makes of files it's given: from the share sheet they're there at
+    /// once, anything else is still on its way.
+    nonisolated static func transfer(of files: [FileToSend], for pc: String) -> Transfer {
+        let names = files.map { if case .uri(let name, _, _) = $0 { name } else { "?" } }
+        let isThere = requested() == .outbox
+        return PreviewModel.transfer(
+            "preview-sent", .outgoing, names, total: 600_000_000, done: isThere ? 600_000_000 : 200_000_000, isThere ? .done(saved: []) : .running
+        )
     }
 
     /// Copies how much memory the share sheet used to where a UI test asks for it.
@@ -153,7 +141,6 @@ enum FilesPreview {
         job.phase = .handedOver(id)
         model.apply([.transfer(transfer: transfer)])
         let center = TransferCenter.shared
-        center.apply(transfer)
         if state == .sending { center.keepGoing(id) }
         center.preview(job, paused: state == .sendingPaused ? id : nil)
         return job
