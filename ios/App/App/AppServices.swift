@@ -65,6 +65,8 @@ final class AppServices {
         // What the made-up core sends, the pairing screen hears too.
         model.observe { [weak self] event in self?.pairing.note(event) }
         PreviewModel.prepare(pairing, router, state)
+        TransferCenter.shared.attach(model, router: router) {}
+        FilesPreview.prepare(model, router)
     }
     #endif
 

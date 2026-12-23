@@ -3,6 +3,7 @@ import Foundation
 import NectarlinkCore
 import NectarlinkShared
 import Observation
+import Synchronization
 import UIKit
 import UserNotifications
 import os
@@ -39,7 +40,19 @@ final class TransferCenter {
     private(set) var isRefused = false
 
     /// Whether the core has to keep running although the app isn't on screen.
-    var holdsNodeAwake: Bool { isContinuing }
+    var holdsNodeAwake: Bool { isContinuing || holds > 0 }
+
+    /// Something else that has iOS's leave to go on: a Shortcut on iOS 27.
+    @ObservationIgnored private var holds = 0
+
+    func hold() {
+        holds += 1
+    }
+
+    func release() {
+        holds -= 1
+        if !holdsNodeAwake { workEnded() }
+    }
 
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private weak var router: Router?
@@ -101,6 +114,7 @@ final class TransferCenter {
     /// The core runs: whatever was left behind goes on, and what extensions left is taken.
     func nodeStarted() {
         listen()
+        TransferNotices.clearPaused()
         Task {
             await goOn()
             await takeOutbox()
@@ -287,6 +301,8 @@ final class TransferCenter {
                 try await hand(batch, job)
             } catch is CancellationError {
                 over(job, .cancelled)
+                // What was made after the cancel would be sent on the next start.
+                sources.remove(job.id)
             } catch let error as AppModel.NotRunning where error.status != .failed {
                 // It's kept, and goes when the core runs.
                 ledger.end(id)
@@ -348,6 +364,11 @@ final class TransferCenter {
         if job?.work?.isCancelled == true {
             // Cancel came while the core took it.
             await model.perform(pc: batch.pc) { $0.cancelTransfer(transferId: transfer) }
+        }
+        if let known = model.transfers.first(where: { $0.id == transfer }), known.isOver {
+            // A small one can be over before its ID gets here. Now it's known whose it was.
+            ledger.end(transfer)
+            apply(known)
         }
         update()
     }
@@ -427,7 +448,14 @@ final class TransferCenter {
     }
 
     private func sweep(_ active: Set<String>) async {
-        let busy = Set(jobs.filter { !$0.isOver && $0.phase != .waiting }.map(\.id)).union(undecided.map(\.id))
+        // The list was read a moment ago: what was handed over since isn't in it.
+        let busy = Set(jobs.filter { job in
+            switch job.phase {
+            case .gathering: true
+            case .handedOver(let id): model?.transfers.first { $0.id == id }?.isOver != true
+            case .waiting, .failed, .cancelled: false
+            }
+        }.map(\.id)).union(undecided.map(\.id))
         let untaken = await Task.detached { [sources] in sources.sweep(active: active, keeping: busy) }.value
         for batch in untaken where !undecided.contains(where: { $0.id == batch.id }) {
             await deliver(batch)
@@ -522,7 +550,11 @@ final class TransferCenter {
             }
             let onlyWords = batch.items.isEmpty
             if onlyWords { sources.remove(batch.id) }
-            outbox?.report(.init(pc.isConnected ? (onlyWords ? .sent : .taken) : .waiting, pcName: pc.name), for: batch.id)
+            if !pc.isConnected {
+                outbox?.report(.init(.waiting, pcName: pc.name), for: batch.id)
+            } else if onlyWords {
+                outbox?.report(.init(.sent, pcName: pc.name), for: batch.id)
+            }
         } catch is AppModel.NotRunning {
             // Next time.
             ledger.end(batch.id.uuidString)
@@ -589,8 +621,9 @@ final class TransferCenter {
             if ledger.isEmpty { ledger.reset() }
             return
         }
-        guard !ledger.isEmpty, !wanted.isEmpty else {
-            // Everything it was asked for is done.
+        let isMoving = ledger.pieces.values.contains { if case .moving = $0.step { true } else { false } }
+        guard !ledger.isEmpty, isMoving || !wanted.isEmpty else {
+            // Everything it was asked for is done, and nothing else is on its way.
             stopRun(success: true)
             return
         }
@@ -703,13 +736,32 @@ final class TransferCenter {
         try await Task.detached(operation: work).value
     }
 
+    enum FetchFailure: Error { case notFetched }
+
     /// Has iCloud fetch a file, by opening it once.
     private nonisolated static func fetch(_ address: String, from sources: OutgoingSources) async throws {
-        try await Task.detached {
-            guard let descriptor = sources.open(address) else { throw PickedItems.Failure.nothing }
-            close(descriptor)
-        }.value
+        let waiting = Mutex<(coordinator: NSFileCoordinator?, cancelled: Bool)>((nil, false))
+        let isThere = await withTaskCancellationHandler {
+            await Task.detached {
+                let descriptor = sources.open(address) { coordinator in
+                    let cancelled = waiting.withLock { state in
+                        state.coordinator = coordinator
+                        return state.cancelled
+                    }
+                    if cancelled { coordinator.cancel() }
+                }
+                if let descriptor { close(descriptor) }
+                return descriptor != nil
+            }.value
+        } onCancel: {
+            let coordinator = waiting.withLock { state in
+                state.cancelled = true
+                return state.coordinator
+            }
+            coordinator?.cancel()
+        }
         try Task.checkCancellation()
+        guard isThere else { throw FetchFailure.notFetched }
     }
 }
 

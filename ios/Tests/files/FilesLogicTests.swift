@@ -195,7 +195,7 @@ struct PCActionTests {
     }
 
     /// Sets who does the actions, for one test.
-    func running(_ run: (@MainActor (PCAction, String) async throws -> PCActionResult)?, _ test: () async throws -> Void) async rethrows {
+    func running(_ run: (@MainActor (PCAction, String, (@MainActor (Double) -> Void)?) async throws -> PCActionResult)?, _ test: () async throws -> Void) async rethrows {
         let before = PCActionDesk.run
         defer { PCActionDesk.run = before }
         PCActionDesk.run = run
@@ -204,7 +204,7 @@ struct PCActionTests {
 
     @Test func withoutAChoiceItsThePCInUse() async throws {
         var asked: [String] = []
-        try await running({ _, pc in asked.append(pc); return .done }) {
+        try await running({ _, pc, _ in asked.append(pc); return .done }) {
             try await PCActionDesk.perform(.lock, on: nil, snapshot: snapshot(), group: group)
             try await PCActionDesk.perform(.lock, on: "a", snapshot: snapshot(), group: group)
         }
@@ -212,18 +212,18 @@ struct PCActionTests {
     }
 
     @Test func failuresAreHonestAndTheControlSaysThem() async throws {
-        await running({ _, _ in throw PCActionError.noAnswer("Studio PC") }) {
+        await running({ _, _, _ in throw PCActionError.noAnswer("Studio PC") }) {
             await #expect(throws: PCActionError("Studio PC didn't answer.")) {
                 try await PCActionDesk.perform(.wake, on: "a", snapshot: snapshot(), group: group)
             }
         }
         #expect(notes.read(control: "wake") == "Studio PC didn't answer.")
-        try await running({ _, _ in .done }) { try await PCActionDesk.perform(.wake, on: "a", snapshot: snapshot(), group: group) }
+        try await running({ _, _, _ in .done }) { try await PCActionDesk.perform(.wake, on: "a", snapshot: snapshot(), group: group) }
         #expect(notes.read(control: "wake") == nil)
     }
 
     @Test func nothingIsClaimedBeforeTheAppWasEverUsed() async {
-        await running({ _, _ in .done }) {
+        await running({ _, _, _ in .done }) {
             await #expect(throws: PCActionError.noPC) { try await PCActionDesk.perform(.lock, on: nil, snapshot: nil, group: group) }
             await #expect(throws: PCActionError.noPC) { try await PCActionDesk.perform(.lock, on: nil, snapshot: snapshot(pcs: []), group: group) }
             await #expect(throws: PCActionError.noPC) { try await PCActionDesk.perform(.lock, on: "unpaired", snapshot: snapshot(), group: group) }
@@ -305,6 +305,37 @@ struct PCActionTests {
         }
         node.refusal = .Timeout
         await #expect(throws: PCActionError("Studio PC didn't answer.")) { try await runner(node).run(.lock, on: PreviewModel.studio) }
+    }
+
+    /// Sends files and says how far they are.
+    final class SendingNode: NectarlinkNode, @unchecked Sendable {
+        convenience init() { self.init(noHandle: .init()) }
+        override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { "t" }
+        override func peerOffers(id: String, capability: String) throws -> Bool { true }
+    }
+
+    @Test func aLargeSendGoesOnWhileItMovesAndSaysHowFarItIs() async throws {
+        let folder = try temporaryFolder(), file = folder.appending(path: "a")
+        try Data("abcd".utf8).write(to: file)
+        let model = makeModel()
+        model.preview(SendingNode(), pcs: [PreviewModel.pc()])
+        let center = TransferCenter(
+            sources: OutgoingSources(root: folder.appending(path: "Outgoing")), outbox: nil,
+            received: ReceivedStore(root: folder, notes: folder.appending(path: "n")), makeRun: { FakeRun() }, notify: { _, _ in }
+        )
+        center.attach(model, router: Router()) {}
+        var heard: [Double] = []
+        let sending = Task { try await PCActionRunner(model: model, center: center).run(.files([file], names: ["a.txt"]), on: PreviewModel.studio) { heard.append($0) } }
+        for _ in 0..<200 where center.jobs.first?.transfer == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(center.holdsNodeAwake)
+        for done in [1, 2, 3] as [UInt64] {
+            model.apply([.transfer(transfer: PreviewModel.transfer("t", .outgoing, ["a.txt"], total: 4, done: done, .running))])
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        model.apply([.transfer(transfer: PreviewModel.transfer("t", .outgoing, ["a.txt"], total: 4, done: 4, .done(saved: [])))])
+        #expect(try await sending.value == .done)
+        #expect(heard == heard.sorted() && heard.count >= 3)
+        #expect(!center.holdsNodeAwake)
     }
 
     @Test func itGivesUpInTime() async {

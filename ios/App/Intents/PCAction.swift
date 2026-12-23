@@ -31,7 +31,10 @@ enum PCAction: Equatable, Sendable {
 /// Whether the PC has it, or gets it later.
 enum PCActionResult: Equatable, Sendable {
     case done
+    /// The PC isn't there.
     case waiting
+    /// A part has gone, and the rest needs the app to be opened: iOS gives a Shortcut only so long.
+    case unfinished
 }
 
 /// Why it didn't work, in words Shortcuts and Siri show and say.
@@ -65,19 +68,23 @@ struct PCActionError: Error, Equatable, CustomLocalizedStringResourceConvertible
 /// widget extension has the same intents and never one of these: iOS runs them in the app.
 @MainActor
 enum PCActionDesk {
-    static var run: (@MainActor (PCAction, _ pc: String) async throws -> PCActionResult)?
+    ///
+    /// `progress` is there when iOS lets it take as long as it needs: it hears how far it is,
+    /// from 0 to 1.
+    static var run: (@MainActor (PCAction, _ pc: String, _ progress: (@MainActor (Double) -> Void)?) async throws -> PCActionResult)?
 
     /// Does `action` on `pc`, or on the PC in use, and leaves a note for its Control.
     @discardableResult
     static func perform(
-        _ action: PCAction, on pc: String?, snapshot: Snapshot? = .read(), group: URL? = AppGroup.container
+        _ action: PCAction, on pc: String?, snapshot: Snapshot? = .read(), group: URL? = AppGroup.container,
+        progress: (@MainActor (Double) -> Void)? = nil
     ) async throws -> PCActionResult {
         let notes = group.map(ControlNotes.init(group:))
         do {
             guard let snapshot, let target = pc.map({ id in snapshot.pcs.first { $0.id == id } }) ?? snapshot.selectedPC else { throw PCActionError.noPC }
             // iOS asks about the local network once, and only while the app is on screen.
             guard snapshot.connectedOnce, let run else { throw PCActionError.openFirst }
-            let result = try await run(action, target.id)
+            let result = try await run(action, target.id, progress)
             if let control = action.control { notes?.write(nil, control: control) }
             return result
         } catch {

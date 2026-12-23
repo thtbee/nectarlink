@@ -62,8 +62,17 @@ final class FileNode: NectarlinkNode, @unchecked Sendable {
         }
     }
 
-    override func sendFiles(id: String, files: [FileToSend]) async throws -> String { try take(id, files, fromApp: false) }
-    override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { try take(id, files, fromApp: true) }
+    /// Runs before the caller hears the transfer's ID.
+    let taken = Mutex<(@Sendable (String) async -> Void)?>(nil)
+
+    private func hand(_ id: String, _ files: [FileToSend], fromApp: Bool) async throws -> String {
+        let transfer = try take(id, files, fromApp: fromApp)
+        await taken.withLock { $0 }?(transfer)
+        return transfer
+    }
+
+    override func sendFiles(id: String, files: [FileToSend]) async throws -> String { try await hand(id, files, fromApp: false) }
+    override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { try await hand(id, files, fromApp: true) }
     override func sendClipboard(id: String, text: String) async throws { texts.withLock { $0.append(text) } }
     override func openLink(id: String, url: String) async throws { links.withLock { $0.append(url) } }
     override func cancelTransfer(transferId: String) { cancelled.withLock { $0.append(transferId) } }
@@ -280,6 +289,34 @@ struct TransferCenterTests {
         try await until("cleaned up") { sources.all().isEmpty }
     }
 
+    @Test func aSendCancelledWhileItGetsReadyNeverGoesLater() async throws {
+        let center = makeCenter()
+        for number in 0..<20 {
+            let job = center.send(files: [try file("\(number).txt")], to: PreviewModel.studio)
+            await Task.yield()
+            center.cancel(job)
+            await job.work?.value
+        }
+        #expect(sources.all().filter { $0.transfer == nil }.isEmpty)
+        #expect(sources.sweep(active: []).isEmpty)
+    }
+
+    @Test func filesOfAFailedSendStayForAnotherTryAndGoWhenItsCleared() async throws {
+        let center = makeCenter()
+        let job = center.send(files: [try file("a.txt")], to: PreviewModel.studio)
+        try await until("handed over") { job.transfer == "t1" }
+        node.queue.withLock { $0 = [FileNode.item("t1", .failed(error: "x"))] }
+        let failed = transfer("t1", .failed(reason: "noSpace"))
+        model.apply([.transfer(transfer: failed)])
+        center.apply(failed)
+        center.queueChanged()
+        try await Task.sleep(for: .seconds(2.5))
+        #expect(sources.batch(job.id) != nil)
+        node.queue.withLock { $0 = [] }
+        center.queueChanged()
+        try await until("cleaned up") { sources.all().isEmpty }
+    }
+
     // MARK: After the app was stopped
 
     @Test func whatMovedWhenTheAppWasStoppedIsPaused() async throws {
@@ -329,6 +366,24 @@ struct TransferCenterTests {
         #expect(outbox.state(of: id)?.state == .taken)
         center.apply(transfer("t1", .done(saved: [])))
         #expect(outbox.state(of: id) == OutboxState(.sent, pcName: "Studio PC"))
+        try await until("cleaned up") { sources.all().isEmpty }
+    }
+
+    @Test func oneThatIsOverBeforeItsIDIsKnownIsStillFinished() async throws {
+        let center = makeCenter(), model = model
+        node.taken.withLock {
+            $0 = { id in
+                await MainActor.run {
+                    let done = PreviewModel.transfer(id, .outgoing, ["p.heic"], total: 4, done: 4, .done(saved: []))
+                    model.apply([.transfer(transfer: done)])
+                    center.apply(done)
+                }
+            }
+        }
+        let id = try share(to: PreviewModel.studio)
+        await center.takeOutbox()
+        #expect(outbox.state(of: id)?.state == .sent)
+        #expect(center.ledger.isEmpty)
         try await until("cleaned up") { sources.all().isEmpty }
     }
 
