@@ -38,7 +38,7 @@ impl Node {
             tracing::warn!(error = %e, "can't clear the text of deleted chat messages");
         }
         let _ = store.reset_interrupted_sending();
-        let _ = store.expire_stale_queue_items(crate::now_unix_ms());
+        let dropped_unheard = store.expire_queue_items(crate::now_unix_ms()).unwrap_or_default();
         let _ = store.prune_cancelled_transfers(
             crate::now_unix().saturating_sub(crate::store::CANCELLED_TRANSFER_RETENTION_SECS),
         );
@@ -268,6 +268,8 @@ impl Node {
             cancelled_transfers: Mutex::new(cancelled_transfers),
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
+            sleep: Default::default(),
+            dropped_unheard: Mutex::new(dropped_unheard),
             #[cfg(feature = "test-support")]
             pin_first_path,
             #[cfg(feature = "test-support")]
@@ -275,6 +277,8 @@ impl Node {
             #[cfg(feature = "test-support")]
             session_ends: Default::default(),
         });
+
+        shared.sleep.keep_sockets(&endpoint);
 
         // Clean local app-data `incoming/` synchronously before accepting
         // sessions. Clean `downloads_dir/.nectarlink-incoming` with a bounded
@@ -375,6 +379,7 @@ impl Node {
             shared.cancel.child_token(),
         );
         watch_relay_scope(&shared);
+        watch_long_sleeps(&shared);
         crate::proximity::start(&shared);
         tracing::info!(device = %id.short(), lan = config.lan_discovery, away = config.away_mode, "node started");
         Ok(Node { shared, router: Arc::new(router) })
@@ -554,7 +559,7 @@ impl Node {
             for session in self.shared.live_sessions() {
                 if !self.shared.is_connection_allowed(&session.conn) {
                     tracing::info!(peer = %session.peer.short(), "closing non-LAN session after disabling away_mode");
-                    session.close(CLOSE_NORMAL, b"away mode disabled");
+                    session.close(CLOSE_NORMAL, AWAY_OFF);
                 }
             }
             // Only what's dialled changes (remember_addrs keeps LAN addresses
@@ -614,7 +619,8 @@ impl Node {
         });
     }
 
-    /// Stops all sessions and networking.
+    /// Stops all sessions and networking. Connected devices are told: that this one quit,
+    /// or, for a device that sleeps, that it's asleep ([`Node::suspend`]).
     pub async fn shutdown(&self) {
         self.shared.cancel.cancel();
         // No new sessions from here on: a handshake started before is closed, and
@@ -629,7 +635,7 @@ impl Node {
         crate::usb::remove_forwards(&self.shared).await;
         let sessions: Vec<_> = lock(&self.shared.sessions).drain().map(|(_, s)| s).collect();
         for session in sessions {
-            session.close(CLOSE_NORMAL, SHUTTING_DOWN);
+            session.close(CLOSE_NORMAL, self.shared.stopping_reason());
         }
         #[cfg(feature = "test-support")]
         self.shared.holds.pass("shutdown.sessions_closed").await;
@@ -649,7 +655,9 @@ impl Node {
 
     /// Subscribes to node events. Each subscriber gets its own stream.
     pub fn events(&self) -> broadcast::Receiver<NodeEvent> {
-        self.shared.events.subscribe()
+        let events = self.shared.events.subscribe();
+        self.shared.tell_unheard_drops();
+        events
     }
 
     /// The latest transfer states, rings and pairing step, as events: for an

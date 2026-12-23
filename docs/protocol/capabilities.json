@@ -619,6 +619,16 @@
       "sent_by": ["phone/android"]
     },
     {
+      "id": "presence.knows-sleep",
+      "doc": "Knows devices that sleep (`presence.sleeps`): one of them that isn't connected isn't gone, so nothing alerts, runs a rule or dials it",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"]
+    },
+    {
+      "id": "presence.sleeps",
+      "doc": "Its system stops the app whenever it isn't open (an iPhone): it isn't connected most of the time, and connects by itself when it's opened",
+      "sent_by": []
+    },
+    {
       "id": "proximity",
       "doc": "Sends (phone) or follows (PC) whether the phone is near the PC",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
