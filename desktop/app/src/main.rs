@@ -51,6 +51,7 @@ mod feed;
 mod folder_sync;
 pub(crate) use nectarlink_desktop_logic::fonts;
 mod gamepad;
+mod graphics;
 mod hdc;
 pub(crate) use nectarlink_desktop_logic::home_layout;
 // Shared by the Windows and Linux shortcut parsers; the Mac has no global shortcuts yet.

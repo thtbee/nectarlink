@@ -23,7 +23,7 @@ use windows::{
             Dxgi::{
                 Common::{DXGI_FORMAT_NV12, DXGI_SAMPLE_DESC},
                 CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_ERROR_NOT_FOUND, IDXGIAdapter1,
-                IDXGIFactory1,
+                IDXGIDevice, IDXGIFactory1,
             },
         },
         Media::MediaFoundation::{
@@ -230,6 +230,21 @@ pub(crate) fn video_adapters() -> windows::core::Result<Vec<VideoAdapter>> {
         }
         Ok(adapters)
     }
+}
+
+/// The graphics cards and their driver versions, for a problem report.
+pub(crate) fn graphics_cards() -> Vec<String> {
+    let Ok(adapters) = video_adapters() else { return Vec::new() };
+    let card = |found: VideoAdapter| {
+        // SAFETY: plain DXGI queries on an adapter we own.
+        let (desc, version) = unsafe {
+            (found.adapter.GetDesc1().ok()?, found.adapter.CheckInterfaceSupport(&IDXGIDevice::IID).ok())
+        };
+        let end = desc.Description.iter().position(|&unit| unit == 0).unwrap_or(desc.Description.len());
+        let name = String::from_utf16_lossy(&desc.Description[..end]);
+        Some(crate::graphics::card(&name, version.map(crate::graphics::driver_version).as_deref()))
+    };
+    adapters.into_iter().filter_map(card).collect()
 }
 
 fn gpu_device_manager(adapter: &VideoAdapter, codec: &str) -> windows::core::Result<IMFDXGIDeviceManager> {

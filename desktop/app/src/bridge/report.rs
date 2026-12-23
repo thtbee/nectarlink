@@ -683,7 +683,7 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
     let mut made = report::Report::new(area, other, text, just_now);
     made.parts = parts;
     let checks = doctor_checks();
-    made.devices.push(report::local_part(&diag_dir, &log_dir, pc_facts(), checks, just_now));
+    made.devices.push(report::local_part(&diag_dir, &log_dir, facts_for_a_report(), checks, just_now));
     let node = core_host::node();
     let paired = node.as_ref().and_then(|node| node.paired_devices().ok()).unwrap_or_default();
     if paired.is_empty() {
@@ -799,7 +799,7 @@ fn log_waiting() -> bool {
 
 /// What this PC says about itself in a phone's report, with its checks.
 pub fn own_facts() -> (DeviceFacts, Vec<(String, String)>) {
-    (pc_facts(), doctor_checks())
+    (facts_for_a_report(), doctor_checks())
 }
 
 fn doctor_checks() -> Vec<(String, String)> {
@@ -808,6 +808,12 @@ fn doctor_checks() -> Vec<(String, String)> {
         .into_iter()
         .map(|c| (c.id, format!("{:?}", c.outcome).to_ascii_lowercase()))
         .collect()
+}
+
+/// What this PC says about itself in a report: [`pc_facts`] and its graphics
+/// cards. The daily count doesn't carry those.
+fn facts_for_a_report() -> DeviceFacts {
+    DeviceFacts { hardware: crate::graphics::cards(), ..pc_facts() }
 }
 
 /// What this PC says about itself.

@@ -375,6 +375,8 @@ change things that need a step from you, and its notes say so.
   ([#1615](https://github.com/thtbee/nectarlink/issues/1615)).
 - **Report a problem on the PC says when you haven't written what happened,** before you send it. The log
   alone often isn't enough to find the cause.
+- **A problem report has the PC's graphics card and driver version,** which many mirroring problems and crashes
+  come down to. You see it before you send, and **About the devices** leaves it out.
 - **Reconnect and Stop reconnecting on the PC's Home no longer trade places.** Each took the other's spot
   when clicked, so clicking again undid it and could leave reconnecting off
   ([#1688](https://github.com/thtbee/nectarlink/issues/1688)).

@@ -223,6 +223,8 @@ missing.
   网络短暂变化时，投屏和文件传输不再中断
 - Report a problem on the PC says when you haven't written what happened
   在电脑上报告问题时，如果没有写明情况，发送前会提示
+- A problem report has the PC's graphics card and driver version
+  问题报告包含电脑的显卡和驱动版本
 - Reconnect and Stop reconnecting on the PC's Home no longer trade places
   电脑首页的“重新连接”和“停止自动重连”按钮不再互换位置
 - Settings changed just before Windows shuts down or restarts are kept

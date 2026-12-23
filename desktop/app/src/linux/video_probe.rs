@@ -276,6 +276,39 @@ fn fingerprint_of(app: &str, kernel: &str, nvidia: Option<&str>, drivers: &[Stri
     format!("app={app};kernel={kernel};nvidia={};drm={}", nvidia.unwrap_or("-"), drivers.join(","))
 }
 
+/// The graphics cards for a problem report, such as `amdgpu 1002:744c` or
+/// `nvidia 10de:2684, driver v570.86.16`. Reads files only, as [`fingerprint`] does.
+pub(crate) fn graphics_cards() -> Vec<String> {
+    let nvidia = std::fs::read_to_string("/sys/module/nvidia/version").ok();
+    cards_under(Path::new("/sys/class/drm"), nvidia.as_deref().map(str::trim))
+}
+
+/// NVIDIA's own driver has a version; the others are the kernel's and Mesa's.
+fn cards_under(drm_root: &Path, nvidia: Option<&str>) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(drm_root) else { return Vec::new() };
+    let mut cards: Vec<String> = entries
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with("renderD"))
+        .filter_map(|entry| {
+            let device = entry.path().join("device");
+            let target = std::fs::read_link(device.join("driver")).ok()?;
+            let driver = target.file_name()?.to_string_lossy().into_owned();
+            let id = |file: &str| {
+                let text = std::fs::read_to_string(device.join(file)).ok()?;
+                Some(text.trim().trim_start_matches("0x").to_owned())
+            };
+            // A card that isn't on PCI (a Raspberry Pi's) has no IDs.
+            let name = match (id("vendor"), id("device")) {
+                (Some(vendor), Some(device)) => format!("{driver} {vendor}:{device}"),
+                _ => driver.clone(),
+            };
+            Some(crate::graphics::card(&name, nvidia.filter(|_| driver == "nvidia")))
+        })
+        .collect();
+    cards.sort();
+    cards
+}
+
 /// The kernel driver of each render node (`renderD128` → `i915`), sorted.
 /// Reads symlinks only.
 fn render_drivers(drm_root: &Path) -> Vec<String> {
@@ -391,5 +424,15 @@ mod tests {
         link("card1", "nvidia-drm");
         assert_eq!(render_drivers(root.path()), ["i915", "nvidia"]);
         assert!(render_drivers(&root.path().join("missing")).is_empty());
+
+        // For a report, with the card's IDs where it has them.
+        let nvidia = root.path().join("renderD129/device");
+        std::fs::write(nvidia.join("vendor"), "0x10de\n").unwrap();
+        std::fs::write(nvidia.join("device"), "0x2684\n").unwrap();
+        assert_eq!(
+            cards_under(root.path(), Some("570.86.16")),
+            ["i915", "nvidia 10de:2684, driver v570.86.16"]
+        );
+        assert!(cards_under(&root.path().join("missing"), None).is_empty());
     }
 }
