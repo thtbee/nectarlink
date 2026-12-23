@@ -198,12 +198,12 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="44"/>
         <source>To</source>
-        <translation>A</translation>
+        <translation>Para</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="45"/>
         <source>To the group</source>
-        <translation>Al grupo</translation>
+        <translation>Para el grupo</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="46"/>
@@ -565,7 +565,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="108"/>
         <source>not for that device</source>
-        <translation>no para ese dispositivo</translation>
+        <translation>no es para ese dispositivo</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="109"/>
@@ -1099,7 +1099,7 @@
     <message>
         <location filename="rust_strings.h" line="18"/>
         <source>%1 · %2%, charging</source>
-        <translation>%1 · %2 %, cargando</translation>
+        <translation>%1 · %2%, cargando</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="25"/>
@@ -2424,12 +2424,12 @@
     <message>
         <location filename="rust_strings.h" line="134"/>
         <source>The phone couldn&apos;t move that app&apos;s sound here.</source>
-        <translation>El teléfono no pudo pasar aquí el sonido de esa app.</translation>
+        <translation>El teléfono no pudo pasar aquí el sonido de esa aplicación.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="138"/>
         <source>The voice chat&apos;s sound went back to the phone: the app left the chat, or the phone stopped sending it.</source>
-        <translation>El sonido del chat de voz volvió al teléfono: la app salió del chat o el teléfono dejó de enviarlo.</translation>
+        <translation>El sonido del chat de voz volvió al teléfono: la aplicación salió del chat o el teléfono dejó de enviarlo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="139"/>
@@ -2711,7 +2711,7 @@
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="345"/>
         <source>Allow contacts on %1.</source>
-        <translation>Permitir contactos en %1.</translation>
+        <translation>Permite los contactos en %1.</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="347"/>
@@ -3491,7 +3491,7 @@
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="23"/>
         <source>Keep NectarLink running in the background, or quit it.</source>
-        <translation>Mantener NectarLink funcionando en segundo plano o salir.</translation>
+        <translation>Mantén NectarLink funcionando en segundo plano o ciérralo.</translation>
     </message>
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="24"/>
@@ -3965,7 +3965,7 @@
     <message>
         <location filename="rust_strings.h" line="306"/>
         <source>Show pop-ups again.</source>
-        <translation>Volver a mostrar las ventanas emergentes.</translation>
+        <translation>Vuelve a mostrar las ventanas emergentes.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="307"/>
@@ -4083,7 +4083,7 @@
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Turn %1&apos;s flashlight on or off</source>
-        <translation>Encender o apagar la linterna de %1</translation>
+        <translation>Enciende o apaga la linterna de %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -4093,7 +4093,7 @@
     <message>
         <location filename="rust_strings.h" line="331"/>
         <source>Use %1&apos;s camera as NectarLink Webcam</source>
-        <translation>Usar la cámara de %1 como NectarLink Webcam</translation>
+        <translation>Usa la cámara de %1 como NectarLink Webcam</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="332"/>
@@ -4143,7 +4143,7 @@
     <message>
         <location filename="rust_strings.h" line="179"/>
         <source>Bring back the Island you hid</source>
-        <translation>Volver a mostrar la Island que ocultaste</translation>
+        <translation>Vuelve a mostrar Island después de ocultarla</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="180"/>
@@ -4335,7 +4335,7 @@
     <message>
         <location filename="rust_strings.h" line="251"/>
         <source>Open %1&apos;s folder</source>
-        <translation>Abrir la carpeta de %1</translation>
+        <translation>Abre la carpeta de %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="262"/>
@@ -6863,7 +6863,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="195"/>
         <source>Clipboard on in Settings › Clipboard. Phone to PC by itself needs Elevated.</source>
-        <translation>Portapapeles activado en Ajustes › Portapapeles. Del teléfono al PC de forma automática requiere Elevated.</translation>
+        <translation>Portapapeles activado en Ajustes › Portapapeles. Para enviarlo del teléfono al PC automáticamente se necesita Elevated.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="208"/>
@@ -6918,7 +6918,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="288"/>
         <source>Camera permission on the phone, and the virtual camera add-on on this PC</source>
-        <translation>Permiso de cámara en el teléfono y Complemento de cámara virtual en este PC</translation>
+        <translation>Permiso de cámara en el teléfono y el complemento de cámara virtual en este PC</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="294"/>
@@ -7204,7 +7204,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="517"/>
         <source>Desktop surfaces</source>
-        <translation>Superficies de escritorio</translation>
+        <translation>Elementos del escritorio</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="518"/>
@@ -7902,7 +7902,7 @@
     <message>
         <location filename="rust_strings.h" line="563"/>
         <source>Files deleted on the phone that stay on this PC, as the Recycle Bin can&apos;t take them: %1.</source>
-        <translation>Archivos eliminados en el teléfono que se quedan en este PC, porque no caben en la Papelera de reciclaje: %1.</translation>
+        <translation>Archivos eliminados en el teléfono que se quedan en este PC, porque la Papelera de reciclaje no los admite: %1.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="564"/>
@@ -8306,7 +8306,7 @@ Niveles de acceso en Android
         <translation>NectarLink no solicita todos los permisos al principio. Cada función es independiente:
 
 - Acceso a notificaciones: solo para recibir notificaciones del teléfono, responder directamente y usar conversaciones de chat mediante notificaciones en el PC.
-- SMS y contactos: solo para leer y enviar SMS/MMS o buscar nombres de contactos en el PC.
+- SMS y contactos: solo para leer y enviar SMS/MMS o ver los nombres de los contactos en el PC.
 - Teléfono y registro de llamadas: solo para recibir avisos de llamadas, consultar el historial o marcar desde el PC.
 - Contenido multimedia y fotos: solo para usar la galería de Fotos, la última foto de Shelf o la sincronización de carpetas.
 - Cámara y micrófono: solo mientras usas el teléfono como cámara web, haces una captura con la cámara de continuidad o grabas una nota de voz.</translation>
@@ -11970,7 +11970,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="663"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in this PC&apos;s Wi-Fi list.</source>
-        <translation>El punto de acceso de %1 no apareció. Comprueba que esté activado y selecciona %2 en la lista de Wi-Fi de este PC.</translation>
+        <translation>El punto de acceso de %1 no apareció. Comprueba que esté activado y elige %2 en la lista de Wi-Fi de este PC.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="664"/>
@@ -11995,7 +11995,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="668"/>
         <source>Location settings</source>
-        <translation>Ajustes de ubicación</translation>
+        <translation>Configuración de ubicación</translation>
     </message>
 </context>
 <context>
@@ -12170,7 +12170,7 @@ Qué necesitas
     <message>
         <location filename="../qml/IslandWindow.qml" line="1892"/>
         <source>Live calls, transfers and media</source>
-        <translation>Llamadas, transferencias y contenido multimedia en directo</translation>
+        <translation>Llamadas, transferencias y contenido multimedia en curso</translation>
     </message>
     <message>
         <source>Transferring %1 file(s)…</source>
@@ -13878,7 +13878,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="681"/>
         <source>Couldn&apos;t load messages.</source>
-        <translation>No se pudieron cargar mensajes.</translation>
+        <translation>No se pudieron cargar los mensajes.</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="683"/>
@@ -16323,7 +16323,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="475"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
-        <translation>Comprueba que %1 muestra el mismo código en su propia pantalla. Así evitarás que otra persona se empareje en medio del proceso.</translation>
+        <translation>Comprueba que %1 muestre el mismo código en su propia pantalla. Así evitarás que otra persona se empareje en medio del proceso.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="476"/>
@@ -16695,12 +16695,12 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PermissionsSection.qml" line="268"/>
         <source>Registered for Zoom, Teams and Meet.</source>
-        <translation>Registrado en Zoom, Teams y Meet.</translation>
+        <translation>Registrado para Zoom, Teams y Meet.</translation>
     </message>
     <message>
         <location filename="../qml/components/PermissionsSection.qml" line="271"/>
         <source>One-time setup (admin required) for Zoom, Teams and Meet.</source>
-        <translation>Configuración única (se requiere administrador) para Zoom, Teams y Meet.</translation>
+        <translation>Configuración única (requiere permisos de administrador) para Zoom, Teams y Meet.</translation>
     </message>
     <message>
         <location filename="../qml/components/PermissionsSection.qml" line="315"/>
@@ -18119,12 +18119,12 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="220"/>
         <source>Allow photos on %1.</source>
-        <translation>Permitir fotos en %1.</translation>
+        <translation>Permite las fotos en %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="222"/>
         <source>Couldn&apos;t load photos.</source>
-        <translation>No se pudieron cargar fotos.</translation>
+        <translation>No se pudieron cargar las fotos.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="453"/>
@@ -18803,12 +18803,12 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1037"/>
         <source>Allow photos on %1.</source>
-        <translation>Permitir fotos en %1.</translation>
+        <translation>Permite las fotos en %1.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1040"/>
         <source>Couldn&apos;t load photos.</source>
-        <translation>No se pudieron cargar fotos.</translation>
+        <translation>No se pudieron cargar las fotos.</translation>
     </message>
     <message>
         <source>%1 items</source>
@@ -19271,7 +19271,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PhotosViewerStage.qml" line="63"/>
         <source>This photo can&apos;t be shown here at full size. Another app may open it.</source>
-        <translation>Esta foto no se puede mostrar aquí a tamaño completo. Puede que otra aplicación la abra.</translation>
+        <translation>Esta foto no se puede mostrar aquí a tamaño completo. Quizá otra aplicación pueda abrirla.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosViewerStage.qml" line="90"/>
@@ -19439,7 +19439,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="1017"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
-        <translation>Estos ajustes son de un NectarLink más reciente. Actualiza NectarLink para importarlos.</translation>
+        <translation>Estos ajustes son de una versión más reciente de NectarLink. Actualiza NectarLink para importarlos.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1018"/>
@@ -19468,12 +19468,12 @@ Qué necesitas
     <message>
         <location filename="../qml/components/QuitFlow.qml" line="10"/>
         <source>It continues when you open NectarLink again.</source>
-        <translation>Continúa cuando vuelvas a abrir NectarLink.</translation>
+        <translation>Continuará cuando vuelvas a abrir NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/QuitFlow.qml" line="11"/>
         <source>They continue when you open NectarLink again.</source>
-        <translation>Continúan cuando vuelvas a abrir NectarLink.</translation>
+        <translation>Continuarán cuando vuelvas a abrir NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/QuitFlow.qml" line="25"/>
@@ -19795,7 +19795,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/RailPagesSheet.qml" line="128"/>
         <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>
-        <translation>Coloca las páginas en el orden que quieras y desactiva las que no uses. Inicio queda primero y Ajustes queda al final.</translation>
+        <translation>Coloca las páginas en el orden que quieras y desactiva las que no uses. Inicio se queda siempre el primero y Ajustes, el último.</translation>
     </message>
     <message>
         <source>Reorder pages</source>
@@ -20858,14 +20858,14 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="542"/>
         <source>When phone starts charging</source>
-        <translation>Cuando el teléfono empieza a cargarse</translation>
+        <translation>Cuando el teléfono empiece a cargarse</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/pages/SettingsPage.qml" line="662"/>
         <source>Delete %n chat notes?</source>
         <translation>
-            <numerusform>¿Eliminar %n nota del chat?</numerusform>
-            <numerusform>¿Eliminar %n notas del chat?</numerusform>
+            <numerusform>¿Eliminar %n nota de chat?</numerusform>
+            <numerusform>¿Eliminar %n notas de chat?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -20898,12 +20898,12 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2085"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
-        <translation>Si eliminas un archivo sincronizado en un lado, también se elimina del otro. En el PC va a la Papelera de reciclaje, o se queda si su unidad no tiene. En el teléfono, las fotos y los vídeos van a la papelera cuando Android dispone de ella; los demás archivos se eliminan definitivamente.</translation>
+        <translation>Si eliminas un archivo sincronizado en un lado, también se elimina del otro. En el PC va a la Papelera de reciclaje, o se queda si su unidad no tiene papelera. En el teléfono, las fotos y los vídeos van a la papelera cuando Android dispone de ella; los demás archivos se eliminan definitivamente.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2086"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
-        <translation>Un archivo sincronizado que elimines en el teléfono va a la Papelera de reciclaje del PC. Se queda si su unidad no tiene.</translation>
+        <translation>Un archivo sincronizado que elimines en el teléfono va a la Papelera de reciclaje del PC. Se queda si su unidad no tiene papelera.</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/pages/SettingsPage.qml" line="2203"/>
@@ -22038,12 +22038,12 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="79"/>
         <source>Launch in the background when you sign in.</source>
-        <translation>Iniciar en segundo plano al iniciar sesión.</translation>
+        <translation>Se abre en segundo plano al iniciar sesión.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="81"/>
         <source>Launch in the menu bar when you sign in.</source>
-        <translation>Iniciar en la barra de menús al iniciar sesión.</translation>
+        <translation>Se abre en la barra de menús al iniciar sesión.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="137"/>
@@ -22114,7 +22114,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="587"/>
         <source>Save your settings to a file, or bring them in from one on another PC. Phones, folders and passwords stay out.</source>
-        <translation>Guarda tus ajustes en un archivo o tráelos desde uno en otro PC. Los teléfonos, las carpetas y las contraseñas quedan fuera.</translation>
+        <translation>Guarda tus ajustes en un archivo o impórtalos desde uno de otro PC. Los teléfonos, las carpetas y las contraseñas quedan fuera.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="588"/>
@@ -22311,7 +22311,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="99"/>
         <source>Registered for Zoom, Teams and Meet.</source>
-        <translation>Registrado en Zoom, Teams y Meet.</translation>
+        <translation>Registrado para Zoom, Teams y Meet.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="105"/>
@@ -22321,7 +22321,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="106"/>
         <source>One-time setup (admin required) for Zoom, Teams and Meet.</source>
-        <translation>Configuración única (se requiere administrador) para Zoom, Teams y Meet.</translation>
+        <translation>Configuración única (requiere permisos de administrador) para Zoom, Teams y Meet.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="207"/>
@@ -22954,8 +22954,8 @@ Qué necesitas
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>kept %n days</source>
         <translation>
-            <numerusform>se conserva %n día</numerusform>
-            <numerusform>se conserva %n días</numerusform>
+            <numerusform>se conservan %n día</numerusform>
+            <numerusform>se conservan %n días</numerusform>
         </translation>
     </message>
     <message>
@@ -23036,7 +23036,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="396"/>
         <source>Clear all local history and caches</source>
-        <translation>Borrar todo el historial y cachés locales</translation>
+        <translation>Borrar todo el historial y las cachés locales</translation>
     </message>
     <message>
         <source>%1 items stored (max 5,000).</source>
@@ -23306,7 +23306,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsLockWakeSection.qml" line="52"/>
         <source>%1 · Turn on Wake-on-LAN in the adapter&apos;s settings.</source>
-        <translation>%1 · Activa Wake-on-LAN en los ajustes del adaptador.</translation>
+        <translation>%1 · Activa Wake-on-LAN en la configuración del adaptador.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLockWakeSection.qml" line="66"/>
@@ -24285,7 +24285,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="171"/>
         <source>Browse and download what “Your PC in your pocket” shares. It can&apos;t change anything there.</source>
-        <translation>Explorar y descargar lo que comparte “Tu PC en tu bolsillo”. No puede cambiar nada ahí.</translation>
+        <translation>Puede explorar y descargar lo que comparte “Tu PC en tu bolsillo”. No puede cambiar nada ahí.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="178"/>
@@ -24679,7 +24679,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="184"/>
         <source>Clicking a text or call in the Notifications list opens its conversation in Messages or Calls, not the phone&apos;s app in a window.</source>
-        <translation>Al hacer clic en un mensaje o una llamada de la lista de Notificaciones, se abre su conversación en Mensajes o Llamadas, no la app del teléfono en una ventana.</translation>
+        <translation>Al hacer clic en un mensaje o una llamada de la lista de Notificaciones, se abre su conversación en Mensajes o Llamadas, no la aplicación del teléfono en una ventana.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="196"/>
@@ -24705,7 +24705,7 @@ Qué necesitas
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="212"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="219"/>
         <source>Badge on the app icon</source>
-        <translation>Indicador en el icono de la app</translation>
+        <translation>Indicador en el icono de la aplicación</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="214"/>
@@ -24730,7 +24730,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="272"/>
         <source>Show other apps&apos; notifications from this PC on your phones.</source>
-        <translation>Mostrar en tus teléfonos las notificaciones de otras aplicaciones de este PC.</translation>
+        <translation>Muestra en tus teléfonos las notificaciones de otras aplicaciones de este PC.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="328"/>
@@ -24895,7 +24895,7 @@ Qué necesitas
     </message>
     <message>
         <source>Ends in %1 min. Clips still sync.</source>
-        <translation type="vanished">Termina en %1 min. Se siguen sincronizando.</translation>
+        <translation>Termina en %1 min. Los elementos se siguen sincronizando.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="261"/>
@@ -25135,12 +25135,12 @@ Qué necesitas
         <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="376"/>
         <source>Start when an app opens the camera</source>
-        <translation>Iniciar cuando una app abra la cámara</translation>
+        <translation>Iniciar cuando una aplicación abra la cámara</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="373"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its camera without asking.</source>
-        <translation>Se detiene cuando la última app la cierra. El teléfono pregunta antes, salvo que permitas a este PC iniciar su cámara sin preguntar.</translation>
+        <translation>Se detiene cuando la última aplicación la cierra. El teléfono pregunta antes, salvo que permitas a este PC iniciar su cámara sin preguntar.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="404"/>
@@ -25482,7 +25482,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2839"/>
         <source>Clear all local history and caches?</source>
-        <translation>¿Borrar todo el historial y los cachés locales?</translation>
+        <translation>¿Borrar todo el historial y las cachés locales?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2880"/>
@@ -27361,7 +27361,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="1114"/>
         <source>NectarLink sends what&apos;s waiting as soon as the phone can take it.</source>
-        <translation>NectarLink envía lo pendiente en cuanto el teléfono pueda recibirlo.</translation>
+        <translation>NectarLink enviará lo pendiente en cuanto el teléfono pueda recibirlo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1115"/>
@@ -28665,7 +28665,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="30"/>
         <source>No app is in a voice chat on the phone.</source>
-        <translation>Ninguna app está en un chat de voz en el teléfono.</translation>
+        <translation>Ninguna aplicación está en un chat de voz en el teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="31"/>
@@ -28675,7 +28675,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="32"/>
         <source>Hear and talk in a game party or app chat from this PC.</source>
-        <translation>Escucha y habla en una partida en grupo o un chat de app desde este PC.</translation>
+        <translation>Escucha y habla en una partida en grupo o un chat de aplicación desde este PC.</translation>
     </message>
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="55"/>
