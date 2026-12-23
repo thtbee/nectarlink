@@ -272,6 +272,7 @@ struct DictationLine: View {
                 ) { PhoneSettings.open() }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("remote.dictation")
     }
 

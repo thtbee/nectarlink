@@ -72,6 +72,7 @@ private struct PlayerCard: View {
         }
         .onChange(of: TrackKey(player)) { saidAt = .now }
         .task(id: player.artKey) { await loadArt() }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("playing")
     }
 

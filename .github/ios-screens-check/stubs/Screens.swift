@@ -6,3 +6,8 @@ enum ScreenStates { static let isActive = true }
 enum TransferWords {
     static func title(names: [String], files: Int) -> String { names.count == 1 ? names[0] : "\(files) files" }
 }
+
+extension URL {
+    static var applicationSupportDirectory: URL { FileManager.default.temporaryDirectory.appending(path: "support") }
+    static var documentsDirectory: URL { FileManager.default.temporaryDirectory.appending(path: "documents") }
+}

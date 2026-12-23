@@ -81,6 +81,7 @@ struct RemoteScreen: View {
                 String(localized: "remote.denied", defaultValue: "It's asking now. You can also allow it there in NectarLink's Settings, under Control."),
                 icon: .locked
             )
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("remote.denied")
         case .unsupported:
             blocked(

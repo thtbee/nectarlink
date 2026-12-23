@@ -56,6 +56,7 @@ struct PCOfflineNotice: View {
         .padding(NLSpace.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nlCardBackground()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pc.offline")
     }
 

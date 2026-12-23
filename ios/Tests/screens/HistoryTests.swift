@@ -187,7 +187,7 @@ struct ChatTests {
 
     @Test("notes written offline wait, go in order, and stay when one can't go")
     func outbox() async throws {
-        let file = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "waiting.json")
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "waiting.json")
         let outbox = ChatOutbox(file: file)
         outbox.add("one", for: "pc")
         outbox.add("two", for: "pc")

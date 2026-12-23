@@ -316,6 +316,7 @@ struct GamepadScreen: View {
         }
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("gamepad.status")
     }
 }

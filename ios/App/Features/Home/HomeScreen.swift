@@ -339,6 +339,7 @@ private struct ActivitySection: View {
                         NLRow(String(localized: "home.show_more", defaultValue: "Show \(list.count - Self.shownAtFirst) more")) { showsAll = true }
                     }
                 }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home.activity")
             }
         }
