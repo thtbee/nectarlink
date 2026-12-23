@@ -10,11 +10,6 @@ import UniformTypeIdentifiers
 /// copy, fetched from iCloud first when it isn't on the iPhone. That copy is moved into the
 /// batch, so nothing is written twice.
 enum PhotoExport {
-    /// What one picked photo gives: its file, and for a Live Photo its video when wanted.
-    struct Exported: Sendable {
-        var items: [OutgoingSources.Item]
-    }
-
     /// The file to ask the picker for: the best of what it offers. A picked item lists its
     /// original first; Live Photos are listed as such, before the picture.
     static func original(of types: [UTType]) -> UTType? {
@@ -24,6 +19,10 @@ enum PhotoExport {
     }
 
     static let liveBundle = UTType(importedAs: "com.apple.live-photo-bundle", conformingTo: .package)
+
+    static func isVideo(_ types: [UTType]) -> Bool {
+        !isLive(types) && types.contains { $0.conforms(to: .movie) }
+    }
 
     static func isLive(_ types: [UTType]) -> Bool {
         types.contains(.livePhoto) || types.contains(liveBundle)
