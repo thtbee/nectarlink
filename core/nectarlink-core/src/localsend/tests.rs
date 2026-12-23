@@ -666,6 +666,21 @@ fn a_peer_that_proved_itself_outlasts_ones_that_only_claim() {
     assert!(map.contains_key(&DeviceId([200; 32])), "the one heard from longest ago, but proven");
 }
 
+#[test]
+fn a_known_peer_says_otherwise_with_another_address_or_name() {
+    let (_, known) = listed_peer(1, "192.168.1.9", Instant::now());
+    let said = |change: fn(&mut LocalSendPeer)| {
+        let mut peer = known.peer.clone();
+        change(&mut peer);
+        known.says_otherwise(&peer)
+    };
+    assert!(!said(|_| {}));
+    assert!(!said(|p| p.device_model = Some("Pixel".into())), "still the same device at the same place");
+    assert!(said(|p| p.ip = "192.168.1.10".into()));
+    assert!(said(|p| p.port = 53318));
+    assert!(said(|p| p.alias = "Another".into()));
+}
+
 #[tokio::test]
 async fn only_requests_to_an_address_count() {
     for (headers, from_browser) in [

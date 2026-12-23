@@ -198,6 +198,47 @@ async fn a_localsend_peer_stays_while_it_answers_and_drops_off_when_it_stops() {
     pc.node.shutdown().await;
 }
 
+/// A listed peer that showed its certificate keeps its address and name when a
+/// request only says it has others. When it really moves, it's found there.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_proven_localsend_peer_moves_only_once_it_answers_at_the_new_address() {
+    let (pc, pc_port) = start_receiving_localsend().await;
+    let phone = start_localsend_in(tempfile::tempdir().unwrap(), "Pixel", DeviceKind::Phone, None).await;
+    phone.node.set_localsend_enabled(true).unwrap();
+    let phone_port = wait_localsend_receiving(&phone).await;
+    let found = pc.node.probe_localsend_peer("127.0.0.1", phone_port).await.expect("probe the phone");
+    let listed = || pc.node.localsend_peers().into_iter().find(|p| p.id == found.id).expect("still listed");
+
+    // Something else on another port says it's the phone. It's asked, and can't show the
+    // phone's certificate.
+    let other = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let says = serde_json::json!({
+        "alias": "Another name", "version": "2.1", "deviceType": "mobile", "fingerprint": found.fingerprint,
+        "port": other.local_addr().unwrap().port(), "protocol": "https", "download": false,
+    });
+    let body = serde_json::to_vec(&says).unwrap();
+    let (status, _) = localsend_request(pc_port, "POST", "/api/localsend/v2/register", &body).await;
+    assert_eq!(status, 200);
+    let (asked, _) = tokio::time::timeout(WAIT, other.accept()).await.expect("asked there").unwrap();
+    drop(asked);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!((listed().alias.as_str(), listed().port), ("Pixel", phone_port));
+
+    // The phone itself comes back elsewhere, with a new name, and says so.
+    let dir = phone.dir;
+    phone.node.shutdown().await;
+    let phone = start_localsend_in(dir, "Pixel 9", DeviceKind::Phone, None).await;
+    let new_port = wait_localsend_receiving(&phone).await;
+    assert_ne!(new_port, phone_port);
+    phone.node.probe_localsend_peer("127.0.0.1", pc_port).await.expect("the phone finds the PC");
+    eventually("the phone is listed where it is now", || {
+        (listed().alias.as_str(), listed().port) == ("Pixel 9", new_port)
+    })
+    .await;
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// A LocalSend server over plain HTTP that answers while `answering` is set.
 /// After that it takes each connection and never says a word, as a port left
 /// open by an app that is gone does.

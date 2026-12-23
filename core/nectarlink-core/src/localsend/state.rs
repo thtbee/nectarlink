@@ -114,6 +114,14 @@ pub(super) struct KnownPeer {
     pub(super) proven: bool,
 }
 
+impl KnownPeer {
+    /// Whether `now`, which claims to be this peer, is at another address or
+    /// goes by another name.
+    pub(super) fn says_otherwise(&self, now: &LocalSendPeer) -> bool {
+        (&self.peer.ip, self.peer.port, &self.peer.alias) != (&now.ip, now.port, &now.alias)
+    }
+}
+
 /// How many of something each address has open at once (connections, prompts).
 #[derive(Debug, Default)]
 pub(crate) struct SourceLimit {
@@ -450,18 +458,50 @@ impl LocalSendState {
         self.peers.lock().unwrap_or_else(|e| e.into_inner()).get(id).map(|k| k.peer.alias.clone())
     }
 
-    /// Lists `peer`, or brings what's known of it up to date. Nothing while
-    /// LocalSend isn't running: a probe that answers after it was turned off
-    /// (or stopped for USB only) must not bring a peer back to the list
-    /// [`stop`](Self::stop) cleared.
-    pub fn upsert_peer(&self, shared: &Shared, peer: LocalSendPeer) -> bool {
-        self.list_peer(shared, peer, false)
+    /// Lists `peer` as it says it is, or brings what's known of it up to date.
+    /// One that proved itself before and now says it's elsewhere, or goes by
+    /// another name, is asked there first: the list follows once it answers
+    /// with its certificate.
+    pub(super) fn upsert_peer(&self, shared: &Arc<Shared>, peer: LocalSendPeer) {
+        if let Some(peer) = self.list_peer(shared, peer, false) {
+            self.ask_moved_peer(shared, peer);
+        }
     }
 
-    /// [`Self::upsert_peer`]; `proven`, it just showed the certificate its fingerprint names.
-    fn list_peer(&self, shared: &Shared, peer: LocalSendPeer, proven: bool) -> bool {
+    /// Asks the address `peer` says it has now for its info, over HTTPS and
+    /// with its certificate, in the background. As limited as answering
+    /// announces: one that can't be asked now is asked at its next word, and
+    /// its old address drops off the list once nothing answers there.
+    fn ask_moved_peer(&self, shared: &Arc<Shared>, peer: LocalSendPeer) {
+        let Ok(ip) = peer.ip.parse::<IpAddr>() else { return };
+        if peer.port < MIN_CALLBACK_PORT {
+            return;
+        }
+        let Ok(slot) = self.register_callbacks.clone().try_acquire_owned() else { return };
+        if !self.callback_limiter.lock().unwrap_or_else(|e| e.into_inner()).try_allow(
+            ip,
+            peer.port,
+            Instant::now(),
+        ) {
+            return;
+        }
+        let shared = shared.clone();
+        tokio::spawn(async move {
+            let _ = send_register_callback(&shared, &peer.ip, peer.port, "https", &peer.fingerprint).await;
+            drop(slot);
+        });
+    }
+
+    /// Lists `peer`, or brings what's known of it up to date; `proven`, it just
+    /// showed the certificate its fingerprint names. Nothing while LocalSend
+    /// isn't running: a probe that answers after it was turned off (or stopped
+    /// for USB only) must not bring a peer back to the list
+    /// [`stop`](Self::stop) cleared. Returns the peer, and changes nothing, when
+    /// it proved itself before and must again at the address, or with the name,
+    /// it's now said to have.
+    fn list_peer(&self, shared: &Shared, peer: LocalSendPeer, proven: bool) -> Option<LocalSendPeer> {
         if peer.fingerprint == self.identity.fingerprint || peer.fingerprint.chars().count() > MAX_PEER_TEXT {
-            return false;
+            return None;
         }
         let peer = peer.bounded();
         let changed = {
@@ -469,13 +509,20 @@ impl LocalSendState {
             // Checked under the peers lock: `stop` ends the run before it
             // clears the list, so a peer is never added after that.
             if self.running.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
-                return false;
+                return None;
             }
             if downgrades(map.get(&peer.id).map(|k| &k.peer), &peer) {
-                return false;
+                return None;
             }
             let now = Instant::now();
             match map.get_mut(&peer.id) {
+                Some(known) if known.proven && !proven => {
+                    if known.says_otherwise(&peer) {
+                        return Some(peer);
+                    }
+                    known.seen = now;
+                    false
+                }
                 Some(known) => {
                     known.seen = now;
                     known.proven |= proven;
@@ -493,7 +540,7 @@ impl LocalSendState {
         if changed {
             shared.emit(NodeEvent::LocalSendChanged);
         }
-        changed
+        None
     }
 
     /// Asks each peer not heard from for [`PEER_STALE`] whether it still
@@ -1085,6 +1132,9 @@ async fn handle_udp_packet(shared: &Arc<Shared>, data: &[u8], src: SocketAddr) {
     }
 }
 
+/// Asks a peer that made itself known for its info, and lists it. With HTTPS it must
+/// show the certificate of `fingerprint`. It learns of this device too, when this
+/// device receives.
 async fn send_register_callback(
     shared: &Arc<Shared>,
     ip: &str,
@@ -1092,19 +1142,16 @@ async fn send_register_callback(
     protocol: &str,
     fingerprint: &str,
 ) -> Result<()> {
-    let our_port = shared.localsend.bound_port();
-    let dto = build_our_multicast_dto(shared, our_port, false);
-    let body = serde_json::to_vec(&dto).map_err(|e| Error::Internal(e.to_string()))?;
     let mut stream = connect_peer_stream(shared, ip, port, protocol == "https", Some(fingerprint)).await?;
-    write_http_request(
-        &mut stream,
-        "POST",
-        "/api/localsend/v2/register",
-        &format!("{ip}:{port}"),
-        Some("application/json"),
-        &body,
-    )
-    .await?;
+    let host = format!("{ip}:{port}");
+    if shared.localsend.receiving() {
+        let dto = build_our_multicast_dto(shared, shared.localsend.bound_port(), false);
+        let body = serde_json::to_vec(&dto).map_err(|e| Error::Internal(e.to_string()))?;
+        let json = Some("application/json");
+        write_http_request(&mut stream, "POST", "/api/localsend/v2/register", &host, json, &body).await?;
+    } else {
+        write_http_request(&mut stream, "GET", "/api/localsend/v2/info", &host, None, &[]).await?;
+    }
     let resp = read_http_response(&mut stream).await?;
     if (200..300).contains(&resp.status)
         && let Ok(info) = serde_json::from_slice::<InfoDto>(&resp.body)
