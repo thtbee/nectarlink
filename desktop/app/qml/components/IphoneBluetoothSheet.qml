@@ -263,11 +263,11 @@ Sheet {
             Row {
                 width: parent.width
                 spacing: 10
-                StatusDot { id: dot; y: 4; online: sheet.connected && sheet.bridge.status === "connected" && !sheet.untested }
+                StatusDot { id: dot; y: (statusTitle.height / statusTitle.lineCount - height) / 2; online: sheet.connected && sheet.bridge.status === "connected" && !sheet.untested }
                 Column {
                     width: parent.width - dot.width - 10
                     spacing: 4
-                    Txt { objectName: "statusTitle"; width: parent.width; wrapMode: Text.WordWrap; text: sheet.words.title }
+                    Txt { id: statusTitle; objectName: "statusTitle"; width: parent.width; wrapMode: Text.WordWrap; text: sheet.words.title }
                     Txt {
                         objectName: "statusHint"
                         visible: text.length > 0
