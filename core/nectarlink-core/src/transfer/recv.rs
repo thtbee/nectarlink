@@ -766,6 +766,18 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
             state
         }
     };
+    if state == TransferState::Paused
+        && let Some(session) = shared.session(&peer)
+        && let Ok(env) = Envelope::new(
+            types::FILES_PAUSED,
+            &FilesPaused { id: offer.id.clone(), have: reporter.transfer.done },
+        )
+    {
+        // An older sender ignores it.
+        shared.runtime.spawn(async move {
+            let _ = session.send(env).await;
+        });
+    }
     if matches!(state, TransferState::Paused | TransferState::Waiting) {
         // Shown first: a cancel from here on is reported after it, below or
         // by the cancel itself.

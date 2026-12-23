@@ -2,7 +2,6 @@
 package app.nectarlink.android.files
 
 import android.content.Context
-import android.text.format.Formatter
 import app.nectarlink.android.R
 import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.QueueFullKind
@@ -58,7 +57,7 @@ internal object QueueFullMessages {
         requested = error.requested,
         used = error.used,
         limit = error.limit,
-        formatBytes = { bytes -> Formatter.formatShortFileSize(context, bytes) },
+        formatBytes = { bytes -> FileSizes.short(context, bytes) },
         templates = Templates(
             bytesOnly = { req, lim ->
                 context.getString(R.string.send_queue_full_bytes, req, lim)

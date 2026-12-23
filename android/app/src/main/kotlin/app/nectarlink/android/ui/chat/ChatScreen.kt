@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory
 import android.media.ThumbnailUtils
 import android.net.Uri
 import android.os.Build
-import android.text.format.Formatter
 import android.util.LruCache
 import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,6 +53,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.ui.kit.Button
 import app.nectarlink.android.ui.kit.ConfirmDialog
 import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
@@ -587,7 +587,7 @@ private fun AttachmentBubble(
         value = loaded
     }
     var menuOpen by remember { mutableStateOf(false) }
-    val size = if (attachment.sizeBytes > 0) Formatter.formatShortFileSize(context, attachment.sizeBytes) else null
+    val size = if (attachment.sizeBytes > 0) FileSizes.short(context, attachment.sizeBytes) else null
     val missing = if (onPhone) null else stringResource(R.string.chat_file_missing)
     val meta = listOfNotNull(size, missing).joinToString(" · ")
     val summary = listOfNotNull(attachment.name, size, missing).joinToString(", ")

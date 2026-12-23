@@ -4,7 +4,6 @@ package app.nectarlink.android.ui.recorder
 import android.Manifest
 import android.media.MediaPlayer
 import android.text.format.DateUtils
-import android.text.format.Formatter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -68,6 +67,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.media.GuardPlayback
 import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecorderService
@@ -549,7 +549,7 @@ private fun RecordingRow(
         ),
     )
     val durationText = RecorderService.formatDuration(recording.durationMs)
-    val sizeText = Formatter.formatShortFileSize(context, recording.sizeBytes)
+    val sizeText = FileSizes.short(context, recording.sizeBytes)
     val markersText = if (recording.markers.isEmpty()) {
         null
     } else {

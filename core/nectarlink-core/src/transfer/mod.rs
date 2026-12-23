@@ -16,7 +16,7 @@ pub use nectarlink_protocol::messages::{RecordingMarker, files::RECORDER};
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
-        ErrorBody, FileEntry, FilesAccept, FilesControl, FilesOffer, StreamHeader, clip, files,
+        ErrorBody, FileEntry, FilesAccept, FilesControl, FilesOffer, FilesPaused, StreamHeader, clip, files,
         is_direction_mark, is_valid_file_name, is_valid_folder, mirror, types,
     },
     read_frame, write_frame,
@@ -427,6 +427,24 @@ impl Reporter {
         self.transfer.state = state;
         self.shared.emit(NodeEvent::Transfer(self.transfer.clone()));
         self.last = Instant::now();
+    }
+
+    /// Shows a send paused, at what the receiver says it has once it said so
+    /// ([`Shared::received_when_paused`] shows an answer that comes later).
+    fn pause(&mut self) {
+        self.take_received();
+        self.set(TransferState::Paused);
+        // It came between the two: that one found the transfer still running.
+        if self.take_received() {
+            self.set(TransferState::Paused);
+        }
+    }
+
+    /// Counts from what the receiver said it has, if it did; whether that changed anything.
+    fn take_received(&mut self) -> bool {
+        let Some(have) = self.shared.take_received(&self.transfer.id) else { return false };
+        let have = have.min(self.transfer.total);
+        std::mem::replace(&mut self.transfer.done, have) != have
     }
 
     fn progress(&mut self, done: u64) {

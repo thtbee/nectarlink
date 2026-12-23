@@ -191,6 +191,7 @@ pub mod types {
     pub const CAMERA_CAPTURE_CANCEL: &str = "camera.capture.cancel";
     pub const FILES_RESUME: &str = "files.resume";
     pub const FILES_CANCEL: &str = "files.cancel";
+    pub const FILES_PAUSED: &str = "files.paused";
     pub const WAKE_RELAY: &str = "wake.relay";
     pub const AUDIO_PCM: &str = "audio.pcm";
     /// Asks a phone to send its home-screen wallpaper now and again whenever

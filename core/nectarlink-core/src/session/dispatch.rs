@@ -334,7 +334,7 @@ pub(super) async fn handle(
         t if t.starts_with("unlock.linux.v1.")
             && crate::linux_unlock::handle(shared, session, &env, unlock).await? => {}
         t if t.starts_with("unlock.") && crate::unlock::handle(shared, session, &env).await? => {}
-        t if (t == types::FILES_RESUME || t == types::FILES_CANCEL)
+        t if (t == types::FILES_RESUME || t == types::FILES_CANCEL || t == types::FILES_PAUSED)
             && crate::transfer::handle_control(shared, peer, &env).await? => {}
         types::WAKE_RELAY => {
             let req = env.body::<WakeRelay>().ok();

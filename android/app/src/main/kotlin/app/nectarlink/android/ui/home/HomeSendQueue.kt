@@ -2,7 +2,6 @@
 package app.nectarlink.android.ui.home
 
 import android.net.Uri
-import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
@@ -61,7 +61,6 @@ import app.nectarlink.core.Transfer
 import app.nectarlink.core.TransferDirection
 import app.nectarlink.core.TransferStatus
 import java.io.File
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
@@ -377,7 +376,7 @@ private fun SendQueueRow(
     val progressDone = activeTransfer?.shownDone()?.toLong() ?: item.bytesDone
     val progressTotal = activeTransfer?.total?.toLong()?.takeIf { it > 0L } ?: item.totalBytes
     val progressPercent = if (status is FfiQueueStatus.Sending && isFileKind && progressTotal > 0L) {
-        ((progressDone.toDouble() / progressTotal.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
+        ((progressDone.toDouble() / progressTotal.toDouble()) * 100.0).toInt().coerceIn(0, 100)
     } else {
         null
     }
@@ -389,8 +388,8 @@ private fun SendQueueRow(
             val context = LocalContext.current
             stringResource(
                 R.string.transfer_preparing,
-                Formatter.formatShortFileSize(context, progressDone),
-                Formatter.formatShortFileSize(context, progressTotal),
+                FileSizes.short(context, progressDone),
+                FileSizes.short(context, progressTotal),
             )
         } else if (progressPercent != null) {
             stringResource(R.string.send_queue_sending_progress, progressPercent)

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
-import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
@@ -324,7 +324,7 @@ internal fun PcFilesSheet(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         val meta = if (!isDir) {
-                                            Formatter.formatShortFileSize(context, entry.size.toLong())
+                                            FileSizes.short(context, entry.size.toLong())
                                         } else {
                                             null
                                         }

@@ -21,6 +21,7 @@ impl Shared {
                 running: true,
                 last: None,
                 early_resume: None,
+                received: None,
                 local_only: false,
             },
         );
@@ -215,6 +216,7 @@ impl Shared {
                 running: true,
                 last: None,
                 early_resume: None,
+                received: None,
                 local_only: false,
             },
         );
@@ -241,6 +243,7 @@ impl Shared {
                 running,
                 last: None,
                 early_resume: None,
+                received: None,
                 local_only: false,
             },
         );
@@ -266,6 +269,7 @@ impl Shared {
                 running: true,
                 last: None,
                 early_resume: None,
+                received: None,
                 local_only: true,
             },
         );
@@ -305,6 +309,7 @@ impl Shared {
                 running: true,
                 last: None,
                 early_resume: None,
+                received: None,
                 local_only: false,
             },
         );
@@ -331,6 +336,31 @@ impl Shared {
         }
         let _ = ctrl.paused.send(true);
         true
+    }
+
+    /// The receiver of an outgoing transfer says how much it has now that it's
+    /// paused: a row already showing it paused shows that.
+    pub(crate) fn received_when_paused(&self, id: &str, peer: DeviceId, have: u64) {
+        {
+            let mut transfers = lock(&self.transfers);
+            let Some(ctrl) = transfers.get_mut(id) else { return };
+            if ctrl.peer != peer || ctrl.direction != transfer::Direction::Outgoing {
+                return;
+            }
+            ctrl.received = Some(have);
+        }
+        let shown = lock(&self.latest).paused_outgoing(id);
+        if let Some(mut shown) = shown {
+            let have = have.min(shown.total);
+            if shown.done != have {
+                shown.done = have;
+                self.emit(NodeEvent::Transfer(shown));
+            }
+        }
+    }
+
+    pub(crate) fn take_received(&self, id: &str) -> Option<u64> {
+        lock(&self.transfers).get_mut(id)?.received.take()
     }
 
     /// An incoming receive attempt ended paused or waiting, as `transfer`

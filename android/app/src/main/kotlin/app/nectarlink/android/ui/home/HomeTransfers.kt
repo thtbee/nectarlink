@@ -3,7 +3,6 @@ package app.nectarlink.android.ui.home
 
 import android.os.SystemClock
 import android.text.format.DateUtils
-import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,6 +41,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.isFinished
+import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.files.transferTitle
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -183,8 +183,8 @@ private fun TransferRow(
     val status = transfer.status
     val title = transferTitle(context.resources, transfer)
     val peerName = peer.ifEmpty { stringResource(R.string.localsend_nearby_device) }
-    val total = Formatter.formatShortFileSize(context, transfer.total.toLong())
-    val done = Formatter.formatShortFileSize(context, transfer.shownDone().toLong())
+    val total = FileSizes.short(context, transfer.total.toLong())
+    val done = FileSizes.short(context, transfer.shownDone().toLong())
     val running = status is TransferStatus.Running
     val paused = status is TransferStatus.Paused
     val waiting = status is TransferStatus.Waiting

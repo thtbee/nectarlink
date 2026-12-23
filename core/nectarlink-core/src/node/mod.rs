@@ -612,6 +612,9 @@ pub(crate) struct TransferControl {
     /// know it was paused yet: the resume travels on the control stream and
     /// can overtake the paused transfer stream's reset.
     pub early_resume: Option<std::time::Instant>,
+    /// For an outgoing one: the bytes the receiver said it has as it paused,
+    /// until the sending task counts from them.
+    pub received: Option<u64>,
     /// Driven by a local node task (such as `storage_save`) rather than a
     /// `files.*` stream, so pause/resume/cancel never send `files.resume` or
     /// `files.cancel` on the wire.

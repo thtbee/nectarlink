@@ -4,7 +4,6 @@ package app.nectarlink.android.ui.history
 import android.app.DownloadManager
 import android.content.Intent
 import android.text.format.DateUtils
-import android.text.format.Formatter
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +50,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.files.ReceivedFolder
 import app.nectarlink.android.ui.home.appendTimelinePage
 import app.nectarlink.android.ui.home.clipDirection
@@ -452,7 +452,7 @@ private fun TimelineRow(
             direction,
             // The day is over the group: only the time is left to say.
             DateUtils.formatDateTime(context, entry.timestamp * 1000L, DateUtils.FORMAT_SHOW_TIME),
-            entry.sizeBytes.toLong().takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+            entry.sizeBytes.toLong().takeIf { it > 0 }?.let { FileSizes.short(context, it) },
             entry.durationSecs.toLong().takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it) },
             timelineFileNote(entry),
             if (concealed) stringResource(R.string.clip_hidden_hint) else null,

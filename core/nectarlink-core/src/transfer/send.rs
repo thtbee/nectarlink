@@ -1067,7 +1067,7 @@ pub(crate) async fn deliver_queued_files(
 
         while *pause_rx.borrow_and_update() {
             if reporter.transfer.state != TransferState::Paused {
-                reporter.set(TransferState::Paused);
+                reporter.pause();
             }
             tokio::select! {
                 _ = cancel.cancelled() => break,
@@ -1179,6 +1179,7 @@ pub(crate) async fn deliver_queued_files(
         // Resumed: show it now, not once the receiver answers, so a pause
         // from the receiver before then still reads as a change.
         if reporter.transfer.state == TransferState::Paused {
+            reporter.take_received();
             reporter.set(TransferState::Running);
         }
 
@@ -1194,7 +1195,7 @@ pub(crate) async fn deliver_queued_files(
                 if shared.transfer_paused_by_attempt(&item.id)
                     && reporter.transfer.state != TransferState::Paused
                 {
-                    reporter.set(TransferState::Paused);
+                    reporter.pause();
                 }
             }
             Attempt::Fatal(failure) => break TransferState::Failed(failure),
@@ -1395,7 +1396,7 @@ async fn send_until_done(
         }
         while *pause_rx.borrow_and_update() {
             if reporter.transfer.state != TransferState::Paused {
-                reporter.set(TransferState::Paused);
+                reporter.pause();
             }
             tokio::select! {
                 _ = cancel.cancelled() => return TransferState::Cancelled,
@@ -1410,6 +1411,7 @@ async fn send_until_done(
         }
         // Resumed: as in the queue's loop above.
         if reporter.transfer.state == TransferState::Paused {
+            reporter.take_received();
             reporter.set(TransferState::Running);
         }
         // Woken when a session starts or ends instead of looking every second;
@@ -1449,7 +1451,7 @@ async fn send_until_done(
                 if reporter.shared.transfer_paused_by_attempt(&reporter.transfer.id)
                     && reporter.transfer.state != TransferState::Paused
                 {
-                    reporter.set(TransferState::Paused);
+                    reporter.pause();
                 }
             }
             Attempt::Fatal(failure) => return TransferState::Failed(failure),
@@ -1530,6 +1532,8 @@ async fn attempt(
     };
 
     let mut done: u64 = files.iter().zip(&have).map(|((entry, _), have)| (*have).min(entry.size)).sum();
+    // What the receiver said at an earlier pause is older than this.
+    reporter.take_received();
     reporter.transfer.done = done;
     if reporter.update_queue && done > 0 {
         let files_done = reporter.files_completed(done);
@@ -1729,7 +1733,7 @@ fn is_pause(e: &std::io::Error) -> bool {
         .is_some_and(|r| matches!(r, ReadError::Reset(code) if code.into_inner() == u64::from(files::PAUSED)))
 }
 
-/// Handles `files.resume` and `files.cancel` control messages.
+/// Handles `files.resume`, `files.paused` and `files.cancel` control messages.
 pub(crate) async fn handle_control(shared: &Arc<Shared>, peer: DeviceId, env: &Envelope) -> Result<bool> {
     match env.t.as_str() {
         types::FILES_RESUME => {
@@ -1738,6 +1742,14 @@ pub(crate) async fn handle_control(shared: &Arc<Shared>, peer: DeviceId, env: &E
                 return Err(Error::Protocol("invalid files.resume".into()));
             }
             shared.resume_transfer_from_peer(&ctrl.id, peer);
+            Ok(true)
+        }
+        types::FILES_PAUSED => {
+            let paused: FilesPaused = env.body()?;
+            if !paused.is_valid() {
+                return Err(Error::Protocol("invalid files.paused".into()));
+            }
+            shared.received_when_paused(&paused.id, peer, paused.have);
             Ok(true)
         }
         types::FILES_CANCEL => {

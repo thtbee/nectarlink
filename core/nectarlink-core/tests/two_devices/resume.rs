@@ -169,12 +169,12 @@ async fn transfer_manual_pause_and_resume_both_sides() {
     .await;
 
     phone.node.pause_transfer(&id);
-    wait_transfer(&mut phone, &id, "phone paused by receiver", |t| {
-        (t.state == TransferState::Paused).then_some(())
+    let has = wait_transfer(&mut phone, &id, "phone paused by receiver", |t| {
+        (t.state == TransferState::Paused).then_some(t.done)
     })
     .await;
-    wait_transfer(&mut pc, &id, "pc paused by receiver", |t| {
-        (t.state == TransferState::Paused).then_some(())
+    wait_transfer(&mut pc, &id, "the pc shows what the phone has", |t| {
+        (t.state == TransferState::Paused && t.done == has).then_some(())
     })
     .await;
 

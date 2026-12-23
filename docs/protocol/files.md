@@ -117,7 +117,11 @@ either as long as the session lives, not for a fixed short time.
   `.part` directory.
 - Either side manually pauses an active transfer by resetting the stream with
   application code 11 (`files::PAUSED`). Both sides keep the transfer in the
-  `Paused` state and the receiver preserves all `.part` files on disk.
+  `Paused` state and the receiver preserves all `.part` files on disk. From 0.1.8
+  the receiver then sends `t = "files.paused", b = { id: text, have: uint }`, the
+  bytes it has of all the files, and the sender shows that many: what it handed to
+  the connection can be megabytes more. It has no `id`, so an older sender
+  ignores it.
 - Either side resumes a paused transfer: the sender re-offers the transfer with
   the same `id` on a new stream; if the receiver initiates resume, it sends a
   control message `t = "files.resume", b = { id: text }` prompting the sender

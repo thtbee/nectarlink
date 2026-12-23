@@ -166,7 +166,7 @@ internal object TransferNotifications {
         lastPosted[transfer.id] = Posted(now, stage, percent)
         val incoming = transfer.direction == TransferDirection.INCOMING
         val sizeProgress = if (transfer.total > 0uL) {
-            "${android.text.format.Formatter.formatShortFileSize(context, transfer.done.toLong())} / ${android.text.format.Formatter.formatShortFileSize(context, transfer.total.toLong())}"
+            "${FileSizes.short(context, transfer.done.toLong())} / ${FileSizes.short(context, transfer.total.toLong())}"
         } else {
             ""
         }
@@ -174,13 +174,13 @@ internal object TransferNotifications {
         val text = when {
             status is TransferStatus.Paused -> context.getString(
                 R.string.transfer_paused_progress,
-                android.text.format.Formatter.formatShortFileSize(context, transfer.done.toLong()),
-                android.text.format.Formatter.formatShortFileSize(context, transfer.total.toLong()),
+                FileSizes.short(context, transfer.done.toLong()),
+                FileSizes.short(context, transfer.total.toLong()),
             )
             preparing != null -> context.getString(
                 R.string.transfer_preparing,
-                android.text.format.Formatter.formatShortFileSize(context, preparing.toLong()),
-                android.text.format.Formatter.formatShortFileSize(context, transfer.total.toLong()),
+                FileSizes.short(context, preparing.toLong()),
+                FileSizes.short(context, transfer.total.toLong()),
             )
             status is TransferStatus.Waiting -> context.getString(R.string.transfer_waiting, pcName)
             incoming -> listOf(context.getString(R.string.transfer_receiving, pcName), sizeProgress).filter { it.isNotEmpty() }.joinToString(" · ")

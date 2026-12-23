@@ -142,6 +142,22 @@ impl FilesControl {
     }
 }
 
+/// Body of `files.paused` (receiver → sender): how much of a paused transfer the
+/// receiver has, so both show the same. The sender only knows what it handed to
+/// the connection, which can be megabytes more.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FilesPaused {
+    pub id: String,
+    /// Bytes received, of all its files.
+    pub have: u64,
+}
+
+impl FilesPaused {
+    pub fn is_valid(&self) -> bool {
+        is_valid_transfer_id(&self.id)
+    }
+}
+
 /// Whether a name is a plain file name the spec allows (no path, no
 /// control characters, not `.` or `..`).
 pub fn is_valid_file_name(name: &str) -> bool {

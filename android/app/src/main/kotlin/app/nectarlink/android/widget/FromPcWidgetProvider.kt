@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.format.Formatter
 import android.view.View
 import android.webkit.MimeTypeMap
 import android.widget.RemoteViews
@@ -14,6 +13,7 @@ import androidx.core.net.toUri
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.looksSecret
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.files.FileSizes
 import app.nectarlink.core.ClipboardHistoryEntry
 import app.nectarlink.core.ClipboardItemKind
 import app.nectarlink.core.TimelineEntry
@@ -57,7 +57,7 @@ class FromPcWidgetProvider : BloomWidget() {
         } else {
             views.setViewVisibility(R.id.fp_file, View.VISIBLE)
             views.setTextViewText(R.id.fp_file_name, file.title)
-            val size = if (file.sizeBytes > 0u) Formatter.formatShortFileSize(context, file.sizeBytes.toLong()) else null
+            val size = if (file.sizeBytes > 0u) FileSizes.short(context, file.sizeBytes.toLong()) else null
             views.setTextViewText(
                 R.id.fp_file_meta,
                 meta(file.deviceName, listOfNotNull(size, Widgets.whenText(context, file.timestamp)).joinToString(" · ")),

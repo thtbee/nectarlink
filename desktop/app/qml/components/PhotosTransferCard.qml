@@ -236,7 +236,7 @@ Rectangle {
                                 : transfer.status === "preparing" ? qsTranslate("TransferItem", "Preparing · %1 of %2")
                                     .arg(Format.bytes(transfer.done)).arg(Format.bytes(transfer.total))
                                 : transfer.status === "waiting" ? qsTranslate("PhotosPage", "Waiting for %1").arg(page.deviceName)
-                                : qsTranslate("PhotosPage", "%1% · %2 / %3").arg(Math.round(transfer.progress * 100))
+                                : qsTranslate("PhotosPage", "%1% · %2 / %3").arg(Math.floor(transfer.progress * 100))
                                     .arg(Format.bytes(transfer.done)).arg(Format.bytes(transfer.total))
                                     + (transfer.rate > 0 ? " · " + qsTranslate("PhotosPage", "%1/s").arg(Format.bytes(transfer.rate)) : "")
                         }

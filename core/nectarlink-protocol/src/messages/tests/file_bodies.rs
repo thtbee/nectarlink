@@ -70,6 +70,8 @@ mod tests {
             assert!(!offer_with_hash(Some(bad.into())).is_valid(), "{bad:?}");
         }
         assert!(FilesControl { id: "abcdefghijklmnop".into() }.is_valid());
+        assert!(FilesPaused { id: "abcdefghijklmnop".into(), have: 5 }.is_valid());
+        assert!(!FilesPaused { id: "short".into(), have: 5 }.is_valid());
         assert!(!FilesControl { id: "short".into() }.is_valid());
         assert!(!FilesControl { id: "abcdefghijklmnop!".into() }.is_valid());
     }
