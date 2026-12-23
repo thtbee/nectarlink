@@ -109,11 +109,18 @@ final class IOSPlatform: Platform {
         (try? lookAtPhotos()) == nil ? nil : photos.open(id, shows: shows)
     }
 
+    func openPhotoAsJpeg(id: String) -> FileToSend? {
+        (try? lookAtPhotos()) == nil ? nil : photos.openAsJPEG(id)
+    }
+
     /// None is gone yet: iOS asks first, and the PC hears of it as a change.
     func photoDelete(ids: [String]) -> UInt32 {
         if (try? lookAtPhotos()) != nil { photos.askToDelete(ids) }
         return 0
     }
+
+    /// The user picked single photos: the PC says that there may be more.
+    func photosLimited() -> Bool { PCAccess.arePhotosLimited }
 
     private func lookAtPhotos() throws {
         guard isShared(.photos) else { throw ReadFailure.Failed(reason: "photos are off") }

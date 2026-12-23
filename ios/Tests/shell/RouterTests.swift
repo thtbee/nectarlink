@@ -50,6 +50,11 @@ struct PairingLinkTests {
         #expect(PairingLink(text) == nil)
     }
 
+    /// As a PC really writes it: "Bee's PC + 1".
+    @Test func aPlusIsASpaceAndAWrittenPlusStays() {
+        #expect(PairingLink("nectarlink://pair?v=0&id=a&s=b&n=Bee%27s+PC+%2B+1&a=192.168.1.5%3A54412")?.name == "Bee's PC + 1")
+    }
+
     @Test func aNameCannotCarryLineBreaksOrGoOnForever() {
         #expect(PairingLink("nectarlink://pair?id=a&n=One%0ATwo")?.name == "OneTwo")
         #expect(PairingLink("nectarlink://pair?id=a&n=" + String(repeating: "x", count: 500))?.name?.count == 64)

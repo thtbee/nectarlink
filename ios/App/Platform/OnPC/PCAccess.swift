@@ -93,6 +93,8 @@ final class PCAccess {
         defaults.bool(forKey: thing.key) && [.allowed, .limited].contains(readPermissions()[thing] ?? .undecided)
     }
 
+    nonisolated static var arePhotosLimited: Bool { PHPhotoLibrary.authorizationStatus(for: .readWrite) == .limited }
+
     nonisolated private static func readPermissions() -> [Thing: Permission] {
         let photos: Permission = switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
         case .notDetermined: .undecided

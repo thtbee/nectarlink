@@ -166,6 +166,16 @@ struct PhotoLibrary: Sendable {
     /// The file of a photo or video as it looks in Photos, edits included. `shows`, when not
     /// empty, are the formats the PC takes: a photo in another one comes as a JPEG.
     func open(_ id: String, shows: [String]) -> FileToSend? {
+        open(id) { !shows.isEmpty && !shows.contains($0) }
+    }
+
+    /// The same for a PC that keeps the photo and asked for JPEGs: only Apple's own format is turned into one.
+    func openAsJPEG(_ id: String) -> FileToSend? {
+        open(id) { ["heic", "heif"].contains($0) }
+    }
+
+    /// `converts` says for a photo's file name ending whether it becomes a JPEG.
+    private func open(_ id: String, converts: (String) -> Bool) -> FileToSend? {
         guard let asset = assets([id]).first, let resource = Self.original(asset) else { return nil }
         let folder = exports.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let file = folder.appending(path: "original", directoryHint: .notDirectory)
@@ -174,7 +184,7 @@ struct PhotoLibrary: Sendable {
             try Self.write(resource, to: file)
             let name = Self.name(resource)
             let ending = (name as NSString).pathExtension.lowercased()
-            if asset.mediaType == .image, !shows.isEmpty, !shows.contains(ending) {
+            if asset.mediaType == .image, converts(ending) {
                 let picture = folder.appending(path: "picture.jpg", directoryHint: .notDirectory)
                 if Self.convert(file, to: picture) {
                     try? FileManager.default.removeItem(at: file)
