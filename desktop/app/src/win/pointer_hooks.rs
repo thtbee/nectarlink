@@ -1789,6 +1789,8 @@ impl Flow {
         let caps_repeats = code == vk::CAPITAL && down && self.mods.caps_down;
         self.mods.key(code, down);
         if self.to_pc {
+            // News of it can come after the mouse: only then was this PC allowed there.
+            self.by_position |= down && takes_positions(self.device);
             if self.by_position && !caps_repeats && self.press(code, scan, extended, down) {
                 return;
             }
