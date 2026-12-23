@@ -174,11 +174,10 @@ private struct TitleModifier: ViewModifier {
     @Environment(\.nlTheme) private var theme
 
     func body(content: Content) -> some View {
-        let titled = content
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(large ? .large : .inline)
+        let titled = content.navigationTitle(title)
         if theme.isGraphite, Face.serif.covers(title) {
             titled
+            .toolbarTitleDisplayMode(large ? .large : .inline)
             // Apple shows a title view of ours in the bar also while the large one is there, so
             // it appears only once that has scrolled away.
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > NLSpace.target } action: {
@@ -205,7 +204,8 @@ private struct TitleModifier: ViewModifier {
                 }
             }
         } else {
-            titled
+            // In the bar's own row, so no empty strip stands above it.
+            titled.toolbarTitleDisplayMode(large ? .inlineLarge : .inline)
         }
     }
 }

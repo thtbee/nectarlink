@@ -93,18 +93,23 @@ SettingsSection {
                             emphasized: deviceCard.online
                         }
                         Column {
+                            objectName: "deviceWords:" + deviceCard.deviceId
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 36 - 12 - unpair.width - 12
                             Txt { width: parent.width; text: deviceCard.name; role: "title"; elide: Text.ElideRight }
                             Row {
-                                anchors.left: parent.left
+                                width: parent.width
                                 spacing: 6
                                 StatusDot {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    id: stateDot
+                                    // Beside the first line when the words need two.
+                                    y: (stateWords.height / stateWords.lineCount - height) / 2
                                     online: deviceCard.online
                                 }
                                 Txt {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    id: stateWords
+                                    width: parent.width - stateDot.width - parent.spacing
+                                    wrapMode: Text.WordWrap
                                     text: deviceCard.online ? qsTranslate("SettingsPage", "Connected")
                                         : deviceCard.device.asleep ? Iphone.asleepWord + " · " + Iphone.asleepNote(deviceCard.device.role)
                                         : qsTranslate("SettingsPage", "Not connected")
