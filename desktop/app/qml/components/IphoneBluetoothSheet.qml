@@ -181,9 +181,14 @@ Sheet {
             width: parent.width
             spacing: 10
             Row {
+                width: parent.width
                 spacing: 10
                 Spinner { anchors.verticalCenter: parent.verticalCenter }
-                Txt { text: qsTr("Looking for phones near this PC") }
+                Txt {
+                    width: parent.width - 30
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Looking for phones near this PC")
+                }
             }
             Txt {
                 width: parent.width
