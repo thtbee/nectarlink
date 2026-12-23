@@ -24,6 +24,15 @@ internal object PointerPositionParser {
     private val READER_DEVICE_LINE = Regex("""^\s*Device\s+\d+\s*:""")
 
     /**
+     * The numbers Android gave the devices called [deviceName]: it lists one
+     * once it reads its moves. Each device added gets a new number, so one just
+     * taken away and still listed can be told from the next.
+     */
+    fun deviceIds(dump: String, deviceName: String): List<String> =
+        Regex("""(?m)^\s*Device\s+(\d+)\s*:\s*${Regex.escape(deviceName)}\s*$""")
+            .findAll(dump).map { it.groupValues[1] }.distinct().toList()
+
+    /**
      * Returns `(x, y)` in pixels for [deviceName], or `null` when the device or
      * its pointer position isn't listed. Prefers an explicit `Pointer(...)`
      * entry and falls back to a `Position: (x, y)` line inside the matching
@@ -31,8 +40,7 @@ internal object PointerPositionParser {
      */
     fun parse(dump: String, deviceName: String): Pair<Float, Float>? {
         if (deviceName.isEmpty()) return null
-        val deviceRegex = Regex("""(?m)^\s*Device\s+(\d+)\s*:\s*${Regex.escape(deviceName)}\s*$""")
-        val ids = deviceRegex.findAll(dump).map { it.groupValues[1] }.distinct().toList()
+        val ids = deviceIds(dump, deviceName)
         if (ids.isEmpty()) return null
 
         val lines = dump.lines()

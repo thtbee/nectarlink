@@ -254,6 +254,10 @@ fn android_speeds_a_mouse_up_with_how_fast_it_moves() {
     // The phone may see the PC's moves spread out: at half their speed.
     assert_eq!(slowest_acceleration(1000.0), 1.0);
     assert_eq!(slowest_acceleration(6000.0), 3.0);
+    // Or bunched together: at three times it.
+    assert_eq!(fastest_acceleration(100.0), 1.0);
+    assert_eq!(fastest_acceleration(1000.0), 3.0);
+    assert_eq!(fastest_acceleration(0.0), 3.0, "it can't tell yet");
 }
 
 #[test]
@@ -372,6 +376,20 @@ fn a_quick_way_onto_the_tablet_and_a_slow_way_back_keeps_the_mouse_there() {
     // and comes back soon after.
     let moves = hand.towards_pc(2, 2000).expect("comes back at the edge");
     assert!(moves as f32 * 2.0 < off + 300.0, "{moves} moves of 2 px for {off} px");
+}
+
+#[test]
+fn after_a_slow_way_in_the_mouse_comes_back_soon_after_the_edge() {
+    // #1411: a Galaxy A03. 300 pixels in at 375 a second, and back.
+    let screen = PointerScreen { width: 720, height: 1600, scale: 1.0 };
+    let mut hand = Hand::new(screen, Side::Right, 1.0);
+    assert_eq!(hand.towards_pc(-3, 100), None);
+    assert_eq!(hand.on.at_exit_ms(hand.ms), None);
+    let moves = hand.towards_pc(3, 400).expect("comes back at the edge");
+    // The pointer is there after 100. Counted as fast as Android goes, it took 240.
+    assert!((100..=160).contains(&moves), "{moves} moves");
+    let pushed_on = hand.on.at_exit_ms(hand.ms).expect("it pushed on at the edge");
+    assert!(pushed_on < 500, "{pushed_on} ms");
 }
 
 #[test]

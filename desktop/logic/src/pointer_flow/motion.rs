@@ -72,6 +72,15 @@ pub(super) fn slowest_acceleration(speed: f32) -> f32 {
     android_acceleration(speed / 2.0)
 }
 
+/// The most Android can have sped up a move the PC made at `speed` (0: it
+/// can't tell). Moves held up on the way reach the phone bunched together,
+/// which looks faster there, so it's taken at three times the PC's. Taking
+/// every move for the fastest there is would have the PC's mouse push on at
+/// the phone's edge for a second after a slow way in (#1411).
+pub(super) fn fastest_acceleration(speed: f32) -> f32 {
+    if speed > 0.0 { android_acceleration(speed * 3.0) } else { ANDROID_FASTEST }
+}
+
 /// How far back the PC's mouse speed is measured, in ms: as far back as
 /// Android looks to measure its pointer's.
 const SPEED_WINDOW_MS: u32 = 100;
@@ -133,7 +142,8 @@ pub struct OnPhone {
     /// faster, up to [`ANDROID_FASTEST`] times, so the count alone runs behind
     /// it: in fast and back slowly, the count reaches the edge with the pointer
     /// still far from it (#892). Away from the PC this counts each move at the
-    /// fastest Android could have taken it, back towards it at the slowest.
+    /// fastest Android could have taken it at that speed, back towards it at
+    /// the slowest.
     pub(super) reach: f32,
     /// The PC's mouse speed, for how much Android sped its moves up.
     speed: Speed,
@@ -142,6 +152,9 @@ pub struct OnPhone {
     left_entry: bool,
     /// An answer that it's at that edge before then was already let pass.
     stray_passed: bool,
+    /// Since when (the hook's clock) the mouse has been pushing on at the edge
+    /// facing the PC, as counted.
+    at_exit_since: Option<u32>,
 }
 
 /// The phone's answer to "where is your pointer?".
@@ -194,6 +207,7 @@ impl OnPhone {
             speed: Speed::default(),
             left_entry: false,
             stray_passed: false,
+            at_exit_since: None,
         }
     }
 
@@ -223,12 +237,17 @@ impl OnPhone {
             PointerEdge::Left => (-counts_x as i32, dx < 0, self.x <= 0.0),
             PointerEdge::Right => (counts_x as i32, dx > 0, self.x >= max_x),
         };
+        if !counted_at_edge {
+            self.at_exit_since = None;
+        } else if pushing {
+            self.at_exit_since.get_or_insert(ms);
+        }
         // The phone's pixels towards the PC as counted, without Android's speeding up.
         let along = towards as f32 * scale;
         self.reach = if along > 0.0 {
             (self.reach - along * slowest_acceleration(speed)).max(0.0)
         } else {
-            (self.reach - along * ANDROID_FASTEST).min(max_x)
+            (self.reach - along * fastest_acceleration(speed)).min(max_x)
         };
         self.towards_exit = (self.towards_exit + towards).max(0);
         // A phone that can't say where its pointer is can't correct the count
@@ -315,6 +334,12 @@ impl OnPhone {
             PointerEdge::Left => self.x,
             PointerEdge::Right => max_x - self.x,
         };
+    }
+
+    /// How long, at `now` (the hook's clock), the mouse has been pushing on at
+    /// the edge facing the PC, for the log: what the way back took (#1411).
+    pub fn at_exit_ms(&self, now: u32) -> Option<u32> {
+        self.at_exit_since.map(|since| now.wrapping_sub(since)).filter(|&ms| ms <= u32::MAX / 2)
     }
 
     /// How far down the phone's screen the pointer is (0 to 1), to bring the

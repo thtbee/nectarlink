@@ -1,21 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::collections::VecDeque;
+
 use super::*;
 
 /// Moves pressed against the edge, in a row, before the mouse goes over: a
 /// deliberate push, not a pass along the edge to a corner.
-const PUSHES: u8 = 3;
+const PUSHES: u32 = 3;
 /// Moves pressed against the edge for an instant crossing after a deliberate
-/// fast horizontal approach into the edge (#1411).
-const INSTANT_PUSHES: u8 = 2;
-/// How far a move may go up or down and still count as a push.
+/// fast approach into the edge (#1411).
+const INSTANT_PUSHES: u32 = 2;
+/// How far up or down a push may be from where it started, before what
+/// [`PAST_SLOPE`] and [`ALONG_PX_S`] allow on top.
 const PUSH_DRIFT: i32 = 3;
+/// How far up or down a push may go for each pixel it pushes past the edge:
+/// a hand sweeping in at an angle still pushes, one sliding along doesn't.
+const PAST_SLOPE: i32 = 2;
+/// How fast a push may drift up or down (px/s), where Windows doesn't say how
+/// far past the edge it went.
+const ALONG_PX_S: i64 = 200;
 /// How far back from the edge the mouse has to go, after coming back from the
 /// phone, before a push sends it over again.
 pub(super) const REARM: i32 = 24;
 /// Longest gap between consecutive pushes against the edge before the streak
 /// resets, so resting at the edge and nudging once doesn't falsely cross (#1411).
 const MAX_PUSH_GAP_MS: u32 = 300;
+/// The same with no delay set, where so few moves cross that a cursor left at
+/// the edge mustn't add them up.
+const INSTANT_PUSH_GAP_MS: u32 = 100;
 /// Default edge dwell delay in ms (#1411): matches a brief deliberate push.
 pub const DEFAULT_DWELL_MS: u32 = 200;
 /// Maximum configurable edge dwell delay in ms (2 seconds, #1411).
@@ -23,36 +35,130 @@ pub const MAX_DWELL_MS: u32 = 2000;
 /// Tiny dwell fallback (ms) when `dwell_ms == 0` ("Instant") and the pointer
 /// crept slowly up to the edge rather than approaching with speed (#1411).
 const INSTANT_MIN_DWELL_MS: u32 = 35;
-/// Horizontal speed into the edge (px/s) that qualifies as a deliberate
-/// instant approach (#1411).
-const INSTANT_APPROACH_SPEED_PX_S: f32 = 400.0;
-/// Maximum time (ms) between the pre-edge move and first edge contact for a
-/// fast approach to count (#1411).
+/// How long a fast approach has to go on pushing for an instant crossing: a
+/// mouse at 1000 Hz makes two moves in a brush of 2 ms.
+const INSTANT_FAST_MS: u32 = 8;
+/// How soon after it reached the edge it has to: later, it's a cursor that
+/// stopped there and was nudged.
+const INSTANT_FAST_LATEST_MS: u32 = 50;
+/// Speed into the edge (px/s) that qualifies as a deliberate instant approach
+/// (#1411).
+const INSTANT_APPROACH_SPEED_PX_S: i64 = 400;
+/// How far back an approach is measured, in ms (#1411). Over several moves:
+/// one move of a fast mouse is a pixel or two, in no time by Windows' clock,
+/// which ticks every 10 to 16 ms.
 const INSTANT_APPROACH_WINDOW_MS: u32 = 80;
+/// The least an approach has to cover towards the edge, in pixels.
+const MIN_APPROACH: i32 = 8;
+/// How far up or down an approach may go for each pixel towards the edge:
+/// steeper is on its way along it.
+const APPROACH_SLOPE: i32 = 2;
+/// Moves of the approach kept at most, however fast the mouse reports.
+const APPROACH_MOVES: usize = 512;
+/// How near the top or bottom of the screen the edge is left alone, at 100 %:
+/// a maximized window's X, and the corner of the taskbar. The screen holds the
+/// cursor there on two sides, so reaching for them looks like a push.
+const CORNER_DIP: i32 = 32;
+/// How far back from the edge calls off a crossing the phone hasn't answered
+/// yet, at 100 %.
+const LET_GO_DIP: i32 = 8;
+
+/// The edge the mouse is watched at, as it is at the move seen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FacingEdge {
+    /// The PC's screens together.
+    pub desk: Bounds,
+    /// The screen the cursor is on, and its DPI (96 at 100 %).
+    pub screen: Bounds,
+    pub dpi: u32,
+    /// The part of the edge that sends the mouse over (#1462).
+    pub zone: EdgeZone,
+    /// How long it's pushed first (#1411).
+    pub dwell_ms: u32,
+}
+
+impl FacingEdge {
+    fn scaled(&self, dip: i32) -> i32 {
+        let dpi = if self.dpi == 0 { 96 } else { self.dpi };
+        i32::try_from(i64::from(dip) * i64::from(dpi) / 96).unwrap_or(i32::MAX)
+    }
+
+    /// How far `x` is from the edge on `side`: 0 on it, below 0 past it.
+    fn distance(&self, side: Side, x: i32) -> i32 {
+        match side {
+            Side::Left => x - self.desk.left,
+            Side::Right => self.desk.right - 1 - x,
+        }
+    }
+
+    /// Whether `y` is in one of the screen's corners. Never so much of a
+    /// small zone at the top or bottom that it couldn't be crossed.
+    fn in_corner(&self, y: i32) -> bool {
+        let (start, end) = self.zone.span(self.screen.top, self.screen.bottom);
+        let corner = self.scaled(CORNER_DIP).min((end - start) / 4);
+        y < self.screen.top + corner || y >= self.screen.bottom - corner
+    }
+
+    /// Whether the edge sends the mouse over at `y`.
+    fn crosses_at(&self, y: i32) -> bool {
+        self.zone.contains(y, self.screen.top, self.screen.bottom) && !self.in_corner(y)
+    }
+
+    /// Whether the mouse, now at (`x`, `y`), has left the edge on `side` since
+    /// it pushed there: it went back, or on into a corner. The phone takes a
+    /// moment to show its pointer, and the mouse has moved on by then.
+    pub fn left_by(&self, side: Side, x: i32, y: i32) -> bool {
+        self.distance(side, x) >= self.scaled(LET_GO_DIP) || self.in_corner(y)
+    }
+}
+
+/// The mouse reached the edge, and hasn't left it since.
+#[derive(Debug, Clone, Copy)]
+struct Contact {
+    ms: u32,
+    moves: u32,
+    /// It came fast enough to mean it.
+    fast: bool,
+}
+
+/// Moves pressed against the edge in a row.
+#[derive(Debug, Clone, Copy)]
+struct Push {
+    y: i32,
+    ms: u32,
+    last_ms: u32,
+    moves: u32,
+    /// How far past the edge they'd have gone, together.
+    past: i32,
+}
+
+impl Push {
+    /// Whether a move to `y` at `ms`, `past` the edge, goes on with this push,
+    /// rather than along the edge or after a rest.
+    fn goes_on(&self, y: i32, ms: u32, past: i32, gap_ms: u32) -> bool {
+        let drift = i64::from(y) - i64::from(self.y);
+        let allowed = i64::from(PUSH_DRIFT)
+            + i64::from(PAST_SLOPE) * (i64::from(self.past) + i64::from(past))
+            + ALONG_PX_S * i64::from(ms.wrapping_sub(self.ms)) / 1000;
+        ms.wrapping_sub(self.last_ms) <= gap_ms && drift.abs() <= allowed
+    }
+}
 
 /// Watches the PC's mouse for a push against the edge facing the phone.
 #[derive(Debug)]
 pub struct EdgeWatch {
     side: Side,
-    pushes: u8,
-    last: Option<(i32, i32)>,
-    last_ms: Option<u32>,
-    push_started_at: Option<u32>,
-    fast_approach: bool,
+    /// The last moves on the way to the edge: how far from it, `y` and `ms`.
+    approach: VecDeque<(i32, i32, u32)>,
+    contact: Option<Contact>,
+    push: Option<Push>,
+    pushed_ms: u32,
     armed: bool,
 }
 
 impl EdgeWatch {
     pub fn new(side: Side) -> Self {
-        EdgeWatch {
-            side,
-            pushes: 0,
-            last: None,
-            last_ms: None,
-            push_started_at: None,
-            fast_approach: false,
-            armed: true,
-        }
+        EdgeWatch { side, approach: VecDeque::new(), contact: None, push: None, pushed_ms: 0, armed: true }
     }
 
     /// The mouse came back from the phone at the edge: it has to leave the
@@ -64,104 +170,106 @@ impl EdgeWatch {
 
     /// A drag or touch gesture interrupts a push against the edge.
     pub fn clear_push(&mut self) {
-        self.pushes = 0;
-        self.last = None;
-        self.last_ms = None;
-        self.push_started_at = None;
-        self.fast_approach = false;
+        self.approach.clear();
+        self.contact = None;
+        self.push = None;
     }
 
-    /// The PC's mouse moved to (`x`, `y`) at `ms` (hook clock) on `screen`
-    /// within virtual desktop `bounds`. True when this move finishes a push
-    /// against the configured crossing `zone` for at least `dwell_ms` (#1411, #1462).
-    #[allow(clippy::too_many_arguments)]
-    pub fn moved(
-        &mut self,
-        x: i32,
-        y: i32,
-        ms: u32,
-        bounds: Bounds,
-        screen: Bounds,
-        zone: EdgeZone,
-        dwell_ms: u32,
-    ) -> bool {
-        let from_edge = match self.side {
-            Side::Left => x - bounds.left,
-            Side::Right => bounds.right - 1 - x,
-        };
-        if !self.armed {
-            if from_edge >= REARM {
-                self.armed = true;
-            }
-            self.last = Some((x, y));
-            self.last_ms = Some(ms);
-            return false;
-        }
-        let at_edge = from_edge <= 0 && zone.contains(y, screen.top, screen.bottom);
-        if !at_edge {
-            self.pushes = 0;
-            self.push_started_at = None;
-            self.fast_approach = false;
-            self.last = Some((x, y));
-            self.last_ms = Some(ms);
-            return false;
-        }
-        // A low-level hook can report a different overshoot on every push.
-        let steady = self.last.zip(self.last_ms).is_some_and(|((lx, ly), lt)| {
-            let was_at_edge = match self.side {
-                Side::Left => lx <= bounds.left,
-                Side::Right => lx >= bounds.right - 1,
-            };
-            was_at_edge
-                && zone.contains(ly, screen.top, screen.bottom)
-                && (ly - y).abs() <= PUSH_DRIFT
-                && ms.wrapping_sub(lt) <= MAX_PUSH_GAP_MS
-        });
-        if steady {
-            self.pushes = self.pushes.saturating_add(1);
-            if self.push_started_at.is_none() {
-                self.push_started_at = Some(ms);
-            }
-        } else {
-            self.pushes = 1;
-            self.push_started_at = Some(ms);
-            self.fast_approach = self.last.zip(self.last_ms).is_some_and(|((lx, ly), lt)| {
-                let was_away = match self.side {
-                    Side::Left => lx > bounds.left,
-                    Side::Right => lx < bounds.right - 1,
-                };
-                let dt = ms.wrapping_sub(lt);
-                if !was_away || dt == 0 || dt > INSTANT_APPROACH_WINDOW_MS {
-                    return false;
-                }
-                let into_edge = match self.side {
-                    Side::Left => lx - x,
-                    Side::Right => x - lx,
-                };
-                let dy = (y - ly).abs();
-                if into_edge <= 0 || into_edge < dy {
-                    return false;
-                }
-                let speed = into_edge as f32 * 1000.0 / dt as f32;
-                speed >= INSTANT_APPROACH_SPEED_PX_S
-            });
-        }
-        self.last = Some((x, y));
-        self.last_ms = Some(ms);
+    /// How long the mouse was at the edge before [`EdgeWatch::moved`] last
+    /// said it goes over.
+    pub fn pushed_ms(&self) -> u32 {
+        self.pushed_ms
+    }
 
-        let elapsed = self.push_started_at.map_or(0, |t| ms.wrapping_sub(t));
-        let dwell = dwell_ms.min(MAX_DWELL_MS);
-        let ready = if dwell == 0 {
-            (self.fast_approach && self.pushes >= INSTANT_PUSHES)
-                || (self.pushes >= PUSHES && elapsed >= INSTANT_MIN_DWELL_MS)
-        } else {
-            self.pushes >= PUSHES && elapsed >= dwell
+    /// The PC's mouse moved to (`x`, `y`) at `ms` (hook clock). True when this
+    /// move finishes a push against `edge`, for as long as it asks (#1411).
+    pub fn moved(&mut self, x: i32, y: i32, ms: u32, edge: &FacingEdge) -> bool {
+        let distance = edge.distance(self.side, x);
+        if !self.armed && distance >= REARM {
+            self.armed = true;
+        }
+        if distance > 0 {
+            self.contact = None;
+            self.push = None;
+            self.on_the_way(distance, y, ms);
+            return false;
+        }
+        if !self.armed || !edge.crosses_at(y) {
+            // Along the edge from here isn't an approach.
+            self.clear_push();
+            return false;
+        }
+        // A low-level hook sees where the move would have gone, past the
+        // edge, by a different amount each time.
+        let past = -distance;
+        let fast = self.contact.map_or_else(|| self.came_fast(past, y, ms), |contact| contact.fast);
+        let contact = self.contact.get_or_insert(Contact { ms, moves: 0, fast });
+        contact.moves = contact.moves.saturating_add(1);
+        let contact = *contact;
+
+        let dwell = edge.dwell_ms.min(MAX_DWELL_MS);
+        let gap = if dwell == 0 { INSTANT_PUSH_GAP_MS } else { MAX_PUSH_GAP_MS };
+        let push = match self.push.filter(|push| push.goes_on(y, ms, past, gap)) {
+            Some(push) => Push {
+                last_ms: ms,
+                moves: push.moves.saturating_add(1),
+                past: push.past.saturating_add(past),
+                ..push
+            },
+            None => Push { y, ms, last_ms: ms, moves: 1, past },
         };
-        if ready {
-            self.pushes = 0;
-            self.push_started_at = None;
-            self.fast_approach = false;
-            return true;
+        self.push = Some(push);
+
+        let at_edge_ms = ms.wrapping_sub(contact.ms);
+        let pushed = push.moves >= PUSHES
+            && ms.wrapping_sub(push.ms) >= if dwell == 0 { INSTANT_MIN_DWELL_MS } else { dwell };
+        // Whatever the angle: an approach along the edge isn't a fast one.
+        let swept = dwell == 0
+            && contact.fast
+            && contact.moves >= INSTANT_PUSHES
+            && (INSTANT_FAST_MS..=INSTANT_FAST_LATEST_MS).contains(&at_edge_ms);
+        if !pushed && !swept {
+            return false;
+        }
+        self.pushed_ms = at_edge_ms;
+        self.clear_push();
+        true
+    }
+
+    /// Remembers a move that isn't at the edge yet.
+    fn on_the_way(&mut self, distance: i32, y: i32, ms: u32) {
+        while self.approach.len() >= APPROACH_MOVES
+            || self
+                .approach
+                .front()
+                .is_some_and(|&(_, _, at)| ms.wrapping_sub(at) > INSTANT_APPROACH_WINDOW_MS)
+        {
+            self.approach.pop_front();
+        }
+        self.approach.push_back((distance, y, ms));
+    }
+
+    /// Whether the mouse, now at the edge (`past` it) at `y`, came there fast
+    /// and more towards it than along it. Measured from any of its last moves,
+    /// so neither a curve nor a slow start hides a quick sweep.
+    fn came_fast(&self, past: i32, y: i32, ms: u32) -> bool {
+        for &(distance, from_y, at) in self.approach.iter().rev() {
+            let took = ms.wrapping_sub(at);
+            if took > INSTANT_APPROACH_WINDOW_MS {
+                return false;
+            }
+            let into = i64::from(distance) + i64::from(past);
+            let along = (i64::from(y) - i64::from(from_y)).abs();
+            if into >= i64::from(MIN_APPROACH)
+                && along <= i64::from(APPROACH_SLOPE) * into
+                && into * 1000 >= INSTANT_APPROACH_SPEED_PX_S * i64::from(took.max(1))
+            {
+                return true;
+            }
+            // Moves further out aren't all passed on ([`NearEdge`]).
+            if distance >= NEAR {
+                return false;
+            }
         }
         false
     }

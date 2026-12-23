@@ -346,6 +346,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Beside this PC goes over quickly when you mean it, and not when you don't.** With **Edge delay** on
+  **Instant**, a move into the edge counts at any angle and with any mouse, and phones show their pointer
+  sooner. Move away before it shows, or click, and the mouse stays on the PC. The corners stay with the PC
+  too, so going for a window's X doesn't take the mouse to the phone. On Android 13 and older it also comes
+  back sooner after moving slowly. Thanks to [@hichamb1](https://github.com/hichamb1) for the report and
+  the videos ([#1411](https://github.com/thtbee/nectarlink/issues/1411)).
 - **Pair with the phone's camera before setup is done.** After scanning the PC's code, the phone stayed on
   setup's first page and never showed the code to compare. It goes to pairing now, and on to what's left
   of setup after it. Opening the same code again asks again.

@@ -1973,7 +1973,7 @@ object Elevated {
     /**
      * Starts the PC's mouse here: the pointer shows at the [edge] ("left" or
      * "right") it came in from, [y] (0 to 1) down. Null without Elevated or
-     * when it couldn't start. Takes about a second; not on the main thread.
+     * when it couldn't start. Can take a second the first time; not on the main thread.
      */
     fun pointerStart(edge: String, y: Float): PointerInfo? {
         _pointerTurn.incrementAndGet()
