@@ -405,6 +405,7 @@ async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_
             wake: signals.wake.clone(),
             own_change: signals.own_change.clone(),
             reconnect_on: signals.reconnect_on.clone(),
+            give_up_dial: Default::default(),
             cancel: node.shared.cancel.child_token(),
         },
     );

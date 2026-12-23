@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Devices whose system stops the app whenever it isn't open: an iPhone
-//! (`presence.sleeps`, docs/protocol/v0.md §5.3).
+//! (`presence.sleeps`, docs/protocol/v0.md §5.1).
 //!
 //! On such a device: [`Node::suspend`] and [`Node::resume`] around the time the
 //! app is stopped, and a pace of its own for dialing. On the other devices:
@@ -356,7 +356,7 @@ impl Shared {
         if caps.contains(capabilities::PRESENCE_KNOWS_SLEEP) {
             return Ok(());
         }
-        tracing::info!(peer = %peer.short(), app = %hello.app, "it doesn't know devices that sleep; not reconnecting to it");
+        tracing::info!(peer = %peer.short(), app = ?hello.app, "it doesn't know devices that sleep; not reconnecting to it");
         conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
         self.store.update_capabilities(peer, Some(&caps), None)?;
         self.store.set_toggle(peer, RECONNECT_TOGGLE, false)?;
@@ -718,7 +718,10 @@ mod tests {
         let usable = |port| usable_addrs(&given, port).iter().map(ToString::to_string).collect::<Vec<_>>();
         assert_eq!(usable(4000), ["192.168.1.20:4000", "[fd00::5]:4000"]);
         assert!(usable(0).is_empty());
-        assert_eq!(usable_addrs(&["::ffff:10.0.0.7".into()], 1), ["10.0.0.7:1".parse().unwrap()]);
+        assert_eq!(
+            usable_addrs(&["::ffff:10.0.0.7".into()], 1),
+            ["10.0.0.7:1".parse::<SocketAddr>().unwrap()]
+        );
     }
 
     #[test]

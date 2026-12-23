@@ -182,7 +182,6 @@ fn device_info_and_battery_round_trip_when_already_clean() {
             accent: Some(0x00FF_8800),
             screen: Some(screen),
             install_id: Some("0123456789abcdef0123456789abcdef".into()),
-            app: None,
         },
         DeviceInfo {
             name: "Desk".into(),
@@ -193,7 +192,6 @@ fn device_info_and_battery_round_trip_when_already_clean() {
             accent: None,
             screen: None,
             install_id: None,
-            app: None,
         },
     ]);
     assert_round_trips::<_, core::Battery>([
@@ -254,7 +252,6 @@ fn what_the_app_sends_is_cleaned_on_the_way_in() {
         accent: None,
         screen: Some(ScreenShape { v: 99, aspect: 0.5, corners: None, cutouts: vec![], cutout_path: None }),
         install_id: Some("not-an-install-id".into()),
-        app: None,
     };
     let clean = round_trip::<_, core::DeviceInfo>(info);
     assert_eq!(clean.model, None);
