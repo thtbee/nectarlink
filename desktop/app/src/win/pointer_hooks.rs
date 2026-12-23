@@ -12,6 +12,10 @@
 //! phone's pointer is pushed against its edge facing the PC, on Ctrl+Alt+Esc,
 //! or as soon as the phone stops answering. `pointer_flow` has the arithmetic.
 //!
+//! The phone can also sit above the PC (#1450): then it's the top edge, where
+//! a maximized window has its title, tabs and buttons, so a push there has to
+//! go on for longer (`pointer_flow::AtTop`).
+//!
 //! The user's own shortcuts (`beside_shortcuts`, #1411, #1633) also take it
 //! over and back. Windows fires them while the mouse is on the PC; over there
 //! it never sees the keys, so the keyboard hook finds them
@@ -68,11 +72,13 @@ use windows::Win32::{
             VK_XBUTTON2,
         },
         Shell::{
-            QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
+            ABE_TOP, ABM_GETAUTOHIDEBAREX, APPBARDATA, QUNS_BUSY, QUNS_PRESENTATION_MODE,
+            QUNS_RUNNING_D3D_FULL_SCREEN, SHAppBarMessage, SHQueryUserNotificationState,
         },
         WindowsAndMessaging::{
             CURSOR_SHOWING, CURSORINFO, CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow,
-            DispatchMessageW, GetClipCursor, GetCursorInfo, GetCursorPos, GetMessageW, GetSystemMetrics,
+            DispatchMessageW, GA_ROOT, GetAncestor, GetClassNameW, GetClipCursor, GetCursorInfo,
+            GetCursorPos, GetDesktopWindow, GetMessageW, GetShellWindow, GetSystemMetrics, GetWindowRect,
             HC_ACTION, HHOOK, HWND_TOPMOST, IDC_ARROW, KBDLLHOOKSTRUCT, KillTimer, LLKHF_EXTENDED,
             LLMHF_INJECTED, LWA_ALPHA, LoadCursorW, MA_NOACTIVATE, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE,
             PeekMessageW, PostThreadMessageW, RegisterClassExW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
@@ -83,7 +89,7 @@ use windows::Win32::{
             WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE,
             WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSKEYDOWN, WM_SYSKEYUP,
             WM_TIMER, WM_WINDOWPOSCHANGED, WM_XBUTTONDOWN, WM_XBUTTONUP, WNDCLASSEXW, WS_EX_LAYERED,
-            WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+            WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WindowFromPoint,
         },
     },
 };
@@ -91,9 +97,9 @@ use windows::core::w;
 
 use super::edge_drop;
 use crate::pointer_flow::{
-    self, Accents, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, FacingEdge, Held, KeyAction, KeyEvent,
-    KeyOwners, KeyTo, LagLog, Late, Lone, NearEdge, OnPhone, Paging, PcKey, Report, Seen, Shortcut, Side,
-    Stroke, Typed, vk,
+    self, Accents, Answer, AtTop, Bounds, DragEvent, DragScroll, EdgeWatch, FacingEdge, Held, KeyAction,
+    KeyEvent, KeyOwners, KeyTo, LagLog, Late, Lone, NearEdge, OnPhone, Paging, PcKey, Report, Seen, Shortcut,
+    Side, Stroke, Typed, vk,
 };
 
 /// What the hooks saw, and what came back from the phone.
@@ -167,8 +173,8 @@ static TARGET: Mutex<Option<(DeviceId, Side)>> = Mutex::new(None);
 static HOOKS: Mutex<Option<u32>> = Mutex::new(None);
 /// The same, for what must not wait: 0 while there's none.
 static HOOK_THREAD: AtomicU32 = AtomicU32::new(0);
-/// Whether the phone is on the PC's left (for the hook).
-static ON_THE_LEFT: AtomicBool = AtomicBool::new(false);
+/// Which side of the PC the phone is on (for the hook): [`side_now`].
+static SIDE: AtomicU8 = AtomicU8::new(0);
 /// To the hook thread: watch the keyboard too (`wparam` 1) or not any more (0).
 const WM_WATCH_KEYS: u32 = WM_APP + 1;
 /// The window that catches a touchpad's scrolling under the held cursor
@@ -278,7 +284,12 @@ pub fn configure(target: Option<(DeviceId, Side)>) {
         return;
     }
     *current = target;
-    ON_THE_LEFT.store(matches!(target, Some((_, Side::Left))), Ordering::Relaxed);
+    let side = match target {
+        Some((_, Side::Left)) => 1,
+        Some((_, Side::Top)) => 2,
+        Some((_, Side::Right)) | None => 0,
+    };
+    SIDE.store(side, Ordering::Relaxed);
     // The flow for the old phone or side ends, giving the mouse back.
     queue(Event::Stop);
     match target {
@@ -299,6 +310,15 @@ pub fn configure(target: Option<(DeviceId, Side)>) {
     drop(current);
     sync_hooks();
     edge_drop::pointer_target_changed();
+}
+
+/// The side [`configure`] last set.
+fn side_now() -> Side {
+    match SIDE.load(Ordering::Relaxed) {
+        1 => Side::Left,
+        2 => Side::Top,
+        _ => Side::Right,
+    }
 }
 
 /// Whether the phone beside the PC is there to take the mouse.
@@ -698,11 +718,39 @@ fn near_the_edge(seen: Seen) -> [Option<Seen>; 2] {
     thread_local! {
         static NEAR: std::cell::RefCell<NearEdge> = std::cell::RefCell::default();
     }
-    // SAFETY: GetSystemMetrics has no preconditions.
-    let (left, width) =
-        unsafe { (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN)) };
-    let side = if ON_THE_LEFT.load(Ordering::Relaxed) { Side::Left } else { Side::Right };
-    NEAR.with_borrow_mut(|near| near.pass(side, left, left + width, seen))
+    let from_edge = match side_now() {
+        // SAFETY: GetSystemMetrics has no preconditions.
+        Side::Left => seen.x - unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) },
+        Side::Right => {
+            // SAFETY: as above.
+            let (left, width) =
+                unsafe { (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN)) };
+            left + width - 1 - seen.x
+        }
+        Side::Top => from_top(seen),
+    };
+    NEAR.with_borrow_mut(|near| near.pass(from_edge, seen))
+}
+
+/// How far a move is from the top edge facing the phone, in the hook. Each
+/// screen has its own, so they're looked up now and then, not at every move.
+fn from_top(seen: Seen) -> i32 {
+    /// How long the screens are taken to stay as they are, in ms.
+    const FRESH_MS: u32 = 1_000;
+    thread_local! {
+        /// When they were looked up (the hook's clock), and what they were.
+        static SCREENS: std::cell::RefCell<Option<(u32, Vec<Bounds>)>> = const { std::cell::RefCell::new(None) };
+    }
+    SCREENS.with_borrow_mut(|known| {
+        if known.as_ref().is_none_or(|(at, _)| seen.ms.wrapping_sub(*at) > FRESH_MS) {
+            *known = Some((seen.ms, screens()));
+        }
+        let screens = known.as_ref().map_or(&[][..], |(_, screens)| screens);
+        match pointer_flow::screen_of(screens, seen.x, seen.y) {
+            Some(screen) if pointer_flow::faces_up(screens, screen) => seen.y - screen.top,
+            _ => i32::MAX,
+        }
+    })
 }
 
 /// Whether a move to (`x`, `y`), just after the mouse came back from the
@@ -876,17 +924,111 @@ fn dpi_at(x: i32, y: i32) -> u32 {
     if read.is_ok() && dpi_x > 0 { dpi_x } else { 96 }
 }
 
-/// The edge facing `device`, for the mouse at (`x`, `y`), which may be past it.
-fn facing_edge(device: &DeviceId, x: i32, y: i32) -> FacingEdge {
-    let desk = desktop();
-    let (x, y) = (x.clamp(desk.left, desk.right - 1), y.clamp(desk.top, desk.bottom - 1));
+/// The PC's screens, each on its own.
+pub(super) fn screens() -> Vec<Bounds> {
+    super::displays::list()
+        .into_iter()
+        .map(|d| Bounds { left: d.rect.left, top: d.rect.top, right: d.rect.right, bottom: d.rect.bottom })
+        .collect()
+}
+
+/// Where a move to (`x`, `y`), which may be past an edge, leaves the cursor,
+/// and the screen it's on then.
+fn on_screen(side: Side, screens: &[Bounds], x: i32, y: i32) -> ((i32, i32), Bounds) {
+    let within = |b: Bounds| (x.clamp(b.left, b.right - 1), y.clamp(b.top, b.bottom - 1));
+    match pointer_flow::screen_of(screens, x, y).filter(|_| side.is_level()) {
+        Some(screen) => (within(screen), screen),
+        None => {
+            let at = within(desktop());
+            (at, screen_at(at.0, at.1))
+        }
+    }
+}
+
+/// The edge facing `device` on `side`, for the mouse at (`x`, `y`), which may
+/// be past it.
+fn facing_edge(device: &DeviceId, side: Side, x: i32, y: i32) -> FacingEdge {
+    let screens = if side.is_level() { screens() } else { Vec::new() };
+    let ((cx, cy), screen) = on_screen(side, &screens, x, y);
+    let at_top = match side {
+        Side::Left | Side::Right => AtTop::Nothing,
+        Side::Top if !pointer_flow::faces_up(&screens, screen) => AtTop::Screen,
+        // Only asked at the edge itself.
+        Side::Top if y > screen.top => AtTop::Nothing,
+        Side::Top => at_the_top(screen, cx),
+    };
     FacingEdge {
-        desk,
-        screen: screen_at(x, y),
-        dpi: dpi_at(x, y),
+        desk: desktop(),
+        screen,
+        dpi: dpi_at(cx, cy),
         zone: crate::settings::beside_edge_zone(device),
         dwell_ms: crate::settings::beside_dwell_ms(device),
+        at_top,
     }
+}
+
+/// What's at the top of `screen`, at the column `x`, that a push against that
+/// edge could be for (#1450).
+fn at_the_top(screen: Bounds, x: i32) -> AtTop {
+    if bar_hides_at_the_top(screen) {
+        return AtTop::HiddenBar;
+    }
+    // SAFETY: plain window queries, which take a window that went away
+    // meanwhile; GetWindowRect writes the rectangle.
+    let (window, rect) = unsafe {
+        let window = GetAncestor(WindowFromPoint(POINT { x, y: screen.top }), GA_ROOT);
+        let mut rect = RECT::default();
+        if window.is_invalid()
+            || window == GetDesktopWindow()
+            || window == GetShellWindow()
+            || GetWindowRect(window, &mut rect).is_err()
+        {
+            return AtTop::Nothing;
+        }
+        (window, rect)
+    };
+    // The desktop's own, with its icons, where the wallpaper has a window over it.
+    if matches!(window_class(window).as_str(), "Progman" | "WorkerW") {
+        return AtTop::Nothing;
+    }
+    // A thin strip that catches drops or shows an edge isn't something to click.
+    const LEAST_DIP: i64 = 12;
+    let shown = i64::from(rect.bottom - rect.top.max(screen.top));
+    if shown * 96 >= LEAST_DIP * i64::from(dpi_at(x, screen.top)) { AtTop::Window } else { AtTop::Nothing }
+}
+
+/// Whether a taskbar hides at the top of `screen`. Explorer is asked, so not
+/// at every move against the edge.
+fn bar_hides_at_the_top(screen: Bounds) -> bool {
+    const FRESH: std::time::Duration = std::time::Duration::from_secs(1);
+    thread_local! {
+        static ANSWER: std::cell::Cell<Option<(Instant, Bounds, bool)>> = const { std::cell::Cell::new(None) };
+    }
+    if let Some((at, of, hides)) = ANSWER.get()
+        && of == screen
+        && at.elapsed() < FRESH
+    {
+        return hides;
+    }
+    let mut bar = APPBARDATA {
+        cbSize: std::mem::size_of::<APPBARDATA>() as u32,
+        uEdge: ABE_TOP,
+        rc: RECT { left: screen.left, top: screen.top, right: screen.right, bottom: screen.bottom },
+        ..Default::default()
+    };
+    // SAFETY: a sized APPBARDATA; the answer is the window of a bar that hides
+    // at that edge of that screen, or none.
+    let hides = unsafe { SHAppBarMessage(ABM_GETAUTOHIDEBAREX, &mut bar) } != 0;
+    ANSWER.set(Some((Instant::now(), screen, hides)));
+    hides
+}
+
+/// The class of `window`; empty when it can't be read.
+fn window_class(window: HWND) -> String {
+    let mut class = [0; 32];
+    // SAFETY: the buffer is writable.
+    let read = unsafe { GetClassNameW(window, &mut class) }.max(0) as usize;
+    String::from_utf16_lossy(&class[..read.min(class.len())])
 }
 
 /// What goes to the phone (or the other PC), in order.
@@ -1215,8 +1357,11 @@ enum State {
     Watching(EdgeWatch),
     /// Asked the phone to show its pointer; the reply's on its way.
     Entering {
+        /// Where it left the PC: on the edge, on `screen`, `along` (0 to 1) of
+        /// the way along that.
         at: (i32, i32),
-        y: f32,
+        screen: Bounds,
+        along: f32,
         /// When it was asked.
         since: Instant,
         /// How long the mouse had pushed against the edge, when that's what
@@ -1370,10 +1515,12 @@ impl Flow {
                 if !can_push {
                     watch.clear_push();
                     // Clears a release the hooks missed, for the next move.
-                    let _ = buttons_held();
+                    if buttons_held() {
+                        watch.pressed();
+                    }
                     return;
                 }
-                if watch.moved(x, y, ms, &facing_edge(&self.device, x, y)) {
+                if watch.moved(x, y, ms, &facing_edge(&self.device, self.side, x, y)) {
                     if let Some(why) = pc_has_the_mouse() {
                         tracing::debug!(why, "the mouse stays: an app here has it");
                         watch.disarm();
@@ -1386,11 +1533,11 @@ impl Flow {
                     }
                 }
             }
-            (State::Watching(watch), Event::Pressed) => watch.clear_push(),
+            (State::Watching(watch), Event::Pressed) => watch.pressed(),
             // The phone takes a moment to show its pointer. The mouse that has
             // moved on by then stays here (#1411), whoever moved it.
             (State::Entering { pushed_ms: Some(_), .. }, Event::Moved(x, y, ..)) => {
-                if facing_edge(&self.device, x, y).left_by(self.side, x, y) {
+                if facing_edge(&self.device, self.side, x, y).left_by(self.side, x, y) {
                     self.call_off("it left the edge");
                 }
             }
@@ -1404,9 +1551,10 @@ impl Flow {
                 }
                 crate::transfers::send_share(self.device, paths);
             }
-            (State::Entering { at, y, since, pushed_ms }, Event::Entered(handoff, Ok(screen)))
-                if handoff == self.handoff =>
-            {
+            (
+                State::Entering { at, screen: monitor, along, since, pushed_ms },
+                Event::Entered(handoff, Ok(screen)),
+            ) if handoff == self.handoff => {
                 // A new local gesture can begin while the phone answers.
                 // An app here keeps the mouse from the edge, not from the shortcut.
                 if buttons_held() || (self.came_from.is_none() && pc_has_the_mouse().is_some()) {
@@ -1414,16 +1562,10 @@ impl Flow {
                     self.come_back(None, "a local drag began");
                     return;
                 }
-                let ((x, py), fraction) = (*at, *y);
+                let ((x, py), fraction, monitor) = (*at, *along, *monitor);
                 let (pushed_ms, answered_ms) = (*pushed_ms, pointer_flow::ms_since(*since));
-                // The hook sees where a push would have gone, past the edge:
-                // it comes back to the edge itself.
-                let desk = desktop();
-                let x = x.clamp(desk.left, desk.right - 1);
-                let py = py.clamp(desk.top, desk.bottom - 1);
                 EDGE_X.store(x, Ordering::Relaxed);
                 EDGE_Y.store(py, Ordering::Relaxed);
-                let monitor = screen_at(x, py);
                 let (cx, cy) = ((monitor.left + monitor.right) / 2, (monitor.top + monitor.bottom) / 2);
                 PARK_X.store(cx, Ordering::Relaxed);
                 PARK_Y.store(cy, Ordering::Relaxed);
@@ -1513,7 +1655,7 @@ impl Flow {
                 // straight away; otherwise ask once at a time (#1455).
                 if step.pushing_out && *buttons == 0 && !drag.is_active() {
                     if track.count_only() {
-                        let fraction = track.height_fraction();
+                        let fraction = track.along_fraction();
                         self.come_back(Some(fraction), "at the edge");
                     } else if !*asked_where {
                         *asked_where = true;
@@ -1551,16 +1693,16 @@ impl Flow {
                 }
                 match track.answered(answer) {
                     Report::AtExit => {
-                        let fraction = track.height_fraction();
+                        let fraction = track.along_fraction();
                         self.come_back(Some(fraction), "at the edge");
                     }
                     Report::Stuck => {
                         tracing::info!("the phone's pointer isn't moving; the mouse comes back");
-                        let fraction = track.height_fraction();
+                        let fraction = track.along_fraction();
                         self.come_back(Some(fraction), "pointer stuck");
                     }
                     Report::NoAnswer => {
-                        let fraction = track.height_fraction();
+                        let fraction = track.along_fraction();
                         self.come_back(Some(fraction), "no answer");
                     }
                     Report::Elsewhere => {}
@@ -1682,7 +1824,7 @@ impl Flow {
             KeyAction::Page { down } => return self.page(down),
             KeyAction::Leave => {
                 let fraction = match &self.state {
-                    State::OnPhone { track, .. } => track.height_fraction(),
+                    State::OnPhone { track, .. } => track.along_fraction(),
                     _ => 0.5,
                 };
                 return self.come_back(Some(fraction), "ctrl+alt+esc");
@@ -1759,7 +1901,7 @@ impl Flow {
             PcKey::Text => self.mods.text(code, scan).map(|text| RemoteInput::Text { text }),
             PcKey::Leave => {
                 let fraction = match &self.state {
-                    State::OnPhone { track, .. } => track.height_fraction(),
+                    State::OnPhone { track, .. } => track.along_fraction(),
                     _ => 0.5,
                 };
                 return self.come_back(Some(fraction), "ctrl+alt+esc");
@@ -1796,7 +1938,7 @@ impl Flow {
     }
 
     /// The shortcut takes the mouse over, wherever the cursor is: at the edge
-    /// facing the phone, as far down as the cursor.
+    /// facing the phone, as far along it as the cursor.
     fn go_over_from_here(&mut self) {
         if !phone_is_there() {
             let offline = crate::bridge::app::describe(&nectarlink_core::Error::Offline);
@@ -1804,17 +1946,24 @@ impl Flow {
         }
         let Some((x, y)) = cursor().filter(|_| !buttons_held()) else { return };
         let desk = desktop();
-        let edge = match self.side {
-            Side::Left => desk.left,
-            Side::Right => desk.right - 1,
+        // The screens needn't all be as tall, or start at the same height.
+        let beside = |edge: i32| {
+            let screen = screen_at(edge, y);
+            (edge, y.clamp(screen.top, screen.bottom - 1))
         };
-        // The screens needn't all be as tall.
-        let screen = screen_at(edge, y);
-        self.go_over(edge, y.clamp(screen.top, screen.bottom - 1), Some((x, y)), None);
+        let edge = match self.side {
+            Side::Left => beside(desk.left),
+            Side::Right => beside(desk.right - 1),
+            Side::Top => match pointer_flow::top_screen(&screens(), x) {
+                Some(screen) => (x.clamp(screen.left, screen.right - 1), screen.top),
+                None => (x, desk.top),
+            },
+        };
+        self.go_over(edge.0, edge.1, Some((x, y)), None);
     }
 
     /// Back where the shortcut took the mouse from, or else at the edge it
-    /// went over, as far down as the phone's pointer.
+    /// went over, as far along it as the phone's pointer.
     fn come_back_from_shortcut(&mut self, why: &'static str) {
         let fraction = match (self.came_from, &self.state) {
             (Some((x, y)), _) => {
@@ -1822,7 +1971,7 @@ impl Flow {
                 EDGE_Y.store(y, Ordering::Relaxed);
                 None
             }
-            (None, State::OnPhone { track, .. }) => Some(track.height_fraction()),
+            (None, State::OnPhone { track, .. }) => Some(track.along_fraction()),
             (None, _) => None,
         };
         self.come_back(fraction, why);
@@ -1835,10 +1984,12 @@ impl Flow {
     fn go_over(&mut self, x: i32, y: i32, came_from: Option<(i32, i32)>, pushed_ms: Option<u32>) {
         self.came_from = came_from;
         self.to_pc = is_pc(self.device);
-        let screen = screen_at(x, y);
-        let fraction = pointer_flow::fraction(y, screen.top, screen.bottom);
+        // The hook sees where a push would have gone, past the edge.
+        let (at, screen) = on_screen(self.side, &screens(), x, y);
+        let (from, to) = self.side.span(screen);
+        let fraction = pointer_flow::fraction(self.side.along(at.0, at.1), from, to);
         self.handoff = self.handoff.wrapping_add(1);
-        self.state = State::Entering { at: (x, y), y: fraction, since: Instant::now(), pushed_ms };
+        self.state = State::Entering { at, screen, along: fraction, since: Instant::now(), pushed_ms };
         // In before the first key goes over.
         watch_keys(true);
         let (device, edge) = (self.device, self.side.phone_edge());
@@ -1855,7 +2006,12 @@ impl Flow {
                 (Err(nectarlink_core::Error::AsksFirst), _) => {
                     crate::beside_shortcuts::tell_asks_first(device)
                 }
-                (Err(e), Some(_)) => crate::beside_shortcuts::say_cant_go_over(e),
+                (Err(e), Some(_)) => {
+                    let too_old = edge.is_level()
+                        && node.peer_offers(device, nectarlink_core::MIRROR_POINTER)
+                        && !node.peer_offers(device, nectarlink_core::MIRROR_POINTER_EDGES);
+                    crate::beside_shortcuts::say_cant_go_over(e, too_old)
+                }
                 _ => {}
             }
             let result = result.map_err(|e| e.to_string());
@@ -1880,7 +2036,7 @@ impl Flow {
     }
 
     /// The mouse comes back to the PC, at the edge facing the phone,
-    /// `fraction` of the way down (or where it was held), for the reason `why`
+    /// `fraction` of the way along it (or where it was held), for the reason `why`
     /// (logged).
     fn come_back(&mut self, fraction: Option<f32>, why: &'static str) {
         // By this flow's own word: the hook thread clears `ON_PHONE` too when it ends.
@@ -1902,7 +2058,8 @@ impl Flow {
         }
         if was_on_phone {
             let edge = (EDGE_X.load(Ordering::Relaxed), EDGE_Y.load(Ordering::Relaxed));
-            let (x, y) = pointer_flow::return_point(edge, fraction, screen_at(edge.0, edge.1));
+            let screen = screen_at(edge.0, edge.1);
+            let (x, y) = pointer_flow::return_point(self.side, edge, fraction, screen);
             // The cursor goes to the edge while the hooks still swallow the
             // mouse, and only then do they let it through: a move they then
             // see either started from the edge, or was worked out from the
@@ -2208,7 +2365,7 @@ mod tests {
 
     /// Waiting for the phone, after a push of `pushed_ms` or a shortcut.
     fn entering(pushed_ms: Option<u32>) -> State {
-        State::Entering { at: (0, 0), y: 0.5, since: Instant::now(), pushed_ms }
+        State::Entering { at: (0, 0), screen: screen_at(0, 0), along: 0.5, since: Instant::now(), pushed_ms }
     }
 
     /// The phone shows its pointer a while after it's asked: a mouse that has
@@ -2413,6 +2570,27 @@ mod tests {
         flow.handle(shift(true));
         flow.handle(shift(false));
         assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(RemoteInput::Press { .. })]));
+    }
+
+    /// The top edge is each screen's own, and says what's there (#1450).
+    #[test]
+    fn a_move_past_the_top_stays_on_its_screen() {
+        // SAFETY: positions as the flow has them, in physical pixels.
+        let _ = unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+        let screens = screens();
+        assert!(!screens.is_empty());
+        let up = pointer_flow::top_screen(&screens, 0).expect("one has none above it");
+        let x = (up.left + up.right) / 2;
+        let (at, screen) = on_screen(Side::Top, &screens, x, up.top - 25);
+        assert_eq!((at, screen), ((x, up.top), up));
+        let edge = facing_edge(&DeviceId([1; 32]), Side::Top, x, up.top - 25);
+        assert_eq!(edge.screen, up);
+        assert_ne!(edge.at_top, AtTop::Screen);
+        assert!(!edge.left_by(Side::Top, x, up.top));
+        assert!(edge.left_by(Side::Top, x, up.top + 200));
+        // Away from the edge nothing is looked up.
+        let below = facing_edge(&DeviceId([1; 32]), Side::Top, x, up.top + 200);
+        assert_eq!(below.at_top, AtTop::Nothing);
     }
 
     /// A layout with the Greek tone, and whether to unload it: one this PC has

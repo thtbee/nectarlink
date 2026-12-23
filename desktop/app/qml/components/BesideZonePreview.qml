@@ -15,9 +15,39 @@ QtObject {
 
     readonly property Window window: indicator.window
 
-    function zoneRect(side, position, heightPercent, screenList) {
-        if ((side !== "left" && side !== "right") || !screenList || screenList.length === 0)
+    // Where the zone starts along an edge `length` long from `from`, and how long it is.
+    function along(position, percent, from, length) {
+        if (position !== "top" && position !== "middle" && position !== "bottom")
+            return { from: from, length: length }
+        const pct = Math.max(15, Math.min(75, Number(percent) || 50))
+        const part = Math.max(1, Math.min(length, Math.round(length * pct / 100)))
+        if (position === "middle")
+            return { from: from + Math.floor((length - part) / 2), length: part }
+        return { from: position === "bottom" ? from + length - part : from, length: part }
+    }
+
+    // Every screen with none above it has a top edge that crosses. The main
+    // one's lights up when it's one of them, or else the first that is.
+    function topRect(position, percent, screenList) {
+        const usable = []
+        for (let i = 0; i < screenList.length; ++i) {
+            const s = screenList[i]
+            if (s && s.width > 0 && s.height > 0)
+                usable.push(s)
+        }
+        const top = usable.find((s) => !usable.some((o) => o.virtualY + o.height <= s.virtualY
+            && o.virtualX < s.virtualX + s.width && s.virtualX < o.virtualX + o.width))
+        if (!top)
             return Qt.rect(0, 0, 0, 0)
+        const zone = along(position, percent, top.virtualX, top.width)
+        return Qt.rect(zone.from, top.virtualY, zone.length, Math.min(top.height, Math.max(2, preview.thickness)))
+    }
+
+    function zoneRect(side, position, heightPercent, screenList) {
+        if ((side !== "left" && side !== "right" && side !== "top") || !screenList || screenList.length === 0)
+            return Qt.rect(0, 0, 0, 0)
+        if (side === "top")
+            return topRect(position, heightPercent, screenList)
         let chosen = null
         for (let i = 0; i < screenList.length; ++i) {
             const s = screenList[i]
@@ -36,17 +66,8 @@ QtObject {
             return Qt.rect(0, 0, 0, 0)
         const w = Math.min(chosen.width, Math.max(2, preview.thickness))
         const x = side === "left" ? chosen.virtualX : chosen.virtualX + chosen.width - w
-        if (position === "top" || position === "middle" || position === "bottom") {
-            const pct = Math.max(15, Math.min(75, Number(heightPercent) || 50))
-            const h = Math.max(1, Math.min(chosen.height, Math.round(chosen.height * pct / 100)))
-            let y = chosen.virtualY
-            if (position === "middle")
-                y = chosen.virtualY + Math.floor((chosen.height - h) / 2)
-            else if (position === "bottom")
-                y = chosen.virtualY + chosen.height - h
-            return Qt.rect(x, y, w, h)
-        }
-        return Qt.rect(x, chosen.virtualY, w, chosen.height)
+        const zone = along(position, heightPercent, chosen.virtualY, chosen.height)
+        return Qt.rect(x, zone.from, w, zone.length)
     }
 
     function show(side, position, heightPercent) {

@@ -165,10 +165,22 @@ impl MirrorInput {
 pub enum PointerEdge {
     Left,
     Right,
+    /// Only to a device that offers [`mirror::POINTER_EDGES`], like `Bottom`:
+    /// one from before them can't read the message.
+    Top,
+    Bottom,
+}
+
+impl PointerEdge {
+    /// Whether it runs from left to right: the top or the bottom one.
+    pub fn is_level(self) -> bool {
+        matches!(self, PointerEdge::Top | PointerEdge::Bottom)
+    }
 }
 
 /// Body of `pointer.enter` (PC → phone, a request): the PC's mouse went over
-/// the edge of its screen towards the phone, `y` of the way down (0 to 1).
+/// the edge of its screen towards the phone, `y` of the way along it (0 to 1):
+/// down a left or right edge, to the right on a top or bottom one.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct PointerEnter {
     pub edge: PointerEdge,

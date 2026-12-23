@@ -167,7 +167,8 @@ const HOTKEY_SWITCH_ID: i32 = 106;
 const HOTKEY_LOCK_PHONE_ID: i32 = 107;
 const HOTKEY_BESIDE_LEFT_ID: i32 = 108;
 const HOTKEY_BESIDE_RIGHT_ID: i32 = 109;
-const HOTKEY_IDS: [i32; 9] = [
+const HOTKEY_BESIDE_TOP_ID: i32 = 110;
+const HOTKEY_IDS: [i32; 10] = [
     HOTKEY_PHOTO_ID,
     HOTKEY_SCAN_ID,
     HOTKEY_PALETTE_ID,
@@ -177,6 +178,7 @@ const HOTKEY_IDS: [i32; 9] = [
     HOTKEY_LOCK_PHONE_ID,
     HOTKEY_BESIDE_LEFT_ID,
     HOTKEY_BESIDE_RIGHT_ID,
+    HOTKEY_BESIDE_TOP_ID,
 ];
 const ICON_ID: u32 = 1;
 const CMD_OPEN: u32 = 1;
@@ -626,6 +628,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 HOTKEY_LOCK_PHONE_ID => emit(TrayEvent::Beside(Action::Lock)),
                 HOTKEY_BESIDE_LEFT_ID => emit(TrayEvent::Beside(Action::Left)),
                 HOTKEY_BESIDE_RIGHT_ID => emit(TrayEvent::Beside(Action::Right)),
+                HOTKEY_BESIDE_TOP_ID => emit(TrayEvent::Beside(Action::Top)),
                 _ => {}
             }
             LRESULT(0)

@@ -132,7 +132,7 @@ QtObject {
             return
         const deviceId = Preferences.phoneBeside
         const side = Preferences.phoneBesideSide
-        if (!deviceId || (side !== "left" && side !== "right")) {
+        if (!deviceId || (side !== "left" && side !== "right" && side !== "top")) {
             besideZonePreview.hide()
             return
         }

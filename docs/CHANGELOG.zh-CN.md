@@ -31,6 +31,8 @@ missing.
   新增快捷键，用于操控电脑旁的手机
 - Type on the PC beside yours in its own keyboard language
   在旁边的电脑上打字时，使用那台电脑的键盘语言
+- Put the phone or PC above your screen
+  手机或电脑也可放在屏幕上方，鼠标从顶部边缘移过去
 - The laser dot shows on Hyprland, KDE Plasma, Sway and Niri
   激光点现可在 Hyprland、KDE Plasma、Sway 和 Niri 上显示
 - Ask the phone to share its files, from the PC

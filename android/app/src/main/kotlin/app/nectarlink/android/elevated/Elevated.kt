@@ -200,6 +200,14 @@ object Elevated {
         return false
     }
 
+    /**
+     * The PC's mouse can come in at the top or bottom edge too (#1450). The
+     * helper is this app's own and does; the system service is an app of its
+     * own that only knows the sides ([NectarlinkServiceContract.ALLOWED_POINTER_EDGES]).
+     */
+    val takesPointerAtAnyEdge: Boolean
+        get() = input != null && activeService(NectarlinkServiceContract.CAP_POINTER_FLOW) == null
+
     private fun activeService(requiredCapability: Long? = null): NectarlinkServiceClient? {
         val client = serviceClient?.takeIf { it.isConnected } ?: return null
         if (requiredCapability != null && serviceStatus?.hasCapability(requiredCapability) != true) return null
@@ -2000,8 +2008,8 @@ object Elevated {
     data class PointerInfo(val width: Int, val height: Int, val scale: Float)
 
     /**
-     * Starts the PC's mouse here: the pointer shows at the [edge] ("left" or
-     * "right") it came in from, [y] (0 to 1) down. Null without Elevated or
+     * Starts the PC's mouse here: the pointer shows at the [edge] ([FacingEdge])
+     * it came in from, [y] (0 to 1) of the way along it. Null without Elevated or
      * when it couldn't start. Can take a second the first time; not on the main thread.
      */
     fun pointerStart(edge: String, y: Float): PointerInfo? {

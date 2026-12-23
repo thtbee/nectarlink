@@ -1496,6 +1496,12 @@ Item {
             readonly property bool isPc: parent ? parent.role === "pc" : false
             readonly property string deviceName: parent ? parent.deviceName : ""
             readonly property bool isBeside: Preferences.phoneBeside === deviceCard.deviceId
+            // It sits above the PC (#1450): the zone runs from left to right.
+            readonly property bool isAbove: isBeside && Preferences.phoneBesideSide === "top"
+            readonly property bool tooOldForTop: {
+                void settingsLogic.revision
+                return deviceCard.isAbove && AppController.peerTooOldForTop(deviceCard.deviceId)
+            }
             readonly property bool peerCanTakePointer: {
                 void settingsLogic.revision
                 return !deviceCard.isPc || deviceCard.isBeside || AppController.peerTakesPointer(deviceCard.deviceId)
@@ -1548,14 +1554,20 @@ Item {
                 iconPath: StrokeIcons.desktop
                 title: qsTr("Beside this PC")
                 newKey: "beside-this-pc"
-                description: deviceCard.isPc
+                description: deviceCard.tooOldForTop
+                    ? (deviceCard.isPc
+                        ? qsTr("Update NectarLink on that PC to use the top edge.")
+                        : qsTr("Update NectarLink on this phone to use the top edge."))
+                    : deviceCard.isPc
                     ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.")
                     : qsTr("Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
                 Segmented {
+                    objectName: "besideSide"
                     options: [
                         { value: "", label: qsTr("Off") },
                         { value: "left", label: qsTr("Left") },
-                        { value: "right", label: qsTr("Right") }
+                        { value: "right", label: qsTr("Right") },
+                        { value: "top", label: qsTr("Top") }
                     ]
                     value: deviceCard.isBeside ? Preferences.phoneBesideSide : ""
                     onPicked: (side) => {
@@ -1581,9 +1593,9 @@ Item {
                     objectName: "besideZonePosition"
                     options: [
                         { value: "whole", label: qsTr("Whole") },
-                        { value: "top", label: qsTr("Top") },
+                        { value: "top", label: deviceCard.isAbove ? qsTr("Left") : qsTr("Top") },
                         { value: "middle", label: qsTr("Middle") },
-                        { value: "bottom", label: qsTr("Bottom") }
+                        { value: "bottom", label: deviceCard.isAbove ? qsTr("Right") : qsTr("Bottom") }
                     ]
                     value: deviceCard.besideZonePosition
                     onPicked: (pos) => {
@@ -1593,10 +1605,11 @@ Item {
                 }
             }
             ListRow {
+                objectName: "besideZoneLengthRow"
                 width: parent.width
                 readonly property bool platformExcluded: Qt.platform.os !== "windows"
                 visible: !platformExcluded && deviceCard.isBeside && deviceCard.besideZonePosition !== "whole"
-                title: qsTr("Zone height")
+                title: deviceCard.isAbove ? qsTr("Zone width") : qsTr("Zone height")
                 Segmented {
                     objectName: "besideZoneHeight"
                     options: [15, 25, 50, 75].map(n => ({ value: String(n), label: qsTr("%1%").arg(n) }))
@@ -1618,9 +1631,12 @@ Item {
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
-                description: deviceCard.besideDwellMs === 0
+                readonly property string howLong: deviceCard.besideDwellMs === 0
                     ? qsTr("Instant (needs a deliberate move into the edge)")
                     : qsTr("Push against the edge for %1 s before moving over.").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
+                description: deviceCard.isAbove && deviceCard.besideDwellMs < 300
+                    ? howLong + "\n" + qsTr("A little longer over a maximized window, so you can reach its tabs and buttons.")
+                    : howLong
                 ValueSlider {
                     objectName: "besideDwellSlider"
                     width: 200
@@ -1667,7 +1683,9 @@ Item {
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")
                     : qsTr("Hide the PC pointer while it's on the phone")
-                description: qsTr("It comes back at the edge you return from, at the same height.")
+                description: deviceCard.isAbove
+                    ? qsTr("It comes back at the top edge, where you left the other screen.")
+                    : qsTr("It comes back at the edge you return from, at the same height.")
                 Toggle {
                     label: deviceCard.isPc
                         ? qsTr("Hide this PC's pointer while it's on that PC")

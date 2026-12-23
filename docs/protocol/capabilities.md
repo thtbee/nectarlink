@@ -43,6 +43,7 @@ rest on a server.
 | `notify.posted.same_pictures` | Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its updates, so they needn't be sent again ([notifications](notifications.md)) | app update (0.1.7) |
 | `mirror.volume` | Keeps the phone's sound on the PC at its own volume and shares it both ways: the PC's slider, and the phone's volume keys while its sound plays on the PC (`mirror.volume`, [mirroring](mirror.md)) | phone: Android 10+ or Elevated · desktop: app update |
 | `mirror.pointer` | Phone: takes the PC's mouse over the edge of the PC's screen, with a pointer of its own. PC: takes another PC's mouse the same way (`pointer.*`, [mirroring](mirror.md)) | phone: Elevated · desktop: app update (Windows, Linux) |
+| `mirror.pointer.edges` | Takes the PC's mouse at its top and bottom edge too, for a PC that has it above or below ([mirroring](mirror.md) §4.1) | app update; offered with `mirror.pointer` |
 | `proximity` | Sends (phone) or follows (PC) whether the phone is near the PC ([proximity](proximity.md)) | app update |
 | `mirror.app_profiles` | Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`, [mirroring](mirror.md)) | app update (phone also needs Elevated `mirror.virtual_display`) |
 | `camera.screen` | Offered by PCs: feeds a phone's screen mirroring stream into the PC's virtual webcam ([webcam](webcam.md) §4). Phones don't offer it | PC app update (the phone needs only `mirror.capture`) |

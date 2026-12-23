@@ -163,6 +163,8 @@ QtObject {
     function peerTakesPointer(device) {
         return pointerPeers[device] !== undefined ? Boolean(pointerPeers[device]) : true
     }
+    property var oldPointerPeers: ({})
+    function peerTooOldForTop(device) { return Boolean(oldPointerPeers[device]) }
     property bool accessibilityGrantedForTest: true
     property int openAccessibilitySettingsCalls: 0
     function accessibilityGranted() { return accessibilityGrantedForTest }

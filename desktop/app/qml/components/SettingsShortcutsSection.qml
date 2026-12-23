@@ -22,7 +22,8 @@ SettingsSection {
             { setting: "lockPhoneHotkey", name: qsTranslate("SettingsPage", "Lock phone") },
             { setting: "besideSwitchHotkey", name: qsTranslate("SettingsPage", "Mouse to the phone and back"), off: !besidePhone },
             { setting: "besideLeftHotkey", name: qsTranslate("SettingsPage", "Beside this PC: left"), off: !besidePhone },
-            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: !besidePhone }
+            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: !besidePhone },
+            { setting: "besideTopHotkey", name: qsTranslate("SettingsPage", "Beside this PC: top"), off: !besidePhone }
         ].filter((s) => s.setting !== setting && !s.off).map((s) => ({ name: s.name, keys: Preferences[s.setting] }))
     }
 
@@ -290,6 +291,17 @@ SettingsSection {
                     setting: "besideRightHotkey"
                     label: qsTranslate("SettingsPage", "Beside this PC: right shortcut")
                     others: shortcuts.except("besideRightHotkey")
+                }
+                ShortcutRow {
+                    readonly property bool platformExcluded: !shortcuts.besidePhone
+                    visible: !platformExcluded
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Beside this PC: top")
+                    description: qsTranslate("SettingsPage", "Turns the top edge on or off.")
+                    setting: "besideTopHotkey"
+                    label: qsTranslate("SettingsPage", "Beside this PC: top shortcut")
+                    others: shortcuts.except("besideTopHotkey")
                 }
             }
         }

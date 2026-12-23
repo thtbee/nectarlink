@@ -756,12 +756,14 @@ pub struct Settings {
     /// Its keys (e.g. `"Ctrl+Alt+O"`).
     pub type_otp_hotkey: String,
     /// Global hotkey that takes the mouse to the phone beside this PC, or back
-    /// (#1411; Windows). Empty, as are the next three, until the user sets one.
+    /// (#1411; Windows). Empty, as are the next four, until the user sets one.
     pub beside_switch_hotkey: String,
     /// Global hotkey that turns Beside this PC on or off on the left (Windows).
     pub beside_left_hotkey: String,
     /// The same on the right.
     pub beside_right_hotkey: String,
+    /// The same at the top (#1450).
+    pub beside_top_hotkey: String,
     /// Global hotkey that locks the phone (#1633; Windows and Linux).
     pub lock_phone_hotkey: String,
     /// Whether the localhost HTTP/JSON automation API (`127.0.0.1:<local_api_port>`) is enabled (off by default).
@@ -852,7 +854,7 @@ pub struct Settings {
     /// screen to (#107): its device ID. Empty: none.
     #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside")]
     pub phone_beside: String,
-    /// Which side of the PC it's on: "left" or "right".
+    /// Which side of the PC it's on: "left", "right" or "top".
     #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside_side")]
     pub phone_beside_side: String,
     /// The last phone beside it, for the shortcuts that turn that on again.
@@ -1194,6 +1196,7 @@ impl Default for Settings {
             beside_switch_hotkey: String::new(),
             beside_left_hotkey: String::new(),
             beside_right_hotkey: String::new(),
+            beside_top_hotkey: String::new(),
             lock_phone_hotkey: String::new(),
             local_api_enabled: false,
             local_api_port: default_local_api_port(),

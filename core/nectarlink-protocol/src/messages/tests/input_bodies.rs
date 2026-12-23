@@ -155,6 +155,21 @@ mod tests {
     }
 
     #[test]
+    fn the_edges_a_pointer_comes_in_at_go_by_name() {
+        for (edge, name, level) in [
+            (PointerEdge::Left, "left", false),
+            (PointerEdge::Right, "right", false),
+            (PointerEdge::Top, "top", true),
+            (PointerEdge::Bottom, "bottom", true),
+        ] {
+            let value = ciborium::Value::serialized(&edge).unwrap();
+            assert_eq!(value, ciborium::Value::Text(name.into()));
+            assert_eq!(value.deserialized::<PointerEdge>().unwrap(), edge);
+            assert_eq!(edge.is_level(), level);
+        }
+    }
+
+    #[test]
     fn a_key_pressed_by_its_position_says_no_more_than_it_has_to() {
         let text = |s: &str| ciborium::Value::Text(s.into());
         let q = RemoteInput::Press { at: 0x10, mods: vec![], altgr: false, caps: false };

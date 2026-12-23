@@ -180,8 +180,9 @@ impl CallMedia {
 #[serde(default, rename_all = "camelCase")]
 pub struct BesideDeviceOptions {
     /// Which part of the screen edge sends the mouse over: "whole", "top", "middle", or "bottom".
+    /// Along the top edge, "top" is its left part and "bottom" its right one.
     pub zone_position: String,
-    /// Height of the crossing zone as a percentage of the screen edge (`15..=75`).
+    /// Length of the crossing zone as a percentage of the screen edge (`15..=75`).
     pub zone_height: u8,
     /// How long to push against the edge before crossing, in milliseconds (`0..=2000`).
     pub dwell_ms: u32,

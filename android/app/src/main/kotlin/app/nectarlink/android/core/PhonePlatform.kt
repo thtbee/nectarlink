@@ -388,7 +388,7 @@ internal class PhonePlatform(
     // The PC's mouse over the edge of its screen (#107): a pointer of the
     // phone's own, moved by a virtual mouse the Elevated helper adds.
     override fun pointerEnter(pcId: String, edge: String, y: Float): PointerEntry {
-        if (edge != "left" && edge != "right") return PointerEntry.Unable
+        if (app.nectarlink.android.elevated.FacingEdge.parse(edge) == null) return PointerEntry.Unable
         // Asked each time for the screen, the phone doesn't hand it over to a mouse unasked.
         if (!PcInput.mayControl(context, pcId)) return PointerEntry.AsksFirst
         val asked = android.os.SystemClock.elapsedRealtime()

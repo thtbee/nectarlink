@@ -2827,6 +2827,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.supportsMultiTouch) listOf(CapabilityIds.MIRROR_TOUCH_MULTI) else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf(CapabilityIds.MIRROR_POINTER) else emptyList()) +
+            // ...at its bottom edge too, for a PC with this phone above it (#1450).
+            (if (Elevated.takesPointerAtAnyEdge) listOf(CapabilityIds.MIRROR_POINTER_EDGES) else emptyList()) +
             // Picking the phone up lights its screen, turned off while mirroring (#1424).
             (if (Elevated.watchesPickup) listOf(CapabilityIds.MIRROR_SCREEN_PICKUP) else emptyList()) +
             // Asked for when a PC wants the sound, or streamed via Elevated helper.

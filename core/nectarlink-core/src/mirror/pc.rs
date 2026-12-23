@@ -259,9 +259,10 @@ fn pointer_allowed(shared: &Shared, session: &Session) -> Result<()> {
     Ok(())
 }
 
-/// The PC's mouse goes over to a phone at `edge`, `y` of the way down: the
+/// The PC's mouse goes over to a phone at `edge`, `y` of the way along it: the
 /// phone's screen as its pointer sees it. Fails when the phone can't show a
-/// pointer of its own right now (no Elevated).
+/// pointer of its own right now (no Elevated), or is from before it took the
+/// mouse at its top and bottom edges.
 pub(crate) async fn pointer_enter(
     shared: &Shared,
     session: &Session,
@@ -272,6 +273,10 @@ pub(crate) async fn pointer_enter(
     let body = PointerEnter { edge, y };
     if !body.is_valid() {
         return Err(Error::Protocol("invalid pointer.enter".into()));
+    }
+    // One from before these edges can't read the message, and says nothing.
+    if edge.is_level() && !shared.offers(&session.peer, mirror::POINTER_EDGES)? {
+        return Err(Error::Unsupported);
     }
     let env = Envelope::new(types::POINTER_ENTER, &body)?;
     let screen: PointerScreen =

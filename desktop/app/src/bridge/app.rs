@@ -259,6 +259,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "peerTakesPointer"]
         fn peer_takes_pointer(self: &AppController, device: &QString) -> bool;
+        /// Whether a paired device that takes this PC's mouse is from before
+        /// it did so at its bottom edge (`mirror.pointer.edges`), for a PC
+        /// that has it above.
+        #[qinvokable]
+        #[cxx_name = "peerTooOldForTop"]
+        fn peer_too_old_for_top(self: &AppController, device: &QString) -> bool;
         /// Whether macOS Accessibility permission is granted for remote mouse
         /// and keyboard injection (always true on other platforms).
         #[qinvokable]
@@ -1190,6 +1196,14 @@ impl qobject::AppController {
             return false;
         };
         node.peer_offers(id, nectarlink_core::MIRROR_POINTER)
+    }
+
+    pub fn peer_too_old_for_top(&self, device: &QString) -> bool {
+        let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else {
+            return false;
+        };
+        node.peer_offers(id, nectarlink_core::MIRROR_POINTER)
+            && !node.peer_offers(id, nectarlink_core::MIRROR_POINTER_EDGES)
     }
 
     pub fn accessibility_granted(&self) -> bool {

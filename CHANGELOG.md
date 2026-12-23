@@ -35,6 +35,10 @@ change things that need a step from you, and its notes say so.
   follow, with its accents and input methods. Both PCs need this version; a Mac still gets your own
   layout. Thanks to [@ildrosos](https://github.com/ildrosos) for the idea
   ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
+- **Put the phone or PC above your screen.** Pick **Top** under **Beside this PC**, and the mouse goes
+  over the top edge. Tabs, menus and window buttons up there stay in reach. Thanks to
+  [@ildrosos](https://github.com/ildrosos) for the idea
+  ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
 - **The laser dot shows on Hyprland, KDE Plasma, Sway and Niri.** Nectar Island and the Shelf dock at
   the screen's edge there too, clear of your bar, in every Linux download. Window rules you made for
   them no longer apply; `NECTARLINK_DISABLE_LAYER_SHELL=1` brings the regular windows back. Thanks to

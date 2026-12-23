@@ -82,6 +82,8 @@ const HOVER_ALPHA: u8 = 110;
 
 const STRIP_WIDTH_PX: i32 = 4;
 const PHONE_STRIP_DIP: i32 = 8;
+/// Thinner along the top, where a maximized window takes drops of its own.
+const PHONE_TOP_STRIP_DIP: i32 = 4;
 // Logical size of EdgeDropWindow.qml, before Qt processes a monitor DPI change.
 const PILL_WINDOW_W_LOGICAL: i32 = 296;
 const PILL_WINDOW_H_LOGICAL: i32 = 64;
@@ -570,6 +572,12 @@ fn strip_for_drag() -> Option<Strip> {
     let work = info.rcWork;
     let dpi = monitor_dpi(monitor);
     let phone = pointer_hooks::phone_drop_target().and_then(|(device, side)| {
+        // With a screen above this one, its top edge leads there.
+        let screen =
+            pointer_flow::Bounds { left: mon.left, top: mon.top, right: mon.right, bottom: mon.bottom };
+        if side.is_level() && !pointer_flow::faces_up(&pointer_hooks::screens(), screen) {
+            return None;
+        }
         let rect = phone_strip(pointer_hooks::desktop(), mon, work, side, dpi)?;
         Some(Strip { mode: Mode::Phone(device, side), rect, work, dpi })
     });
@@ -578,7 +586,12 @@ fn strip_for_drag() -> Option<Strip> {
     // nearer edge, with the phone taking precedence when they share an edge.
     match (phone, standalone) {
         (Some(phone), Some(standalone)) => {
-            let distance = |r: RECT| pt.x.abs_diff(pt.x.clamp(r.left, r.right - 1));
+            let level = matches!(phone.mode, Mode::Phone(_, side) if side.is_level());
+            let distance = |r: RECT| {
+                let across = pt.x.abs_diff(pt.x.clamp(r.left, r.right - 1));
+                // A strip along the top is over every column.
+                if level { across.max(pt.y.abs_diff(pt.y.clamp(r.top, r.bottom - 1))) } else { across }
+            };
             if distance(phone.rect) <= distance(standalone.rect) { Some(phone) } else { Some(standalone) }
         }
         _ => phone.or(standalone),
@@ -592,8 +605,13 @@ fn phone_strip(
     side: pointer_flow::Side,
     dpi: u32,
 ) -> Option<RECT> {
-    if mon.left >= mon.right || work.top >= work.bottom {
+    if mon.left >= mon.right || work.top >= work.bottom || work.left >= work.right {
         return None;
+    }
+    if side == pointer_flow::Side::Top {
+        // Not with a taskbar there.
+        let height = scale_for_dpi(PHONE_TOP_STRIP_DIP, dpi).clamp(1, work.bottom - work.top);
+        return (work.top == mon.top).then(|| RECT { bottom: work.top + height, ..work });
     }
     let width = scale_for_dpi(PHONE_STRIP_DIP, dpi).clamp(1, mon.right - mon.left);
     let (left, right) = match side {
@@ -1142,11 +1160,12 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                             true
                         }
                         Mode::Phone(device, side) => {
-                            let x = match side {
-                                pointer_flow::Side::Left => strip.rect.left,
-                                pointer_flow::Side::Right => strip.rect.right - 1,
+                            let (x, y) = match side {
+                                pointer_flow::Side::Left => (strip.rect.left, pt.y),
+                                pointer_flow::Side::Right => (strip.rect.right - 1, pt.y),
+                                pointer_flow::Side::Top => (pt.x, strip.rect.top),
                             };
-                            pointer_hooks::queue_file_drop((device, side), x, pt.y, paths)
+                            pointer_hooks::queue_file_drop((device, side), x, y, paths)
                         }
                     }
                 };
@@ -1505,6 +1524,10 @@ mod tests {
         assert_eq!(phone_strip(desk, left, left_work, Side::Right, 144), None);
         assert_eq!(phone_strip(desk, right, right, Side::Left, 96), None);
         assert_eq!(phone_strip(desk, right, rect(0, 0, 1880, 1080), Side::Right, 96), None);
+        // Along the top of whichever screen it is, unless a taskbar is there.
+        assert_eq!(phone_strip(desk, left, left_work, Side::Top, 144), Some(rect(-1280, -300, 0, -294)));
+        assert_eq!(phone_strip(desk, right, right, Side::Top, 96), Some(rect(0, 0, 1920, 4)));
+        assert_eq!(phone_strip(desk, right, rect(0, 48, 1920, 1080), Side::Top, 96), None);
     }
 
     #[test]

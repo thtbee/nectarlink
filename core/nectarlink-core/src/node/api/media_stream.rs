@@ -216,7 +216,7 @@ impl Node {
     }
 
     /// The PC's mouse goes over to `peer` at `edge`, `y` (0 to 1) of the way
-    /// down: the phone's screen as its pointer sees it (#107).
+    /// along it: the phone's screen as its pointer sees it (#107).
     pub async fn pointer_enter(
         &self,
         peer: DeviceId,

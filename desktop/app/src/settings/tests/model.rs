@@ -303,6 +303,7 @@ fn round_trips_and_defaults() {
         beside_switch_hotkey: "Ctrl+Alt+M".into(),
         beside_left_hotkey: "Ctrl+Alt+[".into(),
         beside_right_hotkey: "Ctrl+Alt+]".into(),
+        beside_top_hotkey: "Ctrl+Alt+'".into(),
         lock_phone_hotkey: "Ctrl+Alt+K".into(),
         local_api_enabled: true,
         local_api_port: 54321,

@@ -210,13 +210,14 @@ const _: () =
     assert!(nectarlink_core::PLAYS_OPUS, "the desktop app offers mirror.audio.opus without the decoder");
 
 /// Appends macOS remote-input capabilities: `mirror.pointer` is always offered
-/// so another PC can move its mouse across the screen edge (D432), while
+/// so another PC can move its mouse across the screen edge (D432), any of them, while
 /// `input.inject` is offered once `remote_input` is enabled for at least one
 /// paired device. Gestures, gamepad, magnifier, Deck actions and reverse screen
 /// mirroring stay omitted on macOS.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled: bool) {
     caps.push(cap::MIRROR_POINTER.into());
+    caps.push(cap::MIRROR_POINTER_EDGES.into());
     if remote_input_enabled {
         caps.push(cap::INPUT_INJECT.into());
     }
@@ -281,6 +282,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         }
         // Another PC's mouse, over the edge of its screen (D432).
         caps.push(cap::MIRROR_POINTER.into());
+        caps.push(cap::MIRROR_POINTER_EDGES.into());
         caps.push(cap::PC_POWER_SHUTDOWN.into());
         // Restarts the way it shuts down: `shutdown /r`, or `systemctl reboot`.
         caps.push(cap::PC_POWER_RESTART.into());
@@ -1550,7 +1552,7 @@ mod capability_tests {
                 caps.extend(["camera.virtual", "camera.screen"]);
             }
             // No device has remote input on yet, so no input.inject.
-            caps.push("mirror.pointer");
+            caps.extend(["mirror.pointer", "mirror.pointer.edges"]);
         }
         #[cfg(any(windows, target_os = "linux"))]
         {
@@ -1565,7 +1567,7 @@ mod capability_tests {
             if crate::platform::radios::available() {
                 caps.push("pc.radios");
             }
-            caps.extend(["mirror.pointer", "pc.power.shutdown", "pc.power.restart"]);
+            caps.extend(["mirror.pointer", "mirror.pointer.edges", "pc.power.shutdown", "pc.power.restart"]);
             if crate::platform::shell::can_hibernate() {
                 caps.push("pc.power.hibernate");
             }
@@ -1655,10 +1657,10 @@ mod capability_tests {
     fn the_macos_input_capabilities_are_pinned() {
         let mut off = Vec::new();
         append_macos_input_capabilities(&mut off, false);
-        assert_eq!(off, ["mirror.pointer"]);
+        assert_eq!(off, ["mirror.pointer", "mirror.pointer.edges"]);
         let mut on = Vec::new();
         append_macos_input_capabilities(&mut on, true);
-        assert_eq!(on, ["mirror.pointer", "input.inject"]);
+        assert_eq!(on, ["mirror.pointer", "mirror.pointer.edges", "input.inject"]);
     }
 
     /// Offered only once a device's switch allows it, which takes a running
