@@ -73,7 +73,10 @@ final class RemoteSession {
     func send(_ input: RemoteInput) { queue.add(input) }
     func send(_ inputs: [RemoteInput]) { queue.add(inputs) }
 
-    func type(_ text: String) { queue.add(RemoteText.inputs(for: text)) }
+    /// Types a sentence that was dictated.
+    func say(_ text: String) {
+        queue.add(RemoteText.inputs(for: text).map { if case let .text(piece) = $0 { .said(piece) } else { $0 } })
+    }
 
     /// Asks the PC whether it takes input from this phone, and again every moment while it
     /// doesn't, so the notice goes as soon as someone allows it there. Runs while the screen shows.
@@ -154,7 +157,7 @@ extension NectarlinkNode {
             try await remoteButton(id: pc, button: button.rawValue, action: action.rawValue)
         case let .gesture(gesture):
             try await remoteGesture(id: pc, gesture: gesture.rawValue)
-        case let .text(text):
+        case let .text(text), let .said(text):
             try await remoteText(id: pc, text: text)
         case let .key(key, mods):
             try await remoteKey(id: pc, key: key, mods: mods.map(\.rawValue))

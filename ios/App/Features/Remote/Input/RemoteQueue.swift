@@ -24,6 +24,8 @@ enum RemoteInput: Equatable, Sendable {
     case button(MouseButton, ButtonAction)
     case gesture(PCGesture)
     case text(String)
+    /// Dictated: a sentence somebody said is still wanted after the PC hung for a while.
+    case said(String)
     case key(String, [KeyModifier])
     case slide(SlideCommand)
     case magnify(MagnifyStep)
@@ -53,7 +55,7 @@ enum RemoteInput: Equatable, Sendable {
 
     var isTyping: Bool {
         switch self {
-        case .text, .key: true
+        case .text, .said, .key: true
         default: false
         }
     }
@@ -61,7 +63,7 @@ enum RemoteInput: Equatable, Sendable {
     /// Goes even when the PC hung for a while: without it a button or the laser would stay on.
     var goesLate: Bool {
         switch self {
-        case .button(_, .up), .laserOff, .padOff, .gesture(.switcherDone): true
+        case .button(_, .up), .laserOff, .padOff, .gesture(.switcherDone), .said: true
         default: false
         }
     }

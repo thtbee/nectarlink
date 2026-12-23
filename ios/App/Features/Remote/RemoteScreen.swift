@@ -21,6 +21,7 @@ struct RemoteScreen: View {
 
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @Environment(\.scenePhase) private var phase
     @AppStorage("remote.mode") private var mode = Mode.touchpad
     @State private var session: RemoteSession?
     @State private var timer = SlideTimer()
@@ -49,6 +50,7 @@ struct RemoteScreen: View {
         }
         .environment(\.dictation, dictation)
         .onDisappear { dictation.stop() }
+        .onChange(of: phase) { if phase == .background { dictation.stop() } }
         .fullScreenCover(isPresented: $showsGamepad) {
             if let pc = model.pc { GamepadScreen(pcID: pc.id) }
         }

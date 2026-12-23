@@ -104,13 +104,14 @@ struct RemoteInputTests {
         try await pc.waitUntil { $0.got.count == 1 }
         queue.add(.key("delete", []))
         queue.add(.button(.left, .up))
+        queue.add(.said("still wanted"))
         pc.answer(after: 2)
-        try await pc.waitUntil { $0.outcomes.count == 3 }
-        #expect(pc.state.withLock { $0.got } == [.button(.left, .down), .button(.left, .up)])
+        try await pc.waitUntil { $0.outcomes.count == 4 }
+        #expect(pc.state.withLock { $0.got } == [.button(.left, .down), .button(.left, .up), .said("still wanted")])
         #expect(pc.state.withLock { $0.outcomes[1] } == .late(.key("delete", [])))
         // What's pressed after that is on time again.
         queue.add(.key("delete", []))
-        try await pc.waitUntil { $0.got.count == 3 }
+        try await pc.waitUntil { $0.got.count == 4 }
     }
 
     @Test("a refusal is told, and the next input still goes")

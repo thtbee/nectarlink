@@ -150,6 +150,9 @@ private final class SpeechEngine: Sendable {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.record, mode: .measurement, options: .duckOthers)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
+        var isRunning = false
+        // Whatever was playing goes on when this comes to nothing.
+        defer { if !isRunning { try? session.setActive(false, options: .notifyOthersOnDeactivation) } }
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
@@ -169,6 +172,7 @@ private final class SpeechEngine: Sendable {
             self?.heard(text, isFinal: isFinal, failed: error != nil)
         }
         parts.withLock { $0 = Parts(audio: audio, request: request, task: task, silence: nil) }
+        isRunning = true
         waitForSilence(.seconds(8))
     }
 
@@ -242,7 +246,7 @@ struct DictateButton: View {
                     : String(localized: "dictate.start", defaultValue: "Dictate"),
                 kind: dictation.isOn ? .primary : .secondary
             ) {
-                dictation.toggle { session?.type($0) }
+                dictation.toggle { session?.say($0) }
             }
             .accessibilityIdentifier("remote.dictate")
             .sensoryFeedback(.start, trigger: dictation.isOn) { !$0 && $1 }
