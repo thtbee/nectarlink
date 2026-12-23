@@ -2,7 +2,7 @@
 
 NectarLink's Android and desktop apps can be translated into any language.
 Simplified Chinese, Traditional Chinese, German, Spanish, Japanese, Polish, Turkish,
-Brazilian Portuguese, Vietnamese, Russian, Ukrainian, Indonesian, Korean, Arabic and French are complete today.
+Brazilian Portuguese, Vietnamese, Russian, Ukrainian, Indonesian, Korean, Arabic, French and Persian are complete today.
 
 ## How to help
 
@@ -33,9 +33,14 @@ A few things that keep translations consistent:
   "tryb Elevated", "в Timeline"). Where the English uses the word in its
   ordinary sense ("a stable connection"), translate it as usual.
 - Short UI labels stay short; the English text is already written to fit.
-- Right-to-left languages (Arabic): when a translation starts with a placeholder or a Latin
-  word ("%1 متصل"), begin it with a right-to-left mark (U+200F), or a device name like "Pixel"
-  turns the whole line left to right.
+- Right-to-left languages (Arabic, Persian): when a translation starts with a placeholder or a
+  Latin word ("%1 متصل"), begin it with a right-to-left mark (U+200F), or a device name like
+  "Pixel" turns the whole line left to right.
+- Languages with digits of their own (Persian): in the PC app, write a number's placeholder as
+  `%L1` (`%Ln` in plurals) and it shows in those digits ("۱۲"). Names, versions and addresses stay
+  `%1`. Android does this by itself for `%1$d`.
+- Persian: join prefixes and endings with a half-space (U+200C, "می‌شود", "فایل‌ها"), and use the
+  Persian ی and ک, never the Arabic ي and ك.
 - If a string's meaning isn't clear from its context, ask in the pull request
   or on [Discussions](https://github.com/thtbee/nectarlink/discussions).
 

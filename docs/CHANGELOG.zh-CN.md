@@ -51,6 +51,8 @@ missing.
   Shelf 中的多行内容可就地展开，粘贴前先看全文
 - Choose which folders AI agents can send files from
   可选择 AI 智能体能从哪些文件夹发送文件
+- NectarLink in Persian
+  新增波斯语界面
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself

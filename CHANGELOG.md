@@ -70,6 +70,11 @@ change things that need a step from you, and its notes say so.
   ([#1695](https://github.com/thtbee/nectarlink/issues/1695)).
 - **Choose which folders AI agents can send files from.** For any other file, NectarLink asks you first. The
   list is in **Settings › AI agents**; agents you had always allowed to send files ask again.
+- **NectarLink in Persian.** The phone and the PC apps speak Persian (فارسی), laid out right to left.
+  It's picked for you on a phone or PC set to Persian, or in **Settings › General › Language** on the PC
+  and **Settings › Appearance › Language** on the phone. One-time codes in Persian texts are found too.
+  Thanks to [@amirwolf5122](https://github.com/amirwolf5122) for asking
+  ([#1696](https://github.com/thtbee/nectarlink/issues/1696)).
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.

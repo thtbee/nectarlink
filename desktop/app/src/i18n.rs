@@ -6,6 +6,7 @@
 //! translators see them in the same `.ts` catalogue.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Languages the app speaks, as Settings offers them: a locale name ("" for
 /// the system's) and how the language calls itself.
@@ -27,6 +28,7 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("ko", "한국어"),
     ("ar", "العربية"),
     ("fr", "Français"),
+    ("fa", "فارسی"),
 ];
 
 /// [`LANGUAGES`] without the system's, as JSON for Settings: `[{ code, name }]`.
@@ -99,6 +101,7 @@ pub fn install(chosen: &str) -> String {
     let language = effective(chosen);
     let language = language.as_str();
     tracing::info!(chosen, language, "app language");
+    ZERO.store(u32::from(zero_digit(language)), Ordering::Relaxed);
     if let Some(exe) = exe_dir() {
         let dir = select_translation_dir(&exe);
         let installed = crate::bridge::native::ffi::install_translator(&dir.to_string_lossy(), language);
@@ -128,6 +131,7 @@ fn system_language(preferred: &[String]) -> &'static str {
             "ko" => "ko",
             "ar" => "ar",
             "fr" => "fr",
+            "fa" => "fa",
             // "in" is the old code for Indonesian, which Java and Android still report.
             "id" | "in" => "id",
             "pt" if rest.contains(&"br") => "pt_BR",
@@ -151,9 +155,33 @@ pub fn translate(context: &str, text: &str) -> String {
     crate::bridge::native::ffi::translate(context, text)
 }
 
+/// The zero of the digits `%L1` writes, for the language the app is in.
+static ZERO: AtomicU32 = AtomicU32::new('0' as u32);
+
+/// The zero of `language`'s own digits, for the languages whose catalogue asks
+/// for them with `%L1`.
+fn zero_digit(language: &str) -> char {
+    if language == "fa" { '۰' } else { '0' }
+}
+
 /// Puts `args` in for `%1`, `%2`... in `text` (Qt's placeholders, which
-/// translators may reorder). `%%` is a literal `%`.
+/// translators may reorder). `%L1` writes a number in the language's own digits,
+/// as Qt does for the QML. `%%` is a literal `%`.
 pub fn fill(text: &str, args: &[&dyn std::fmt::Display]) -> String {
+    fill_with(text, args, char::from_u32(ZERO.load(Ordering::Relaxed)).unwrap_or('0'))
+}
+
+/// `arg` in the digits that start at `zero` when it's a whole number, else as it is:
+/// a name, a version or an address keeps the digits it's written with.
+fn in_digits(arg: String, zero: char) -> String {
+    if zero == '0' || arg.is_empty() || !arg.bytes().all(|b| b.is_ascii_digit()) {
+        return arg;
+    }
+    arg.bytes().filter_map(|b| char::from_u32(u32::from(zero) + u32::from(b - b'0'))).collect()
+}
+
+/// [`fill`], with the digits of `%L1` starting at `zero`.
+fn fill_with(text: &str, args: &[&dyn std::fmt::Display], zero: char) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
@@ -174,6 +202,19 @@ pub fn fill(text: &str, args: &[&dyn std::fmt::Display]) -> String {
                         out.push('%');
                         out.push(d);
                     }
+                }
+            }
+            Some('L') => {
+                let arg = match chars.clone().nth(1) {
+                    Some(d @ '1'..='9') => args.get(d as usize - '1' as usize),
+                    _ => None,
+                };
+                match arg {
+                    Some(arg) => {
+                        chars.nth(1);
+                        out.push_str(&in_digits(arg.to_string(), zero));
+                    }
+                    None => out.push('%'),
                 }
             }
             _ => out.push('%'),
@@ -378,6 +419,24 @@ mod tests {
     }
 
     #[test]
+    fn numbers_take_the_languages_digits_where_the_translation_asks() {
+        assert_eq!(zero_digit("fa"), '۰');
+        assert_eq!(zero_digit("ar"), '0');
+        assert_eq!(zero_digit("en"), '0');
+        assert_eq!(fill_with("%L1 فایل از %L2 فایل", &[&3, &1250], '۰'), "۳ فایل از ۱۲۵۰ فایل");
+        assert_eq!(fill_with("%L1٪", &[&80], '۰'), "۸۰٪");
+        // Only where it asks, and only a number: names and versions stay as they are.
+        assert_eq!(fill_with("%1 · %L2", &[&"Pixel 9", &"Pixel 9"], '۰'), "Pixel 9 · Pixel 9");
+        assert_eq!(fill_with("%L1", &[&"0.1.8"], '۰'), "0.1.8");
+        assert_eq!(fill_with("%L1", &[&""], '۰'), "");
+        // In a language with these digits it's the same as %1.
+        assert_eq!(fill_with("%L1 of %2", &[&3, &4], '0'), "3 of 4");
+        // No such argument, or no number after the L: it stays, so the mistake shows.
+        assert_eq!(fill_with("%L2", &[&1], '۰'), "%L2");
+        assert_eq!(fill_with("100%L", &[&1], '۰'), "100%L");
+    }
+
+    #[test]
     fn tr_fills_its_arguments() {
         let name = "Pixel 9";
         assert_eq!(tr!("Tests", "Sent to %1", name), "Sent to Pixel 9");
@@ -412,6 +471,9 @@ mod tests {
         assert_eq!(system_language(&list(&["fr-FR", "en-US"])), "fr");
         assert_eq!(system_language(&list(&["fr-CA"])), "fr");
         assert_eq!(system_language(&list(&["fr"])), "fr");
+        assert_eq!(system_language(&list(&["fa-IR", "en-US"])), "fa");
+        assert_eq!(system_language(&list(&["fa"])), "fa");
+        assert_eq!(system_language(&list(&["fa-AF"])), "fa");
         assert_eq!(system_language(&list(&["zh-Hans-CN"])), "zh_CN");
         assert_eq!(system_language(&list(&["zh-Hant-TW", "en"])), "zh_TW");
         assert_eq!(system_language(&list(&["zh-HK"])), "zh_TW");
@@ -435,6 +497,7 @@ mod tests {
                 && is_known("tr")
                 && is_known("pt_BR")
                 && is_known("fr")
+                && is_known("fa")
         );
         let listed: Vec<serde_json::Value> = serde_json::from_str(&languages_json()).unwrap();
         assert_eq!(listed[0], serde_json::json!({ "code": "en", "name": "English" }));
