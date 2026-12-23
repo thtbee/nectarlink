@@ -665,9 +665,9 @@ impl Gateway {
                         {
                             tracing::warn!(error = %e, "can't keep a folder agents may send from");
                         }
-                        // Putting files on the phone has a question of its own,
-                        // answered along with the folder.
-                        if rule == ConfirmRule::FirstUse || (offer.is_some() && def.id != FILES_SEND) {
+                        // The folder is all the window spoke of: an action with a
+                        // question of its own still asks it, the next time.
+                        if rule == ConfirmRule::FirstUse {
                             let _ = self.store.change_client(&client.id, |c| {
                                 c.remembered.insert(def.id.to_owned());
                             });

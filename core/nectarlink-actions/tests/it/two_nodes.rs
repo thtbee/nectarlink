@@ -1249,13 +1249,14 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     let store = Arc::new(Store::in_memory().unwrap());
     let grants: BTreeSet<Grant> =
         [Scope::Storage, Scope::Files].into_iter().map(|s| Grant::new(s, Access::Write)).collect();
-    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
     let short_timeout = Duration::from_millis(500);
-    let gw =
-        Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store).with_run_timeout(short_timeout);
+    let host = Arc::new(Host::new(save.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store.clone()).with_run_timeout(short_timeout);
     gw.set_switches(Switches { enabled: true, read_only: false });
     gw.set_node(Some(Arc::new(pc.clone())));
     let caller = Caller { token, channel: "cli".into() };
+    let remembered = || store.client(&client.id).unwrap().unwrap().remembered;
 
     let payload: Vec<u8> = (0..(300 * 1024)).map(|i| (i % 251) as u8).collect();
     let source = sources.path().join("video.bin");
@@ -1274,6 +1275,10 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     let done = wait_transfer(&gw, &caller, &id, "done").await;
     assert_eq!(done["bytes_done"], payload.len());
     assert_eq!(std::fs::read(files.path().join("Download").join("video.bin")).unwrap(), payload);
+    // "Always from this folder" was about the folder, not about the phone.
+    assert!(host.asked.lock().unwrap()[0].outside);
+    assert_eq!(store.send_folders().unwrap().len(), 1);
+    assert!(remembered().is_empty(), "{:?}", remembered());
 
     // 2. Cancelling answers at once, whatever the phone is doing.
     let started = gw.invoke(&caller, "storage.upload", upload("Download/other.bin")).await.unwrap();
@@ -1281,6 +1286,13 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     gw.invoke(&caller, "transfer.control", json!({ "id": id, "action": "cancel" })).await.unwrap();
     wait_transfer(&gw, &caller, &id, "cancelled").await;
     finish.send(()).unwrap();
+    // From the folder now, it asked its own question: may it put files on the phone.
+    {
+        let asked = host.asked.lock().unwrap();
+        assert_eq!(asked.len(), 2);
+        assert!(!asked[1].outside && asked[1].can_remember);
+    }
+    assert!(remembered().contains("storage.upload"), "that answer is kept, as before");
 
     // 3. What can't start says so right away.
     let missing = json!({ "source": sources.path().to_string_lossy(), "path": "Download/x.bin" });
