@@ -128,6 +128,8 @@ internal object PcInput {
     ): Verdict {
         // A finger that went down has to come up again, whatever changed meanwhile.
         if (input is MirrorInputEvent.Touch && input.action == TouchPhase.UP && fingerDown) return Verdict.TAKE
+        // A controller let go of: a stick held until now must not stay held.
+        if (isAtRest(input)) return Verdict.TAKE
         // These say when typing starts and stops: "Typing from" shows or goes with them.
         if (input is MirrorInputEvent.Key && (input.key == "keyboard_on" || input.key == "keyboard_off")) return Verdict.TAKE
         if (input is MirrorInputEvent.Key && input.key == "lock") return Verdict.TAKE
@@ -145,12 +147,17 @@ internal object PcInput {
         else -> false
     }
 
+    /** A controller with nothing pressed or pushed. */
+    private fun isAtRest(input: MirrorInputEvent): Boolean = input is MirrorInputEvent.Gamepad &&
+        input.buttons.toInt() == 0 && input.lt.toInt() == 0 && input.rt.toInt() == 0 &&
+        listOf(input.lx, input.ly, input.rx, input.ry).all { it.toInt() == 0 }
+
     /** Whether [input] can press a button on the phone. */
     internal fun presses(input: MirrorInputEvent): Boolean = when (input) {
         is MirrorInputEvent.Touch -> true
         is MirrorInputEvent.Key -> input.key == "enter" || input.key == "send"
         is MirrorInputEvent.Text -> input.text.any { it == '\n' || it == ' ' }
-        is MirrorInputEvent.Gamepad -> true
+        is MirrorInputEvent.Gamepad -> !isAtRest(input)
         else -> false
     }
 

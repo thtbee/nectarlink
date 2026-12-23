@@ -93,6 +93,20 @@ class PcInputTest {
     }
 
     @Test
+    fun aControllerCanAlwaysBeLetGoOf() {
+        fun pad(lx: Int = 0, rt: Int = 0) =
+            MirrorInputEvent.Gamepad(0u.toUShort(), lx.toShort(), 0, 0, 0, 0u.toUByte(), rt.toUByte())
+        assertEquals(Verdict.TAKE, verdict(pad()))
+        assertEquals(Verdict.TAKE, verdict(pad(), shared = true, ownScreen = true))
+        assertFalse(PcInput.presses(pad()))
+        for (held in listOf(pad(lx = 9_000), pad(rt = 255))) {
+            assertEquals(Verdict.NOT_SHARED, verdict(held))
+            assertEquals(Verdict.OWN_SCREEN, verdict(held, shared = true, ownScreen = true))
+            assertTrue(PcInput.presses(held))
+        }
+    }
+
+    @Test
     fun anAnswerRightAfterAPcsTapIsThatTap() {
         assertFalse("no PC tapped yet", PcInput.isPcTap(0L, 500L))
         assertTrue(PcInput.isPcTap(10_000L, 10_300L))

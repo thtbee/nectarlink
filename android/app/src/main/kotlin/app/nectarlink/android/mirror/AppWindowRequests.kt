@@ -51,7 +51,6 @@ internal object AppWindowRequests {
             .setContentText(context.getString(R.string.app_window_ask_text))
             .setContentIntent(yes)
             .addAction(0, context.getString(R.string.action_allow), yes)
-            .setAutoCancel(true)
             .setTimeoutAfter(TIMEOUT_MS)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -70,12 +69,13 @@ internal object AppWindowRequests {
 
     class OpenReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            // It stays, for the owner's own tap.
             if (PcInput.answeredByPc(context)) return
             val pc = intent.getStringExtra(EXTRA_PC) ?: return
             val session = intent.getLongExtra(EXTRA_SESSION, -1).toUInt()
+            NotificationManagerCompat.from(context).cancel(TAG, pc.hashCode())
             val asked = waiting[pc]?.takeIf { it.session == session } ?: return
             if (!waiting.remove(pc, asked)) return
-            NotificationManagerCompat.from(context).cancel(TAG, pc.hashCode())
             // The helper answers over a socket: off the main thread.
             Thread({ asked.open() }, "app-window-open").start()
         }

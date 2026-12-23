@@ -33,7 +33,7 @@ internal object TaskReminderRules {
     /** A reminder that has come: [late] when it was missed at its time. */
     data class Come(val task: DeskTask, val late: Boolean)
 
-    /** The list after a look at it, what has [come], and what stopped ringing by itself. */
+    /** The list after a look at it, what has [come], and what shows on without a sound. */
     data class Round(val tasks: List<DeskTask>, val come: List<Come>, val quiet: List<DeskTask>)
 
     /** When [task] reminds next, or null. */
@@ -68,6 +68,8 @@ internal object TaskReminderRules {
                 }
                 task.ringingSince != null && (trigger == Trigger.Restart || now - task.ringingSince !in 0 until RING_MS) ->
                     task.copy(ringingSince = null).also { quiet += it }
+                // Its notification went with the restart, and nobody has seen it yet.
+                task.alerting && trigger == Trigger.Restart -> task.also { quiet += it }
                 else -> task
             }
         }

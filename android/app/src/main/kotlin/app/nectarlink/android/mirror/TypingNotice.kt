@@ -2,6 +2,7 @@
 package app.nectarlink.android.mirror
 
 import android.annotation.SuppressLint
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -24,6 +25,12 @@ internal object TypingNotice {
         val manager = NotificationManagerCompat.from(context)
         (before - now).forEach { manager.cancel(TAG, it.hashCode()) }
         (now - before).forEach { show(context, manager, it, nameOf(it).orEmpty().ifEmpty { context.getString(R.string.your_pc) }) }
+    }
+
+    /** Takes away what a NectarLink that Android stopped meanwhile left behind. */
+    fun clearOld(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { manager.activeNotifications.filter { it.tag == TAG }.forEach { manager.cancel(it.tag, it.id) } }
     }
 
     @SuppressLint("MissingPermission") // Without notifications, Home's banner is what shows.

@@ -538,6 +538,9 @@ class AppWindows(
         fun isWindowDisplay(display: Int): Boolean =
             display > 0 && instance?.windows?.values?.any { it.display == display } == true
 
+        /** Whether any PC has an app window open. */
+        fun anyOpen(): Boolean = instance?.windows?.isNotEmpty() == true
+
         fun closeAllCurrent() {
             instance?.closeAll()
         }

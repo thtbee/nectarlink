@@ -490,6 +490,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         // A PC typing here shows wherever the phone is, until it stops or leaves.
         scope.launch(Dispatchers.Default) {
             var shown = emptySet<String>()
+            app.nectarlink.android.mirror.TypingNotice.clearOld(this@Core.context)
             _state.map { it.keyboardFromPc }.distinctUntilChanged().collect { typing ->
                 app.nectarlink.android.mirror.TypingNotice.update(this@Core.context, shown, typing) { _state.value.nameOf(it) }
                 shown = typing
@@ -3606,8 +3607,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     fun setStorageEnabled(pcId: String, enabled: Boolean) {
         _state.update { it.withStorageEnabled(pcId, enabled) }
+        val saved = saveToggle(pcId, PhoneStorage.TOGGLE_NAME, enabled) { state, kept -> state.withStorageEnabled(pcId, kept) }
         scope.launch(Dispatchers.IO) {
-            saveToggle(pcId, PhoneStorage.TOGGLE_NAME, enabled) { state, kept -> state.withStorageEnabled(pcId, kept) }.join()
+            saved.join()
             enqueueNotificationOp {
                 it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess))
             }

@@ -95,11 +95,15 @@ class TaskRemindersTest {
     }
 
     @Test
-    fun aMissedOneIsShownOnceAfterARestart() {
+    fun aMissedOneShowsAfterEachRestartUntilItIsAnswered() {
         store.add("missed", LocalDateTime.now().minusHours(3), ring = true)
         receive(Intent(Intent.ACTION_BOOT_COMPLETED))
         val shown = shadowOf(notifications).allNotifications.single()
         assertEquals(0, shown.flags and Notification.FLAG_INSISTENT)
+        notifications.cancelAll()
+        receive(Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertEquals(1, shadowOf(notifications).allNotifications.size)
+        receive(Intent(TaskReminderReceiver.ACTION_STOP).setData(TaskReminderReceiver.data(store.tasks.value.single().id)))
         notifications.cancelAll()
         receive(Intent(Intent.ACTION_BOOT_COMPLETED))
         assertTrue(shadowOf(notifications).allNotifications.isEmpty())

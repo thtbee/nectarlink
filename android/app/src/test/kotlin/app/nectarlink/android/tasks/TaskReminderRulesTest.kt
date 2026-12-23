@@ -70,6 +70,14 @@ class TaskReminderRulesTest {
     }
 
     @Test
+    fun oneNobodyAnsweredShowsAgainAfterARestart() {
+        val showing = round(task, now).tasks.single()
+        assertEquals(listOf(showing), round(showing, now + minute, Trigger.Restart).quiet)
+        assertTrue(round(showing, now + minute, Trigger.Check).quiet.isEmpty())
+        assertTrue(round(TaskReminderRules.answered(showing), now + minute, Trigger.Restart).quiet.isEmpty())
+    }
+
+    @Test
     fun theTimeIsTheOneOnTheWallWhereverThePhoneIs() {
         assertEquals(60 * minute, ms(due, london) - ms(due, berlin))
         // Landed in Tokyo: half past two there is long over, so it comes now, once.

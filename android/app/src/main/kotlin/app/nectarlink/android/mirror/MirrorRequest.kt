@@ -136,7 +136,6 @@ object MirrorRequests {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(pending)
-            .setAutoCancel(true)
             .setTimeoutAfter(REQUEST_TIMEOUT_MS)
             // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -294,13 +293,13 @@ class MirrorConsentActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         request = MirrorRequest.of(intent)
         val asked = request ?: return finishOverlay()
-        MirrorRequests.dismiss(this, asked.pcId)
         prompting = savedInstanceState?.getBoolean("prompting") == true
         if (prompting) return
         val byHelper = intent.getBooleanExtra(MirrorRequests.OPENED_BY_HELPER, false)
         val openedUnasked = intent.getBooleanExtra(MirrorRequests.OPENED_UNASKED, false)
-        // Opened by a tap: it has to be this phone's owner's.
+        // Opened by a tap: it has to be this phone's owner's. The request stays for that one.
         if (!byHelper && !openedUnasked && PcInput.answeredByPc(this)) return finishOverlay()
+        MirrorRequests.dismiss(this, asked.pcId)
         val promptWaived = MirrorRequests.promptWaived(this)
         val step = MirrorRequests.firstStep(
             audio = asked.audio,
