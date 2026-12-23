@@ -2998,6 +2998,7 @@ dependencies = [
  "n0-watcher",
  "netdev 0.45.1",
  "netdev 0.46.3",
+ "netdev 0.48.1",
  "netlink-packet-core 0.8.2",
  "netlink-packet-route 0.31.0",
  "netlink-proto",

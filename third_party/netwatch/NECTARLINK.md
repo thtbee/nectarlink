@@ -10,7 +10,8 @@ they need are left out.
 **It compiles for iOS.** libc leaves the routing socket's constants (`net/route.h`) out on
 iOS since 0.2.190, because Apple's iOS SDK has no such header. The kernel's interface is the
 same as on macOS, so `src/interfaces/bsd/macos.rs` defines them itself, as upstream does since
-0.20.
+0.20. netdev 0.46 uses a type libc has only on macOS, so iOS gets netdev 0.48, also as
+upstream.
 
 **A busy connection's packets are sent.** `UdpSender::poll_send` waits for the socket to be
 writable outside tokio's cooperative budget (`tokio::task::unconstrained`).
