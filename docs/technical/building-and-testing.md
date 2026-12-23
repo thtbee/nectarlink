@@ -305,7 +305,7 @@ Remove-Item $key    # page heap off again
 
 ### Closing a window over another one, on Windows (#1653)
 
-`win/closing_click.rs` clicks the X of a window with Windows' own title bar 50 times, right over the X
+`win/closing_click.rs` clicks the X of a window with Windows' own title bar 90 times, right over the X
 of the app's kind of window, and counts what the lower one gets. It moves the mouse, so run it where
 nobody uses the desktop, on Windows 11 22H2 or later (GitHub's `windows-latest` will do). It takes
 about two minutes:

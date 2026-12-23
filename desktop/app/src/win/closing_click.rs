@@ -42,7 +42,7 @@ use windows::{
 
 use crate::bridge::native::ffi;
 
-const CLICKS: u32 = 50;
+const CLICKS: u32 = 90;
 /// How long the button is held, in turn.
 const HOLDS_MS: [u64; 7] = [20, 60, 120, 200, 350, 480, 600];
 const UPPER: &str = "nl-click-upper";
@@ -180,30 +180,37 @@ fn click_through_them() {
     }
 
     // The upper one's X, closed at every speed. Nothing may reach the lower one.
-    let mut before = counts(lower);
     let mut reached = Vec::new();
     for (round, hold) in (0..CLICKS).zip(HOLDS_MS.into_iter().cycle()) {
-        close_the_upper(lower, hold);
-        // A hand never keeps the mouse quite still.
-        for by in [1, -1, 1, -1] {
-            sleep(Duration::from_millis(100));
-            mouse(MOUSEEVENTF_MOVE, by);
+        // The lower one's X, then the button in its bar, then the one in its page.
+        let (what, target) = match round % 3 {
+            0 => ("its X", close_button(lower)),
+            1 => ("bar button", point(lower, BAR_BUTTON)),
+            _ => ("page button", point(lower, PAGE_BUTTON)),
+        };
+        // In the second half the lower one was the last one used, as an app's
+        // main window mostly was.
+        let used = round >= CLICKS / 2;
+        if used {
+            click(point(lower, PAGE_BUTTON), 30);
+            sleep(Duration::from_millis(300));
         }
-        sleep(Duration::from_millis(100));
+        let before = counts(lower);
+        close_the_upper(lower, target, hold);
+        jitter(400);
         let now = counts(lower);
         if now != before {
-            println!("click {round}, held {hold} ms: {before:?} -> {now:?}");
+            println!("click {round} over {what}, held {hold} ms, used {used}: {before:?} -> {now:?}");
             reached.push(round);
         }
-        before = now;
     }
     println!("{} of {CLICKS} clicks reached the window underneath: {reached:?}", reached.len());
 
     // A click of its own right after, elsewhere in the lower one, counts once.
     let mut lost_or_doubled = Vec::new();
     for round in 0..10 {
-        close_the_upper(lower, 40);
         let before = counts(lower);
+        close_the_upper(lower, close_button(lower), 40);
         click(point(lower, if round % 2 == 0 { BAR_BUTTON } else { PAGE_BUTTON }), 30);
         sleep(Duration::from_millis(300));
         let now = counts(lower);
@@ -265,11 +272,10 @@ fn the_lower_works_by_itself(lower: HWND) {
 
 /// Puts the upper window's X right over the lower one's and clicks it. Returns
 /// once the upper one is gone.
-fn close_the_upper(lower: HWND, hold_ms: u64) {
+fn close_the_upper(lower: HWND, target: POINT, hold_ms: u64) {
     let upper = wait_for_window(UPPER);
     // Until it has drawn itself.
     sleep(Duration::from_millis(200));
-    let target = close_button(lower);
     let from = title_bar_x(upper);
     let at = rect(upper);
     // SAFETY: a plain call on a window of this process.
@@ -290,7 +296,7 @@ fn close_the_upper(lower: HWND, hold_ms: u64) {
     assert!(window_at(target) == upper, "another window is over the upper one's X");
     assert_eq!(hit(upper, target), HTCLOSE);
     mouse(MOUSEEVENTF_LEFTDOWN, 0);
-    sleep(Duration::from_millis(hold_ms));
+    jitter(hold_ms);
     // SAFETY: a plain query.
     assert!(unsafe { IsWindowVisible(upper) }.as_bool(), "it closed before the button was let go");
     mouse(MOUSEEVENTF_LEFTUP, 0);
@@ -298,9 +304,21 @@ fn close_the_upper(lower: HWND, hold_ms: u64) {
     // SAFETY: a plain query; a handle that's gone isn't visible.
     while unsafe { IsWindowVisible(upper) }.as_bool() {
         assert!(Instant::now() < until, "the X didn't close the upper window");
-        sleep(Duration::from_millis(2));
+        jitter(8);
     }
     assert!(window_at(target) == lower, "another window is over the lower one's X");
+}
+
+/// A hand never keeps the mouse quite still: a pixel there and back, for about
+/// this long.
+fn jitter(ms: u64) {
+    let until = Instant::now() + Duration::from_millis(ms);
+    while Instant::now() < until {
+        for by in [1, -1] {
+            mouse(MOUSEEVENTF_MOVE, by);
+            sleep(Duration::from_millis(4));
+        }
+    }
 }
 
 fn wait_for_window(title: &str) -> HWND {
