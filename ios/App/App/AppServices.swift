@@ -152,18 +152,18 @@ final class AppServices {
             },
             setKeyAside: { try setDeviceKeyAside(dataDir: folders.data.path(percentEncoded: false)) }
         )
-        lifecycle = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
+        let life = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
+        lifecycle = life
         snapshots = SnapshotWriter(file: isPreview ? nil : AppGroup.snapshot) {
             Task { @MainActor in ControlCenter.shared.reloadAllControls() }
         }
-        let lifecycle = lifecycle
         #if DEBUG
         if isPreview {
             pairing = PairingFlow(model: model, mayStart: { model.node != nil }, start: { model.startPreview() })
             return
         }
         #endif
-        pairing = PairingFlow(model: model, mayStart: { lifecycle.mayStart }, start: { try await lifecycle.begin() })
+        pairing = PairingFlow(model: model, mayStart: { life.mayStart }, start: { try await life.begin() })
     }
 
     /// Whether this iPhone has Face ID or Touch ID, set up or not.
