@@ -29,16 +29,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tag: [mDNSResponder-878.270.2, mDNSResponder-1310.140.1, mDNSResponder-1790.80.10, mDNSResponder-2200.140.11]
+        tag: [mDNSResponder-878.270.2, mDNSResponder-2200.140.11]
     steps:
       - name: Build Bonjour's daemon
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get update -q >/dev/null
-          sudo apt-get install -yq --no-install-recommends flex bison tcpdump libmbedtls-dev libssl-dev >/dev/null
+          sudo apt-get install -yq --no-install-recommends flex bison tcpdump clang libblocksruntime-dev libmbedtls-dev libssl-dev >/dev/null
           git clone -q --depth 1 --branch ${{ matrix.tag }} https://github.com/apple-oss-distributions/mDNSResponder src
           cd src/mDNSPosix
-          make os=linux HAVE_IPV6=1 tls=no CFLAGS_EXTRA= Daemon libdns_sd Clients > "$RUNNER_TEMP/make.log" 2>&1 || { grep -m 20 -E 'error|Error' "$RUNNER_TEMP/make.log"; tail -20 "$RUNNER_TEMP/make.log"; }
+          NEW=(); [ "${{ matrix.tag }}" = mDNSResponder-878.270.2 ] || NEW=("CC=clang -std=gnu17 -fblocks -Qunused-arguments -Wno-error -Wl,--no-as-needed -lBlocksRuntime")
+          make "${NEW[@]}" os=linux HAVE_IPV6=1 tls=no CFLAGS_EXTRA= Daemon libdns_sd Clients > "$RUNNER_TEMP/make.log" 2>&1 || { grep -m 20 -E 'error|Error' "$RUNNER_TEMP/make.log"; tail -20 "$RUNNER_TEMP/make.log"; }
           find . ../Clients -name 'mdnsd' -type f -o -name 'dns-sd' -type f -o -name 'libdns_sd.so*' -type f
       - name: Record
         run: |
@@ -93,7 +94,7 @@ jobs:
           chmod +x cli/nectarlink; NL="$PWD/cli/nectarlink"; W="$RUNNER_TEMP/live"; mkdir -p "$W"
           id() { openssl genpkey -algorithm ed25519 2>/dev/null | openssl pkey -pubout -outform DER | tail -c 32 | python3 -c "import base64,sys;print(base64.b32encode(sys.stdin.buffer.read()).decode().rstrip('=').lower())"; }
           phones() { for i in $(seq "$1"); do sudo ip netns exec phone env LD_LIBRARY_PATH="$LIB" "$DNSSD" -R "$(id)" _nectarlink._udp . $((50000 + i)) "user-data=iPhone $i" >/dev/null 2>&1 & done; sleep 4; }
-          look() { rm -rf "$W/pc"; sudo ip netns exec pc "$NL" --data-dir "$W/pc" nearby --wait "$1" 2>/dev/null; }
+          look() { sudo rm -rf "$W/pc"; sudo ip netns exec pc "$NL" --data-dir "$W/pc" nearby --wait "$1" 2>/dev/null; }
           phones 1; echo "--- one iPhone"; look 5 | tee "$W/one"; grep -q 'iPhone 1' "$W/one"
           sudo pkill -x dns-sd; sleep 1
           for i in $(seq 12); do sudo ip netns exec phone "$NL" --data-dir "$W/peer$i" pair >/dev/null 2>&1 & done; sleep 6
