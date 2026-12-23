@@ -62,7 +62,7 @@ Linux install takes its own kind of package.
 2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
    summary paragraph before the first `###`, and a `### Downloads` table
    like the last release's. What's new in the apps is built in from this file
-   and, in Simplified Chinese, from CHANGELOG.zh-CN.md, for Nightlies too, so
+   and, in Simplified Chinese, from docs/CHANGELOG.zh-CN.md, for Nightlies too, so
    there's nothing to do for it here; CI warns of lines without their Chinese.
    The notes on GitHub, which the update feeds link to, are in English.
 3. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on

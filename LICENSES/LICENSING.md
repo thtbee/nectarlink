@@ -2,12 +2,12 @@
 
 NectarLink is distributed under several licenses, depending on the part of the
 project. The apps are under the GNU General Public License, version 3 or later;
-its text is in [LICENSE](LICENSE). The texts of all the licenses are in
-[LICENSES/](LICENSES/).
+its text is in [LICENSE](../LICENSE). The texts of all the licenses are in
+[LICENSES/](./).
 
 | Part of the project | License |
 |---|---|
-| Desktop app (`desktop/`), Android app (`android/`), CLI (`core/nectarlink-cli/`) | GPL-3.0-or-later, with the additional permission in [LICENSES/APP-STORE-EXCEPTION.md](LICENSES/APP-STORE-EXCEPTION.md) |
+| Desktop app (`desktop/`), Android app (`android/`), CLI (`core/nectarlink-cli/`) | GPL-3.0-or-later, with the additional permission in [LICENSES/APP-STORE-EXCEPTION.md](APP-STORE-EXCEPTION.md) |
 | MCP server (`core/nectarlink-mcp/`) | GPL-3.0-or-later |
 | Core libraries: `nectarlink-core` (LocalSend is part of it), `nectarlink-protocol`, `nectarlink-adb`, `nectarlink-ffi`, `nectarlink-actions`, `nectarlink-feed-signature` | MPL-2.0 |
 | Protocol specification and documentation (`docs/`) | CC-BY-4.0 |
@@ -16,7 +16,7 @@ its text is in [LICENSE](LICENSE). The texts of all the licenses are in
 | Icon font (`assets/icons/`, `third_party/material-symbols/`) | Apache-2.0 |
 | Player icons (`assets/player-icons/`) | CC0-1.0, from Simple Icons, except as its README says; the marks belong to their owners |
 | libopus (`third_party/libopus/`) | BSD-3-Clause |
-| Anything not listed above | GPL-3.0-or-later, with the additional permission in [LICENSES/APP-STORE-EXCEPTION.md](LICENSES/APP-STORE-EXCEPTION.md) |
+| Anything not listed above | GPL-3.0-or-later, with the additional permission in [LICENSES/APP-STORE-EXCEPTION.md](APP-STORE-EXCEPTION.md) |
 
 Individual source files may state their license with an SPDX header, for
 example:

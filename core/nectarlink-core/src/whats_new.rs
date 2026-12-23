@@ -10,7 +10,7 @@
 //! changed since the last look, one short line per change (its bold lead),
 //! Nightly to Nightly too, where the version's section only grows.
 //!
-//! In Simplified Chinese, a line shows as CHANGELOG.zh-CN.md has it, and in
+//! In Simplified Chinese, a line shows as docs/CHANGELOG.zh-CN.md has it, and in
 //! English when it isn't there (#1164).
 
 use std::{
@@ -24,7 +24,7 @@ use serde::Serialize;
 /// text gives (`build.rs`).
 const CHANGELOG: &str = include_str!(concat!(env!("OUT_DIR"), "/whats_new.md"));
 /// The lines in Simplified Chinese, each after the ID of its English [`sentence`]
-/// (`build.rs`, from CHANGELOG.zh-CN.md).
+/// (`build.rs`, from docs/CHANGELOG.zh-CN.md).
 const CHINESE: &str = include_str!(concat!(env!("OUT_DIR"), "/whats_new_zh.txt"));
 
 /// How many shown entries are remembered: far more than a release has.
@@ -805,10 +805,10 @@ To [@someone](https://github.com/someone) for testing.
         }
     }
 
-    /// Every line of CHANGELOG.zh-CN.md with its Chinese is built in under its English.
+    /// Every line of docs/CHANGELOG.zh-CN.md with its Chinese is built in under its English.
     #[test]
     fn the_chinese_built_in_is_the_files() {
-        let file = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../CHANGELOG.zh-CN.md"));
+        let file = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/CHANGELOG.zh-CN.md"));
         let built_in = translated("zh_CN");
         let lines: Vec<&str> = file.lines().collect();
         let mut count = 0;

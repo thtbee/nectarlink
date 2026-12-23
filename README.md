@@ -1,4 +1,4 @@
-<p align="center"><b>English</b> | <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><b>English</b> | <a href="docs/README.zh-CN.md">简体中文</a></p>
 
 <div align="center">
 
@@ -22,8 +22,8 @@ Feedback, bugs or ideas? DM me directly, or come hang out in the
 [![Website: nectarlink.org](https://img.shields.io/badge/website-nectarlink.org-F5A623)](https://nectarlink.org)
 [![Latest release](https://img.shields.io/github/v/release/thtbee/nectarlink?label=download)](https://github.com/thtbee/nectarlink/releases/latest)
 [![CI](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml/badge.svg)](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml)
-[![Apps: GPL-3.0-or-later](https://img.shields.io/badge/apps-GPL--3.0--or--later-blue)](LICENSING.md)
-[![Core: MPL-2.0](https://img.shields.io/badge/core-MPL--2.0-blue)](LICENSING.md)
+[![Apps: GPL-3.0-or-later](https://img.shields.io/badge/apps-GPL--3.0--or--later-blue)](LICENSES/LICENSING.md)
+[![Core: MPL-2.0](https://img.shields.io/badge/core-MPL--2.0-blue)](LICENSES/LICENSING.md)
 [![Discord](https://img.shields.io/badge/Discord-the%20Hive-5865F2?logo=discord&logoColor=white)](https://nectarlink.org/discord)
 
 <a href="https://buymeacoffee.com/thtbee_"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20some%20honey&emoji=%F0%9F%8D%AF&slug=thtbee_&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff&v=3" alt="Buy me some honey" height="40"></a>
@@ -408,15 +408,15 @@ bugs and agreed feature work. For quick help and chat, there's the
 
 ## Contributing
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first;
+Contributions are welcome. Please read [CONTRIBUTING.md](.github/CONTRIBUTING.md) first;
 for anything larger than a small fix, open an issue to agree on the approach.
-Contributions are accepted under the [Developer Certificate of Origin](DCO.txt),
-and everyone is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions are accepted under the [Developer Certificate of Origin](LICENSES/DCO.txt),
+and everyone is expected to follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
 To translate NectarLink into your language, see
 [docs/translating.md](docs/translating.md).
 
-To report a security issue, follow [SECURITY.md](SECURITY.md). Please don't
+To report a security issue, follow [SECURITY.md](.github/SECURITY.md). Please don't
 open a public issue.
 
 ## License
@@ -426,5 +426,5 @@ open a public issue.
 - Core libraries: [MPL-2.0](LICENSES/MPL-2.0.txt)
 - Protocol specification and documentation: [CC BY 4.0](LICENSES/CC-BY-4.0.txt)
 
-See [LICENSING.md](LICENSING.md) for which license applies where. The NectarLink name and
-logo are covered by the [trademark policy](TRADEMARKS.md).
+See [LICENSING.md](LICENSES/LICENSING.md) for which license applies where. The NectarLink name and
+logo are covered by the [trademark policy](LICENSES/TRADEMARKS.md).

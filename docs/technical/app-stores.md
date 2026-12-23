@@ -186,7 +186,7 @@ this flavour. Run `./gradlew assembleFdroidRelease` and
 
 The F-Droid build is the GitHub build without its self-updater. Its recipe, as
 F-Droid's [fdroiddata](https://gitlab.com/fdroid/fdroiddata) repository takes it,
-is [`metadata/app.nectarlink.yml`](../../metadata/app.nectarlink.yml); the store
+is [`metadata/app.nectarlink.yml`](../../android/fdroid/app.nectarlink.yml); the store
 texts F-Droid shows come from `fastlane/metadata/android/` in this repository.
 
 Nothing in the build is non-free: no Google Play services, Firebase or ML Kit

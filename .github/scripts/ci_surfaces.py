@@ -38,7 +38,7 @@ EVERYTHING = re.compile(
 # log lines, generated files, licenses): the build jobs skip them.
 CHECKS_ONLY = re.compile(
     r"^(docs/design/|\.github/"
-    r"|(\.editorconfig|\.gitattributes|\.gitignore|DCO\.txt|LICENSE|deny\.toml"
+    r"|(\.editorconfig|\.gitattributes|\.gitignore|LICENSE|deny\.toml"
     r"|rustfmt\.toml|flake\.(nix|lock))$)"
 )
 
@@ -52,7 +52,7 @@ CHECKS_ONLY = re.compile(
 # (desktop/logic) is tested with the core crates; its Home layout tests and
 # the Android app's read the shared Home layout cases.
 CORE = re.compile(
-    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG(\.zh-CN)?\.md$"
+    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$|docs/CHANGELOG\.zh-CN\.md$"
     # The capability list, its Kotlin output and the pins its check reads.
     r"|docs/protocol/capabilities\.json$|desktop/app/src/core_host\.rs$"
     r"|android/app/src/main/kotlin/app/nectarlink/android/core/CapabilityIds\.kt$"
@@ -63,10 +63,10 @@ DESKTOP = re.compile(
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
     r"|core/nectarlink-(protocol|core|adb|actions|mcp|feed-signature)/)"
 )
-# The F-Droid recipe (metadata/) and store texts (fastlane/) go with the Android
-# app, whose store builds CI checks.
+# The store texts (fastlane/) go with the Android app, whose store builds CI
+# checks. So does the F-Droid recipe (android/fdroid/).
 ANDROID = re.compile(
-    r"^(android/|assets/|metadata/|fastlane/|docs/design/home-layout-cases\.json$"
+    r"^(android/|assets/|fastlane/|docs/design/home-layout-cases\.json$"
     r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature)/)"
 )
 # What Google Play's build has of its own: its sources, the manifest it changes,
@@ -209,7 +209,7 @@ def classify(paths, mode, root=Path(".")):
     core_macos = any(mentions(root, p, APPLE_CFG) for p in core_files)
     core_arm64 = touched(ARM64_CLI) or any(mentions(root, p, ARM64_CFG) for p in core_files)
     linux_desktop = touched(LINUX_DESKTOP)
-    changelog = "CHANGELOG.md" in code or "CHANGELOG.zh-CN.md" in code
+    changelog = "CHANGELOG.md" in code or "docs/CHANGELOG.zh-CN.md" in code
 
     out = {
         "code": True,

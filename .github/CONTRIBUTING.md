@@ -5,11 +5,11 @@ and these guidelines still change often.
 
 ## Before you start
 
-- Read [docs/technical/architecture.md](docs/technical/architecture.md),
-  [docs/technical/security-model.md](docs/technical/security-model.md),
-  [docs/technical/protocol-overview.md](docs/technical/protocol-overview.md), and
-  [docs/technical/building-and-testing.md](docs/technical/building-and-testing.md)
-  to understand how NectarLink works today. See [docs/PLAN.md](docs/PLAN.md)
+- Read [docs/technical/architecture.md](../docs/technical/architecture.md),
+  [docs/technical/security-model.md](../docs/technical/security-model.md),
+  [docs/technical/protocol-overview.md](../docs/technical/protocol-overview.md), and
+  [docs/technical/building-and-testing.md](../docs/technical/building-and-testing.md)
+  to understand how NectarLink works today. See [docs/PLAN.md](../docs/PLAN.md)
   for the original plan from October 2026.
 - For anything bigger than a small fix, open an issue first so we can agree on
   the approach.
@@ -17,7 +17,7 @@ and these guidelines still change often.
 
 ## Sign your commits (DCO)
 
-NectarLink uses the [Developer Certificate of Origin](DCO.txt) instead of a
+NectarLink uses the [Developer Certificate of Origin](../LICENSES/DCO.txt) instead of a
 CLA. By signing off, you certify that you wrote the change or otherwise have
 the right to submit it under the project's licenses.
 
@@ -44,12 +44,12 @@ git push --force-with-lease
 ## Licensing of contributions
 
 Your contribution is licensed under the license that covers the files you
-change, as described in the top-level [LICENSING.md](LICENSING.md) file. For GPL-licensed
-parts, this includes the [app-store exception](LICENSES/APP-STORE-EXCEPTION.md).
+change, as described in the top-level [LICENSING.md](../LICENSES/LICENSING.md) file. For GPL-licensed
+parts, this includes the [app-store exception](../LICENSES/APP-STORE-EXCEPTION.md).
 
 ## Building and checking
 
-The [README](README.md#building-from-source) lists the requirements and build commands.
+The [README](../README.md#building-from-source) lists the requirements and build commands.
 Before opening a pull request, run the same checks as CI:
 
 ```powershell
@@ -62,7 +62,7 @@ Without Qt, `./scripts/check.ps1 -Core` runs what CI's Core job runs (add
 A pull request that changes only docs (Markdown, `docs/` apart from
 `docs/design/`, `LICENSES/`) skips CI's builds; the rule is in
 `.github/scripts/docs-only.sh`. The core's tests read `CHANGELOG.md` and
-`CHANGELOG.zh-CN.md`, so a change to either still runs them. Other pull requests
+`docs/CHANGELOG.zh-CN.md`, so a change to either still runs them. Other pull requests
 build the parts of the project they touch (only the Android app for a change in
 `android/`, for example), and changes to `Cargo.toml`, `Cargo.lock` or the CI workflow build
 everything; the rules are in `.github/scripts/ci_surfaces.py`. main always
@@ -79,7 +79,7 @@ adds it there.
 
 Start an entry in `CHANGELOG.md` with its point in bold: What's new in both
 apps shows only that line. In Simplified Chinese it shows the line's
-translation from `CHANGELOG.zh-CN.md`, looked up by the English. You don't have
+translation from `docs/CHANGELOG.zh-CN.md`, looked up by the English. You don't have
 to write it: a line that's new or reworded shows in English until it has one,
 and CI only warns. To add it, run
 `python .github/scripts/whats_new_zh.py --update`, which lists the lines that
@@ -113,7 +113,7 @@ These come from the plan and will grow into a full style guide:
   describes screens, layout and animation.
 - **One bridge.** Only `desktop/app/src/bridge` (cxx-qt) connects Rust to Qt.
 - **Privacy first.** Never log notification text, message content, file names
-  or keys. The [daily count](core/nectarlink-core/src/diag/usage.rs) sends
+  or keys. The [daily count](../core/nectarlink-core/src/diag/usage.rs) sends
   version, channel, platform, OS version, phone make and model on Android,
   yesterday's feature outcome counts and a random 128-bit ID only for counting
   installs. It defaults on for PC and the GitHub build and off for F-Droid;
@@ -125,7 +125,7 @@ These come from the plan and will grow into a full style guide:
   `tr!("Context", "Sent to %1", name)` for text the desktop app builds in
   Rust, string resources on Android. After changing text on Windows, run
   `cargo xtask strings`, then `lupdate` over every catalogue and the
-  template, as [docs/translating.md](docs/translating.md) shows. That page
+  template, as [docs/translating.md](../docs/translating.md) shows. That page
   also covers translating NectarLink into a new language.
 - **Accessibility is not optional.** Labels for screen readers and full
   keyboard navigation from day one.

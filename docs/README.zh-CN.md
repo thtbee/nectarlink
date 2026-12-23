@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/icon.svg" alt="" width="96" height="96">
+<img src="../assets/brand/icon.svg" alt="" width="96" height="96">
 
 # NectarLink
 
@@ -15,8 +15,8 @@
 [![Website: nectarlink.org](https://img.shields.io/badge/website-nectarlink.org-F5A623)](https://nectarlink.org)
 [![Latest release](https://img.shields.io/github/v/release/thtbee/nectarlink?label=download)](https://github.com/thtbee/nectarlink/releases/latest)
 [![CI](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml/badge.svg)](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml)
-[![Apps: GPL-3.0-or-later](https://img.shields.io/badge/apps-GPL--3.0--or--later-blue)](LICENSING.md)
-[![Core: MPL-2.0](https://img.shields.io/badge/core-MPL--2.0-blue)](LICENSING.md)
+[![Apps: GPL-3.0-or-later](https://img.shields.io/badge/apps-GPL--3.0--or--later-blue)](../LICENSES/LICENSING.md)
+[![Core: MPL-2.0](https://img.shields.io/badge/core-MPL--2.0-blue)](../LICENSES/LICENSING.md)
 [![Discord](https://img.shields.io/badge/Discord-the%20Hive-5865F2?logo=discord&logoColor=white)](https://nectarlink.org/discord)
 
 <a href="https://buymeacoffee.com/thtbee_"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20some%20honey&emoji=%F0%9F%8D%AF&slug=thtbee_&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff&v=3" alt="Buy me some honey" height="40"></a>
@@ -24,7 +24,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-glass-home.png" alt="NectarLink for Windows: Home with the phone's notifications and music playing, Glass theme" width="880">
+  <img src="screenshots/desktop-glass-home.png" alt="NectarLink for Windows: Home with the phone's notifications and music playing, Glass theme" width="880">
 </p>
 
 ## 为什么是 NectarLink
@@ -39,7 +39,7 @@ NectarLink 源于我自己的烦恼。我一直同时开着 Phone Link 看通知
 |---|---|---|
 | **Windows (x64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x64-setup.exe) | Windows 10 (2004+) 或 11，64 位 Intel 或 AMD |
 | **Windows (ARM64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-arm64-setup.exe) | Windows 11 on ARM（Snapdragon） |
-| **Mac（预览版）** | [磁盘镜像 (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-macos-universal.dmg) | macOS 14.4 或更新，Apple 芯片或 Intel。尚未由 Apple 签名：首次打开请看[入门指南](docs/guide/getting-started.md) |
+| **Mac（预览版）** | [磁盘镜像 (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-macos-universal.dmg) | macOS 14.4 或更新，Apple 芯片或 Intel。尚未由 Apple 签名：首次打开请看[入门指南](guide/getting-started.md) |
 | **Linux (x86_64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_amd64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.x86_64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x86_64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 Intel 或 AMD |
 | **Linux (ARM64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_arm64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.aarch64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-aarch64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-aarch64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 ARM |
 | **Android** | [应用 (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-android.apk) | Android 8.0 或更新 |
@@ -56,13 +56,13 @@ NectarLink 源于我自己的烦恼。我一直同时开着 Phone Link 看通知
 curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install.sh | sh
 ```
 
-它会为你的系统挑选合适的包（apt 用 .deb，dnf 或 zypper 用 .rpm，其它系统用 tarball），先对照该版本发布的 SHA-256 校验再连同依赖一起安装。接着它还会把手机配置为摄像头、配置为键鼠、只对本地网络放行防火墙。要全部卸载，在命令末尾用 `sh -s -- --uninstall` 代替 `sh` 即可。细节见 [Linux 安装指南](docs/guide/getting-started.md#on-linux)。
+它会为你的系统挑选合适的包（apt 用 .deb，dnf 或 zypper 用 .rpm，其它系统用 tarball），先对照该版本发布的 SHA-256 校验再连同依赖一起安装。接着它还会把手机配置为摄像头、配置为键鼠、只对本地网络放行防火墙。要全部卸载，在命令末尾用 `sh -s -- --uninstall` 代替 `sh` 即可。细节见 [Linux 安装指南](guide/getting-started.md#on-linux)。
 
 > [!NOTE]
 > SmartScreen 第一次运行 Windows 安装程序时可能弹出警告，因为它还没有代码签名：选择 **More info**，再点 **Run anyway**。在 Android 上，安装时按提示允许你的浏览器或文件管理器安装应用。
 
 > [!IMPORTANT]
-> 在印度和许多其他国家，Google Play Protect 会拦截这个 APK，而且没有 **Install anyway** 按钮。安装时先暂停 **Scan apps with Play Protect**（Play 商店 › 你的个人资料 › Play Protect › 设置），装完再打开；或者在电脑上用 `adb install` 安装。见 [Play Protect 拦截 APK](docs/guide/troubleshooting.md#google-play-protect-blocks-the-apk-without-an-install-anyway-button)。
+> 在印度和许多其他国家，Google Play Protect 会拦截这个 APK，而且没有 **Install anyway** 按钮。安装时先暂停 **Scan apps with Play Protect**（Play 商店 › 你的个人资料 › Play Protect › 设置），装完再打开；或者在电脑上用 `adb install` 安装。见 [Play Protect 拦截 APK](guide/troubleshooting.md#google-play-protect-blocks-the-apk-without-an-install-anyway-button)。
 
 ## 开始使用
 
@@ -71,7 +71,7 @@ curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install
 3. 开放你想共享的功能。每个功能都可以在每台设备上单独开关，敏感功能默认关闭，直到你自己打开。
 4. 可选：在手机应用里一次性设置好 **无线调试**，即可使用 Android 只留给特权应用的功能（手机应用放进窗口、真实触控输入、后台剪贴板同步）。无需 root，也不用装其它任何东西。
 
-[用户指南](docs/guide/README.md)会带你走完每一步、每一个功能。
+[用户指南](guide/README.md)会带你走完每一步、每一个功能。
 
 整个设置过程只需 74 秒：安装手机应用、扫码配对、Assist 与 Elevated、连接后电脑和手机上的 Home：
 
@@ -140,7 +140,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 
 每日计数会发送应用版本和渠道、平台、系统版本、Android 上的手机品牌和型号，以及前一天各功能的成功与失败次数。它带有一个随机的 128 位 ID，只用于统计安装数量。电脑版和 GitHub 版默认开启，F-Droid 版默认关闭。Google Play 版在你第一次打开时询问一次，你同意前一直关闭。调试版什么都不发送。Android 在安装后或你打开它后，等一天才发送第一次计数。在 **设置 › 存储与隐私** 里关闭 **发送每日计数** 会删除这个 ID，重新打开会生成新的 ID。电脑上的打包者可以设置 `NECTARLINK_NO_DAILY_COUNT=1`。
 
-细节见[隐私与安全](docs/guide/privacy-and-security.md)和[安全模型](docs/technical/security-model.md)。
+细节见[隐私与安全](guide/privacy-and-security.md)和[安全模型](technical/security-model.md)。
 
 ## 截图
 
@@ -148,32 +148,32 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 
 | Hive，浅色 | Hive，深色 |
 |:---:|:---:|
-| <img src="docs/screenshots/desktop-hive-light.png" alt="Home in the Hive theme, light"> | <img src="docs/screenshots/desktop-hive-dark.png" alt="Home in the Hive theme, dark"> |
+| <img src="screenshots/desktop-hive-light.png" alt="Home in the Hive theme, light"> | <img src="screenshots/desktop-hive-dark.png" alt="Home in the Hive theme, dark"> |
 
 还有 **Bloom**（柔和多彩）、**Glass**（半透明卡片叠在 Windows 背景之上）、**Graphite**（墨在纸上）。每种主题都有浅色和深色。
 
 | Bloom | Glass | Graphite |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/desktop-bloom-home.png" alt="Home with notifications and music playing on the PC, Bloom theme"> | <img src="docs/screenshots/desktop-glass-home.png" alt="Home with notifications and music playing on the PC, Glass theme"> | <img src="docs/screenshots/desktop-graphite-home.png" alt="Home with notifications and music playing on the PC, Graphite theme"> |
-| <img src="docs/screenshots/desktop-bloom-settings.png" alt="Settings, Bloom theme"> | <img src="docs/screenshots/desktop-glass-settings.png" alt="Settings, Glass theme"> | <img src="docs/screenshots/desktop-graphite-settings.png" alt="Settings, Graphite theme, dark"> |
+| <img src="screenshots/desktop-bloom-home.png" alt="Home with notifications and music playing on the PC, Bloom theme"> | <img src="screenshots/desktop-glass-home.png" alt="Home with notifications and music playing on the PC, Glass theme"> | <img src="screenshots/desktop-graphite-home.png" alt="Home with notifications and music playing on the PC, Graphite theme"> |
+| <img src="screenshots/desktop-bloom-settings.png" alt="Settings, Bloom theme"> | <img src="screenshots/desktop-glass-settings.png" alt="Settings, Glass theme"> | <img src="screenshots/desktop-graphite-settings.png" alt="Settings, Graphite theme, dark"> |
 
 <p align="center">
-  <img src="docs/screenshots/desktop-apps.png" alt="The Apps page with two phone apps open in their own windows" width="880"><br>
+  <img src="screenshots/desktop-apps.png" alt="The Apps page with two phone apps open in their own windows" width="880"><br>
   <sub>手机应用在电脑上，每个都在自己的窗口里。</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-messages.png" alt="Messages: a conversation from the phone, answered on the PC" width="880"><br>
+  <img src="screenshots/desktop-messages.png" alt="Messages: a conversation from the phone, answered on the PC" width="880"><br>
   <sub>手机上的文字消息，出现在电脑上。</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-mirroring.png" alt="The phone's screen mirrored in a window next to Home" width="880"><br>
+  <img src="screenshots/desktop-mirroring.png" alt="The phone's screen mirrored in a window next to Home" width="880"><br>
   <sub>整个手机屏幕放进一个窗口，配上鼠标和键盘控制。</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/pairing-and-android.png" alt="Pairing a phone by QR code, next to the Android app's Home with the PC connected" width="880"><br>
+  <img src="screenshots/pairing-and-android.png" alt="Pairing a phone by QR code, next to the Android app's Home with the PC connected" width="880"><br>
   <sub>扫码配对，以及连接后的 Android 应用。</sub>
 </p>
 
@@ -193,7 +193,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 - **一个核心，两个应用。** 协议、配对、会话、信任库和能力矩阵都活在 Rust（`core/`）里，在两个平台上一字不改地运行。
 - **两边都用原生实现。** Windows、Linux 和 macOS 的桌面应用用 Qt Quick 和 Rust 构建；Android 应用用 Jetpack Compose 构建。
 - **能力矩阵。** 两个应用会自行判断一对设备支持哪些功能、开启剩余功能还差什么，界面永不提供做不到的事。
-- **协议。** 版本化并记录在[docs/protocol/v0.md](docs/protocol/v0.md)：QUIC 流上的带长度前缀的 CBOR 消息。
+- **协议。** 版本化并记录在[docs/protocol/v0.md](protocol/v0.md)：QUIC 流上的带长度前缀的 CBOR 消息。
 
 ## 仓库结构
 
@@ -233,7 +233,7 @@ docs/                    Guide, technical docs, protocol, design system    (CC B
 | Windows 应用 | Windows 11、Visual Studio 2022 Build Tools（C++，含 CMake 工具）、[Qt 6.12](https://www.qt.io/download-open-source)（MSVC 2022 x64） |
 | Linux 应用 | Ubuntu 24.04 或更新（glibc 2.39）、C++17 编译器、CMake、pkg-config、X11、Wayland 和 D-Bus 开发包、[Qt 6.12](https://www.qt.io/download-open-source)（`gcc_64`，含 Qt Shader Tools 和 Qt Wayland Compositor） |
 | macOS 应用 | macOS 14.4+、Xcode Command Line Tools、CMake、[Qt 6.12](https://www.qt.io/download-open-source)（或 Homebrew Qt 6，但仅限你 Mac 自己的芯片：`ARCH=arm64`） |
-| Android 应用 | Android SDK（`compileSdk = 37.1` 需平台 37.1、`targetSdk = 37`、NDK 30.0.16248370）、JDK 17 或更新、`cargo-ndk`（见 [android/README.md](android/README.md)） |
+| Android 应用 | Android SDK（`compileSdk = 37.1` 需平台 37.1、`targetSdk = 37`、NDK 30.0.16248370）、JDK 17 或更新、`cargo-ndk`（见 [android/README.md](../android/README.md)） |
 
 CMake（3.16 或更新）会构建 libopus，桌面应用链接它来播放手机以 Opus 发送的声音。
 
@@ -251,7 +251,7 @@ cd android && ./gradlew assembleGithubDebug                               # Andr
 ./scripts/check.ps1      # 运行 CI 的全部检查；加上 -Android 和 -Arm64 可跑完整集
 ```
 
-发布版本由 CI 从 `v*` 标签构建；见[docs/technical/releasing.md](docs/technical/releasing.md)。
+发布版本由 CI 从 `v*` 标签构建；见[docs/technical/releasing.md](technical/releasing.md)。
 
 ### 构建 macOS 应用
 
@@ -266,7 +266,7 @@ cargo run -p nectarlink-desktop                # 运行它
 ./desktop/packaging/macos/build-dmg.sh         # dist/Nectarlink-<version>-macos-universal.dmg
 ```
 
-`ARCH=arm64` 或 `ARCH=x86_64` 只构建单一芯片，这是 Homebrew 的 Qt 需要的。签名和公证见[docs/technical/releasing.md](docs/technical/releasing.md)。
+`ARCH=arm64` 或 `ARCH=x86_64` 只构建单一芯片，这是 Homebrew 的 Qt 需要的。签名和公证见[docs/technical/releasing.md](technical/releasing.md)。
 
 ### 使用 Nix
 
@@ -292,11 +292,11 @@ x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` C
 
 ## 文档
 
-- [用户指南](docs/guide/README.md)：Windows、Linux、macOS 和 Android 上的安装、配对和每个功能
-- [技术文档](docs/technical/README.md)：架构、安全模型、协议、存储、性能和构建
-- [协议 v0](docs/protocol/v0.md) 与[能力注册表](docs/protocol/capabilities.md)
-- [架构决策记录](docs/adr) 与[设计系统](docs/design/README.md)
-- [最初的计划（2026 年 10 月）](docs/PLAN.md)
+- [用户指南](guide/README.md)：Windows、Linux、macOS 和 Android 上的安装、配对和每个功能
+- [技术文档](technical/README.md)：架构、安全模型、协议、存储、性能和构建
+- [协议 v0](protocol/v0.md) 与[能力注册表](protocol/capabilities.md)
+- [架构决策记录](adr) 与[设计系统](design/README.md)
+- [最初的计划（2026 年 10 月）](PLAN.md)
 
 ## 问题与想法
 
@@ -304,16 +304,16 @@ x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` C
 
 ## 参与贡献
 
-欢迎贡献。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)；比小修复更大的改动请先开 Issue 商定方案。贡献以 [开发者原产地证书（DCO）](DCO.txt) 的条款接受，所有人都应遵守[行为准则](CODE_OF_CONDUCT.md)。
+欢迎贡献。请先阅读 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)；比小修复更大的改动请先开 Issue 商定方案。贡献以 [开发者原产地证书（DCO）](../LICENSES/DCO.txt) 的条款接受，所有人都应遵守[行为准则](../.github/CODE_OF_CONDUCT.md)。
 
-参与 NectarLink 的翻译，请看[docs/translating.md](docs/translating.md)。
+参与 NectarLink 的翻译，请看[docs/translating.md](translating.md)。
 
-报告安全问题请遵循 [SECURITY.md](SECURITY.md)，请不要公开开 Issue。
+报告安全问题请遵循 [SECURITY.md](../.github/SECURITY.md)，请不要公开开 Issue。
 
 ## 许可
 
-- 桌面与 Android 应用、CLI：[GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt)，附带[应用商店例外](LICENSES/APP-STORE-EXCEPTION.md)
-- 核心库：[MPL-2.0](LICENSES/MPL-2.0.txt)
-- 协议规范与文档：[CC BY 4.0](LICENSES/CC-BY-4.0.txt)
+- 桌面与 Android 应用、CLI：[GPL-3.0-or-later](../LICENSES/GPL-3.0-or-later.txt)，附带[应用商店例外](../LICENSES/APP-STORE-EXCEPTION.md)
+- 核心库：[MPL-2.0](../LICENSES/MPL-2.0.txt)
+- 协议规范与文档：[CC BY 4.0](../LICENSES/CC-BY-4.0.txt)
 
-各文件适用哪份许可见 [LICENSING.md](LICENSING.md)。NectarLink 名称与标志受[商标政策](TRADEMARKS.md)保护。
+各文件适用哪份许可见 [LICENSING.md](../LICENSES/LICENSING.md)。NectarLink 名称与标志受[商标政策](../LICENSES/TRADEMARKS.md)保护。

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Fails if a pull request has a commit without a Developer Certificate of Origin
-sign-off (CONTRIBUTING.md).
+sign-off (.github/CONTRIBUTING.md).
 
     python3 dco_check.py --git HEAD BASE...   # every commit in HEAD that no BASE has
     python3 dco_check.py < commits.jsonl      # one JSON object a line, as the API gives
@@ -115,7 +115,7 @@ def main(argv=None):
             "on your branch and update the pull request:\n\n"
             "    git rebase --signoff origin/main\n"
             "    git push --force-with-lease\n\n"
-            "What signing off means: see DCO.txt and CONTRIBUTING.md."
+            "What signing off means: see LICENSES/DCO.txt and .github/CONTRIBUTING.md."
         )
         return 1
     print(f"All {len(commits)} commits are signed off.")

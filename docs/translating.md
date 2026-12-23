@@ -41,7 +41,7 @@ A few things that keep translations consistent:
 
 ## What's new in Simplified Chinese
 
-What's new in both apps shows one line per change, and `CHANGELOG.zh-CN.md`
+What's new in both apps shows one line per change, and `docs/CHANGELOG.zh-CN.md`
 has those lines in Simplified Chinese; in every other language they're in
 English. Write the Chinese under its English line, indented by two spaces, and
 leave the English as it is:

@@ -5,8 +5,8 @@ English line, indented by two spaces, as plain text on one line: no `**`,
 backticks or links, no full stop, and at most 48 characters. Leave the English
 line as it is; the apps find the Chinese by it. A line without Chinese shows
 in English. Names of features and settings are the ones the app shows in
-Chinese ([docs/translating.md](docs/translating.md)). The whole entry behind a
-line is in [CHANGELOG.md](CHANGELOG.md).
+Chinese ([docs/translating.md](translating.md)). The whole entry behind a
+line is in [CHANGELOG.md](../CHANGELOG.md).
 
 `python .github/scripts/whats_new_zh.py --update` adds the lines that are
 missing.
