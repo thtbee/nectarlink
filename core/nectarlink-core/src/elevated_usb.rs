@@ -99,7 +99,19 @@ fn order_wireless_candidates(
     candidates
 }
 
+/// Without adb there's no way to a phone: refused, as by a PC that has it off.
+#[cfg(not(feature = "adb"))]
+pub(crate) async fn handle(_: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
+    if env.t != types::ELEVATED_USB_START {
+        return Ok(false);
+    }
+    let refusal = Envelope::error(ErrorCode::Unsupported, "this device doesn't start Elevated over USB");
+    session.send(refusal.reply_to(env.id)).await?;
+    Ok(true)
+}
+
 /// The PC's side of `elevated.usb.start`.
+#[cfg(feature = "adb")]
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     if env.t != types::ELEVATED_USB_START {
         return Ok(false);
@@ -174,6 +186,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 
 /// Runs the grants, then starts the helper and keeps its shell open in a task
 /// stored for `peer`. Returns the helper's port.
+#[cfg(feature = "adb")]
 async fn launch(
     shared: &Arc<Shared>,
     peer: DeviceId,
@@ -212,6 +225,7 @@ async fn launch(
 }
 
 /// Runs a short command and waits for it to finish.
+#[cfg(feature = "adb")]
 async fn run_to_end(adb_addr: SocketAddr, serial: &str, command: &str) -> std::result::Result<(), String> {
     let mut stream = nectarlink_adb::shell(adb_addr, serial, command).await.map_err(|e| e.to_string())?;
     tokio::time::timeout(GRANT_TIMEOUT, tokio::io::copy(&mut stream, &mut tokio::io::sink()))

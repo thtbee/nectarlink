@@ -9,8 +9,8 @@ $GITHUB_OUTPUT. Modes:
   --all           build everything (a manual run, or a base we can't read)
 
 A pull request builds each part of the project its paths reach: the core
-crates, the desktop app, the Android app, the Linux packages, the report
-service or the PowerToys example. Root build settings (Cargo.toml, Cargo.lock,
+crates, the desktop app, the Android app, the iPhone app (ios.yml), the Linux
+packages, the report service or the PowerToys example. Root build settings (Cargo.toml, Cargo.lock,
 the toolchain), this workflow and paths this file doesn't know build
 everything, as on main. The
 jobs main doesn't require and that mostly catch platform-specific breakage
@@ -59,7 +59,7 @@ CORE = re.compile(
     r"|android/app/src/test/kotlin/app/nectarlink/android/core/CapabilityListPinTest\.kt$)"
 )
 DESKTOP = re.compile(
-    r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
+    r"^(desktop/(?!packaging/)|scripts/(?!build-ios-core\.sh$)|assets/|tools/xtask/"
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
     r"|core/nectarlink-(protocol|core|adb|actions|mcp|feed-signature)/)"
 )
@@ -75,6 +75,13 @@ ANDROID = re.compile(
 PLAY = re.compile(
     r"^android/(app/src/(play|storeUpdates)/|app/src/main/AndroidManifest\.xml$|scripts/|gradle/"
     r"|(app/)?[^/]+\.(kts|properties|pro)$)"
+)
+# The iPhone app, built by ios.yml rather than ci.yml. It links ffi and what ffi
+# links; its tests pair with the command-line client. The core embeds the
+# changelog for What's new.
+IOS = re.compile(
+    r"^(ios/|scripts/build-ios-core\.sh$|\.github/workflows/ios\.yml$|CHANGELOG(\.zh-CN)?\.md$"
+    r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature|cli)/)"
 )
 # build-translations.sh reads the offered languages from i18n.rs.
 LINUX_PACKAGES = re.compile(
@@ -132,6 +139,7 @@ FLAGS = [
     "core",
     "desktop",
     "android",
+    "ios",
     "play",
     "linux_pkg",
     "worker",
@@ -197,7 +205,7 @@ def classify(paths, mode, root=Path(".")):
     for p in code:
         known = any(
             r.match(p)
-            for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, LINUX_PACKAGES, REPORT_SERVICE, POWERTOYS, MACOS_DESKTOP)
+            for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, IOS, LINUX_PACKAGES, REPORT_SERVICE, POWERTOYS, MACOS_DESKTOP)
         )
         if EVERYTHING.match(p) or not known:
             return everything(fast_profile=True)
@@ -217,6 +225,7 @@ def classify(paths, mode, root=Path(".")):
         "desktop": touched(DESKTOP) or changelog,
         "android": touched(ANDROID) or changelog,
         "play": touched(PLAY),
+        "ios": touched(IOS),
         "linux_pkg": touched(LINUX_PACKAGES),
         "worker": touched(REPORT_SERVICE),
         "powertoys": touched(POWERTOYS),

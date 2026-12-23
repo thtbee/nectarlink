@@ -22,7 +22,8 @@ ios/
 │   └── Intents/           Shortcuts and Controls
 ├── Extensions/            Share sheet, widgets and Controls
 ├── Resources/             Texts in every language, privacy manifest
-├── Tests/
+├── Tests/                 Unit tests, run inside the app
+├── UITests/               Screen tests
 └── scripts/
 ```
 
@@ -38,7 +39,14 @@ scripts/build-ios-core.sh   # the Rust core and its Swift
 cd ios && xcodegen && open NectarLink.xcodeproj
 ```
 
+The tests, with the command-line client on the same Mac as the PC they pair with:
+
+```sh
+cargo build -p nectarlink-cli
+ios/scripts/test.sh
+```
+
 Without a Mac, push a branch named `ios/…`: the **iOS** workflow builds the app and runs its tests in the
-simulator.
+simulator. Signing and TestFlight: [Releasing the iPhone app](../docs/technical/releasing-ios.md).
 
 GPL-3.0-or-later with the [app store permission](../LICENSES/APP-STORE-EXCEPTION.md), like the other apps.

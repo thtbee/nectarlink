@@ -1,0 +1,338 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: iOS
+
+# The iPhone app: the Rust core for iPhones and the simulator, the app, its unit
+# and screen tests. ci.yml doesn't build any of it.
+on:
+  push:
+    branches: [main, feat/ios, "ios/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Also sign it and send it to TestFlight (docs/technical/releasing-ios.md)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  # Finds the core an earlier run built from the same sources.
+  actions: read
+
+# A newer run on the same branch or pull request cancels the older one; main's
+# never cancel each other, as in ci.yml.
+concurrency:
+  group: ios-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # One of the versions on GitHub's xcode-27 image; it needs the simulator below.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  # Whether the change reaches the iPhone app (ci_surfaces.py), and whether an
+  # earlier run already built this core. Macs are few, and most changes to the
+  # app leave the core alone. A build is found by the hash of everything it's
+  # made from, and only runs of this repository's own branches count: a pull
+  # request from a fork could have uploaded anything under that name.
+  changes:
+    name: What changed
+    # A pull request from one of the branches above has that push's run already.
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository
+      || !(github.head_ref == 'feat/ios' || startsWith(github.head_ref, 'ios/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.diff.outputs.ios }}
+      core: ${{ steps.built.outputs.core }}
+      core_run: ${{ steps.built.outputs.core_run }}
+      deps: ${{ steps.built.outputs.deps }}
+      deps_run: ${{ steps.built.outputs.deps_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          readable() { [ -n "$1" ] && git cat-file -e "$1^{commit}" 2>/dev/null; }
+          surfaces() { python3 .github/scripts/ci_surfaces.py "$@" | tee -a "$GITHUB_OUTPUT"; }
+          # A branch is compared whole with the one it goes into, not with its last
+          # push: a run cancelled by a newer push must not leave its changes untested.
+          if [ -z "$BASE" ]; then
+            BASE=origin/main
+            case "$GITHUB_REF" in
+              refs/heads/main) BASE=$BEFORE ;;
+              refs/heads/ios/*) if readable origin/feat/ios; then BASE=origin/feat/ios; fi ;;
+            esac
+          fi
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && readable "$BASE"; then
+            git -c core.quotepath=off diff --name-only --no-renames "$BASE...HEAD" | surfaces --pull-request
+          else
+            surfaces --all
+          fi
+      - id: built
+        if: steps.diff.outputs.ios == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          hash_of() {
+            { echo "$DEVELOPER_DIR"; git ls-tree -r HEAD -- "$@"; } | sha256sum | cut -c1-16
+          }
+          run_with() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=100" --jq '
+              [.artifacts[] | select(.expired | not) | .workflow_run
+               | select(.repository_id == .head_repository_id)] | first | .id // empty'
+          }
+          manifests=(Cargo.toml Cargo.lock rust-toolchain.toml third_party/netwatch third_party/iroh-mdns-address-lookup)
+          core=ios-core-$(hash_of core scripts/build-ios-core.sh docs/design/tokens.json \
+            CHANGELOG.md CHANGELOG.zh-CN.md "${manifests[@]}")
+          deps=ios-deps-$(hash_of "${manifests[@]}")
+          {
+            echo "core=$core"
+            echo "core_run=$(run_with "$core")"
+            echo "deps=$deps"
+            echo "deps_run=$(run_with "$deps")"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  core:
+    name: Core for iPhone
+    needs: changes
+    if: needs.changes.outputs.ios == 'true' && needs.changes.outputs.core_run == ''
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      # The app's deployment target (ios/project.yml), as in build-ios-core.sh.
+      IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain and the iPhone targets
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          xcodebuild -version
+          # Cargo tells whether our copies of crates changed by their dates, and a
+          # checkout gives them today's.
+          git ls-files -z third_party | xargs -0 touch -t 202601010000
+      - name: Get the compiled dependencies of an earlier run
+        if: needs.changes.outputs.deps_run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.changes.outputs.deps }}
+          run-id: ${{ needs.changes.outputs.deps_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}
+      - name: Unpack them
+        if: needs.changes.outputs.deps_run != ''
+        run: zstd -dc "$RUNNER_TEMP/deps.tar.zst" | tar -xf -
+      # The library for the simulator, below, is the check of the other target.
+      - name: Check the core for iPhones
+        run: cargo clippy --locked -p nectarlink-ffi --no-default-features --profile ios --config 'profile.ios.lto="off"' --config profile.ios.codegen-units=16 --target aarch64-apple-ios -- -D warnings
+      - name: Build the core for the simulator, and its Swift
+        run: scripts/build-ios-core.sh --simulator --fast
+      # What the app's tests pair with.
+      - name: Build the command-line client
+        env:
+          # Not a Mac app's setting, but this build isn't for the phone.
+          IPHONEOS_DEPLOYMENT_TARGET: ""
+        run: cargo build --locked -p nectarlink-cli
+      - name: Pack them
+        run: |
+          mkdir -p out
+          cp target/debug/nectarlink out/nectarlink
+          tar -cf - out/nectarlink ios/Packages/NectarlinkCore/NectarlinkCoreFFI.xcframework \
+            ios/Packages/NectarlinkCore/Sources/NectarlinkCore/Generated | zstd -T0 -o "$RUNNER_TEMP/core.tar.zst"
+          cp ios/Packages/NectarlinkCore/Sources/NectarlinkCore/Generated/NectarlinkCore.swift "$RUNNER_TEMP/"
+          ls -lh "$RUNNER_TEMP"/*.zst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ needs.changes.outputs.core }}
+          path: |
+            ${{ runner.temp }}/core.tar.zst
+            ${{ runner.temp }}/NectarlinkCore.swift
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      # Everything but our own crates, which change with every run.
+      - name: Pack the compiled dependencies
+        if: needs.changes.outputs.deps_run == ''
+        run: |
+          find target -name '*nectarlink*' -prune -exec rm -rf {} +
+          find target -type d -name incremental -prune -exec rm -rf {} +
+          tar -cf - target | zstd -T0 -o "$RUNNER_TEMP/deps.tar.zst"
+          ls -lh "$RUNNER_TEMP/deps.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: needs.changes.outputs.deps_run == ''
+        with:
+          name: ${{ needs.changes.outputs.deps }}
+          path: ${{ runner.temp }}/deps.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  # The app in the simulator: unit tests inside it, one of which pairs with the
+  # command-line client on the same Mac, then the screen tests.
+  app:
+    name: App and tests
+    needs: [changes, core]
+    # The core job is skipped when an earlier run built the same core.
+    if: >-
+      !cancelled() && needs.changes.outputs.ios == 'true'
+      && (needs.core.result == 'success' || needs.core.result == 'skipped')
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install XcodeGen
+        run: bash ios/scripts/install-xcodegen.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.changes.outputs.core }}
+          run-id: ${{ needs.changes.outputs.core_run || github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}
+      - name: Unpack the core
+        run: zstd -dc "$RUNNER_TEMP/core.tar.zst" | tar -xf -
+      - name: Build the app and run its tests
+        env:
+          OUT: ${{ runner.temp }}/ios
+        run: ios/scripts/test.sh out/nectarlink
+      - name: Measurements
+        if: ${{ !cancelled() }}
+        run: |
+          app="$RUNNER_TEMP/ios/DerivedData/Build/Products/Debug-iphonesimulator/NectarLink.app"
+          {
+            echo "### App in the simulator (debug)"
+            echo
+            echo "| | |"
+            echo "| :-- | --: |"
+            sed -n 's/^NL-MEASURED \([^ ]*\) \(.*\)$/| \1 | \2 |/p' "$RUNNER_TEMP/ios/measured.txt"
+            if [ -d "$app" ]; then echo "| app | $(du -sh "$app" | cut -f1) |"; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -d "$app" ]; then
+            ditto -c -k --keepParent "$app" "$RUNNER_TEMP/ios/NectarLink-simulator.zip"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-pictures
+          path: ${{ runner.temp }}/ios/pictures
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-app-simulator
+          path: ${{ runner.temp }}/ios/NectarLink-simulator.zip
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-test-results
+          path: |
+            ${{ runner.temp }}/ios/*.log
+            ${{ runner.temp }}/ios/*.xcresult
+            ${{ runner.temp }}/ios/measured.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+  # The app as it would go to the store, for real iPhones, without Apple's
+  # signature: it links, and this is its size. On the ios/ branches only when the
+  # core is new too.
+  device:
+    name: App for iPhones (unsigned)
+    needs: changes
+    if: >-
+      needs.changes.outputs.ios == 'true' && !inputs.testflight
+      && (needs.changes.outputs.core_run == '' || !startsWith(github.ref, 'refs/heads/ios/'))
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain and XcodeGen
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          bash ios/scripts/install-xcodegen.sh
+      - name: Build the core, as released
+        run: scripts/build-ios-core.sh --device
+      - name: Archive the app
+        run: OUT="$RUNNER_TEMP/ios" ios/scripts/archive.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: ios-archive-log
+          path: ${{ runner.temp }}/ios/*.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Signs the app and sends it to TestFlight. Only when asked for, and only with
+  # the five secrets in place: without them it says so and does nothing.
+  testflight:
+    name: TestFlight
+    needs: [changes, app]
+    if: inputs.testflight && github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    # An environment of its own: release-signing only opens for version tags.
+    environment: testflight
+    env:
+      IOS_CERT_P12: ${{ secrets.IOS_CERT_P12 }}
+      IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+    steps:
+      - id: secrets
+        name: Are the signing secrets there?
+        run: |
+          missing=
+          for name in IOS_CERT_P12 IOS_CERT_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Nothing sent to TestFlight: no$missing (docs/technical/releasing-ios.md)"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.secrets.outputs.ready
+      - name: Install the pinned Rust toolchain and XcodeGen
+        if: steps.secrets.outputs.ready
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          bash ios/scripts/install-xcodegen.sh
+      - name: Build the core, as released
+        if: steps.secrets.outputs.ready
+        env:
+          # No build script gets to see them.
+          IOS_CERT_P12: ""
+          IOS_CERT_PASSWORD: ""
+          APPLE_API_KEY: ""
+        run: scripts/build-ios-core.sh --device
+      - name: Sign it and send it to TestFlight
+        if: steps.secrets.outputs.ready
+        # A number a build had is never taken again, also not after a failed try.
+        run: OUT="$RUNNER_TEMP/ios" ios/scripts/archive.sh --upload "$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+      - name: Remove the signing keychain and key
+        if: always()
+        run: ios/scripts/archive.sh --forget
+      # Anyone can download this repository's artifacts, and the app for USB names
+      # the iPhones it runs on: it's encrypted with the certificate's password.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.secrets.outputs.ready
+        with:
+          name: ios-usb-and-symbols
+          path: |
+            ${{ runner.temp }}/ios/NectarLink-usb.ipa.enc
+            ${{ runner.temp }}/ios/dSYMs.zip
+          if-no-files-found: error
+          retention-days: 90

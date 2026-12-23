@@ -148,7 +148,7 @@ impl Node {
                 power: config.power,
                 extra_capabilities: config.capabilities.clone(),
                 battery: None,
-                adb: config.adb_server.is_some(),
+                adb: cfg!(feature = "adb") && config.adb_server.is_some(),
             }),
             pairing: PairingState::new(config.pair_other_devices_only),
             cancel: CancellationToken::new(),
@@ -242,6 +242,7 @@ impl Node {
             usb_nonces: crate::usb::UsbNonces::default(),
             usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
             usb_poke: Arc::new(tokio::sync::watch::Sender::new(0)),
+            #[cfg(feature = "adb")]
             usb_forwards: Mutex::default(),
             usb_probe_ports: Mutex::default(),
             ignored_greetings: tokio::sync::watch::Sender::new(0),
@@ -355,6 +356,7 @@ impl Node {
         if let Some(preferred_port) = config.usb_port {
             crate::usb::start_phone_listener(&shared, preferred_port);
         }
+        #[cfg(feature = "adb")]
         if let Some(adb_addr) = config.adb_server {
             crate::usb::start_adb_watcher(&shared, adb_addr);
         }
@@ -623,6 +625,7 @@ impl Node {
         self.stop_ringing().await;
         crate::elevated_usb::stop_all(&self.shared);
         self.shared.localsend.stop(&self.shared);
+        #[cfg(feature = "adb")]
         crate::usb::remove_forwards(&self.shared).await;
         let sessions: Vec<_> = lock(&self.shared.sessions).drain().map(|(_, s)| s).collect();
         for session in sessions {
