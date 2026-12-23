@@ -365,6 +365,11 @@ final class TransferCenter {
             // Cancel came while the core took it.
             await model.perform(pc: batch.pc) { $0.cancelTransfer(transferId: transfer) }
         }
+        if let known = model.transfers.first(where: { $0.id == transfer }), known.isOver {
+            // A small one can be over before its ID gets here. Now it's known whose it was.
+            ledger.end(transfer)
+            apply(known)
+        }
         update()
     }
 
@@ -545,7 +550,11 @@ final class TransferCenter {
             }
             let onlyWords = batch.items.isEmpty
             if onlyWords { sources.remove(batch.id) }
-            outbox?.report(.init(pc.isConnected ? (onlyWords ? .sent : .taken) : .waiting, pcName: pc.name), for: batch.id)
+            if !pc.isConnected {
+                outbox?.report(.init(.waiting, pcName: pc.name), for: batch.id)
+            } else if onlyWords {
+                outbox?.report(.init(.sent, pcName: pc.name), for: batch.id)
+            }
         } catch is AppModel.NotRunning {
             // Next time.
             ledger.end(batch.id.uuidString)

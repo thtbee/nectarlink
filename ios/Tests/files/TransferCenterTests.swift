@@ -62,8 +62,17 @@ final class FileNode: NectarlinkNode, @unchecked Sendable {
         }
     }
 
-    override func sendFiles(id: String, files: [FileToSend]) async throws -> String { try take(id, files, fromApp: false) }
-    override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { try take(id, files, fromApp: true) }
+    /// Runs before the caller hears the transfer's ID.
+    let taken = Mutex<(@Sendable (String) async -> Void)?>(nil)
+
+    private func hand(_ id: String, _ files: [FileToSend], fromApp: Bool) async throws -> String {
+        let transfer = try take(id, files, fromApp: fromApp)
+        await taken.withLock { $0 }?(transfer)
+        return transfer
+    }
+
+    override func sendFiles(id: String, files: [FileToSend]) async throws -> String { try await hand(id, files, fromApp: false) }
+    override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { try await hand(id, files, fromApp: true) }
     override func sendClipboard(id: String, text: String) async throws { texts.withLock { $0.append(text) } }
     override func openLink(id: String, url: String) async throws { links.withLock { $0.append(url) } }
     override func cancelTransfer(transferId: String) { cancelled.withLock { $0.append(transferId) } }
@@ -357,6 +366,24 @@ struct TransferCenterTests {
         #expect(outbox.state(of: id)?.state == .taken)
         center.apply(transfer("t1", .done(saved: [])))
         #expect(outbox.state(of: id) == OutboxState(.sent, pcName: "Studio PC"))
+        try await until("cleaned up") { sources.all().isEmpty }
+    }
+
+    @Test func oneThatIsOverBeforeItsIDIsKnownIsStillFinished() async throws {
+        let center = makeCenter(), model = model
+        node.taken.withLock {
+            $0 = { id in
+                await MainActor.run {
+                    let done = PreviewModel.transfer(id, .outgoing, ["p.heic"], total: 4, done: 4, .done(saved: []))
+                    model.apply([.transfer(transfer: done)])
+                    center.apply(done)
+                }
+            }
+        }
+        let id = try share(to: PreviewModel.studio)
+        await center.takeOutbox()
+        #expect(outbox.state(of: id)?.state == .sent)
+        #expect(center.ledger.isEmpty)
         try await until("cleaned up") { sources.all().isEmpty }
     }
 
