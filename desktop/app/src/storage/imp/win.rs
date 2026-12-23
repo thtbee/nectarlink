@@ -1060,7 +1060,7 @@ fn explain_refusal(device: DeviceId, no_all_files_access: bool, changing: bool) 
     } else if no_all_files_access {
         tr!("Storage", "On the phone, allow All files access for NectarLink.")
     } else {
-        tr!("Storage", "On the phone, turn on Browse this phone's storage in File Explorer in NectarLink.")
+        tr!("Storage", "On the phone, turn on Browse this phone's storage for this PC in NectarLink.")
     };
     crate::platform::toast::show(crate::platform::toast::Toast {
         device: crate::transfers::TOAST_GROUP.into(),

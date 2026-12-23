@@ -329,9 +329,9 @@ Item {
             : pane.wayIn.length > 0 && !pane.wasAsked ? qsTranslate("MirrorWindow", "Allow it on your phone")
             // Asked: the way there too, for a phone that shows no notifications.
             : !pane.available ? (pane.wasAsked ? qsTranslate("SettingsPage", "Sent. Finish on %1.").arg(pane.deviceName) + "\n\n" : "")
-                + qsTranslate("PhoneFilesPane", "On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone's storage in File Explorer for this PC in Settings › Your devices.")
+                + qsTranslate("PhoneFilesPane", "On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone's storage for this PC in Settings › Your devices.")
             : PhoneFiles.status === "offline" ? qsTranslate("PhoneFilesPane", "Connect %1 to browse its files.").arg(pane.deviceName)
-            : PhoneFiles.status === "off" ? qsTranslate("PhoneFilesPane", "On the phone, open Settings › Your devices and turn on Browse this phone's storage in File Explorer for this PC. The phone may ask you to allow it.")
+            : PhoneFiles.status === "off" ? qsTranslate("PhoneFilesPane", "On the phone, open Settings › Your devices and turn on Browse this phone's storage for this PC. The phone may ask you to allow it.")
             : PhoneFiles.status === "unsupported" ? qsTranslate("PhoneFilesPane", "On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.")
             : qsTranslate("PhoneFilesPane", "It may have been moved or deleted on the phone.")
         action: pane.deviceId.length === 0 ? ""
