@@ -141,8 +141,10 @@ data class HomeTransfersSlice(
 /** The send queue's card: its items and the outgoing transfers that show their progress. */
 @Immutable
 data class HomeSendQueueSlice(
-    /** The whole queue, clips included: the card's actions tell the two apart. */
+    /** The whole queue, clips and what Transfers shows included: the card's actions tell them apart. */
     val items: List<QueueItemUi> = emptyList(),
+    /** What the card lists ([sendQueueCardItems]). */
+    val cardItems: List<QueueItemUi> = emptyList(),
     /** The running or waiting outgoing transfers, which a queued file's row shows. */
     val activeOutgoing: List<Transfer> = emptyList(),
     /** More than one paired device: each row names its own. */
@@ -177,10 +179,10 @@ fun homeUiState(state: CoreState): HomeUiState = HomeUiState(
         pairedHidden = state.localsendPairedHidden,
     ),
     queue = HomeQueueSummary(
-        cardCount = sendQueueCardItems(state.sendQueue).size,
+        cardCount = sendQueueCardItems(state.sendQueue, state.transfers).size,
         pendingClips = pendingClipsNewestFirst(state.sendQueue),
     ),
-    transferCount = state.transfers.size,
+    transferCount = transferCardItems(state.sendQueue, state.transfers).size,
 )
 
 /** Selects what this phone may do, for the setup card and prompts. */
@@ -206,15 +208,19 @@ fun homeAccessSlice(state: CoreState): HomeAccessSlice = HomeAccessSlice(
 )
 
 /** Selects the Transfers card's slice. */
-fun homeTransfersSlice(state: CoreState): HomeTransfersSlice = HomeTransfersSlice(
-    transfers = state.transfers,
-    names = state.transfers.map { it.deviceId }.distinct().associateWith { state.nameOf(it).orEmpty() },
-    namePeers = state.devices.size > 1,
-)
+fun homeTransfersSlice(state: CoreState): HomeTransfersSlice {
+    val transfers = transferCardItems(state.sendQueue, state.transfers)
+    return HomeTransfersSlice(
+        transfers = transfers,
+        names = transfers.map { it.deviceId }.distinct().associateWith { state.nameOf(it).orEmpty() },
+        namePeers = state.devices.size > 1,
+    )
+}
 
 /** Selects the send queue card's slice. */
 fun homeSendQueueSlice(state: CoreState): HomeSendQueueSlice = HomeSendQueueSlice(
     items = state.sendQueue,
+    cardItems = sendQueueCardItems(state.sendQueue, state.transfers),
     activeOutgoing = state.transfers.filter { it.isActiveOutgoing() },
     showPeerChip = state.devices.size > 1,
 )

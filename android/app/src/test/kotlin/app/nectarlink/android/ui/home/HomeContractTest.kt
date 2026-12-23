@@ -158,7 +158,7 @@ class HomeContractTest {
         val queue = homeUiState(base).queue
         assertEquals(1, queue.cardCount)
         assertEquals(listOf("clip"), queue.pendingClips.map { it.id })
-        assertEquals(sendQueueCardItems(base.sendQueue).size, queue.cardCount)
+        assertEquals(sendQueueCardItems(base.sendQueue, base.transfers).size, queue.cardCount)
         assertEquals(pendingClipsNewestFirst(base.sendQueue), queue.pendingClips)
     }
 
@@ -169,6 +169,29 @@ class HomeContractTest {
         assertEquals(listOf("out", "wait"), slice.activeOutgoing.map { it.id })
         assertTrue(slice.showPeerChip)
         assertFalse(homeSendQueueSlice(base.copy(devices = base.devices.take(1))).showPeerChip)
+    }
+
+    @Test
+    fun aQueuedFileIsOnOneCardOnly() {
+        fun cards(queue: FfiQueueStatus, row: TransferStatus): Pair<Boolean, Boolean> {
+            val state = CoreState(
+                sendQueue = listOf(queued("file", status = queue)),
+                transfers = listOf(transfer("file", TransferDirection.OUTGOING, row)),
+            )
+            assertEquals(homeUiState(state).queue.cardCount, homeSendQueueSlice(state).cardItems.size)
+            assertEquals(homeUiState(state).transferCount, homeTransfersSlice(state).transfers.size)
+            return homeSendQueueSlice(state).cardItems.isNotEmpty() to homeTransfersSlice(state).transfers.isNotEmpty()
+        }
+        val waits = true to false
+        val goes = false to true
+        // Offline, and again after the connection dropped.
+        assertEquals(waits, cards(FfiQueueStatus.Waiting, TransferStatus.Waiting))
+        assertEquals(goes, cards(FfiQueueStatus.Sending, TransferStatus.Running))
+        assertEquals(goes, cards(FfiQueueStatus.Sending, TransferStatus.Paused))
+        // Between the two updates of a reconnect or a drop.
+        assertEquals(goes, cards(FfiQueueStatus.Sending, TransferStatus.Waiting))
+        assertEquals(goes, cards(FfiQueueStatus.Waiting, TransferStatus.Running))
+        assertEquals(goes, cards(FfiQueueStatus.Waiting, TransferStatus.Paused))
     }
 
     @Test

@@ -400,6 +400,8 @@ change things that need a step from you, and its notes say so.
   stay on the slower link for a minute.
 - **A big file says it's being prepared before it goes,** and how far that is. The sender reads it once
   first to check it, and only showed that it waited.
+- **A file shows once on the phone's Home,** under **Waiting to send** or **Transfers**. After a
+  reconnect it could be under both.
 - **Folder sync never overwrites or deletes a file it couldn't check,** and keeps both versions when
   both sides changed.
 - **Synced folders that would mix are refused or paused,** and each row says what needs you.
