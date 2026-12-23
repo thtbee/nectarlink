@@ -54,11 +54,12 @@ jobs:
           [ -n "$udid" ] || { xcrun simctl list devices available; echo "no $PHONE with iOS $IOS"; exit 1; }
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
+      - name: Install XcodeGen
+        run: bash ios/scripts/install-xcodegen.sh
       - name: Make the project
         working-directory: ios/Packages/NectarlinkDesign/Gallery
         run: |
           xcodebuild -version
-          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
           xcodegen
       - name: Build
         id: build
