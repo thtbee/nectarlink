@@ -50,3 +50,43 @@ endpoint.
 - A network change on either device doesn't probe a Bluetooth session: the
   link doesn't run over a network, and its round trip can be longer than that
   probe's 2 seconds. The heartbeat watches it (#1220).
+
+## An iPhone's notifications
+
+An iPhone shows its notifications to no app, but it does to a computer it's
+bonded with over Bluetooth Low Energy, like to a watch or a car. A PC that
+offers `bridge.ios` (Windows, Linux) reads them there, with no NectarLink open
+on the iPhone. **None of it crosses this protocol**: the iPhone talks to the
+PC's Bluetooth, the PC feeds its own app.
+
+| Service | Gives |
+|---|---|
+| Apple Notification Center Service | notifications, one or two buttons each, incoming and ongoing calls |
+| Apple Media Service | what plays, and play, pause, next, previous and volume steps |
+| Battery Service (Bluetooth SIG) | the battery level |
+
+It's off until the user sets it up for one iPhone that is already paired with
+NectarLink, and says which Bluetooth device that iPhone is. As above, a
+Bluetooth bond never stands in for NectarLink's pairing.
+
+**Keys.** The iPhone numbers its notifications anew in every connection, and
+first sends what it still shows. The PC makes a key from the app, the date, the
+title and the text (`ancs:` and 32 hex digits of a BLAKE3 hash), so the same
+notification has the same key every time. What the iPhone sends first replaces
+the list and pops nothing up.
+
+**Clearing** a notification presses its second button, which is Clear on nearly
+all of them. When it's something else (Decline, Delete), the notification only
+goes on the PC. An incoming call is never in the list, since clearing it would
+decline it.
+
+**`bridge.state`** (PC to that iPhone; after `hello` and whenever it changes):
+
+```
+t = "bridge.state"   b = { ancs: text, ams: text, battery: text }
+```
+
+Each is `off` (not set up, and any word a device doesn't know), `setup` (nothing
+came yet), `blocked` (the iPhone doesn't allow it, or the bond has to be made
+again) or `on`. It stays `on` while the iPhone is out of reach. A phone takes it
+from a PC only.

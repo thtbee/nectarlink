@@ -85,6 +85,7 @@ pub enum UpgradeAction {
     EnableDeviceToggle(&'static str),  // flip a per-device permission             (instant)
     AllowOnPhone(&'static str),        // the phone has to allow it for this PC    (instant)
     UpdateApp(Role),                   // that device's app is too old             (~2 min)
+    SetUpBluetooth,                    // the PC gets it from the iPhone over Bluetooth (~5 min)
 }
 
 pub enum UnsupportedReason {
@@ -186,6 +187,15 @@ Every feature in `FEATURES` is in exactly one of three groups
   then it's worked out like any other, so a PC older than the iPhone app
   doesn't hold it back.
 - **Works**: worked out like any other.
+
+Four of the second group don't wait for the app: `notifications.mirror`,
+`calls.alerts`, `calls.control` and `media.phone_control` come over Bluetooth
+with no app open ([the bridge](../protocol/bluetooth.md#an-iphones-notifications)).
+With a PC that offers `bridge.ios` they are `Locked` with `SetUpBluetooth`
+until the bridge to **this** iPhone works, then `Partial` with a limit that says
+what Bluetooth doesn't give. Only the PC's own switch for the phone counts
+besides that. Both devices know how it stands (`bridge.state`), so both work
+out the same.
 
 Where a requirement is checked for an iPhone, `Power`, `PowerAtLeast`,
 `AndroidAtLeast` and the permissions iOS doesn't have (notification access, Do

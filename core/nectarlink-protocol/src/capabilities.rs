@@ -39,6 +39,10 @@ pub const BEACON_UUID: &str = "beacon.uuid";
 /// that up, so the PC broadcasts it then. Sent by phone/android.
 pub const BEACON_WAKE: &str = "beacon.wake";
 
+/// Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells
+/// that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
+pub const BRIDGE_IOS: &str = "bridge.ios";
+
 /// Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`). Sent
 /// by phone/android. Needed by calls.audio: phone.
 pub const CALL_AUDIO: &str = "call.audio";
@@ -593,6 +597,7 @@ pub const ALL: &[&str] = &[
     BEACON_ROTATING,
     BEACON_UUID,
     BEACON_WAKE,
+    BRIDGE_IOS,
     CALL_AUDIO,
     CALL_AUDIO_APP,
     CALL_AUDIO_TEST,

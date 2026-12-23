@@ -446,11 +446,11 @@ fn it_asks_while_away_and_starts_over_when_it_comes_back() {
     phone.in_reach(false);
     wait(&inbox, "away again", |o| (*o == Out::Status(Status::Away)).then_some(()));
     phone.in_reach(true);
-    assert_eq!(wait(&inbox, "the same list", snapshot), key);
-    wait(&inbox, "all of it working", |o| match o {
+    wait(&inbox, "notifications working", |o| match o {
         Out::Status(Status::Connected(p)) if p.notifications == Part::On => Some(()),
         _ => None,
     });
+    assert_eq!(wait(&inbox, "the same list", snapshot), key);
     handle.stop();
 }
 

@@ -183,6 +183,7 @@ impl Shared {
             shared.send_call_state(&s).await;
             shared.send_toggles_state(&s).await;
             shared.send_allows(&s).await;
+            shared.send_bridge_state(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
             crate::beacon::send_key(&shared, &s).await;
             shared.send_proximity_hello(&s).await;

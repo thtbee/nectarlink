@@ -15,9 +15,33 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  CORE: -p nectarlink-protocol -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-desktop-logic -p xtask
   CRATES: -p nectarlink-iphone-bt -p nectarlink-iphone-radio
 
 jobs:
+  core:
+    name: Core
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Clippy
+        run: cargo clippy --locked $CORE --all-targets -- -D warnings
+      - name: Tests
+        if: '!cancelled()'
+        run: cargo test --locked $CORE
+      - name: Generated files
+        if: '!cancelled()'
+        run: cargo xtask capabilities --check
+      - name: Bindings
+        if: '!cancelled()'
+        run: python3 core/nectarlink-ffi/check-bindings.py
+
   crates:
     name: Crates (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

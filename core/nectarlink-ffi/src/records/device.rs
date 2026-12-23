@@ -205,7 +205,7 @@ pub enum PairingUnreached {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Upgrade {
     /// "raisePower", "grantPermission", "enableAddon", "enablePath",
-    /// "enableToggle" or "updateApp".
+    /// "enableToggle", "updateApp" or "setUpBluetooth".
     pub action: String,
     /// E.g. "elevated", "notification_access", "clipboard", "phone".
     pub target: String,
@@ -234,6 +234,17 @@ pub enum FeatureStatus {
 pub struct Feature {
     pub id: String,
     pub status: FeatureStatus,
+}
+
+/// How a PC's Bluetooth bridge to this iPhone stands: what it takes from the
+/// iPhone with no app open. Each part is "off" (not set up), "setup" (nothing
+/// came yet), "blocked" (the user has to allow it or pair again) or "on".
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeState {
+    /// Notifications and calls.
+    pub notifications: String,
+    pub media: String,
+    pub battery: String,
 }
 
 /// How near counts for proximity awareness (#862).

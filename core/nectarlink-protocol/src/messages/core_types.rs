@@ -159,6 +159,8 @@ pub mod types {
     pub const DECK_IMAGE: &str = "deck.image";
     pub const DECK_IMAGE_DATA: &str = "deck.image.data";
     pub const PC_AUDIO_SET: &str = "pc.audio.set";
+    /// PC to an iPhone: how its Bluetooth bridge to it stands.
+    pub const BRIDGE_STATE: &str = "bridge.state";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";
