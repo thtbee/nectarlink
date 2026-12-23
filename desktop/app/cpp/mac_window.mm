@@ -78,6 +78,27 @@ void nl_mac_style_overlay_window(const char *title, bool non_activating)
     }
 }
 
+// Turns off the animation AppKit gives the window (`view` is its Qt view) as it
+// opens and closes, or gives back the one it had. Used by window_motion.cpp.
+void nl_mac_still_window(void *view, bool still)
+{
+    @autoreleasepool {
+        NSWindow *window = ((__bridge NSView *)view).window;
+        if (!window)
+            return;
+        static NSMapTable<NSWindow *, NSNumber *> *before = [NSMapTable weakToStrongObjectsMapTable];
+        NSNumber *had = [before objectForKey:window];
+        if (still) {
+            if (!had)
+                [before setObject:@(window.animationBehavior) forKey:window];
+            window.animationBehavior = NSWindowAnimationBehaviorNone;
+        } else if (had) {
+            window.animationBehavior = static_cast<NSWindowAnimationBehavior>(had.integerValue);
+            [before removeObjectForKey:window];
+        }
+    }
+}
+
 // Lets clicks through the window (`view` is its Qt view) to the ones under
 // it, or takes them again. Used by InputRegion (input_region.cpp).
 void nl_mac_set_ignores_mouse_events(void *view, bool ignore)

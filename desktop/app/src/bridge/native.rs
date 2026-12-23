@@ -51,6 +51,10 @@ pub mod ffi {
         /// Windows' own title bars take these colors (0xRRGGBB; below zero, the
         /// system's), now and on windows opened later. Windows 11 only.
         fn tint_title_bars(surface: i32, text: i32);
+        /// Turns off the animation Windows and macOS give a window as it opens
+        /// and closes, now and on windows opened later, or gives it back to
+        /// the system. Nothing on Linux.
+        fn still_windows(on: bool);
         /// The highest device pixel ratio of the screens (App size included),
         /// or 1 before the app object is made (#1163).
         fn app_pixel_ratio() -> f64;

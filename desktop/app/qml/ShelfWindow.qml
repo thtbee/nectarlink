@@ -842,6 +842,7 @@ Window {
         // In from the edge it opens at.
         NumberAnimation {
             id: slideAnim
+            objectName: "shelfSlideIn"
             target: slideTransform
             property: "x"
             from: shelfWin.edgeOnLeft ? -24 : 24

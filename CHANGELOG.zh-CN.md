@@ -575,3 +575,5 @@ missing.
   通话结束后，电脑媒体能更可靠地恢复播放
 - A text sent from the PC goes into the conversation its number already has
   从电脑发送的短信会归入该号码已有的对话
+- Reduce motion also turns off the system's window animation
+  减弱动态效果也会关闭系统的窗口动画

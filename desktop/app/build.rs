@@ -846,6 +846,7 @@ fn main() {
             "cpp/frame_log.cpp",
             "cpp/animation_pacer.cpp",
             "cpp/title_bar.cpp",
+            "cpp/window_motion.cpp",
             "cpp/drag_guard.cpp",
             "cpp/i18n_helpers.cpp",
             "cpp/mac_helpers.cpp",
@@ -981,6 +982,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/frame_log.cpp");
     println!("cargo:rerun-if-changed=cpp/animation_pacer.cpp");
     println!("cargo:rerun-if-changed=cpp/title_bar.cpp");
+    println!("cargo:rerun-if-changed=cpp/window_motion.cpp");
     println!("cargo:rerun-if-changed=cpp/drag_guard.cpp");
     println!("cargo:rerun-if-changed=cpp/i18n_helpers.cpp");
     println!("cargo:rerun-if-changed=cpp/mac_helpers.cpp");

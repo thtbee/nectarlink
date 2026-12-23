@@ -29,6 +29,10 @@ void pace_animations(bool on);
 // system's), on open windows and those opened later. Windows 11 only
 // (title_bar.cpp).
 void tint_title_bars(int32_t surface, int32_t text);
+// Turns off the animation Windows and macOS give a window as it opens and
+// closes, on open windows and those opened later, or gives it back to the
+// system (window_motion.cpp). Nothing on Linux.
+void still_windows(bool on);
 double app_pixel_ratio();
 int32_t qml_problem_count();
 

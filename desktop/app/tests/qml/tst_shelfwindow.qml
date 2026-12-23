@@ -112,6 +112,27 @@ Item {
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"
             Preferences.seed = ""
+            Appearance.reduceMotion = true
+        }
+
+        // Its content is in place as it opens with reduced motion (#1694),
+        // and slides in without.
+        function test_slides_in_only_with_motion() {
+            loader.active = false
+            Appearance.reduceMotion = true
+            loader.active = true
+            let slide = findChild(shelf, "shelfSlideIn")
+            verify(slide)
+            verify(!slide.running, "nothing moves with reduced motion")
+            compare(slide.target.x, 0)
+
+            loader.active = false
+            Appearance.reduceMotion = false
+            loader.active = true
+            slide = findChild(shelf, "shelfSlideIn")
+            verify(slide.running, "it slides in with motion")
+            tryVerify(() => !slide.running)
+            compare(slide.target.x, 0)
         }
 
         // Two quick taps on an item, so its TapHandler sees a double tap. Not

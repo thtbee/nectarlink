@@ -95,7 +95,7 @@ pub(crate) fn appearance_changed() {
 pub(crate) fn motion_changed() {
     let qt = APPEARANCE.get().and_then(|cell| cell.lock().unwrap_or_else(|e| e.into_inner()).clone());
     if let Some(qt) = qt {
-        let _ = qt.queue(|object| object.set_reduce_motion(crate::settings::reduce_motion()));
+        let _ = qt.queue(|object| object.refresh_motion());
     }
 }
 
@@ -132,9 +132,16 @@ impl qobject::Appearance {
                 .map(|c| contrast_json([c.window, c.text, c.highlight, c.highlight_text, c.link]))
                 .unwrap_or_default(),
         ));
-        self.as_mut().set_reduce_motion(crate::settings::reduce_motion());
+        self.as_mut().refresh_motion();
         refresh_wallpaper_colors(self.qt_thread());
         self.refresh_toasts_enabled();
+    }
+
+    /// The app's own motion, and the system's animation on its windows.
+    fn refresh_motion(self: Pin<&mut Self>) {
+        let reduced = crate::settings::reduce_motion();
+        crate::bridge::native::ffi::still_windows(reduced);
+        self.set_reduce_motion(reduced);
     }
 
     fn refresh_phone_colors(mut self: Pin<&mut Self>) {
