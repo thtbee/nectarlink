@@ -61,6 +61,11 @@ export const CODES = [
 const ID = /^[0-9a-f]{32}$/;
 /** Days of install hashes kept: today and the 29 before. */
 export const INSTALL_DAYS = 30;
+/**
+ * Install hashes, with the days from before 0010 in the table they were in. UNION,
+ * not UNION ALL: an install in both on the day of the change counts once.
+ */
+const INSTALLS = "(SELECT day, platform, channel, hash FROM installs UNION SELECT day, platform, channel, hash FROM day_installs)";
 
 export interface Ping {
   app: string;
@@ -158,14 +163,14 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
 
   const day = new Date(now * 1000).toISOString().slice(0, 10);
   const sender = await senderHash(env, day, request.headers.get("cf-connecting-ip") ?? "");
-  const seen = await env.DB.prepare("SELECT count FROM pingers WHERE day = ?1 AND hash = ?2")
+  const seen = await env.DB.prepare("SELECT count FROM day_senders WHERE day = ?1 AND hash = ?2")
     .bind(day, sender)
     .first<{ count: number }>();
   if ((seen?.count ?? 0) >= PER_SENDER) return new Response(null, { status: 204 });
 
   const statements = [
     env.DB.prepare(
-      "INSERT INTO pingers (day, hash, count) VALUES (?1, ?2, 1) ON CONFLICT (day, hash) DO UPDATE SET count = count + 1",
+      "INSERT INTO day_senders (day, hash, count) VALUES (?1, ?2, 1) ON CONFLICT (day, hash) DO UPDATE SET count = count + 1",
     ).bind(day, sender),
     env.DB.prepare(
       `INSERT INTO usage (day, platform, app, channel, os, hardware, count) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1)
@@ -176,7 +181,7 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
   // sender or the rest of the report beside it.
   if (ping.id !== undefined && env.COUNT_KEY) {
     statements.push(
-      env.DB.prepare("INSERT OR IGNORE INTO installs (day, platform, channel, hash) VALUES (?1, ?2, ?3, ?4)").bind(
+      env.DB.prepare("INSERT OR IGNORE INTO day_installs (day, platform, channel, hash) VALUES (?1, ?2, ?3, ?4)").bind(
         day,
         ping.platform,
         ping.channel,
@@ -247,11 +252,13 @@ export function sweepUsage(env: Env, now: number): D1PreparedStatement[] {
   const oldest = new Date((now - KEEP_DAYS * 86_400) * 1000).toISOString().slice(0, 10);
   const oldestInstall = new Date((now - (INSTALL_DAYS - 1) * 86_400) * 1000).toISOString().slice(0, 10);
   return [
+    env.DB.prepare("DELETE FROM day_senders WHERE day <> ?1").bind(today),
     env.DB.prepare("DELETE FROM pingers WHERE day <> ?1").bind(today),
     env.DB.prepare("DELETE FROM usage WHERE day < ?1").bind(oldest),
     env.DB.prepare("DELETE FROM feature_day WHERE day < ?1").bind(oldest),
     env.DB.prepare("DELETE FROM feature_counts WHERE day < ?1").bind(oldest),
     env.DB.prepare("DELETE FROM version_counts WHERE day < ?1").bind(oldest),
+    env.DB.prepare("DELETE FROM day_installs WHERE day < ?1").bind(oldestInstall),
     env.DB.prepare("DELETE FROM installs WHERE day < ?1").bind(oldestInstall),
   ];
 }
@@ -297,15 +304,15 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
   // Distinct installs, by the hashes of their count IDs (0.1.7 and later).
   const installsFrom = day(INSTALL_DAYS - 1);
   const installsDaily = await all(
-    "SELECT day, platform, channel, COUNT(*) AS n FROM installs WHERE day >= ?1 GROUP BY day, platform, channel ORDER BY day DESC",
+    `SELECT day, platform, channel, COUNT(*) AS n FROM ${INSTALLS} WHERE day >= ?1 GROUP BY day, platform, channel ORDER BY day DESC`,
     installsFrom,
   );
   const installsMonth = await all(
-    "SELECT platform, channel, COUNT(DISTINCT hash) AS n FROM installs WHERE day >= ?1 GROUP BY platform, channel ORDER BY n DESC",
+    `SELECT platform, channel, COUNT(DISTINCT hash) AS n FROM ${INSTALLS} WHERE day >= ?1 GROUP BY platform, channel ORDER BY n DESC`,
     installsFrom,
   );
   const installsMonthTotal = Number(
-    (await all("SELECT COUNT(DISTINCT hash) AS n FROM installs WHERE day >= ?1", installsFrom))[0]?.n ?? 0,
+    (await all(`SELECT COUNT(DISTINCT hash) AS n FROM ${INSTALLS} WHERE day >= ?1`, installsFrom))[0]?.n ?? 0,
   );
   const installsOn = (d: string, platform?: string, channel?: string) =>
     installsDaily

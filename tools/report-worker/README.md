@@ -39,7 +39,7 @@ lowercase hex, that the install made only for this count: it isn't derived
 from or linked to the device's key or anything it sends elsewhere, and a
 reinstall makes a new one. To count distinct installs the service keeps an
 HMAC-SHA256 of it, keyed with the `COUNT_KEY` secret, never the ID itself,
-in the `installs` table with only the day, platform and channel. That table
+in the `day_installs` table with only the day, platform and channel. That table
 holds nothing from the sender's address or from reports, and rows older
 than 30 days are deleted. Without `COUNT_KEY` the count works as before
 and no install is told apart.
