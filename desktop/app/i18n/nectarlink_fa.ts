@@ -248,7 +248,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="54"/>
         <source>Address</source>
-        <translation>نشانی</translation>
+        <translation>آدرس</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="55"/>
@@ -293,7 +293,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="63"/>
         <source>Set to</source>
-        <translation>مقدار تازه</translation>
+        <translation>مقدار جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="64"/>
@@ -381,7 +381,7 @@
     <message>
         <location filename="rust_strings.h" line="12"/>
         <source>Runs steps that include a command</source>
-        <translation>مرحله‌هایی را اجرا می‌کند که یک دستور هم در آن‌هاست</translation>
+        <translation>مراحلی را اجرا می‌کند که یک دستور هم در آن‌هاست</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="13"/>
@@ -1708,7 +1708,7 @@
     <message>
         <location filename="../qml/components/AutomationRuleEditor.qml" line="74"/>
         <source>New rule</source>
-        <translation>قانون تازه</translation>
+        <translation>قانون جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/AutomationRuleEditor.qml" line="83"/>
@@ -2902,7 +2902,7 @@
     <message>
         <location filename="rust_strings.h" line="152"/>
         <source>New note</source>
-        <translation>یادداشت تازه</translation>
+        <translation>یادداشت جدید</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="153"/>
@@ -3778,7 +3778,7 @@
     <message>
         <location filename="rust_strings.h" line="243"/>
         <source>New</source>
-        <translation>تازه</translation>
+        <translation>جدید</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="244"/>
@@ -3853,12 +3853,12 @@
     <message>
         <location filename="rust_strings.h" line="258"/>
         <source>Open newest photo or screenshot</source>
-        <translation>باز کردن تازه‌ترین عکس یا اسکرین‌شات</translation>
+        <translation>باز کردن جدیدترین عکس یا اسکرین‌شات</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="259"/>
         <source>Open the newest photo or screenshot from %1</source>
-        <translation>باز کردن تازه‌ترین عکس یا اسکرین‌شات %1</translation>
+        <translation>باز کردن جدیدترین عکس یا اسکرین‌شات %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="260"/>
@@ -3878,7 +3878,7 @@
     <message>
         <location filename="rust_strings.h" line="263"/>
         <source>Pair a new phone</source>
-        <translation>جفت کردن گوشی تازه</translation>
+        <translation>جفت کردن گوشی جدید</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="264"/>
@@ -4103,7 +4103,7 @@
     <message>
         <location filename="rust_strings.h" line="308"/>
         <source>Start a new message conversation</source>
-        <translation>شروع یک گفتگوی پیامکی تازه</translation>
+        <translation>شروع یک گفتگوی پیامکی جدید</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="309"/>
@@ -4276,7 +4276,7 @@
     <message>
         <location filename="rust_strings.h" line="342"/>
         <source>Couldn&apos;t save the file in Documents. It tries again later.</source>
-        <translation>فایل در پوشه سندها ذخیره نشد. بعداً دوباره تلاش می‌کند.</translation>
+        <translation>فایل در پوشه اسناد ذخیره نشد. بعداً دوباره تلاش می‌کند.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="343"/>
@@ -4460,7 +4460,7 @@
     <message>
         <location filename="rust_strings.h" line="376"/>
         <source>This PC has a new key. Pair your phones again.</source>
-        <translation>این کامپیوتر کلید تازه‌ای دارد. گوشی‌هایتان را دوباره جفت کنید.</translation>
+        <translation>این کامپیوتر کلید جدیدی دارد. گوشی‌هایتان را دوباره جفت کنید.</translation>
     </message>
 </context>
 <context>
@@ -4551,7 +4551,7 @@
     <message>
         <location filename="rust_strings.h" line="383"/>
         <source>Add the macro&apos;s steps.</source>
-        <translation>مرحله‌های ماکرو را اضافه کنید.</translation>
+        <translation>مراحل ماکرو را اضافه کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="384"/>
@@ -4621,7 +4621,7 @@
     <message>
         <location filename="rust_strings.h" line="397"/>
         <source>Enter an http:// or https:// web address.</source>
-        <translation>یک نشانی وب با http://‎ یا https://‎ وارد کنید.</translation>
+        <translation>یک آدرس وب با http://‎ یا https://‎ وارد کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="398"/>
@@ -4761,7 +4761,7 @@
     <message>
         <location filename="rust_strings.h" line="425"/>
         <source>Turning the screens off isn&apos;t available on this PC.</source>
-        <translation>خاموش کردن صفحه‌ها در این کامپیوتر ممکن نیست.</translation>
+        <translation>اینکه کامپیوترتان وصل است یا نه، به‌همراه دکمه‌های به صدا درآوردن، خاموش کردن و بیدار کردن.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="426"/>
@@ -4776,7 +4776,7 @@
     <message>
         <location filename="rust_strings.h" line="428"/>
         <source>Web address must start with http:// or https://.</source>
-        <translation>نشانی وب باید با http://‎ یا https://‎ شروع شود.</translation>
+        <translation>آدرس وب باید با http://‎ یا https://‎ شروع شود.</translation>
     </message>
 </context>
 <context>
@@ -4842,7 +4842,7 @@
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="345"/>
         <source>Website address (https://…):</source>
-        <translation>نشانی وب‌سایت (https://…):</translation>
+        <translation>آدرس وب‌سایت (https://…):</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="346"/>
@@ -4895,7 +4895,7 @@
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="434"/>
         <source>The steps run in order. Up to 16, with up to 10 seconds of waiting after each and 30 in all.</source>
-        <translation>مرحله‌ها به ترتیب اجرا می‌شوند. تا ۱۶ مرحله، با حداکثر ۱۰ ثانیه صبر بعد از هرکدام و ۳۰ ثانیه روی هم.</translation>
+        <translation>مراحل به ترتیب اجرا می‌شوند. تا ۱۶ مرحله، با حداکثر ۱۰ ثانیه صبر بعد از هرکدام و ۳۰ ثانیه روی هم.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="471"/>
@@ -5108,7 +5108,7 @@
     <message>
         <location filename="../qml/components/DeckKeyField.qml" line="86"/>
         <source>Press to record new keys</source>
-        <translation>برای ضبط کلیدهای تازه بزنید</translation>
+        <translation>برای ضبط کلیدهای جدید بزنید</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckKeyField.qml" line="120"/>
@@ -5134,7 +5134,7 @@
         <location filename="../qml/components/DeckPageNameSheet.qml" line="31"/>
         <location filename="../qml/components/DeckPageTabs.qml" line="104"/>
         <source>New page</source>
-        <translation>صفحه تازه</translation>
+        <translation>صفحه جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckPageNameSheet.qml" line="31"/>
@@ -5499,7 +5499,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="285"/>
         <source>Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)</source>
-        <translation>تصویرها (*.png *.jpg *.jpeg *.bmp *.gif *.webp)</translation>
+        <translation>تصاویر (*.png *.jpg *.jpeg *.bmp *.gif *.webp)</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="311"/>
@@ -5591,7 +5591,7 @@
         <location filename="../qml/components/DeviceMenu.qml" line="242"/>
         <location filename="../qml/components/DeviceMenu.qml" line="275"/>
         <source>Pair a new device</source>
-        <translation>جفت کردن دستگاه تازه</translation>
+        <translation>جفت کردن دستگاه جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/DeviceMenu.qml" line="288"/>
@@ -5611,7 +5611,7 @@
         <location filename="../qml/components/DeviceMenuRow.qml" line="35"/>
         <source>%n new</source>
         <translation>
-            <numerusform>%Ln مورد تازه</numerusform>
+            <numerusform>%Ln مورد جدید</numerusform>
         </translation>
     </message>
     <message>
@@ -5733,7 +5733,7 @@
     <message>
         <location filename="rust_strings.h" line="435"/>
         <source>%1 announces itself at %2, which isn&apos;t in a private range such as 192.168.x.x. NectarLink connects on such a network once both apps are up to date. Until then, turn on Connect over mobile data on both, or connect with a USB cable.</source>
-        <translation>‏%1 خودش را با نشانی %2 معرفی می‌کند که در محدوده‌های خصوصی مثل 192.168.x.x نیست. وقتی هر دو برنامه به‌روز باشند، NectarLink در چنین شبکه‌ای وصل می‌شود. تا آن موقع، «اتصال با داده موبایل» را روی هر دو روشن کنید یا با کابل USB وصل شوید.</translation>
+        <translation>‏%1 خودش را با آدرس %2 معرفی می‌کند که در محدوده‌های خصوصی مثل 192.168.x.x نیست. وقتی هر دو برنامه به‌روز باشند، NectarLink در چنین شبکه‌ای وصل می‌شود. تا آن موقع، «اتصال با اینترنت موبایل» را روی هر دو روشن کنید یا با کابل USB وصل شوید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="436"/>
@@ -5763,7 +5763,7 @@
     <message>
         <location filename="rust_strings.h" line="441"/>
         <source>%1 is on this Wi-Fi at an address outside the usual home ranges</source>
-        <translation>‏%1 در همین وای‌فای است، با نشانی‌ای بیرون از محدوده‌های معمول خانگی</translation>
+        <translation>‏%1 در همین وای‌فای است، با آدرسی بیرون از محدوده‌های معمول خانگی</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="442"/>
@@ -5988,7 +5988,7 @@
     <message>
         <location filename="rust_strings.h" line="486"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>در Pixel: تنظیمات ← برنامه‌ها ← دیدن همه برنامه‌ها ← NectarLink ← مصرف باتری برنامه را باز کنید، روی «مجاز کردن استفاده در پس‌زمینه» بزنید و «نامحدود» را انتخاب کنید.</translation>
+        <translation>در Pixel: تنظیمات ← برنامه‌ها ← دیدن همه برنامه‌ها ← NectarLink ← مصرف باتری برنامه را باز کنید، روی «مجاز کردن مصرف در پس‌زمینه» بزنید و «نامحدود» را انتخاب کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="487"/>
@@ -6098,12 +6098,12 @@
     <message>
         <location filename="rust_strings.h" line="509"/>
         <source>Speed not tested: the connection goes over the internet, which can use mobile data</source>
-        <translation>سرعت آزمایش نشد: اتصال از راه اینترنت است و ممکن است از داده موبایل مصرف کند</translation>
+        <translation>سرعت آزمایش نشد: اتصال از راه اینترنت است و ممکن است از اینترنت موبایل مصرف کند</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="510"/>
         <source>Speed not tested: the connection goes through a relay, which can use mobile data</source>
-        <translation>سرعت آزمایش نشد: اتصال از یک رله رد می‌شود و ممکن است از داده موبایل مصرف کند</translation>
+        <translation>سرعت آزمایش نشد: اتصال از یک رله رد می‌شود و ممکن است از اینترنت موبایل مصرف کند</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="511"/>
@@ -6488,7 +6488,7 @@
     <message>
         <location filename="rust_strings.h" line="559"/>
         <source>This picture is %1. Only pictures up to %2 can wait for an offline device.</source>
-        <translation>این تصویر %1 است. برای دستگاه آفلاین فقط تصویرهای تا %2 می‌توانند منتظر بمانند.</translation>
+        <translation>این تصویر %1 است. برای دستگاه آفلاین فقط تصویری تا %2 می‌تواند منتظر بماند.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="560"/>
@@ -6646,7 +6646,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="169"/>
         <source>Phone, Call Log, and Contacts permissions on phone</source>
-        <translation>مجوز تلفن، سابقه تماس و مخاطبین روی گوشی</translation>
+        <translation>مجوز تلفن، گزارش‌های تماس و مخاطبین روی گوشی</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="175"/>
@@ -7022,7 +7022,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="436"/>
         <source>Everything that went between your devices, newest first: files, photos, clips, links and voice recordings.</source>
-        <translation>هرچه بین دستگاه‌هایتان رد و بدل شده، اول تازه‌ترین‌ها: فایل‌ها، عکس‌ها، کپی‌ها، لینک‌ها و ضبط‌های صوتی.</translation>
+        <translation>هرچه بین دستگاه‌هایتان رد و بدل شده، اول جدیدترین‌ها: فایل‌ها، عکس‌ها، کپی‌ها، لینک‌ها و ضبط‌های صوتی.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="437"/>
@@ -7097,7 +7097,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="498"/>
         <source>Diagnose and fix Windows Firewall rules, network profile type, and local discovery issues.</source>
-        <translation>پیدا کردن و رفع مشکل‌های قانون‌های فایروال ویندوز، نوع شبکه و شناسایی دستگاه‌ها در شبکه محلی.</translation>
+        <translation>پیدا کردن و رفع مشکل‌های قوانین فایروال ویندوز، نوع شبکه و شناسایی دستگاه‌ها در شبکه محلی.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="500"/>
@@ -7107,7 +7107,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="501"/>
         <source>Diagnose and fix firewall rules, network zones, and local discovery issues.</source>
-        <translation>پیدا کردن و رفع مشکل‌های قانون‌های فایروال، منطقه‌های شبکه و شناسایی دستگاه‌ها در شبکه محلی.</translation>
+        <translation>پیدا کردن و رفع مشکل‌های قوانین فایروال، منطقه‌های شبکه و شناسایی دستگاه‌ها در شبکه محلی.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="502"/>
@@ -7424,7 +7424,7 @@
     <message>
         <location filename="rust_strings.h" line="577"/>
         <source>Items on the phone with a name this PC can&apos;t store: %1.</source>
-        <translation>موردهایی روی گوشی با نامی که این کامپیوتر نمی‌تواند ذخیره کند: %L1.</translation>
+        <translation>مواردی روی گوشی با نامی که این کامپیوتر نمی‌تواند ذخیره کند: %L1.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="578"/>
@@ -7496,7 +7496,7 @@
 5. Choose which features to share for that phone and grant only the Android permissions you want to use.</source>
         <translation>‏۱. NectarLink را روی کامپیوتر (ویندوز، مک یا لینوکس) و گوشی اندرویدتان (اندروید ۸ یا جدیدتر) نصب کنید.
 ۲. هر دو دستگاه را به یک وای‌فای وصل کنید یا گوشی را با کابل USB به کامپیوتر بزنید.
-۳. مرحله جفت کردن را در راه‌اندازی باز کنید یا پایین نوار کناری روی + (جفت کردن دستگاه تازه) کلیک کنید.
+۳. مرحله جفت کردن را در راه‌اندازی باز کنید یا پایین نوار کناری روی + (جفت کردن دستگاه جدید) کلیک کنید.
 ۴. کد QR را با برنامه NectarLink اندروید اسکن کنید، یا گوشی را از فهرست دستگاه‌های نزدیک انتخاب کنید و مطمئن شوید کد ۶ رقمی روی هر دو صفحه یکی است.
 ۵. انتخاب کنید کدام امکانات با آن گوشی مشترک باشد و فقط مجوزهایی از اندروید را بدهید که می‌خواهید استفاده کنید.</translation>
     </message>
@@ -7595,10 +7595,10 @@ Every connection uses QUIC with TLS 1.3 and Ed25519 device certificates verified
 Per-device sharing controls
 Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC screen mirroring are turned off by default for each paired device until you turn them on.</source>
         <translation>به‌طور پیش‌فرض محلی
-گوشی و کامپیوترتان مستقیم از شبکه محلی یا کابل USB با هم حرف می‌زنند. وقتی «اتصال با داده موبایل» روشن باشد، بیرون از خانه داده‌های رمزنگاری‌شده می‌توانند از یک رله رد شوند. بررسی خودکار به‌روزرسانی به GitHub Releases وصل می‌شود و در تنظیمات › به‌روزرسانی‌ها › بررسی به‌روزرسانی خاموش می‌شود.
+گوشی و کامپیوترتان مستقیم از شبکه محلی یا کابل USB با هم حرف می‌زنند. وقتی «اتصال با اینترنت موبایل» روشن باشد، بیرون از خانه داده‌های رمزنگاری‌شده می‌توانند از یک رله رد شوند. بررسی خودکار به‌روزرسانی به GitHub Releases وصل می‌شود و در تنظیمات › به‌روزرسانی‌ها › بررسی به‌روزرسانی خاموش می‌شود.
 
 چیزهایی که NectarLink می‌فرستد
-- روزی یک بار، یک آمار: نسخه برنامه، سیستمتان، اینکه هر امکان چند بار کار کرد و یک عدد تصادفی که فقط برای شمردن نصب‌ها ساخته شده. برنامه گوشی آمار خودش را با مدل گوشی می‌فرستد. بدون نام، پیام، فایل یا نشانی. با «ارسال آمار روزانه» در تنظیمات › حافظه و حریم خصوصی خاموشش کنید.
+- روزی یک بار، یک آمار: نسخه برنامه، سیستمتان، اینکه هر امکان چند بار کار کرد و یک عدد تصادفی که فقط برای شمردن نصب‌ها ساخته شده. برنامه گوشی آمار خودش را با مدل گوشی می‌فرستد. بدون نام، پیام، فایل یا آدرس. با «ارسال آمار روزانه» در تنظیمات › حافظه و حریم خصوصی خاموشش کنید.
 - گزارش مشکل، فقط وقتی خودتان بسازید. همه‌اش را پیش از ارسال می‌بینید.
 
 رمزنگاری سرتاسری
@@ -7683,7 +7683,7 @@ Power levels on Android
 
 - دسترسی اعلان‌ها: فقط اگر اعلان‌های گوشی، پاسخ سریع و چت از روی اعلان را روی کامپیوتر می‌خواهید.
 - پیامک و مخاطبین: فقط اگر می‌خواهید از کامپیوتر پیامک و پیام تصویری بخوانید و بفرستید یا نام مخاطبین را ببینید.
-- تلفن و سابقه تماس: فقط اگر هشدار تماس ورودی، سابقه تماس یا شماره‌گیری از کامپیوتر را می‌خواهید.
+- تلفن و گزارش‌های تماس: فقط اگر هشدار تماس ورودی، سابقه تماس یا شماره‌گیری از کامپیوتر را می‌خواهید.
 - رسانه و عکس‌ها: فقط اگر گالری عکس‌ها، آخرین عکس در Shelf یا همگام‌سازی پوشه را می‌خواهید.
 - دوربین و میکروفون: فقط وقتی گوشی وب‌کم است، برای کامپیوتر عکس می‌گیرید یا یادداشت صوتی ضبط می‌کنید.</translation>
     </message>
@@ -7799,7 +7799,7 @@ Where to find it
 What it needs
 - Photos and Media permission granted on your Android phone.</source>
         <translation>کاری که می‌کند
-عکس‌ها و اسکرین‌شات‌های اخیر گوشی را نشان می‌دهد، بدون اینکه اول کل گالری را کپی کند. می‌توانید تصویرها را با وضوح کامل ببینید، در کلیپ‌بورد کپی کنید، روی دیسک ذخیره کنید یا مستقیم داخل برنامه‌های دیگر ویندوز بکشید.
+عکس‌ها و اسکرین‌شات‌های اخیر گوشی را نشان می‌دهد، بدون اینکه اول کل گالری را کپی کند. می‌توانید تصاویر را با وضوح کامل ببینید، در کلیپ‌بورد کپی کنید، روی دیسک ذخیره کنید یا مستقیم داخل برنامه‌های دیگر ویندوز بکشید.
 
 جای آن
 - نوار کناری › عکس‌ها.
@@ -7869,7 +7869,7 @@ What it needs
 - پالت فرمان.
 
 چیزهایی که لازم دارد
-- صدا، چراغ‌قوه و پیدا کردن گوشی در سطح معمولی کار می‌کنند؛ «مزاحم نشوید» دسترسی خودش را روی گوشی می‌خواهد؛ کلیدهای وای‌فای و بلوتوث در نسخه‌های تازه‌تر اندروید از Elevated استفاده می‌کنند.</translation>
+- صدا، چراغ‌قوه و پیدا کردن گوشی در سطح معمولی کار می‌کنند؛ «مزاحم نشوید» دسترسی خودش را روی گوشی می‌خواهد؛ کلیدهای وای‌فای و بلوتوث در نسخه‌های جدیدتر اندروید از Elevated استفاده می‌کنند.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="634"/>
@@ -8115,10 +8115,10 @@ Where to find it
 What it needs
 - Add and turn on one or more rules there.</source>
         <translation>کاری که می‌کند
-قانون‌های خودکار را اجرا می‌کند، مثل قفل کردن کامپیوتر وقتی گوشی قطع یا دور می‌شود، یا مکث رسانه وقتی تماسی می‌آید.
+قوانین خودکار را اجرا می‌کند، مثل قفل کردن کامپیوتر وقتی گوشی قطع یا دور می‌شود، یا مکث رسانه وقتی تماسی می‌آید.
 
 جای آن
-- تنظیمات › میانبرها و قانون‌ها › قانون‌های خودکار.
+- تنظیمات › میانبرها و قوانین › قوانین خودکار.
 
 چیزهایی که لازم دارد
 - آنجا یک یا چند قانون اضافه و روشن کنید.</translation>
@@ -8176,7 +8176,7 @@ Where to find it
 What it needs
 - Paired phone; works online or queues automatically when your phone is offline.</source>
         <translation>کاری که می‌کند
-لینک وب، لینک ویدیو با زمان فعلی پخش، مختصات نقشه یا نشانی خیابان، و سند را به گوشی می‌فرستد تا همان لحظه در برنامه مناسب باز شوند.
+لینک وب، لینک ویدیو با زمان فعلی پخش، مختصات نقشه یا آدرس پستی، و سند را به گوشی می‌فرستد تا همان لحظه در برنامه مناسب باز شوند.
 
 جای آن
 - پالت فرمان › باز کردن لینک کپی‌شده روی گوشی و سپردن سند به گوشی.
@@ -8197,7 +8197,7 @@ What it needs
 - Automatic PC-to-phone clipboard send works whenever your phone is connected.
 - Background phone-to-PC clipboard sync on Android 10+ needs Elevated. Without it, tap the Send clipboard tile or Send clipboard in the app.</source>
         <translation>کاری که می‌کند
-متن، متن HTML/RTF، تصویر و دسته‌های کوچک فایل کپی‌شده را بین کامپیوتر و گوشی به اشتراک می‌گذارد. تاریخچه‌ای رمزنگاری‌شده روی دستگاه نگه می‌دارد، به مدتی که در تنظیمات › کلیپ‌بورد انتخاب می‌کنید، با سنجاق کردن و پیشنهادهای هوشمند برای لینک، شماره تلفن، نشانی و کد رهگیری.
+متن، متن HTML/RTF، تصویر و دسته‌های کوچک فایل کپی‌شده را بین کامپیوتر و گوشی به اشتراک می‌گذارد. تاریخچه‌ای رمزنگاری‌شده روی دستگاه نگه می‌دارد، به مدتی که در تنظیمات › کلیپ‌بورد انتخاب می‌کنید، با سنجاق کردن و پیشنهادهای هوشمند برای لینک، شماره تلفن، آدرس و کد رهگیری.
 
 جای آن
 - خانه › ارسال کلیپ‌بورد.
@@ -8227,7 +8227,7 @@ What it needs
 - نوار تماس ورودی در خانه و Nectar Island.
 
 چیزهایی که لازم دارد
-- مجوز تلفن، سابقه تماس و مخاطبین روی گوشی اندروید.
+- مجوز تلفن، گزارش‌های تماس و مخاطبین روی گوشی اندروید.
 ‏- Elevated در اندروید ۱۲ به بالا برای بی‌صدا کردن، بلندگو، نگه داشتن و صفحه شماره‌گیری. در گوشی‌هایی که اجازه می‌دهند، با اندروید ۱۳ به بالا، صدای تماس می‌تواند به این کامپیوتر بیاید.</translation>
     </message>
     <message>
@@ -8316,7 +8316,7 @@ What it needs
 - خانه › کار سریع «آینه‌سازی صفحه».
 
 چیزهایی که لازم دارد
-- سطح معمولی، بعد از زدن «اکنون شروع شود» در پیام ضبط صفحه اندروید، کل صفحه گوشی را نشان می‌دهد.
+- سطح معمولی، بعد از زدن «اکنون شروع کنید» در پیام ضبط صفحه اندروید، کل صفحه گوشی را نشان می‌دهد.
 ‏- Elevated (اشکال‌زدایی بی‌سیم یا روت) آن پیام را رد می‌کند و پنجره برنامه‌ها را هم می‌دهد.
 - با Assist یا Elevated می‌توانید داخل پنجره کلیک کنید، اسکرول کنید و تایپ کنید.</translation>
     </message>
@@ -8404,7 +8404,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="665"/>
         <source>Type the address as the phone shows it, like 192.168.1.20:5555.</source>
-        <translation>نشانی را همان‌طور که گوشی نشان می‌دهد بنویسید، مثل 192.168.1.20:5555.</translation>
+        <translation>آدرس را همان‌طور که گوشی نشان می‌دهد بنویسید، مثل 192.168.1.20:5555.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="666"/>
@@ -8468,12 +8468,12 @@ What it needs
     <message>
         <location filename="../qml/components/HdcControl.qml" line="119"/>
         <source>The address the phone shows for wireless debugging, like 192.168.1.20:5555.</source>
-        <translation>نشانی‌ای که گوشی برای اشکال‌زدایی بی‌سیم نشان می‌دهد، مثل 192.168.1.20:5555.</translation>
+        <translation>آدرسی که گوشی برای اشکال‌زدایی بی‌سیم نشان می‌دهد، مثل 192.168.1.20:5555.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="139"/>
         <source>Phone&apos;s wireless debugging address</source>
-        <translation>نشانی اشکال‌زدایی بی‌سیم گوشی</translation>
+        <translation>آدرس اشکال‌زدایی بی‌سیم گوشی</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="149"/>
@@ -8859,7 +8859,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="220"/>
         <source>The phone&apos;s latest notifications.</source>
-        <translation>تازه‌ترین اعلان‌های گوشی.</translation>
+        <translation>جدیدترین اعلان‌های گوشی.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
@@ -9588,7 +9588,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeHiveInviteCard.qml" line="75"/>
         <source>Try Hive, the new theme</source>
-        <translation>تم تازه Hive را امتحان کنید</translation>
+        <translation>تم جدید Hive را امتحان کنید</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeHiveInviteCard.qml" line="82"/>
@@ -10179,7 +10179,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeWhatsNewCard.qml" line="26"/>
         <source>New: Features guide</source>
-        <translation>تازه: راهنمای امکانات</translation>
+        <translation>جدید: راهنمای امکانات</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeWhatsNewCard.qml" line="33"/>
@@ -10519,7 +10519,7 @@ What it needs
     <message>
         <location filename="../qml/components/IconButton.qml" line="60"/>
         <source>New changes</source>
-        <translation>تغییرهای تازه</translation>
+        <translation>تغییرات جدید</translation>
     </message>
 </context>
 <context>
@@ -10946,12 +10946,12 @@ What it needs
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="35"/>
         <source>Start again with a new key? Your settings stay. Your phones need to be paired again, and unlocking with a phone set up again.</source>
-        <translation>با کلید تازه‌ای از نو شروع شود؟ تنظیماتتان می‌ماند. گوشی‌ها باید دوباره جفت شوند و باز کردن قفل با گوشی دوباره راه‌اندازی شود.</translation>
+        <translation>با کلید جدیدی از نو شروع شود؟ تنظیماتتان می‌ماند. گوشی‌ها باید دوباره جفت شوند و باز کردن قفل با گوشی دوباره راه‌اندازی شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="44"/>
         <source>Start with a new key</source>
-        <translation>شروع با کلید تازه</translation>
+        <translation>شروع با کلید جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="50"/>
@@ -10979,7 +10979,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="696"/>
         <source>Couldn&apos;t make a new key mapping.</source>
-        <translation>نگاشت کلید تازه ساخته نشد.</translation>
+        <translation>نگاشت کلید جدید ساخته نشد.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="697"/>
@@ -11247,7 +11247,7 @@ What it needs
     <message>
         <location filename="../qml/components/KeymapEditor.qml" line="654"/>
         <source>Discard changes?</source>
-        <translation>تغییرها دور ریخته شود؟</translation>
+        <translation>تغییرات دور ریخته شود؟</translation>
     </message>
     <message>
         <location filename="../qml/components/KeymapEditor.qml" line="664"/>
@@ -11275,17 +11275,17 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="732"/>
         <source>Copy a link or address first</source>
-        <translation>اول یک لینک یا نشانی کپی کنید</translation>
+        <translation>اول یک لینک یا آدرس کپی کنید</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="733"/>
         <source>Copy a web link (https://…), geo: URI, or street address, then choose this again.</source>
-        <translation>یک لینک وب (https://…)، نشانی geo: یا نشانی خیابان کپی کنید و دوباره این را بزنید.</translation>
+        <translation>یک لینک وب (https://…)، آدرس geo: یا آدرس پستی کپی کنید و دوباره این را بزنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="734"/>
         <source>Copy a web link, video URL, or street address, then choose this again to open it on your phone.</source>
-        <translation>یک لینک وب، لینک ویدیو یا نشانی خیابان کپی کنید و دوباره این را بزنید تا روی گوشی باز شود.</translation>
+        <translation>یک لینک وب، لینک ویدیو یا آدرس پستی کپی کنید و دوباره این را بزنید تا روی گوشی باز شود.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="735"/>
@@ -11320,7 +11320,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="741"/>
         <source>That&apos;s not a link or address</source>
-        <translation>این لینک یا نشانی نیست</translation>
+        <translation>این لینک یا آدرس نیست</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="742"/>
@@ -11368,7 +11368,7 @@ What it needs
     <message>
         <location filename="../qml/components/LockChip.qml" line="22"/>
         <source>Connect over mobile data</source>
-        <translation>اتصال با داده موبایل</translation>
+        <translation>اتصال با اینترنت موبایل</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="23"/>
@@ -11453,7 +11453,7 @@ What it needs
     <message>
         <location filename="../qml/components/LockChip.qml" line="70"/>
         <source>Open Settings › Connection and turn on Connect over mobile data.</source>
-        <translation>تنظیمات › اتصال را باز کنید و «اتصال با داده موبایل» را روشن کنید.</translation>
+        <translation>تنظیمات › اتصال را باز کنید و «اتصال با اینترنت موبایل» را روشن کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="72"/>
@@ -11662,7 +11662,7 @@ What it needs
         <location filename="../qml/components/NavRail.qml" line="201"/>
         <source>Device: %1. Switch device, %n new on the others</source>
         <translation>
-            <numerusform>دستگاه: %1. عوض کردن دستگاه، %Ln مورد تازه روی بقیه</numerusform>
+            <numerusform>دستگاه: %1. عوض کردن دستگاه، %Ln مورد جدید روی بقیه</numerusform>
         </translation>
     </message>
     <message>
@@ -11673,7 +11673,7 @@ What it needs
     <message>
         <location filename="../qml/components/NavRail.qml" line="313"/>
         <source>Pair a new device</source>
-        <translation>جفت کردن دستگاه تازه</translation>
+        <translation>جفت کردن دستگاه جدید</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="882"/>
@@ -12457,7 +12457,7 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="240"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
-        <translation>تصویرها (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
+        <translation>تصاویر (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="241"/>
@@ -12472,7 +12472,7 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="274"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
-        <translation>تصویرها (*.jpg *.jpeg *.png *.gif *.webp)</translation>
+        <translation>تصاویر (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="274"/>
@@ -12621,7 +12621,7 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="722"/>
         <source>New message (Ctrl+N)</source>
-        <translation>پیام تازه (Ctrl+N)</translation>
+        <translation>پیام جدید (Ctrl+N)</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="733"/>
@@ -12692,12 +12692,12 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="1145"/>
         <source>Or start a new one.</source>
-        <translation>یا یکی تازه شروع کنید.</translation>
+        <translation>یا یکی جدید شروع کنید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="1146"/>
         <source>New message</source>
-        <translation>پیام تازه</translation>
+        <translation>پیام جدید</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="1237"/>
@@ -12760,7 +12760,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="787"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
-        <translation>‏HDC گوشی %1 را نمی‌بیند. کابل یا نشانی بی‌سیم را در تنظیمات بررسی کنید.</translation>
+        <translation>‏HDC گوشی %1 را نمی‌بیند. کابل یا آدرس بی‌سیم را در تنظیمات بررسی کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="788"/>
@@ -12965,7 +12965,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="828"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
-        <translation>گوشی لمس‌های این کامپیوتر را نادیده می‌گیرد. در «گزینه‌های برنامه‌نویسان» آن، «اشکال‌زدایی USB (تنظیمات امنیتی)» را روشن کنید.</translation>
+        <translation>گوشی لمس‌های این کامپیوتر را نادیده می‌گیرد. در «گزینه‌های توسعه‌دهندگان» آن، «اشکال‌زدایی USB (تنظیمات امنیتی)» را روشن کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="829"/>
@@ -13338,7 +13338,7 @@ What it needs
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="250"/>
         <source>New profile</source>
-        <translation>نمایه تازه</translation>
+        <translation>نمایه جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="256"/>
@@ -13393,7 +13393,7 @@ What it needs
     <message>
         <location filename="../qml/MirrorWindow.qml" line="70"/>
         <source>Make a profile first: New profile, in the key mapping menu.</source>
-        <translation>اول یک نمایه بسازید: «نمایه تازه» در منوی نگاشت کلید.</translation>
+        <translation>اول یک نمایه بسازید: «نمایه جدید» در منوی نگاشت کلید.</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="74"/>
@@ -13600,7 +13600,7 @@ What it needs
         <location filename="../qml/components/NavItem.qml" line="49"/>
         <source>%1, %n new</source>
         <translation>
-            <numerusform>‏%1، %Ln مورد تازه</numerusform>
+            <numerusform>‏%1، %Ln مورد جدید</numerusform>
         </translation>
     </message>
     <message>
@@ -13619,7 +13619,7 @@ What it needs
     <message>
         <location filename="../qml/components/NewPill.qml" line="19"/>
         <source>New</source>
-        <translation>تازه</translation>
+        <translation>جدید</translation>
     </message>
 </context>
 <context>
@@ -14055,12 +14055,12 @@ What it needs
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="452"/>
         <source>New alerts from your phones appear here as they arrive.</source>
-        <translation>هشدارهای تازه گوشی‌هایتان همین که برسند اینجا دیده می‌شوند.</translation>
+        <translation>هشدارهای جدید گوشی‌هایتان همین که برسند اینجا دیده می‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="453"/>
         <source>New alerts from your phone appear here as they arrive.</source>
-        <translation>هشدارهای تازه گوشی همین که برسند اینجا دیده می‌شوند.</translation>
+        <translation>هشدارهای جدید گوشی همین که برسند اینجا دیده می‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="454"/>
@@ -14298,7 +14298,7 @@ What it needs
     <message>
         <location filename="../qml/components/NowPlayingProgress.qml" line="26"/>
         <source>Playback position</source>
-        <translation>جای پخش</translation>
+        <translation>موقعیت پخش</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingProgress.qml" line="134"/>
@@ -14399,17 +14399,17 @@ What it needs
     <message>
         <location filename="../qml/components/OpenLinkSheet.qml" line="49"/>
         <source>It opens in the browser there. A street address opens in maps.</source>
-        <translation>در مرورگر آنجا باز می‌شود. نشانی خیابان در نقشه باز می‌شود.</translation>
+        <translation>در مرورگر آنجا باز می‌شود. آدرس پستی در نقشه باز می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/OpenLinkSheet.qml" line="71"/>
         <source>Link or address</source>
-        <translation>لینک یا نشانی</translation>
+        <translation>لینک یا آدرس</translation>
     </message>
     <message>
         <location filename="../qml/components/OpenLinkSheet.qml" line="82"/>
         <source>That&apos;s not a web link or an address.</source>
-        <translation>این لینک وب یا نشانی نیست.</translation>
+        <translation>این لینک وب یا آدرس نیست.</translation>
     </message>
     <message>
         <location filename="../qml/components/OpenLinkSheet.qml" line="89"/>
@@ -14522,7 +14522,7 @@ What it needs
         <location filename="../qml/pages/PairingPanel.qml" line="294"/>
         <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
-        <translation>جفت کردن دستگاه نزدیک به‌جای آن</translation>
+        <translation>به‌جایش دستگاه نزدیک را جفت کنید</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="305"/>
@@ -14542,7 +14542,7 @@ What it needs
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="398"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
-        <translation>روی گوشی NectarLink را باز کنید، روی «جفت کردن کامپیوتر» و بعد «جفت کردن دستگاه نزدیک به‌جای آن» بزنید. اینجا پیدا می‌شود. برای جفت کردن کامپیوتری دیگر، این را روی آن هم باز کنید.</translation>
+        <translation>روی گوشی NectarLink را باز کنید، روی «جفت کردن کامپیوتر» و بعد «به‌جایش دستگاه نزدیک را جفت کنید» بزنید. اینجا پیدا می‌شود. برای جفت کردن کامپیوتری دیگر، این را روی آن هم باز کنید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="428"/>
@@ -15011,7 +15011,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="899"/>
         <source>New folder</source>
-        <translation>پوشه تازه</translation>
+        <translation>پوشه جدید</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="900"/>
@@ -15364,12 +15364,12 @@ What it needs
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
         <location filename="../qml/components/PhoneFilesPane.qml" line="871"/>
         <source>New folder</source>
-        <translation>پوشه تازه</translation>
+        <translation>پوشه جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="69"/>
         <source>New name</source>
-        <translation>نام تازه</translation>
+        <translation>نام جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="69"/>
@@ -15780,7 +15780,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="927"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
-        <translation>در «گزینه‌های برنامه‌نویسان»، «نصب از طریق USB» را روشن کنید و دوباره امتحان کنید. گوشی‌های شیائومی، ردمی و پوکو شاید اول بخواهند وارد حساب شیائومی شوید.</translation>
+        <translation>در «گزینه‌های توسعه‌دهندگان»، «نصب از طریق USB» را روشن کنید و دوباره امتحان کنید. گوشی‌های شیائومی، ردمی و پوکو شاید اول بخواهند وارد حساب شیائومی شوید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="928"/>
@@ -15820,7 +15820,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="935"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
-        <translation>گوشی اجازه خواست و جواب نه بود، یا Google Play Protect جلویش را گرفت. دوباره امتحان کنید و روی گوشی اجازه بدهید. اگر Play Protect جلویش را می‌گیرد، برای نصب «تأیید برنامه‌های نصب‌شده از راه USB» را در «گزینه‌های برنامه‌نویسان» خاموش کنید.</translation>
+        <translation>گوشی اجازه خواست و جواب نه بود، یا Google Play Protect جلویش را گرفت. دوباره امتحان کنید و روی گوشی اجازه بدهید. اگر Play Protect جلویش را می‌گیرد، برای نصب «تأیید برنامه‌ها ازطریق USB» را در «گزینه‌های توسعه‌دهندگان» خاموش کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="936"/>
@@ -15956,12 +15956,12 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="282"/>
         <source>Unlock %1 and tap Allow on “Allow USB debugging?”. Tick “Always allow from this computer” so it doesn&apos;t ask again.</source>
-        <translation>قفل %1 را باز کنید و در «اشکال‌زدایی USB مجاز شود؟» روی «اجازه دادن» بزنید. «همیشه از این رایانه مجاز باشد» را علامت بزنید تا دوباره نپرسد.</translation>
+        <translation>قفل %1 را باز کنید و در «اشکال‌زدایی USB مجاز است؟» روی «اجازه دادن» بزنید. «همیشه از این رایانه انجام شود» را علامت بزنید تا دوباره نپرسد.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="284"/>
         <source>Linux needs Android&apos;s USB rules to reach %1. Install your distribution&apos;s android-udev-rules package (on Debian and Ubuntu: android-sdk-platform-tools-common), then plug the phone in again.</source>
-        <translation>لینوکس برای رسیدن به %1 به قانون‌های USB اندروید نیاز دارد. بسته android-udev-rules توزیعتان را نصب کنید (در Debian و Ubuntu: android-sdk-platform-tools-common) و گوشی را دوباره وصل کنید.</translation>
+        <translation>لینوکس برای رسیدن به %1 به قوانین USB اندروید نیاز دارد. بسته android-udev-rules توزیعتان را نصب کنید (در Debian و Ubuntu: android-sdk-platform-tools-common) و گوشی را دوباره وصل کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="285"/>
@@ -15991,7 +15991,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="313"/>
         <source>Go back to Settings, open Developer options (under System on many phones) and turn on USB debugging.</source>
-        <translation>به تنظیمات برگردید، «گزینه‌های برنامه‌نویسان» را باز کنید (در خیلی از گوشی‌ها زیر «سیستم») و اشکال‌زدایی USB را روشن کنید.</translation>
+        <translation>به تنظیمات برگردید، «گزینه‌های توسعه‌دهندگان» را باز کنید (در خیلی از گوشی‌ها زیر «سیستم») و اشکال‌زدایی USB را روشن کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="314"/>
@@ -16462,7 +16462,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhonePictureRow.qml" line="156"/>
         <source>Pictures (*.jpg *.jpeg *.png *.webp *.bmp *.gif)</source>
-        <translation>تصویرها (*.jpg *.jpeg *.png *.webp *.bmp *.gif)</translation>
+        <translation>تصاویر (*.jpg *.jpeg *.png *.webp *.bmp *.gif)</translation>
     </message>
     <message>
         <location filename="../qml/components/PhonePictureRow.qml" line="156"/>
@@ -16523,7 +16523,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="960"/>
         <source>Looking for new photos…</source>
-        <translation>در حال جستجوی عکس‌های تازه…</translation>
+        <translation>در حال جستجوی عکس‌های جدید…</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="961"/>
@@ -16533,7 +16533,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="962"/>
         <source>Photo backup couldn&apos;t save some items</source>
-        <translation>پشتیبان‌گیری عکس نتوانست بعضی موردها را ذخیره کند</translation>
+        <translation>پشتیبان‌گیری عکس نتوانست بعضی موارد را ذخیره کند</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="963"/>
@@ -16611,7 +16611,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="977"/>
         <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
-        <translation>همه موردهای انتخاب‌شده دانلود نشدند. نسخه‌های اصلی گوشی ماندند.</translation>
+        <translation>همه موارد انتخاب‌شده دانلود نشدند. نسخه‌های اصلی گوشی ماندند.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="978"/>
@@ -16621,7 +16621,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="979"/>
         <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
-        <translation>کلیپ‌بورد آماده نشد. موردهای دانلودشده در «دانلودها» هستند.</translation>
+        <translation>کلیپ‌بورد آماده نشد. موارد دانلودشده در «دانلودها» هستند.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="980"/>
@@ -16656,12 +16656,12 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="986"/>
         <source>New photo</source>
-        <translation>عکس تازه</translation>
+        <translation>عکس جدید</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="987"/>
         <source>New screenshot</source>
-        <translation>اسکرین‌شات تازه</translation>
+        <translation>اسکرین‌شات جدید</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="988"/>
@@ -17187,12 +17187,12 @@ What it needs
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="901"/>
         <source>Select items</source>
-        <translation>انتخاب موردها</translation>
+        <translation>انتخاب موارد</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="901"/>
         <source>Click items to select</source>
-        <translation>برای انتخاب، روی موردها کلیک کنید</translation>
+        <translation>برای انتخاب، روی موارد کلیک کنید</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="908"/>
@@ -17585,7 +17585,7 @@ What it needs
         <location filename="../qml/components/RailDevice.qml" line="74"/>
         <source>%1, %n new</source>
         <translation>
-            <numerusform>‏%1، %Ln مورد تازه</numerusform>
+            <numerusform>‏%1، %Ln مورد جدید</numerusform>
         </translation>
     </message>
     <message>
@@ -17856,7 +17856,7 @@ What it needs
     <message>
         <location filename="../qml/components/RelaySheet.qml" line="30"/>
         <source>Enter an HTTP or HTTPS relay address without credentials, a path or a query.</source>
-        <translation>یک نشانی رله HTTP یا HTTPS وارد کنید، بدون نام کاربری و رمز، مسیر یا پرس‌وجو.</translation>
+        <translation>یک آدرس رله HTTP یا HTTPS وارد کنید، بدون نام کاربری و رمز، مسیر یا پرس‌وجو.</translation>
     </message>
     <message>
         <location filename="../qml/components/RelaySheet.qml" line="33"/>
@@ -17896,7 +17896,7 @@ What it needs
     <message>
         <location filename="../qml/components/RelaySheet.qml" line="98"/>
         <source>Turn on Connect over mobile data to use your enabled relays.</source>
-        <translation>برای استفاده از رله‌های فعالتان «اتصال با داده موبایل» را روشن کنید.</translation>
+        <translation>برای استفاده از رله‌های فعالتان «اتصال با اینترنت موبایل» را روشن کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/RelaySheet.qml" line="104"/>
@@ -17957,7 +17957,7 @@ What it needs
         <location filename="../qml/components/RelaySheet.qml" line="146"/>
         <location filename="../qml/components/RelaySheet.qml" line="169"/>
         <source>Custom relay address</source>
-        <translation>نشانی رله دلخواه</translation>
+        <translation>آدرس رله دلخواه</translation>
     </message>
     <message>
         <location filename="../qml/components/RelaySheet.qml" line="176"/>
@@ -18043,7 +18043,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1037"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
-        <translation>برای گزارش مشکلی که دارید می‌نویسید. در آن هیچ نام، پیام، فایل، شماره یا نشانی‌ای نیست. کل گزارش را پیش از ارسال می‌بینید.</translation>
+        <translation>برای گزارش مشکلی که دارید می‌نویسید. در آن هیچ نام، پیام، فایل، شماره یا آدرسی نیست. کل گزارش را پیش از ارسال می‌بینید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1038"/>
@@ -18195,7 +18195,7 @@ What it needs
     <message>
         <location filename="../qml/components/ReportSheet.qml" line="243"/>
         <source>This is everything in the report. It will be public on GitHub. It has no names, messages, files, numbers or addresses from NectarLink, only what you wrote above.</source>
-        <translation>این همه محتوای گزارش است. در GitHub برای همه دیده می‌شود. از NectarLink هیچ نام، پیام، فایل، شماره یا نشانی‌ای در آن نیست، فقط چیزی که بالا نوشته‌اید.</translation>
+        <translation>این همه محتوای گزارش است. در GitHub برای همه دیده می‌شود. از NectarLink هیچ نام، پیام، فایل، شماره یا آدرسی در آن نیست، فقط چیزی که بالا نوشته‌اید.</translation>
     </message>
     <message>
         <location filename="../qml/components/ReportSheet.qml" line="254"/>
@@ -18618,7 +18618,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="155"/>
         <source>Needs Connect over mobile data, in Connection</source>
-        <translation>به «اتصال با داده موبایل» در «اتصال» نیاز دارد</translation>
+        <translation>به «اتصال با اینترنت موبایل» در «اتصال» نیاز دارد</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="165"/>
@@ -19300,7 +19300,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="105"/>
         <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
-        <translation>مخاطبین گوشی همیشه استفاده می‌شوند، همان‌طور که روی گوشی هستند. این گزینه کسانی را که فقط این مک می‌شناسد هم اضافه می‌کند، برای نام و عکس در تماس‌ها و پیام‌ها و پیشنهاد هنگام پیام تازه. مک یک بار می‌پرسد.</translation>
+        <translation>مخاطبین گوشی همیشه استفاده می‌شوند، همان‌طور که روی گوشی هستند. این گزینه کسانی را که فقط این مک می‌شناسد هم اضافه می‌کند، برای نام و عکس در تماس‌ها و پیام‌ها و پیشنهاد هنگام پیام جدید. مک یک بار می‌پرسد.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="65"/>
@@ -19538,7 +19538,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="61"/>
         <source>How long copied items wait for an offline device before they are dropped.</source>
-        <translation>موردهای کپی‌شده چقدر منتظر دستگاه آفلاین بمانند تا کنار گذاشته شوند.</translation>
+        <translation>موارد کپی‌شده چقدر منتظر دستگاه آفلاین بمانند تا کنار گذاشته شوند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="65"/>
@@ -19614,7 +19614,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="120"/>
         <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
-        <translation>کدی را که خودکار کپی شده بعد از ۴۵ ثانیه از کلیپ‌بورد برمی‌دارد، مگر اینکه بعد از آن چیزی کپی شده باشد. در لینوکس این کار دسکتاپ Waylandی می‌خواهد که بگذارد برنامه‌ها در پس‌زمینه از کلیپ‌بورد استفاده کنند، مثل KDE Plasma یا Sway؛ جاهای دیگر کد می‌ماند.</translation>
+        <translation>کدی را که خودکار کپی شده بعد از ۴۵ ثانیه از کلیپ‌بورد برمی‌دارد، مگر اینکه بعد از آن چیزی کپی شده باشد. در لینوکس این کار به دسکتاپی با Wayland نیاز دارد که بگذارد برنامه‌ها در پس‌زمینه از کلیپ‌بورد استفاده کنند، مثل KDE Plasma یا Sway؛ جاهای دیگر کد می‌ماند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="121"/>
@@ -19672,7 +19672,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="206"/>
         <source>Pause saving new clips to history on this PC. Clips still sync.</source>
-        <translation>ذخیره کپی‌های تازه در تاریخچه این کامپیوتر را متوقف می‌کند. کپی‌ها همچنان همگام می‌شوند.</translation>
+        <translation>ذخیره کپی‌های جدید در تاریخچه این کامپیوتر را متوقف می‌کند. کپی‌ها همچنان همگام می‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="221"/>
@@ -19918,7 +19918,7 @@ What it needs
         <location filename="../qml/components/SettingsConnectionSection.qml" line="43"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="46"/>
         <source>Connect over mobile data</source>
-        <translation>اتصال با داده موبایل</translation>
+        <translation>اتصال با اینترنت موبایل</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="44"/>
@@ -19955,7 +19955,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="84"/>
         <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
-        <translation>گوشی‌ای که در تنظیمات بلوتوث با این کامپیوتر جفت شده، بدون وای‌فای یا داده هم برای اعلان‌ها، پیامک‌ها، تماس‌ها و کلیپ‌بورد وصل می‌ماند. در تنظیمات گوشی هم روشنش کنید.</translation>
+        <translation>گوشی‌ای که در تنظیمات بلوتوث با این کامپیوتر جفت شده، بدون وای‌فای و اینترنت موبایل هم برای اعلان‌ها، پیامک‌ها، تماس‌ها و کلیپ‌بورد وصل می‌ماند. در تنظیمات گوشی هم روشنش کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="85"/>
@@ -20273,7 +20273,7 @@ What it needs
         <location filename="../qml/components/SettingsDevicesSection.qml" line="211"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="217"/>
         <source>Pair a new device</source>
-        <translation>جفت کردن دستگاه تازه</translation>
+        <translation>جفت کردن دستگاه جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="212"/>
@@ -20550,7 +20550,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="323"/>
         <source>Folder sync and photo backup wait while the phone is away, so they don&apos;t use its mobile data.</source>
-        <translation>وقتی گوشی دور است، همگام‌سازی پوشه و پشتیبان‌گیری عکس صبر می‌کنند تا از داده موبایلش مصرف نکنند.</translation>
+        <translation>وقتی گوشی دور است، همگام‌سازی پوشه و پشتیبان‌گیری عکس صبر می‌کنند تا از اینترنت موبایلش مصرف نکنند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="336"/>
@@ -20566,7 +20566,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="341"/>
         <source>Let your devices look at and download from Downloads, Documents, Desktop and Pictures. Turn on “See this PC&apos;s folders” for each one.</source>
-        <translation>بگذارید دستگاه‌هایتان «دانلودها»، «سندها»، «دسکتاپ» و «تصویرها» را ببینند و از آن‌ها دانلود کنند. «دیدن پوشه‌های این کامپیوتر» را برای هرکدام روشن کنید.</translation>
+        <translation>بگذارید دستگاه‌هایتان «دانلودها»، «اسناد»، «دسکتاپ» و «تصاویر» را ببینند و از آن‌ها دانلود کنند. «دیدن پوشه‌های این کامپیوتر» را برای هرکدام روشن کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="35"/>
@@ -20880,7 +20880,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="549"/>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
-        <translation>‏Island را کوچک نگه می‌دارد، بدون نوشته و دکمه. نشانگر را رویش ببرید تا باز شود. خبر تازه چند ثانیه کاملش را نشان می‌دهد.</translation>
+        <translation>‏Island را کوچک نگه می‌دارد، بدون نوشته و دکمه. نشانگر را رویش ببرید تا باز شود. خبر جدید چند ثانیه کاملش را نشان می‌دهد.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="566"/>
@@ -21008,7 +21008,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="103"/>
         <source>Our server. Ask questions, share ideas and try new builds with others.</source>
-        <translation>سرور ما. سؤال بپرسید، ایده بدهید و نسخه‌های تازه را با بقیه امتحان کنید.</translation>
+        <translation>سرور ما. سؤال بپرسید، ایده بدهید و نسخه‌های جدید را با بقیه امتحان کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="118"/>
@@ -21116,12 +21116,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="81"/>
         <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept on this PC where only your account&apos;s file permissions protect them. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere.</source>
-        <translation>پیامک‌ها، پیام‌های تصویری و تماس‌های تازه روزی یک بار، وقتی گوشی وصل است، کپی می‌شوند و روی این کامپیوتر می‌مانند، جایی که فقط مجوز فایل‌های حسابتان از آن‌ها محافظت می‌کند. چیزی روی گوشی عوض یا حذف نمی‌شود. «ذخیره به‌صورت فایل» نسخه‌ای می‌سازد که هرجا بخواهید نگه دارید.</translation>
+        <translation>پیامک‌ها، پیام‌های تصویری و تماس‌های جدید روزی یک بار، وقتی گوشی وصل است، کپی می‌شوند و روی این کامپیوتر می‌مانند، جایی که فقط مجوز فایل‌های حسابتان از آن‌ها محافظت می‌کند. چیزی روی گوشی عوض یا حذف نمی‌شود. «ذخیره به‌صورت فایل» نسخه‌ای می‌سازد که هرجا بخواهید نگه دارید.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="82"/>
         <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn&apos;t encrypted.</source>
-        <translation>پیامک‌ها، پیام‌های تصویری و تماس‌های تازه روزی یک بار، وقتی گوشی وصل است، کپی و رمزنگاری‌شده روی این کامپیوتر نگه داشته می‌شوند. چیزی روی گوشی عوض یا حذف نمی‌شود. «ذخیره به‌صورت فایل» نسخه‌ای می‌سازد که هرجا بخواهید نگه دارید؛ آن فایل رمزنگاری نشده است.</translation>
+        <translation>پیامک‌ها، پیام‌های تصویری و تماس‌های جدید روزی یک بار، وقتی گوشی وصل است، کپی و رمزنگاری‌شده روی این کامپیوتر نگه داشته می‌شوند. چیزی روی گوشی عوض یا حذف نمی‌شود. «ذخیره به‌صورت فایل» نسخه‌ای می‌سازد که هرجا بخواهید نگه دارید؛ آن فایل رمزنگاری نشده است.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="93"/>
@@ -21172,7 +21172,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="171"/>
         <source>Contacts are checked once a day while the phone is connected. When they&apos;ve changed, they&apos;re saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren&apos;t encrypted.</source>
-        <translation>مخاطبین روزی یک بار، وقتی گوشی وصل است، بررسی می‌شوند. اگر عوض شده باشند، در یک فایل vCard تازه ذخیره می‌شوند که دفترچه‌های مخاطبین دیگر هم می‌توانند واردش کنند. پنج فایل آخر در پوشه سندها می‌مانند و رمزنگاری نشده‌اند.</translation>
+        <translation>مخاطبین روزی یک بار، وقتی گوشی وصل است، بررسی می‌شوند. اگر عوض شده باشند، در یک فایل vCard جدید ذخیره می‌شوند که دفترچه‌های مخاطبین دیگر هم می‌توانند واردش کنند. پنج فایل آخر در پوشه اسناد می‌مانند و رمزنگاری نشده‌اند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="210"/>
@@ -21459,7 +21459,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="43"/>
         <source>Copies new photos from every album into a folder on this PC, by year and month. Nothing is deleted, here or on the phone. Needs only the phone&apos;s photos permission.</source>
-        <translation>عکس‌های تازه همه آلبوم‌ها را بر اساس سال و ماه در پوشه‌ای روی این کامپیوتر کپی می‌کند. چیزی حذف نمی‌شود، نه اینجا و نه روی گوشی. فقط مجوز عکس‌های گوشی لازم است.</translation>
+        <translation>عکس‌های جدید همه آلبوم‌ها را بر اساس سال و ماه در پوشه‌ای روی این کامپیوتر کپی می‌کند. چیزی حذف نمی‌شود، نه اینجا و نه روی گوشی. فقط مجوز عکس‌های گوشی لازم است.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="61"/>
@@ -21718,7 +21718,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="213"/>
         <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
-        <translation>تازه‌ترین کد یک‌بارمصرف ۲ دقیقه گذشته را در کادری که در آن هستید تایپ می‌کند. از کلیپ‌بورد استفاده نمی‌شود.</translation>
+        <translation>جدیدترین کد یک‌بارمصرف ۲ دقیقه گذشته را در کادری که در آن هستید تایپ می‌کند. از کلیپ‌بورد استفاده نمی‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="214"/>
@@ -21753,7 +21753,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="280"/>
         <source>Beside this PC: left shortcut</source>
-        <translation>میانبر کنار این کامپیوتر: چپ</translation>
+        <translation>میانبر «کنار این کامپیوتر: چپ»</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="289"/>
@@ -21763,12 +21763,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="291"/>
         <source>Beside this PC: right shortcut</source>
-        <translation>میانبر کنار این کامپیوتر: راست</translation>
+        <translation>میانبر «کنار این کامپیوتر: راست»</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="305"/>
         <source>Trigger-action rules</source>
-        <translation>قانون‌های خودکار</translation>
+        <translation>قوانین خودکار</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="306"/>
@@ -22199,7 +22199,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="222"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>موردهای Timeline روی این کامپیوتر را حذف می‌کند. فایل‌ها همان‌جا که ذخیره شده‌اند می‌مانند.</translation>
+        <translation>موارد Timeline روی این کامپیوتر را حذف می‌کند. فایل‌ها همان‌جا که ذخیره شده‌اند می‌مانند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="237"/>
@@ -22273,7 +22273,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="321"/>
         <source>Photo thumbnails</source>
-        <translation>تصویرهای بندانگشتی</translation>
+        <translation>تصاویر بندانگشتی</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/SettingsStorageSection.qml" line="325"/>
@@ -22313,12 +22313,12 @@ What it needs
         <location filename="../qml/components/SettingsStorageSection.qml" line="382"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="385"/>
         <source>Clear photo thumbnails when disconnected</source>
-        <translation>پاک کردن تصویرهای بندانگشتی با قطع اتصال</translation>
+        <translation>پاک کردن تصاویر بندانگشتی با قطع اتصال</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="383"/>
         <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
-        <translation>همین که گوشی قطع شود، تصویرهای بندانگشتی‌اش را از این کامپیوتر حذف می‌کند.</translation>
+        <translation>همین که گوشی قطع شود، تصاویر بندانگشتی‌اش را از این کامپیوتر حذف می‌کند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="396"/>
@@ -22380,12 +22380,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="83"/>
         <source>Looks for a new build every hour, and tells your phone.</source>
-        <translation>هر ساعت دنبال نسخه تازه می‌گردد و به گوشی خبر می‌دهد.</translation>
+        <translation>هر ساعت دنبال نسخه جدید می‌گردد و به گوشی خبر می‌دهد.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="84"/>
         <source>Looks for a new release twice a day, and tells your phone.</source>
-        <translation>روزی دو بار دنبال نسخه تازه می‌گردد و به گوشی خبر می‌دهد.</translation>
+        <translation>روزی دو بار دنبال نسخه جدید می‌گردد و به گوشی خبر می‌دهد.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="95"/>
@@ -22395,7 +22395,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="97"/>
         <source>A new build every so often, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation>هرازگاهی یک نسخه تازه، با آخرین اصلاح‌ها و امکانات و گاهی اشکال‌های تازه. اگر به Stable برگردید، این کامپیوتر نسخه‌اش را نگه می‌دارد تا انتشار بعدی جدیدتر باشد.</translation>
+        <translation>هرازگاهی یک نسخه جدید، با آخرین اصلاح‌ها و امکانات و گاهی اشکال‌های جدید. اگر به Stable برگردید، این کامپیوتر نسخه‌اش را نگه می‌دارد تا انتشار بعدی جدیدتر باشد.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="98"/>
@@ -22441,7 +22441,7 @@ What it needs
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="37"/>
         <source>%1 can&apos;t unlock this PC yet: the screen-lock part isn&apos;t set up here. The Linux phone unlock guide has the steps.</source>
-        <translation>‏%1 هنوز نمی‌تواند قفل این کامپیوتر را باز کند: بخش صفحه قفل اینجا راه‌اندازی نشده است. مرحله‌هایش در راهنمای باز کردن قفل لینوکس با گوشی هست.</translation>
+        <translation>‏%1 هنوز نمی‌تواند قفل این کامپیوتر را باز کند: بخش صفحه قفل اینجا راه‌اندازی نشده است. مراحلش در راهنمای باز کردن قفل لینوکس با گوشی هست.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="39"/>
@@ -22704,7 +22704,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="91"/>
         <source>Shortcuts and rules</source>
-        <translation>میانبرها و قانون‌ها</translation>
+        <translation>میانبرها و قوانین</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="91"/>
@@ -22824,7 +22824,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="148"/>
         <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted. Nothing on the phone changes.</source>
-        <translation>مخاطبینش را در یک فایل vCard در پوشه سندهای این کامپیوتر نگه می‌دارد، بدون رمزنگاری. چیزی روی گوشی عوض نمی‌شود.</translation>
+        <translation>مخاطبینش را در یک فایل vCard در پوشه اسناد این کامپیوتر نگه می‌دارد، بدون رمزنگاری. چیزی روی گوشی عوض نمی‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="152"/>
@@ -22889,7 +22889,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="173"/>
         <source>Allow this phone to browse and download shared PC files over mobile data.</source>
-        <translation>این گوشی بتواند با داده موبایل هم فایل‌های مشترک کامپیوتر را مرور و دانلود کند.</translation>
+        <translation>این گوشی بتواند با اینترنت موبایل هم فایل‌های مشترک کامپیوتر را مرور و دانلود کند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="178"/>
@@ -23185,7 +23185,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="699"/>
         <source>Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay.</source>
-        <translation>کپی‌های ذخیره‌شده روی این کامپیوتر که در حد تازه جا نمی‌شوند همین حالا حذف می‌شوند. سنجاق‌شده‌ها می‌مانند.</translation>
+        <translation>کپی‌های ذخیره‌شده روی این کامپیوتر که در حد جدید جا نمی‌شوند همین حالا حذف می‌شوند. سنجاق‌شده‌ها می‌مانند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="734"/>
@@ -23246,17 +23246,17 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="870"/>
         <source>Timeline entries on this PC older than 30 days are deleted now.</source>
-        <translation>موردهای Timeline این کامپیوتر که بیش از ۳۰ روز از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
+        <translation>موارد Timeline این کامپیوتر که بیش از ۳۰ روز از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="871"/>
         <source>Timeline entries on this PC older than 90 days are deleted now.</source>
-        <translation>موردهای Timeline این کامپیوتر که بیش از ۹۰ روز از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
+        <translation>موارد Timeline این کامپیوتر که بیش از ۹۰ روز از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="872"/>
         <source>Timeline entries on this PC older than a year are deleted now.</source>
-        <translation>موردهای Timeline این کامپیوتر که بیش از یک سال از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
+        <translation>موارد Timeline این کامپیوتر که بیش از یک سال از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="875"/>
@@ -23543,7 +23543,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2015"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
-        <translation>برای هرکدام پوشه‌ای جدا، در تصویرها، موسیقی، ویدیوها یا سندها</translation>
+        <translation>برای هرکدام پوشه‌ای جدا، در تصاویر، موسیقی، ویدیوها یا اسناد</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2025"/>
@@ -23579,7 +23579,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2074"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
-        <translation>فایل‌های تازه و تغییرکرده کامپیوتر به گوشی کپی می‌شوند. چیزی از گوشی به کامپیوتر نمی‌آید و چیزی حذف نمی‌شود.</translation>
+        <translation>فایل‌های جدید و تغییرکرده کامپیوتر به گوشی کپی می‌شوند. چیزی از گوشی به کامپیوتر نمی‌آید و چیزی حذف نمی‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2076"/>
@@ -23589,19 +23589,19 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2077"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
-        <translation>فایل‌های تازه و تغییرکرده گوشی به کامپیوتر کپی می‌شوند. چیزی از کامپیوتر به گوشی نمی‌رود.</translation>
+        <translation>فایل‌های جدید و تغییرکرده گوشی به کامپیوتر کپی می‌شوند. چیزی از کامپیوتر به گوشی نمی‌رود.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2083"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2088"/>
         <source>Also remove deleted files</source>
-        <translation>حذف فایل‌های حذف‌شده هم</translation>
+        <translation>فایل‌های حذف‌شده هم برداشته شوند</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2083"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2088"/>
         <source>Also remove from the PC</source>
-        <translation>حذف از کامپیوتر هم</translation>
+        <translation>از کامپیوتر هم برداشته شوند</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2085"/>
@@ -23721,7 +23721,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2633"/>
         <source>Show new lines</source>
-        <translation>نمایش خط‌های تازه</translation>
+        <translation>نمایش خط‌های جدید</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2664"/>
@@ -23771,7 +23771,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2848"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>تاریخچه کلیپ‌بورد، Timeline، تاریخچه اعلان‌ها، پیام‌های نگه‌داشته‌شده، تصویرهای بندانگشتی و تاریخچه انتقال‌های این کامپیوتر را حذف می‌کند. دستگاه‌های جفت‌شده، تنظیمات و فایل‌های دانلودشده می‌مانند.</translation>
+        <translation>تاریخچه کلیپ‌بورد، Timeline، تاریخچه اعلان‌ها، پیام‌های نگه‌داشته‌شده، تصاویر بندانگشتی و تاریخچه انتقال‌های این کامپیوتر را حذف می‌کند. دستگاه‌های جفت‌شده، تنظیمات و فایل‌های دانلودشده می‌مانند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2857"/>
@@ -24325,18 +24325,18 @@ What it needs
         <location filename="../qml/ShelfWindow.qml" line="1015"/>
         <source>Incognito ends in %n min. New clips aren&apos;t saved.</source>
         <translation>
-            <numerusform>حالت ناشناس تا %Ln دقیقه دیگر تمام می‌شود. کپی‌های تازه ذخیره نمی‌شوند.</numerusform>
+            <numerusform>حالت ناشناس تا %Ln دقیقه دیگر تمام می‌شود. کپی‌های جدید ذخیره نمی‌شوند.</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1016"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
-        <translation>حالت ناشناس روشن است. کپی‌های تازه ذخیره نمی‌شوند.</translation>
+        <translation>حالت ناشناس روشن است. کپی‌های جدید ذخیره نمی‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1038"/>
         <source>Images</source>
-        <translation>تصویرها</translation>
+        <translation>تصاویر</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1105"/>
@@ -24757,7 +24757,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1145"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
-        <translation>این پشتیبان با حساب دیگری یا پیش از بازنشانی کلیدهای سیستم ساخته شده، برای همین این کامپیوتر نمی‌تواند بازش کند. برای شروع پشتیبان تازه حذفش کنید.</translation>
+        <translation>این پشتیبان با حساب دیگری یا پیش از بازنشانی کلیدهای سیستم ساخته شده، برای همین این کامپیوتر نمی‌تواند بازش کند. برای شروع پشتیبان جدید حذفش کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1146"/>
@@ -25984,7 +25984,7 @@ What it needs
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="96"/>
         <source>Copy Android release URL</source>
-        <translation>کپی نشانی انتشار اندروید</translation>
+        <translation>کپی آدرس انتشار اندروید</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="141"/>
@@ -26146,7 +26146,7 @@ What it needs
     <message>
         <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="33"/>
         <source>Pairing and transfers stay on your local network unless you turn on &quot;Connect over mobile data&quot;, and automatic update checks can be turned off in Settings.</source>
-        <translation>جفت‌سازی و انتقال‌ها در شبکه محلی می‌مانند مگر اینکه «اتصال با داده موبایل» را روشن کنید. بررسی خودکار به‌روزرسانی هم در تنظیمات خاموش می‌شود.</translation>
+        <translation>جفت‌سازی و انتقال‌ها در شبکه محلی می‌مانند مگر اینکه «اتصال با اینترنت موبایل» را روشن کنید. بررسی خودکار به‌روزرسانی هم در تنظیمات خاموش می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughShareStep.qml" line="91"/>
@@ -26521,7 +26521,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1270"/>
         <source>This share has ended. Ask for a new QR code.</source>
-        <translation>این اشتراک تمام شده است. کد QR تازه‌ای بخواهید.</translation>
+        <translation>این اشتراک تمام شده است. کد QR جدیدی بخواهید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1271"/>
@@ -26716,7 +26716,7 @@ What it needs
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="423"/>
         <source>Try another address</source>
-        <translation>امتحان نشانی دیگر</translation>
+        <translation>امتحان آدرس دیگر</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="442"/>
@@ -27101,7 +27101,7 @@ What it needs
     <message>
         <location filename="../qml/components/WhatsNewPanel.qml" line="27"/>
         <source>New</source>
-        <translation>تازه</translation>
+        <translation>جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/WhatsNewPanel.qml" line="28"/>
