@@ -89,7 +89,7 @@ enum TransferWords {
     static func isFull(_ error: any Error) -> Bool {
         let error = error as NSError
         let under = error.userInfo[NSUnderlyingErrorKey] as? NSError
-        return (error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError)
+        return (error.domain == NSCocoaErrorDomain && error.code == CocoaError.Code.fileWriteOutOfSpace.rawValue)
             || [error, under].contains { $0?.domain == NSPOSIXErrorDomain && $0?.code == Int(ENOSPC) }
     }
 }
