@@ -1312,37 +1312,37 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="285"/>
+        <location filename="../qml/pages/AppsPage.qml" line="294"/>
         <source>Install an app on %1</source>
         <translation>Установить приложение на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="287"/>
+        <location filename="../qml/pages/AppsPage.qml" line="296"/>
         <source>Android apps (*.apk)</source>
         <translation>Приложения Android (*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="298"/>
+        <location filename="../qml/pages/AppsPage.qml" line="307"/>
         <source>Phone apps</source>
         <translation>Приложения телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="299"/>
+        <location filename="../qml/pages/AppsPage.qml" line="308"/>
         <source>Open %1&apos;s apps here</source>
         <translation>Открывать приложения %1 здесь</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="301"/>
+        <location filename="../qml/pages/AppsPage.qml" line="310"/>
         <source>Pair your phone to open its apps in windows on this PC.</source>
         <translation>Свяжите телефон, чтобы открывать его приложения в окнах на этом ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="160"/>
+        <location filename="../qml/pages/AppsPage.qml" line="166"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>Этот телефон не поддерживает открытие приложений в окнах.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="162"/>
+        <location filename="../qml/pages/AppsPage.qml" line="168"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>Для открытия приложений в окнах на телефоне нужен Android %1 или новее.</translation>
     </message>
@@ -1351,355 +1351,370 @@
         <translation type="vanished">Для открытия приложений в окнах на телефоне должен работать Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="166"/>
+        <location filename="../qml/pages/AppsPage.qml" line="172"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Настройте отладку по Wi-Fi в NectarLink на телефоне, чтобы открывать здесь его приложения.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="269"/>
+        <location filename="../qml/pages/AppsPage.qml" line="275"/>
         <source>Show turned-off apps</source>
         <translation>Показывать отключённые приложения</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="270"/>
+        <location filename="../qml/pages/AppsPage.qml" line="276"/>
         <source>Show hidden apps (%1)</source>
         <translation>Показать скрытые приложения (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="270"/>
+        <location filename="../qml/pages/AppsPage.qml" line="276"/>
         <source>Show hidden apps</source>
         <translation>Показать скрытые приложения</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="350"/>
+        <location filename="../qml/pages/AppsPage.qml" line="278"/>
+        <source>Hide the same apps on all phones</source>
+        <translation>Скрывать одни и те же на всех телефонах</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Search apps</source>
         <translation>Поиск приложений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="354"/>
+        <location filename="../qml/pages/AppsPage.qml" line="363"/>
         <source>Search %1&apos;s apps</source>
         <translation>Поиск приложений на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="367"/>
+        <location filename="../qml/pages/AppsPage.qml" line="376"/>
         <source>System apps</source>
         <translation>Системные приложения</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="368"/>
+        <location filename="../qml/pages/AppsPage.qml" line="377"/>
         <source>Lists every app on %1, preinstalled ones too</source>
         <translation>Показывает все приложения на %1, в том числе предустановленные</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="377"/>
+        <location filename="../qml/pages/AppsPage.qml" line="386"/>
         <source>Install an app (.apk) on %1</source>
         <translation>Установить приложение (.apk) на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="384"/>
+        <location filename="../qml/pages/AppsPage.qml" line="393"/>
         <source>Refresh</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="394"/>
+        <location filename="../qml/pages/AppsPage.qml" line="403"/>
         <source>More</source>
         <translation>Ещё</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="440"/>
+        <location filename="../qml/pages/AppsPage.qml" line="449"/>
         <source>Right-click an app, or press and hold it, for what you can do with it.</source>
         <translation>Нажмите на приложение правой кнопкой мыши или нажмите и удерживайте его, чтобы увидеть, что с ним можно сделать.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="480"/>
+        <location filename="../qml/pages/AppsPage.qml" line="489"/>
         <source>No apps match.</source>
         <translation>Нет подходящих приложений.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="481"/>
+        <location filename="../qml/pages/AppsPage.qml" line="490"/>
         <source>No apps to open.</source>
         <translation>Нет приложений для открытия.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="481"/>
+        <location filename="../qml/pages/AppsPage.qml" line="490"/>
         <source>The phone listed no apps.</source>
         <translation>Телефон не показал ни одного приложения.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="482"/>
+        <location filename="../qml/pages/AppsPage.qml" line="491"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>Получение списка приложений телефона…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="489"/>
+        <location filename="../qml/pages/AppsPage.qml" line="498"/>
         <source>Try again</source>
         <translation>Повторить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="539"/>
+        <location filename="../qml/pages/AppsPage.qml" line="548"/>
         <source>Pinned</source>
         <translation>Закреплённые</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="551"/>
+        <location filename="../qml/pages/AppsPage.qml" line="560"/>
         <location filename="../qml/ShelfWindow.qml" line="1736"/>
         <source>Recent</source>
         <translation>Недавние</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="572"/>
+        <location filename="../qml/pages/AppsPage.qml" line="581"/>
         <source>All apps</source>
         <translation>Все приложения</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="641"/>
+        <location filename="../qml/pages/AppsPage.qml" line="650"/>
         <source>Drop to install on %1</source>
         <translation>Отпустите, чтобы установить на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="782"/>
+        <location filename="../qml/pages/AppsPage.qml" line="791"/>
         <source>%1, hidden</source>
         <translation>%1, скрыто</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="784"/>
+        <location filename="../qml/pages/AppsPage.qml" line="793"/>
         <source>%1, turned off</source>
         <translation>%1, отключено</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="788"/>
+        <location filename="../qml/pages/AppsPage.qml" line="797"/>
         <source>%1, open</source>
         <translation>%1, открыто</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="792"/>
+        <location filename="../qml/pages/AppsPage.qml" line="801"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
         <translation>Перемещается клавишами Command+Shift+Left или Command+Shift+Right.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="793"/>
+        <location filename="../qml/pages/AppsPage.qml" line="802"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
         <translation>Перемещается клавишами Ctrl+Shift+Left или Ctrl+Shift+Right.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="899"/>
-        <location filename="../qml/pages/AppsPage.qml" line="950"/>
+        <location filename="../qml/pages/AppsPage.qml" line="908"/>
+        <location filename="../qml/pages/AppsPage.qml" line="959"/>
         <source>Off</source>
         <translation>Отключено</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="899"/>
+        <location filename="../qml/pages/AppsPage.qml" line="908"/>
         <source>Hidden</source>
         <translation>Скрыто</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="949"/>
+        <location filename="../qml/pages/AppsPage.qml" line="958"/>
         <source>Removed</source>
         <translation>Удалено</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="949"/>
+        <location filename="../qml/pages/AppsPage.qml" line="958"/>
         <source>Data kept</source>
         <translation>Данные сохранены</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="950"/>
+        <location filename="../qml/pages/AppsPage.qml" line="959"/>
         <source>Preinstalled</source>
         <translation>Предустановлено</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="954"/>
+        <location filename="../qml/pages/AppsPage.qml" line="963"/>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1060"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1069"/>
         <source>Turned off on %1. Turn it on to open it.</source>
         <translation>Отключено на %1. Включите, чтобы открыть.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1070"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1079"/>
         <source>Removed from %1. Restore it to use it again.</source>
         <translation>Удалено с %1. Восстановите его, чтобы снова пользоваться.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1071"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1080"/>
         <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
         <translation>Удалено с сохранением данных. Установите снова, чтобы вернуть его таким, каким оно было.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1079"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1088"/>
         <source>Open in a window</source>
         <translation>Открыть в окне</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1091"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1100"/>
         <source>Unpin</source>
         <translation>Открепить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1091"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1100"/>
         <source>Pin to the top</source>
         <translation>Закрепить сверху</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1122"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1131"/>
         <source>Move left</source>
         <translation>Переместить влево</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1130"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1139"/>
         <source>Move right</source>
         <translation>Переместить вправо</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1141"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1151"/>
+        <source>Show on all phones</source>
+        <translation>Показывать на всех телефонах</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="1151"/>
+        <source>Hide on all phones</source>
+        <translation>Скрыть на всех телефонах</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="1152"/>
         <source>Show on this page</source>
         <translation>Показывать на этой странице</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1141"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1152"/>
         <source>Hide from this page</source>
         <translation>Скрыть с этой страницы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1156"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1167"/>
         <source>Remove from desktop</source>
         <translation>Удалить с рабочего стола</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1156"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1167"/>
         <source>Remove from app menu</source>
         <translation>Удалить из меню приложений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1157"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1168"/>
         <source>Add to desktop</source>
         <translation>Добавить на рабочий стол</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1157"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1168"/>
         <source>Add to app menu</source>
         <translation>Добавить в меню приложений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1174"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1185"/>
         <source>App info on the phone</source>
         <translation>Сведения о приложении на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1183"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1194"/>
         <source>Force stop</source>
         <translation>Остановить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1192"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1203"/>
         <source>Turn on</source>
         <translation>Включить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1202"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1213"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>Удалить все данные %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1203"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1214"/>
         <source>Clear storage</source>
         <translation>Очистить хранилище</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1212"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1223"/>
         <source>Its accounts, settings and files on the phone go. This can&apos;t be undone.</source>
         <translation>Его аккаунты, настройки и файлы на телефоне будут удалены. Это нельзя отменить.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1221"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1232"/>
         <source>Turn off %1</source>
         <translation>Отключить %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1222"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1233"/>
         <source>Turn off</source>
         <translation>Отключить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1231"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1242"/>
         <source>It stays on the phone but won&apos;t run or show up until you turn it on again.</source>
         <translation>Оно останется на телефоне, но не будет запускаться и показываться, пока вы его снова не включите.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1242"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1253"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android и другие приложения могут зависеть от %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1255"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1266"/>
         <source>Uninstall it from %1</source>
         <translation>Удалить с %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1256"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1267"/>
         <source>Uninstall</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1289"/>
         <source>Remove %1 from %2</source>
         <translation>Удалить %1 с %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1279"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1290"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1294"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1305"/>
         <source>Android keeps a copy, so you can restore it from System apps.</source>
         <translation>Android хранит копию, поэтому его можно восстановить в разделе «Системные приложения».</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1302"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1307"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1313"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1318"/>
         <source>Keep its data</source>
         <translation>Сохранить его данные</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1303"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1314"/>
         <source>Its settings and files stay on the phone, for when it comes back.</source>
         <translation>Его настройки и файлы остаются на телефоне на случай, если оно вернётся.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1318"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1329"/>
         <source>Restore</source>
         <translation>Восстановить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="776"/>
+        <location filename="../qml/pages/AppsPage.qml" line="785"/>
         <source>%1 (Work)</source>
         <translation>%1 (Рабочий)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="165"/>
+        <location filename="../qml/pages/AppsPage.qml" line="171"/>
         <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
         <translation>Для открытия приложений в окнах на телефоне должен работать Elevated. Настройте его в NectarLink на телефоне или подключите телефон к этому ПК с включённой отладкой по USB. Для кабеля на этом ПК также нужен adb: его загрузит Настройки › Установить на телефон.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="777"/>
+        <location filename="../qml/pages/AppsPage.qml" line="786"/>
         <source>%1 (Clone)</source>
         <translation>%1 (Клон)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="787"/>
+        <location filename="../qml/pages/AppsPage.qml" line="796"/>
         <source>%1 (Work), open</source>
         <translation>%1 (Рабочий), открыто</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="788"/>
+        <location filename="../qml/pages/AppsPage.qml" line="797"/>
         <source>%1 (Clone), open</source>
         <translation>%1 (Клон), открыто</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="863"/>
+        <location filename="../qml/pages/AppsPage.qml" line="872"/>
         <source>Clone</source>
         <translation>Клон</translation>
     </message>
