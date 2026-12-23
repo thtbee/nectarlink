@@ -648,9 +648,9 @@ impl Shared {
         if let Some(hidden) = self.notifications.lock().hidden.get(peer) {
             return hidden.clone();
         }
-        let hidden = self.store.notify_hidden(peer).unwrap_or_default();
-        self.notifications.lock().hidden.insert(*peer, hidden.clone());
-        hidden
+        let stored = self.store.notify_hidden(peer).unwrap_or_default();
+        // The PC may have sent a new list since: that one stays.
+        self.notifications.lock().hidden.entry(*peer).or_insert(stored).clone()
     }
 
     /// On a PC: sets the apps hidden here and tells connected phones, which
