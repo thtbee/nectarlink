@@ -7,19 +7,40 @@ enum ScreenMap {
     @ViewBuilder
     static func root(_ tab: Router.Tab) -> some View {
         switch tab {
-        case .home: Text(verbatim: "Home")
-        case .remote: Text(verbatim: "Remote")
-        case .settings: Text(verbatim: "Settings")
+        case .home: HomeScreen()
+        case .remote: RemoteScreen()
+        case .settings: SettingsScreen()
         }
     }
 
     @ViewBuilder
     static func screen(_ destination: Router.Destination) -> some View {
-        Text(verbatim: String(describing: destination))
+        switch destination {
+        case .timeline: TimelineScreen()
+        case .clipboard: ClipboardScreen()
+        case let .chat(pc): ChatScreen(pcID: pc)
+        case let .pcControls(pc): PcControlsScreen(pcID: pc)
+        case let .deck(pc): DeckScreen(pcID: pc)
+        case let .pc(pc): PCPage(pcID: pc)
+        case .appearance: AppearanceScreen()
+        case .connection: ConnectionScreen()
+        case .files: FilesSettingsScreen()
+        case .shortcuts: ShortcutsScreen()
+        case .help: HelpScreen()
+        case .doctor: DoctorScreen()
+        case .report: ReportScreen()
+        case .yourReports: YourReportsScreen()
+        case .about: AboutScreen()
+        case .licences: LicencesScreen()
+        case .received: Text(verbatim: String(describing: destination))
+        }
     }
 
     @ViewBuilder
     static func sheet(_ sheet: Router.Sheet) -> some View {
-        Text(verbatim: String(describing: sheet))
+        switch sheet {
+        case .pcPicker: PCPicker()
+        default: Text(verbatim: String(describing: sheet))
+        }
     }
 }
