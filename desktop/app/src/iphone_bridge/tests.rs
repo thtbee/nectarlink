@@ -4,12 +4,12 @@
 
 use std::{cell::RefCell, collections::HashMap, time::Duration};
 
-use nectarlink_core::{CallCommand, CallState, LinkState, MediaAction, MediaPlayer, iphone_bridge::PLAYER};
+use nectarlink_core::{CallCommand, LinkState, MediaAction, iphone_bridge::PLAYER};
 use nectarlink_iphone_bt::{
     ancs::Action,
     fake::{ADDRESS, Bench, Iphone, Note, Song},
 };
-use nectarlink_protocol::messages::{BridgePart, BridgeState};
+use nectarlink_protocol::messages::BridgePart;
 
 use super::*;
 use crate::state::AppState;
@@ -281,6 +281,21 @@ fn music_plays_on_with_the_app_closed() {
     world.bench.phone.in_reach(false);
     world.secs(1);
     assert!(world.app.state.borrow().media.is_empty());
+}
+
+#[test]
+fn turned_off_nothing_of_it_stays() {
+    let mut world = World::new(Iphone::default());
+    world.secs(20);
+    world.post("Hello");
+    world.bench.phone.play(Some(Song { app: "Music".into(), title: "A song".into(), ..Song::default() }));
+    world.bench.phone.post(Note::call("com.apple.mobilephone", "Anna"));
+    world.secs(1);
+    assert_eq!(world.app.calls.borrow().last().unwrap().state, "ringing");
+    world.bridge.clear(PHONE, &world.app);
+    assert!(world.app.shown().is_empty() && world.app.state.borrow().media.is_empty());
+    assert_eq!(world.app.calls.borrow().last().unwrap().state, "ended");
+    assert_eq!(*world.app.bridge.borrow(), BridgeState::default());
 }
 
 /// What the features are told: nothing works before it did, and then it stays

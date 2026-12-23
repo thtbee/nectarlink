@@ -79,13 +79,12 @@ Item {
         function press(item) {
             tryVerify(() => item.visible && item.width > 0 && item.interactive, 3000, item.objectName + " can be pressed")
             let last = ""
-            tryVerify(() => {
+            for (let same = 0, turns = 0; same < 3 && turns < 40; turns++) {
                 const at = item.mapToItem(root, 0, 0)
-                const now = at.x + "," + at.y
-                const still = now === last
-                last = now
-                return still
-            })
+                same = last === at.x + "," + at.y ? same + 1 : 0
+                last = at.x + "," + at.y
+                wait(30)
+            }
             mouseClick(item)
         }
         function device(id, changes) {

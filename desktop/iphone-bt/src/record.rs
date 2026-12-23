@@ -207,15 +207,11 @@ pub fn replay(text: &str, start: Now) -> Result<Vec<Event>, ReplayError> {
     let mut last = start;
     for (n, line) in text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#')) {
         let Entry { at, what } = entry(line).ok_or(ReplayError::Unreadable(n + 1))?;
-        let now = Now {
-            at: start.at + at,
-            unix_ms: start.unix_ms + at.as_millis() as i64,
-            local_secs: start.local_secs + at.as_secs() as i64,
-        };
-        last = now;
+        let now = after(start, at);
         if let Some(s) = &mut session {
-            s.tick(now);
+            pass(s, last, now);
         }
+        last = now;
         match what {
             What::Connected(false) => {
                 if let Some(s) = session.take() {
@@ -254,15 +250,29 @@ pub fn replay(text: &str, start: Now) -> Result<Vec<Event>, ReplayError> {
     }
     if let Some(mut s) = session {
         // What was still due comes too.
-        for _ in 0..120 {
-            last.at += Duration::from_secs(1);
-            last.unix_ms += 1000;
-            last.local_secs += 1;
-            s.tick(last);
-        }
+        pass(&mut s, last, after(last, Duration::from_secs(120)));
         events.extend(s.end().0);
     }
     Ok(events)
+}
+
+/// `now`, and `more` later.
+fn after(now: Now, more: Duration) -> Now {
+    Now {
+        at: now.at + more,
+        unix_ms: now.unix_ms + more.as_millis() as i64,
+        local_secs: now.local_secs + more.as_secs() as i64,
+    }
+}
+
+/// Lets the time from `from` to `to` go by, each thing at its own moment.
+fn pass(session: &mut Session, from: Now, to: Now) {
+    // What stays due needs an answer first: it isn't waited for here.
+    for _ in 0..1000 {
+        let Some(due) = session.due().filter(|due| *due < to.at) else { break };
+        session.tick(after(from, due.saturating_sub(from.at)));
+    }
+    session.tick(to);
 }
 
 #[cfg(test)]

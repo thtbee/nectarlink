@@ -24,12 +24,14 @@ use std::{
 };
 
 use nectarlink_core::{
-    DeviceId, Error, Node, NodeEvent, Notification, iphone_bridge::BridgeCommand, state_file,
+    CallState, DeviceId, Error, MediaPlayer, Node, NodeEvent, Notification, iphone_bridge::BridgeCommand,
+    state_file,
 };
 use nectarlink_iphone_bt::{
     runner::{Handle, Out, Status},
     session::{Event, Media, Part, Parts},
 };
+use nectarlink_protocol::messages::BridgeState;
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 
@@ -71,10 +73,10 @@ trait Sink {
     fn list(&self, phone: DeviceId, items: Vec<Notification>);
     fn posted(&self, phone: DeviceId, item: Notification);
     fn removed(&self, phone: DeviceId, key: String);
-    fn call(&self, phone: DeviceId, call: nectarlink_core::CallState);
-    fn media(&self, phone: DeviceId, player: Option<nectarlink_core::MediaPlayer>);
+    fn call(&self, phone: DeviceId, call: CallState);
+    fn media(&self, phone: DeviceId, player: Option<MediaPlayer>);
     fn battery(&self, phone: DeviceId, level: u8);
-    fn state(&self, phone: DeviceId, state: nectarlink_protocol::messages::BridgeState);
+    fn state(&self, phone: DeviceId, state: BridgeState);
 }
 
 impl Sink for Node {
@@ -87,16 +89,16 @@ impl Sink for Node {
     fn removed(&self, phone: DeviceId, key: String) {
         self.bridge_removed(phone, key);
     }
-    fn call(&self, phone: DeviceId, call: nectarlink_core::CallState) {
+    fn call(&self, phone: DeviceId, call: CallState) {
         self.bridge_call(phone, call);
     }
-    fn media(&self, phone: DeviceId, player: Option<nectarlink_core::MediaPlayer>) {
+    fn media(&self, phone: DeviceId, player: Option<MediaPlayer>) {
         self.bridge_media(phone, player);
     }
     fn battery(&self, phone: DeviceId, level: u8) {
         self.bridge_battery(phone, level);
     }
-    fn state(&self, phone: DeviceId, state: nectarlink_protocol::messages::BridgeState) {
+    fn state(&self, phone: DeviceId, state: BridgeState) {
         self.set_bridge_state(phone, state);
     }
 }
@@ -107,16 +109,38 @@ struct Bridge {
     saved: Saved,
     status: Status,
     playing: Option<Media>,
+    /// The calls that ring or go on, as they were last given out.
+    calls: Vec<CallState>,
     battery: Option<u8>,
     handle: Option<Handle>,
 }
 
 impl Bridge {
-    fn new(saved: Saved) -> Bridge {
-        Bridge { saved, status: Status::Starting, playing: None, battery: None, handle: None }
+    /// Takes away everything this bridge still has on this PC: it's turned
+    /// off, and nothing would.
+    fn clear(&mut self, phone: DeviceId, sink: &dyn Sink) {
+        sink.list(phone, Vec::new());
+        if self.playing.take().is_some() {
+            sink.media(phone, None);
+        }
+        for call in self.calls.drain(..) {
+            sink.call(phone, CallState { state: "ended".into(), ..call });
+        }
+        sink.state(phone, BridgeState::default());
     }
 
-    fn state(&self) -> nectarlink_protocol::messages::BridgeState {
+    fn new(saved: Saved) -> Bridge {
+        Bridge {
+            saved,
+            status: Status::Starting,
+            playing: None,
+            calls: Vec::new(),
+            battery: None,
+            handle: None,
+        }
+    }
+
+    fn state(&self) -> BridgeState {
         convert::state(self.status, self.saved.worked)
     }
 
@@ -159,7 +183,14 @@ impl Bridge {
             }
             Out::Event(Event::Posted(alert)) => sink.posted(phone, convert::notification(alert)),
             Out::Event(Event::Removed(key)) => sink.removed(phone, key),
-            Out::Event(Event::Call(call)) => sink.call(phone, convert::call(call, now_ms())),
+            Out::Event(Event::Call(call)) => {
+                let call = convert::call(call, now_ms());
+                self.calls.retain(|c| c.id != call.id);
+                if call.state != "ended" {
+                    self.calls.push(call.clone());
+                }
+                sink.call(phone, call);
+            }
             Out::Event(Event::Media(media)) => {
                 sink.media(phone, media.as_ref().map(convert::player));
                 self.playing = media;
@@ -327,14 +358,12 @@ fn set_up(phone: DeviceId, address: &str, name: &str) {
 /// Ends the bridge to `phone` for good. The pairing in the system's Bluetooth
 /// settings stays: it may be used for something else.
 pub fn remove(phone: DeviceId) {
-    let Some(old) = bridges().remove(&phone) else { return };
+    let Some(mut old) = bridges().remove(&phone) else { return };
+    if let Some(node) = core_host::node() {
+        old.clear(phone, &node);
+    }
     stop(vec![old]);
     save();
-    if let Some(node) = core_host::node() {
-        // Nothing of it stays that it can't take away any more.
-        node.bridge_notifications(phone, Vec::new());
-        node.set_bridge_state(phone, Default::default());
-    }
     changed();
 }
 

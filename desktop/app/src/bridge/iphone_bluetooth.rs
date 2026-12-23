@@ -30,7 +30,7 @@ pub mod qobject {
         /// The iPhone whose page is open, or "".
         #[qproperty(QString, shown)]
         /// Phone Link runs, which may interrupt the connection.
-        #[qproperty(bool, phone_link)]
+        #[qproperty(bool, phone_link, cxx_name = "phoneLink")]
         type IphoneBluetooth = super::IphoneBluetoothRust;
     }
 
