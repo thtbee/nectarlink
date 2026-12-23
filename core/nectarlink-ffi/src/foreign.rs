@@ -524,7 +524,8 @@ pub trait Platform: Send + Sync {
     fn device_input(&self, peer: String, input: DeviceInput) -> bool;
 }
 
-/// Encrypts the device key at rest (Android: a Keystore key).
+/// Encrypts the device key at rest (Android: a Keystore key, iOS: one in the
+/// Keychain).
 #[uniffi::export(with_foreign)]
 pub trait KeyProtector: Send + Sync {
     fn protect(&self, plaintext: Vec<u8>) -> Result<Vec<u8>>;

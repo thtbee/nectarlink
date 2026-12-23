@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The Xcode project, made by XcodeGen: `cd ios && xcodegen`. Folders are taken
+# whole, so a new file needs no change here; run xcodegen again for it.
+name: NectarLink
+
+options:
+  minimumXcodeGenVersion: 2.49.1
+  projectFormat: xcode27_0
+  createIntermediateGroups: true
+  useBaseInternationalization: false
+  developmentLanguage: en
+  groupSortPosition: top
+  deploymentTarget:
+    iOS: "26.0"
+
+settings:
+  base:
+    # Follows Cargo.toml: .github/scripts/set-version.sh writes both. The build
+    # number is given by the job that uploads one.
+    MARKETING_VERSION: 0.1.7
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    # Nothing here runs on an Intel Mac's simulator: the core is built for Apple silicon.
+    ARCHS: arm64
+    SUPPORTED_PLATFORMS: iphoneos iphonesimulator
+    SUPPORTS_MACCATALYST: NO
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+  configs:
+    Debug:
+      DEBUG_INFORMATION_FORMAT: dwarf
+      # The tests run inside the app and use parts of the core it may not.
+      DEAD_CODE_STRIPPING: NO
+
+packages:
+  NectarlinkCore:
+    path: Packages/NectarlinkCore
+  NectarlinkDesign:
+    path: Packages/NectarlinkDesign
+  NectarlinkShared:
+    path: Packages/NectarlinkShared
+
+targetTemplates:
+  # What the app and both extensions carry: the texts and the privacy manifest.
+  Common:
+    platform: iOS
+    sources:
+      - path: Resources
+        optional: true
+        includes: ["*.xcstrings", "PrivacyInfo.xcprivacy"]
+    dependencies:
+      - package: NectarlinkDesign
+      - package: NectarlinkShared
+
+targets:
+  NectarLink:
+    type: application
+    templates: [Common]
+    sources:
+      - path: App
+      - path: Resources
+        optional: true
+        includes: ["Assets.xcassets", "Assets.xcassets/**", "AppIcon.icon", "AppIcon.icon/**"]
+    dependencies:
+      - package: NectarlinkCore
+      - target: NectarLinkShare
+      - target: NectarLinkWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Generated/App-Info.plist
+      properties:
+        CFBundleDisplayName: NectarLink
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations:
+          [en, ar, de, es, fr, id, ja, ko, pl, pt-BR, ru, tr, uk, vi, zh-Hans, zh-Hant]
+        LSApplicationCategoryType: public.app-category.utilities
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # The link in a PC's pairing code.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.nectarlink.pair
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes: [nectarlink]
+        # How the app finds PCs.
+        NSBonjourServices: [_nectarlink._udp]
+        NSLocalNetworkUsageDescription: NectarLink finds and connects to your PC on your network.
+        NSCameraUsageDescription: NectarLink scans the code on your PC, and pages you want to send to it.
+        NSPhotoLibraryUsageDescription: Your PC can show the photos you allow here.
+        NSPhotoLibraryAddUsageDescription: NectarLink saves photos and videos from your PC to your library.
+        NSContactsUsageDescription: Your PC can show names from your contacts.
+        NSFaceIDUsageDescription: NectarLink unlocks your PC with Face ID.
+        # Received files show up in the Files app.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*]
+        # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
+        ITSAppUsesNonExemptEncryption: true
+    entitlements:
+      path: Generated/App.entitlements
+      properties: &group
+        com.apple.security.application-groups: [group.app.nectarlink.shared]
+
+  NectarLinkShare:
+    type: app-extension
+    templates: [Common]
+    sources:
+      - path: Extensions/Share
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.share
+        INFOPLIST_FILE: Extensions/Share/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+    entitlements:
+      path: Generated/Share.entitlements
+      properties: *group
+
+  NectarLinkWidgets:
+    type: app-extension
+    templates: [Common]
+    sources:
+      - path: Extensions/Widgets
+      # The same intents as in the app: a Control names the intent it runs.
+      - path: App/Intents
+        optional: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.widgets
+        INFOPLIST_FILE: Extensions/Widgets/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+    entitlements:
+      path: Generated/Widgets.entitlements
+      properties: *group
+
+  # Runs inside the app, so it has the keychain, the app group and the core.
+  NectarLinkTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+      - path: Packages/NectarlinkShared/Tests
+        optional: true
+      - path: Packages/NectarlinkDesign/Tests
+        optional: true
+    dependencies:
+      - target: NectarLink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  NectarLinkUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: NectarLink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.uitests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  NectarLink:
+    build:
+      targets:
+        NectarLink: all
+        NectarLinkTests: [test]
+        NectarLinkUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      captureScreenshotsAutomatically: true
+      preferredScreenCaptureFormat: screenshots
+      targets: [NectarLinkTests, NectarLinkUITests]
+    archive:
+      config: Release

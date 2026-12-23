@@ -1,4 +1,4 @@
-# netwatch 0.19.3 from crates.io with one NectarLink patch (see NECTARLINK.md).
+# netwatch 0.19.3 from crates.io with two NectarLink patches (see NECTARLINK.md).
 # Used through [patch.crates-io] in the workspace root.
 [package]
 edition = "2024"
