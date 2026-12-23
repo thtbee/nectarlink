@@ -47,7 +47,7 @@ fn a_phone_that_sleeps_is_asleep_until_its_back_or_gone_for_good() {
     assert_eq!(now(&s), (true, false));
 
     let changed = s.apply(&NodeEvent::AsleepChanged { device: id, asleep: true });
-    assert!(changed.contains(Changes::DEVICES));
+    assert!(changed.intersects(Changes::DEVICES));
     s.apply(&NodeEvent::LinkChanged { device: id, link: LinkState::Offline { last_seen: Some(1) } });
     assert_eq!(now(&s), (true, true));
     // Half a day later it's plain offline, and it still sleeps.

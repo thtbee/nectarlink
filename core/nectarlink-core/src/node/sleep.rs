@@ -35,7 +35,7 @@ const SOCKET_WORKS_WITHIN: Duration = Duration::from_secs(2);
 /// What suspending keeps of its time for closing the sessions and the database.
 const CLOSING_TIME: Duration = Duration::from_millis(400);
 /// How long a session's last packet gets to leave.
-const LAST_PACKET: Duration = Duration::from_millis(50);
+pub(super) const LAST_PACKET: Duration = Duration::from_millis(50);
 /// How often suspending looks whether everything has gone out.
 const SENT_YET_EVERY: Duration = Duration::from_millis(20);
 
