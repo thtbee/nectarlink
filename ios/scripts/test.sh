@@ -10,9 +10,16 @@
 # picks another simulator, OUT another folder for the results (default: ios/build).
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
-client=${1:-../target/debug/nectarlink}
-client=$(cd "$(dirname "$client")" && pwd)/$(basename "$client")
+ios=$(cd "$(dirname "$0")/.." && pwd)
+client=${1:-$ios/../target/debug/nectarlink}
+if [ ! -x "$client" ]; then
+    echo "No command-line client at $client: run cargo build -p nectarlink-cli." >&2
+    exit 1
+fi
+# Where it was named from, before going to the project's folder.
+folder=$(cd "$(dirname "$client")" && pwd)
+client=$folder/$(basename "$client")
+cd "$ios"
 destination=${DESTINATION:-platform=iOS Simulator,name=iPhone 17,OS=27.2}
 out=${OUT:-build}
 mkdir -p "$out"
