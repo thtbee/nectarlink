@@ -225,6 +225,8 @@ missing.
   在电脑上报告问题时，如果没有写明情况，发送前会提示
 - A problem report has the PC's graphics card and driver version
   问题报告包含电脑的显卡和驱动版本
+- The laser dot shows on the PC's screen again
+  激光笔光点重新显示在电脑屏幕上
 - Reconnect and Stop reconnecting on the PC's Home no longer trade places
   电脑首页的“重新连接”和“停止自动重连”按钮不再互换位置
 - Settings changed just before Windows shuts down or restarts are kept

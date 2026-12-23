@@ -22,6 +22,7 @@ const QML: &[&str] = &[
     "qml/CameraWindow.qml",
     "qml/EdgeDropWindow.qml",
     "qml/IslandWindow.qml",
+    "qml/LaserDot.qml",
     "qml/LaserOverlay.qml",
     "qml/MainWindow.qml",
     "qml/MediaFlyoutWindow.qml",

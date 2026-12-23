@@ -32,16 +32,7 @@ QtObject {
             item.restoreAndBringToFront()
         }
     }
-    // Plain Wayland lets no app place a window at a screen position, so without
-    // wlr-layer-shell the dot would open wherever the compositor puts it
-    // (tiled, on Hyprland) and never follow the phone. Enable it when
-    // layer-shell is active; otherwise it stays off on Wayland, while the X11
-    // backend (QT_QPA_PLATFORM=xcb) shows it (docs/guide/known-limitations.md).
-    readonly property Loader laserLoader: Loader {
-        active: ClipboardOverlays.laserActive
-            && (!Qt.platform.pluginName.startsWith("wayland") || AppController.layerShellSupported)
-        source: active ? "qrc:/qt/qml/app/nectarlink/qml/LaserOverlay.qml" : ""
-    }
+    readonly property LaserDot laserDot: LaserDot {}
     property var islandWindow: null
     readonly property Component islandWindowComponent: Component {
         // The main window's frames move the Island's clock while it's open.
