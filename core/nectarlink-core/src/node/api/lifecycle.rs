@@ -256,6 +256,7 @@ impl Node {
             downloads_dir: std::sync::RwLock::new(
                 config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
             ),
+            copied_on_from: config.copied_on_from.clone(),
             incoming_targets: Mutex::new(HashMap::new()),
             pending_photo_fetches: Mutex::new(HashMap::new()),
             pending_photo_notify: Arc::new(Notify::new()),

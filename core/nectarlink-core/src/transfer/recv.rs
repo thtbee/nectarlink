@@ -583,7 +583,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     let to_come = offer
         .total_size()
         .saturating_sub(have.iter().sum())
-        .saturating_add(room_to_copy_out(&offer.files, cfg!(target_os = "android")));
+        .saturating_add(room_to_copy_out(&offer.files, shared.copied_on_from.as_ref() == Some(&save_to)));
     let has_room = {
         let (dir, save, on_dest) = (dir.clone(), save_to.clone(), staging.on_destination);
         let shared = shared.clone();

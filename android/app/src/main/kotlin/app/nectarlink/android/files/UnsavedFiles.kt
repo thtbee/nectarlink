@@ -11,10 +11,10 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Transfers whose files arrived in the app's cache and aren't all in Downloads yet:
- * written down before the copy and forgotten once it's done. So a copy that fails, or
- * the app ending in the middle of one, can be made up for later ("Try again" on the
- * notification, or the app's next start).
+ * Transfers whose files arrived and that the user hasn't been told of yet: written down
+ * before files in the app's cache are copied to Downloads, and forgotten once that's
+ * done. So a copy that fails, or the app ending in the middle of one, can be made up
+ * for later ("Try again" on the notification, or the app's next start).
  */
 internal object UnsavedFiles {
     /** Where [Transfer.id] is written down. The ID is the sender's, so it isn't used as a name. */

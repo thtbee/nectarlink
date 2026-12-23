@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Received files on Android 8–9 (see files/ReceivedFiles.kt), images
+<!-- Received files, in the app's own folder on Android 8–9 and in Downloads
+     from Android 11 (see files/ReceivedFiles.kt), images
      a PC put on the clipboard (see clipboard/PhoneClipboard.kt), and
      outgoing MMS PDUs (see sms/PhoneSms.kt). -->
 <paths>
     <external-files-path name="received" path="Download/Nectarlink/" />
+    <external-path name="downloads" path="Download/Nectarlink/" />
     <external-files-path name="saved-pictures" path="Pictures/Nectarlink/" />
     <files-path name="recordings" path="recordings/" />
     <cache-path name="received-share" path="received-share/" />

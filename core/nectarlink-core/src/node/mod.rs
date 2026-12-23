@@ -484,6 +484,8 @@ pub(crate) struct Shared {
     /// Where received files go. It can change while the node runs; each
     /// transfer reads it once, so files already coming in keep their folder.
     downloads_dir: std::sync::RwLock<std::path::PathBuf>,
+    /// [`NodeConfig::copied_on_from`].
+    pub(crate) copied_on_from: Option<std::path::PathBuf>,
     /// Remembered save and staging folders for in-flight or paused incoming
     /// transfers (keyed by `(peer, offer_id)`), plus per-transfer destination overrides.
     pub(crate) incoming_targets: Mutex<HashMap<(DeviceId, String), IncomingTarget>>,
