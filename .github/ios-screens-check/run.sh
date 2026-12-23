@@ -60,6 +60,7 @@ end = screens.index("    }()", start)
 screens = screens[:start] + "        return Data()\n" + screens[end:]
 open(f"{root}/Sources/NectarLink/PreviewScreens.swift", "w").write("import Foundation\nimport NectarlinkCore\n" + screens)
 PY
+sed -i "/^import CoreGraphics$/d" "$p"/Sources/NectarLink/*.swift "$p"/Tests/AppTests/*.swift
 cd "$p"
 export LD_LIBRARY_PATH=$root/target/debug
 swift build --build-tests -Xlinker -L"$root/target/debug" -Xlinker -lnectarlink_ffi 2>&1 | grep -v "^\[" | sed "s#$p#pkg#g" | tail -400
