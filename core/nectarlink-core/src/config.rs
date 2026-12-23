@@ -381,6 +381,20 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't share photos".into())
     }
 
+    /// Like [`open_photo`](Self::open_photo) for a PC that keeps the photo and
+    /// asked for JPEG: a HEIC or HEIF photo at its full size, with its date
+    /// and place, named `….jpg`; anything else, and a photo this phone can't
+    /// convert, as it is.
+    fn open_photo_as_jpeg(&self, id: &str) -> Result<crate::OutgoingFile, String> {
+        self.open_photo(id, &[])
+    }
+
+    /// Whether this phone's user chose which photos the app may see, so there
+    /// are more than [`photo_list`](Self::photo_list) gives.
+    fn photos_limited(&self) -> bool {
+        false
+    }
+
     /// Open a platform content reference (such as an Android `content://` URI
     /// with a persisted read permission) as a seekable file so queued transfers
     /// can read it at send time without copying it into `queue_staging` first.

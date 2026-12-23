@@ -34,6 +34,18 @@ impl Node {
         before: Option<(i64, String)>,
         limit: u32,
     ) -> Result<Vec<crate::PhotoItem>> {
+        Ok(self.photo_page(peer, album, before, limit).await?.items)
+    }
+
+    /// [`photo_list`](Self::photo_list), and whether the phone's user chose
+    /// which photos it shares, so that there are more on the phone.
+    pub async fn photo_page(
+        &self,
+        peer: DeviceId,
+        album: Option<String>,
+        before: Option<(i64, String)>,
+        limit: u32,
+    ) -> Result<crate::PhotoItems> {
         let session = self.connected(&peer)?;
         crate::photos::list(&self.shared, &session, album, before, limit).await
     }
@@ -88,6 +100,20 @@ impl Node {
     ) -> Result<String> {
         let session = self.connected(&peer)?;
         crate::photos::fetch_many_to(&self.shared, &session, ids, Some(save_to)).await
+    }
+
+    /// Like [`fetch_photos_to`](Self::fetch_photos_to), with HEIC and HEIF
+    /// photos as JPEGs of the same size with their date and place, from a
+    /// phone that can make them. Another sends them as they are: tell one by
+    /// its file name.
+    pub async fn fetch_photos_as_jpeg_to(
+        &self,
+        peer: DeviceId,
+        ids: Vec<String>,
+        save_to: std::path::PathBuf,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_many_as_jpeg_to(&self.shared, &session, ids, save_to).await
     }
 
     /// Like [`fetch_photos`](Self::fetch_photos), for a backup: the files are

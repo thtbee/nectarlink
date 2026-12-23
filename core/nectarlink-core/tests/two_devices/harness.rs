@@ -99,6 +99,10 @@ pub(super) struct RecordingPlatform {
     pub(super) photos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
     /// Optional barrier `open_photo` waits on to simulate a slow platform call.
     pub(super) photo_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// This phone's user chose which photos it shares, as on iOS.
+    pub(super) photos_limited: std::sync::atomic::AtomicBool,
+    /// How long listing the photos takes, in ms.
+    pub(super) photos_slow_ms: std::sync::atomic::AtomicU64,
     /// The formats each `open_photo` was told the PC shows.
     pub(super) photo_shows: Mutex<Vec<Vec<String>>>,
     pub(super) remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
@@ -860,6 +864,17 @@ impl Platform for RecordingPlatform {
         }
         Ok(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
     }
+    fn open_photo_as_jpeg(&self, id: &str) -> Result<OutgoingFile, String> {
+        // As an iPhone does: only HEIC is converted.
+        let mut file = self.open_photo(id, &[])?;
+        if let Some(stem) = file.name.strip_suffix(".HEIC") {
+            file.name = format!("{stem}.jpg");
+        }
+        Ok(file)
+    }
+    fn photos_limited(&self) -> bool {
+        self.photos_limited.load(std::sync::atomic::Ordering::SeqCst)
+    }
     fn photo_albums(&self) -> Result<Vec<nectarlink_core::PhotoAlbum>, String> {
         use nectarlink_core::PhotoAlbum;
         Ok(vec![
@@ -879,6 +894,11 @@ impl Platform for RecordingPlatform {
         limit: u32,
     ) -> Result<Vec<nectarlink_core::PhotoItem>, String> {
         use nectarlink_core::PhotoItem;
+        let ms = self.photos_slow_ms.load(std::sync::atomic::Ordering::SeqCst);
+        if ms > 0 {
+            // Latency a test injects on purpose.
+            std::thread::sleep(Duration::from_millis(ms));
+        }
         let all = vec![
             PhotoItem {
                 id: "media:4".into(),
