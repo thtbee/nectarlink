@@ -647,6 +647,7 @@
     <string name="unlock_prompt_text">今この PC の前にいる場合のみ確認してください。</string>
     <string name="unlock_pc_toggle">指紋でこの PC のロックを解除</string>
     <string name="unlock_pc_toggle_hint">ここと PC の両方でオンにします。ロック解除のたびに指紋が必要です。</string>
+    <string name="unlock_pc_toggle_hint_linux">Linux PC では、最初に一度だけ設定が必要です。ガイドの「スマートフォンで Linux のロックを解除」をご覧ください。その後、ここと PC の両方でオンにします。ロック解除のたびに指紋が必要です。</string>
     <string name="unlock_prompt_directly_hint">通知をタップせずにすぐ指紋の確認を表示するには、NectarLink に「他のアプリの上に重ねて表示」を許可してください。</string>
     <string name="unlock_prompt_directly_action">許可</string>
     <string name="unlock_key_refused_title">%1$s のロック解除を設定できません</string>

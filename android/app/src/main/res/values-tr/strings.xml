@@ -652,6 +652,7 @@
     <string name="unlock_prompt_text">Yalnızca şu anda bu bilgisayarın başındaysanız onaylayın.</string>
     <string name="unlock_pc_toggle">Bu bilgisayarın kilidini parmak izinizle açın</string>
     <string name="unlock_pc_toggle_hint">Burada ve bilgisayarda açın. Her kilit açma parmak izinizi ister.</string>
+    <string name="unlock_pc_toggle_hint_linux">Linux bilgisayarın önce bir kez kurulması gerekir: kılavuzda telefonla Linux kilidini açma bölümüne bakın. Sonra burada ve bilgisayarda açın. Her kilit açma parmak izinizi ister.</string>
     <string name="unlock_prompt_directly_hint">Dokunulacak bir bildirim yerine parmak izi isteminin hemen açılması için NectarLink\'in diğer uygulamaların üzerinde gösterilmesine izin verin.</string>
     <string name="unlock_prompt_directly_action">İzin ver</string>
     <string name="unlock_key_refused_title">%1$s kilidini açma ayarlanamıyor</string>

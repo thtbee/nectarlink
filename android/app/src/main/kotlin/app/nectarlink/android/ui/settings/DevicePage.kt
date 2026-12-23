@@ -210,7 +210,7 @@ internal fun DevicePage(
                 SwitchRow(
                     key = SettingRow.DEV_UNLOCK.key,
                     title = stringResource(R.string.unlock_pc_toggle),
-                    hint = stringResource(R.string.unlock_pc_toggle_hint),
+                    hint = stringResource(unlockHint(device.os)),
                     checked = device.unlockEnabled,
                     icon = NectarIcons.Pref.Fingerprint,
                     onCheckedChange = { enabled -> env.onSetUnlockEnabled(device.id, enabled) },

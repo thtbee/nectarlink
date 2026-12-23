@@ -136,6 +136,14 @@ internal sealed interface RowPlace {
 /** Which paired devices a device row is for. */
 internal enum class DeviceKinds { ANY, PC, PEER }
 
+/**
+ * What the unlock switch says for a PC running [os]. Linux has nothing that asks the phone
+ * until its lock screen is set up for it, so there the switch alone does nothing (#1581).
+ */
+@StringRes
+internal fun unlockHint(os: String): Int =
+    if (os.equals("linux", ignoreCase = true)) R.string.unlock_pc_toggle_hint_linux else R.string.unlock_pc_toggle_hint
+
 /** What a build or phone must have for a row to be there. */
 internal enum class RowGate { ALL, NOT_PLAY, PLAY, BACKUP, BANKING_PAUSE, OTHER_SERVICES, UPDATES, ALL_FILES, LANGUAGE, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE, STYLUS }
 

@@ -645,6 +645,7 @@
     <string name="unlock_prompt_text">Chỉ xác nhận nếu bạn đang ở trước PC này.</string>
     <string name="unlock_pc_toggle">Mở khóa PC này bằng vân tay</string>
     <string name="unlock_pc_toggle_hint">Bật ở đây và trên PC. Mỗi lần mở khóa đều cần vân tay.</string>
+    <string name="unlock_pc_toggle_hint_linux">PC chạy Linux cần thiết lập một lần trước: xem mục mở khóa Linux bằng điện thoại trong hướng dẫn. Sau đó bật ở đây và trên PC. Mỗi lần mở khóa đều cần vân tay.</string>
     <string name="unlock_prompt_directly_hint">Để hiện ngay yêu cầu vân tay thay vì thông báo cần chạm, hãy cho phép NectarLink hiển thị trên các ứng dụng khác.</string>
     <string name="unlock_prompt_directly_action">Cho phép</string>
     <string name="unlock_key_refused_title">Không thể thiết lập mở khóa %1$s</string>

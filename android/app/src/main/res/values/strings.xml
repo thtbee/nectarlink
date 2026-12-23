@@ -675,6 +675,7 @@
     <string name="unlock_prompt_text">Only confirm if you\'re at this PC right now.</string>
     <string name="unlock_pc_toggle">Unlock this PC with your fingerprint</string>
     <string name="unlock_pc_toggle_hint">Turn it on here and on the PC. Every unlock asks for your fingerprint.</string>
+    <string name="unlock_pc_toggle_hint_linux">A Linux PC needs a one-time setup first: see Linux phone unlock in the guide. Then turn it on here and on the PC. Every unlock asks for your fingerprint.</string>
     <string name="unlock_prompt_directly_hint">To get the fingerprint prompt straight away instead of a notification to tap, allow NectarLink to display over other apps.</string>
     <string name="unlock_prompt_directly_action">Allow</string>
     <string name="unlock_key_refused_title">Can\'t set up unlocking %1$s</string>

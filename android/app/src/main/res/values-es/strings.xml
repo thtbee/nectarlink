@@ -659,6 +659,7 @@
     <string name="unlock_prompt_text">Confirma solo si estás ahora mismo frente a este PC.</string>
     <string name="unlock_pc_toggle">Desbloquear este PC con tu huella</string>
     <string name="unlock_pc_toggle_hint">Actívalo aquí y en el PC. Cada desbloqueo pide tu huella.</string>
+    <string name="unlock_pc_toggle_hint_linux">Un PC con Linux necesita antes una configuración única: consulta el desbloqueo de Linux con el teléfono en la guía. Después actívalo aquí y en el PC. Cada desbloqueo pide tu huella.</string>
     <string name="unlock_prompt_directly_hint">Para que la huella se pida al momento en lugar de con una notificación que tocar, permite que NectarLink se muestre sobre otras aplicaciones.</string>
     <string name="unlock_prompt_directly_action">Permitir</string>
     <string name="unlock_key_refused_title">No se puede configurar el desbloqueo de %1$s</string>

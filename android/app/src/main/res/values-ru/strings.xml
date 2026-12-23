@@ -646,6 +646,7 @@
     <string name="unlock_prompt_text">Подтверждайте, только если вы сейчас у этого ПК.</string>
     <string name="unlock_pc_toggle">Разблокировать этот ПК отпечатком пальца</string>
     <string name="unlock_pc_toggle_hint">Включите здесь и на ПК. Каждая разблокировка запрашивает отпечаток.</string>
+    <string name="unlock_pc_toggle_hint_linux">ПК с Linux сначала нужно один раз настроить: см. в руководстве разблокировку Linux с телефона. Затем включите здесь и на ПК. Каждая разблокировка запрашивает отпечаток.</string>
     <string name="unlock_prompt_directly_hint">Чтобы запрос отпечатка появлялся сразу, а не через уведомление, разрешите NectarLink показ поверх других приложений.</string>
     <string name="unlock_prompt_directly_action">Разрешить</string>
     <string name="unlock_key_refused_title">Не удаётся настроить разблокировку %1$s</string>

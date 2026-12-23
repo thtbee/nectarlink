@@ -343,6 +343,14 @@ class SettingsLogicTest {
         assertEquals(listOf(SettingsPage.Home, SettingsPage.Device("studio"), link.page), stackFor(link.page))
     }
 
+    /** The switch alone does nothing for a Linux PC whose lock screen isn't set up (#1581). */
+    @Test
+    fun unlockSaysALinuxPcNeedsSettingUpFirst() {
+        assertEquals(R.string.unlock_pc_toggle_hint_linux, unlockHint("linux"))
+        assertEquals(R.string.unlock_pc_toggle_hint, unlockHint("windows"))
+        assertEquals(R.string.unlock_pc_toggle_hint, unlockHint(""))
+    }
+
     private fun assertLands(what: String, link: SettingsLink, context: RowContext) {
         val row = link.row ?: return
         val onPage = rowsOn(link.page, context).map { it.key }

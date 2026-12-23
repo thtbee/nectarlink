@@ -614,6 +614,7 @@
     <string name="unlock_prompt_text">Confirmez uniquement si vous êtes devant ce PC maintenant.</string>
     <string name="unlock_pc_toggle">Déverrouiller ce PC avec votre empreinte</string>
     <string name="unlock_pc_toggle_hint">Activez-le ici et sur le PC. Chaque déverrouillage demande votre empreinte digitale.</string>
+    <string name="unlock_pc_toggle_hint_linux">Un PC Linux doit d\'abord être configuré une fois : voir le déverrouillage de Linux avec le téléphone dans le guide. Activez-le ensuite ici et sur le PC. Chaque déverrouillage demande votre empreinte digitale.</string>
     <string name="unlock_prompt_directly_hint">Pour afficher l\'invite d\'empreinte directement au lieu d\'une notification à toucher, autorisez NectarLink à s\'afficher au-dessus des autres applis.</string>
     <string name="unlock_prompt_directly_action">Autoriser</string>
     <string name="unlock_key_refused_title">Impossible de configurer le déverrouillage de %1$s</string>

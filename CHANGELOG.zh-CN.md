@@ -211,6 +211,8 @@ missing.
   手机应用不再把已连接的电脑显示为离线
 - The Connection Doctor no longer blames the router for a phone that went to sleep
   手机让 NectarLink 休眠时，连接诊断不再误判为路由器问题
+- The phone says that unlocking a Linux PC needs a one-time setup first
+  手机会提示：解锁 Linux 电脑需要先做一次性设置
 - Reconnect and Stop reconnecting on the PC's Home no longer trade places
   电脑首页的“重新连接”和“停止自动重连”按钮不再互换位置
 - Settings changed just before Windows shuts down or restarts are kept

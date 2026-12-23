@@ -651,6 +651,7 @@
     <string name="unlock_prompt_text">지금 이 PC 앞에 있는 경우에만 확인하세요.</string>
     <string name="unlock_pc_toggle">지문으로 이 PC 잠금 해제</string>
     <string name="unlock_pc_toggle_hint">여기와 PC에서 모두 켜세요. 잠금을 해제할 때마다 지문을 확인합니다.</string>
+    <string name="unlock_pc_toggle_hint_linux">Linux PC는 먼저 한 번 설정해야 합니다. 가이드의 휴대폰으로 Linux 잠금 해제를 참고하세요. 그런 다음 여기와 PC에서 모두 켜세요. 잠금을 해제할 때마다 지문을 확인합니다.</string>
     <string name="unlock_prompt_directly_hint">알림을 탭하지 않고 바로 지문 확인 창을 표시하려면 NectarLink에 다른 앱 위에 표시 권한을 허용하세요.</string>
     <string name="unlock_prompt_directly_action">허용</string>
     <string name="unlock_key_refused_title">%1$s 잠금 해제를 설정할 수 없음</string>

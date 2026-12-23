@@ -94,6 +94,7 @@
     <string name="unlock_prompt_text">Konfirmasi hanya jika Anda sedang berada di PC ini.</string>
     <string name="unlock_pc_toggle">Buka kunci PC ini dengan sidik jari Anda</string>
     <string name="unlock_pc_toggle_hint">Aktifkan di sini dan di PC. Setiap pembukaan kunci meminta sidik jari Anda.</string>
+    <string name="unlock_pc_toggle_hint_linux">PC Linux perlu disiapkan sekali terlebih dahulu: lihat buka kunci Linux dengan ponsel di panduan. Lalu aktifkan di sini dan di PC. Setiap pembukaan kunci meminta sidik jari Anda.</string>
     <string name="unlock_prompt_directly_hint">Untuk langsung mendapat permintaan sidik jari tanpa notifikasi yang harus diketuk, izinkan NectarLink tampil di atas aplikasi lain.</string>
     <string name="unlock_prompt_directly_action">Izinkan</string>
     <string name="mic_pc_toggle_hint_auto">Aktif secara default. PC ini dapat meminta mikrofon, dan mikrofon langsung menyala.</string>

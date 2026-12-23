@@ -635,6 +635,7 @@
     <string name="unlock_prompt_text">只有在你正坐在這台電腦前時才確認。</string>
     <string name="unlock_pc_toggle">用指紋解鎖這台電腦</string>
     <string name="unlock_pc_toggle_hint">在這裡和電腦上都開啟。每次解鎖都需要你的指紋。</string>
+    <string name="unlock_pc_toggle_hint_linux">Linux 電腦需要先做一次性設定：請看指南中的「用手機解鎖 Linux」。然後在這裡和電腦上都開啟。每次解鎖都需要你的指紋。</string>
     <string name="unlock_prompt_directly_hint">要直接跳出指紋驗證而不是先點通知，請允許 NectarLink 顯示在其他應用程式上層。</string>
     <string name="unlock_prompt_directly_action">允許</string>
     <string name="unlock_key_refused_title">無法設定解鎖 %1$s</string>

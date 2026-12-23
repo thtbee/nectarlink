@@ -662,6 +662,7 @@
     <string name="unlock_prompt_text">Підтверджуйте, лише якщо ви зараз за цим ПК.</string>
     <string name="unlock_pc_toggle">Розблоковувати цей ПК відбитком пальця</string>
     <string name="unlock_pc_toggle_hint">Увімкніть тут і на ПК. Кожне розблокування питає відбиток пальця.</string>
+    <string name="unlock_pc_toggle_hint_linux">ПК з Linux спершу треба один раз налаштувати: див. у посібнику розблокування Linux з телефона. Потім увімкніть тут і на ПК. Кожне розблокування питає відбиток пальця.</string>
     <string name="unlock_prompt_directly_hint">Щоб одразу бачити запит відбитка пальця замість сповіщення, яке треба натиснути, дозвольте NectarLink показуватися поверх інших застосунків.</string>
     <string name="unlock_prompt_directly_action">Дозволити</string>
     <string name="unlock_key_refused_title">Не вдається налаштувати розблокування %1$s</string>

@@ -655,6 +655,7 @@
     <string name="unlock_prompt_text">لا تؤكد إلا إذا كنت أمام هذا الكمبيوتر الآن.</string>
     <string name="unlock_pc_toggle">افتح قفل هذا الكمبيوتر باستخدام بصمة إصبعك</string>
     <string name="unlock_pc_toggle_hint">فعّله هنا وعلى الكمبيوتر. كل عملية فتح قفل تطلب بصمة إصبعك.</string>
+    <string name="unlock_pc_toggle_hint_linux">يحتاج كمبيوتر Linux إلى إعداد لمرة واحدة أولًا: راجع فتح قفل Linux بالهاتف في الدليل. ثم فعّله هنا وعلى الكمبيوتر. كل عملية فتح قفل تطلب بصمة إصبعك.</string>
     <string name="unlock_prompt_directly_hint">لعرض طلب بصمة الإصبع مباشرة بدلاً من إشعار تنقر عليه، اسمح لـ NectarLink بالظهور فوق التطبيقات الأخرى.</string>
     <string name="unlock_prompt_directly_action">السماح</string>
     <string name="unlock_key_refused_title">تعذّر إعداد فتح قفل %1$s</string>

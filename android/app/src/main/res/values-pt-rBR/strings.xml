@@ -653,6 +653,7 @@
     <string name="unlock_prompt_text">Só confirme se você estiver neste PC agora.</string>
     <string name="unlock_pc_toggle">Desbloquear este PC com sua digital</string>
     <string name="unlock_pc_toggle_hint">Ative aqui e no PC. Cada desbloqueio pede sua digital.</string>
+    <string name="unlock_pc_toggle_hint_linux">Um PC com Linux precisa antes de uma configuração única: veja no guia o desbloqueio do Linux pelo celular. Depois ative aqui e no PC. Cada desbloqueio pede sua digital.</string>
     <string name="unlock_prompt_directly_hint">Para pedir a digital na hora, em vez de uma notificação para tocar, permita que o NectarLink sobreponha outros apps.</string>
     <string name="unlock_prompt_directly_action">Permitir</string>
     <string name="unlock_key_refused_title">Não foi possível configurar o desbloqueio de %1$s</string>

@@ -662,6 +662,7 @@
     <string name="unlock_prompt_text">Potwierdź tylko, jeśli jesteś teraz przy tym komputerze.</string>
     <string name="unlock_pc_toggle">Odblokowuj ten komputer odciskiem palca</string>
     <string name="unlock_pc_toggle_hint">Włącz to tutaj i na komputerze. Każde odblokowanie wymaga odcisku palca.</string>
+    <string name="unlock_pc_toggle_hint_linux">Komputer z Linuksem trzeba najpierw raz skonfigurować: zobacz w przewodniku odblokowywanie Linuksa telefonem. Potem włącz to tutaj i na komputerze. Każde odblokowanie wymaga odcisku palca.</string>
     <string name="unlock_prompt_directly_hint">Aby od razu pokazać prośbę o odcisk palca zamiast powiadomienia do kliknięcia, pozwól NectarLink wyświetlać nad innymi aplikacjami.</string>
     <string name="unlock_prompt_directly_action">Zezwól</string>
     <string name="unlock_key_refused_title">Nie można skonfigurować odblokowywania %1$s</string>

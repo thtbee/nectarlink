@@ -635,6 +635,7 @@
     <string name="unlock_prompt_text">只有在你正坐在这台电脑前时才确认。</string>
     <string name="unlock_pc_toggle">用指纹解锁这台电脑</string>
     <string name="unlock_pc_toggle_hint">在这里和电脑上都打开。每次解锁都需要你的指纹。</string>
+    <string name="unlock_pc_toggle_hint_linux">Linux 电脑需要先做一次性设置：请看指南中的“用手机解锁 Linux”。然后在这里和电脑上都打开。每次解锁都需要你的指纹。</string>
     <string name="unlock_prompt_directly_hint">要直接弹出指纹验证而不是先点通知，请允许 NectarLink 显示在其他应用上层。</string>
     <string name="unlock_prompt_directly_action">允许</string>
     <string name="unlock_key_refused_title">无法设置解锁 %1$s</string>
