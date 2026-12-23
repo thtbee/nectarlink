@@ -65,6 +65,8 @@ final class AppServices {
         // What the made-up core sends, the pairing screen hears too.
         model.observe { [weak self] event in self?.pairing.note(event) }
         PreviewModel.prepare(pairing, router, state)
+        TransferCenter.shared.attach(model, router: router) {}
+        FilesPreview.prepare(model, router)
     }
     #endif
 
@@ -199,7 +201,7 @@ final class AppServices {
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
         lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake }
-        PCActionRunner(model: model) { lifecycle.outsideEnded() }.activate()
+        PCActionRunner(model: model).activate()
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
         lifecycle.onAsleep = { [weak self] in self?.discovery?.stop() }

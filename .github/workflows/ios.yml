@@ -5,7 +5,8 @@ name: iOS
 # and screen tests. ci.yml doesn't build any of it.
 on:
   push:
-    branches: [main, feat/ios, "ios/**"]
+    # Temporary: ios/files is checked on Linux (ios-files-check.yml) until Macs are free.
+    branches: [main, feat/ios, "ios/**", "!ios/files"]
   pull_request:
   workflow_dispatch:
     inputs:

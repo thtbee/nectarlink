@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: iOS files check
+# Temporary, for ios/files only: compiles and tests the file features' logic on Linux while
+# Macs are busy. Removed before the branch is merged.
+on:
+  push:
+    branches: [ios/files]
+permissions:
+  contents: read
+concurrency:
+  group: ios-files-check
+  cancel-in-progress: true
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: find ios -name '*.swift' -print0 | xargs -0 -n 60 swiftc -frontend -parse -swift-version 6 -enable-bare-slash-regex
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ios-shell-check-${{ hashFiles('Cargo.lock') }}
+      - name: Generate the core's Swift
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          cargo build --locked -p nectarlink-ffi --no-default-features --lib
+          cargo run --locked -p nectarlink-ffi --no-default-features --features bindgen --bin uniffi-bindgen -- \
+            generate --library target/debug/libnectarlink_ffi.so --language swift --out-dir "$RUNNER_TEMP/gen"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-swift
+          path: ${{ runner.temp }}/gen
+      - run: bash .github/ios-files-check/run.sh "$RUNNER_TEMP/gen"

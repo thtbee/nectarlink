@@ -54,7 +54,6 @@ final class ReceivedStore {
     @ObservationIgnored private let root: URL
     @ObservationIgnored private let notesFile: URL
     @ObservationIgnored private var notes: [String: Note]
-    @ObservationIgnored private var watcher: (any DispatchSourceFileSystemObject)?
 
     init(root: URL, notes: URL) {
         self.root = root
