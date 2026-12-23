@@ -365,6 +365,7 @@ mod tests {
                 accent: Some(accent),
                 screen: None,
                 install_id: None,
+                app: None,
             },
             paired_at: i64::from(n),
             link: if online {
@@ -471,6 +472,7 @@ mod tests {
                 accent,
                 screen: None,
                 install_id: None,
+                app: None,
             },
             paired_at: i64::from(n),
             link: if online {

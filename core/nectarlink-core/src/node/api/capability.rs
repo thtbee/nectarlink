@@ -93,6 +93,8 @@ impl Node {
             }
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
+        // A device kept disconnected on purpose isn't waited for.
+        self.shared.refresh_asleep(&peer);
         self.shared.relay_scope.notify_one();
         Ok(())
     }

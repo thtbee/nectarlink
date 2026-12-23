@@ -18,6 +18,7 @@ fn paired(n: u8, at: i64) -> PairedDevice {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         paired_at: at,
         link: LinkState::Offline { last_seen: None },
@@ -26,6 +27,7 @@ fn paired(n: u8, at: i64) -> PairedDevice {
         removed_by_peer: false,
         sleeps: false,
         asleep: false,
+        too_old: false,
     }
 }
 
@@ -308,6 +310,7 @@ fn pairing_flow() {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let code = PairingEvent::SasCode { peer, code: "123456".into(), device: phone.clone(), asked: false };
     assert_eq!(s.apply(&NodeEvent::Pairing(code)), Changes::PAIRING);

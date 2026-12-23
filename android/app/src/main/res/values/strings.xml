@@ -48,6 +48,7 @@
     <string name="pair_unreached_vpn">A VPN is on. If it still doesn\'t work, turn it off while you pair.</string>
     <string name="pair_open_wifi">Wi-Fi settings</string>
     <string name="pair_failed_not_pairing">The other device isn\'t ready to pair. Open its pairing screen, then try again.</string>
+    <string name="pair_failed_too_old">NectarLink on the other device is too old. Update it there, then pair again.</string>
     <string name="pair_failed_other">That isn\'t a NectarLink pairing code, or something went wrong.</string>
     <string name="your_pc">your PC</string>
     <string name="camera_permission_needed">NectarLink needs the camera to scan the pairing code. Nothing is recorded.</string>

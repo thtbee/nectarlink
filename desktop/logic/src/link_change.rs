@@ -152,6 +152,7 @@ mod tests {
                 accent: None,
                 screen: None,
                 install_id: None,
+                app: None,
             },
             paired_at: 0,
             link,
@@ -160,6 +161,7 @@ mod tests {
             removed_by_peer: false,
             sleeps: false,
             asleep: false,
+            too_old: false,
         }
     }
 

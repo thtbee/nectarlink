@@ -1172,6 +1172,7 @@ fn this_device() -> DeviceInfo {
         accent: None,
         screen: None,
         install_id: crate::platform::machine_guid().as_deref().and_then(nectarlink_core::install_id_from),
+        app: None,
     }
 }
 

@@ -203,6 +203,16 @@ pub enum Event {
         id: String,
         removed: bool,
     },
+    /// iPhone: a paired PC turned out to be too old for a phone that sleeps, or was
+    /// updated since (`PairedDevice.too_old`). Also after a check that found it's still
+    /// too old.
+    TooOldChanged {
+        id: String,
+        too_old: bool,
+    },
+    /// iPhone, after `resume`: the new sockets don't work. Shut the node down and start
+    /// it again.
+    NetworkStuck,
     /// A paired PC's Deck layout arrived or changed (phones only).
     DeckLayout {
         id: String,

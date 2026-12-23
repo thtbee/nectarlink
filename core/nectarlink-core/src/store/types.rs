@@ -134,6 +134,30 @@ impl QueueKind {
         }
     }
 
+    /// How long it waits for a device that sleeps (`presence.sleeps`): that one connects
+    /// only when someone opens the app, so files and links get two weeks. Copied text
+    /// and pictures don't: old ones shouldn't replace what's on its clipboard.
+    #[must_use]
+    pub(crate) const fn ttl_ms_for(self, sleeps: bool) -> i64 {
+        if sleeps && self.waits_longer() { 14 * 24 * 60 * 60 * 1000 } else { self.ttl_ms() }
+    }
+
+    /// Whether it waits longer for a device that sleeps ([`Self::ttl_ms_for`]).
+    const fn waits_longer(self) -> bool {
+        self.is_file_based() || matches!(self, QueueKind::Link)
+    }
+
+    /// [`Self::expiry_error_message`] for an item that waited for a device that sleeps
+    /// or doesn't.
+    #[must_use]
+    pub(crate) const fn expiry_error_message_for(self, sleeps: bool) -> &'static str {
+        if sleeps && self.waits_longer() {
+            "Expired (waited more than 14 days)"
+        } else {
+            self.expiry_error_message()
+        }
+    }
+
     /// Human-readable expiry message when an item exceeds its TTL.
     #[must_use]
     pub const fn expiry_error_message(self) -> &'static str {
@@ -628,4 +652,14 @@ impl std::fmt::Debug for ChatMessageRecord {
             .field("self_sent", &self.self_sent)
             .finish_non_exhaustive()
     }
+}
+
+/// An item that waited in the send queue as long as it may ([`Store::expire_queue_items`]).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ExpiredItem {
+    pub item: QueueItem,
+    /// The address, when it was a link: links are deleted as they expire.
+    pub link: Option<String>,
+    /// It was for a device that sleeps.
+    pub sleeps: bool,
 }

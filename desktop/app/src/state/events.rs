@@ -308,6 +308,9 @@ impl AppState {
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
             | NodeEvent::ProximityAsked { .. }
+            // Only a phone that sleeps gets them.
+            | NodeEvent::TooOldChanged { .. }
+            | NodeEvent::NetworkStuck
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
@@ -316,7 +319,7 @@ impl AppState {
             // The note is on the timeline already (TimelineChanged).
             NodeEvent::ChatReceived { .. } => Changes::NONE,
             NodeEvent::LocalSendChanged => Changes::LOCALSEND,
-            NodeEvent::QueueChanged | NodeEvent::QueueDroppedOnUnpair { .. } => {
+            NodeEvent::QueueChanged | NodeEvent::QueueDropped { .. } | NodeEvent::QueueDroppedOnUnpair { .. } => {
                 Changes::QUEUE | Changes::TRANSFERS
             }
             // The gallery's own downloads (for its viewer, or the clipboard)

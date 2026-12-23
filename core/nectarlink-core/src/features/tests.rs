@@ -1235,6 +1235,7 @@ fn local_state(kind: DeviceKind, os: &str, adb: bool, extra: &[&str]) -> crate::
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         install_key: None,
         power: PowerLevel::NotApplicable,
@@ -1264,6 +1265,7 @@ fn pinned_capabilities_each_kind_of_device_announces() {
         "notify.posted.same_pictures",
         "notify.chat_id",
         "chat.messages",
+        "presence.knows-sleep",
         "beacon.rotating",
         "proximity",
         "beacon.proximity",
@@ -1288,10 +1290,19 @@ fn pinned_capabilities_each_kind_of_device_announces() {
         "notify.posted.same_pictures",
         "notify.chat_id",
         "chat.messages",
+        "presence.knows-sleep",
         "camera.continuity",
         "proximity",
     ];
-    const SERVER: &[&str] = &["core.ping", "device.ring", "files.transfer", "update.hint", "diag.link"];
+    const SERVER: &[&str] = &[
+        "core.ping",
+        "device.ring",
+        "files.transfer",
+        "update.hint",
+        "diag.link",
+        // A sleeping phone pairs with it like with any PC.
+        "presence.knows-sleep",
+    ];
     let with = |base: &[&str], more: &[&str]| -> Vec<String> {
         base.iter().chain(more).map(|c| (*c).to_owned()).collect()
     };
