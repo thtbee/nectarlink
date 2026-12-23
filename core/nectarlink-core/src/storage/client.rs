@@ -222,6 +222,10 @@ impl PartWriter {
         if let Some(mut file) = self.file.take() {
             file.write_all(&self.piece).await?;
             file.flush().await?;
+            // Android says that the phone is full only here (see `transfer::staging`).
+            if cfg!(target_os = "android") {
+                file.sync_all().await?;
+            }
         }
         Ok(())
     }
@@ -233,6 +237,29 @@ impl PartWriter {
 pub(super) fn answer_wait(size: u64) -> Duration {
     const SLOWEST_COPY: u64 = 4 * 1024 * 1024;
     Duration::from_secs(60 + size / SLOWEST_COPY)
+}
+
+/// The name of the part file a save is written to.
+pub(super) fn save_part_name() -> String {
+    format!(".{:016x}.nectarlink-part", rand::random::<u64>())
+}
+
+fn is_save_part_name(name: &str) -> bool {
+    name.strip_prefix('.')
+        .and_then(|name| name.strip_suffix(".nectarlink-part"))
+        .is_some_and(|id| id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// Removes the part files of saves into `dir` that ended with the app's last run: they
+/// can't go on. Only before any save starts, and where nothing else saves.
+pub(crate) fn clear_save_parts(dir: &std::path::Path) {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if entry.file_name().to_str().is_some_and(is_save_part_name)
+            && entry.file_type().is_ok_and(|kind| kind.is_file())
+        {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 struct SaveTransferGuard {
@@ -323,7 +350,7 @@ pub(crate) async fn start_save(
     })?;
     // A part file of its own, so two copies at once never share one, then
     // saved the way received files are.
-    let partial = save_dir.join(format!(".{:016x}.nectarlink-part", rand::random::<u64>()));
+    let partial = save_dir.join(save_part_name());
     let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&partial).await.inspect_err(
         |_| {
             let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));

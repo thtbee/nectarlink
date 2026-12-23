@@ -257,6 +257,7 @@ impl Node {
             downloads_dir: std::sync::RwLock::new(
                 config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
             ),
+            copied_on_from: config.copied_on_from.clone(),
             incoming_targets: Mutex::new(HashMap::new()),
             pending_photo_fetches: Mutex::new(HashMap::new()),
             pending_photo_notify: Arc::new(Notify::new()),
@@ -288,8 +289,12 @@ impl Node {
 
         let dest_incoming = shared.downloads_dir().join(transfer::INCOMING_STAGING_DIR);
         let dest_for_clean = dest_incoming.clone();
+        let saves = cfg!(target_os = "android").then(|| shared.downloads_dir());
         let dest_clean = tokio::task::spawn_blocking(move || {
             transfer::clean_incoming(&dest_for_clean);
+            if let Some(saves) = saves {
+                crate::storage::clear_save_parts(&saves);
+            }
         });
         if tokio::time::timeout(STARTUP_CLEAN_TIMEOUT, dest_clean).await.is_err() {
             tracing::debug!(

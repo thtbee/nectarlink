@@ -16,6 +16,7 @@ import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.files.OutgoingFiles
+import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.TransferPower
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.NotificationListener
@@ -644,6 +645,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             val initialAwayMode = app.nectarlink.android.ui.Preferences.isAwayModeEnabled(context)
             val initialUsbOnly = app.nectarlink.android.ui.Preferences.isUsbOnlyEnabled(context)
+            val receivedInto = ReceivedFiles.receiveInto(context)
             val options = NodeOptions(
                 dataDir = context.noBackupFilesDir.resolve("core").absolutePath,
                 device = deviceInfo(context),
@@ -651,7 +653,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 power = PowerLevel.BASIC,
                 awayMode = initialAwayMode,
                 usbOnly = initialUsbOnly,
-                downloadsDir = context.cacheDir.resolve("received").absolutePath,
+                downloadsDir = receivedInto.absolutePath,
+                copiedOnFrom = ReceivedFiles.cached(context).absolutePath,
                 usbPort = 53319u.toUShort(),
             )
             val started = try {

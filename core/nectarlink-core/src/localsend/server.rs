@@ -626,6 +626,10 @@ async fn finalize_uploaded_file(
 
         // Not while this session is locked: a copy to another volume takes a while.
         drop(guard);
+        // Android says that the phone is full only here (see `transfer::staging`).
+        if cfg!(target_os = "android") {
+            fs::File::open(&part_path)?.sync_all()?;
+        }
         let dest = crate::transfer::put_under_free_name(&target_dir, &storable_name(&safe_name), &part_path)?;
         crate::transfer::mark_from_elsewhere(&dest);
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());

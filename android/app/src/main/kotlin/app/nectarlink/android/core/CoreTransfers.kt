@@ -96,7 +96,7 @@ internal class CoreTransfers(
             host.scope.launch(Dispatchers.IO) { timeline.refreshDataRetention() }
             return
         }
-        // Out of the app's cache, into Downloads, then tell the user.
+        // Into Downloads, for what came into the app's cache, then tell the user.
         host.scope.launch(Dispatchers.IO) {
             if (transfer.shareOnArrival) timeline.pruneOldTempCaches()
             UnsavedFiles.add(context, transfer, pc)
@@ -117,7 +117,7 @@ internal class CoreTransfers(
             val key = fetchKey(pcId, path.substringAfterLast('/'))
             fetching += key
             val started = runCatching {
-                checkNotNull(node).saveRemoteStorage(pcId, path, context.cacheDir.resolve("received").absolutePath)
+                checkNotNull(node).saveRemoteStorage(pcId, path, ReceivedFiles.receiveInto(context).absolutePath)
             }.onFailure {
                 fetching -= key
                 Log.i(TAG, "can't get a file from a PC: ${it.javaClass.name}")
@@ -126,11 +126,12 @@ internal class CoreTransfers(
         }
     }
 
-    /** Transfers whose files are being copied to Downloads now. */
+    /** Transfers whose files are being put in Downloads, or found there, now. */
     private val saving = ConcurrentHashMap.newKeySet<String>()
 
     /**
-     * Copies a finished transfer's files from the cache to Downloads and tells the user.
+     * Copies a finished transfer's files from the cache to Downloads, unless they came
+     * straight there, and tells the user.
      * What can't be copied stays in the cache; with [tellFailure] a notification says so.
      * A single file goes on the clipboard too, unless it's late or was fetched from here
      * ([toClipboard]): then it isn't something the PC just sent.

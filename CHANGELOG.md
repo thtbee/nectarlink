@@ -277,6 +277,10 @@ change things that need a step from you, and its notes say so.
 ### Changed
 
 - **Files go faster over Wi-Fi,** most of all where the signal drops packets.
+- **Files from the PC go straight into Downloads** on phones with Android 11 or newer. They were
+  received elsewhere and then copied, which took twice their size in free space. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1673](https://github.com/thtbee/nectarlink/issues/1673),
+  [#1700](https://github.com/thtbee/nectarlink/pull/1700)).
 - **Home closes up columns no card uses** on the PC, so hiding the last card on one side leaves no gap.
   **Customize** still shows them all. Thanks to [@pederbe](https://github.com/pederbe)
   ([#1622](https://github.com/thtbee/nectarlink/pull/1622)).
