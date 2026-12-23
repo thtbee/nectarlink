@@ -191,18 +191,19 @@ final class TransferCenter {
         let guess = providers.reduce(Int64(0)) { sum, provider in
             sum + (ItemTypes.isVideo(provider.registeredContentTypes) ? WorkLedger.unknownSize : WorkLedger.unknownSize / 10)
         }
-        return begin(SendJob(pc: pc, picked: providers.count), expects: guess) { [sources] job in
+        let count = providers.count, picked = PickedPhotos(providers)
+        return begin(SendJob(pc: pc, picked: count), expects: guess) { [sources] job in
             try sources.prepareFolder(job.id)
             var batch = OutgoingSources.Batch(id: job.id, pc: pc, created: .now)
             let folder = sources.folder(job.id)
             let numbers = Counter()
             var full = false
-            for (done, provider) in providers.enumerated() {
+            for done in 0..<count {
                 try Task.checkCancellation()
-                self.gathering(job, done: done, of: providers.count, fraction: 0)
+                self.gathering(job, done: done, of: count, fraction: 0)
                 do {
-                    batch.items += try await PhotoExport.export(provider, liveVideo: liveVideos, to: folder, number: { numbers.next() }) { fraction in
-                        Task { @MainActor in self.gathering(job, done: done, of: providers.count, fraction: fraction) }
+                    batch.items += try await PhotoExport.export(picked.providers[done], liveVideo: liveVideos, to: folder, number: { numbers.next() }) { fraction in
+                        Task { @MainActor in self.gathering(job, done: done, of: count, fraction: fraction) }
                     }
                 } catch is CancellationError {
                     throw CancellationError()
@@ -762,6 +763,16 @@ final class TransferCenter {
         }
         try Task.checkCancellation()
         guard isThere else { throw FetchFailure.notFetched }
+    }
+}
+
+/// What Apple's photo picker gave. Its providers stay on the main actor.
+@MainActor
+private final class PickedPhotos {
+    let providers: [NSItemProvider]
+
+    init(_ providers: [NSItemProvider]) {
+        self.providers = providers
     }
 }
 
