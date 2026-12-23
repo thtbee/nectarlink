@@ -193,7 +193,11 @@ impl Shared {
             if paired {
                 // Why, as QUIC tells it: timed out, closed by the other side...
                 let reason = ended.conn.close_reason().map(|r| r.to_string()).unwrap_or_default();
-                tracing::info!(peer = %ended.peer.short(), %reason, "disconnected");
+                let cut = ended.was_cut();
+                tracing::info!(peer = %ended.peer.short(), %reason, cut, "disconnected");
+                if cut {
+                    crate::diag::health::count_cut(&ended.peer);
+                }
                 // Still under the lock: a new session for the peer can't
                 // register (and say it's online) until this is said, so a
                 // stale "offline" never lands after a fresh "online".

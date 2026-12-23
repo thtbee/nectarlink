@@ -107,6 +107,8 @@ closed_enum! {
         Shutdown => "shutdown",
         Update => "update",
         Power => "power",
+        // A connection that went without either device ending it ([`count_cut`]).
+        Cut => "cut",
     }
 }
 
@@ -123,7 +125,9 @@ impl Code {
             | Code::Cancelled
             | Code::Shutdown
             | Code::Update
-            | Code::Power => false,
+            | Code::Power
+            // Leaving the house does it too.
+            | Code::Cut => false,
             Code::Denied
             | Code::Declined
             | Code::Rejected
@@ -142,7 +146,7 @@ impl Code {
     }
 }
 
-const CELLS: usize = 14 * 24;
+const CELLS: usize = 14 * 25;
 const _: () = assert!(Feature::ALL.len() * Code::ALL.len() == CELLS);
 
 static COUNTS: [AtomicU32; CELLS] = [const { AtomicU32::new(0) }; CELLS];
@@ -210,6 +214,19 @@ pub fn observe(event: &NodeEvent) {
         NodeEvent::Mic { on: true, .. } => count(Feature::Mic, Code::Ok),
         NodeEvent::ClipboardReceived { .. } => count(Feature::Clipboard, Code::Ok),
         _ => {}
+    }
+}
+
+/// Counts the connection to `device` as cut: it went without either side ending
+/// it. Called before the device shows as offline, which then isn't counted as a
+/// connection that was ended too.
+pub(crate) fn count_cut(device: &DeviceId) {
+    let was = {
+        let mut seen = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        seen.online.get_or_insert_with(HashMap::new).insert(*device, false)
+    };
+    if was == Some(true) {
+        count(Feature::Drop, Code::Cut);
     }
 }
 
@@ -448,6 +465,22 @@ mod tests {
         for c in Code::ALL {
             assert!(codes.contains(&format!("\"{}\"", c.as_str())), "{c:?} isn't in CODES");
         }
+    }
+
+    #[test]
+    fn a_cut_connection_is_counted_once_and_only_while_it_was_there() {
+        // Other tests of this crate count too: only this device's own state is looked at.
+        let device = DeviceId([0xC7; 32]);
+        let online = || STATE.lock().unwrap().online.as_ref().and_then(|o| o.get(&device).copied());
+        let cuts =
+            || COUNTS[Feature::Drop as usize * Code::ALL.len() + Code::Cut as usize].load(Ordering::Relaxed);
+        STATE.lock().unwrap().online.get_or_insert_with(HashMap::new).insert(device, true);
+        let before = cuts();
+        count_cut(&device);
+        assert!(cuts() > before);
+        // The offline event that follows finds it gone already.
+        assert_eq!(online(), Some(false));
+        assert!(!Code::Cut.is_failure());
     }
 
     #[test]

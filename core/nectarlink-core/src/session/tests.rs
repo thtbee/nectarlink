@@ -2,7 +2,7 @@
 
 use super::{
     Gateway, address_kind, asks_when_unsure, bad_message_reply, encode_outgoing_into, gateway_at,
-    is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_peer_router,
+    is_background_rpc, is_current_gateway, is_cut, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_peer_router,
     is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, is_tunnel_path, link_news,
     outgoing_frame, path_changed, paths_avoid_tunnel, paths_use_tunnel, pcm_frame_ok, unsent_request_answer,
 };
@@ -439,4 +439,16 @@ fn bad_message_reply_only_triggers_for_identified_decode_failures() {
     assert_eq!(bad_message_reply(Some(42), types::PING, &Error::Offline), None);
     assert_eq!(bad_message_reply(Some(42), types::PING, &Error::Storage("db".into())), None);
     assert_eq!(bad_message_reply(Some(42), types::PING, &Error::Protocol("unrelated".into())), None);
+}
+
+/// The daily count tells a connection that was cut from one a device ended.
+#[test]
+fn only_a_connection_nobody_ended_was_cut() {
+    use iroh::endpoint::ConnectionError;
+    assert!(is_cut(&ConnectionError::TimedOut));
+    assert!(is_cut(&ConnectionError::Reset));
+    // Closed here: `Session::close` knows why.
+    assert!(!is_cut(&ConnectionError::LocallyClosed));
+    assert!(super::LOST.contains(&&b"heartbeat timeout"[..]));
+    assert!(!super::LOST.contains(&&b"shutdown"[..]), "quitting ends it");
 }

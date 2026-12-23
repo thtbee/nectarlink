@@ -359,7 +359,7 @@ describe("how versions compare", () => {
   const since = "2026-11-20";
   const days = (app: string, n: Record<string, number>, platform = "windows"): Devices[] =>
     Object.entries(n).map(([day, count]) => ({ day, platform, app, n: count }));
-  const crashed = (app: string, day: string, crashes: number, platform = "windows") => ({ day, platform, app, crashes, unexplained: 0, failures: crashes });
+  const crashed = (app: string, day: string, crashes: number, platform = "windows") => ({ day, platform, app, crashes, unexplained: 0, failures: crashes, cuts: crashes * 10 });
   const [from, to] = ["2026-12-10", "2026-12-16"];
 
   it("leaves out a version's first day and days with fewer than 50 devices", () => {
@@ -379,8 +379,8 @@ describe("how versions compare", () => {
       crashed("0.1.9-nightly.1", "2026-12-13", 7),
     ];
     expect(versionRates(devices, wrong, since, from, to)).toEqual([
-      { platform: "windows", app: "0.1.8", devices: 500, days: 1, crashes: 1, unexplained: 0, failures: 1 },
-      { platform: "windows", app: "0.1.7", devices: 1000, days: 1, crashes: 4, unexplained: 0, failures: 4 },
+      { platform: "windows", app: "0.1.8", devices: 500, days: 1, crashes: 1, unexplained: 0, failures: 1, cuts: 10 },
+      { platform: "windows", app: "0.1.7", devices: 1000, days: 1, crashes: 4, unexplained: 0, failures: 4, cuts: 40 },
     ]);
   });
 
@@ -391,7 +391,7 @@ describe("how versions compare", () => {
 
   it("put the newest release beside the one before it", () => {
     expect(["0.1.10", "0.1.8", "0.1.8-nightly.3", "0.1.9"].sort(compareVersions)).toEqual(["0.1.8-nightly.3", "0.1.8", "0.1.9", "0.1.10"]);
-    const rate = (app: string, platform: string, devices: number, crashes: number) => ({ app, platform, devices, days: 1, crashes, unexplained: 0, failures: 0 });
+    const rate = (app: string, platform: string, devices: number, crashes: number) => ({ app, platform, devices, days: 1, crashes, unexplained: 0, failures: 0, cuts: 0 });
     expect(
       crashesByRelease([
         rate("0.1.6", "windows", 500, 9),
@@ -457,7 +457,7 @@ describe("the top of the stats page", () => {
   it("says who paired, how releases crash and why PCs ended", async () => {
     await day(3, "android", "0.1.8", 400, { "people/paired": 1 });
     await day(8, "android", "0.1.8", 400, { "people/paired": 50, "people/unreached": 40 });
-    await day(1, "android", "0.1.8", 500, { "people/paired": 60, "people/unreached": 20, "people/both": 12, "crash/ok": 1, "pairing/no_answer": 30, "pairing/unreachable": 4 });
+    await day(1, "android", "0.1.8", 500, { "people/paired": 60, "people/unreached": 20, "people/both": 12, "crash/ok": 1, "pairing/no_answer": 30, "pairing/unreachable": 4, "drop/ok": 700, "drop/cut": 90 });
     await day(1, "windows", "0.1.8", 90, { "unclean_exit/ok": 3, "unclean_exit/shutdown": 70 });
     const html = await (await stats(key)).text();
     expect(html).toContain("<b>60</b> paired <em>▲ 20% in a week</em>");
@@ -465,6 +465,8 @@ describe("the top of the stats page", () => {
     expect(html).toContain("12 of them paired the same day");
     expect(html).toContain("on 0.1.8");
     expect(html).toContain("<td>In all</td><td>34</td>");
+    // Cut connections have a column of their own and aren't failures.
+    expect(html).toContain("<td>37.8</td><td>100.0</td></tr>");
     expect(html).toContain("<td>PC shut down, restarted or signed out</td><td>70</td><td>0</td><td>0</td>");
   });
 

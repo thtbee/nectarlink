@@ -56,6 +56,8 @@ export const CODES = [
   "rejected", "expired", "unreachable", "no_space", "interrupted", "integrity", "queue_full", "other",
   // Why a phone couldn't reach a PC to pair, and why a PC's app ended without quitting (0.1.8).
   "no_network", "other_network", "shut_out", "no_answer", "shutdown", "update", "power",
+  // A connection that went without either device ending it (0.1.8); "drop/ok" is one a device ended.
+  "cut",
 ];
 /** An install's count ID: 128 random bits, lowercase hex. */
 const ID = /^[0-9a-f]{32}$/;
@@ -352,6 +354,7 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
       `SELECT v.day, v.platform, v.app,
               SUM(CASE WHEN j.key = 'crash/ok' THEN j.value ELSE 0 END) AS crashes,
               SUM(CASE WHEN j.key = 'unclean_exit/ok' THEN j.value ELSE 0 END) AS unexplained,
+              SUM(CASE WHEN j.key = 'drop/cut' THEN j.value ELSE 0 END) AS cuts,
               SUM(CASE WHEN j.key NOT LIKE 'people/%'
                         AND substr(j.key, instr(j.key, '/') + 1) NOT IN (${NOT_FAILED.map((c) => `'${c}'`).join(", ")})
                        THEN j.value ELSE 0 END) AS failures
@@ -369,6 +372,8 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
     crashes: one(per1000(r.crashes, r.devices)),
     unexplained: r.platform === "android" ? "" : one(per1000(r.unexplained, r.devices)),
     failures: one(per1000(r.failures, r.devices)),
+    // Versions before 0.1.8 don't say.
+    cuts: r.cuts === 0 ? "" : one(per1000(r.cuts, r.devices)),
   }));
 
   const sum = (key: string, from: string, platform?: string, to = today) =>
@@ -475,7 +480,7 @@ td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{col
 <h2>Devices a day, last 30 days</h2>
 <div class="chart">${bars || `<p class="none">Nothing yet.</p>`}</div>
 <p class="sub">Hover a bar for the split by platform.</p>
-${table("How each version did, last 7 days", versionRows, [["platform", "Platform"], ["app", "Version"], ["devices", "Devices a day"], ["crashes", "Crashes"], ["unexplained", "Ended, no reason known"], ["failures", "Failures"]])}
+${table("How each version did, last 7 days", versionRows, [["platform", "Platform"], ["app", "Version"], ["devices", "Devices a day"], ["crashes", "Crashes"], ["unexplained", "Ended, no reason known"], ["failures", "Failures"], ["cuts", "Connections cut"]])}
 <p class="sub">Per 1,000 devices a day. Only days with ${MIN_DEVICES} or more devices of a version, without its first: a report has the day before's counts, made before the update. Just after a release, some of the version before is still in it.</p>
 <div class="grid">
 ${table("Why phones couldn't reach a PC to pair, last 7 days", reasonRows, [["name", "Reason"], ["n", "Times"]])}

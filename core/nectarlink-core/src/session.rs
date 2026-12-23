@@ -158,6 +158,8 @@ pub(crate) struct Session {
     /// Lets the session's task run ([`Session::start`]).
     registered: tokio::sync::Notify,
     pub(crate) cancel: CancellationToken,
+    /// This side closed it because the connection had gone ([`Session::was_cut`]).
+    lost: AtomicBool,
     /// Tests only (`test-support`): the first code and reason this side closed
     /// the session with ([`Session::close`]), which QUIC doesn't keep for a
     /// local close.
@@ -277,6 +279,7 @@ impl Session {
             traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
+            lost: AtomicBool::new(false),
             #[cfg(feature = "test-support")]
             closed_with: Mutex::new(None),
         });
@@ -680,6 +683,12 @@ impl Session {
         }
     }
 
+    /// Whether the connection was cut: it went silent, or this side or the
+    /// other closed it because it had ([`LOST`]). Not when a device ended it.
+    pub(crate) fn was_cut(&self) -> bool {
+        self.lost.load(Ordering::Relaxed) || self.conn.close_reason().is_some_and(|reason| is_cut(&reason))
+    }
+
     /// Closes the connection with an application code.
     pub fn close(&self, code: u32, reason: &[u8]) {
         #[cfg(feature = "test-support")]
@@ -687,6 +696,10 @@ impl Session {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get_or_insert_with(|| (code, String::from_utf8_lossy(reason).into_owned()));
+        // Only what this closed: a connection the other side closed first has its own reason.
+        if LOST.contains(&reason) && self.conn.close_reason().is_none() {
+            self.lost.store(true, Ordering::Relaxed);
+        }
         self.conn.close(VarInt::from_u32(code), reason);
         self.cancel.cancel();
     }
@@ -706,6 +719,25 @@ impl Session {
             }
             None => Err(env),
         }
+    }
+}
+
+/// Why a session is closed when its connection doesn't work any more, rather
+/// than because someone ended it.
+const NETWORK_LOST: &[u8] = b"network lost";
+const STUCK: &[u8] = b"control stream stuck";
+const SILENT: &[u8] = b"heartbeat timeout";
+pub(crate) const TUNNEL_GONE: &[u8] = b"tunnel disconnected";
+const LOST: [&[u8]; 4] = [NETWORK_LOST, STUCK, SILENT, TUNNEL_GONE];
+
+/// Whether a connection that ended with `reason` was cut, as far as QUIC knows.
+fn is_cut(reason: &iroh::endpoint::ConnectionError) -> bool {
+    use iroh::endpoint::ConnectionError;
+    match reason {
+        ConnectionError::TimedOut | ConnectionError::Reset => true,
+        // The other side found it dead, and that still reached this one.
+        ConnectionError::ApplicationClosed(close) => LOST.contains(&close.reason.as_ref()),
+        _ => false,
     }
 }
 

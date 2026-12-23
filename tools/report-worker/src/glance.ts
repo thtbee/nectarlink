@@ -7,10 +7,11 @@ export const MIN_DEVICES = 50;
 
 /**
  * Outcomes that aren't failures: it worked, how it connected, the user
- * stopped it, a pairing code nobody used, or why a PC's app ended with it.
+ * stopped it, a pairing code nobody used, why a PC's app ended with it, or
+ * a connection that was cut, which leaving the house does too.
  */
 export const NOT_FAILED = [
-  "ok", "lan", "usb", "relay", "bluetooth", "usbnet", "cancelled", "expired", "shutdown", "update", "power",
+  "ok", "lan", "usb", "relay", "bluetooth", "usbnet", "cancelled", "expired", "shutdown", "update", "power", "cut",
 ];
 
 /** Why a phone couldn't reach a PC to pair, and what apps before 0.1.8 say for all of them. */
@@ -46,6 +47,7 @@ export interface VersionDay {
   crashes: number;
   unexplained: number;
   failures: number;
+  cuts: number;
 }
 
 export interface VersionRates {
@@ -57,6 +59,7 @@ export interface VersionRates {
   crashes: number;
   unexplained: number;
   failures: number;
+  cuts: number;
 }
 
 export function shiftDay(day: string, by: number): string {
@@ -101,12 +104,13 @@ export function versionRates(devices: Devices[], days: VersionDay[], since: stri
     const row = wrong.get(`${d.day}|${id(d)}`);
     // Totals from before versions were kept apart: nothing known, which isn't "no crashes".
     if (row === undefined) continue;
-    const sum = rates.get(id(d)) ?? { platform: d.platform, app: d.app, devices: 0, days: 0, crashes: 0, unexplained: 0, failures: 0 };
+    const sum = rates.get(id(d)) ?? { platform: d.platform, app: d.app, devices: 0, days: 0, crashes: 0, unexplained: 0, failures: 0, cuts: 0 };
     sum.devices += d.n;
     sum.days += 1;
     sum.crashes += row.crashes;
     sum.unexplained += row.unexplained;
     sum.failures += row.failures;
+    sum.cuts += row.cuts;
     rates.set(id(d), sum);
   }
   return [...rates.values()].sort((a, b) => a.platform.localeCompare(b.platform) || compareVersions(b.app, a.app));

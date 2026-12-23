@@ -205,7 +205,7 @@ pub(crate) async fn probe_after_network_change(
     let Ok(ping) = Envelope::new(types::PING, &Ping { ts: 0 }) else { return };
     if session.request(ping, Duration::from_millis(2000)).await.is_err() && !session.rx_since(probe_start) {
         tracing::info!(peer = %session.peer.short(), "closing unreachable session after network change");
-        session.close(CLOSE_NORMAL, b"network lost");
+        session.close(CLOSE_NORMAL, NETWORK_LOST);
     }
 }
 
@@ -281,7 +281,7 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
         }
         if session.may_be_stuck() && !answers(session, started).await {
             tracing::info!(peer = %session.peer.short(), "nothing is read any more; closing a stuck session");
-            session.close(CLOSE_NORMAL, b"control stream stuck");
+            session.close(CLOSE_NORMAL, STUCK);
             return;
         }
         let received = received_bytes(session);
@@ -344,7 +344,7 @@ pub(super) async fn probe(session: &Arc<Session>, shared: &Weak<Shared>, started
             };
             if !alive && received_bytes(session) <= received {
                 tracing::info!(peer = %session.peer.short(), error = %e, "heartbeat timed out; closing dead session");
-                session.close(CLOSE_NORMAL, b"heartbeat timeout");
+                session.close(CLOSE_NORMAL, SILENT);
                 // A session that died over a cable usually died with the tunnel (adb's
                 // forward stalled, the phone's app was frozen). Nothing is sent through
                 // it once the session is gone, so its silence check never fires and the
