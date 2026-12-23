@@ -1499,7 +1499,7 @@ mod capability_tests {
     use super::*;
 
     /// Advertised first, in this order, on every OS.
-    const EVERY_OS: [&str; 19] = [
+    const EVERY_OS: [&str; 20] = [
         "pc.power",
         "clip.write",
         "photos.show",
