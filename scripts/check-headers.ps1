@@ -2,12 +2,12 @@
 <#
 .SYNOPSIS
     Checks that every source file starts with an SPDX license header that
-    matches the license map in LICENSE. Exits non-zero on any problem.
+    matches the license map in LICENSING.md. Exits non-zero on any problem.
 #>
 $ErrorActionPreference = "Stop"
 Push-Location (Split-Path -Parent $PSScriptRoot)
 
-# Which license a source file must declare (mirrors LICENSE).
+# Which license a source file must declare (mirrors LICENSING.md).
 function Get-ExpectedLicense([string]$path) {
     if ($path -like "core/nectarlink-cli/*") { return "GPL-3.0-or-later" }
     if ($path -like "core/nectarlink-mcp/*") { return "GPL-3.0-or-later" }
@@ -17,7 +17,7 @@ function Get-ExpectedLicense([string]$path) {
 
 try {
     $extensions = @(".rs", ".qml", ".cpp", ".h", ".hpp", ".ps1", ".sh", ".kt", ".kts")
-    # third_party/ is other projects' code under its own license (LICENSE).
+    # third_party/ is other projects' code under its own license (LICENSING.md).
     $paths = @(git ls-files --cached --others --exclude-standard)
     if ($LASTEXITCODE -ne 0) { throw "git ls-files exited with $LASTEXITCODE" }
     $files = @($paths |

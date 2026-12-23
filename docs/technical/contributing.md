@@ -1,10 +1,10 @@
 # Contributing
 
-This guide summarizes the repository conventions, module header requirements, protocol change rules, and pre-submission checks for contributing to NectarLink. See also the root [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and [`LICENSE`](../../LICENSE).
+This guide summarizes the repository conventions, module header requirements, protocol change rules, and pre-submission checks for contributing to NectarLink. See also the root [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and [`LICENSING.md`](../../LICENSING.md).
 
 ## License
 
-NectarLink uses three licenses across the repository (see [`LICENSE`](../../LICENSE)):
+NectarLink uses three licenses across the repository (see [`LICENSING.md`](../../LICENSING.md)):
 - **Core libraries** (`nectarlink-protocol`, `nectarlink-core`, `nectarlink-ffi`, `nectarlink-adb`, `nectarlink-actions` and `nectarlink-feed-signature` in `core/`): [`MPL-2.0`](../../LICENSES/MPL-2.0.txt)
 - **Applications and CLI** (`desktop/`, `android/`, `core/nectarlink-cli`, `core/nectarlink-mcp`): [`GPL-3.0-or-later`](../../LICENSES/GPL-3.0-or-later.txt) with an [`app-store exception`](../../LICENSES/APP-STORE-EXCEPTION.md)
 - **Protocol specification and documentation** (`docs/`): [`CC BY 4.0`](../../LICENSES/CC-BY-4.0.txt)

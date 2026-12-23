@@ -44,7 +44,7 @@ git push --force-with-lease
 ## Licensing of contributions
 
 Your contribution is licensed under the license that covers the files you
-change, as described in the top-level [LICENSE](LICENSE) file. For GPL-licensed
+change, as described in the top-level [LICENSING.md](LICENSING.md) file. For GPL-licensed
 parts, this includes the [app-store exception](LICENSES/APP-STORE-EXCEPTION.md).
 
 ## Building and checking
