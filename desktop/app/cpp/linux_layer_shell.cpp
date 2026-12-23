@@ -52,6 +52,19 @@ void setLayerProperty(QObject *ls, const char *name, const QVariant &value)
         qWarning("LayerShellQt didn't take %s", name);
 }
 
+// The compositor applies a new place with the window's next frame. Qt Quick
+// draws none while nothing in the window changed, so requestUpdate() isn't
+// enough: the dot stayed where it first showed.
+void commitLayer(QWindow *win)
+{
+    if (!win->isVisible())
+        return;
+    if (auto *quick = qobject_cast<QQuickWindow *>(win))
+        quick->update();
+    else
+        win->requestUpdate();
+}
+
 void syncIslandLayer(QWindow *win, QObject *ls)
 {
     if (!win || !ls)
@@ -80,8 +93,7 @@ void syncIslandLayer(QWindow *win, QObject *ls)
         return;
     setLayerProperty(ls, "anchors", anchors);
     setLayerProperty(ls, "margins", QVariant::fromValue(margins));
-    if (win->isVisible())
-        win->requestUpdate();
+    commitLayer(win);
 }
 
 void syncLaserLayer(QWindow *win, QObject *ls)
@@ -95,8 +107,7 @@ void syncLaserLayer(QWindow *win, QObject *ls)
     if (ls->property("margins").value<QMargins>() == margins)
         return;
     setLayerProperty(ls, "margins", QVariant::fromValue(margins));
-    if (win->isVisible())
-        win->requestUpdate();
+    commitLayer(win);
 }
 
 // Promotes NectarLink's overlay windows (Island, Shelf, Laser) to native
