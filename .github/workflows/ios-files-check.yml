@@ -27,7 +27,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: built
-          key: ios-files-check-core-${{ hashFiles('Cargo.lock', 'core/**') }}
+          key: ios-files-check-core2-${{ hashFiles('Cargo.lock', 'core/**') }}
       - name: Build the core and its Swift
         if: steps.built.outputs.cache-hit != 'true'
         run: |
