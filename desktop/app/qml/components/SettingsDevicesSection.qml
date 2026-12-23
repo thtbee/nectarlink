@@ -171,6 +171,25 @@ SettingsSection {
                             onClicked: AppController.askProximityOnPhone(deviceCard.deviceId)
                         }
                     }
+                    // Its notifications, calls and music with no app open.
+                    ListRow {
+                        objectName: "iphoneBluetooth:" + deviceCard.deviceId
+                        width: parent.width
+                        visible: IphoneBluetooth.supported && deviceCard.device.os === Iphone.os
+                        iconPath: StrokeIcons.bluetooth
+                        title: qsTranslate("SettingsPage", "iPhone over Bluetooth (Preview)")
+                        newKey: "iphone-bluetooth"
+                        description: Iphone.bluetoothWords(deviceCard.deviceId)
+                        Button {
+                            readonly property bool isSet: IphoneBluetooth.revision >= 0 && IphoneBluetooth.view(deviceCard.deviceId).length > 0
+                            objectName: "iphoneBluetoothOpen"
+                            variant: "tonal"
+                            size: "sm"
+                            text: isSet ? qsTranslate("SettingsPage", "Open") : qsTranslate("SettingsPage", "Set up")
+                            Accessible.name: qsTranslate("SettingsPage", "iPhone over Bluetooth (Preview)")
+                            onClicked: IphoneBluetooth.open(deviceCard.deviceId)
+                        }
+                    }
                     ListRow {
                         id: hotspotRow
                         width: parent.width

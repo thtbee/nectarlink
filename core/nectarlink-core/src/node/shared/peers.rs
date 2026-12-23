@@ -147,7 +147,10 @@ impl Shared {
             let local = self.local.read().unwrap_or_else(|e| e.into_inner());
             DeviceFacts::new(&local.device, local.capabilities().into_iter().collect(), local.power)
         };
-        let remote = DeviceFacts::new(&record.info, record.caps, record.power);
+        let mut remote = DeviceFacts::new(&record.info, record.caps, record.power);
+        // It's about whichever of the two is the iPhone.
+        let mut local = local;
+        (local.bridge, remote.bridge) = (self.bridges.state(peer), self.bridges.state(peer));
         let usb_only = self.usb_only();
         let mut paths = if usb_only { Vec::new() } else { vec![ConnectionPath::Lan] };
         if self.usb_peer_addr(peer).is_some()
@@ -423,6 +426,7 @@ impl Shared {
         lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
+        self.bridges.forget(peer);
         lock(&self.remote).remove_peer(peer);
         // The session was taken out above, so `on_session_end` leaves this
         // here: a one-time "show my screen", say, must not outlive the pairing.

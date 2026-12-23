@@ -1167,6 +1167,13 @@ NativeWindow {
     AgentConfirmSheet {}
     ShareToSheet {}
 
+    // An iPhone's Bluetooth setup and status, from wherever it's asked for.
+    Loader {
+        anchors.fill: parent
+        active: IphoneBluetooth.shown.length > 0 || Boolean(item && item.visible)
+        source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/IphoneBluetoothSheet.qml" : ""
+    }
+
     // Accessible reorder dialog opened from the sidebar's context menu (#1062).
     OnDemand {
         id: railPagesSheet

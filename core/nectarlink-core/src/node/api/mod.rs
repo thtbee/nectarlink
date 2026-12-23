@@ -9,6 +9,7 @@ mod comms;
 mod devices;
 mod doctor;
 mod files;
+mod iphone_bridge;
 mod lifecycle;
 mod media_stream;
 mod phone_control;

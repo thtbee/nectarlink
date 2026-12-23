@@ -12,6 +12,7 @@ fn control_state(caps: &[&str], power: nectarlink_core::PowerLevel) -> Option<ne
         os_ver: "12".into(),
         caps: caps.iter().map(|c| (*c).to_owned()).collect(),
         power,
+        bridge: Default::default(),
     };
     let pc = DeviceFacts {
         kind: DeviceKind::Desktop,
@@ -19,6 +20,7 @@ fn control_state(caps: &[&str], power: nectarlink_core::PowerLevel) -> Option<ne
         os_ver: "10.0.26200".into(),
         caps: ["mirror.view".to_owned()].into(),
         power: PowerLevel::NotApplicable,
+        bridge: Default::default(),
     };
     let toggles = std::collections::HashMap::new();
     compute(

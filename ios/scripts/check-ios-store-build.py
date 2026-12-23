@@ -38,7 +38,9 @@ IDENTIFIERS = {
 }
 
 # Each arrives with the feature that needs it, and App Review asks what it's for (2.5.4).
-BACKGROUND_MODES: set[str] = {
+BACKGROUND_MODES = {
+    # What a PC plays on the iPhone goes on in a small window over other apps (Features/Watch).
+    "audio",
     # Showing the screen on a PC goes on while another app is open (iOS 27, Features/Mirror).
     "screen-capture",
 }

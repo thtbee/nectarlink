@@ -40,6 +40,10 @@ public enum CapabilityID {
     /// set that up, so the PC broadcasts it then. Sent by phone/android.
     public static let beaconWake = "beacon.wake"
 
+    /// Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells
+    /// that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
+    public static let bridgeIos = "bridge.ios"
+
     /// Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`).
     /// Sent by phone/android. Needed by calls.audio: phone.
     public static let callAudio = "call.audio"
@@ -217,8 +221,8 @@ public enum CapabilityID {
     /// pc/windows, pc/linux. Needed by media.play_on_phone: desktop.
     public static let mediaStream = "media.stream"
 
-    /// Shows a PC's playback streamed to it (Play on phone). Sent by phone/android. Needed by
-    /// media.play_on_phone: phone.
+    /// Shows a PC's playback streamed to it (Play on phone). Sent by phone/android, phone/ios.
+    /// Needed by media.play_on_phone: phone.
     public static let mediaWatch = "media.watch"
 
     /// Takes a phone's microphone and plays it into an output. Sent by pc/windows, pc/linux,
@@ -275,7 +279,8 @@ public enum CapabilityID {
     /// pc/windows, pc/linux.
     public static let mirrorCaptureSound = "mirror.capture.sound"
 
-    /// Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux.
+    /// Decodes H.265 screen-mirroring streams. Sent by phone/android, phone/ios, pc/windows,
+    /// pc/linux.
     public static let mirrorDecodeHevc = "mirror.decode.hevc"
 
     /// Lists its screens (`mirror.displays`) and shares the one a phone picks
@@ -334,9 +339,9 @@ public enum CapabilityID {
     /// phone.
     public static let mirrorTouchMulti = "mirror.touch.multi"
 
-    /// Shows another device's screen. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed
-    /// by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone, mirroring.control:
-    /// desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
+    /// Shows another device's screen. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+    /// pc/macos. Needed by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone,
+    /// mirroring.control: desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
     /// camera.webcam_screen: desktop.
     public static let mirrorView = "mirror.view"
 
@@ -621,6 +626,7 @@ public enum CapabilityID {
         beaconRotating,
         beaconUuid,
         beaconWake,
+        bridgeIos,
         callAudio,
         callAudioApp,
         callAudioTest,

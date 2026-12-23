@@ -237,7 +237,7 @@ fn same_pictures_as_sent(sent: &mut HashMap<String, u64>, key: &str, hash: Optio
 }
 
 impl Feed {
-    fn is_holding(&self) -> bool {
+    pub(crate) fn is_holding(&self) -> bool {
         self.holding.load(std::sync::atomic::Ordering::Relaxed)
     }
 
@@ -722,6 +722,9 @@ impl Shared {
                 let _ = session.send(Envelope::empty(types::NOTIFY_SYNC)).await;
             }
         }
+        if !held {
+            self.bridges.list_all_again();
+        }
     }
 
     /// Tells a phone that just connected, while this PC is holding.
@@ -894,6 +897,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     }
     match env.t.as_str() {
         // ---- On the PC ----
+        // This iPhone's come over Bluetooth: an empty list of its app's would take them away.
+        types::NOTIFY_SNAPSHOT if shared.has_bridge(&peer) => {}
         types::NOTIFY_SNAPSHOT => {
             if shared.notifications_allowed(&peer) && !shared.notifications.is_holding() {
                 let snapshot: NotifySnapshot = env.body()?;

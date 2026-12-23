@@ -159,6 +159,7 @@ rest on a server.
 | `call.silenced` | Shows a silenced ringing call without playing the ringtone again ([calls](calls.md)) | app update (0.1.7) |
 | `contacts.show` | Shows a phone's contacts ([contacts](contacts.md)) | app update |
 | `sms.show` | Shows a phone's text messages ([messages](sms.md)) | app update |
+| `bridge.ios` | Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`, [Bluetooth](bluetooth.md#an-iphones-notifications)); Windows, Linux | app update (0.1.8) |
 | `backup.show` | Keeps a backup of a phone's texts, picture messages and call history ([backup](backup.md)) | app update |
 | `backup.contacts.show` | Keeps a backup of a phone's contacts as a file ([backup](backup.md)) | app update |
 | `toggles.show` | Shows a phone's quick settings and sends toggle changes ([toggles](toggles.md)) | app update |

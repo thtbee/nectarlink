@@ -40,5 +40,6 @@ fn move_one(old: DeviceId, new: DeviceId) -> bool {
     moved |= crate::hotspot::move_network(old, new);
     moved |= crate::keymap::move_profiles(old, new);
     moved |= crate::agents::move_device(old, new);
+    moved |= crate::iphone_bridge::move_device(old, new);
     moved
 }

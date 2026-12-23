@@ -166,7 +166,8 @@ fn paired_phones() -> windows::core::Result<Vec<(u64, String)>> {
             .ClassOfDevice()
             .and_then(|c| c.MajorClass())
             .is_ok_and(|c| c == BluetoothMajorClass::Phone);
-        if is_phone {
+        // One with a bridge of its own is an iPhone: it takes no such link.
+        if is_phone && !crate::iphone_bridge::has_address(device.BluetoothAddress()?) {
             phones.push((device.BluetoothAddress()?, device.Name()?.to_string_lossy()));
         }
     }

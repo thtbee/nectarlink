@@ -65,6 +65,13 @@ final class AppServices {
         // What the made-up core sends, the pairing screen hears too.
         model.observe { [weak self] event in self?.pairing.note(event) }
         PreviewModel.prepare(pairing, router, state)
+        // The lifecycle found no keys here and said "idle": back to what this state is about.
+        switch state {
+        case .needsPairingAgain: model.setStatus(.needsPairingAgain)
+        case .startFailed: model.setStatus(.failed)
+        case .locked: model.setStatus(.waitingForUnlock)
+        default: break
+        }
         TransferCenter.shared.attach(model, router: router) {}
         FilesPreview.prepare(model, router)
         MirrorPreview.prepare(model, router)
@@ -111,7 +118,18 @@ final class AppServices {
                 photosAskedFor: { access.photosWereAskedFor() },
                 mirrorAskedFor: { MirrorCenter.shared.requested($0) },
                 mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0) },
-                wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } }
+                wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
+                watch: { [router] pc, player, title, file in
+                    let offer = WatchOffer(pc: pc, pcName: Self.name(of: pc, in: model), player: player, title: title, file: file)
+                    // Somebody just asked for it at the PC: it opens, unless that would close something here.
+                    if UIApplication.shared.applicationState == .active, router.isClear {
+                        router.watch = offer
+                        return
+                    }
+                    let arrival = Arrival(id: offer.id, pc: pc, pcName: offer.pcName, kind: .watch(offer))
+                    arrivals.add(arrival)
+                    Self.notify(notifier, arrival, opens: .home)
+                }
             ),
             unlock: UnlockKeys(
                 chip: SecureEnclaveChip(),
@@ -208,7 +226,7 @@ final class AppServices {
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
         let mirror = MirrorCenter.shared
-        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake }
+        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen }
         mirror.attach(
             model, openScreen: { [router] in router.sheet = .showScreen($0) },
             notify: { [notifier = model.notifier] pc, title, text in notifier.post(id: "mirror:\(pc)", title: title, body: text, opens: .home) },

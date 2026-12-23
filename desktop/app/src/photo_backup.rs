@@ -829,7 +829,7 @@ fn civil_from_days(days: i64) -> (i32, u32, u32) {
 }
 
 /// How far this PC's time zone is from UTC at `at_ms` (daylight saving included).
-fn local_offset_ms(at_ms: i64) -> i64 {
+pub(crate) fn local_offset_ms(at_ms: i64) -> i64 {
     crate::platform::local_offset_ms(at_ms)
 }
 

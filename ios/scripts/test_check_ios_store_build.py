@@ -61,8 +61,9 @@ class StoreBuild(unittest.TestCase):
         self.assertEqual(self.problems(), [])
 
     def test_a_background_mode_nothing_needs(self):
-        self.info("NectarLink.app", UIBackgroundModes=["audio"])
-        self.assertProblem("NectarLink.app", "'audio'")
+        self.info("NectarLink.app", UIBackgroundModes=["audio", "location"])
+        self.assertProblem("NectarLink.app", "'location'")
+        self.assertEqual(len(self.problems()), 1)
 
     def test_a_reason_missing_in_one_language(self):
         write(self.app / "tr.lproj" / "InfoPlist.strings", {"NSCameraUsageDescription": " "})

@@ -280,4 +280,22 @@ struct ReportTests {
         #expect(notices[1].text.contains("Permission is hereby granted"))
         #expect(notices[2].text.contains("Beta's own text") && !notices[2].text.contains("Permission"))
     }
+
+    @Test("a licence's own title between two rules starts no page of its own")
+    func noticesWithATitleInside() {
+        let notices = LicenceNotice.parse("""
+        Fonts
+        -----
+        A Font, under its licence:
+
+        -----------------------------------------------------------
+        A FONT LICENCE Version 1.1
+        -----------------------------------------------------------
+
+        Its terms
+        """)
+        #expect(notices.map(\.title) == ["Fonts"])
+        #expect(notices.first?.text.contains("A FONT LICENCE Version 1.1") == true)
+        #expect(notices.first?.text.contains("Its terms") == true)
+    }
 }

@@ -18,11 +18,16 @@ struct HistoryRow: View {
 
     @Environment(\.nlTheme) private var theme
     @Environment(\.nlSurface) private var surface
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
 
     var body: some View {
         let ink = theme.ink(surface)
         HStack(alignment: .top, spacing: NLSpace.sm) {
-            NLIconView(icon).foregroundStyle(ink.secondary).padding(.top, 1)
+            // One width, so the titles under each other line up, here and under `NLRow`s.
+            if !typeSize.isAccessibilitySize {
+                NLIconView(icon).frame(width: min(iconWidth, 56)).foregroundStyle(ink.secondary).padding(.top, 1)
+            }
             VStack(alignment: .leading, spacing: NLSpace.xxs) {
                 NLText(title, .body, isName: true).lineLimit(titleLines)
                 if let pictureID { ClipPicture(id: pictureID) }

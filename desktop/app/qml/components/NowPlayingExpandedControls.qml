@@ -79,6 +79,31 @@ Column {
         }
     }
 
+    Row {
+        objectName: "volumeSteps"
+        visible: card.volumeSteps
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 10
+        IconButton {
+            objectName: "volumeDown"
+            anchors.verticalCenter: parent.verticalCenter
+            width: 32; height: 32
+            iconSize: Theme.iconMd
+            iconPath: Icons.volumeDown
+            label: qsTranslate("NowPlaying", "Softer")
+            onClicked: card.send("volume_down")
+        }
+        IconButton {
+            objectName: "volumeUp"
+            anchors.verticalCenter: parent.verticalCenter
+            width: 32; height: 32
+            iconSize: Theme.iconMd
+            iconPath: Icons.volumeUp
+            label: qsTranslate("NowPlaying", "Louder")
+            onClicked: card.send("volume_up")
+        }
+    }
+
     // Inline Volume slider + Phone Speaker audio routing pill
     Item {
         objectName: "mediaVolumeRow"

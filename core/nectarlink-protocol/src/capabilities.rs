@@ -39,6 +39,10 @@ pub const BEACON_UUID: &str = "beacon.uuid";
 /// that up, so the PC broadcasts it then. Sent by phone/android.
 pub const BEACON_WAKE: &str = "beacon.wake";
 
+/// Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells
+/// that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
+pub const BRIDGE_IOS: &str = "bridge.ios";
+
 /// Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`). Sent
 /// by phone/android. Needed by calls.audio: phone.
 pub const CALL_AUDIO: &str = "call.audio";
@@ -213,8 +217,8 @@ pub const MEDIA_REMOTE: &str = "media.remote";
 /// pc/windows, pc/linux. Needed by media.play_on_phone: desktop.
 pub const MEDIA_STREAM: &str = "media.stream";
 
-/// Shows a PC's playback streamed to it (Play on phone). Sent by phone/android. Needed by
-/// media.play_on_phone: phone.
+/// Shows a PC's playback streamed to it (Play on phone). Sent by phone/android, phone/ios. Needed
+/// by media.play_on_phone: phone.
 pub const MEDIA_WATCH: &str = "media.watch";
 
 /// Takes a phone's microphone and plays it into an output. Sent by pc/windows, pc/linux, pc/macos.
@@ -271,7 +275,7 @@ pub const MIRROR_CAPTURE: &str = "mirror.capture";
 /// pc/windows, pc/linux.
 pub const MIRROR_CAPTURE_SOUND: &str = "mirror.capture.sound";
 
-/// Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux.
+/// Decodes H.265 screen-mirroring streams. Sent by phone/android, phone/ios, pc/windows, pc/linux.
 pub const MIRROR_DECODE_HEVC: &str = "mirror.decode.hevc";
 
 /// Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`).
@@ -328,10 +332,10 @@ pub const MIRROR_SOUND: &str = "mirror.sound";
 /// as one multi-touch gesture. Sent by phone/android. Needed by mirroring.key_mapping: phone.
 pub const MIRROR_TOUCH_MULTI: &str = "mirror.touch.multi";
 
-/// Shows another device's screen. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-/// mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone, mirroring.control:
-/// desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop, camera.webcam_screen:
-/// desktop.
+/// Shows another device's screen. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
+/// Needed by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone,
+/// mirroring.control: desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
+/// camera.webcam_screen: desktop.
 pub const MIRROR_VIEW: &str = "mirror.view";
 
 /// Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it. Sent
@@ -609,6 +613,7 @@ pub const ALL: &[&str] = &[
     BEACON_ROTATING,
     BEACON_UUID,
     BEACON_WAKE,
+    BRIDGE_IOS,
     CALL_AUDIO,
     CALL_AUDIO_APP,
     CALL_AUDIO_TEST,

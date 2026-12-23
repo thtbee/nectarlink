@@ -424,6 +424,7 @@ fn describe_upgrade(upgrade: &Upgrade) -> String {
         UpgradeAction::AllowOnPhone(t) => format!("allow {t} for this PC on the phone"),
         UpgradeAction::UpdateApp(Role::Phone) => "update the app on the phone".into(),
         UpgradeAction::UpdateApp(Role::Desktop) => "update the app on the PC".into(),
+        UpgradeAction::SetUpBluetooth => "set the iPhone up over Bluetooth in the PC's app".into(),
     };
     match upgrade.effort {
         Effort::Instant => action,

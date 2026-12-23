@@ -60,6 +60,12 @@ object CapabilityIds {
     const val BEACON_WAKE = "beacon.wake"
 
     /**
+     * Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells
+     * that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
+     */
+    const val BRIDGE_IOS = "bridge.ios"
+
+    /**
      * Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`).
      * Sent by phone/android. Needed by calls.audio: phone.
      */
@@ -311,8 +317,8 @@ object CapabilityIds {
     const val MEDIA_STREAM = "media.stream"
 
     /**
-     * Shows a PC's playback streamed to it (Play on phone). Sent by phone/android. Needed by
-     * media.play_on_phone: phone.
+     * Shows a PC's playback streamed to it (Play on phone). Sent by phone/android, phone/ios.
+     * Needed by media.play_on_phone: phone.
      */
     const val MEDIA_WATCH = "media.watch"
 
@@ -394,7 +400,10 @@ object CapabilityIds {
      */
     const val MIRROR_CAPTURE_SOUND = "mirror.capture.sound"
 
-    /** Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux. */
+    /**
+     * Decodes H.265 screen-mirroring streams. Sent by phone/android, phone/ios, pc/windows,
+     * pc/linux.
+     */
     const val MIRROR_DECODE_HEVC = "mirror.decode.hevc"
 
     /**
@@ -480,9 +489,9 @@ object CapabilityIds {
     const val MIRROR_TOUCH_MULTI = "mirror.touch.multi"
 
     /**
-     * Shows another device's screen. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed
-     * by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone, mirroring.control:
-     * desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
+     * Shows another device's screen. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+     * pc/macos. Needed by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone,
+     * mirroring.control: desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
      * camera.webcam_screen: desktop.
      */
     const val MIRROR_VIEW = "mirror.view"
@@ -878,6 +887,7 @@ object CapabilityIds {
         BEACON_ROTATING,
         BEACON_UUID,
         BEACON_WAKE,
+        BRIDGE_IOS,
         CALL_AUDIO,
         CALL_AUDIO_APP,
         CALL_AUDIO_TEST,

@@ -6,7 +6,10 @@
 //! [`IPHONE_NEVER`], in [`IPHONE_LATER`], or works.
 
 use super::{Permission, UnsupportedReason};
-use nectarlink_protocol::capabilities as cap;
+use nectarlink_protocol::{
+    capabilities as cap,
+    messages::{BridgePart, BridgeState},
+};
 
 /// `DeviceInfo.os` of an iPhone or iPad.
 pub(super) const OS: &str = "ios";
@@ -60,7 +63,8 @@ pub(super) const IPHONE_LATER: &[(&str, &[&str])] = &[
     ("files.browse_phone", &[cap::STORAGE_READ]),
     ("files.recordings", &[]),
     ("input.pen", &[]),
-    // These come from the iPhone over Bluetooth, not from the app.
+    // These come from the iPhone over Bluetooth, not from the app: some already
+    // ([`over_bluetooth`]), where the PC can.
     ("notifications.mirror", &[]),
     ("calls.alerts", &[]),
     ("calls.control", &[]),
@@ -74,6 +78,16 @@ pub(super) const IPHONE_LATER: &[(&str, &[&str])] = &[
 /// Features of two phones that never work from an iPhone to the other phone:
 /// it shows its notifications to no app, and nothing controls it.
 const PAIR_NEVER: &[&str] = &["pair.notifications", "pair.control"];
+
+/// What gives `feature` over Bluetooth, and what it can't do that way.
+pub(super) fn over_bluetooth(feature: &str, bridge: &BridgeState) -> Option<(BridgePart, &'static str)> {
+    Some(match feature {
+        "notifications.mirror" => (bridge.ancs, "notifications.limit.bluetooth"),
+        "calls.alerts" | "calls.control" => (bridge.ancs, "calls.limit.bluetooth"),
+        "media.phone_control" => (bridge.ams, "media.limit.bluetooth"),
+        _ => return None,
+    })
+}
 
 /// Whether `feature` is one the iPhone app doesn't have yet.
 pub(super) fn is_later(feature: &str) -> bool {

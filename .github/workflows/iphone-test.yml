@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# iphone-test.exe (tools/iphone-test): the small Windows program that tests an iPhone's
+# notifications over Bluetooth, to download from the run.
+name: iPhone test program
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "ios/**"]
+    paths:
+      - "tools/iphone-test/**"
+      - "desktop/iphone-bt/**"
+      - "desktop/iphone-radio/**"
+      - ".github/workflows/iphone-test.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: iphone-test.exe
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Tests
+        run: cargo test --locked -p iphone-test
+      - name: Build
+        # Without the C runtime's DLLs, which a PC may not have.
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build --locked --release -p iphone-test --target x86_64-pc-windows-msvc
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/iphone-test.exe out/
+          Copy-Item tools/iphone-test/README.md out/READ-ME-FIRST.txt
+          (Get-FileHash out/iphone-test.exe -Algorithm SHA256).Hash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: iphone-test
+          path: out/
+          if-no-files-found: error

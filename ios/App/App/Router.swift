@@ -56,6 +56,15 @@ final class Router {
     var remotePath: [Destination] = []
     var settingsPath: [Destination] = []
     var sheet: Sheet?
+    /// A PC's screen, over everything.
+    var viewer: ScreenRequest?
+    /// What a PC offered to play here.
+    var watch: WatchOffer?
+    /// The iPhone as a desk clock.
+    var showsDesk = false
+
+    /// Nothing lies over the tabs.
+    var isClear: Bool { sheet == nil && viewer == nil && watch == nil && !showsDesk }
 
     /// Opens a screen on the tab that's showing.
     func open(_ destination: Destination) {
@@ -69,6 +78,9 @@ final class Router {
     /// Opens a screen on its own, from outside: a notification, a link, a Shortcut.
     func jump(to tab: Tab, _ destination: Destination? = nil) {
         sheet = nil
+        viewer = nil
+        showsDesk = false
+        watch = nil
         self.tab = tab
         let path = destination.map { [$0] } ?? []
         switch tab {
@@ -80,6 +92,8 @@ final class Router {
 
     /// Leaves every screen about a PC that was just unpaired.
     func leave(pc id: String) {
+        if viewer?.pc == id { viewer = nil }
+        if watch?.pc == id { watch = nil }
         let isAbout: (Destination) -> Bool = { destination in
             switch destination {
             case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc): pc == id

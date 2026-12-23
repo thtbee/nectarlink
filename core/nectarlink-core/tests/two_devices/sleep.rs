@@ -194,26 +194,28 @@ async fn suspending_never_takes_longer_than_it_may() {
 }
 
 /// What Bonjour announces for an iPhone, whose app may not do it itself: its name, and
-/// only while its pairing screen is open. A PC announces itself.
+/// only while it takes a pairing. A PC announces itself.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_iphone_is_announced_only_while_it_can_be_paired_with() {
     let mut phone = iphone().await;
     let pc = device("Desktop", DeviceKind::Desktop).await;
-    pc.node.set_discovery_fast(true);
+    pc.node.pairing_start_qr().await.unwrap();
     assert_eq!(pc.node.system_announcement(), None);
+    // Looking for PCs by itself takes no pairing.
+    phone.node.set_discovery_fast(true);
     assert_eq!(phone.node.system_announcement(), None);
 
     let told = |phone: &mut TestDevice| {
         drain(phone).iter().filter(|e| matches!(e, NodeEvent::LanAnnouncementChanged)).count()
     };
-    drain(&mut phone);
-    phone.node.set_discovery_fast(true);
-    let shown = phone.node.system_announcement().expect("its pairing screen is open");
+    assert_eq!(told(&mut phone), 0);
+    phone.node.pairing_start_qr().await.unwrap();
+    let shown = phone.node.system_announcement().expect("it takes a pairing");
     assert_eq!((shown.service.as_str(), shown.instance.len()), ("_nectarlink._udp", 52));
     assert_ne!(shown.port, 0);
     assert_eq!(shown.txt, ["user-data=iPhone"]);
     assert_eq!(told(&mut phone), 1);
-    phone.node.set_discovery_fast(true);
+    phone.node.pairing_start_qr().await.unwrap();
     assert_eq!(told(&mut phone), 0, "nothing changed");
 
     phone.node.suspend(Duration::from_secs(4)).await;
@@ -223,12 +225,8 @@ async fn an_iphone_is_announced_only_while_it_can_be_paired_with() {
     assert_eq!(phone.node.system_announcement().map(|a| a.instance), Some(shown.instance));
     assert_eq!(told(&mut phone), 1);
 
-    phone.node.set_discovery_fast(false);
+    phone.node.pairing_cancel();
     assert_eq!(phone.node.system_announcement(), None);
-    assert_eq!(told(&mut phone), 1);
-    // A pairing code on its screen counts too.
-    phone.node.pairing_start_qr().await.unwrap();
-    assert!(phone.node.system_announcement().is_some());
     assert_eq!(told(&mut phone), 1);
 }
 
@@ -452,8 +450,8 @@ async fn a_pc_pairs_with_an_iphone_it_found_by_its_announcement() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = iphone().await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
-    phone.node.set_discovery_fast(true);
-    let said = phone.node.system_announcement().expect("its pairing screen is open");
+    phone.node.pairing_start_qr().await.unwrap();
+    let said = phone.node.system_announcement().expect("it takes a pairing");
     assert_eq!(said.instance, instance(phone_id));
     let name = said.txt.iter().find_map(|t| t.strip_prefix("user-data="));
     pc.node.lan_peer_seen(&said.instance, &["127.0.0.1".into()], said.port, name);
@@ -475,6 +473,7 @@ async fn a_pc_pairs_with_an_iphone_it_found_by_its_announcement() {
     with_timeout("pairing", pairing).await.unwrap().expect("paired");
     wait_online(&mut pc, phone_id).await;
     wait_online(&mut phone, pc_id).await;
+    assert_eq!(phone.node.system_announcement(), None, "paired, it takes no other");
 }
 
 /// Quitting the app isn't told apart from closing it, and never as "shutdown". Turning

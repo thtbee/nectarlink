@@ -688,9 +688,10 @@ impl Node {
     /// What the system's DNS-SD service should announce for this device now (Bonjour on
     /// an iPhone), or `None` for nothing. For apps that may not send to the whole
     /// network themselves; `None` always while this node announces itself
-    /// ([`NodeConfig::lan_discovery`]). An app announces it only while it's open to
-    /// nearby pairing, when it's asked for by name: at other times it connects to its
-    /// PCs by itself, and a busy network needs no more answers.
+    /// ([`NodeConfig::lan_discovery`]). There is something only while this
+    /// device takes a pairing ([`Node::pairing_start_qr`]), so a PC never lists one that
+    /// would refuse: at other times it connects to its PCs by itself, and a busy network
+    /// needs no more answers.
     /// [`NodeEvent::LanAnnouncementChanged`] says when to look again.
     pub fn system_announcement(&self) -> Option<LanAnnouncement> {
         self.shared.system_announcement()
@@ -725,7 +726,7 @@ impl Shared {
 
     fn system_announcement(&self) -> Option<LanAnnouncement> {
         let stopped = self.takes_no_sessions() || self.usb_only();
-        if stopped || !self.system_announces() || !self.open_to_nearby_pairing() {
+        if stopped || !self.system_announces() || !self.pairing.is_hosting() {
             return None;
         }
         let name = self.announced_name()?;
