@@ -19,6 +19,8 @@ let package = Package(
                 .linkedFramework("Network"),
                 .linkedFramework("Security"),
                 .linkedFramework("SystemConfiguration"),
+                // The phone's DNS servers.
+                .linkedLibrary("resolv"),
             ]
         ),
     ]
