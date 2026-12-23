@@ -365,6 +365,8 @@ change things that need a step from you, and its notes say so.
   [@henryuseai-svg](https://github.com/henryuseai-svg)
   ([#1645](https://github.com/thtbee/nectarlink/pull/1645)).
 - **"Ask before sharing my screen" stays on for a PC you pair again.**
+- **"Share my clipboard with it" stays off for a PC you pair again.** After a reinstall on the PC, pairing
+  it again turned sharing back on.
 - **Renaming a phone no longer starts a second photo backup folder.**
 - **Started without a display on Linux, the app says so** and no longer leaves a crash report
   ([#1595](https://github.com/thtbee/nectarlink/issues/1595)).

@@ -3,6 +3,7 @@ package app.nectarlink.android.clipboard
 
 import android.content.Context
 import androidx.core.content.edit
+import app.nectarlink.android.core.movedIds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,20 @@ object ClipboardPeers {
     fun forget(context: Context, deviceId: String) {
         load(context)
         if (deviceId in _notShared.value) setShared(context, deviceId, true)
+    }
+
+    /**
+     * A device paired again after a reinstall has a new ID: a "don't share" made for it
+     * goes along, or its clipboard would be shared again. [replaced] is each old ID with
+     * the one after it.
+     */
+    @Synchronized
+    fun move(context: Context, replaced: Map<String, String>) {
+        load(context)
+        val next = movedIds(_notShared.value, replaced)
+        if (next == _notShared.value) return
+        prefs(context).edit { putStringSet(NOT_SHARED, next) }
+        _notShared.value = next
     }
 
     @Synchronized
