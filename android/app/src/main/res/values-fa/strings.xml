@@ -345,7 +345,7 @@
     <string name="start_failed_camera">دوربین شروع نشد. دوباره امتحان کنید.</string>
     <string name="action_cancel">لغو</string>
     <string name="action_allow_camera">اجازه به دوربین</string>
-    <string name="permission_in_settings">اندروید دیگر نمی‌پرسد. می‌توانید اینجا، در بخش «مجوزها» اجازه بدهید.</string>
+    <string name="permission_in_settings">اندروید دیگر نمی‌پرسد. می‌توانید اینجا، در بخش «اجازه‌ها» اجازه بدهید.</string>
     <string name="action_ring_pc">به صدا درآوردن کامپیوتر</string>
     <string name="action_stop_ringing">قطع صدا</string>
     <string name="action_stop_service">خاموش کردن</string>
