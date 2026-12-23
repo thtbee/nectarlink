@@ -184,6 +184,14 @@ The same menu has **Show turned-off apps**, on by default. Turn it off to leave 
 
 Both are kept for each phone and stay across restarts.
 
+To hide the same apps on every phone, turn on **Hide the same apps on all phones** in that menu (off by default). From then on, hiding an app on one phone hides it on all phones paired with this PC, and showing it again shows it on all of them. The app's menu says **Hide on all phones** and **Show on all phones** while it's on.
+
+- **When you turn it on**, the phones' lists are joined: an app hidden on any of them is hidden on all of them.
+- **When you turn it off**, nothing comes back. Each phone keeps what's hidden now, and you change each one on its own again.
+- **A phone you pair later** gets the same hidden apps while it's on.
+- **A phone that doesn't have the app** is left as it is. If you install the app there later, it's already hidden.
+- **Copies in a work profile or a second user** count as apps of their own: hiding the main one leaves the copy on the page, and the other way round. Android numbers these profiles itself, so if a copy still shows on another phone, hide it there once too.
+
 ### Looking After Your Phone's Apps from the PC
 
 With `Elevated`, **Apps** also does what the phone's App info screen does. This works on any Android version, including Android Go phones that can't open apps in windows. On a phone like that, a note above the apps says why they don't open, and clicking an app highlights the note.

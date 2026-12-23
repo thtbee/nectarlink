@@ -651,6 +651,11 @@ pub struct Settings {
     /// the phone, and Apps shows them again on request.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
     pub hidden_apps: std::collections::HashMap<String, Vec<String>>,
+    /// The apps hidden from Apps on every phone (#1628), by app key. Set
+    /// while hiding an app applies to all phones: then this list stands in
+    /// for each phone's own in `hidden_apps`, a phone paired later included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_hidden_apps: Option<Vec<String>>,
     /// The phones whose Apps page leaves out turned-off apps (#1606), by
     /// device ID. Shown by default, as they always were.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1150,6 +1155,7 @@ impl Default for Settings {
             device_nicknames: std::collections::HashMap::new(),
             pinned_apps: std::collections::HashMap::new(),
             hidden_apps: std::collections::HashMap::new(),
+            shared_hidden_apps: None,
             apps_hide_off: Vec::new(),
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
@@ -1337,6 +1343,7 @@ impl Settings {
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.incognito_until = self.incognito_until.filter(|&until| until > 0);
         self.hidden_apps = normalize_hidden_apps(std::mem::take(&mut self.hidden_apps));
+        self.shared_hidden_apps = self.shared_hidden_apps.take().map(normalize_app_keys);
         self.apps_hide_off = normalize_device_list(std::mem::take(&mut self.apps_hide_off));
         self.shelf_controls.normalize();
         self.beside_options = normalize_beside_options(std::mem::take(&mut self.beside_options));

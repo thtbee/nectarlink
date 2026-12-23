@@ -65,6 +65,60 @@ fn hidden_apps_are_kept_for_each_phone_and_shown_again_cleanly() {
 }
 
 #[test]
+fn hiding_on_every_phone_joins_the_lists_and_leaves_each_phone_its_own() {
+    let _store = ScopedStore::new();
+    let keys = |list: &[&str]| -> Vec<String> { list.iter().map(|k| (*k).to_owned()).collect() };
+    let paired = keys(&["phone", "tablet"]);
+    set_hidden_apps_all(
+        [
+            ("phone".into(), keys(&["com.a", "com.b@10"])),
+            ("tablet".into(), keys(&["com.c", "com.a"])),
+            ("gone".into(), keys(&["com.old"])),
+        ]
+        .into(),
+    );
+    assert_eq!(shared_hidden_apps(), None, "each phone on its own unless asked");
+    // On: joined, without the list of a phone that's no longer paired.
+    set_hide_apps_everywhere(&paired, true);
+    for device in ["phone", "tablet", "paired-later"] {
+        assert_eq!(hidden_apps(device), ["com.a", "com.b@10", "com.c"], "{device}");
+    }
+    // Hiding and showing reach every phone. A work profile's copy is its own app.
+    set_app_hidden("tablet", "com.d", true);
+    set_app_hidden("tablet", "com.d", true);
+    set_app_hidden("phone", "com.a", false);
+    set_app_hidden("phone", "com.b", true);
+    assert_eq!(hidden_apps("phone"), ["com.b@10", "com.c", "com.d", "com.b"]);
+    assert_eq!(hidden_apps("tablet"), hidden_apps("phone"));
+    // On again changes nothing.
+    set_hide_apps_everywhere(&paired, true);
+    assert_eq!(hidden_apps("phone").len(), 4);
+    // Off: every phone keeps what it hides now, and goes its own way.
+    set_hide_apps_everywhere(&paired, false);
+    assert_eq!(shared_hidden_apps(), None);
+    for device in ["phone", "tablet", "gone"] {
+        assert_eq!(hidden_apps(device), ["com.b@10", "com.c", "com.d", "com.b"], "{device}");
+    }
+    set_app_hidden("phone", "com.c", false);
+    assert_eq!(hidden_apps("tablet").len(), 4);
+    // Off again leaves the lists alone.
+    set_hide_apps_everywhere(&paired, false);
+    assert_eq!(hidden_apps("phone").len(), 3);
+}
+
+#[test]
+fn hiding_on_every_phone_starts_and_ends_empty_too() {
+    let _store = ScopedStore::new();
+    set_hidden_apps_all(std::collections::HashMap::new());
+    set_hide_apps_everywhere(&["phone".to_owned()], true);
+    assert_eq!(shared_hidden_apps(), Some(Vec::new()), "on, with nothing hidden yet");
+    set_app_hidden("phone", "com.a", true);
+    set_app_hidden("phone", "com.a", false);
+    set_hide_apps_everywhere(&["phone".to_owned()], false);
+    assert!(hidden_apps_all().is_empty(), "a phone with none is left out");
+}
+
+#[test]
 fn turned_off_apps_show_unless_left_out_for_that_phone() {
     let _store = ScopedStore::new();
     set_apps_hide_off_phones(Vec::new());
@@ -90,6 +144,7 @@ fn hidden_apps_are_tidied_when_read() {
     ]);
     let settings = Settings {
         hidden_apps: hidden,
+        shared_hidden_apps: Some(vec!["com.a".into(), String::new(), "com.a".into()]),
         apps_hide_off: vec!["phone".into(), "".into(), "phone".into()],
         ..Settings::default()
     }
@@ -98,6 +153,7 @@ fn hidden_apps_are_tidied_when_read() {
         settings.hidden_apps,
         std::collections::HashMap::from([("phone".to_owned(), vec!["com.a".to_owned(), "com.b".to_owned()])])
     );
+    assert_eq!(settings.shared_hidden_apps, Some(vec!["com.a".to_owned()]));
     assert_eq!(settings.apps_hide_off, ["phone"]);
 }
 

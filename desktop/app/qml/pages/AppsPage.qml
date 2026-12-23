@@ -11,7 +11,8 @@ import app.nectarlink
 // windows (Android Go). Dropping .apk files on it installs them. System apps
 // lists every app on the phone, preinstalled ones too, to remove (keeping
 // their data or not) and restore them. Apps can be hidden from the page and
-// turned-off apps left out, both for each phone (#1606). Pinned apps are put
+// turned-off apps left out, both for each phone (#1606), or hidden on every
+// phone at once (#1628). Pinned apps are put
 // in order by dragging, or from an app's menu and the keyboard (#1623).
 Item {
     id: page
@@ -106,6 +107,11 @@ Item {
     readonly property var hiddenKeys: {
         Preferences.pinsRevision
         try { return JSON.parse(Preferences.hiddenApps(deviceId)) } catch (e) { return [] }
+    }
+    // Whether hiding an app, or showing it again, applies to every phone (#1628).
+    readonly property bool hidesEverywhere: {
+        Preferences.pinsRevision
+        return Preferences.hidesAppsEverywhere()
     }
     function isHidden(app) { return !!app && hiddenKeys.indexOf(appKey(app)) >= 0 }
     // Turned-off apps are shown unless the user leaves them out, as they always were.
@@ -268,7 +274,8 @@ Item {
         return [
             { key: "off", label: qsTr("Show turned-off apps"), icon: Icons.toggleOff, checked: !hideOff },
             { key: "hidden", label: hiddenCount > 0 ? qsTr("Show hidden apps (%1)").arg(hiddenCount) : qsTr("Show hidden apps"),
-              icon: Icons.eyeOff, checked: showHidden, enabled: hiddenCount > 0 }
+              icon: Icons.eyeOff, checked: showHidden, enabled: hiddenCount > 0 },
+            { key: "everywhere", label: qsTr("Hide the same apps on all phones"), icon: Icons.phone, checked: hidesEverywhere }
         ]
     }
     function pickView(key) {
@@ -276,6 +283,8 @@ Item {
             Preferences.setHideOffApps(deviceId, !hideOff)
         else if (key === "hidden")
             showHidden = !showHidden
+        else if (key === "everywhere")
+            Preferences.setHidesAppsEverywhere(!hidesEverywhere)
     }
 
     // An app file sent to the phone, which offers to install it (#442).
@@ -1138,7 +1147,9 @@ Item {
                 visible: !!page.actionApp && !page.listingAll
                 variant: "tonal"
                 iconPath: Icons.eyeOff
-                text: page.isHidden(page.actionApp) ? qsTr("Show on this page") : qsTr("Hide from this page")
+                text: page.hidesEverywhere
+                    ? (page.isHidden(page.actionApp) ? qsTr("Show on all phones") : qsTr("Hide on all phones"))
+                    : (page.isHidden(page.actionApp) ? qsTr("Show on this page") : qsTr("Hide from this page"))
                 onClicked: {
                     const app = page.actionApp
                     appActions.close()

@@ -679,6 +679,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppHidden"]
         fn set_app_hidden(self: Pin<&mut Preferences>, device_id: &QString, key: &QString, on: bool);
+        /// Whether hiding an app applies to every phone (#1628).
+        #[qinvokable]
+        #[cxx_name = "hidesAppsEverywhere"]
+        fn hides_apps_everywhere(self: &Preferences) -> bool;
+        /// Makes hiding an app apply to every phone, or to each on its own (#1628).
+        #[qinvokable]
+        #[cxx_name = "setHidesAppsEverywhere"]
+        fn set_hides_apps_everywhere(self: Pin<&mut Preferences>, on: bool);
         /// Whether a phone's Apps page leaves out turned-off apps (#1606).
         #[qinvokable]
         #[cxx_name = "hideOffApps"]
@@ -1485,6 +1493,19 @@ impl qobject::Preferences {
 
     pub fn set_app_hidden(mut self: Pin<&mut Self>, device_id: &QString, key: &QString, on: bool) {
         crate::settings::set_app_hidden(&String::from(device_id), &String::from(key), on);
+        let next = self.pins_revision().wrapping_add(1);
+        self.as_mut().set_pins_revision(next);
+        self.save();
+    }
+
+    pub fn hides_apps_everywhere(&self) -> bool {
+        crate::settings::shared_hidden_apps().is_some()
+    }
+
+    pub fn set_hides_apps_everywhere(mut self: Pin<&mut Self>, on: bool) {
+        let paired: Vec<String> =
+            core_host::host().hub.read(|s| s.devices.iter().map(|d| d.id.to_string()).collect());
+        crate::settings::set_hide_apps_everywhere(&paired, on);
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();
@@ -2386,6 +2407,7 @@ impl qobject::Preferences {
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
             hidden_apps: crate::settings::hidden_apps_all(),
+            shared_hidden_apps: crate::settings::shared_hidden_apps(),
             apps_hide_off: crate::settings::apps_hide_off_phones(),
             incognito_until: crate::settings::incognito_until(),
             home_layouts: crate::settings::home_layouts_all(),

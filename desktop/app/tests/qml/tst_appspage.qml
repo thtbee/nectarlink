@@ -64,6 +64,7 @@ Item {
             page.showAll = false
             page.showHidden = false
             Preferences.hidden = ({})
+            Preferences.sharedHidden = null
             Preferences.hideOff = ({})
             Preferences.pins = ({})
             findChild(page, "appActions").close()
@@ -679,6 +680,47 @@ Item {
             verify(listedKeys().indexOf("com.example.chat") >= 0)
             page.showActions(chatListed)
             verify(!shown("hideButton"))
+        }
+
+        // The More menu's switch hides and shows an app on every phone (#1628);
+        // the app's menu says so.
+        function test_hidingAppsOnAllPhones() {
+            Preferences.setAppHidden("dev-1", "com.google.android.gms", true)
+            Preferences.setAppHidden("dev-2", "com.example.radio", true)
+            verify(!page.hidesEverywhere)
+            button("appsViewMenuButton").clicked()
+            const menu = findChild(page, "appsViewMenu")
+            compare(menu.entries[2].key, "everywhere")
+            compare(menu.entries[2].checked, false)
+            menu.chosen("everywhere")
+            verify(page.hidesEverywhere)
+            compare(page.viewEntries()[2].checked, true)
+            // What either phone hid is hidden on both.
+            compare(page.hiddenCount, 2)
+            compare(listedKeys().indexOf("com.example.radio"), -1)
+
+            page.showActions(chat)
+            compare(button("hideButton").text, "Hide on all phones")
+            button("hideButton").clicked()
+            verify(JSON.parse(Preferences.hiddenApps("dev-2")).indexOf("com.example.chat") >= 0)
+            // The work profile's Chat is another app here too.
+            verify(listedKeys().indexOf("com.example.chat@10") >= 0)
+
+            page.pickView("hidden")
+            page.showActions(radio)
+            compare(button("hideButton").text, "Show on all phones")
+            button("hideButton").clicked()
+            compare(JSON.parse(Preferences.hiddenApps("dev-2")).indexOf("com.example.radio"), -1)
+
+            // Off again: nothing comes back, and each phone goes its own way.
+            page.pickView("everywhere")
+            verify(!page.hidesEverywhere)
+            compare(page.hiddenCount, 2)
+            page.showActions(chat)
+            compare(button("hideButton").text, "Show on this page")
+            button("hideButton").clicked()
+            compare(page.hiddenCount, 1)
+            verify(JSON.parse(Preferences.hiddenApps("dev-2")).indexOf("com.example.chat") >= 0)
         }
     }
 }

@@ -202,6 +202,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("firstPhoneOff", "devices"),
     ("folderSyncRules", "devices and folders on this PC"),
     ("hiddenApps", "devices"),
+    ("sharedHiddenApps", "goes with hiddenApps"),
     ("homeLayouts", "devices"),
     ("keepScreenOff", "devices"),
     ("pcAudioPhones", "devices"),

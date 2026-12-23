@@ -242,6 +242,7 @@ fn round_trips_and_defaults() {
             "abc".to_owned(),
             vec!["com.example.games".to_owned()],
         )]),
+        shared_hidden_apps: Some(vec!["com.example.shop".to_owned()]),
         apps_hide_off: vec!["abc".to_owned()],
         incognito_until: Some(1_800_000_000),
         home_layouts: {

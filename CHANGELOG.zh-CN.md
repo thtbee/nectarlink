@@ -21,6 +21,8 @@ missing.
   可在电脑上调节手机的铃声、通知和闹钟音量，并切换自动亮度
 - Put pinned apps in your own order
   可自由调整已固定应用的顺序
+- Hide an app on all your phones at once
+  可在所有手机上同时隐藏同一个应用
 - See the battery of every connected device
   可查看每台已连接设备的电量
 - Back up a phone's contacts

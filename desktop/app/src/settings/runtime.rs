@@ -509,17 +509,56 @@ pub fn set_hidden_apps_all(hidden: std::collections::HashMap<String, Vec<String>
     change_runtime(|s| s.hidden_apps = hidden);
 }
 
-/// `device`'s hidden apps.
-pub fn hidden_apps(device: &str) -> Vec<String> {
-    read_runtime(|s| s.hidden_apps.get(device).cloned()).unwrap_or_default()
+/// The apps hidden on every phone (#1628), or `None` while each phone has its own.
+pub fn shared_hidden_apps() -> Option<Vec<String>> {
+    read_runtime(|s| s.shared_hidden_apps.clone())
 }
 
-/// Hides `key` on `device`'s Apps page (up to [`MAX_HIDDEN_APPS`]) or shows it again.
+pub fn set_shared_hidden_apps(shared: Option<Vec<String>>) {
+    change_runtime(|s| s.shared_hidden_apps = shared);
+}
+
+/// Makes hiding an app apply to every phone (#1628), or to each on its own
+/// again. Turned on, the lists of the `paired` phones are joined, so no
+/// phone shows an app again that it hid. Turned off, every phone keeps what
+/// it hides now, as a list of its own.
+pub fn set_hide_apps_everywhere(paired: &[String], on: bool) {
+    change_runtime(|s| {
+        if on {
+            if s.shared_hidden_apps.is_none() {
+                let lists = paired.iter().filter_map(|device| s.hidden_apps.get(device));
+                s.shared_hidden_apps = Some(normalize_app_keys(lists.flatten().cloned().collect()));
+            }
+        } else if let Some(shared) = s.shared_hidden_apps.take() {
+            // The lists of phones no longer paired follow too: one paired
+            // again would otherwise bring back what it hid before.
+            let known: Vec<String> = s.hidden_apps.keys().chain(paired).cloned().collect();
+            s.hidden_apps =
+                normalize_hidden_apps(known.into_iter().map(|device| (device, shared.clone())).collect());
+        }
+    });
+}
+
+/// `device`'s hidden apps: every phone's while they're shared.
+pub fn hidden_apps(device: &str) -> Vec<String> {
+    read_runtime(|s| s.shared_hidden_apps.as_ref().or_else(|| s.hidden_apps.get(device)).cloned())
+        .unwrap_or_default()
+}
+
+/// Hides `key` on `device`'s Apps page (up to [`MAX_HIDDEN_APPS`]) or shows
+/// it again: on every phone's while they're shared.
 pub fn set_app_hidden(device: &str, key: &str, on: bool) {
     if device.is_empty() || key.is_empty() {
         return;
     }
     change_runtime(|s| {
+        if let Some(shared) = &mut s.shared_hidden_apps {
+            shared.retain(|k| k != key);
+            if on && shared.len() < MAX_HIDDEN_APPS {
+                shared.push(key.to_owned());
+            }
+            return;
+        }
         let map = &mut s.hidden_apps;
         let list = map.entry(device.to_owned()).or_default();
         list.retain(|k| k != key);
@@ -532,8 +571,21 @@ pub fn set_app_hidden(device: &str, key: &str, on: bool) {
     });
 }
 
-/// Hidden apps as they may be kept: no blank device or key, each key once,
-/// at most [`MAX_HIDDEN_APPS`] a phone, and no phone without any.
+/// A list of hidden apps as it may be kept: no blank key, each key once,
+/// at most [`MAX_HIDDEN_APPS`].
+pub fn normalize_app_keys(keys: Vec<String>) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::new();
+    for key in keys {
+        if !key.trim().is_empty() && key.len() <= 512 && !kept.contains(&key) && kept.len() < MAX_HIDDEN_APPS
+        {
+            kept.push(key);
+        }
+    }
+    kept
+}
+
+/// Hidden apps as they may be kept: no blank device, each phone's list as
+/// [`normalize_app_keys`] keeps it, and no phone without any.
 pub fn normalize_hidden_apps(
     hidden: std::collections::HashMap<String, Vec<String>>,
 ) -> std::collections::HashMap<String, Vec<String>> {
@@ -541,16 +593,7 @@ pub fn normalize_hidden_apps(
         .into_iter()
         .filter(|(device, _)| !device.trim().is_empty())
         .filter_map(|(device, keys)| {
-            let mut kept: Vec<String> = Vec::new();
-            for key in keys {
-                if !key.trim().is_empty()
-                    && key.len() <= 512
-                    && !kept.contains(&key)
-                    && kept.len() < MAX_HIDDEN_APPS
-                {
-                    kept.push(key);
-                }
-            }
+            let kept = normalize_app_keys(keys);
             (!kept.is_empty()).then_some((device, kept))
         })
         .collect()
@@ -1039,6 +1082,7 @@ impl Settings {
         set_device_nicknames(self.device_nicknames.clone());
         set_pinned_apps_all(self.pinned_apps.clone());
         set_hidden_apps_all(self.hidden_apps.clone());
+        set_shared_hidden_apps(self.shared_hidden_apps.clone());
         set_incognito_until(self.incognito_until);
         set_apps_hide_off_phones(self.apps_hide_off.clone());
         set_home_layouts_all(self.home_layouts.clone());
