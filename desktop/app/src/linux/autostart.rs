@@ -35,9 +35,16 @@ pub(crate) fn escape_desktop_exec_arg(raw: &str) -> String {
 
 /// What a launcher should run to start this copy: the AppImage itself when
 /// running from one (`exe` is then inside a mount that changes every run),
-/// the script a package starts it through when there is one, otherwise `exe`.
+/// a Nix copy as its profile has it, the script a package starts it through
+/// when there is one, otherwise `exe`.
 pub fn launcher(exe: &Path) -> PathBuf {
-    launcher_from(exe, super::appimage::own(), dirs::home_dir().as_deref())
+    let appimage = super::appimage::own();
+    if appimage.is_none()
+        && let Some(in_profile) = nix_launcher(exe)
+    {
+        return in_profile;
+    }
+    launcher_from(exe, appimage, dirs::home_dir().as_deref())
 }
 
 fn launcher_from(exe: &Path, appimage: Option<PathBuf>, home: Option<&Path>) -> PathBuf {
@@ -111,6 +118,59 @@ fn starts(wrapper: &Path, exe: &Path) -> bool {
     };
     let exe = exe.as_os_str().as_bytes();
     !exe.is_empty() && script.windows(exe.len()).any(|w| w == exe)
+}
+
+/// Where Nix keeps every package.
+const NIX_STORE: &str = "/nix/store";
+
+/// How to start NectarLink when `exe` is a copy from Nix and a profile has it
+/// installed: through that profile. A copy's own place in the store is another
+/// one after every update, and an entry with the old one would go on starting
+/// the old version, or nothing once Nix has cleaned up. The profile's may be
+/// another version than `exe`, which runs on after an update or comes from
+/// `nix run`. `None` when no profile has NectarLink.
+fn nix_launcher(exe: &Path) -> Option<PathBuf> {
+    let store = Path::new(NIX_STORE);
+    // Looking at the profiles is only for a copy from the store.
+    if !exe.starts_with(store) {
+        return None;
+    }
+    let profiles = nix_profiles(std::env::var("NIX_PROFILES").ok(), dirs::home_dir(), dirs::state_dir());
+    nix_launcher_in(exe, store, &profiles)
+}
+
+fn nix_launcher_in(exe: &Path, store: &Path, profiles: &[PathBuf]) -> Option<PathBuf> {
+    if !exe.starts_with(store) {
+        return None;
+    }
+    let name = exe.file_name()?.to_str()?;
+    // Behind wrapQtAppsHook's script, `exe` is .nectarlink-desktop-wrapped.
+    let name = name.strip_prefix('.').and_then(|n| n.strip_suffix("-wrapped")).unwrap_or(name);
+    profiles
+        .iter()
+        .map(|profile| profile.join("bin").join(name))
+        .find(|program| fs::canonicalize(program).is_ok_and(|real| real.is_file() && real.starts_with(store)))
+}
+
+/// The Nix profiles whose programs this user has, the user's own first:
+/// `NIX_PROFILES` (which lists them the other way round), then the usual
+/// places, for a session that doesn't set it.
+fn nix_profiles(listed: Option<String>, home: Option<PathBuf>, state: Option<PathBuf>) -> Vec<PathBuf> {
+    let listed = listed.unwrap_or_default();
+    let mut found: Vec<PathBuf> =
+        listed.split_whitespace().rev().map(PathBuf::from).filter(|p| p.is_absolute()).collect();
+    if let Some(home) = home {
+        if let Some(user) = home.file_name() {
+            found.push(Path::new("/etc/profiles/per-user").join(user));
+        }
+        found.push(home.join(".nix-profile"));
+    }
+    if let Some(state) = state {
+        found.push(state.join("nix/profile"));
+    }
+    found.push(PathBuf::from("/run/current-system/sw"));
+    found.push(PathBuf::from("/nix/var/nix/profiles/default"));
+    found
 }
 
 /// The command line written into the autostart entry's `Exec=` line.
@@ -579,8 +639,8 @@ pub fn set_default(exe: &Path) -> io::Result<bool> {
     )
 }
 
-/// Whether `exe` is installed in a standard Linux application location (rather
-/// than run directly from a `target/` build directory).
+/// Whether `exe` is installed in a standard Linux application location or a Nix
+/// profile (rather than run directly from a `target/` build directory).
 pub fn is_installed_location(exe: &Path) -> bool {
     if super::appimage::own().is_some() {
         return true;
@@ -591,6 +651,7 @@ pub fn is_installed_location(exe: &Path) -> bool {
     }
     exe.starts_with("/usr")
         || exe.starts_with("/opt")
+        || nix_launcher(exe).is_some()
         || s.contains("/.local/share/nectarlink-app/")
         || s.contains("/.local/bin/")
         || dirs::data_local_dir()
@@ -1350,6 +1411,77 @@ mod tests {
         let appimage = root.join("Nectarlink-0.1.7-x86_64.AppImage");
         put(&appimage, "");
         assert_eq!(launcher_from(&deb, Some(appimage.clone()), Some(&home)), appimage);
+    }
+
+    /// A Nix package `hash` in the store under `root`: its program, as it runs.
+    fn nix_package(root: &Path, hash: &str) -> PathBuf {
+        let bin = root.join("nix/store").join(hash).join("bin");
+        let exe = bin.join(".nectarlink-desktop-wrapped");
+        put(&exe, "");
+        put(&bin.join("nectarlink-desktop"), &script_for(&exe));
+        exe
+    }
+
+    /// Makes the package `exe` is in the one whose programs `profile` has.
+    fn nix_install(profile: &Path, exe: &Path) {
+        fs::create_dir_all(profile).unwrap();
+        let _ = fs::remove_file(profile.join("bin"));
+        std::os::unix::fs::symlink(exe.parent().unwrap(), profile.join("bin")).unwrap();
+    }
+
+    #[test]
+    fn a_nix_copy_starts_through_its_profile_after_an_update_too() {
+        let root = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(root.path()).unwrap();
+        let store = root.join("nix/store");
+        let old = nix_package(&root, "aaa-nectarlink-0.1.7");
+        let new = nix_package(&root, "bbb-nectarlink-0.1.8");
+        let (user, system) = (root.join("home/user/.nix-profile"), root.join("run/current-system/sw"));
+        let profiles = [user.clone(), system.clone()];
+
+        // `nix run`: in no profile, so not installed.
+        assert_eq!(nix_launcher_in(&old, &store, &profiles), None);
+
+        nix_install(&system, &old);
+        let through = system.join("bin/nectarlink-desktop");
+        assert_eq!(nix_launcher_in(&old, &store, &profiles), Some(through.clone()));
+        // Updated: the entry's path is the same, and starts the new one. The
+        // old copy, still running, doesn't write its own place into it.
+        nix_install(&system, &new);
+        assert_eq!(nix_launcher_in(&new, &store, &profiles), Some(through.clone()));
+        assert_eq!(nix_launcher_in(&old, &store, &profiles), Some(through.clone()));
+        assert!(starts(&through, &new));
+        // The user's own profile comes before the system's.
+        nix_install(&user, &new);
+        assert_eq!(nix_launcher_in(&new, &store, &profiles), Some(user.join("bin/nectarlink-desktop")));
+
+        // A build folder isn't the installed copy, whatever the profiles have.
+        let build = root.join("src/target/release/nectarlink-desktop");
+        put(&build, "");
+        assert_eq!(nix_launcher_in(&build, &store, &profiles), None);
+    }
+
+    #[test]
+    fn nix_profiles_start_with_the_users_own() {
+        let listed = "/run/current-system/sw /etc/profiles/per-user/user relative /home/user/.nix-profile";
+        let found = nix_profiles(Some(listed.to_owned()), None, None);
+        assert_eq!(
+            found[..3],
+            [
+                PathBuf::from("/home/user/.nix-profile"),
+                PathBuf::from("/etc/profiles/per-user/user"),
+                PathBuf::from("/run/current-system/sw"),
+            ]
+        );
+        let usual = nix_profiles(None, Some("/home/user".into()), Some("/home/user/.local/state".into()));
+        for profile in [
+            "/etc/profiles/per-user/user",
+            "/home/user/.nix-profile",
+            "/home/user/.local/state/nix/profile",
+            "/run/current-system/sw",
+        ] {
+            assert!(usual.contains(&PathBuf::from(profile)), "{profile}");
+        }
     }
 
     #[test]
