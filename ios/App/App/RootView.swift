@@ -1,29 +1,51 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import NectarlinkDesign
 import SwiftUI
 
-/// The three tabs, what opens on top of each, and the sheets.
+/// The welcome at first, then the three tabs, what opens on top of each, the sheets, and
+/// what a PC may put over any of them.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
 
     var body: some View {
-        @Bindable var router = router
-        TabView(selection: $router.tab) {
-            Tab(String(localized: "tab.home", defaultValue: "Home"), systemImage: "house", value: Router.Tab.home) {
-                stack($router.homePath, .home)
-            }
-            Tab(String(localized: "tab.remote", defaultValue: "Remote"), systemImage: "rectangle.and.hand.point.up.left", value: Router.Tab.remote) {
-                stack($router.remotePath, .remote)
-            }
-            Tab(String(localized: "tab.settings", defaultValue: "Settings"), systemImage: "gearshape", value: Router.Tab.settings) {
-                stack($router.settingsPath, .settings)
-            }
+        Group {
+            if model.welcomeSeen { Tabs() } else { WelcomeScreen(finish: finish) }
         }
-        .sheet(item: $router.sheet) { sheet in
-            ScreenMap.sheet(sheet)
+        .safeAreaInset(edge: .top) {
+            if let arrival = model.arrivals.first { ArrivalBanner(arrival: arrival) }
+        }
+        .nlAnimation(.standard, value: model.arrivals.first)
+        .modifier(RootSheets())
+        .overlay {
+            if let pc = model.ringing { RingingScreen(pc: pc) }
         }
         .onChange(of: model.pcs.map(\.id)) { old, new in
             for gone in Set(old).subtracting(new) { router.leave(pc: gone) }
+        }
+    }
+
+    private func finish(_ pair: Bool) {
+        model.welcomeSeen = true
+        if pair { router.sheet = .pair }
+    }
+}
+
+private struct Tabs: View {
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        @Bindable var router = router
+        TabView(selection: $router.tab) {
+            Tab(String(localized: "tab.home", defaultValue: "Home"), systemImage: NLIcon.home.systemName, value: Router.Tab.home) {
+                stack($router.homePath, .home)
+            }
+            Tab(String(localized: "tab.remote", defaultValue: "Remote"), systemImage: NLIcon.remote.systemName, value: Router.Tab.remote) {
+                stack($router.remotePath, .remote)
+            }
+            Tab(String(localized: "tab.settings", defaultValue: "Settings"), systemImage: NLIcon.settings.systemName, value: Router.Tab.settings) {
+                stack($router.settingsPath, .settings)
+            }
         }
     }
 
@@ -31,6 +53,48 @@ struct RootView: View {
         NavigationStack(path: path) {
             ScreenMap.root(tab)
                 .navigationDestination(for: Router.Destination.self) { ScreenMap.screen($0) }
+        }
+    }
+}
+
+/// The sheets, one at a time, and the message at the bottom when something didn't work.
+private struct RootSheets: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var message: NLMessage?
+
+    func body(content: Content) -> some View {
+        @Bindable var router = router
+        @Bindable var desk = model.unlockDesk
+        content
+            .sheet(item: $router.sheet) { ScreenMap.sheet($0) }
+            .background {
+                Color.clear
+                    .sheet(item: question) { UnlockQuestionSheet(question: $0) }
+            }
+            .background {
+                Color.clear
+                    .sheet(item: $desk.comparison) { UnlockComparisonSheet(comparison: $0) }
+            }
+            .onChange(of: model.unlockDesk.question) { _, question in
+                // A PC waits half a minute for the answer: whatever sheet is open makes room.
+                if question != nil { router.sheet = nil }
+            }
+            .nlToast($message)
+            .onChange(of: model.lastError?.id, initial: true) {
+                if let problem = model.lastError { message = NLMessage(problem.text, isError: true) }
+            }
+            .onChange(of: message) { _, shown in
+                if shown == nil { model.lastError = nil }
+            }
+    }
+
+    /// Swiped away, it's a no.
+    private var question: Binding<UnlockQuestion?> {
+        Binding {
+            router.sheet == nil ? model.unlockDesk.question : nil
+        } set: { new in
+            if new == nil, let open = model.unlockDesk.question { model.unlockDesk.answer(open.id, .no) }
         }
     }
 }

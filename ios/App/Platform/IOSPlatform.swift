@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 import NectarlinkCore
+import NectarlinkShared
 
 /// What the core asks of the iPhone. Whatever isn't here answers "can't", from the defaults
 /// in `Packages/NectarlinkCore`.
@@ -112,8 +113,8 @@ final class IOSPlatform: Platform {
 enum IOSCapabilities {
     static func now(canUnlock: Bool) -> [String] {
         // Takes a PC's clipboard; sends its own at a tap.
-        var ids = ["clip.write", "clip.share"]
-        if canUnlock { ids += ["unlock.key", "unlock.linux.key"] }
+        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare]
+        if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
         return ids
     }
 }

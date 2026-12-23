@@ -62,6 +62,7 @@ final class NodeLifecycle {
         self.engine = engine
         self.defaults = defaults
         model.bringUp = { [weak self] in try await self?.comeUp() }
+        model.letGo = { [weak self] in self?.outsideEnded() }
         model.observe { [weak self] event in self?.note(event) }
         if !vault.hasIdentity {
             // No core ran on this iPhone. If PCs were paired, the app came from another one.

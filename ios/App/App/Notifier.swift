@@ -13,9 +13,10 @@ final class Notifier: NSObject {
     enum Target: Equatable, Sendable {
         case link(URL)
         case chat(String)
+        case received
         case home
 
-        fileprivate static let key = "open"
+        fileprivate static let key = "nl.open"
 
         init(_ info: [AnyHashable: Any]) {
             guard let text = info[Self.key] as? String else {
@@ -26,6 +27,8 @@ final class Notifier: NSObject {
                 self = .chat(String(text.dropFirst(5)))
             } else if text.hasPrefix("link:"), let url = URL(string: String(text.dropFirst(5))) {
                 self = .link(url)
+            } else if text == "received" {
+                self = .received
             } else {
                 self = .home
             }
@@ -35,6 +38,7 @@ final class Notifier: NSObject {
             switch self {
             case .link(let url): "link:" + url.absoluteString
             case .chat(let pc): "chat:" + pc
+            case .received: "received"
             case .home: "home"
             }
         }

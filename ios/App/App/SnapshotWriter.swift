@@ -30,7 +30,7 @@ actor SnapshotWriter {
 }
 
 extension Snapshot {
-    init(pcs: [PC], selected: String?, connectedOnce: Bool, at now: Date = .now) {
+    init(pcs: [Snapshot.PC], selected: String?, connectedOnce: Bool, at now: Date = .now) {
         self.init(
             writtenMs: Int64(now.timeIntervalSince1970 * 1000),
             connectedOnce: connectedOnce,

@@ -132,6 +132,18 @@ final class Discovery: @unchecked Sendable {
         report(.seen(sighting))
     }
 
+    /// A PC's ID as the core writes it. Bonjour carries the same 32 bytes in ordinary base32,
+    /// the core in z-base-32: the same digits in another alphabet.
+    static func deviceID(_ bonjourName: String) -> String {
+        String(bonjourName.lowercased().map { character in
+            guard let digit = base32.firstIndex(of: character) else { return character }
+            return zBase32[digit]
+        })
+    }
+
+    private static let base32 = Array("abcdefghijklmnopqrstuvwxyz234567")
+    private static let zBase32 = Array("ybndrfg8ejkmcpqxot1uwisza345h769")
+
     static func name(in metadata: NWBrowser.Result.Metadata) -> String? {
         guard case .bonjour(let record) = metadata, let name = record[nameKey], !name.isEmpty else { return nil }
         return name
