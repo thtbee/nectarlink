@@ -30,7 +30,7 @@ const ANDROID_PINS: &str = "android/app/src/test/kotlin/app/nectarlink/android/c
 const DAEMON: &str = "core/nectarlink-cli/src/daemon/mod.rs";
 
 /// Who sends an ID, in the order the list gives them.
-const SENDERS: [&str; 5] = ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"];
+const SENDERS: [&str; 6] = ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"];
 const PHONE: &str = "phone/android";
 const SERVER: &str = "server";
 /// The side of a pair a feature asks an ID of (`Requirement` in the core).

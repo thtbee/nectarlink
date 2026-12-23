@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(8.5) rotate(-25) translate(-50 -50)">
+    <path d="M 41.5 42.5 C 26 24, 13.5 31, 13.5 50 C 13.5 69, 26 76, 41.5 57.5" fill="none" stroke="#FFF8F3" stroke-width="10.4" stroke-linecap="round"/>
+  </g>
+</svg>

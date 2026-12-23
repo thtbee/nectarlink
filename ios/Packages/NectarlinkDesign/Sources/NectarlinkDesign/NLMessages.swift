@@ -67,21 +67,28 @@ public struct NLErrorLine: View {
     }
 }
 
-/// A line on a page about something to know or to fix, with at most one button.
+/// A line on a page about something to know or to fix, with one button or two.
 public struct NLNotice: View {
     public enum Kind: Sendable { case info, warning, error }
 
     private let text: String
     private let kind: Kind
     private let button: String?
+    private let secondButton: String?
     private let action: () -> Void
+    private let second: () -> Void
     @Environment(\.nlTheme) private var theme
 
-    public init(_ text: String, kind: Kind = .info, button: String? = nil, action: @escaping () -> Void = {}) {
+    public init(
+        _ text: String, kind: Kind = .info, button: String? = nil, secondButton: String? = nil,
+        action: @escaping () -> Void = {}, second: @escaping () -> Void = {}
+    ) {
         self.text = text
         self.kind = kind
         self.button = button
+        self.secondButton = secondButton
         self.action = action
+        self.second = second
     }
 
     public var body: some View {
@@ -100,12 +107,21 @@ public struct NLNotice: View {
                 NLText(text, .callout).frame(maxWidth: .infinity, alignment: .leading)
             }
             if let button {
-                NLButton(button, kind: .secondary, size: .compact, action: action)
+                // Side by side when they fit, else one under the other.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: NLSpace.xs) { buttons(button) }
+                    VStack(alignment: .leading, spacing: NLSpace.xs) { buttons(button) }
+                }
             }
         }
         .padding(NLSpace.md)
         .nlCardBackground()
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private func buttons(_ button: String) -> some View {
+        NLButton(button, kind: .secondary, size: .compact, action: action)
+        if let secondButton { NLButton(secondButton, kind: .plain, size: .compact, action: second) }
     }
 }
 

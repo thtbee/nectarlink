@@ -100,9 +100,6 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case arrowRight = "arrow.right"
     case arrowUp = "arrow.up"
     case arrowDown = "arrow.down"
-    case hideKeyboard = "keyboard.chevron.compact.down"
-    case click = "cursorarrow.click"
-    case rightClick = "contextualmenu.and.cursorarrow"
     case timer = "timer"
     case recording = "waveform"
     case mic = "mic"
@@ -122,6 +119,9 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case zoomIn = "plus.magnifyingglass"
     case zoomOut = "minus.magnifyingglass"
     case zoomOff = "1.magnifyingglass"
+    case hideKeyboard = "keyboard.chevron.compact.down"
+    case click = "cursorarrow.click"
+    case rightClick = "contextualmenu.and.cursorarrow"
 
     // States
     case warning = "exclamationmark.triangle"

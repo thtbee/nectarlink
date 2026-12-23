@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
+public enum NLCardKind: Sendable {
+    case plain
+    /// The one card that matters most on a page: the PC on Home.
+    case hero
+}
+
 /// An opaque card. What's inside knows what it sits on (`EnvironmentValues.nlSurface`).
 public struct NLCard<Content: View>: View {
-    public enum Kind: Sendable {
-        case plain
-        /// The one card that matters most on a page: the PC on Home.
-        case hero
-    }
-
-    private let kind: Kind
+    private let kind: NLCardKind
     private let padding: CGFloat
     private let content: Content
-    @Environment(\.nlTheme) private var theme
 
-    public init(_ kind: Kind = .plain, padding: CGFloat = NLSpace.md, @ViewBuilder content: () -> Content) {
+    public init(_ kind: NLCardKind = .plain, padding: CGFloat = NLSpace.md, @ViewBuilder content: () -> Content) {
         self.kind = kind
         self.padding = padding
         self.content = content()
