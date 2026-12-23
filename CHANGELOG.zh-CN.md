@@ -203,10 +203,14 @@ missing.
   关闭通过移动数据连接后，不再联系任何中继服务器
 - Allowing NectarLink through Windows Firewall no longer opens it on public networks
   在 Windows 防火墙中允许 NectarLink 时，不再对公用网络开放
+- Settings changed just before Windows shuts down or restarts are kept
+  Windows 关机或重启前刚改的设置会保留
 - The phone app says when your phone keeps closing it in the background
   手机经常在后台关闭 NectarLink 时，手机应用会提示
 - Pairing gets through more often, and says what's wrong when it can't
   配对更容易成功，失败时会说明原因
+- Cancelling on one device while comparing codes says so on the other
+  比对配对码时取消，另一台设备会显示已取消
 - The pairing code always has your PC's Wi-Fi or Ethernet address
   配对二维码始终包含电脑的 Wi-Fi 或以太网地址
 - Cancelling a pairing no longer says the other device couldn't be reached
@@ -247,6 +251,18 @@ missing.
   连接两台电脑时，手机首页每次启动都显示同一台
 - A phone near its PC moves off Bluetooth right away
   手机在电脑附近时，会立即从蓝牙切换到更快的连接
+- A big file says it's being prepared before it goes
+  大文件发送前会显示正在准备
+- A file shows once on the phone's Home
+  同一文件在手机主页只显示一次
+- A paused transfer shows the same percentage and size on both devices
+  暂停的传输在两端显示相同的进度和大小
+- The mirror window says when the connection was lost
+  连接断开时，投屏窗口会说明原因
+- Phone setup says why no PC turns up
+  手机设置向导会说明为何找不到电脑
+- Elevated clears up helpers that 0.1.7 left running
+  Elevated 会清理 0.1.7 遗留的后台进程
 - Folder sync never overwrites or deletes a file it couldn't check
   文件夹同步不会再覆盖或删除未能核对的文件
 - Synced folders that would mix are refused or paused

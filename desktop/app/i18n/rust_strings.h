@@ -67,7 +67,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Toggle Shelf"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Undo"), // desktop/app/src/bridge/app/toasts.rs
     QT_TRANSLATE_NOOP("App", "Wi-Fi %1/4"), // desktop/app/src/bridge/app/tray_events.rs
-    QT_TRANSLATE_NOOP("App", "Your phone"), // desktop/app/src/bridge/app/toasts.rs
+    QT_TRANSLATE_NOOP("App", "Your phone"), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("App", "your phone"), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your app menu."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your desktop."), // desktop/app/src/bridge/mirror.rs
@@ -548,6 +548,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Errors", "The device didn't answer in time."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The device isn't connected right now."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The device's app doesn't support that yet."), // desktop/app/src/bridge/app/errors.rs
+    QT_TRANSLATE_NOOP("Errors", "The phone asks before it shares its screen. Mirror it first, then try again."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The phone is away from this PC. Bring it closer and try again."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "There isn't enough free space on the device."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "This picture is %1. Only pictures up to %2 can wait for an offline device."), // desktop/app/src/bridge/app/errors.rs
@@ -817,6 +818,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Show in folder"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."), // desktop/app/src/mirror/decode.rs
     QT_TRANSLATE_NOOP("Mirror", "The app didn't open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The connection to %1 was lost."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone couldn't start the app: %1"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings)."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone isn't connected."), // desktop/app/src/mirror/mod.rs
@@ -1055,6 +1057,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("SendTo", "No phone paired"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Pair your phone in NectarLink to share with it."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Paused"), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "Preparing…"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Send to %1 with NectarLink"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Send with NectarLink"), // desktop/app/src/win/send_menu.rs
     QT_TRANSLATE_NOOP("SendTo", "Sending to %1…"), // desktop/app/src/send_to.rs
@@ -1094,6 +1097,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Shortcuts", "Open File Shelf"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Scan document with phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Take photo with phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "The mouse can't go over to %1 yet"), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "The phone asks before it shares its screen. Mirror it first, then try again."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the phone to lock it from this PC."), // desktop/app/src/beside_shortcuts.rs
@@ -1109,7 +1114,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Storage", "NectarLink sends what's waiting as soon as the phone can take it."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC's folders” for this one."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "On the phone, allow All files access for NectarLink."), // desktop/app/src/storage/imp/win.rs
-    QT_TRANSLATE_NOOP("Storage", "On the phone, turn on Browse this phone's storage in File Explorer in NectarLink."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "On the phone, turn on Browse this phone's storage for this PC in NectarLink."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "Still on this PC, in %1."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "The phone's folder isn't available"), // desktop/app/src/storage/imp/mod.rs
     QT_TRANSLATE_NOOP("Storage", "What you wrote is in %1 on this PC."), // desktop/app/src/linux/storage/spool.rs

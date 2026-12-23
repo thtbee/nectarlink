@@ -2509,7 +2509,7 @@
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="195"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1044"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1047"/>
         <source>Contacts</source>
         <translation>Kontak</translation>
     </message>
@@ -2672,15 +2672,15 @@
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="514"/>
-        <location filename="../qml/pages/CallsPage.qml" line="973"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1136"/>
+        <location filename="../qml/pages/CallsPage.qml" line="976"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1139"/>
         <source>Text %1</source>
         <translation>Pesan %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="522"/>
-        <location filename="../qml/pages/CallsPage.qml" line="981"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1145"/>
+        <location filename="../qml/pages/CallsPage.qml" line="984"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1148"/>
         <source>Call %1</source>
         <translation>Telepon %1</translation>
     </message>
@@ -2775,12 +2775,12 @@
         <translation>Masuk</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1044"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1047"/>
         <source>Favorites</source>
         <translation>Favorit</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/CallsPage.qml" line="1120"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1123"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%n lagi</numerusform>
@@ -5879,17 +5879,17 @@
 <context>
     <name>DiscordPrompt</name>
     <message>
-        <location filename="../qml/components/DiscordPrompt.qml" line="112"/>
+        <location filename="../qml/components/DiscordPrompt.qml" line="114"/>
         <source>Come chat on Discord?</source>
         <translation>Mau ngobrol di Discord?</translation>
     </message>
     <message>
-        <location filename="../qml/components/DiscordPrompt.qml" line="120"/>
+        <location filename="../qml/components/DiscordPrompt.qml" line="122"/>
         <source>Join Discord</source>
         <translation>Gabung Discord</translation>
     </message>
     <message>
-        <location filename="../qml/components/DiscordPrompt.qml" line="129"/>
+        <location filename="../qml/components/DiscordPrompt.qml" line="131"/>
         <source>Dismiss</source>
         <translation>Tutup</translation>
     </message>
@@ -6642,26 +6642,31 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
+        <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
+        <translation>Ponsel bertanya sebelum membagikan layarnya. Cerminkan layarnya dulu, lalu coba lagi.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="552"/>
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>Ponsel jauh dari PC ini. Dekatkan lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="552"/>
+        <location filename="rust_strings.h" line="553"/>
         <source>There isn&apos;t enough free space on the device.</source>
         <translation>Ruang kosong di perangkat tidak cukup.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="553"/>
+        <location filename="rust_strings.h" line="554"/>
         <source>This picture is %1. Only pictures up to %2 can wait for an offline device.</source>
         <translation>Ukuran gambar ini %1. Hanya gambar hingga %2 yang dapat menunggu perangkat offline.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="554"/>
+        <location filename="rust_strings.h" line="555"/>
         <source>You picked %1, but only %2 of copied files can wait to be sent, and %3 already does. Wait for those or cancel them, then try again.</source>
         <translation>Anda memilih %1, tetapi hanya %2 berkas salinan yang dapat menunggu dikirim, dan %3 sudah menunggu. Tunggu atau batalkan, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="555"/>
+        <location filename="rust_strings.h" line="556"/>
         <source>You picked %1. Copied files that wait can be %2 in all. Send them in smaller groups.</source>
         <translation>Anda memilih %1. Berkas salinan yang menunggu dapat berjumlah total %2. Kirim dalam kelompok yang lebih kecil.</translation>
     </message>
@@ -7784,7 +7789,7 @@
 <context>
     <name>FolderSync</name>
     <message>
-        <location filename="rust_strings.h" line="558"/>
+        <location filename="rust_strings.h" line="559"/>
         <source>%1 of %2 files</source>
         <translation>%1 dari %2 berkas</translation>
     </message>
@@ -7793,97 +7798,97 @@
         <translation type="vanished">Tidak dapat menyalin %1 dari %2 berkas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="556"/>
+        <location filename="rust_strings.h" line="557"/>
         <source>%1 and %2 would share a folder on this PC, and their files would mix. Give each its own folder, or use Phone to PC for both.</source>
         <translation>%1 dan %2 akan berbagi satu folder di PC ini, dan berkasnya akan tercampur. Beri masing-masing folder sendiri, atau gunakan “Ponsel ke PC” untuk keduanya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="557"/>
+        <location filename="rust_strings.h" line="558"/>
         <source>%1 files went missing at once, so none were deleted on the other side.</source>
         <translation>%1 berkas hilang sekaligus, jadi tidak ada yang dihapus di sisi lain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="559"/>
+        <location filename="rust_strings.h" line="560"/>
         <source>Couldn&apos;t open the synced folder on this PC. Check that its drive is connected.</source>
         <translation>Tidak dapat membuka folder tersinkron di PC ini. Pastikan drive-nya terhubung.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="560"/>
+        <location filename="rust_strings.h" line="561"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation>Tidak dapat membaca folder di ponsel. Pastikan ponsel terhubung.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="561"/>
+        <location filename="rust_strings.h" line="562"/>
         <source>Files changed on both sides: %1. The other version is beside each, with “conflict” in its name.</source>
         <translation>%1 berkas berubah di kedua sisi. Versi lainnya ada di samping masing-masing berkas, dengan “conflict” pada namanya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="562"/>
+        <location filename="rust_strings.h" line="563"/>
         <source>Files deleted on the phone that stay on this PC, as the Recycle Bin can&apos;t take them: %1.</source>
         <translation>%1 berkas yang dihapus di ponsel tetap ada di PC ini, karena Recycle Bin tidak dapat menampungnya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="563"/>
+        <location filename="rust_strings.h" line="564"/>
         <source>Files synced: %1.</source>
         <translation>%1 berkas disinkronkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="564"/>
+        <location filename="rust_strings.h" line="565"/>
         <source>Files synced: %1. Changed on both sides, so both versions were kept: %2.</source>
         <translation>%1 berkas disinkronkan. %2 berubah di kedua sisi, jadi kedua versinya tetap disimpan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="565"/>
+        <location filename="rust_strings.h" line="566"/>
         <source>Files synced: %1. Folders that couldn&apos;t be synced: %2. Settings › Files says why.</source>
         <translation>%1 berkas disinkronkan, tetapi %2 folder tidak dapat disinkronkan. Lihat alasannya di Pengaturan › Berkas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="566"/>
+        <location filename="rust_strings.h" line="567"/>
         <source>Files that couldn&apos;t be copied: %1 of %2.</source>
         <translation>Tidak dapat menyalin %1 dari %2 berkas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="567"/>
+        <location filename="rust_strings.h" line="568"/>
         <source>Folders are up to date.</source>
         <translation>Folder sudah terbaru.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="568"/>
+        <location filename="rust_strings.h" line="569"/>
         <source>Folders that aren&apos;t synced, as they&apos;re more than 3 folders deep: %1.</source>
         <translation>%1 folder tidak disinkronkan karena letaknya lebih dari 3 folder ke dalam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="569"/>
+        <location filename="rust_strings.h" line="570"/>
         <source>Folders that couldn&apos;t be read: %1. Their files are left alone, and deletions wait.</source>
         <translation>%1 folder tidak dapat dibaca. Berkasnya dibiarkan, dan penghapusan ditunda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="570"/>
+        <location filename="rust_strings.h" line="571"/>
         <source>Invalid ignore pattern on line %1.</source>
         <translation>Pola abaikan tidak valid pada baris %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="571"/>
+        <location filename="rust_strings.h" line="572"/>
         <source>Items on the phone with a name this PC can&apos;t store: %1.</source>
         <translation>%1 item di ponsel memiliki nama yang tidak dapat disimpan PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="572"/>
+        <location filename="rust_strings.h" line="573"/>
         <source>Paused: it shares a folder on the phone with %1, and their files would mix. Use Phone to PC for both, or turn one off.</source>
         <translation>Dijeda: folder ini berbagi folder di ponsel dengan %1, dan berkasnya akan tercampur. Gunakan “Ponsel ke PC” untuk keduanya, atau matikan salah satunya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="573"/>
+        <location filename="rust_strings.h" line="574"/>
         <source>Paused: it shares a folder on this PC with %1, and their files would mix. Give each its own folder, or use Phone to PC for both.</source>
         <translation>Dijeda: folder ini berbagi folder di PC ini dengan %1, dan berkasnya akan tercampur. Beri masing-masing folder sendiri, atau gunakan “Ponsel ke PC” untuk keduanya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="574"/>
+        <location filename="rust_strings.h" line="575"/>
         <source>Paused: these folders are synced twice. Remove one of the two.</source>
         <translation>Dijeda: folder ini disinkronkan dua kali. Hapus salah satunya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="575"/>
+        <location filename="rust_strings.h" line="576"/>
         <source>Synced folders that are paused: %1. Settings › Files says why.</source>
         <translation>%1 folder tersinkron dijeda. Lihat alasannya di Pengaturan › Berkas.</translation>
     </message>
@@ -7892,32 +7897,32 @@
         <translation type="vanished">%1 berkas disinkronkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="576"/>
+        <location filename="rust_strings.h" line="577"/>
         <source>Syncing with %1</source>
         <translation>Menyinkronkan dengan %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="577"/>
+        <location filename="rust_strings.h" line="578"/>
         <source>The phone hasn&apos;t let this PC into its files yet. Allow it on the phone.</source>
         <translation>Ponsel belum mengizinkan PC ini mengakses berkasnya. Izinkan di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="578"/>
+        <location filename="rust_strings.h" line="579"/>
         <source>The phone this folder synced with isn&apos;t paired any more. Edit it to choose another phone.</source>
         <translation>Ponsel yang disinkronkan dengan folder ini tidak lagi dipasangkan. Edit folder ini untuk memilih ponsel lain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="579"/>
+        <location filename="rust_strings.h" line="580"/>
         <source>These folders are synced already.</source>
         <translation>Folder ini sudah disinkronkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="580"/>
+        <location filename="rust_strings.h" line="581"/>
         <source>Two folders on this PC would sync with %1 on the phone, and their files would mix. Use Phone to PC for both, or keep only one.</source>
         <translation>Dua folder di PC ini akan disinkronkan dengan %1 di ponsel, dan berkasnya akan tercampur. Gunakan “Ponsel ke PC” untuk keduanya, atau simpan satu saja.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="581"/>
+        <location filename="rust_strings.h" line="582"/>
         <source>Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.</source>
         <translation>Menunggu Wi-Fi. Sinkronisasi hanya lewat Wi-Fi aktif, dan ponsel sedang jauh.</translation>
     </message>
@@ -7933,7 +7938,7 @@
 <context>
     <name>Guide</name>
     <message>
-        <location filename="rust_strings.h" line="582"/>
+        <location filename="rust_strings.h" line="583"/>
         <source>1. Install NectarLink on your PC (Windows, Mac or Linux) and your Android phone (Android 8.0 or newer).
 2. Connect both devices to the same Wi-Fi network, or plug your phone into your PC with a USB cable.
 3. Open the Pair step in the setup walkthrough, or click + (Pair a new device) at the bottom of the left rail.
@@ -7946,32 +7951,32 @@
 5. Pilih fitur mana yang ingin dibagikan untuk ponsel tersebut dan berikan hanya izin Android yang ingin Anda gunakan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="583"/>
+        <location filename="rust_strings.h" line="584"/>
         <source>Android permissions and why each is optional</source>
         <translation>Izin Android dan alasan masing-masing bersifat opsional</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="584"/>
+        <location filename="rust_strings.h" line="585"/>
         <source>Automations</source>
         <translation>Otomasi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="585"/>
+        <location filename="rust_strings.h" line="586"/>
         <source>Calls</source>
         <translation>Panggilan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="586"/>
+        <location filename="rust_strings.h" line="587"/>
         <source>Clipboard</source>
         <translation>Papan klip</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="587"/>
+        <location filename="rust_strings.h" line="588"/>
         <source>Command palette</source>
         <translation>Palet perintah</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="588"/>
+        <location filename="rust_strings.h" line="589"/>
         <source>Connection Doctor</source>
         <translation>Connection Doctor</translation>
     </message>
@@ -7980,7 +7985,7 @@
         <translation type="vanished">Continuity camera</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="589"/>
+        <location filename="rust_strings.h" line="590"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
@@ -7993,17 +7998,17 @@
         <translation type="vanished">Mode Elevated dan Assist</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="591"/>
+        <location filename="rust_strings.h" line="592"/>
         <source>Features guide</source>
         <translation>Panduan fitur</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="592"/>
+        <location filename="rust_strings.h" line="593"/>
         <source>Features reference</source>
         <translation>Referensi fitur</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="593"/>
+        <location filename="rust_strings.h" line="594"/>
         <source>Handoff</source>
         <translation>Handoff</translation>
     </message>
@@ -8036,12 +8041,12 @@
 4. Anda juga dapat terhubung lewat kabel USB dengan USB debugging aktif; NectarLink otomatis menyiapkan terowongan lokal.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="595"/>
+        <location filename="rust_strings.h" line="596"/>
         <source>Install and first-time setup</source>
         <translation>Instalasi dan penyiapan pertama</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="596"/>
+        <location filename="rust_strings.h" line="597"/>
         <source>Local HTTP API</source>
         <translation>API HTTP lokal</translation>
     </message>
@@ -8064,12 +8069,12 @@ Kontrol berbagi per perangkat
 Kemampuan sensitif seperti Bagikan folder PC, Input jarak jauh, dan Screen mirroring PC terbalik dimatikan secara default untuk tiap perangkat terpasang hingga Anda mengaktifkannya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="598"/>
+        <location filename="rust_strings.h" line="599"/>
         <source>LocalSend</source>
         <translation>LocalSend</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="599"/>
+        <location filename="rust_strings.h" line="600"/>
         <source>Messages</source>
         <translation>Pesan</translation>
     </message>
@@ -8096,7 +8101,7 @@ Mode Assist (Layanan Aksesibilitas Android)
 - NectarLink tidak pernah membaca teks layar atau mencatat ketikan tombol melalui layanan Aksesibilitas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="601"/>
+        <location filename="rust_strings.h" line="602"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
@@ -8141,12 +8146,12 @@ Tingkat kemampuan di Android
 - Kamera dan Mikrofon: Diperlukan hanya saat menyiarkan ponsel sebagai webcam, mengambil bidikan Continuity Camera, atau merekam catatan suara.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="590"/>
+        <location filename="rust_strings.h" line="591"/>
         <source>Elevated and Assist</source>
         <translation>Elevated dan Assist</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="594"/>
+        <location filename="rust_strings.h" line="595"/>
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
@@ -8161,7 +8166,7 @@ Tingkat kemampuan di Android
 4. Anda juga dapat terhubung lewat kabel USB dengan USB debugging aktif; NectarLink otomatis menyiapkan terowongan lokal.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="597"/>
+        <location filename="rust_strings.h" line="598"/>
         <source>Local by default
 Your phone and PC talk directly over your local network or USB cable. When Connect over mobile data is on, encrypted traffic can use a relay when away from home. Automatic update checks contact GitHub Releases and can be turned off in Settings › Updates › Check for updates.
 
@@ -8188,7 +8193,7 @@ Kontrol berbagi per perangkat
 Kemampuan sensitif seperti Bagikan folder PC, Input jarak jauh, dan Screen mirroring PC terbalik dimatikan secara default untuk tiap perangkat yang dipasangkan hingga Anda mengaktifkannya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="602"/>
+        <location filename="rust_strings.h" line="603"/>
         <source>NectarLink links your Android phone and your PC directly on your local network or over a USB cable.
 
 How it works
@@ -8213,7 +8218,7 @@ Tingkat kemampuan di Android
 - Mode Assist (opsional): Memakai layanan Aksesibilitas Android, setelah Anda mengaktifkannya, agar mouse dan keyboard PC dapat mengendalikan ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="603"/>
+        <location filename="rust_strings.h" line="604"/>
         <source>NectarLink never asks for every permission up front. Each feature works independently:
 
 - Notification Access: Required only if you want phone notifications, inline replies, and chats from notifications on your PC.
@@ -8230,107 +8235,107 @@ Tingkat kemampuan di Android
 - Kamera dan Mikrofon: Diperlukan hanya saat menyiarkan ponsel sebagai webcam, mengambil bidikan Continuity Camera, atau merekam catatan suara.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="604"/>
+        <location filename="rust_strings.h" line="605"/>
         <source>NectarLink overview</source>
         <translation>Ringkasan NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="605"/>
+        <location filename="rust_strings.h" line="606"/>
         <source>Notifications</source>
         <translation>Notifikasi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="606"/>
+        <location filename="rust_strings.h" line="607"/>
         <source>Phone as speaker</source>
         <translation>Ponsel sebagai speaker</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="607"/>
+        <location filename="rust_strings.h" line="608"/>
         <source>Phone as webcam</source>
         <translation>Ponsel sebagai webcam</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="608"/>
+        <location filename="rust_strings.h" line="609"/>
         <source>Phone controls</source>
         <translation>Kontrol ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="609"/>
+        <location filename="rust_strings.h" line="610"/>
         <source>Photos</source>
         <translation>Foto</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="610"/>
+        <location filename="rust_strings.h" line="611"/>
         <source>Privacy and security</source>
         <translation>Privasi dan keamanan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="611"/>
+        <location filename="rust_strings.h" line="612"/>
         <source>Remote input</source>
         <translation>Input jarak jauh</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="612"/>
+        <location filename="rust_strings.h" line="613"/>
         <source>Screen mirroring</source>
         <translation>Screen mirroring</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="613"/>
+        <location filename="rust_strings.h" line="614"/>
         <source>Select any feature card in the Features guide to inspect its live status, jump directly to its control with Show me, or read how it works and what permissions it uses.</source>
         <translation>Pilih kartu fitur mana pun di Panduan fitur untuk memeriksa statusnya secara langsung, melompat langsung ke kontrolnya dengan Tunjukkan, atau membaca cara kerja serta izin yang digunakannya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="614"/>
+        <location filename="rust_strings.h" line="615"/>
         <source>Send files</source>
         <translation>Kirim berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="615"/>
+        <location filename="rust_strings.h" line="616"/>
         <source>Share PC folders</source>
         <translation>Bagikan folder PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="616"/>
+        <location filename="rust_strings.h" line="617"/>
         <source>Share PC screen</source>
         <translation>Bagikan layar PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="617"/>
+        <location filename="rust_strings.h" line="618"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="618"/>
+        <location filename="rust_strings.h" line="619"/>
         <source>Take photo with phone</source>
         <translation>Ambil foto dengan ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="619"/>
+        <location filename="rust_strings.h" line="620"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="620"/>
+        <location filename="rust_strings.h" line="621"/>
         <source>Troubleshooting and Connection Doctor</source>
         <translation>Pemecahan masalah dan Connection Doctor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="621"/>
+        <location filename="rust_strings.h" line="622"/>
         <source>Type on phone</source>
         <translation>Ketik di ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="622"/>
+        <location filename="rust_strings.h" line="623"/>
         <source>Voice recorder</source>
         <translation>Perekam suara</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="623"/>
+        <location filename="rust_strings.h" line="624"/>
         <source>Wake PC</source>
         <translation>Bangunkan PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="624"/>
+        <location filename="rust_strings.h" line="625"/>
         <source>What it does
 Browses recent photos, camera shots, and screenshots on your phone without copying your entire library first. You can view full-resolution images, copy them to the clipboard, save them to disk, or drag them directly into other Windows apps.
 
@@ -8360,7 +8365,7 @@ Kebutuhannya
 - Izin Foto dan Media diberikan di ponsel Android Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="625"/>
+        <location filename="rust_strings.h" line="626"/>
         <source>What it does
 Checks the firewall, the network and whether your phone can be reached, and fixes what it can.
 
@@ -8381,7 +8386,7 @@ Kebutuhannya
 - Selalu tersedia di PC Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="626"/>
+        <location filename="rust_strings.h" line="627"/>
         <source>What it does
 Clipboard history, photos and files. On Windows, you can open the Shelf from the left or right screen edge.
 
@@ -8402,7 +8407,7 @@ Kebutuhannya
 - Ponsel yang dipasangkan; izin Foto di ponsel untuk ubin foto terbaru dan tangkapan layar.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="650"/>
+        <location filename="rust_strings.h" line="651"/>
         <source>What it does
 Takes a photo or scans a document with your phone from any app, then copies the result to this PC&apos;s clipboard and pastes it into the window you&apos;re in.
 
@@ -8441,7 +8446,7 @@ Kebutuhannya
 - Volume, senter, dan Temukan Ponsel Saya berjalan di mode Standar; Jangan Ganggu memerlukan akses Kebijakan Notifikasi; sakelar Wi-Fi dan Bluetooth memakai mode Elevated di versi Android yang lebih baru.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="628"/>
+        <location filename="rust_strings.h" line="629"/>
         <source>What it does
 Discovers and exchanges files with nearby devices running LocalSend v2 on your local network without requiring pairing.
 
@@ -8462,7 +8467,7 @@ Kebutuhannya
 - LocalSend di jaringan lokal aktif di Pengaturan › Berkas, dan kedua perangkat berada di jaringan lokal yang sama.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="629"/>
+        <location filename="rust_strings.h" line="630"/>
         <source>What it does
 Displays a compact pill at the top center of your primary monitor for incoming calls, live file transfer progress, media playback, and optional notification previews.
 
@@ -8548,7 +8553,7 @@ Kebutuhannya
 - Selalu tersedia di PC Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="632"/>
+        <location filename="rust_strings.h" line="633"/>
         <source>What it does
 Keeps selected folders on your phone (such as DCIM/Camera or Download) and folders on your PC in sync in one-way or two-way mode, and lets your phone browse shared PC folders.
 
@@ -8610,7 +8615,7 @@ Kebutuhannya
 - Akses Notifikasi di ponsel untuk percakapan aplikasi pesan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="634"/>
+        <location filename="rust_strings.h" line="635"/>
         <source>What it does
 Lets your paired phone wake this PC from sleep or soft power-off over your local network using a Wake-on-LAN packet.
 
@@ -8671,7 +8676,7 @@ Kebutuhannya
 - Sakelar Mouse, keyboard &amp; Deck jarak jauh per perangkat di PC (atau disetujui dari prompt sekali pakai saat ponsel meminta kendali).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="636"/>
+        <location filename="rust_strings.h" line="637"/>
         <source>What it does
 Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
@@ -8778,7 +8783,7 @@ Kebutuhannya
 - Berfungsi otomatis untuk semua perangkat terpasang; masa simpan dapat diatur di Pengaturan › Penyimpanan dan privasi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="638"/>
+        <location filename="rust_strings.h" line="639"/>
         <source>What it does
 Receives voice notes recorded on your phone and saves them to your PC in your chosen audio format (M4A, MP3, WAV, or FLAC).
 
@@ -8854,7 +8859,7 @@ Kebutuhannya
 - Ponsel terpasang dan sakelar Berkas per perangkat aktif.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="642"/>
+        <location filename="rust_strings.h" line="643"/>
         <source>What it does
 Sends web links, video links with their current playback timestamp, map coordinates or street addresses, and documents to your phone so they open immediately in the right app.
 
@@ -8927,7 +8932,7 @@ Kebutuhannya
 - Audio panggilan tetap di ponsel (atau headset yang terpasang ke ponsel); mode Elevated di Android 12+ membuka kontrol bisukan, speaker, tahan, dan papan tombol.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="645"/>
+        <location filename="rust_strings.h" line="646"/>
         <source>What it does
 Streams your PC system audio to your connected phone in real time over the encrypted connection so you can listen through your phone speakers or headphones.
 
@@ -8957,7 +8962,7 @@ Kebutuhannya
 - Ponsel yang dipasangkan yang terhubung lewat Wi-Fi lokal atau USB.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="646"/>
+        <location filename="rust_strings.h" line="647"/>
         <source>What it does
 Streams your PC&apos;s screen to your phone so you can view your desktop from across the room and use your phone as a trackpad or laser pointer.
 
@@ -9019,7 +9024,7 @@ Kebutuhannya
 - Agar aplikasi lain melihatnya: pengaya Virtual camera di Pengaturan › Kamera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="600"/>
+        <location filename="rust_strings.h" line="601"/>
         <source>Most NectarLink features work at the Standard level, with regular Android permissions. Two optional power levels unlock deeper system integration:
 
 Elevated (Wireless debugging or root)
@@ -9053,7 +9058,7 @@ Mode Assist (Layanan Aksesibilitas Android)
 - Untuk mengetik, layanan ini membaca kolom teks tempat Anda mengetik dan mencari tombol Kirim. Layanan ini hanya bertindak sesuai yang Anda lakukan di PC, dan tidak mengumpulkan atau membagikan isi layar Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="627"/>
+        <location filename="rust_strings.h" line="628"/>
         <source>What it does
 Controls your phone&apos;s Do Not Disturb mode, ringer mode (Sound, Vibrate, Silent), flashlight, media volume, screen brightness, Wi-Fi, Bluetooth, and Find phone ring from your PC.
 
@@ -9074,7 +9079,7 @@ Kebutuhannya
 - Volume, senter, dan Temukan ponsel berjalan di mode Standar; Jangan Ganggu memerlukan aksesnya di ponsel; sakelar Wi-Fi dan Bluetooth memakai mode Elevated di versi Android yang lebih baru.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="630"/>
+        <location filename="rust_strings.h" line="631"/>
         <source>What it does
 Exposes an opt-in localhost HTTP/JSON API on 127.0.0.1 (default port 53320) protected by a bearer token so scripts, CLI tools, and Stream Deck plugins can trigger NectarLink actions.
 
@@ -9093,7 +9098,7 @@ Kebutuhannya
 - Aktifkan API otomasi lokal di Pengaturan › Koneksi dan baca token bearer dari api-token.json.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="631"/>
+        <location filename="rust_strings.h" line="632"/>
         <source>What it does
 Forwards keystrokes and pasted text from your PC keyboard directly to your phone without needing to mirror the phone screen.
 
@@ -9114,7 +9119,7 @@ Kebutuhannya
 - Mode Assist (layanan Aksesibilitas) atau mode Elevated di ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="633"/>
+        <location filename="rust_strings.h" line="634"/>
         <source>What it does
 Lets you read and send SMS and MMS conversations, plus reply to chats from messaging apps such as WhatsApp, Signal, and Telegram.
 
@@ -9137,7 +9142,7 @@ Kebutuhannya
 - Akses Notifikasi di ponsel untuk percakapan aplikasi pesan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="635"/>
+        <location filename="rust_strings.h" line="636"/>
         <source>What it does
 Lets your phone act as a wireless trackpad, keyboard, presentation clicker, and on-screen laser pointer for your PC.
 
@@ -9158,7 +9163,7 @@ Kebutuhannya
 - Sakelar Mouse, keyboard &amp; Deck jarak jauh per perangkat di PC (atau disetujui dari prompt sekali pakai saat ponsel meminta kendali).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="637"/>
+        <location filename="rust_strings.h" line="638"/>
         <source>What it does
 Provides a unified, searchable chronological feed of files, photos, clipboard items, links, chat notes, and voice recordings shared between your phone and PC.
 
@@ -9179,7 +9184,7 @@ Kebutuhannya
 - Berfungsi otomatis untuk semua perangkat yang dipasangkan; masa simpan dapat diatur di Pengaturan › Penyimpanan dan privasi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="639"/>
+        <location filename="rust_strings.h" line="640"/>
         <source>What it does
 Runs automatic trigger-action rules such as locking your PC when your phone disconnects or moves away, or pausing media when a call arrives.
 
@@ -9198,7 +9203,7 @@ Kebutuhannya
 - Tambahkan dan aktifkan satu atau beberapa aturan di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="640"/>
+        <location filename="rust_strings.h" line="641"/>
         <source>What it does
 Searches actions, contacts, conversations, phone apps, phone controls, clipboard history and pages from the keyboard.
 
@@ -9219,7 +9224,7 @@ Kebutuhannya
 - Tidak ada. Berfungsi kapan saja.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="641"/>
+        <location filename="rust_strings.h" line="642"/>
         <source>What it does
 Sends files, folders, links, and text between your phone and PC at local network speed. If your phone is offline when you send, the item waits and goes by itself as soon as your phone reconnects.
 
@@ -9240,7 +9245,7 @@ Kebutuhannya
 - Ponsel yang dipasangkan dan sakelar Berkas per perangkat aktif.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="643"/>
+        <location filename="rust_strings.h" line="644"/>
         <source>What it does
 Shares copied text, rich HTML/RTF text, images, and small copied file sets between your PC and phone. Keeps an encrypted local history, as long as you choose in Settings › Clipboard, with pinning and smart context chips for links, phone numbers, addresses, and tracking codes.
 
@@ -9263,7 +9268,7 @@ Kebutuhannya
 - Sinkronisasi papan klip latar belakang ponsel-ke-PC di Android 10+ memerlukan Elevated. Tanpanya, ketuk ubin Kirim papan klip atau Kirim papan klip di aplikasi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="644"/>
+        <location filename="rust_strings.h" line="645"/>
         <source>What it does
 Shows incoming and active phone calls on your PC with Answer, Silence and Decline, plus browsable call history, contacts, and a dialpad.
 
@@ -9286,7 +9291,7 @@ Kebutuhannya
 - Elevated di Android 12+ untuk bisu, speaker, tahan, dan papan tombol. Di ponsel yang mengizinkannya, dengan Android 13+, suara panggilan dapat berpindah ke PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="647"/>
+        <location filename="rust_strings.h" line="648"/>
         <source>What it does
 Streams your phone camera to this PC as NectarLink Webcam, so Zoom, Teams, Meet, Discord and OBS can use its rear or front camera at up to 4K.
 
@@ -9309,7 +9314,7 @@ Kebutuhannya
 - Agar aplikasi lain melihatnya: pengaya Virtual camera di Pengaturan › Kamera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="648"/>
+        <location filename="rust_strings.h" line="649"/>
         <source>What it does
 Streams your phone screen into a window on this PC, or opens individual Android apps in their own windows on your PC.
 
@@ -9334,7 +9339,7 @@ Kebutuhannya
 - Assist atau Elevated memungkinkan Anda mengeklik, menggulir, dan mengetik di dalam jendela mirroring.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="649"/>
+        <location filename="rust_strings.h" line="650"/>
         <source>What it does
 Syncs media playback between your phone and PC, switches Windows audio output and microphone devices, and turns your phone into a customizable grid of shortcut tiles, macros, and volume sliders.
 
@@ -9383,52 +9388,52 @@ Kebutuhannya
 <context>
     <name>Hdc</name>
     <message>
-        <location filename="rust_strings.h" line="651"/>
+        <location filename="rust_strings.h" line="652"/>
         <source>Choose the phone first.</source>
         <translation>Pilih ponselnya dulu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="652"/>
+        <location filename="rust_strings.h" line="653"/>
         <source>Couldn&apos;t find that program. Pick the hdc program again.</source>
         <translation>Program itu tidak ditemukan. Pilih program hdc lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="653"/>
+        <location filename="rust_strings.h" line="654"/>
         <source>Couldn&apos;t run the hdc program.</source>
         <translation>Tidak dapat menjalankan program hdc.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="654"/>
+        <location filename="rust_strings.h" line="655"/>
         <source>HDC couldn&apos;t reach the phone.</source>
         <translation>HDC tidak dapat menjangkau ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="655"/>
+        <location filename="rust_strings.h" line="656"/>
         <source>HDC didn&apos;t answer in time.</source>
         <translation>HDC tidak menjawab tepat waktu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="656"/>
+        <location filename="rust_strings.h" line="657"/>
         <source>Pick an hdc program on this PC, not on a network share.</source>
         <translation>Pilih program hdc di PC ini, bukan di folder jaringan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="657"/>
+        <location filename="rust_strings.h" line="658"/>
         <source>Pick the hdc program first.</source>
         <translation>Pilih program hdc dulu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="658"/>
+        <location filename="rust_strings.h" line="659"/>
         <source>That isn&apos;t the hdc program. Pick hdc from Huawei&apos;s command-line tools.</source>
         <translation>Itu bukan program hdc. Pilih hdc dari alat baris perintah Huawei.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="659"/>
+        <location filename="rust_strings.h" line="660"/>
         <source>Type the address as the phone shows it, like 192.168.1.20:5555.</source>
         <translation>Ketik alamatnya seperti yang ditampilkan ponsel, misalnya 192.168.1.20:5555.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="660"/>
+        <location filename="rust_strings.h" line="661"/>
         <source>Worked</source>
         <translation>Berhasil</translation>
     </message>
@@ -11869,37 +11874,37 @@ Kebutuhannya
 <context>
     <name>Hotspot</name>
     <message>
-        <location filename="rust_strings.h" line="661"/>
+        <location filename="rust_strings.h" line="662"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>Hotspot %1 tidak muncul. Pastikan sudah aktif, lalu pilih %2 di daftar Wi-Fi Windows.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="662"/>
+        <location filename="rust_strings.h" line="663"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in this PC&apos;s Wi-Fi list.</source>
         <translation>Hotspot %1 tidak muncul. Pastikan sudah aktif, lalu pilih %2 di daftar Wi-Fi PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="663"/>
+        <location filename="rust_strings.h" line="664"/>
         <source>Connected to %1&apos;s hotspot.</source>
         <translation>Terhubung ke hotspot %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="664"/>
+        <location filename="rust_strings.h" line="665"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>Tidak dapat bergabung ke hotspot %1. Pilih %2 di daftar Wi-Fi Windows.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="665"/>
+        <location filename="rust_strings.h" line="666"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in this PC&apos;s Wi-Fi list.</source>
         <translation>Tidak dapat bergabung ke hotspot %1. Pilih %2 di daftar Wi-Fi PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="666"/>
+        <location filename="rust_strings.h" line="667"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Windows shows NectarLink the Wi-Fi networks around only while apps may use your location. Allow it, or pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>Tidak dapat bergabung ke hotspot %1. Windows hanya menunjukkan jaringan Wi-Fi di sekitar kepada NectarLink saat aplikasi boleh memakai lokasi Anda. Izinkan, atau pilih %2 di daftar Wi-Fi Windows.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="667"/>
+        <location filename="rust_strings.h" line="668"/>
         <source>Location settings</source>
         <translation>Pengaturan lokasi</translation>
     </message>
@@ -12261,12 +12266,12 @@ Kebutuhannya
 <context>
     <name>JumpList</name>
     <message>
-        <location filename="rust_strings.h" line="668"/>
+        <location filename="rust_strings.h" line="669"/>
         <source>Capture a photo with your phone camera and paste it here</source>
         <translation>Ambil foto dengan kamera ponsel lalu tempel di sini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="669"/>
+        <location filename="rust_strings.h" line="670"/>
         <source>Choose files to send to your phone</source>
         <translation>Pilih file untuk dikirim ke ponsel Anda</translation>
     </message>
@@ -12275,87 +12280,87 @@ Kebutuhannya
         <translation type="vanished">Temukan ponsel saya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="670"/>
+        <location filename="rust_strings.h" line="671"/>
         <source>Connect your Android phone and Linux PC</source>
         <translation>Hubungkan ponsel Android dan PC Linux Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="671"/>
+        <location filename="rust_strings.h" line="672"/>
         <source>Connect your phone and PC</source>
         <translation>Hubungkan ponsel dan PC Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="672"/>
+        <location filename="rust_strings.h" line="673"/>
         <source>Find phone</source>
         <translation>Temukan ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="673"/>
+        <location filename="rust_strings.h" line="674"/>
         <source>Make your paired phone ring</source>
         <translation>Bunyikan ponsel yang tersambung</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="674"/>
+        <location filename="rust_strings.h" line="675"/>
         <source>Make your phone ring, even on silent</source>
         <translation>Bunyikan ponsel Anda, bahkan saat senyap</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="675"/>
+        <location filename="rust_strings.h" line="676"/>
         <source>Open Timeline</source>
         <translation>Buka Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="676"/>
+        <location filename="rust_strings.h" line="677"/>
         <source>Open the chronological activity feed in NectarLink</source>
         <translation>Buka umpan aktivitas berurutan di NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="677"/>
+        <location filename="rust_strings.h" line="678"/>
         <source>Open the file picker to send files to your phone</source>
         <translation>Buka pemilih file untuk mengirim file ke ponsel Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="678"/>
+        <location filename="rust_strings.h" line="679"/>
         <source>Open your cross-device Timeline</source>
         <translation>Buka Timeline lintas perangkat Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="679"/>
+        <location filename="rust_strings.h" line="680"/>
         <source>Send clipboard</source>
         <translation>Kirim papan klip</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="680"/>
+        <location filename="rust_strings.h" line="681"/>
         <source>Send clipboard to phone</source>
         <translation>Kirim papan klip ke ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="681"/>
+        <location filename="rust_strings.h" line="682"/>
         <source>Send files</source>
         <translation>Kirim berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="682"/>
+        <location filename="rust_strings.h" line="683"/>
         <source>Send files to phone</source>
         <translation>Kirim file ke ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="683"/>
+        <location filename="rust_strings.h" line="684"/>
         <source>Send what&apos;s copied on this PC to your phone</source>
         <translation>Kirim yang disalin di PC ini ke ponsel Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="684"/>
+        <location filename="rust_strings.h" line="685"/>
         <source>Send what&apos;s currently copied on this PC to your phone</source>
         <translation>Kirim yang sedang disalin di PC ini ke ponsel Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="685"/>
+        <location filename="rust_strings.h" line="686"/>
         <source>Take a photo with your phone&apos;s camera and paste it here</source>
         <translation>Ambil foto dengan kamera ponsel Anda lalu tempel di sini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="686"/>
+        <location filename="rust_strings.h" line="687"/>
         <source>Take photo with phone</source>
         <translation>Ambil foto dengan ponsel</translation>
     </message>
@@ -12391,187 +12396,187 @@ Kebutuhannya
 <context>
     <name>Keymap</name>
     <message>
-        <location filename="rust_strings.h" line="687"/>
+        <location filename="rust_strings.h" line="688"/>
         <source>Back button</source>
         <translation>Tombol Kembali</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="688"/>
+        <location filename="rust_strings.h" line="689"/>
         <source>Backspace</source>
         <translation>Backspace</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="689"/>
+        <location filename="rust_strings.h" line="690"/>
         <source>Caps Lock</source>
         <translation>Caps Lock</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="690"/>
+        <location filename="rust_strings.h" line="691"/>
         <source>Couldn&apos;t make a new key mapping.</source>
         <translation>Tidak dapat membuat pemetaan tombol baru.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="691"/>
+        <location filename="rust_strings.h" line="692"/>
         <source>Couldn&apos;t save the key mapping.</source>
         <translation>Tidak dapat menyimpan pemetaan tombol.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="692"/>
+        <location filename="rust_strings.h" line="693"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="693"/>
+        <location filename="rust_strings.h" line="694"/>
         <source>Down</source>
         <translation>Panah bawah</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="694"/>
+        <location filename="rust_strings.h" line="695"/>
         <source>End</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="695"/>
+        <location filename="rust_strings.h" line="696"/>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="696"/>
+        <location filename="rust_strings.h" line="697"/>
         <source>Esc</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="697"/>
+        <location filename="rust_strings.h" line="698"/>
         <source>Forward button</source>
         <translation>Tombol Maju</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="698"/>
+        <location filename="rust_strings.h" line="699"/>
         <source>Home</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="699"/>
+        <location filename="rust_strings.h" line="700"/>
         <source>Insert</source>
         <translation>Insert</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="700"/>
+        <location filename="rust_strings.h" line="701"/>
         <source>Key mapping saved.</source>
         <translation>Pemetaan tombol disimpan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>Left</source>
         <translation>Panah kiri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="703"/>
         <source>Left Alt</source>
         <translation>Alt kiri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="704"/>
         <source>Left Cmd</source>
         <translation>Cmd kiri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Left Ctrl</source>
         <translation>Ctrl kiri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>Left Shift</source>
         <translation>Shift kiri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="707"/>
         <source>Left Win</source>
         <translation>Win kiri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="708"/>
         <source>Left click</source>
         <translation>Klik kiri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="709"/>
         <source>Middle click</source>
         <translation>Klik tengah</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>Num %1</source>
         <translation>Num %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>Num Enter</source>
         <translation>Num Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>Page Down</source>
         <translation>Page Down</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>Page Up</source>
         <translation>Page Up</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>Right</source>
         <translation>Panah kanan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>Right Alt</source>
         <translation>Alt kanan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="716"/>
         <source>Right Cmd</source>
         <translation>Cmd kanan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="717"/>
         <source>Right Ctrl</source>
         <translation>Ctrl kanan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="717"/>
+        <location filename="rust_strings.h" line="718"/>
         <source>Right Shift</source>
         <translation>Shift kanan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="718"/>
+        <location filename="rust_strings.h" line="719"/>
         <source>Right Win</source>
         <translation>Win kanan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="719"/>
+        <location filename="rust_strings.h" line="720"/>
         <source>Right click</source>
         <translation>Klik kanan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="720"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>Space</source>
         <translation>Spasi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="721"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>Tab</source>
         <translation>Tab</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="722"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>This isn&apos;t a key mapping NectarLink can read.</source>
         <translation>Ini bukan pemetaan tombol yang dapat dibaca NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="723"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>Up</source>
         <translation>Panah atas</translation>
     </message>
@@ -12696,47 +12701,47 @@ Kebutuhannya
 <context>
     <name>Links</name>
     <message>
-        <location filename="rust_strings.h" line="724"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>%1: tap the notification on your phone to continue watching.</source>
         <translation>%1: ketuk notifikasi di ponsel Anda untuk lanjut menonton.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="725"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>%1: tap the notification on your phone to open in Maps.</source>
         <translation>%1: ketuk notifikasi di ponsel Anda untuk membuka di Maps.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="726"/>
+        <location filename="rust_strings.h" line="727"/>
         <source>Copy a link or address first</source>
         <translation>Salin tautan atau alamat terlebih dahulu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="727"/>
+        <location filename="rust_strings.h" line="728"/>
         <source>Copy a web link (https://…), geo: URI, or street address, then choose this again.</source>
         <translation>Salin tautan web (https://…), URI geo:, atau alamat jalan, lalu pilih ini lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="728"/>
+        <location filename="rust_strings.h" line="729"/>
         <source>Copy a web link, video URL, or street address, then choose this again to open it on your phone.</source>
         <translation>Salin tautan web, URL video, atau alamat jalan, lalu pilih ini lagi untuk membukanya di ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="729"/>
+        <location filename="rust_strings.h" line="730"/>
         <source>Couldn&apos;t send it</source>
         <translation>Tidak dapat mengirimnya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="730"/>
+        <location filename="rust_strings.h" line="731"/>
         <source>It opened in the browser there.</source>
         <translation>Tautan terbuka di browser di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="731"/>
+        <location filename="rust_strings.h" line="732"/>
         <source>No phone to open it on</source>
         <translation>Tidak ada ponsel untuk membukanya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="732"/>
+        <location filename="rust_strings.h" line="733"/>
         <source>Pair a phone first, or turn on opening links on your phone.</source>
         <translation>Pasangkan ponsel terlebih dahulu, atau aktifkan pembukaan tautan di ponsel Anda.</translation>
     </message>
@@ -12745,22 +12750,22 @@ Kebutuhannya
         <translation type="vanished">Pasangkan ponsel terlebih dahulu, atau aktifkan pembukaan tautan di ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="733"/>
+        <location filename="rust_strings.h" line="734"/>
         <source>Sent to %1</source>
         <translation>Terkirim ke %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="734"/>
+        <location filename="rust_strings.h" line="735"/>
         <source>Tap the notification on your phone to open it.</source>
         <translation>Ketuk notifikasi di ponsel Anda untuk membukanya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="735"/>
+        <location filename="rust_strings.h" line="736"/>
         <source>That&apos;s not a link or address</source>
         <translation>Itu bukan tautan atau alamat</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="736"/>
+        <location filename="rust_strings.h" line="737"/>
         <source>Update NectarLink on %1.</source>
         <translation>Perbarui NectarLink di %1.</translation>
     </message>
@@ -12988,7 +12993,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="36"/>
-        <location filename="../qml/MainWindow.qml" line="892"/>
+        <location filename="../qml/MainWindow.qml" line="894"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -13038,42 +13043,42 @@ Kebutuhannya
         <translation>Berhenti membagikan layar PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="880"/>
+        <location filename="../qml/MainWindow.qml" line="882"/>
         <source>Commands</source>
         <translation>Perintah</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="882"/>
+        <location filename="../qml/MainWindow.qml" line="884"/>
         <source>Command palette (%1)</source>
         <translation>Palet perintah (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="883"/>
+        <location filename="../qml/MainWindow.qml" line="885"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>Palet perintah (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="894"/>
+        <location filename="../qml/MainWindow.qml" line="896"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>Berkas, klip, tautan, foto, rekaman, dan sesi</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="907"/>
+        <location filename="../qml/MainWindow.qml" line="909"/>
         <source>Clear chat</source>
         <translation>Kosongkan chat</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="921"/>
+        <location filename="../qml/MainWindow.qml" line="923"/>
         <source>Customize</source>
         <translation>Sesuaikan</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="922"/>
+        <location filename="../qml/MainWindow.qml" line="924"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>Sesuaikan Beranda (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="941"/>
+        <location filename="../qml/MainWindow.qml" line="943"/>
         <source>Waiting to send (%1)</source>
         <translation>Menunggu dikirim (%1)</translation>
     </message>
@@ -13082,12 +13087,12 @@ Kebutuhannya
         <translation type="vanished">Pengiriman tertunda (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="942"/>
+        <location filename="../qml/MainWindow.qml" line="944"/>
         <source>Refresh</source>
         <translation>Muat ulang</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="969"/>
+        <location filename="../qml/MainWindow.qml" line="971"/>
         <source>What&apos;s new</source>
         <translation>Yang baru</translation>
     </message>
@@ -13219,22 +13224,22 @@ Kebutuhannya
 <context>
     <name>Media</name>
     <message>
-        <location filename="rust_strings.h" line="737"/>
+        <location filename="rust_strings.h" line="738"/>
         <source>%1 on %2</source>
         <translation>%1 di %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="738"/>
+        <location filename="rust_strings.h" line="739"/>
         <source>Media is turned off for that device.</source>
         <translation>Media dimatikan untuk perangkat itu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="739"/>
+        <location filename="rust_strings.h" line="740"/>
         <source>That player can&apos;t do that.</source>
         <translation>Pemutar itu tidak dapat melakukan itu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="740"/>
+        <location filename="rust_strings.h" line="741"/>
         <source>That player isn&apos;t playing anymore.</source>
         <translation>Pemutar itu tidak lagi memutar.</translation>
     </message>
@@ -13362,62 +13367,62 @@ Kebutuhannya
 <context>
     <name>MediaTray</name>
     <message>
-        <location filename="rust_strings.h" line="741"/>
+        <location filename="rust_strings.h" line="742"/>
         <source>%1 on %2</source>
         <translation>%1 di %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="742"/>
+        <location filename="rust_strings.h" line="743"/>
         <source>%1 on this PC</source>
         <translation>%1 di PC ini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="743"/>
+        <location filename="rust_strings.h" line="744"/>
         <source>%1 on your phone</source>
         <translation>%1 di ponsel Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="744"/>
+        <location filename="rust_strings.h" line="745"/>
         <source>A player</source>
         <translation>Sebuah pemutar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="745"/>
+        <location filename="rust_strings.h" line="746"/>
         <source>NectarLink media</source>
         <translation>Media NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="746"/>
+        <location filename="rust_strings.h" line="747"/>
         <source>Next</source>
         <translation>Lagu berikutnya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="747"/>
+        <location filename="rust_strings.h" line="748"/>
         <source>Nothing playing</source>
         <translation>Tidak ada yang diputar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="748"/>
+        <location filename="rust_strings.h" line="749"/>
         <source>Open Now playing</source>
         <translation>Buka Sedang diputar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="749"/>
+        <location filename="rust_strings.h" line="750"/>
         <source>Pause</source>
         <translation>Jeda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="750"/>
+        <location filename="rust_strings.h" line="751"/>
         <source>Paused</source>
         <translation>Dijeda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="751"/>
+        <location filename="rust_strings.h" line="752"/>
         <source>Play</source>
         <translation>Putar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="752"/>
+        <location filename="rust_strings.h" line="753"/>
         <source>Previous</source>
         <translation>Lagu sebelumnya</translation>
     </message>
@@ -13494,7 +13499,7 @@ Kebutuhannya
 <context>
     <name>Messages</name>
     <message>
-        <location filename="rust_strings.h" line="754"/>
+        <location filename="rust_strings.h" line="755"/>
         <source>Attachment is %1 (MMS supports up to 900 KB)</source>
         <translation>Ukuran lampiran %1 (MMS mendukung hingga 900 KB)</translation>
     </message>
@@ -13503,32 +13508,32 @@ Kebutuhannya
         <translation type="vanished">Pesan grup belum dapat dikirim dari PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="763"/>
+        <location filename="rust_strings.h" line="764"/>
         <source>Only image or voice-note audio files can be attached.</source>
         <translation>Hanya gambar atau berkas audio catatan suara yang dapat dilampirkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="771"/>
+        <location filename="rust_strings.h" line="772"/>
         <source>The text wasn&apos;t sent: this conversation isn&apos;t loaded yet. Try again in a moment.</source>
         <translation>Pesan tidak terkirim: percakapan ini belum dimuat. Coba lagi sebentar lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="764"/>
+        <location filename="rust_strings.h" line="765"/>
         <source>Picture saved.</source>
         <translation>Gambar disimpan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="753"/>
+        <location filename="rust_strings.h" line="754"/>
         <source>All</source>
         <translation>Semua</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="769"/>
+        <location filename="rust_strings.h" line="770"/>
         <source>The picture couldn&apos;t be saved.</source>
         <translation>Gambar tidak dapat disimpan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="770"/>
+        <location filename="rust_strings.h" line="771"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>Lembar berbagi tidak dapat dibuka.</translation>
     </message>
@@ -13537,72 +13542,72 @@ Kebutuhannya
         <translation type="vanished">Tidak dapat mengirim balasan itu. Notifikasinya mungkin sudah ditutup di ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="755"/>
+        <location filename="rust_strings.h" line="756"/>
         <source>Couldn&apos;t delete on the phone: it doesn&apos;t delete texts for this PC. It was removed from this PC only.</source>
         <translation>Tidak bisa menghapus di ponsel: ponsel tidak menghapus pesan untuk PC ini. Hanya dihapus dari PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="756"/>
+        <location filename="rust_strings.h" line="757"/>
         <source>Couldn&apos;t delete on the phone: it isn&apos;t connected. It was removed from this PC only.</source>
         <translation>Tidak bisa menghapus di ponsel: ponsel tidak terhubung. Hanya dihapus dari PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="757"/>
+        <location filename="rust_strings.h" line="758"/>
         <source>Couldn&apos;t delete on the phone: its messages refused the change (some phones don&apos;t allow it). It was removed from this PC only.</source>
         <translation>Tidak bisa menghapus di ponsel: pesannya menolak perubahan (beberapa ponsel tidak mengizinkannya). Hanya dihapus dari PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="758"/>
+        <location filename="rust_strings.h" line="759"/>
         <source>Couldn&apos;t delete on the phone: messages are turned off for this PC there. It was removed from this PC only.</source>
         <translation>Tidak bisa menghapus di ponsel: pesan dimatikan di sana untuk PC ini. Hanya dihapus dari PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="759"/>
+        <location filename="rust_strings.h" line="760"/>
         <source>Couldn&apos;t send that reply. The notification is gone from your phone, or shows another chat now.</source>
         <translation>Tidak dapat mengirim balasan itu. Notifikasinya sudah hilang dari ponsel Anda, atau kini menampilkan chat lain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="760"/>
+        <location filename="rust_strings.h" line="761"/>
         <source>Messages are turned off for this phone.</source>
         <translation>Pesan dinonaktifkan untuk ponsel ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="761"/>
+        <location filename="rust_strings.h" line="762"/>
         <source>No phone can send texts from this PC right now.</source>
         <translation>Saat ini tidak ada ponsel yang bisa mengirim SMS dari PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="762"/>
+        <location filename="rust_strings.h" line="763"/>
         <source>Notifications are turned off for this phone.</source>
         <translation>Notifikasi dinonaktifkan untuk ponsel ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="765"/>
+        <location filename="rust_strings.h" line="766"/>
         <source>That attachment or message is too large (MMS supports up to 900 KB).</source>
         <translation>Lampiran atau pesan itu terlalu besar (MMS mendukung hingga 900 KB).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="766"/>
+        <location filename="rust_strings.h" line="767"/>
         <source>The phone couldn&apos;t send it.</source>
         <translation>Ponsel tidak dapat mengirimnya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="767"/>
+        <location filename="rust_strings.h" line="768"/>
         <source>The phone doesn&apos;t send texts for this PC. Allow it in the NectarLink app on the phone.</source>
         <translation>Ponsel tidak mengirim SMS untuk PC ini. Izinkan di aplikasi NectarLink di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="768"/>
+        <location filename="rust_strings.h" line="769"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Ponsel tidak terhubung.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="772"/>
+        <location filename="rust_strings.h" line="773"/>
         <source>To reply to a group, update NectarLink on the phone.</source>
         <translation>Untuk membalas grup, perbarui NectarLink di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="773"/>
+        <location filename="rust_strings.h" line="774"/>
         <source>To text a group, update NectarLink on the phone.</source>
         <translation>Untuk mengirim pesan ke grup, perbarui NectarLink di ponsel.</translation>
     </message>
@@ -13972,55 +13977,55 @@ Kebutuhannya
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="104"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="107"/>
         <source>Open image attachment</source>
         <translation>Buka lampiran gambar</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="158"/>
-        <location filename="../qml/components/MessagesBubble.qml" line="191"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="161"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="194"/>
         <source>Voice note</source>
         <translation>Catatan suara</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="197"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="200"/>
         <source> · Click to play</source>
         <translation> · Klik untuk memutar</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="197"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="200"/>
         <source> · Loading…</source>
         <translation> · Memuat…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="216"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="219"/>
         <source>Attachment (open it on the phone)</source>
         <translation>Lampiran (buka di ponsel)</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="315"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="318"/>
         <source>Not sent</source>
         <translation>Tidak terkirim</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="316"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="319"/>
         <source>Sending…</source>
         <translation>Mengirim…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="355"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="358"/>
         <location filename="../qml/components/MessagesChatHeader.qml" line="135"/>
         <location filename="../qml/pages/MessagesPage.qml" line="406"/>
         <source>Copy text</source>
         <translation>Salin teks</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="374"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="377"/>
         <source>Copied</source>
         <translation>Disalin</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesBubble.qml" line="374"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="377"/>
         <source>Copy code %1</source>
         <translation>Salin kode %1</translation>
     </message>
@@ -14305,257 +14310,262 @@ Kebutuhannya
 <context>
     <name>Mirror</name>
     <message>
-        <location filename="rust_strings.h" line="780"/>
+        <location filename="rust_strings.h" line="781"/>
         <source>Couldn&apos;t start recording.</source>
         <translation>Tidak dapat memulai perekaman.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="781"/>
+        <location filename="rust_strings.h" line="782"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
         <translation>HDC tidak dapat melihat %1. Periksa kabel atau alamat nirkabel di Pengaturan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="782"/>
+        <location filename="rust_strings.h" line="783"/>
         <source>HDC didn&apos;t take that: %1</source>
         <translation>HDC tidak menerimanya: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="784"/>
+        <location filename="rust_strings.h" line="785"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>Menurunkan kualitas gambar agar PC ini tetap lancar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="785"/>
+        <location filename="rust_strings.h" line="786"/>
         <source>Mirror recording</source>
         <translation>Rekaman mirror</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="786"/>
+        <location filename="rust_strings.h" line="787"/>
         <source>Mirror screenshot</source>
         <translation>Tangkapan layar mirror</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="787"/>
+        <location filename="rust_strings.h" line="788"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>Mirroring dimatikan untuk ponsel ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="789"/>
+        <location filename="rust_strings.h" line="790"/>
         <source>Nothing was recorded, because no video arrived.</source>
         <translation>Tidak ada yang terekam, karena tidak ada video yang masuk.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="790"/>
+        <location filename="rust_strings.h" line="791"/>
         <source>On your phone, turn on Assist in NectarLink&apos;s settings</source>
         <translation>Di ponsel Anda, aktifkan Assist di pengaturan NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="792"/>
+        <location filename="rust_strings.h" line="793"/>
         <source>Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone&apos;s settings.</source>
         <translation>Layar ponsel mati selama mirroring ini terbuka. Agar selalu mati, aktifkan Matikan layar ponsel di pengaturan ponsel ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="793"/>
+        <location filename="rust_strings.h" line="794"/>
         <source>Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on.</source>
         <translation>Layar ponsel mati, sesuai pengaturan untuk ponsel ini. Tombol layar ponsel di bilah alat menyalakannya kembali.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="794"/>
+        <location filename="rust_strings.h" line="795"/>
         <source>Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it.</source>
         <translation>Layar ponsel mati, sesuai pengaturan untuk ponsel ini. Sentuh ponsel atau tekan tombol volume untuk menyalakannya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="795"/>
+        <location filename="rust_strings.h" line="796"/>
         <source>Phone screen on for a call or an alarm.</source>
         <translation>Layar ponsel menyala karena panggilan atau alarm.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="796"/>
+        <location filename="rust_strings.h" line="797"/>
         <source>Phone screen on: it was picked up.</source>
         <translation>Layar ponsel menyala: ponsel diangkat.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="800"/>
+        <location filename="rust_strings.h" line="801"/>
         <source>Recording from %1 in %2 files, saved in Downloads/Nectarlink</source>
         <translation>Rekaman dari %1 dalam %2 berkas, disimpan di Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="801"/>
+        <location filename="rust_strings.h" line="802"/>
         <source>Recording from %1 in %2 files, saved in Downloads\Nectarlink</source>
         <translation>Rekaman dari %1 dalam %2 berkas, disimpan di Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="802"/>
+        <location filename="rust_strings.h" line="803"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>Rekaman dari %1, disimpan di Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="803"/>
+        <location filename="rust_strings.h" line="804"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>Rekaman dari %1, disimpan di Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="805"/>
+        <location filename="rust_strings.h" line="806"/>
         <source>Saved %1</source>
         <translation>%1 disimpan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="806"/>
+        <location filename="rust_strings.h" line="807"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>%1 disimpan ke Downloads/Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="807"/>
+        <location filename="rust_strings.h" line="808"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>%1 disimpan ke Downloads\Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="808"/>
+        <location filename="rust_strings.h" line="809"/>
         <source>Saved the recording in %1 files to Downloads/Nectarlink.</source>
         <translation>Rekaman disimpan dalam %1 berkas ke Downloads/Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="809"/>
+        <location filename="rust_strings.h" line="810"/>
         <source>Saved the recording in %1 files to Downloads\Nectarlink.</source>
         <translation>Rekaman disimpan dalam %1 berkas ke Downloads\Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="811"/>
+        <location filename="rust_strings.h" line="812"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>Tangkapan layar disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="812"/>
+        <location filename="rust_strings.h" line="813"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>Tangkapan layar dari %1, disimpan di Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="813"/>
+        <location filename="rust_strings.h" line="814"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>Tangkapan layar dari %1, disimpan di Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="814"/>
+        <location filename="rust_strings.h" line="815"/>
         <source>Sending %1 files…</source>
         <translation>Mengirim %1 berkas…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="815"/>
+        <location filename="rust_strings.h" line="816"/>
         <source>Sending %1…</source>
         <translation>Mengirim %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="816"/>
+        <location filename="rust_strings.h" line="817"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Siapkan Wireless debugging di NectarLink pada ponsel untuk membuka aplikasinya di sini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="817"/>
+        <location filename="rust_strings.h" line="818"/>
         <source>Show in folder</source>
         <translation>Tampilkan di folder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="819"/>
+        <location filename="rust_strings.h" line="820"/>
         <source>The app didn&apos;t open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging.</source>
         <translation>Aplikasi tidak terbuka di ponsel. Coba lagi, atau buka NectarLink di ponsel untuk memeriksa Wireless debugging.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="821"/>
+        <source>The connection to %1 was lost.</source>
+        <translation>Koneksi ke %1 terputus.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="823"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>Ponsel mengabaikan ketukan dari PC ini. Di Opsi pengembang, aktifkan USB debugging (Security settings).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="822"/>
+        <location filename="rust_strings.h" line="824"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Ponsel tidak terhubung.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="823"/>
+        <location filename="rust_strings.h" line="825"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>Tangkapan layar tidak dapat disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="824"/>
+        <location filename="rust_strings.h" line="826"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>Tangkapan layar tidak dapat disimpan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="825"/>
+        <location filename="rust_strings.h" line="827"/>
         <source>This PC can&apos;t decode %1 video.</source>
         <translation>PC ini tidak dapat mendekode video %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="826"/>
+        <location filename="rust_strings.h" line="828"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>PC ini tidak dapat mendekode video ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="818"/>
+        <location filename="rust_strings.h" line="819"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Untuk menampilkan video ponsel, Windows memerlukan Media Feature Pack. Tambahkan di Pengaturan › Sistem › Fitur opsional.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="827"/>
+        <location filename="rust_strings.h" line="829"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>PC ini kembali lancar: gambar lebih tajam</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="829"/>
+        <location filename="rust_strings.h" line="831"/>
         <source>This phone&apos;s app doesn&apos;t share its screen yet. Update NectarLink on the phone.</source>
         <translation>Aplikasi di ponsel ini belum membagikan layarnya. Perbarui NectarLink di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="830"/>
+        <location filename="rust_strings.h" line="832"/>
         <source>Turning the phone to landscape</source>
         <translation>Memutar ponsel ke lanskap</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="831"/>
+        <location filename="rust_strings.h" line="833"/>
         <source>Turning the phone to portrait</source>
         <translation>Memutar ponsel ke potret</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="833"/>
+        <location filename="rust_strings.h" line="835"/>
         <source>Wait for the screen to appear first.</source>
         <translation>Tunggu layar muncul terlebih dahulu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="791"/>
+        <location filename="rust_strings.h" line="792"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="820"/>
+        <location filename="rust_strings.h" line="822"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>Ponsel tidak dapat membuka aplikasi: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="776"/>
+        <location filename="rust_strings.h" line="777"/>
         <source>Couldn&apos;t copy screenshot</source>
         <translation>Tidak dapat menyalin tangkapan layar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="775"/>
+        <location filename="rust_strings.h" line="776"/>
         <source>Controlling through HDC</source>
         <translation>Mengontrol lewat HDC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="777"/>
+        <location filename="rust_strings.h" line="778"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
         <translation>Tidak dapat membaca ukuran layar ponsel lewat HDC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="778"/>
+        <location filename="rust_strings.h" line="779"/>
         <source>Couldn&apos;t save screenshot</source>
         <translation>Tidak dapat menyimpan tangkapan layar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="779"/>
+        <location filename="rust_strings.h" line="780"/>
         <source>Couldn&apos;t start recording</source>
         <translation>Tidak dapat mulai merekam</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="783"/>
+        <location filename="rust_strings.h" line="784"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>Ponsel tetap aktif selama mirroring</translation>
     </message>
@@ -14564,47 +14574,47 @@ Kebutuhannya
         <translation type="vanished">Di ponsel, ketuk Izinkan atau nyalakan Kontrol dari PC di NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="797"/>
+        <location filename="rust_strings.h" line="798"/>
         <source>Phone screen turned back on</source>
         <translation>Layar ponsel dinyalakan kembali</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="798"/>
+        <location filename="rust_strings.h" line="799"/>
         <source>Phone screen turned off</source>
         <translation>Layar ponsel dimatikan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="799"/>
+        <location filename="rust_strings.h" line="800"/>
         <source>Phone sleep timeout restored</source>
         <translation>Waktu tidur ponsel dipulihkan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="804"/>
+        <location filename="rust_strings.h" line="805"/>
         <source>Recording started</source>
         <translation>Perekaman dimulai</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="810"/>
+        <location filename="rust_strings.h" line="811"/>
         <source>Screenshot copied to clipboard</source>
         <translation>Tangkapan layar disalin ke papan klip</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="828"/>
+        <location filename="rust_strings.h" line="830"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>Ponsel ini tidak dapat mirroring dengan kualitas itu, jadi menggunakan Seimbang</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="832"/>
+        <location filename="rust_strings.h" line="834"/>
         <source>Wait for the screen to appear first</source>
         <translation>Tunggu hingga layar muncul terlebih dahulu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="788"/>
+        <location filename="rust_strings.h" line="789"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>Pencerminan berhenti karena %1 menjauh.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="774"/>
+        <location filename="rust_strings.h" line="775"/>
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 jauh dari PC ini. Dekatkan untuk mencerminkan layarnya.</translation>
     </message>
@@ -14612,32 +14622,32 @@ Kebutuhannya
 <context>
     <name>MirrorDrag</name>
     <message>
-        <location filename="rust_strings.h" line="834"/>
+        <location filename="rust_strings.h" line="836"/>
         <source>That file couldn&apos;t be kept on this PC.</source>
         <translation>Berkas itu tidak dapat disimpan di PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="835"/>
+        <location filename="rust_strings.h" line="837"/>
         <source>That file is gone from the phone.</source>
         <translation>Berkas itu sudah tidak ada di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="836"/>
+        <location filename="rust_strings.h" line="838"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Ponsel tidak dapat mengirim berkas itu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="837"/>
+        <location filename="rust_strings.h" line="839"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>Ponsel tidak membagikan itu dengan PC ini. Izinkan di NectarLink pada ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="838"/>
+        <location filename="rust_strings.h" line="840"/>
         <source>The phone is away from this PC.</source>
         <translation>Ponsel jauh dari PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="839"/>
+        <location filename="rust_strings.h" line="841"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Ponsel tidak terhubung.</translation>
     </message>
@@ -15178,7 +15188,7 @@ Kebutuhannya
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="840"/>
+        <location filename="rust_strings.h" line="842"/>
         <source>No video frames were recorded yet.</source>
         <translation>Belum ada frame video yang direkam.</translation>
     </message>
@@ -15444,72 +15454,72 @@ Kebutuhannya
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="841"/>
+        <location filename="rust_strings.h" line="843"/>
         <source>Code copied</source>
         <translation>Kode disalin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="842"/>
+        <location filename="rust_strings.h" line="844"/>
         <source>Copied</source>
         <translation>Disalin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="843"/>
+        <location filename="rust_strings.h" line="845"/>
         <source>Copy code</source>
         <translation>Salin kode</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="844"/>
+        <location filename="rust_strings.h" line="846"/>
         <source>Dismiss</source>
         <translation>Tutup</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="845"/>
+        <location filename="rust_strings.h" line="847"/>
         <source>Dismissed %1 from %2</source>
         <translation>%1 dari %2 ditutup</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="846"/>
+        <location filename="rust_strings.h" line="848"/>
         <source>Dismissed %1 notifications</source>
         <translation>%1 notifikasi ditutup</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="847"/>
+        <location filename="rust_strings.h" line="849"/>
         <source>Dismissed from %1</source>
         <translation>Ditutup dari %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="850"/>
+        <location filename="rust_strings.h" line="852"/>
         <source>Notification dismissed</source>
         <translation>Notifikasi ditutup</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="851"/>
+        <location filename="rust_strings.h" line="853"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="852"/>
+        <location filename="rust_strings.h" line="854"/>
         <source>Reply</source>
         <translation>Balas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="854"/>
+        <location filename="rust_strings.h" line="856"/>
         <source>That notification is gone from the phone.</source>
         <translation>Notifikasi itu sudah hilang dari ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="853"/>
+        <location filename="rust_strings.h" line="855"/>
         <source>Send</source>
         <translation>Kirim</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="849"/>
+        <location filename="rust_strings.h" line="851"/>
         <source>No code from the last 2 minutes.</source>
         <translation>Tidak ada kode dari 2 menit terakhir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="848"/>
+        <location filename="rust_strings.h" line="850"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>Lepaskan tombol pintasan untuk mengetik kode.</translation>
     </message>
@@ -15920,74 +15930,74 @@ Kebutuhannya
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="855"/>
+        <location filename="rust_strings.h" line="857"/>
         <source>OBS asks for a password. Add it in Settings › Control › OBS Studio.</source>
         <oldsource>OBS asks for a password. Add it in Settings › Shortcuts &amp; Rules › OBS Studio.</oldsource>
         <translation>OBS meminta kata sandi. Tambahkan di Pengaturan › Kontrol › OBS Studio.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="856"/>
+        <location filename="rust_strings.h" line="858"/>
         <source>OBS closed the connection.</source>
         <translation>OBS menutup koneksi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="857"/>
+        <location filename="rust_strings.h" line="859"/>
         <source>OBS didn&apos;t accept the connection.</source>
         <translation>OBS tidak menerima koneksi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="858"/>
+        <location filename="rust_strings.h" line="860"/>
         <source>OBS didn&apos;t answer in time.</source>
         <translation>OBS tidak merespons tepat waktu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="859"/>
+        <location filename="rust_strings.h" line="861"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>OBS tidak terjangkau di port %1. Aktifkan server WebSocket-nya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="860"/>
+        <location filename="rust_strings.h" line="862"/>
         <source>OBS refused the connection.</source>
         <translation>OBS menolak koneksi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="861"/>
+        <location filename="rust_strings.h" line="863"/>
         <source>OBS rejected the password. Check it in Settings › Control › OBS Studio.</source>
         <oldsource>OBS rejected the password. Check it in Settings › Shortcuts &amp; Rules › OBS Studio.</oldsource>
         <translation>OBS menolak kata sandi. Periksa di Pengaturan › Kontrol › OBS Studio.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="862"/>
+        <location filename="rust_strings.h" line="864"/>
         <source>OBS sent an oversized message.</source>
         <translation>OBS mengirim pesan yang terlalu besar.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="863"/>
+        <location filename="rust_strings.h" line="865"/>
         <source>OBS sent an unexpected greeting.</source>
         <translation>OBS mengirim salam yang tidak terduga.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="864"/>
+        <location filename="rust_strings.h" line="866"/>
         <source>OBS sent an unreadable login challenge.</source>
         <translation>OBS mengirim tantangan autentikasi yang tidak terbaca.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="865"/>
+        <location filename="rust_strings.h" line="867"/>
         <source>OBS sent unreadable data.</source>
         <translation>OBS mengirim data yang tidak terbaca.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="866"/>
+        <location filename="rust_strings.h" line="868"/>
         <source>OBS: %1</source>
         <translation>OBS: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="867"/>
+        <location filename="rust_strings.h" line="869"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>Layanan di port tersebut bukan OBS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="868"/>
+        <location filename="rust_strings.h" line="870"/>
         <source>the request failed</source>
         <translation>permintaan gagal</translation>
     </message>
@@ -16241,31 +16251,36 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="525"/>
+        <source>Pairing was cancelled on the other device.</source>
+        <translation>Pemasangan dibatalkan di perangkat lain.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>Tidak dapat menjangkau ponsel. Pastikan kedua perangkat berada di jaringan yang sama.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>Perangkat lain belum siap untuk pemasangan. Buka layar pemasangannya, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
         <source>The code expired.</source>
         <translation>Kode kedaluwarsa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="529"/>
         <source>Something went wrong. Try again.</source>
         <translation>Terjadi kesalahan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="535"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="536"/>
         <source>Try again</source>
         <translation>Coba lagi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="545"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="546"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
@@ -16273,17 +16288,17 @@ Kebutuhannya
 <context>
     <name>PcAudio</name>
     <message>
-        <location filename="rust_strings.h" line="869"/>
+        <location filename="rust_strings.h" line="871"/>
         <source>%1 isn&apos;t getting this PC&apos;s sound: Media is off for it. Turn it on in Settings, then try again.</source>
         <translation>%1 tidak menerima suara PC ini: Media nonaktif untuk perangkat itu. Aktifkan di Pengaturan, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="870"/>
+        <location filename="rust_strings.h" line="872"/>
         <source>Phone as speaker turned off: it needs parec or pw-record to record this PC&apos;s sound. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
         <translation>Ponsel sebagai speaker dimatikan: fitur ini memerlukan parec atau pw-record untuk merekam suara PC ini. Instal pulseaudio-utils atau pipewire-bin, lalu nyalakan lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="871"/>
+        <location filename="rust_strings.h" line="873"/>
         <source>Phone as speaker turned off: this PC&apos;s sound couldn&apos;t be recorded. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
         <translation>Ponsel sebagai speaker dimatikan: suara PC ini tidak dapat direkam. Pastikan PipeWire atau PulseAudio berjalan, lalu nyalakan lagi.</translation>
     </message>
@@ -16291,7 +16306,7 @@ Kebutuhannya
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="872"/>
+        <location filename="rust_strings.h" line="874"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>Jendela pemutar tidak ditemukan. Putar video di PC ini lagi, lalu aktifkan Putar di ponsel.</translation>
     </message>
@@ -16299,7 +16314,7 @@ Kebutuhannya
 <context>
     <name>PcStorage</name>
     <message>
-        <location filename="rust_strings.h" line="873"/>
+        <location filename="rust_strings.h" line="875"/>
         <source>%1 can&apos;t see this PC&apos;s folders yet. Turn on “See this PC&apos;s folders” for it in Settings › Files.</source>
         <translation>%1 belum dapat melihat folder PC ini. Aktifkan “Lihat folder PC ini” untuk perangkat itu di Pengaturan › Berkas.</translation>
     </message>
@@ -16569,207 +16584,207 @@ Kebutuhannya
 <context>
     <name>PhoneFiles</name>
     <message>
-        <location filename="rust_strings.h" line="874"/>
+        <location filename="rust_strings.h" line="876"/>
         <source>%1 could run a program on this PC, so it doesn&apos;t open from here. Save it to the PC first if you trust it.</source>
         <translation>%1 dapat menjalankan program di PC ini, jadi tidak dibuka dari sini. Simpan dulu ke PC jika Anda memercayainya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="875"/>
+        <location filename="rust_strings.h" line="877"/>
         <source>%1 couldn&apos;t be brought over.</source>
         <translation>%1 tidak dapat diambil ke PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="876"/>
+        <location filename="rust_strings.h" line="878"/>
         <source>%1 couldn&apos;t be deleted.</source>
         <translation>%1 tidak dapat dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="877"/>
+        <location filename="rust_strings.h" line="879"/>
         <source>%1 couldn&apos;t be moved.</source>
         <translation>%1 tidak dapat dipindahkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="878"/>
+        <location filename="rust_strings.h" line="880"/>
         <source>%1 couldn&apos;t be sent.</source>
         <translation>%1 tidak dapat dikirim.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="879"/>
+        <location filename="rust_strings.h" line="881"/>
         <source>%1 is too large to open from here. Save it to the PC instead.</source>
         <translation>%1 terlalu besar untuk dibuka dari sini. Simpan ke PC saja.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="880"/>
+        <location filename="rust_strings.h" line="882"/>
         <source>%1 isn&apos;t a kind of file that opens from here. Save it to the PC first if you trust it.</source>
         <translation>%1 bukan jenis berkas yang bisa dibuka dari sini. Simpan dulu ke PC jika Anda memercayainya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="881"/>
+        <location filename="rust_strings.h" line="883"/>
         <source>A name can&apos;t have / or \ in it, or be . or ..</source>
         <translation>Nama tidak boleh berisi / atau \, atau berupa . atau ..</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="882"/>
+        <location filename="rust_strings.h" line="884"/>
         <source>Deleted %1 items.</source>
         <translation>%1 item dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="883"/>
+        <location filename="rust_strings.h" line="885"/>
         <source>Deleted %1.</source>
         <translation>%1 dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="884"/>
+        <location filename="rust_strings.h" line="886"/>
         <source>Deleted 1 item.</source>
         <translation>1 item dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="885"/>
+        <location filename="rust_strings.h" line="887"/>
         <source>Moved %1 items to %2.</source>
         <translation>%1 item dipindahkan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="886"/>
+        <location filename="rust_strings.h" line="888"/>
         <source>Moved %1 items to the phone&apos;s trash and deleted %2.</source>
         <translation>%1 item dipindahkan ke sampah ponsel dan %2 dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="887"/>
+        <location filename="rust_strings.h" line="889"/>
         <source>Moved %1 items to the phone&apos;s trash.</source>
         <translation>%1 item dipindahkan ke sampah ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="888"/>
+        <location filename="rust_strings.h" line="890"/>
         <source>Moved %1 to %2.</source>
         <translation>%1 dipindahkan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="889"/>
+        <location filename="rust_strings.h" line="891"/>
         <source>Moved %1 to the phone&apos;s trash.</source>
         <translation>%1 dipindahkan ke sampah ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="890"/>
+        <location filename="rust_strings.h" line="892"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 item dipindahkan ke %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="891"/>
+        <location filename="rust_strings.h" line="893"/>
         <source>Moved 1 item to the phone&apos;s trash.</source>
         <translation>1 item dipindahkan ke sampah ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="892"/>
+        <location filename="rust_strings.h" line="894"/>
         <source>New folder</source>
         <translation>Folder baru</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="894"/>
+        <location filename="rust_strings.h" line="896"/>
         <source>Nothing was saved.</source>
         <translation>Tidak ada yang disimpan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="895"/>
+        <location filename="rust_strings.h" line="897"/>
         <source>Nothing was sent.</source>
         <translation>Tidak ada yang dikirim.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="896"/>
+        <location filename="rust_strings.h" line="898"/>
         <source>Saved %1 files to %2.</source>
         <translation>%1 berkas disimpan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="897"/>
+        <location filename="rust_strings.h" line="899"/>
         <source>Saved %1 to %2.</source>
         <translation>%1 disimpan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="898"/>
+        <location filename="rust_strings.h" line="900"/>
         <source>Saved 1 file to %1.</source>
         <translation>1 berkas disimpan ke %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="899"/>
+        <location filename="rust_strings.h" line="901"/>
         <source>Sent %1 files to the phone.</source>
         <translation>%1 berkas dikirim ke ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="900"/>
+        <location filename="rust_strings.h" line="902"/>
         <source>Sent %1 to the phone.</source>
         <translation>%1 dikirim ke ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="901"/>
+        <location filename="rust_strings.h" line="903"/>
         <source>Sent 1 file to the phone.</source>
         <translation>1 berkas dikirim ke ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="902"/>
+        <location filename="rust_strings.h" line="904"/>
         <source>Some were left out: one Save takes up to %1 files, %2 folders deep.</source>
         <translation>Sebagian dilewati: sekali Simpan mencakup hingga %1 berkas, sedalam %2 folder.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="904"/>
+        <location filename="rust_strings.h" line="906"/>
         <source>That isn&apos;t a path on the phone. Try one like /DCIM/Camera.</source>
         <translation>Itu bukan jalur di ponsel. Coba yang seperti /DCIM/Camera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="905"/>
+        <location filename="rust_strings.h" line="907"/>
         <source>That&apos;s gone from the phone.</source>
         <translation>Itu sudah tidak ada di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="906"/>
+        <location filename="rust_strings.h" line="908"/>
         <source>The phone couldn&apos;t do that.</source>
         <translation>Ponsel tidak dapat melakukannya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="907"/>
+        <location filename="rust_strings.h" line="909"/>
         <source>The phone doesn&apos;t let this PC change its files.</source>
         <translation>Ponsel tidak mengizinkan PC ini mengubah berkasnya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="908"/>
+        <location filename="rust_strings.h" line="910"/>
         <source>The phone doesn&apos;t share its files with this PC.</source>
         <translation>Ponsel tidak membagikan berkasnya dengan PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="909"/>
+        <location filename="rust_strings.h" line="911"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Ponsel tidak terhubung.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="911"/>
+        <location filename="rust_strings.h" line="913"/>
         <source>There&apos;s already something called %1 here.</source>
         <translation>Sudah ada item bernama %1 di sini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="912"/>
+        <location filename="rust_strings.h" line="914"/>
         <source>There&apos;s no folder at %1 on the phone.</source>
         <translation>Tidak ada folder di %1 pada ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="913"/>
+        <location filename="rust_strings.h" line="915"/>
         <source>This PC couldn&apos;t write the file.</source>
         <translation>PC ini tidak dapat menulis berkas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="914"/>
+        <location filename="rust_strings.h" line="916"/>
         <source>Type a name.</source>
         <translation>Ketik nama.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="893"/>
+        <location filename="rust_strings.h" line="895"/>
         <source>Nothing could be brought over to drag.</source>
         <translation>Tidak ada yang dapat diambil untuk diseret.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="903"/>
+        <location filename="rust_strings.h" line="905"/>
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Sebagian dilewati: sekali seret mencakup hingga %1 berkas, sedalam %2 folder.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="910"/>
+        <location filename="rust_strings.h" line="912"/>
         <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
         <translation>Ruang di PC ini tidak cukup untuk mengambilnya agar bisa diseret: perlu %1. Kosongkan sebagian ruang lalu seret lagi.</translation>
     </message>
@@ -16777,54 +16792,54 @@ Kebutuhannya
 <context>
     <name>PhoneFilesPane</name>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="208"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="210"/>
         <source>Folder</source>
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="209"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="211"/>
         <source>Picture</source>
         <translation>Gambar</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="210"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="212"/>
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="211"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="213"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="212"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="214"/>
         <source>Document</source>
         <translation>Dokumen</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="213"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="215"/>
         <source>Archive</source>
         <translation>Arsip</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="214"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="216"/>
         <source>App package</source>
         <translation>Paket aplikasi</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="215"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="217"/>
         <source>File</source>
         <translation>Berkas</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="761"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="763"/>
         <source>Moving %n items. Open the folder they go to, then Move here.</source>
         <translation>
             <numerusform>Memindahkan %n item. Buka folder tujuannya, lalu pilih Pindahkan ke sini.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="806"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="808"/>
         <source>The phone has no trash for %n files. Delete them for good?</source>
         <translation>
             <numerusform>Ponsel tidak memiliki tempat sampah untuk %n berkas. Hapus permanen?</numerusform>
@@ -16847,38 +16862,38 @@ Kebutuhannya
         <translation type="vanished">%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="383"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="385"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Tekan lagi untuk memindahkan semuanya ke sampah ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="384"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="386"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Tekan lagi untuk memindahkannya ke sampah ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="385"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="387"/>
         <source>Press again to delete them for good. Photos, videos and music go to the phone&apos;s trash.</source>
         <translation>Tekan lagi untuk menghapus semuanya secara permanen. Foto, video, dan musik masuk ke sampah ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="386"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="388"/>
         <source>Press again to delete it for good</source>
         <translation>Tekan lagi untuk menghapusnya secara permanen</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="504"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="506"/>
         <source>Save to folder</source>
         <translation>Simpan ke folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="509"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="511"/>
         <source>Send files to the phone</source>
         <translation>Kirim berkas ke ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="524"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="564"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="526"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="566"/>
         <source>Phone storage</source>
         <translation>Penyimpanan ponsel</translation>
     </message>
@@ -16893,12 +16908,12 @@ Kebutuhannya
         <translation>%1, urut menaik</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="597"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="599"/>
         <source>Refresh</source>
         <translation>Muat ulang</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="612"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="614"/>
         <source>Places</source>
         <translation>Tempat</translation>
     </message>
@@ -16957,13 +16972,13 @@ Kebutuhannya
         <translation type="vanished">%1 dipilih</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="874"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="876"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="411"/>
         <source>Select all</source>
         <translation>Pilih semua</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="892"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="434"/>
         <source>Open</source>
         <translation>Buka</translation>
@@ -16971,7 +16986,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="93"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="898"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="900"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="444"/>
         <source>Rename</source>
         <translation>Ubah nama</translation>
@@ -16993,20 +17008,18 @@ Kebutuhannya
         <translation>Hapus</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="891"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="893"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="502"/>
         <source>Save to PC</source>
         <translation>Simpan ke PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
         <source>On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Your devices.</source>
-        <translation>Di ponsel, izinkan Akses semua file (atau pilih folder) di Pengaturan › File dan foto, lalu aktifkan Telusuri penyimpanan ponsel ini untuk PC ini di Pengaturan › Perangkat Anda.</translation>
+        <translation type="vanished">Di ponsel, izinkan Akses semua file (atau pilih folder) di Pengaturan › File dan foto, lalu aktifkan Telusuri penyimpanan ponsel ini untuk PC ini di Pengaturan › Perangkat Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="334"/>
         <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage in File Explorer for this PC. The phone may ask you to allow it.</source>
-        <translation>Di ponsel, buka Pengaturan › Perangkat Anda dan aktifkan Telusuri penyimpanan ponsel ini untuk PC ini. Ponsel mungkin meminta izin Anda.</translation>
+        <translation type="vanished">Di ponsel, buka Pengaturan › Perangkat Anda dan aktifkan Telusuri penyimpanan ponsel ini untuk PC ini. Ponsel mungkin meminta izin Anda.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="335"/>
@@ -17014,12 +17027,12 @@ Kebutuhannya
         <translation>Di ponsel, buka Pengaturan › File dan foto, lalu izinkan Akses semua file, atau tambahkan folder di Hanya folder terpilih.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="892"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="894"/>
         <source>Save to folder…</source>
         <translation>Simpan ke folder…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="680"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="682"/>
         <source>%1 isn&apos;t connected. This is the folder as it was.</source>
         <translation>%1 tidak terhubung. Ini isi folder seperti terakhir kali.</translation>
     </message>
@@ -17039,14 +17052,14 @@ Kebutuhannya
         <translation>Jalur di ponsel, seperti /DCIM/Camera</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="871"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="894"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="873"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="896"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="239"/>
         <source>Copy path</source>
         <translation>Salin jalur</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="896"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="898"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="456"/>
         <source>Move to…</source>
         <translation>Pindahkan ke…</translation>
@@ -17057,7 +17070,7 @@ Kebutuhannya
         <translation>Pindahkan ke folder lain di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="759"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="761"/>
         <source>Moving %1. Open the folder it goes to, then Move here.</source>
         <translation>Memindahkan %1. Buka folder tujuannya, lalu Pindahkan ke sini.</translation>
     </message>
@@ -17066,12 +17079,12 @@ Kebutuhannya
         <translation type="vanished">Memindahkan %1 item. Buka folder tujuannya, lalu Pindahkan ke sini.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="781"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="783"/>
         <source>Move here</source>
         <translation>Pindahkan ke sini</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="805"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="807"/>
         <source>The phone has no trash for 1 file. Delete it for good?</source>
         <translation>Ponsel tidak punya sampah untuk 1 berkas. Hapus secara permanen?</translation>
     </message>
@@ -17080,19 +17093,19 @@ Kebutuhannya
         <translation type="vanished">Ponsel tidak punya sampah untuk %1 berkas. Hapus semuanya secara permanen?</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="818"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="820"/>
         <source>Keep</source>
         <translation>Biarkan</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="825"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="827"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="901"/>
         <source>Delete for good</source>
         <translation>Hapus permanen</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="20"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
         <source>Name</source>
         <translation>Nama</translation>
     </message>
@@ -17103,7 +17116,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="34"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="864"/>
         <source>Size</source>
         <translation>Ukuran</translation>
     </message>
@@ -17151,6 +17164,16 @@ Kebutuhannya
         <location filename="../qml/components/PhoneFilesListArea.qml" line="327"/>
         <source>Couldn&apos;t open this folder</source>
         <translation>Tidak dapat membuka folder ini</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
+        <source>On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone&apos;s storage for this PC in Settings › Your devices.</source>
+        <translation>Di ponsel, izinkan Akses semua file (atau pilih folder) di Pengaturan › File dan foto, lalu aktifkan Telusuri penyimpanan ponsel ini untuk PC ini di Pengaturan › Perangkat Anda.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="334"/>
+        <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage for this PC. The phone may ask you to allow it.</source>
+        <translation>Di ponsel, buka Pengaturan › Perangkat Anda dan aktifkan Telusuri penyimpanan ponsel ini untuk PC ini. Ponsel mungkin meminta izin Anda.</translation>
     </message>
     <message>
         <source>On the phone, allow All files access (or pick folders) in Settings › Permissions, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Devices.</source>
@@ -17201,7 +17224,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="352"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="873"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="875"/>
         <source>Show hidden files</source>
         <translation>Tampilkan berkas tersembunyi</translation>
     </message>
@@ -17306,33 +17329,33 @@ Kebutuhannya
         <translation>Hentikan</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="863"/>
         <source>Date modified</source>
         <translation>Tanggal diubah</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="863"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="865"/>
         <source>Kind</source>
         <translation>Jenis</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="871"/>
         <source>New folder</source>
         <translation>Folder baru</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="870"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="872"/>
         <source>Go to path</source>
         <translation>Buka jalur</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="892"/>
         <source>Open folder</source>
         <translation>Buka folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="901"/>
         <source>Move to the phone&apos;s trash</source>
         <translation>Pindahkan ke sampah ponsel</translation>
     </message>
@@ -17348,7 +17371,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="89"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="773"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="775"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="467"/>
         <source>Cancel</source>
         <translation>Batal</translation>
@@ -17359,17 +17382,17 @@ Kebutuhannya
         <translation>Buat folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="725"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="727"/>
         <source>Ready. Drag it to the desktop or a folder.</source>
         <translation>Siap. Seret ke desktop atau ke folder.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="726"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="728"/>
         <source>Ready. Drag them to the desktop or a folder.</source>
         <translation>Siap. Seret ke desktop atau ke folder.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="736"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="738"/>
         <source>Close</source>
         <translation>Tutup</translation>
     </message>
@@ -17463,102 +17486,102 @@ Kebutuhannya
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="915"/>
+        <location filename="rust_strings.h" line="917"/>
         <source>Android said: %1</source>
         <translation>Android melaporkan: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="916"/>
+        <location filename="rust_strings.h" line="918"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>Build NectarLink lain sudah ada di ponsel ini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="917"/>
+        <location filename="rust_strings.h" line="919"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>Periksa koneksi internet PC ini dan coba lagi. (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="918"/>
+        <location filename="rust_strings.h" line="920"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>Tidak dapat mengunduh aplikasi ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="919"/>
+        <location filename="rust_strings.h" line="921"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>Kosongkan sebagian ruang penyimpanan di ponsel, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="920"/>
+        <location filename="rust_strings.h" line="922"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>Di Opsi pengembang, aktifkan Instal via USB, lalu coba lagi. Di ponsel Xiaomi, Redmi, dan POCO Anda mungkin diminta masuk ke akun Xiaomi terlebih dahulu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="921"/>
+        <location filename="rust_strings.h" line="923"/>
         <source>It didn&apos;t match its checksum, so it wasn&apos;t installed. Try again.</source>
         <translation>Tidak cocok dengan checksum-nya, jadi tidak diinstal. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="922"/>
+        <location filename="rust_strings.h" line="924"/>
         <source>It was signed differently (a test build, or one from another store), so Android won&apos;t update it. Replacing it removes it with its data, including the PCs it&apos;s paired with, then installs this one.</source>
         <translation>Ditandatangani berbeda (build uji, atau dari toko lain), jadi Android tidak mau memperbaruinya. Menggantinya akan menghapus aplikasi beserta datanya, termasuk PC yang dipasangkan, lalu menginstal versi ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="923"/>
+        <location filename="rust_strings.h" line="925"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>Biarkan tetap tercolok dan tidak terkunci sampai instalasi selesai, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="924"/>
+        <location filename="rust_strings.h" line="926"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>NectarLink memerlukan Android 8.0 atau yang lebih baru.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="925"/>
+        <location filename="rust_strings.h" line="927"/>
         <source>The download was damaged</source>
         <translation>Unduhan rusak</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="926"/>
+        <location filename="rust_strings.h" line="928"/>
         <source>The install was stopped on the phone</source>
         <translation>Instalasi dihentikan di ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="927"/>
+        <location filename="rust_strings.h" line="929"/>
         <source>The phone already has a newer version</source>
         <translation>Ponsel sudah memiliki versi yang lebih baru</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="928"/>
+        <location filename="rust_strings.h" line="930"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>Ponsel menanyakan apakah ingin mengizinkan dan jawabannya tidak, atau Google Play Protect menghentikannya. Coba lagi dan izinkan di ponsel. Jika Play Protect menghentikannya, matikan Verifikasi aplikasi lewat USB di Opsi pengembang untuk instalasi ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="929"/>
+        <location filename="rust_strings.h" line="931"/>
         <source>The phone blocks installs over USB</source>
         <translation>Ponsel memblokir instalasi lewat USB</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="930"/>
+        <location filename="rust_strings.h" line="932"/>
         <source>The phone didn&apos;t install it</source>
         <translation>Ponsel tidak menginstalnya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="931"/>
+        <location filename="rust_strings.h" line="933"/>
         <source>The phone is out of space</source>
         <translation>Penyimpanan ponsel penuh</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="932"/>
+        <location filename="rust_strings.h" line="934"/>
         <source>The phone stopped answering</source>
         <translation>Ponsel berhenti merespons</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="933"/>
+        <location filename="rust_strings.h" line="935"/>
         <source>There&apos;s nothing to install. Open NectarLink on the phone to pair it.</source>
         <translation>Tidak ada yang perlu diinstal. Buka NectarLink di ponsel untuk memasangkannya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="934"/>
+        <location filename="rust_strings.h" line="936"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>Android ponsel ini terlalu lama</translation>
     </message>
@@ -17841,19 +17864,19 @@ Kebutuhannya
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="rust_strings.h" line="935"/>
+        <location filename="rust_strings.h" line="937"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>Ketuk Mulai di %1 untuk memakai mikrofonnya.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
-        <location filename="rust_strings.h" line="936"/>
+        <location filename="rust_strings.h" line="938"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>Mikrofon dimatikan untuk PC ini di %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="42"/>
-        <location filename="rust_strings.h" line="937"/>
+        <location filename="rust_strings.h" line="939"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Perbarui NectarLink di %1 untuk memakai mikrofonnya.</translation>
     </message>
@@ -17861,32 +17884,32 @@ Kebutuhannya
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="938"/>
+        <location filename="rust_strings.h" line="940"/>
         <source>That file can&apos;t be attached.</source>
         <translation>Berkas itu tidak dapat dilampirkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="939"/>
+        <location filename="rust_strings.h" line="941"/>
         <source>That file is gone from the phone.</source>
         <translation>Berkas itu sudah tidak ada di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="940"/>
+        <location filename="rust_strings.h" line="942"/>
         <source>That file is too large to attach.</source>
         <translation>Berkas itu terlalu besar untuk dilampirkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="941"/>
+        <location filename="rust_strings.h" line="943"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Ponsel tidak dapat mengirim berkas itu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="942"/>
+        <location filename="rust_strings.h" line="944"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
         <translation>Ponsel tidak membagikan itu dengan PC ini. Izinkan di aplikasi NectarLink pada ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="943"/>
+        <location filename="rust_strings.h" line="945"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Ponsel tidak terhubung.</translation>
     </message>
@@ -18215,38 +18238,38 @@ Kebutuhannya
 <context>
     <name>PhoneSound</name>
     <message>
-        <location filename="rust_strings.h" line="944"/>
+        <location filename="rust_strings.h" line="946"/>
         <source>%1 couldn&apos;t ask to share its sound. Restart Elevated on the phone if it&apos;s running, or check that NectarLink can show notifications there.</source>
         <oldsource>%1 couldn&apos;t ask to share its sound. Check that NectarLink can show notifications on the phone.</oldsource>
         <translation>%1 tidak dapat meminta untuk membagikan suaranya. Mulai ulang Elevated di ponsel jika sedang berjalan, atau periksa bahwa NectarLink dapat menampilkan notifikasi di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="945"/>
+        <location filename="rust_strings.h" line="947"/>
         <source>%1 didn&apos;t start sharing its sound. Try again.</source>
         <translation>%1 tidak mulai membagikan suaranya. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="946"/>
+        <location filename="rust_strings.h" line="948"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>Mirroring dimatikan untuk ponsel ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="947"/>
+        <location filename="rust_strings.h" line="949"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Ponsel tidak terhubung.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="948"/>
+        <location filename="rust_strings.h" line="950"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again.</source>
         <translation>Suara ponsel tidak dapat diputar di PC ini: memerlukan pacat, pw-play, atau aplay. Instal pulseaudio-utils atau pipewire-bin, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="949"/>
+        <location filename="rust_strings.h" line="951"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
         <translation>Suara ponsel tidak dapat diputar di PC ini: speaker-nya tidak dapat dimulai.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="950"/>
+        <location filename="rust_strings.h" line="952"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>Perbarui NectarLink di %1 untuk memutar suaranya di sini.</translation>
     </message>
@@ -18254,72 +18277,72 @@ Kebutuhannya
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="951"/>
+        <location filename="rust_strings.h" line="953"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>Tidak dapat menulis ke folder cadangan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="952"/>
+        <location filename="rust_strings.h" line="954"/>
         <source>Copying, %1 left</source>
         <translation>Menyalin, %1 tersisa</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="953"/>
+        <location filename="rust_strings.h" line="955"/>
         <source>Looking for new photos…</source>
         <translation>Mencari foto baru…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="954"/>
+        <location filename="rust_strings.h" line="956"/>
         <source>Off</source>
         <translation>Nonaktif</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="955"/>
+        <location filename="rust_strings.h" line="957"/>
         <source>Photo backup couldn&apos;t save some items</source>
         <translation>Cadangan foto tidak dapat menyimpan beberapa item</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="956"/>
+        <location filename="rust_strings.h" line="958"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>Foto dimatikan untuk PC ini di %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="957"/>
+        <location filename="rust_strings.h" line="959"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>Drive folder cadangan penuh.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="958"/>
+        <location filename="rust_strings.h" line="960"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>Pencadangan berhenti. Akan mencoba lagi dalam beberapa menit.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="959"/>
+        <location filename="rust_strings.h" line="961"/>
         <source>They&apos;re still on %1. The backup tries them again later.</source>
         <translation>Item tersebut masih ada di %1. Cadangan akan mencobanya lagi nanti.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="960"/>
+        <location filename="rust_strings.h" line="962"/>
         <source>Up to date</source>
         <translation>Terbaru</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="961"/>
+        <location filename="rust_strings.h" line="963"/>
         <source>Up to date, %1 backed up</source>
         <translation>Terbaru, %1 dicadangkan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="962"/>
+        <location filename="rust_strings.h" line="964"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>Perbarui NectarLink di %1 untuk mencadangkan fotonya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="963"/>
+        <location filename="rust_strings.h" line="965"/>
         <source>Waiting for %1</source>
         <translation>Menunggu %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="964"/>
+        <location filename="rust_strings.h" line="966"/>
         <source>Waiting for Wi-Fi</source>
         <translation>Menunggu Wi-Fi</translation>
     </message>
@@ -18327,103 +18350,103 @@ Kebutuhannya
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="965"/>
+        <location filename="rust_strings.h" line="967"/>
         <source>%1 saved · %2 failed to save · %3 not fetched</source>
         <oldsource>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</oldsource>
         <translation>%1 disimpan · %2 gagal disimpan · %3 belum diunduh</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="966"/>
+        <location filename="rust_strings.h" line="968"/>
         <source>Bringing the photo over. Drag it again in a moment.</source>
         <translation>Sedang mengambil foto. Seret lagi sebentar lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="967"/>
+        <location filename="rust_strings.h" line="969"/>
         <source>Confirm on your phone to move them to the trash.</source>
         <translation>Konfirmasi di ponsel Anda untuk memindahkannya ke sampah.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="968"/>
+        <location filename="rust_strings.h" line="970"/>
         <source>Copied to clipboard.</source>
         <translation>Disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="970"/>
+        <location filename="rust_strings.h" line="972"/>
         <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
         <translation>Tidak semua item dapat diunduh. File asli tetap ada di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="971"/>
+        <location filename="rust_strings.h" line="973"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Tidak dapat membuka jendela berbagi. Coba Simpan saja.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="972"/>
+        <location filename="rust_strings.h" line="974"/>
         <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
         <translation>Papan klip tidak dapat disiapkan. File ada di folder Unduhan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="973"/>
+        <location filename="rust_strings.h" line="975"/>
         <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
         <translation>Papan klip tidak dapat diisi. File asli tetap ada di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="975"/>
+        <location filename="rust_strings.h" line="977"/>
         <source>From %1</source>
         <translation>Dari %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="976"/>
+        <location filename="rust_strings.h" line="978"/>
         <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
         <translation>Pemindahan berhenti setelah menyimpan %1 dari %2 item. File asli tetap ada di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="977"/>
+        <location filename="rust_strings.h" line="979"/>
         <source>Moved %1 items to %2.</source>
         <translation>%1 item dipindahkan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="978"/>
+        <location filename="rust_strings.h" line="980"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 item dipindahkan ke %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="979"/>
+        <location filename="rust_strings.h" line="981"/>
         <source>New photo</source>
         <translation>Foto baru</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="980"/>
+        <location filename="rust_strings.h" line="982"/>
         <source>New screenshot</source>
         <translation>Tangkapan layar baru</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="981"/>
+        <location filename="rust_strings.h" line="983"/>
         <source>No recent photos found on the phone.</source>
         <translation>Tidak ditemukan foto terbaru di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="982"/>
+        <location filename="rust_strings.h" line="984"/>
         <source>Opening latest photo…</source>
         <translation>Membuka foto terbaru…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="984"/>
+        <location filename="rust_strings.h" line="986"/>
         <source>Saved %1 items to %2.</source>
         <translation>%1 item disimpan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="987"/>
+        <location filename="rust_strings.h" line="989"/>
         <source>Saved to %1. Confirm on your phone to move the originals to the trash.</source>
         <translation>Disimpan ke %1. Konfirmasi di ponsel Anda untuk memindahkan file asli ke sampah.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="997"/>
+        <location filename="rust_strings.h" line="999"/>
         <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
         <translation>Perbarui NectarLink di ponsel untuk memindahkan file asli. Anda masih dapat menyimpan salinan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="998"/>
+        <location filename="rust_strings.h" line="1000"/>
         <source>What came isn&apos;t a photo or video, so it didn&apos;t open. It&apos;s shown in its folder.</source>
         <translation>Yang diterima bukan foto atau video, jadi tidak dibuka. Berkasnya ditampilkan di foldernya.</translation>
     </message>
@@ -18432,62 +18455,62 @@ Kebutuhannya
         <translation type="vanished">%1 disimpan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="994"/>
+        <location filename="rust_strings.h" line="996"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Ponsel menyimpannya. Menghapus dari PC memerlukan akses Semua berkas di ponsel (Android 11 atau lebih baru).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="974"/>
+        <location filename="rust_strings.h" line="976"/>
         <source>Deleted %1 of %2.</source>
         <translation>%1 dari %2 dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="985"/>
+        <location filename="rust_strings.h" line="987"/>
         <source>Saved 1 item to %1.</source>
         <translation>1 item disimpan ke %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="986"/>
+        <location filename="rust_strings.h" line="988"/>
         <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
         <translation>Disimpan ke %1. Periksa sampah ponsel untuk melihat file asli yang dipindahkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="988"/>
+        <location filename="rust_strings.h" line="990"/>
         <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
         <translation>Disimpan ke %1. %2 dari %3 file asli dipindahkan ke sampah ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="989"/>
+        <location filename="rust_strings.h" line="991"/>
         <source>Select at most %1 items at once.</source>
         <translation>Pilih maksimal %1 item sekaligus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="990"/>
+        <location filename="rust_strings.h" line="992"/>
         <source>Select at most %1 items to share at once.</source>
         <translation>Pilih maksimal %1 item untuk dibagikan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="991"/>
+        <location filename="rust_strings.h" line="993"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Foto itu tidak ada lagi di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="992"/>
+        <location filename="rust_strings.h" line="994"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Ponsel tidak membagikan foto atau berkas dengan PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="993"/>
+        <location filename="rust_strings.h" line="995"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Ponsel tidak terhubung saat ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="995"/>
+        <location filename="rust_strings.h" line="997"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Foto tidak dapat disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="996"/>
+        <location filename="rust_strings.h" line="998"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Foto tidak dapat disalin. Berkas berada di %1.</translation>
     </message>
@@ -18500,12 +18523,12 @@ Kebutuhannya
         <translation type="vanished">Foto tidak dapat disalin. Foto itu ada di Downloads\Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="969"/>
+        <location filename="rust_strings.h" line="971"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="983"/>
+        <location filename="rust_strings.h" line="985"/>
         <source>Save</source>
         <translation>Simpan</translation>
     </message>
@@ -19022,12 +19045,12 @@ Kebutuhannya
         <translation>Dijeda</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosTransferCard.qml" line="236"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="238"/>
         <source>Waiting for %1</source>
         <translation>Menunggu %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosTransferCard.qml" line="237"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="239"/>
         <source>%1% · %2 / %3</source>
         <translation>%1% · %2 / %3</translation>
     </message>
@@ -19036,27 +19059,27 @@ Kebutuhannya
         <translation type="vanished">0 B</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosTransferCard.qml" line="239"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="241"/>
         <source>%1/s</source>
         <translation>%1/s</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosTransferCard.qml" line="248"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="250"/>
         <source>Resume</source>
         <translation>Lanjutkan</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosTransferCard.qml" line="248"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="250"/>
         <source>Pause</source>
         <translation>Jeda</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosTransferCard.qml" line="255"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="257"/>
         <source>Cancel transfer</source>
         <translation>Batalkan transfer</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosTransferCard.qml" line="265"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="267"/>
         <source>Transfer progress</source>
         <translation>Progres transfer</translation>
     </message>
@@ -19181,32 +19204,32 @@ Kebutuhannya
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="999"/>
+        <location filename="rust_strings.h" line="1001"/>
         <source>Connect your phone to play on it.</source>
         <translation>Hubungkan ponsel Anda untuk memutar di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1000"/>
+        <location filename="rust_strings.h" line="1002"/>
         <source>Media is turned off for %1.</source>
         <translation>Media dimatikan untuk %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1001"/>
+        <location filename="rust_strings.h" line="1003"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>Membuka di %1 pada %2. Ketuk notifikasinya di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1002"/>
+        <location filename="rust_strings.h" line="1004"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>Terkirim ke %1. Ketuk notifikasinya di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1003"/>
+        <location filename="rust_strings.h" line="1005"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>Ketuk notifikasi di %1 untuk menonton.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1004"/>
+        <location filename="rust_strings.h" line="1006"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>Perbarui NectarLink di %1 untuk memutar di sana.</translation>
     </message>
@@ -19214,62 +19237,62 @@ Kebutuhannya
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="1005"/>
+        <location filename="rust_strings.h" line="1007"/>
         <source>Connected to OBS.</source>
         <translation>Terhubung ke OBS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1006"/>
+        <location filename="rust_strings.h" line="1008"/>
         <source>Couldn&apos;t change this. Your system didn&apos;t allow it.</source>
         <translation>Tidak dapat mengubah ini. Sistem Anda tidak mengizinkannya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1007"/>
+        <location filename="rust_strings.h" line="1009"/>
         <source>Couldn&apos;t read this file.</source>
         <translation>Tidak dapat membaca berkas ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1008"/>
+        <location filename="rust_strings.h" line="1010"/>
         <source>Couldn&apos;t save the password.</source>
         <translation>Tidak dapat menyimpan kata sandi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1009"/>
+        <location filename="rust_strings.h" line="1011"/>
         <source>Couldn&apos;t save the settings.</source>
         <translation>Tidak dapat menyimpan pengaturan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1010"/>
+        <location filename="rust_strings.h" line="1012"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>Berkas tidak dapat disimpan di folder itu. Pilih folder lain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1011"/>
+        <location filename="rust_strings.h" line="1013"/>
         <source>Move NectarLink to the Applications folder first.</source>
         <translation>Pindahkan NectarLink ke folder Aplikasi terlebih dahulu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1012"/>
+        <location filename="rust_strings.h" line="1014"/>
         <source>Settings imported.</source>
         <translation>Pengaturan diimpor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1013"/>
+        <location filename="rust_strings.h" line="1015"/>
         <source>Settings saved to a file.</source>
         <translation>Pengaturan disimpan ke berkas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1014"/>
+        <location filename="rust_strings.h" line="1016"/>
         <source>That isn&apos;t a folder on this PC. Choose a folder on one of its drives.</source>
         <translation>Itu bukan folder di PC ini. Pilih folder di salah satu drive-nya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1015"/>
+        <location filename="rust_strings.h" line="1017"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
         <translation>Pengaturan ini dari NectarLink yang lebih baru. Perbarui NectarLink untuk mengimpornya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1016"/>
+        <location filename="rust_strings.h" line="1018"/>
         <source>This isn&apos;t a NectarLink settings file.</source>
         <translation>Ini bukan berkas pengaturan NectarLink.</translation>
     </message>
@@ -19663,37 +19686,37 @@ Kebutuhannya
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="1022"/>
+        <location filename="rust_strings.h" line="1024"/>
         <source>Recording from %1 saved</source>
         <translation>Rekaman dari %1 disimpan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1021"/>
+        <location filename="rust_strings.h" line="1023"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1023"/>
+        <location filename="rust_strings.h" line="1025"/>
         <source>Show in folder</source>
         <translation>Tampilkan di folder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1018"/>
+        <location filename="rust_strings.h" line="1020"/>
         <source>%1 · %2 markers</source>
         <translation>%1 · %2 penanda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1019"/>
+        <location filename="rust_strings.h" line="1021"/>
         <source>%1 · 1 marker</source>
         <translation>%1 · 1 penanda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1017"/>
+        <location filename="rust_strings.h" line="1019"/>
         <source>%1 markers</source>
         <translation>%1 penanda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1020"/>
+        <location filename="rust_strings.h" line="1022"/>
         <source>1 marker</source>
         <translation>1 penanda</translation>
     </message>
@@ -19900,17 +19923,17 @@ Kebutuhannya
 <context>
     <name>Remote</name>
     <message>
-        <location filename="rust_strings.h" line="1024"/>
+        <location filename="rust_strings.h" line="1026"/>
         <source>Allow NectarLink in Accessibility</source>
         <translation>Izinkan NectarLink di Aksesibilitas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1025"/>
+        <location filename="rust_strings.h" line="1027"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>Perangkat lain mencoba memakai mouse atau keyboard Mac ini. Aktifkan NectarLink di Pengaturan Sistem › Privasi &amp; Keamanan › Aksesibilitas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1026"/>
+        <location filename="rust_strings.h" line="1028"/>
         <source>Open System Settings</source>
         <translation>Buka Pengaturan Sistem</translation>
     </message>
@@ -19918,17 +19941,17 @@ Kebutuhannya
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="1027"/>
+        <location filename="rust_strings.h" line="1029"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>%1 meminta log PC ini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1029"/>
+        <location filename="rust_strings.h" line="1031"/>
         <source>Don&apos;t share</source>
         <translation>Jangan bagikan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1030"/>
+        <location filename="rust_strings.h" line="1032"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>Untuk laporan masalah yang sedang Anda buat. Log tidak memuat nama, pesan, berkas, nomor, atau alamat. Anda melihat seluruh laporan sebelum dikirim.</translation>
     </message>
@@ -19937,37 +19960,37 @@ Kebutuhannya
         <translation type="vanished">Laporan #%1. Buka untuk membacanya di GitHub.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1033"/>
+        <location filename="rust_strings.h" line="1035"/>
         <source>Share</source>
         <translation>Bagikan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1035"/>
+        <location filename="rust_strings.h" line="1037"/>
         <source>There&apos;s a reply to your report</source>
         <translation>Ada balasan untuk laporan Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1038"/>
+        <location filename="rust_strings.h" line="1040"/>
         <source>Your phone</source>
         <translation>Ponsel Anda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1040"/>
+        <location filename="rust_strings.h" line="1042"/>
         <source>Your report was closed</source>
         <translation>Laporan Anda ditutup</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1032"/>
+        <location filename="rust_strings.h" line="1034"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>Laporan #%1. Buka untuk membacanya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1031"/>
+        <location filename="rust_strings.h" line="1033"/>
         <source>Reply</source>
         <translation>Balas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1037"/>
+        <location filename="rust_strings.h" line="1039"/>
         <source>You</source>
         <translation>Anda</translation>
     </message>
@@ -19976,22 +19999,22 @@ Kebutuhannya
         <translation type="vanished">Seseorang dengan masalah yang sama</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1039"/>
+        <location filename="rust_strings.h" line="1041"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>Balasan Anda tidak terkirim</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1034"/>
+        <location filename="rust_strings.h" line="1036"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>Itu batas balasan untuk hari ini. Coba lagi besok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1036"/>
+        <location filename="rust_strings.h" line="1038"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>Laporan ini tidak dapat menerima balasan lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1028"/>
+        <location filename="rust_strings.h" line="1030"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>Periksa koneksi, lalu kirim ulang dari Laporan Anda.</translation>
     </message>
@@ -20204,27 +20227,27 @@ Kebutuhannya
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="1048"/>
+        <location filename="rust_strings.h" line="1050"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>Disalin ke papan klip ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1049"/>
+        <location filename="rust_strings.h" line="1051"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>Tidak dapat menjangkau %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1051"/>
+        <location filename="rust_strings.h" line="1053"/>
         <source>Couldn&apos;t send %1</source>
         <translation>Tidak dapat mengirim %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1052"/>
+        <location filename="rust_strings.h" line="1054"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>Tidak dapat mengirim ke %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1053"/>
+        <location filename="rust_strings.h" line="1055"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>Tidak dapat berbagi dengan %1</translation>
     </message>
@@ -20233,117 +20256,122 @@ Kebutuhannya
         <translation type="vanished">Berkas gagal melewati pemeriksaan integritas; berkas parsial disimpan untuk dilanjutkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1058"/>
+        <location filename="rust_strings.h" line="1061"/>
         <source>Send to %1 with NectarLink</source>
         <translation>Kirim ke %1 dengan NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1059"/>
+        <location filename="rust_strings.h" line="1062"/>
         <source>Send with NectarLink</source>
         <translation>Kirim dengan NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1060"/>
+        <location filename="rust_strings.h" line="1063"/>
         <source>Sending to %1…</source>
         <translation>Mengirim ke %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1061"/>
+        <location filename="rust_strings.h" line="1064"/>
         <source>Sent to %1</source>
         <translation>Terkirim ke %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1065"/>
+        <location filename="rust_strings.h" line="1068"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Transfer tidak berhasil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1068"/>
+        <location filename="rust_strings.h" line="1071"/>
         <source>Waiting for %1…</source>
         <translation>Menunggu %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1041"/>
+        <location filename="rust_strings.h" line="1043"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>%1 tidak menerima berkas dari PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1043"/>
+        <location filename="rust_strings.h" line="1045"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>%1 sedang offline. Akan dikirim saat kembali.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1044"/>
+        <location filename="rust_strings.h" line="1046"/>
         <source>%1 is out of space.</source>
         <translation>Penyimpanan %1 penuh.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1046"/>
+        <location filename="rust_strings.h" line="1048"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1054"/>
+        <location filename="rust_strings.h" line="1056"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>Berkas dimatikan untuk perangkat ini. Nyalakan di NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1057"/>
+        <location filename="rust_strings.h" line="1059"/>
         <source>Paused</source>
         <translation>Dijeda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1045"/>
+        <location filename="rust_strings.h" line="1047"/>
         <source>%1 of %2</source>
         <translation>%1 dari %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1042"/>
+        <location filename="rust_strings.h" line="1044"/>
         <source>%1 files</source>
         <translation>%1 berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1047"/>
+        <location filename="rust_strings.h" line="1049"/>
         <source>Copied to the clipboard there.</source>
         <translation>Disalin ke papan klip di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1050"/>
+        <location filename="rust_strings.h" line="1052"/>
         <source>Couldn&apos;t send</source>
         <translation>Tidak dapat mengirim</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1055"/>
+        <location filename="rust_strings.h" line="1057"/>
         <source>No phone paired</source>
         <translation>Tidak ada ponsel yang tersambung</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1056"/>
+        <location filename="rust_strings.h" line="1058"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>Sambungkan ponsel Anda di NectarLink untuk berbagi dengannya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1062"/>
+        <location filename="rust_strings.h" line="1060"/>
+        <source>Preparing…</source>
+        <translation>Menyiapkan…</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1065"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>Perangkat itu sudah tidak tersambung dengan PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1063"/>
+        <location filename="rust_strings.h" line="1066"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Terlalu banyak berkas untuk dikirim sekaligus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1064"/>
+        <location filename="rust_strings.h" line="1067"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Berkas tiba dalam keadaan rusak. Kirim lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1066"/>
+        <location filename="rust_strings.h" line="1069"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Tidak ada yang bisa dikirim di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1067"/>
+        <location filename="rust_strings.h" line="1070"/>
         <source>Those files can&apos;t be read.</source>
         <translation>File tersebut tidak dapat dibaca.</translation>
     </message>
@@ -20592,7 +20620,7 @@ Kebutuhannya
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2670"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2685"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
@@ -20607,7 +20635,7 @@ Kebutuhannya
         <translation type="vanished">Langsung</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2589"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2604"/>
         <source>Log</source>
         <translation>Log</translation>
     </message>
@@ -20617,12 +20645,12 @@ Kebutuhannya
         <translation>Mencatat lebih banyak detail soal kabel USB, koneksi, dan suara panggilan, untuk menemukan penyebab masalah. Nama, nomor, dan pesan tidak pernah dicatat.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2649"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2664"/>
         <source>Nothing logged that matches.</source>
         <translation>Tidak ada catatan log yang cocok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2611"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2626"/>
         <source>Only lines with…</source>
         <translation>Hanya baris dengan…</translation>
     </message>
@@ -20687,7 +20715,7 @@ Kebutuhannya
     </message>
     <message numerus="yes">
         <location filename="../qml/pages/SettingsPage.qml" line="668"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="853"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="868"/>
         <source>Chat notes on this PC older than %n days are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>
             <numerusform>Catatan chat di PC ini yang lebih lama dari %n hari dihapus sekarang. Berkas tetap ada, dan perangkat Anda yang lain menyimpan salinannya.</numerusform>
@@ -20701,22 +20729,22 @@ Kebutuhannya
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1527"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1542"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.</source>
         <translation>Gerakkan mouse melewati tepi layar itu untuk memakainya di PC tersebut, dan mengetik di sana dengan keyboard ini. Gerakkan kembali, atau tekan Ctrl+Alt+Esc, untuk kembali. PC tersebut meminta persetujuan pertama kali, atau aktifkan Mouse, keyboard &amp; Deck jarak jauh untuk PC ini di sana.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1597"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1612"/>
         <source>Instant (needs a deliberate move into the edge)</source>
         <translation>Instan (perlu gerakan sengaja ke tepi layar)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2664"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2679"/>
         <source>Open folder</source>
         <translation>Buka folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2621"/>
         <source>Show only lines with</source>
         <translation>Tampilkan hanya baris dengan</translation>
     </message>
@@ -21384,7 +21412,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="120"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2812"/>
         <source>Unpair</source>
         <translation>Lepas pasangan</translation>
     </message>
@@ -21557,23 +21585,23 @@ Kebutuhannya
         <translation>Belum tersedia di macOS.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1454"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1457"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1469"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1472"/>
         <source>Keep phone screen off</source>
         <translation>Matikan layar ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1455"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1470"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>Mirroring dan jendela aplikasi dimulai dengan layar ponsel ini mati. Memerlukan Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1524"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1539"/>
         <source>Beside this PC</source>
         <translation>Di samping PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1528"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1543"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>Gerakkan mouse melewati tepi layar itu untuk memakainya di ponsel ini, dan mengetik di sana. Gerakkan kembali, atau tekan Ctrl+Alt+Esc, untuk kembali. Memerlukan Elevated.</translation>
     </message>
@@ -21583,21 +21611,21 @@ Kebutuhannya
         <location filename="../qml/components/SettingsClipboardSection.qml" line="412"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="212"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1531"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1546"/>
         <source>Off</source>
         <translation>Nonaktif</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="369"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="478"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1532"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1547"/>
         <source>Left</source>
         <translation>Kiri</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="370"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="480"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1533"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1548"/>
         <source>Right</source>
         <translation>Kanan</translation>
     </message>
@@ -21686,7 +21714,7 @@ Kebutuhannya
         <location filename="../qml/components/SettingsClipboardSection.qml" line="393"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="252"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1577"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1592"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -21706,7 +21734,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="125"/>
-        <location filename="../qml/components/SettingsLockWakeSection.qml" line="61"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="64"/>
         <source>Ready</source>
         <translation>Siap</translation>
     </message>
@@ -21760,13 +21788,13 @@ Kebutuhannya
         <translation>Buka layar kunci dengan sidik jari Anda di ponsel. Nonaktif secara default; meminta izin administrator satu kali.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1127"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1150"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1142"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1165"/>
         <source>Search settings</source>
         <translation>Cari pengaturan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1184"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1199"/>
         <source>No setting matches &quot;%1&quot;.</source>
         <translation>Tidak ada pengaturan yang cocok dengan &quot;%1&quot;.</translation>
     </message>
@@ -22104,24 +22132,24 @@ Kebutuhannya
         <translation type="vanished">Menyalakan senter ponsel saat webcam dimulai dengan kamera belakang.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="385"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="389"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="392"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="403"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="407"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="410"/>
         <source>Preview · %1</source>
         <translation>Pratinjau · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="393"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="411"/>
         <source>Pair a phone to use its camera as a webcam</source>
         <translation>Pasangkan ponsel untuk memakai kameranya sebagai webcam</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="405"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="423"/>
         <source>Stop webcam</source>
         <translation>Hentikan webcam</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="406"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="424"/>
         <source>Start webcam</source>
         <translation>Mulai webcam</translation>
     </message>
@@ -22604,7 +22632,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="190"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2187"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2202"/>
         <source>Save</source>
         <translation>Simpan</translation>
     </message>
@@ -22941,7 +22969,7 @@ Kebutuhannya
         <translation>Gunakan perangkat ini untuk mengendalikan PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2824"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2839"/>
         <source>Clear all local history and caches?</source>
         <translation>Bersihkan semua riwayat lokal dan tembolok?</translation>
     </message>
@@ -22984,13 +23012,13 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="665"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="850"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="865"/>
         <source>Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>Catatan chat di PC ini yang lebih lama dari sehari dihapus sekarang. Berkas tetap ada, dan perangkat lain tetap menyimpan salinannya.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="667"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="852"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="867"/>
         <source>Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>Catatan chat di PC ini yang lebih lama dari seminggu dihapus sekarang. Berkas tetap ada, dan perangkat lain tetap menyimpan salinannya.</translation>
     </message>
@@ -23047,93 +23075,93 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="827"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="890"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="905"/>
         <source>All files (*)</source>
         <translation>Semua berkas (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="855"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="870"/>
         <source>Timeline entries on this PC older than 30 days are deleted now.</source>
         <translation>Entri Timeline di PC ini yang lebih lama dari 30 hari dihapus sekarang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="856"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="871"/>
         <source>Timeline entries on this PC older than 90 days are deleted now.</source>
         <translation>Entri Timeline di PC ini yang lebih lama dari 90 hari dihapus sekarang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="857"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="872"/>
         <source>Timeline entries on this PC older than a year are deleted now.</source>
         <translation>Entri Timeline di PC ini yang lebih lama dari setahun dihapus sekarang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="860"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="875"/>
         <source>Notification history older than a day is deleted now.</source>
         <translation>Riwayat notifikasi yang lebih lama dari sehari dihapus sekarang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="876"/>
         <source>Notification history older than 3 days is deleted now.</source>
         <translation>Riwayat notifikasi yang lebih lama dari 3 hari dihapus sekarang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="862"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="877"/>
         <source>Notification history older than a week is deleted now.</source>
         <translation>Riwayat notifikasi yang lebih lama dari seminggu dihapus sekarang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="863"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="878"/>
         <source>Notification history older than 30 days is deleted now.</source>
         <translation>Riwayat notifikasi yang lebih lama dari 30 hari dihapus sekarang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="876"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="891"/>
         <source>Export settings</source>
         <translation>Ekspor pengaturan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="878"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="890"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="893"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="905"/>
         <source>Settings files (*.json)</source>
         <translation>Berkas pengaturan (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="888"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="903"/>
         <source>Import settings</source>
         <translation>Impor pengaturan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="916"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="931"/>
         <source>Import settings?</source>
         <translation>Impor pengaturan?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="916"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="931"/>
         <source>Can&apos;t import these settings</source>
         <translation>Tidak dapat mengimpor pengaturan ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="925"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="940"/>
         <source>Settings it changes: %1. The rest stay as they are.</source>
         <translation>Pengaturan yang diubah: %1. Sisanya tetap seperti semula.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="926"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="941"/>
         <source>Your settings already match this file.</source>
         <translation>Pengaturan Anda sudah sama dengan berkas ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="945"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="960"/>
         <source>Left out: %1</source>
         <translation>Dilewati: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1077"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1092"/>
         <source>Settings</source>
         <translation>Pengaturan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1165"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1180"/>
         <source>Fold all</source>
         <translation>Ciutkan semua</translation>
     </message>
@@ -23890,17 +23918,28 @@ Kebutuhannya
         <translation>Menyalakan senter ponsel saat webcam dimulai dengan kamera belakang.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="386"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="376"/>
+        <source>Start when an app opens the camera</source>
+        <translation>Mulai saat aplikasi membuka kamera</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="373"/>
+        <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its camera without asking.</source>
+        <translation>Berhenti saat aplikasi terakhir menutupnya. Ponsel bertanya dulu, kecuali Anda mengizinkan PC ini memulai kameranya tanpa bertanya.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="404"/>
         <source>Choose a video file to stream as a webcam</source>
         <translation>Pilih berkas video untuk disiarkan sebagai webcam</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="390"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="408"/>
         <source>Choose a window to stream as a webcam</source>
         <translation>Pilih jendela untuk disiarkan sebagai webcam</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="452"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="470"/>
         <source>Take photo and Scan document shortcuts are in</source>
         <translation>Pintasan Ambil foto dan Pindai dokumen ada di</translation>
     </message>
@@ -24036,8 +24075,8 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="106"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2421"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2475"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2436"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2490"/>
         <source>Font</source>
         <translation>Fon</translation>
     </message>
@@ -24354,21 +24393,21 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="602"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="958"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="973"/>
         <source>Import</source>
         <translation>Impor</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="381"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="458"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1559"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1574"/>
         <source>Top</source>
         <translation>Atas</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="383"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="459"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1561"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1576"/>
         <source>Bottom</source>
         <translation>Bawah</translation>
     </message>
@@ -24733,7 +24772,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="137"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2226"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2241"/>
         <source>Network interface</source>
         <translation>Antarmuka jaringan</translation>
     </message>
@@ -24743,19 +24782,19 @@ Kebutuhannya
         <translation>Koneksi lokal berpindah setelah mulai ulang. Relay langsung berpindah jika aplikasi dimulai dengan antarmuka yang dipilih.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2880"/>
         <source>Remove from list</source>
         <translation>Hapus dari daftar</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="58"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="142"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2233"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2248"/>
         <source>System default</source>
         <translation>Default sistem</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2232"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2247"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · Langsung (tanpa VPN)</translation>
     </message>
@@ -24841,27 +24880,32 @@ Kebutuhannya
         <translation type="vanished">%1 · Aktifkan Wake on Magic Packet di Device Manager.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLockWakeSection.qml" line="49"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="51"/>
         <source>%1 · Turn on Wake on Magic Packet in Device Manager.</source>
         <translation>%1 · Aktifkan Wake on Magic Packet di Device Manager.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLockWakeSection.qml" line="63"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="52"/>
+        <source>%1 · Turn on Wake-on-LAN in the adapter&apos;s settings.</source>
+        <translation>%1 · Aktifkan Wake-on-LAN di pengaturan adaptor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="66"/>
         <source>Off in Windows</source>
         <translation>Nonaktif di Windows</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLockWakeSection.qml" line="63"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="66"/>
         <source>Off in the adapter&apos;s settings</source>
         <translation>Nonaktif di pengaturan adaptor</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLockWakeSection.qml" line="64"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="67"/>
         <source>Check settings</source>
         <translation>Periksa pengaturan</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLockWakeSection.qml" line="65"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="68"/>
         <source>No adapter</source>
         <translation>Tidak ada adaptor</translation>
     </message>
@@ -25079,110 +25123,110 @@ Kebutuhannya
         <translation>Terkirim. Selesaikan di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1686"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1701"/>
         <source>Try Settings on one page?</source>
         <translation>Coba Pengaturan dalam satu halaman?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1695"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1710"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>Semua bagian dalam satu halaman, masing-masing terbuka di tempatnya. Anda bisa kembali kapan saja di Tampilan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1717"/>
         <source>Not now</source>
         <translation>Nanti saja</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1709"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1724"/>
         <source>Try</source>
         <translation>Coba</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1896"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1911"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>Ponsel meminta izin satu kali untuk mengizinkan PC ini masuk. NectarLink di sana juga memerlukan akses Semua berkas, atau folder ini di bawah Hanya folder terpilih.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1922"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1937"/>
         <source>Folder on the phone</source>
         <translation>Folder di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1956"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1971"/>
         <source>Another folder on the phone</source>
         <translation>Folder lain di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1969"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1984"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>Folder lain, seperti WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1993"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2008"/>
         <source>Folder on this PC</source>
         <translation>Folder di PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2000"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2015"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>Folder tersendiri untuk masing-masing, di Pictures, Music, Videos, atau Documents</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2010"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2025"/>
         <source>Choose…</source>
         <translation>Pilih…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2017"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2020"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2032"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2035"/>
         <source>Keep each folder&apos;s name</source>
         <translation>Pertahankan nama tiap folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2018"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2033"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>Setiap folder ponsel dimasukkan ke folder dengan namanya sendiri di dalam folder yang Anda pilih, bukan langsung ke dalamnya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2046"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2061"/>
         <source>Phone to PC</source>
         <translation>Ponsel ke PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2047"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2062"/>
         <source>PC to phone</source>
         <translation>PC ke ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2048"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2063"/>
         <source>Both ways</source>
         <translation>Dua arah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2059"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2074"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>Berkas baru dan yang berubah di PC disalin ke ponsel. Tidak ada yang dari ponsel masuk ke PC, dan tidak ada yang dihapus.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2061"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2076"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>Perubahan di salah satu sisi disalin ke sisi lain. Jika berkas berubah di kedua sisi, kedua versinya tetap disimpan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2062"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2077"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>Berkas baru dan yang berubah di ponsel disalin ke PC. Tidak ada yang dari PC dikirim ke ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2068"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2073"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2083"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2088"/>
         <source>Also remove from the PC</source>
         <translation>Hapus juga dari PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2068"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2073"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2083"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2088"/>
         <source>Also remove deleted files</source>
         <translation>Hapus juga berkas yang terhapus</translation>
     </message>
@@ -25199,74 +25243,74 @@ Kebutuhannya
         <translation type="vanished">Tambahkan %1 folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2189"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2204"/>
         <source>Add</source>
         <translation>Tambah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2308"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2323"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>Jaringan hotspot ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2317"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2332"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>Jaringan Wi-Fi yang pernah diikuti PC ini sebelumnya. Sistem Anda menyimpan kata sandinya; NectarLink tidak pernah melihatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2318"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2333"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>PC ini belum menyimpan jaringan Wi-Fi mana pun. Gabung ke hotspot ponsel sekali dari daftar Wi-Fi sistem Anda terlebih dahulu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2320"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2335"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>Jaringan Wi-Fi yang pernah diikuti PC ini sebelumnya. Windows menyimpan kata sandinya; NectarLink tidak pernah melihatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2321"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2336"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>PC ini belum menyimpan jaringan Wi-Fi mana pun. Gabung ke hotspot ponsel sekali dari daftar Wi-Fi Windows terlebih dahulu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2358"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2373"/>
         <source>Don&apos;t join</source>
         <translation>Jangan gabung</translation>
     </message>
     <message>
         <location filename="../qml/components/LanguageSheet.qml" line="149"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="952"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2258"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2367"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2535"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2673"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2713"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2736"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2767"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="967"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2273"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2382"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2550"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2688"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2728"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2751"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2782"/>
         <source>Close</source>
         <translation>Tutup</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2765"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>Putar mikrofon ponsel ke</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2783"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
         <source>Unpair %1?</source>
         <translation>Lepas pasangan %1?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2789"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2804"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>Kedua perangkat saling melupakan. Anda dapat memasangkannya lagi kapan saja.</translation>
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="42"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="952"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2184"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2794"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2838"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="967"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2809"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2853"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
@@ -25410,33 +25454,33 @@ Kebutuhannya
         <translation>Nightly</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1553"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1568"/>
         <source>Crossing zone</source>
         <translation>Zona perpindahan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1554"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1569"/>
         <source>Which part of the screen edge sends the mouse over.</source>
         <translation>Bagian tepi layar mana yang memindahkan mouse ke perangkat sebelah.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1558"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1573"/>
         <source>Whole</source>
         <translation>Penuh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1560"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1575"/>
         <source>Middle</source>
         <translation>Tengah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1574"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1589"/>
         <source>Zone height</source>
         <translation>Tinggi zona</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1595"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1621"/>
         <source>Edge delay</source>
         <translation>Jeda tepi layar</translation>
     </message>
@@ -25445,170 +25489,170 @@ Kebutuhannya
         <translation type="vanished">Instan (perlu gerakan sengaja ke tepi layar)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1598"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1613"/>
         <source>Push against the edge for %1 s before moving over.</source>
         <translation>Dorong ke tepi layar selama %1 dtk sebelum berpindah.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1623"/>
         <source>Instant</source>
         <translation>Instan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1609"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1624"/>
         <source>%1 s</source>
         <translation>%1 dtk</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1623"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1627"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1638"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1642"/>
         <source>Drag with left button to scroll</source>
         <translation>Seret dengan tombol kiri untuk menggulir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1639"/>
         <source>Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.</source>
         <translation>Tahan tombol kiri lalu seret di ponsel untuk menggulir seperti usapan jari, bukan menyeret dengan mouse.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1643"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1648"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1658"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1663"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>Sembunyikan penunjuk PC ini saat berada di PC lain</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1644"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1649"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1659"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1664"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>Sembunyikan penunjuk PC saat berada di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1645"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1660"/>
         <source>It comes back at the edge you return from, at the same height.</source>
         <translation>Penunjuk muncul kembali di tepi tempat Anda kembali, pada ketinggian yang sama.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1747"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1762"/>
         <source>Build output</source>
         <translation>Keluaran build</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1748"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1763"/>
         <source>Temp and caches</source>
         <translation>Sementara dan cache</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1749"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
         <source>OS junk</source>
         <translation>Sampah OS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1765"/>
         <source>Version control</source>
         <translation>Kontrol versi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1887"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1902"/>
         <source>Edit synced folder</source>
         <translation>Edit folder tersinkron</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1887"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1902"/>
         <source>Sync folders</source>
         <translation>Sinkronkan folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1901"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1916"/>
         <source>Sync with</source>
         <translation>Sinkronkan dengan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1901"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1916"/>
         <source>Pair a phone to sync this folder with.</source>
         <translation>Pasangkan ponsel untuk disinkronkan dengan folder ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1979"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1994"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>Sembunyikan folder ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1979"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1994"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>Telusuri folder ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2070"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2085"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>Berkas tersinkron yang Anda hapus di satu sisi akan hilang dari sisi lain. Di PC, berkas masuk ke Recycle Bin, atau tetap ada jika drive-nya tidak memilikinya. Di ponsel, foto dan video masuk ke tempat sampah jika Android memilikinya, sedangkan berkas lain terhapus permanen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2071"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2086"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>Berkas tersinkron yang Anda hapus di ponsel masuk ke Recycle Bin PC. Berkas tetap ada jika drive-nya tidak memilikinya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2079"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2135"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2094"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2150"/>
         <source>Ignore patterns</source>
         <translation>Pola abaikan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2085"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2100"/>
         <source>One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.</source>
         <translation>Satu pola bergaya gitignore per baris, relatif terhadap folder ini (mis. build/, *.tmp, !keep.me). Berkas yang diabaikan berhenti disinkronkan dan tidak pernah dihapus.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2161"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2165"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2176"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2180"/>
         <source>Include dotfiles</source>
         <translation>Sertakan berkas bertitik</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2177"/>
         <source>Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).</source>
         <translation>Sinkronkan berkas dan folder yang namanya diawali titik, seperti .env atau .config. Saat mati, Anda tetap dapat menyertakan berkas bertitik tertentu dengan pola ! di atas (mis. !.env).</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="2188"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2203"/>
         <source>Add %n folders</source>
         <translation>
             <numerusform>Tambah %n folder</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2256"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2271"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation>Tidak dapat memakai antarmuka jaringan ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2446"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2456"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2461"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2471"/>
         <source>Search fonts</source>
         <translation>Cari fon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2524"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2539"/>
         <source>No fonts match.</source>
         <translation>Tidak ada fon yang cocok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2531"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2546"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>Hanya fon dengan huruf untuk %1 yang ditampilkan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2618"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2633"/>
         <source>Show new lines</source>
         <translation>Tampilkan baris baru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2689"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2704"/>
         <source>Talk on calls through</source>
         <translation>Berbicara saat panggilan lewat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2708"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2723"/>
         <source>No microphone found on this PC.</source>
         <translation>Tidak ada mikrofon ditemukan di PC ini.</translation>
     </message>
@@ -25617,12 +25661,12 @@ Kebutuhannya
         <translation type="vanished">Bersihkan semua riwayat lokal &amp; tembolok?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2833"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2848"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>Menghapus riwayat papan klip, Timeline, riwayat notifikasi, pesan tembolok, gambar mini foto, dan riwayat transfer di PC ini. Perangkat yang dipasangkan, pengaturan, dan berkas unduhan tetap disimpan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2842"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2857"/>
         <source>Clear everything</source>
         <translation>Bersihkan semua</translation>
     </message>
@@ -26197,17 +26241,17 @@ Kebutuhannya
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="1071"/>
+        <location filename="rust_strings.h" line="1074"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>Pilih folder pada drive di dalam PC ini, bukan drive USB atau jaringan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1072"/>
+        <location filename="rust_strings.h" line="1075"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>Pilih folder pada salah satu drive di PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1075"/>
+        <location filename="rust_strings.h" line="1078"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>Tidak dapat memulai penyiapan: %1</translation>
     </message>
@@ -26216,42 +26260,42 @@ Kebutuhannya
         <translation type="vanished">Tidak dapat mencopot NectarLink: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1079"/>
+        <location filename="rust_strings.h" line="1082"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>Penyiapan tidak dapat memakai folder itu. Pilih folder lain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1080"/>
+        <location filename="rust_strings.h" line="1083"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>Penyiapan memakan waktu terlalu lama. Coba lagi setelah memulai ulang PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1082"/>
+        <location filename="rust_strings.h" line="1085"/>
         <source>Setup stopped with code %1.</source>
         <translation>Penyiapan berhenti dengan kode %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1083"/>
+        <location filename="rust_strings.h" line="1086"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>Drive itu tidak dapat menjaga keamanan berkas aplikasi (bukan NTFS). Pilih drive lain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1084"/>
+        <location filename="rust_strings.h" line="1087"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>Jalur folder itu terlalu panjang. Pilih yang lebih dekat ke bagian atas drive.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1085"/>
+        <location filename="rust_strings.h" line="1088"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>Pencopot tidak ditemukan. Instal ulang NectarLink, lalu copot.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1086"/>
+        <location filename="rust_strings.h" line="1089"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>Ada berkas bernama %1 di sana. Pilih tempat lain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1087"/>
+        <location filename="rust_strings.h" line="1090"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>Sudah ada folder %1 yang berisi berkas di sana. Pilih tempat lain.</translation>
     </message>
@@ -26260,37 +26304,37 @@ Kebutuhannya
         <translation type="vanished">Pencopotan berhenti dengan kode %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1089"/>
+        <location filename="rust_strings.h" line="1092"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>Pembaruan di sini akan meminta izin Anda setiap kali.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1069"/>
+        <location filename="rust_strings.h" line="1072"/>
         <source>Adding shortcuts</source>
         <translation>Menambahkan pintasan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1070"/>
+        <location filename="rust_strings.h" line="1073"/>
         <source>Allowing through Windows Firewall</source>
         <translation>Mengizinkan melalui Windows Firewall</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1073"/>
+        <location filename="rust_strings.h" line="1076"/>
         <source>Closing NectarLink</source>
         <translation>Menutup NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1074"/>
+        <location filename="rust_strings.h" line="1077"/>
         <source>Copying files</source>
         <translation>Menyalin file</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1076"/>
+        <location filename="rust_strings.h" line="1079"/>
         <source>Not enough space on the disk.</source>
         <translation>Ruang disk tidak cukup.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1077"/>
+        <location filename="rust_strings.h" line="1080"/>
         <source>Removing files</source>
         <translation>Menghapus file</translation>
     </message>
@@ -26299,22 +26343,22 @@ Kebutuhannya
         <translation type="vanished">Menyiapkan firewall</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1078"/>
+        <location filename="rust_strings.h" line="1081"/>
         <source>Setting up updates</source>
         <translation>Menyiapkan pembaruan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1081"/>
+        <location filename="rust_strings.h" line="1084"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>Penyiapan memerlukan izin Anda untuk menginstal. Tidak ada yang diubah.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1088"/>
+        <location filename="rust_strings.h" line="1091"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>Pencopotan memerlukan izin Anda. Tidak ada yang diubah.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1090"/>
+        <location filename="rust_strings.h" line="1093"/>
         <source>Waiting for permission</source>
         <translation>Menunggu izin</translation>
     </message>
@@ -26985,47 +27029,57 @@ Kebutuhannya
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="rust_strings.h" line="1091"/>
+        <location filename="rust_strings.h" line="1094"/>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation>“Di samping PC ini” nonaktif. Pilih sisi ponsel Anda di Pengaturan › Kontrol.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1092"/>
+        <location filename="rust_strings.h" line="1095"/>
         <source>Lock phone</source>
         <translation>Kunci ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1093"/>
+        <location filename="rust_strings.h" line="1096"/>
         <source>Open Command Palette</source>
         <translation>Buka palet perintah</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1094"/>
+        <location filename="rust_strings.h" line="1097"/>
         <source>Open File Shelf</source>
         <translation>Buka Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1095"/>
+        <location filename="rust_strings.h" line="1098"/>
         <source>Scan document with phone</source>
         <translation>Pindai dokumen dengan ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1096"/>
+        <location filename="rust_strings.h" line="1099"/>
         <source>Take photo with phone</source>
         <translation>Ambil foto dengan ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1097"/>
+        <location filename="rust_strings.h" line="1100"/>
+        <source>The mouse can&apos;t go over to %1 yet</source>
+        <translation>Mouse belum bisa pindah ke %1</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1101"/>
+        <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
+        <translation>Ponsel bertanya sebelum membagikan layarnya. Cerminkan layarnya dulu, lalu coba lagi.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1102"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
         <translation>Ponsel tidak dapat menerima mouse saat ini. Pastikan Elevated aktif.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1098"/>
+        <location filename="rust_strings.h" line="1103"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
         <translation>Untuk mengunci ponsel dari PC ini, aktifkan Assist atau Elevated di ponsel dan izinkan PC ini mencerminkan layarnya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1099"/>
+        <location filename="rust_strings.h" line="1104"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
         <translation>Perbarui NectarLink di ponsel untuk menguncinya dari PC ini.</translation>
     </message>
@@ -27037,27 +27091,27 @@ Kebutuhannya
         <translation type="vanished">Terima kasih!</translation>
     </message>
     <message>
-        <location filename="../qml/components/StarPrompt.qml" line="317"/>
+        <location filename="../qml/components/StarPrompt.qml" line="319"/>
         <source>Enjoying NectarLink?</source>
         <translation>Suka dengan NectarLink?</translation>
     </message>
     <message>
-        <location filename="../qml/components/StarPrompt.qml" line="317"/>
+        <location filename="../qml/components/StarPrompt.qml" line="319"/>
         <source>Thank you</source>
         <translation>Terima kasih</translation>
     </message>
     <message>
-        <location filename="../qml/components/StarPrompt.qml" line="327"/>
+        <location filename="../qml/components/StarPrompt.qml" line="329"/>
         <source>Star on GitHub</source>
         <translation>Beri bintang di GitHub</translation>
     </message>
     <message>
-        <location filename="../qml/components/StarPrompt.qml" line="338"/>
+        <location filename="../qml/components/StarPrompt.qml" line="340"/>
         <source>Support</source>
         <translation>Dukungan</translation>
     </message>
     <message>
-        <location filename="../qml/components/StarPrompt.qml" line="349"/>
+        <location filename="../qml/components/StarPrompt.qml" line="351"/>
         <source>Dismiss</source>
         <translation>Tutup</translation>
     </message>
@@ -27065,87 +27119,91 @@ Kebutuhannya
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="1100"/>
+        <location filename="rust_strings.h" line="1105"/>
         <source>%1 changed on both devices</source>
         <translation>%1 berubah di kedua perangkat</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1101"/>
+        <location filename="rust_strings.h" line="1106"/>
         <source>%1 couldn&apos;t be saved on %2</source>
         <translation>%1 tidak dapat disimpan di %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1102"/>
+        <location filename="rust_strings.h" line="1107"/>
         <source>%1 files are waiting for %2</source>
         <translation>%1 berkas menunggu %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1103"/>
+        <location filename="rust_strings.h" line="1108"/>
         <source>%1 files never reached %2</source>
         <translation>%1 berkas tidak pernah sampai ke %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1104"/>
+        <location filename="rust_strings.h" line="1109"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>Berkas %1 tidak dibagikan dengan PC ini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1105"/>
+        <location filename="rust_strings.h" line="1110"/>
         <source>%1&apos;s folders can&apos;t be changed from here</source>
         <translation>Folder %1 tidak dapat diubah dari sini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1106"/>
+        <location filename="rust_strings.h" line="1111"/>
         <source>1 file is waiting for %1</source>
         <translation>1 berkas menunggu %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1107"/>
+        <location filename="rust_strings.h" line="1112"/>
         <source>1 file never reached %1</source>
         <translation>1 berkas tidak pernah sampai ke %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1108"/>
+        <location filename="rust_strings.h" line="1113"/>
         <source>Both versions are kept. The one from this PC is now “%1”.</source>
         <translation>Kedua versi tetap disimpan. Versi dari PC ini sekarang bernama “%1”.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1109"/>
+        <location filename="rust_strings.h" line="1114"/>
         <source>NectarLink sends what&apos;s waiting as soon as the phone can take it.</source>
         <translation>NectarLink mengirim yang menunggu segera setelah ponsel dapat menerimanya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1110"/>
+        <location filename="rust_strings.h" line="1115"/>
         <source>On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC&apos;s folders” for this one.</source>
         <translation>Di PC tersebut, buka Pengaturan › Berkas. Aktifkan “PC Anda di saku Anda”, lalu “Lihat folder PC ini” untuk PC yang ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1111"/>
+        <location filename="rust_strings.h" line="1116"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>Di ponsel, izinkan Akses semua file untuk NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1112"/>
-        <source>On the phone, turn on Browse this phone&apos;s storage in File Explorer in NectarLink.</source>
-        <translation>Di ponsel, aktifkan Telusuri penyimpanan ponsel ini pada NectarLink.</translation>
+        <location filename="rust_strings.h" line="1117"/>
+        <source>On the phone, turn on Browse this phone&apos;s storage for this PC in NectarLink.</source>
+        <translation>Di ponsel, aktifkan Telusuri penyimpanan ponsel ini untuk PC ini pada NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1113"/>
+        <source>On the phone, turn on Browse this phone&apos;s storage in File Explorer in NectarLink.</source>
+        <translation type="vanished">Di ponsel, aktifkan Telusuri penyimpanan ponsel ini pada NectarLink.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1118"/>
         <source>Still on this PC, in %1.</source>
         <translation>Masih ada di PC ini, di %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1114"/>
+        <location filename="rust_strings.h" line="1119"/>
         <source>The phone&apos;s folder isn&apos;t available</source>
         <translation>Folder ponsel tidak tersedia</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1115"/>
+        <location filename="rust_strings.h" line="1120"/>
         <source>What you wrote is in %1 on this PC.</source>
         <translation>Yang Anda tulis ada di %1 di PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1116"/>
+        <location filename="rust_strings.h" line="1121"/>
         <source>You can open and copy its files. What you add or change stays on this PC.</source>
         <translation>Anda dapat membuka dan menyalin berkasnya. Yang Anda tambahkan atau ubah tetap di PC ini.</translation>
     </message>
@@ -27157,102 +27215,102 @@ Kebutuhannya
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1117"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>%1 MMS tidak dapat dibaca kali ini. Pencadangan berikutnya akan mencobanya lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1118"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>A phone no longer paired</source>
         <translation>Ponsel yang tidak lagi dipasangkan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1119"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>Mencadangkan riwayat panggilan, %1 diperiksa</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1120"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>Mencadangkan MMS, %1 diperiksa</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>Mencadangkan SMS, %1 diperiksa</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>Riwayat panggilan dilewati: ponsel tidak mengizinkan NectarLink membacanya, atau Panggilan dimatikan untuknya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>Tidak dapat menghapus cadangan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>Tidak dapat menyimpan berkas di sana. Coba folder lain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>Tidak lagi dipasangkan. Cadangan tetap ada di PC ini sampai Anda menghapusnya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>Not backed up yet</source>
         <translation>Belum dicadangkan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>Mati. Aktifkan Cadangkan SMS dan panggilan untuk %1 di atas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>Sebagian cadangan tidak dapat dibaca, jadi berkas tidak disimpan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>Sebagian cadangan terakhir tidak selesai. Akan dicoba lagi nanti.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>Saved to %1</source>
         <translation>Disimpan ke %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>Saving the file…</source>
         <translation>Menyimpan berkas…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>SMS dilewati: ponsel tidak mengizinkan NectarLink membacanya, atau Pesan dimatikan untuknya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>SMS: %1 · MMS: %2 · Panggilan: %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>Cadangan terakhir tidak selesai. Akan dicoba lagi nanti.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>Cadangan ini dibuat dengan akun lain atau sebelum kunci sistem diatur ulang, jadi PC ini tidak dapat membukanya. Hapus untuk memulai yang baru.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>Waiting for %1</source>
         <translation>Menunggu %1</translation>
     </message>
@@ -27260,202 +27318,202 @@ Kebutuhannya
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>%1h %2m</source>
         <translation>%1 j %2 mnt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>%1m %2s</source>
         <translation>%1 mnt %2 dtk</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>%1s</source>
         <translation>%1d</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>App window #%1</source>
         <translation>Jendela aplikasi #%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>Klip (dihapus dari riwayat papan klip)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>Copied image</source>
         <translation>Gambar yang disalin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>Copied link to clipboard.</source>
         <translation>Tautan disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>Copied to clipboard.</source>
         <translation>Disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>Document</source>
         <translation>Dokumen</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>File</source>
         <translation>File</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>Files: %1</source>
         <translation>Berkas: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>Folder</source>
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>From %1</source>
         <translation>Dari %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>In progress</source>
         <translation>Sedang berlangsung</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>Markers: %1</source>
         <translation>Penanda: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>No phone is paired yet.</source>
         <translation>Belum ada ponsel yang dipasangkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>Only %1 of %2 files</source>
         <translation>Hanya %1 dari %2 berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>Opened from %1</source>
         <translation>Dibuka dari %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>Opened on %1</source>
         <translation>Dibuka di %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>Phone microphone</source>
         <translation>Mikrofon ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1162"/>
         <source>Phone webcam</source>
         <translation>Webcam ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1163"/>
         <source>Photo</source>
         <translation>Foto</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1164"/>
         <source>Recorded on %1</source>
         <translation>Direkam di %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1165"/>
         <source>Saved from %1</source>
         <translation>Disimpan dari %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1161"/>
+        <location filename="rust_strings.h" line="1166"/>
         <source>Screen mirroring</source>
         <translation>Screen mirroring</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1162"/>
+        <location filename="rust_strings.h" line="1167"/>
         <source>Sending to %1…</source>
         <translation>Mengirim ke %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1163"/>
+        <location filename="rust_strings.h" line="1168"/>
         <source>Sent clip to %1.</source>
         <translation>Klip terkirim ke %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1165"/>
+        <location filename="rust_strings.h" line="1170"/>
         <source>Sent to %1</source>
         <translation>Terkirim ke %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1166"/>
+        <location filename="rust_strings.h" line="1171"/>
         <source>Session</source>
         <translation>Sesi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1167"/>
+        <location filename="rust_strings.h" line="1172"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>Klip itu sudah tidak ada di riwayat papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1168"/>
+        <location filename="rust_strings.h" line="1173"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>Entri itu tidak dapat dihapus. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1169"/>
+        <location filename="rust_strings.h" line="1174"/>
         <source>That file was moved or deleted.</source>
         <translation>Berkas itu telah dipindahkan atau dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1170"/>
+        <location filename="rust_strings.h" line="1175"/>
         <source>That isn&apos;t a web link.</source>
         <translation>Itu bukan tautan web.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1171"/>
+        <location filename="rust_strings.h" line="1176"/>
         <source>That photo was moved or deleted.</source>
         <translation>Foto itu telah dipindahkan atau dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1172"/>
+        <location filename="rust_strings.h" line="1177"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Timeline tidak dapat dibersihkan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1173"/>
+        <location filename="rust_strings.h" line="1178"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Foto tidak dapat disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1174"/>
+        <location filename="rust_strings.h" line="1179"/>
         <source>Voice recording</source>
         <translation>Rekaman suara</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1175"/>
+        <location filename="rust_strings.h" line="1180"/>
         <source>With %1</source>
         <translation>Dengan %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1176"/>
+        <location filename="rust_strings.h" line="1181"/>
         <source>device</source>
         <translation>perangkat</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1164"/>
+        <location filename="rust_strings.h" line="1169"/>
         <source>Sent note to %1.</source>
         <translation>Catatan terkirim ke %1.</translation>
     </message>
@@ -27699,42 +27757,42 @@ Kebutuhannya
         <translation type="vanished">%1 dari %2 · %3/d</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="78"/>
+        <location filename="../qml/components/TransferItem.qml" line="81"/>
         <source>%1 of %2</source>
         <translation>%1 dari %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="89"/>
+        <location filename="../qml/components/TransferItem.qml" line="92"/>
         <source>Paused · %1 of %2</source>
         <translation>Dijeda · %1 dari %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="91"/>
+        <location filename="../qml/components/TransferItem.qml" line="94"/>
         <source>From %1 · %2</source>
         <translation>Dari %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="92"/>
+        <location filename="../qml/components/TransferItem.qml" line="95"/>
         <source>Sent to %1 · %2</source>
         <translation>Terkirim ke %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="94"/>
+        <location filename="../qml/components/TransferItem.qml" line="97"/>
         <source>Cancelled</source>
         <translation>Dibatalkan</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="97"/>
+        <location filename="../qml/components/TransferItem.qml" line="100"/>
         <source>%1 doesn&apos;t accept files from this PC</source>
         <translation>%1 tidak menerima berkas dari PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="98"/>
+        <location filename="../qml/components/TransferItem.qml" line="101"/>
         <source>Couldn&apos;t reach %1</source>
         <translation>Tidak dapat menjangkau %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="99"/>
+        <location filename="../qml/components/TransferItem.qml" line="102"/>
         <source>Not enough space on %1</source>
         <translation>Ruang di %1 tidak cukup</translation>
     </message>
@@ -27748,70 +27806,76 @@ Kebutuhannya
         <translation>Seseorang di sekitar bernama %1 ingin mengirim ini · %2. Bukan perangkat yang dipasangkan.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="81"/>
+        <location filename="../qml/components/TransferItem.qml" line="84"/>
         <source>From %1</source>
         <translation>Dari %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="81"/>
+        <location filename="../qml/components/TransferItem.qml" line="84"/>
         <source>To %1</source>
         <translation>Ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="85"/>
+        <location filename="../qml/components/TransferItem.qml" line="88"/>
         <source>%1/s</source>
         <comment>a transfer&apos;s speed, such as 12 MB/s</comment>
         <translation>%1/s</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="100"/>
+        <location filename="../qml/components/TransferItem.qml" line="103"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Berkas tiba dalam keadaan rusak. Kirim lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="101"/>
+        <location filename="../qml/components/TransferItem.qml" line="104"/>
         <source>Didn&apos;t go through</source>
         <translation>Tidak berhasil dikirim</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="150"/>
+        <location filename="../qml/components/TransferItem.qml" line="153"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="260"/>
+        <location filename="../qml/components/TransferItem.qml" line="263"/>
         <source>Accept</source>
         <translation>Terima</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="267"/>
+        <location filename="../qml/components/TransferItem.qml" line="270"/>
         <source>Decline</source>
         <translation>Tolak</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="274"/>
+        <location filename="../qml/components/TransferItem.qml" line="277"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="280"/>
+        <location filename="../qml/components/TransferItem.qml" line="283"/>
         <source>Show in folder</source>
         <translation>Tampilkan di folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="287"/>
+        <location filename="../qml/components/TransferItem.qml" line="290"/>
         <source>Pause</source>
         <translation>Jeda</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="294"/>
+        <location filename="../qml/components/TransferItem.qml" line="297"/>
         <source>Resume</source>
         <translation>Lanjutkan</translation>
     </message>
     <message>
-        <location filename="../qml/components/TransferItem.qml" line="300"/>
+        <location filename="../qml/components/TransferItem.qml" line="303"/>
         <source>Cancel</source>
         <translation>Batal</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="236"/>
+        <location filename="../qml/components/TransferItem.qml" line="78"/>
+        <source>Preparing · %1 of %2</source>
+        <translation>Menyiapkan · %1 dari %2</translation>
     </message>
 </context>
 <context>
@@ -27825,7 +27889,7 @@ Kebutuhannya
         <translation type="vanished">Pemeriksaan integritas BLAKE3 gagal</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1184"/>
+        <location filename="rust_strings.h" line="1189"/>
         <source>Camera request</source>
         <translation>Permintaan kamera</translation>
     </message>
@@ -27838,52 +27902,52 @@ Kebutuhannya
         <translation type="vanished">Tidak dapat membaca berkas sumber</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1185"/>
+        <location filename="rust_strings.h" line="1190"/>
         <source>Clipboard text</source>
         <translation>Teks papan klip</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1186"/>
+        <location filename="rust_strings.h" line="1191"/>
         <source>Copied image</source>
         <translation>Gambar yang disalin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1187"/>
+        <location filename="rust_strings.h" line="1192"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>Tidak dapat membaca berkas: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1188"/>
+        <location filename="rust_strings.h" line="1193"/>
         <source>Couldn&apos;t read the files</source>
         <translation>Tidak dapat membaca berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1189"/>
+        <location filename="rust_strings.h" line="1194"/>
         <source>Couldn&apos;t send</source>
         <translation>Tidak dapat mengirim</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1191"/>
+        <location filename="rust_strings.h" line="1196"/>
         <source>Device unreachable</source>
         <translation>Perangkat tidak dapat dijangkau</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1192"/>
+        <location filename="rust_strings.h" line="1197"/>
         <source>Document handoff</source>
         <translation>Handoff dokumen</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1193"/>
+        <location filename="rust_strings.h" line="1198"/>
         <source>Expired (camera requests expire after 2 minutes)</source>
         <translation>Kedaluwarsa (permintaan kamera kedaluwarsa setelah 2 menit)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1194"/>
+        <location filename="rust_strings.h" line="1199"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>Kedaluwarsa (menunggu lebih dari 24 jam)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1195"/>
+        <location filename="rust_strings.h" line="1200"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>Kedaluwarsa (menunggu lebih dari 7 hari)</translation>
     </message>
@@ -27892,52 +27956,52 @@ Kebutuhannya
         <translation type="vanished">Gagal mengirim</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1196"/>
+        <location filename="rust_strings.h" line="1201"/>
         <source>File sharing is disabled for this device</source>
         <translation>Berbagi berkas dinonaktifkan untuk perangkat ini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1197"/>
+        <location filename="rust_strings.h" line="1202"/>
         <source>File was deleted before sending: %1</source>
         <translation>Berkas dihapus sebelum dikirim: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1198"/>
+        <location filename="rust_strings.h" line="1203"/>
         <source>File was modified before sending: %1</source>
         <translation>Berkas diubah sebelum dikirim: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1199"/>
+        <location filename="rust_strings.h" line="1204"/>
         <source>Files are turned off for that device.</source>
         <translation>Berkas dimatikan untuk perangkat itu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1200"/>
+        <location filename="rust_strings.h" line="1205"/>
         <source>Folder · %1 files</source>
         <translation>Folder · %1 berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1201"/>
+        <location filename="rust_strings.h" line="1206"/>
         <source>Folder · 1 file</source>
         <translation>Folder · 1 berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1202"/>
+        <location filename="rust_strings.h" line="1207"/>
         <source>From %1, opened from %2</source>
         <translation>Dari %1, dibuka dari %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1203"/>
+        <location filename="rust_strings.h" line="1208"/>
         <source>From %1, saved in %2</source>
         <translation>Dari %1, disimpan di %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1204"/>
+        <location filename="rust_strings.h" line="1209"/>
         <source>Interrupted by shutdown</source>
         <translation>Terhenti karena perangkat dimatikan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1205"/>
+        <location filename="rust_strings.h" line="1210"/>
         <source>Nearby device</source>
         <translation>Perangkat di sekitar</translation>
     </message>
@@ -27950,107 +28014,107 @@ Kebutuhannya
         <translation type="vanished">Ditolak oleh perangkat penerima</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1210"/>
+        <location filename="rust_strings.h" line="1215"/>
         <source>Scan document with phone</source>
         <translation>Pindai dokumen dengan ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1212"/>
+        <location filename="rust_strings.h" line="1217"/>
         <source>Take photo with phone</source>
         <translation>Ambil foto dengan ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1213"/>
+        <location filename="rust_strings.h" line="1218"/>
         <source>Task finished</source>
         <translation>Tugas selesai</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1214"/>
+        <location filename="rust_strings.h" line="1219"/>
         <source>Task started</source>
         <translation>Tugas dimulai</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1215"/>
+        <location filename="rust_strings.h" line="1220"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Terlalu banyak berkas untuk dikirim sekaligus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1216"/>
+        <location filename="rust_strings.h" line="1221"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Berkas tiba dalam keadaan rusak. Kirim lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1217"/>
+        <location filename="rust_strings.h" line="1222"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>Pemilih file tidak terbuka. Anda bisa menyeret file ke jendela ini sebagai gantinya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1219"/>
+        <location filename="rust_strings.h" line="1224"/>
         <source>The other device refused it</source>
         <translation>Perangkat lain menolaknya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1220"/>
+        <location filename="rust_strings.h" line="1225"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Tidak ada yang bisa dikirim di sana.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1221"/>
+        <location filename="rust_strings.h" line="1226"/>
         <source>Voice recording</source>
         <translation>Rekaman suara</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1222"/>
+        <location filename="rust_strings.h" line="1227"/>
         <source>Voice recording · %1 markers</source>
         <translation>Rekaman suara · %1 penanda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1223"/>
+        <location filename="rust_strings.h" line="1228"/>
         <source>Voice recording · 1 marker</source>
         <translation>Rekaman suara · 1 penanda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1209"/>
+        <location filename="rust_strings.h" line="1214"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1177"/>
+        <location filename="rust_strings.h" line="1182"/>
         <source>%1 (+%2 more)</source>
         <translation>%1 (+%2 lainnya)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1178"/>
+        <location filename="rust_strings.h" line="1183"/>
         <source>%1 and %2 more</source>
         <translation>%1 dan %2 lainnya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1182"/>
+        <location filename="rust_strings.h" line="1187"/>
         <source>1 file</source>
         <translation>1 berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1206"/>
+        <location filename="rust_strings.h" line="1211"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>Bukan perangkat yang dipasangkan. Terima untuk menyimpan ke %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1207"/>
+        <location filename="rust_strings.h" line="1212"/>
         <source>Not enough space on the other device</source>
         <translation>Ruang di perangkat lain tidak cukup</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1208"/>
+        <location filename="rust_strings.h" line="1213"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>Bukan %1 yang Anda pasangkan: perangkat di sekitar memakai nama yang sama. Terima hanya jika Anda memang menunggunya. Disimpan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1211"/>
+        <location filename="rust_strings.h" line="1216"/>
         <source>Show in folder</source>
         <translation>Tampilkan di folder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1218"/>
+        <location filename="rust_strings.h" line="1223"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <oldsource>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</oldsource>
         <translation>Folder yang dipilih untuk berkas masuk tidak tersedia, sehingga disimpan di %1. Periksa Pengaturan › Berkas.</translation>
@@ -28068,27 +28132,27 @@ Kebutuhannya
         <translation type="vanished">Dari %1, disimpan di Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1179"/>
+        <location filename="rust_strings.h" line="1184"/>
         <source>%1 files</source>
         <translation>%1 berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1180"/>
+        <location filename="rust_strings.h" line="1185"/>
         <source>%1 items</source>
         <translation>%1 item</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1181"/>
+        <location filename="rust_strings.h" line="1186"/>
         <source>%1 wants to send %2</source>
         <translation>%1 ingin mengirim %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1183"/>
+        <location filename="rust_strings.h" line="1188"/>
         <source>Accept</source>
         <translation>Terima</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1190"/>
+        <location filename="rust_strings.h" line="1195"/>
         <source>Decline</source>
         <translation>Tolak</translation>
     </message>
@@ -28268,12 +28332,12 @@ Kebutuhannya
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1224"/>
+        <location filename="rust_strings.h" line="1229"/>
         <source>Set up unlocking with %1 again</source>
         <translation>Siapkan lagi pembukaan kunci dengan %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1225"/>
+        <location filename="rust_strings.h" line="1230"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows tidak menerima kata sandi yang disimpan untuk itu, jadi kemungkinan sudah diubah. Siapkan lagi di bawah Buka kunci PC ini dengan ponsel.</translation>
     </message>
@@ -28281,97 +28345,97 @@ Kebutuhannya
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1226"/>
+        <location filename="rust_strings.h" line="1231"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>Tidak dapat memeriksa pembaruan. Periksa koneksi internet Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1227"/>
+        <location filename="rust_strings.h" line="1232"/>
         <source>NectarLink %1 is available</source>
         <translation>NectarLink %1 tersedia</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1228"/>
+        <location filename="rust_strings.h" line="1233"/>
         <source>NectarLink %1 is available.</source>
         <translation>NectarLink %1 tersedia.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1229"/>
+        <location filename="rust_strings.h" line="1234"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink masih berada di versi sebelumnya. Coba lagi dari Pengaturan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1230"/>
+        <location filename="rust_strings.h" line="1235"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink sudah yang terbaru.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1231"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink diperbarui ke %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1232"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1233"/>
+        <location filename="rust_strings.h" line="1238"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1234"/>
+        <location filename="rust_strings.h" line="1239"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>Unduhan rusak sehingga tidak diinstal. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>Pembaruan tidak dapat diunduh. Periksa koneksi internet Anda dan coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>Pembaruan tidak dapat disimpan. Pastikan masih ada ruang kosong lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>Pembaruan tidak dapat dimulai. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>The update didn&apos;t install</source>
         <translation>Pembaruan tidak terinstal</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>Pembaruan sudah diinstal. Mulai ulang NectarLink untuk memakainya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>Update now, or later from Settings.</source>
         <translation>Perbarui sekarang, atau nanti dari Pengaturan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>Pembaruan untuk salinan ini berasal dari pengelola paket Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>Your phone reconnects on its own.</source>
         <translation>Ponsel Anda tersambung kembali dengan sendirinya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>Update</source>
         <translation>Perbarui</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>There&apos;s no update to install.</source>
         <translation>Tidak ada pembaruan untuk diinstal.</translation>
     </message>
@@ -29123,87 +29187,87 @@ Kebutuhannya
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>Choose files</source>
         <translation>Pilih berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>Didn&apos;t go through</source>
         <translation>Tidak berhasil dikirim</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>Download</source>
         <translation>Unduh</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>Files</source>
         <translation>Berkas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>Files from %1</source>
         <translation>Berkas dari %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>Not enough room on %1</source>
         <translation>Ruang di %1 tidak cukup</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>Nothing to download yet.</source>
         <translation>Belum ada yang bisa diunduh.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>Reconnecting…</source>
         <translation>Menghubungkan kembali…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>Send files to %1</source>
         <translation>Kirim berkas ke %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>Sending…</source>
         <translation>Mengirim…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>Sent</source>
         <translation>Terkirim</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>Berbagi ini sudah berakhir. Minta kode QR baru.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>or drop them here</source>
         <translation>atau letakkan di sini</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>Copied</source>
         <translation>Disalin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>Dipilih. Salin dari menu browser Anda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>Text</source>
         <translation>Teks</translation>
     </message>
@@ -29505,209 +29569,209 @@ Kebutuhannya
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1 jauh dari PC ini. Dekatkan untuk menggunakan layarnya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>Izinkan NectarLink Webcam di System Settings › General › Login Items &amp; Extensions › Camera Extensions, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>Pilih berkas video sebelum memulai webcam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>Pilih jendela sebelum memulai webcam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <oldsource>Couldn&apos;t decode that video file.</oldsource>
         <translation>Tidak dapat membuka berkas video itu. Coba video MP4, MOV, atau WMV.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1276"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <oldsource>Couldn&apos;t read frames from ffmpeg.</oldsource>
         <translation>Tidak dapat memulai sumber webcam itu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1275"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>Tidak dapat mulai merekam jendela itu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>Kamera virtual aplikasi lain sedang berjalan. Kamera NectarLink akan dihapus saat Anda memulai ulang PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>Kamera virtual aplikasi lain sedang berjalan. Mulai ulang PC Anda untuk menambahkan kamera NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>Tidak bisa mendapatkan hak administrator untuk ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>Jika aplikasi lain hanya menampilkan gambar diam setelah pembaruan, mulai ulang PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>Memutar berulang %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>Pindahkan NectarLink.app ke folder Applications, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>Opening video file…</source>
         <translation>Membuka berkas video…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>PC window</source>
         <translation>Jendela PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>Phone camera</source>
         <translation>Kamera ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>Phone screen</source>
         <translation>Layar ponsel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Memutar berkas video memerlukan Media Feature Pack Windows. Tambahkan di Pengaturan › Sistem › Fitur opsional.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>Screen mirroring dimatikan untuk ponsel ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>Starting camera on %1…</source>
         <translation>Memulai kamera di %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>Starting window capture…</source>
         <translation>Memulai perekaman jendela…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>Stopped reading the video file.</source>
         <translation>Berhenti membaca berkas video.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>Menyiarkan %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>Menyiarkan %1 × %2 · %3 fps dari %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>Menyiarkan layar %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>Berkas itu tidak menghasilkan frame video apa pun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>Berkas itu tidak memiliki trek video yang dapat dibaca PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>That window is no longer open.</source>
         <translation>Jendela itu sudah tidak terbuka.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>Ekstensi kamera tidak ada di dalam salinan NectarLink.app ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>The camera extension request failed (%1).</source>
         <translation>Permintaan ekstensi kamera gagal (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>The camera extension request failed: %1</source>
         <translation>Permintaan ekstensi kamera gagal: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>The camera extension request was canceled.</source>
         <translation>Permintaan ekstensi kamera dibatalkan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Ekstensi kamera tidak disetujui tepat waktu. Klik Siapkan lagi, lalu aktifkan NectarLink Webcam di System Settings › General › Login Items &amp; Extensions › Camera Extensions.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>Ekstensi kamera akan siap setelah Anda memulai ulang Mac.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Ponsel tidak terhubung.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1302"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>Berkas video yang dipilih tidak ditemukan.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1303"/>
         <source>The selected window was closed.</source>
         <translation>Jendela yang dipilih telah ditutup.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1304"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>Modul v4l2loopback tidak dimuat. Instal dengan pengelola paket Anda, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>Kamera virtual tidak dapat dihapus. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1306"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>Kamera virtual tidak dapat disiapkan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1307"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>PC ini tidak dapat mendekode format berkas video itu.</translation>
     </message>
@@ -29716,67 +29780,67 @@ Kebutuhannya
         <translation type="vanished">PC ini tidak dapat mendekode video kamera ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1308"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>Salinan NectarLink ini tidak menyertakan ekstensi kamera. Instal NectarLink dari DMG-nya ke folder Applications.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1309"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>Ponsel ini tidak dapat berbagi layarnya. Perbarui NectarLink di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
         <translation>Aplikasi di ponsel ini belum mendukung Webcam. Perbarui NectarLink di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
         <translation>Untuk menggunakan layar ponsel ini sebagai webcam, aktifkan Screen mirroring dan Webcam untuknya.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>Video file</source>
         <translation>Berkas video</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>Menunggu %1 berbagi layarnya…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Menunggu persetujuan Anda: aktifkan NectarLink Webcam di System Settings › General › Login Items &amp; Extensions › Camera Extensions.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>Webcam dimatikan untuk ponsel ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>Perekaman jendela belum tersedia di macOS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
         <translation>macOS tidak mengizinkan salinan NectarLink ini memasang ekstensi kamera: tanda tangan atau profil provisioning-nya tidak mengizinkan ekstensi sistem.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS menolak ekstensi kamera: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>video file</source>
         <translation>berkas video</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>window</source>
         <translation>jendela</translation>
     </message>
