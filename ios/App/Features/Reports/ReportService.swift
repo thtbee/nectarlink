@@ -2,11 +2,8 @@
 
 import Foundation
 import NectarlinkCore
-import os
-import StoreKit
 import SwiftUI
 import UIKit
-import UserNotifications
 
 /// Making and sending problem reports. The report itself is made in the core; it goes to our own
 /// address, and its answers come from the public issue it becomes.
@@ -80,58 +77,22 @@ struct ReportFacts: Sendable {
     var phone: ReportDevice
     var others: [ReportDevice]
 
-    /// Reads them. `install` is where the app came from.
     @MainActor
     static func read(_ model: AppModel) async -> ReportFacts {
-        let notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-        let device = UIDevice.current
-        let network = switch model.localNetwork {
-        case .ok: "granted"
-        case .refused: "denied"
-        case .noWifi: "no_wifi"
-        }
-        let phone = ReportDevice(
-            role: "Phone", appVersion: AppVersion.number, channel: "stable", install: await install(),
-            os: "iOS \(device.systemVersion)", arch: "arm64", hardware: [machine()],
-            extra: [
-                pair("low power mode", ProcessInfo.processInfo.isLowPowerModeEnabled ? "on" : "off"),
-                pair("build", AppVersion.build),
-            ],
-            checks: [
-                pair("local_network", network),
-                pair("post_notifications", notifications == .authorized ? "granted" : notifications == .notDetermined ? "not_asked" : "denied"),
-                pair("background_refresh", UIApplication.shared.backgroundRefreshStatus == .available ? "on" : "off"),
-                pair("mobile_data", model.usesMobileData ? "on" : "off"),
-            ]
-        )
+        await model.notifier.refresh()
+        let phone = PhoneReport.make(.init(
+            system: UIDevice.current.systemVersion, localNetwork: model.localNetwork, notifications: model.notifier.permission,
+            backgroundRefresh: UIApplication.shared.backgroundRefreshStatus == .available
+        ))
         let others = model.pcs.map { pc in
             ReportDevice(
                 id: pc.id, role: "PC", appVersion: "", channel: "", install: "", os: pc.systemName, arch: "",
                 hardware: pc.model.map { [$0] } ?? [],
-                extra: [pair("link", pc.isConnected ? "online" : pc.connection == .connecting ? "connecting" : "offline")], checks: []
+                extra: [ReportPair(name: "link", value: pc.isConnected ? "online" : pc.connection == .connecting ? "connecting" : "offline")],
+                checks: []
             )
         }
         return ReportFacts(phone: phone, others: others)
-    }
-
-    private static func pair(_ name: String, _ value: String) -> ReportPair { ReportPair(name: name, value: value) }
-
-    private static func install() async -> String {
-        #if DEBUG
-        return "debug"
-        #else
-        guard case let .verified(app)? = try? await AppTransaction.shared else { return "appstore" }
-        return app.environment == .sandbox ? "testflight" : "appstore"
-        #endif
-    }
-
-    /// "iPhone17,1".
-    private static func machine() -> String {
-        var info = utsname()
-        uname(&info)
-        return withUnsafeBytes(of: &info.machine) { bytes in
-            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
-        }
     }
 }
 
@@ -202,7 +163,7 @@ struct CoreReportService: ReportService {
     }
 
     func crash() async -> CrashCard? {
-        await Self.off { crashCard(version: AppVersion.number) }
+        await Self.off { crashCard(version: ThisDevice.appVersion) }
     }
 
     func crashFix() async -> String? {
@@ -253,7 +214,7 @@ private actor ReportHTTP {
         config.timeoutIntervalForRequest = 15
         config.httpCookieStorage = nil
         config.urlCache = nil
-        config.httpAdditionalHeaders = ["User-Agent": "NectarLink/\(AppVersion.number) (iOS)", "Accept": "application/json"]
+        config.httpAdditionalHeaders = ["User-Agent": "NectarLink/\(ThisDevice.appVersion) (iOS)", "Accept": "application/json"]
         session = URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     }
 
@@ -300,5 +261,9 @@ private actor ReportHTTP {
 }
 
 extension EnvironmentValues {
+    #if DEBUG
+    @Entry var reportService: any ReportService = ScreenStates.reports ?? CoreReportService()
+    #else
     @Entry var reportService: any ReportService = CoreReportService()
+    #endif
 }

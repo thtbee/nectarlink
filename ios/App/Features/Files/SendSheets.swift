@@ -19,7 +19,12 @@ struct SendFilesSheet: View {
         ) { center, pc in
             center.send(files: urls, to: pc)
         }
-        .onAppear { if urls.isEmpty { isPicking = true } }
+        .onAppear {
+            #if DEBUG
+            if FilesPreview.requested() != nil { return }
+            #endif
+            if urls.isEmpty { isPicking = true }
+        }
         .fileImporter(isPresented: $isPicking, allowedContentTypes: [.item, .folder], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let picked) where !picked.isEmpty: urls = picked
@@ -105,6 +110,9 @@ struct SendFlow: View {
             }
         }
         .onChange(of: count, initial: true) { start() }
+        #if DEBUG
+        .onAppear { if job == nil { job = FilesPreview.job(model) } }
+        #endif
     }
 
     private func start() {

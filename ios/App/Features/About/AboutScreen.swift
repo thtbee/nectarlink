@@ -42,9 +42,8 @@ struct AboutScreen: View {
 }
 
 enum AppVersion {
-    static let number = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
-    static var shown: String { "\(number) (\(build))" }
+    static var shown: String { "\(ThisDevice.appVersion) (\(build))" }
     static let source = URL(string: "https://github.com/thtbee/nectarlink")!
 }
 

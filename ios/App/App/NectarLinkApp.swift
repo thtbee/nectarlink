@@ -31,6 +31,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     /// Shortcut.
     let stage = Stage()
 
+    /// Upright, except while a screen that turns is showing.
+    static var allowedOrientations: UIInterfaceOrientationMask = .portrait
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Self.allowedOrientations
+    }
+
     func application(
         _ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?
     ) -> UIInterfaceOrientationMask {
@@ -55,6 +62,7 @@ final class Stage {
         #if DEBUG
         if let state = PreviewModel.requested() {
             services = AppServices(preview: state)
+            ScreenStates.prepare(services.model, services.router)
             return
         }
         #endif

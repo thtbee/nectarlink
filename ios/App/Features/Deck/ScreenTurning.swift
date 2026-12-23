@@ -4,14 +4,11 @@ import SwiftUI
 import UIKit
 
 /// Which way the screen may be held. Upright everywhere, except on the few screens that also turn.
-/// The app delegate asks here for `supportedInterfaceOrientationsFor`.
 @MainActor
 enum ScreenTurning {
-    private(set) static var allowed: UIInterfaceOrientationMask = .portrait
-
-    fileprivate static func allow(_ orientations: UIInterfaceOrientationMask) {
-        guard orientations != allowed else { return }
-        allowed = orientations
+    static func allow(_ orientations: UIInterfaceOrientationMask) {
+        guard orientations != AppDelegate.allowedOrientations else { return }
+        AppDelegate.allowedOrientations = orientations
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
             // Held sideways when the screen goes: back upright.

@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Foundation
+import NectarlinkCore
+import Testing
+
+@testable import NectarLink
+
+@MainActor
+@Suite("Deck")
+struct DeckTests {
+    private func tile(_ kind: String, label: String = "x", needsCommands: Bool = false) -> DeckTile {
+        DeckTile(id: "t", label: label, icon: "lock", color: "amber", kind: kind, image: nil, needsCommands: needsCommands)
+    }
+
+    private var state: DeckState { PreviewModel.pc().deckState! }
+
+    @Test("tiles light up with what they switch")
+    func live() {
+        var state = state
+        #expect(tile("media_play_pause").isOn(state))
+        #expect(tile("media_play_pause").shownIcon(state) == .pause)
+        #expect(tile("volume_mute").liveText(state)?.contains("40") == true)
+        #expect(!tile("toggle").isOn(state))
+        state.togglesOn = ["t"]
+        state.muted = true
+        #expect(tile("toggle").isOn(state) && tile("volume_mute").isOn(state))
+        #expect(!tile("lock_pc").isOn(state) && tile("lock_pc").liveText(state) == nil)
+        #expect(!tile("toggle").isOn(nil))
+    }
+
+    @Test("shutting down and restarting ask first, commands are known by kind or mark")
+    func kinds() {
+        #expect(tile("shut_down_pc").power == .shutDown && tile("restart_pc").power == .restart && tile("lock_pc").power == nil)
+        #expect(tile("run_command").runsCommands && tile("macro", needsCommands: true).runsCommands && !tile("macro").runsCommands)
+        #expect(tile("x", label: "My own").shownLabel == "My own")
+    }
+
+    @Test("a refused command locks the command tiles until one runs")
+    func commands() async {
+        let deck = DeckModel()
+        let command = tile("run_command")
+        await deck.press(command) { _ in throw NectarlinkError.Denied } access: { .allowed }
+        #expect(deck.commandsAreOff)
+        #expect(deck.state(of: command, live: nil, isConnected: true) == .locked)
+        #expect(deck.state(of: tile("lock_pc"), live: nil, isConnected: true) == .normal)
+        await deck.press(command) { _ in } access: { .allowed }
+        #expect(!deck.commandsAreOff)
+    }
+
+    @Test("refused altogether isn't about the commands")
+    func denied() async {
+        let deck = DeckModel()
+        await deck.press(tile("run_command")) { _ in throw NectarlinkError.Denied } access: { .denied }
+        #expect(!deck.commandsAreOff)
+    }
+
+    @Test("a tile says it's on its way, and that it failed, for a while")
+    func failing() async throws {
+        let deck = DeckModel(failureShows: .milliseconds(50))
+        let lock = tile("lock_pc")
+        await deck.press(lock) { _ in
+            #expect(deck.state(of: lock, live: nil, isConnected: true) == .loading)
+            throw NectarlinkError.Timeout
+        } access: { .allowed }
+        #expect(deck.state(of: lock, live: nil, isConnected: true) == .failed)
+        #expect(deck.state(of: lock, live: nil, isConnected: false) == .unavailable)
+        for _ in 0..<100 where !deck.failed.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(deck.failed.isEmpty)
+    }
+}
+
+@MainActor
+@Suite("PC switches")
+struct PCSwitchesTests {
+    @Test("the screen shows what was asked for until the PC says so")
+    func pending() {
+        var state = PreviewModel.pc().deckState!
+        state.outputDevices = [AudioOutputDevice(id: "a", name: "A", isDefault: true), AudioOutputDevice(id: "b", name: "B", isDefault: false)]
+        var pending = PendingSwitches(volume: 70, muted: true, output: "b", wifi: false)
+        let shown = pending.applied(to: state)
+        #expect(shown.volume == 70 && shown.muted && shown.wifi == false && shown.bluetooth == state.bluetooth)
+        #expect(shown.outputDevices.first(where: \.isDefault)?.id == "b")
+        pending.settle(with: state)
+        #expect(pending.volume == 70)
+        pending.settle(with: shown)
+        #expect(pending.isEmpty)
+    }
+
+    @Test("a radio the PC doesn't have isn't made up")
+    func noRadio() {
+        var state = PreviewModel.pc().deckState!
+        state.wifi = nil
+        #expect(PendingSwitches(wifi: true).applied(to: state).wifi == nil)
+    }
+
+    @Test("of the volumes a finger passes only the newest goes after the first")
+    func coalesces() async throws {
+        var sent: [UInt8?] = []
+        var release: CheckedContinuation<Void, Never>?
+        let switches = PCSwitches { change in
+            sent.append(change.volume)
+            if sent.count == 1 { await withCheckedContinuation { release = $0 } }
+            return true
+        }
+        for volume in 1...9 { switches.set(PendingSwitches(volume: UInt8(volume) * 10)) }
+        for _ in 0..<100 where release == nil { try await Task.sleep(for: .milliseconds(10)) }
+        for volume in 1...5 { switches.set(PendingSwitches(volume: UInt8(volume))) }
+        try #require(release).resume()
+        for _ in 0..<100 where sent.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(sent == [90, 5])
+        #expect(switches.shown(PreviewModel.pc().deckState!).volume == 5)
+    }
+
+    @Test("what the PC refused goes back on the screen")
+    func refused() async throws {
+        let switches = PCSwitches { _ in false }
+        let state = PreviewModel.pc().deckState!
+        switches.set(PendingSwitches(muted: true))
+        #expect(switches.shown(state).muted)
+        for _ in 0..<100 where switches.shown(state).muted { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(!switches.shown(state).muted)
+    }
+}
+
+@MainActor
+@Suite("Playing")
+struct NowPlayingTests {
+    private var player: MediaPlayer { PreviewModel.pc().players[0] }
+
+    @Test("the track goes on by itself while it plays, and stops at its end")
+    func position() throws {
+        let start = Date(timeIntervalSince1970: 100)
+        var player = player
+        var track = try #require(TrackPosition(player, saidAt: start))
+        #expect(track.at(start) == 61)
+        #expect(track.at(start.addingTimeInterval(10)) == 71)
+        #expect(track.at(start.addingTimeInterval(10_000)) == 214)
+        #expect(track.at(start.addingTimeInterval(-50)) == 61)
+        player.playing = false
+        track = try #require(TrackPosition(player, saidAt: start))
+        #expect(track.at(start.addingTimeInterval(10)) == 61)
+        player.duration = nil
+        #expect(TrackPosition(player, saidAt: start) == nil)
+    }
+
+    @Test("two windows of one player keep a card each, the playing one first")
+    func unique() {
+        var paused = player
+        paused.playing = false
+        let cards = NowPlaying.unique([paused, player, paused])
+        #expect(cards.map(\.key) == ["player#2", "player", "player#3"])
+    }
+}
+
+@Suite("Connection Doctor")
+struct DoctorTests {
+    private func facts(_ network: DoctorFacts.Network = .ok, _ edit: (inout DoctorFacts.PC) -> Void = { _ in }) -> DoctorFacts {
+        var pc = DoctorFacts.PC(name: "Studio PC", isConnected: false, isNearby: false)
+        edit(&pc)
+        return DoctorFacts(network: network, pc: pc)
+    }
+
+    private func fix(_ result: DoctorResult?) -> DoctorFix? {
+        if case let .problem(_, fix)? = result { fix } else { nil }
+    }
+
+    @Test("connected, everything works")
+    func fine() {
+        let results = DoctorCheck.results(facts { $0.isConnected = true })
+        #expect(DoctorCheck.isAllFine(results))
+        #expect(results.values.allSatisfy { $0 == .fine })
+    }
+
+    @Test("no Wi-Fi is the one problem, and what depends on it can't be told")
+    func noWifi() {
+        let results = DoctorCheck.results(facts(.noWifi))
+        #expect(results[.wifi]?.isTrouble == true)
+        #expect(results.values.filter(\.isTrouble).count == 1)
+        #expect(results[.found] == .unknown && results[.answers] == .unknown)
+    }
+
+    @Test("refused in Settings leads there")
+    func refused() {
+        let results = DoctorCheck.results(facts(.refused))
+        #expect(fix(results[.permission]) == .openSettings)
+        #expect(results.values.filter(\.isTrouble).count == 1)
+    }
+
+    @Test("a PC that isn't there can be woken, when there's a way")
+    func notFound() {
+        #expect(fix(DoctorCheck.results(facts { $0.canWake = true })[.found]) == .wake)
+        #expect(fix(DoctorCheck.results(facts())[.found]) == .tryAgain)
+        var waiting = facts()
+        waiting.isWaiting = true
+        #expect(DoctorCheck.results(waiting)[.found] == .checking)
+    }
+
+    @Test("a PC that's there but silent is its firewall")
+    func firewall() {
+        let results = DoctorCheck.results(facts { $0.isNearby = true })
+        #expect(results[.found] == .fine)
+        #expect(fix(results[.answers]) == .tryAgain)
+        #expect(results.values.filter(\.isTrouble).count == 1)
+    }
+
+    @Test("too old, removed and turned off each say so, once")
+    func others() {
+        let old = DoctorCheck.results(facts { $0.needsUpdate = true })
+        #expect(fix(old[.version]) == .tryAgain && old.values.filter(\.isTrouble).count == 1)
+        let removed = DoctorCheck.results(facts { $0.wasRemoved = true })
+        #expect(fix(removed[.answers]) == .pairAgain && removed.values.filter(\.isTrouble).count == 1)
+        let off = DoctorCheck.results(facts { $0.reconnects = false; $0.isNearby = true })
+        #expect(fix(off[.answers]) == .tryAgain && off.values.filter(\.isTrouble).count == 1)
+    }
+
+    @Test("over the internet a refused network is still worth saying")
+    func relayed() {
+        let results = DoctorCheck.results(facts(.refused) { $0.isConnected = true; $0.isRelayed = true })
+        #expect(results[.permission]?.isTrouble == true && results[.answers] == .fine)
+    }
+
+    @Test("without a PC the way is to pair one; background refresh is only a hint")
+    func noPC() {
+        var none = DoctorFacts(network: .ok, pc: nil)
+        #expect(fix(DoctorCheck.results(none)[.found]) == .pair)
+        none.refreshesInBackground = false
+        if case .hint(_, .openSettings)? = DoctorCheck.results(none)[.refresh] {} else { Issue.record("not a hint") }
+    }
+}
+
+@Suite("Reports and licences")
+struct ReportTests {
+    @Test("Next needs a few words or an area")
+    func canGoOn() {
+        var draft = ReportDraft()
+        #expect(!draft.canGoOn)
+        draft.area = .other
+        #expect(!draft.canGoOn)
+        draft.area = .files
+        #expect(draft.canGoOn)
+        draft = ReportDraft(text: "  \n")
+        #expect(!draft.canGoOn)
+        #expect(ReportDraft.Parts.all.rawValue == 31)
+    }
+
+    @Test("the notices file comes apart into one page for each crate, with the texts it shares")
+    func notices() {
+        let notices = LicencesScreen.parse("""
+        Third-party notices
+        ===================
+        What the app is built with.
+
+        Rust crates (2 in this build)
+        ------------------------------
+
+        alpha 1.0.0  ·  MIT
+        https://example.com/alpha
+        --- alpha (LICENSE): license text 1, below ---
+
+        beta 2.1.0  ·  Apache-2.0
+
+        --- beta (LICENSE) ---
+        Beta's own text
+
+        License texts several crates share
+        -----------------------------------
+
+        --- License text 1 ---
+        Permission is hereby granted
+        """)
+        #expect(notices.map(\.title) == ["Third-party notices", "alpha 1.0.0  ·  MIT", "beta 2.1.0  ·  Apache-2.0"])
+        #expect(notices[1].text.contains("Permission is hereby granted"))
+        #expect(notices[2].text.contains("Beta's own text") && !notices[2].text.contains("Permission"))
+    }
+}

@@ -18,13 +18,15 @@ enum ScreenMap {
         switch destination {
         case .timeline: TimelineScreen()
         case .clipboard: ClipboardScreen()
-        case let .chat(pc): ChatScreen(pcID: pc)
-        case let .pcControls(pc): PcControlsScreen(pcID: pc)
-        case let .deck(pc): DeckScreen(pcID: pc)
-        case let .pc(pc): PCPage(pcID: pc)
+        case .chat(let pc): ChatScreen(pcID: pc)
+        case .pcControls(let pc): PcControlsScreen(pcID: pc)
+        case .deck(let pc): DeckScreen(pcID: pc)
+        case .pc(let pc): PCPage(pcID: pc)
+        case .received: ReceivedScreen()
         case .appearance: AppearanceScreen()
         case .connection: ConnectionScreen()
         case .files: FilesSettingsScreen()
+        case .onPC(let thing): OnPCScreen(thing: thing)
         case .shortcuts: ShortcutsScreen()
         case .help: HelpScreen()
         case .doctor: DoctorScreen()
@@ -32,8 +34,6 @@ enum ScreenMap {
         case .yourReports: YourReportsScreen()
         case .about: AboutScreen()
         case .licences: LicencesScreen()
-        case let .onPC(thing): OnPCScreen(thing: thing)
-        case .received: ReceivedScreen()
         }
     }
 
@@ -41,12 +41,12 @@ enum ScreenMap {
     static func sheet(_ sheet: Router.Sheet) -> some View {
         switch sheet {
         case .pair: PairScreen()
-        case let .pairFromLink(link): PairScreen(link: link)
+        case .pairFromLink(let link): PairScreen(link: link)
         case .pcPicker: PCPicker()
         case .sendFiles: SendFilesSheet()
         case .sendPhotos: SendPhotosSheet()
-        case .scan: ScanSheet()
         case .sendWaiting: SendWaitingSheet()
+        case .scan: ScanSheet()
         }
     }
 }

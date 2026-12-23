@@ -98,13 +98,13 @@ private struct RenameSheet: View {
     @State private var name = ""
 
     /// As long as a device's name may be on the other side.
-    private static let longest = 40
+    private static let longest = 64
 
     var body: some View {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         NLSheet(String(localized: "settings.rename", defaultValue: "Name of this iPhone")) {
             NLField(
-                String(localized: "settings.name", defaultValue: "Name"), text: $name, prompt: UIDevice.current.name,
+                String(localized: "settings.name", defaultValue: "Name"), text: $name, prompt: ThisDevice.defaultName,
                 error: name.count > Self.longest ? String(localized: "settings.name_long", defaultValue: "Use \(Self.longest) characters at most.") : nil
             )
             .accessibilityIdentifier("rename.field")

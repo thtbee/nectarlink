@@ -1,0 +1,295 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#if DEBUG
+import Foundation
+import NectarlinkCore
+import NectarlinkDesign
+import UIKit
+
+/// More made-up states, for the screens on top of `PreviewModel.State`. UI tests add
+/// `-nl-ui-state <state>` (several, divided by commas), `-nl-ui-open <place>` and
+/// `-nl-ui-look <graphite|bloom>-<light|dark>` to `-nl-ui-test <state>`.
+@MainActor
+enum ScreenStates {
+    enum State: String, CaseIterable {
+        /// Things in the Timeline, the clipboard history and the chat.
+        case history
+        case historyOff = "history-off"
+        /// Files under way, waiting and failed.
+        case busy
+        /// The PC takes no input from this iPhone yet, or is too old for it.
+        case remoteDenied = "remote-denied"
+        case remoteTooOld = "remote-too-old"
+        /// The PC runs no commands for this iPhone.
+        case commandsOff = "commands-off"
+        case noDeck = "no-deck"
+        case bigDeck = "big-deck"
+        case locked
+        case removed
+        case noWifi = "no-wifi"
+        case muted
+        case crash
+        case reports
+        /// The report service can't be reached.
+        case reportsOffline = "reports-offline"
+        /// Two things play, one without a cover or a length.
+        case twoPlayers = "two-players"
+        case nothingOffered = "nothing-offered"
+    }
+
+    nonisolated static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-nl-ui-test") }
+
+    nonisolated static func value(after flag: String, in arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
+        guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    nonisolated static var asked: Set<State> {
+        Set((value(after: "-nl-ui-state") ?? "").split(separator: ",").compactMap { State(rawValue: String($0)) })
+    }
+
+    nonisolated static let reports: (any ReportService)? = isActive ? PreviewReports(asked) : nil
+
+    static func prepare(_ model: AppModel, _ router: Router) {
+        for state in asked { apply(state, model) }
+        if let place = value(after: "-nl-ui-open") { open(place, router) }
+        if let look = value(after: "-nl-ui-look")?.split(separator: "-"), look.count == 2 {
+            model.appearance = NLAppearance(look: look[0] == "graphite" ? .graphite : .bloom, mode: look[1] == "dark" ? .dark : .light)
+        }
+    }
+
+    private static func open(_ place: String, _ router: Router) {
+        let pc = PreviewModel.studio
+        switch place {
+        case "remote": router.jump(to: .remote)
+        case "settings": router.jump(to: .settings)
+        case "timeline": router.jump(to: .home, .timeline)
+        case "clipboard": router.jump(to: .home, .clipboard)
+        case "chat": router.jump(to: .home, .chat(pc))
+        case "controls": router.jump(to: .home, .pcControls(pc))
+        case "deck": router.jump(to: .home, .deck(pc))
+        case "pc": router.jump(to: .settings, .pc(pc))
+        case "appearance": router.jump(to: .settings, .appearance)
+        case "connection": router.jump(to: .settings, .connection)
+        case "files": router.jump(to: .settings, .files)
+        case "shortcuts": router.jump(to: .settings, .shortcuts)
+        case "help": router.jump(to: .settings, .help)
+        case "doctor": router.jump(to: .settings, .doctor)
+        case "report": router.jump(to: .settings, .report)
+        case "reports": router.jump(to: .settings, .yourReports)
+        case "about": router.jump(to: .settings, .about)
+        case "licences": router.jump(to: .settings, .licences)
+        case "picker": router.sheet = .pcPicker
+        default: break
+        }
+    }
+
+    private static func apply(_ state: State, _ model: AppModel) {
+        guard let node = model.node as? PreviewNode else { return }
+        switch state {
+        case .history:
+            node.screens.withLock { $0.fill() }
+            model.apply([.timelineChanged, .clipboardHistoryChanged])
+        case .historyOff:
+            node.screens.withLock { $0.keepsClips = false }
+        case .busy:
+            node.screens.withLock { $0.queue = PreviewScreens.waiting }
+            model.apply(PreviewModel.transfers.map { .transfer(transfer: $0) } + [.queueChanged])
+        case .remoteDenied:
+            node.screens.withLock { $0.errors["check"] = .Denied }
+        case .remoteTooOld:
+            node.screens.withLock { $0.errors["check"] = .Unsupported }
+        case .commandsOff:
+            node.screens.withLock { $0.errors["deck"] = .Denied }
+        case .noDeck: model.edit { $0.deck = nil }
+        case .bigDeck: model.edit { $0.deck = PreviewScreens.bigDeck }
+        case .locked:
+            model.edit {
+                $0.deckState?.locked = true
+                $0.features += [Feature(id: "device.unlock_from_phone", status: .available), Feature(id: "device.unlock", status: .available)]
+            }
+        case .removed: model.edit { $0.removedByPeer = true }
+        case .noWifi: model.localNetwork = .noWifi
+        case .muted: model.edit { $0.deckState?.muted = true }
+        case .twoPlayers:
+            model.edit {
+                $0.players.append(MediaPlayer(
+                    id: "player", app: "Browser", title: "A talk about bees", artist: nil, album: nil, playing: false,
+                    duration: nil, position: nil, actions: [.play], artKey: nil, art: nil
+                ))
+            }
+        case .nothingOffered:
+            model.edit {
+                $0.features = []
+                $0.capabilities = []
+                $0.players = []
+            }
+        case .crash, .reports, .reportsOffline: break
+        }
+    }
+}
+
+extension AppModel {
+    /// Changes the made-up PC in use.
+    fileprivate func edit(_ change: (inout PC) -> Void) {
+        var pcs = pcs
+        guard !pcs.isEmpty else { return }
+        change(&pcs[0])
+        show(CoreSnapshot(pcs: pcs))
+    }
+}
+
+/// What the made-up core has for the screens.
+struct PreviewScreens: Sendable {
+    var timeline: [TimelineEntry] = []
+    var clips: [ClipboardHistoryEntry] = []
+    var queue: [FfiQueueItem] = []
+    var pictures: [String: Data] = [:]
+    var keepsClips = true
+    /// What each call was, for tests that look at them.
+    var calls: [String] = []
+    var errors: [String: NectarlinkError] = [:]
+
+    mutating func fill() {
+        let now = Date.now
+        func ago(_ hours: Double) -> Date { now.addingTimeInterval(-hours * 3600) }
+        timeline = [
+            Self.note("n3", "Bring the blue folder on Friday", incoming: true, at: ago(0.2)),
+            Self.entry(9, .clip, "Meeting moved to 15:30", at: ago(0.5), incoming: true, ref: "c1"),
+            Self.entry(8, .clip, "Passw0rd!2026", at: ago(1), incoming: true, ref: "c2"),
+            Self.entry(7, .link, "nectarlink.org", at: ago(2), incoming: true, target: "https://nectarlink.org"),
+            Self.entry(6, .file, "Holiday photos.zip", at: ago(3), incoming: false, size: 48_200_000),
+            Self.note("n2", "The Wi-Fi password is on the fridge", incoming: false, at: ago(26)),
+            Self.entry(5, .photo, "IMG_2041.heic", at: ago(27), incoming: false, size: 3_100_000),
+            Self.entry(4, .clip, "image", at: ago(28), incoming: true, detail: "image/png", ref: "c3"),
+            Self.note("n1", "Notes typed here show on both screens.", incoming: false, at: ago(50)),
+            Self.entry(3, .file, "Quarterly report with a rather long name, final version.pdf", at: ago(51), incoming: true, size: 820_000),
+        ]
+        clips = [
+            Self.clip("c0", "14 Honey Lane, Beetown", at: ago(30), pinned: true),
+            Self.clip("c1", "Meeting moved to 15:30", at: ago(0.5)),
+            Self.clip("c2", "Passw0rd!2026", at: ago(1)),
+            Self.clip("c3", "", at: ago(28), kind: .image),
+        ]
+        pictures["c3"] = Self.picture
+    }
+
+    static func entry(
+        _ id: Int64, _ kind: TimelineKind, _ title: String, at date: Date, incoming: Bool, detail: String = "", target: String = "",
+        size: UInt64 = 0, ref: String? = nil
+    ) -> TimelineEntry {
+        TimelineEntry(
+            id: id, kind: kind, deviceId: PreviewModel.studio, deviceName: "Studio PC", incoming: incoming,
+            timestamp: Int64(date.timeIntervalSince1970), title: title, detail: detail, target: target, sizeBytes: size,
+            durationSecs: 0, refId: ref, clipAvailable: ref != nil && kind == .clip, imageDataUrl: nil
+        )
+    }
+
+    static func note(_ id: String, _ text: String, incoming: Bool, at date: Date) -> TimelineEntry {
+        entry(Int64(date.timeIntervalSince1970), .message, "", at: date, incoming: incoming, detail: text, ref: "chat:\(id)")
+    }
+
+    static func clip(_ id: String, _ text: String, at date: Date, kind: ClipboardItemKind = .text, pinned: Bool = false) -> ClipboardHistoryEntry {
+        ClipboardHistoryEntry(
+            id: id, kind: kind, text: text, mime: kind == .image ? "image/png" : nil, deviceName: "Studio PC", incoming: true,
+            timestamp: Int64(date.timeIntervalSince1970), pinned: pinned
+        )
+    }
+
+    /// A small landscape, drawn here.
+    static let picture: Data = {
+        let size = CGSize(width: 320, height: 180)
+        return UIGraphicsImageRenderer(size: size).pngData { context in
+            UIColor.systemOrange.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor.systemBrown.setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 40, y: 90, width: 260, height: 180))
+        }
+    }()
+
+    static var waiting: [FfiQueueItem] {
+        [
+            item("q1", 1, .clipboard, "Meeting moved to 15:30", .waiting),
+            item("3", 2, .files, "Photo.heic", .waiting, files: 1),
+            item("q3", 3, .files, "Scan.pdf", .failed(error: "Not enough storage space on receiving device"), files: 3),
+            item("q4", 4, .link, "https://nectarlink.org", .expired(error: "Expired (waited more than 14 days)")),
+        ]
+    }
+
+    static func item(_ id: String, _ seq: Int64, _ kind: FfiQueueKind, _ title: String, _ status: FfiQueueStatus, files: UInt32 = 0) -> FfiQueueItem {
+        FfiQueueItem(
+            id: id, seq: seq, deviceId: PreviewModel.studio, deviceName: "Studio PC", kind: kind, status: status, createdAt: 0,
+            expiresAt: 0, attempts: 0, title: title, detail: "", bytesTotal: 1_000, bytesDone: 0, filesTotal: files, filesDone: 0, files: []
+        )
+    }
+
+    static var bigDeck: DeckLayout {
+        let kinds: [(String, String, String)] = [
+            ("Play / pause", "play", "media_play_pause"), ("Previous", "skip_previous", "media_previous"), ("Next", "skip_next", "media_next"),
+            ("Volume down", "volume_down", "volume_down"), ("Volume up", "volume_up", "volume_up"), ("Mute audio", "volume_off", "volume_mute"),
+            ("Mic mute", "mic", "mic_mute"), ("Show desktop", "desktop", "show_desktop"), ("Switch window", "switch_window", "switch_window"),
+            ("Screenshot", "screenshot", "screenshot"), ("Lock PC", "lock", "lock_pc"), ("Backup", "terminal", "run_command"),
+            ("Shut down", "power", "shut_down_pc"),
+        ]
+        let main = DeckPage(id: "main", name: "Main", tiles: kinds.enumerated().map { index, tile in
+            DeckTile(id: "t\(index)", label: tile.0, icon: tile.1, color: "amber", kind: tile.2, image: nil)
+        })
+        let work = DeckPage(id: "work", name: "Work", tiles: [
+            DeckTile(id: "w1", label: "Focus lights", icon: "bolt", color: "teal", kind: "toggle", image: nil),
+            DeckTile(id: "w2", label: "Open the project board", icon: "globe", color: "blue", kind: "open_url", image: nil),
+        ])
+        return DeckLayout(pages: [main, work])
+    }
+}
+
+/// A report service that isn't there.
+private struct PreviewReports: ReportService {
+    let states: Set<ScreenStates.State>
+
+    init(_ states: Set<ScreenStates.State>) { self.states = states }
+
+    func guessArea() async -> String? { nil }
+
+    func prepare(_ draft: ReportDraft, facts: ReportFacts) async -> String {
+        """
+        NectarLink report 1
+        area: \((draft.area ?? .other).name)
+        just now: \(draft.justNow)
+
+        \(draft.text)
+
+        [Phone] NectarLink 0.1.8 · iOS 27.2 · iPhone18,3
+        [PC] Windows
+        """
+    }
+
+    func send() async -> ReportOutcome {
+        try? await Task.sleep(for: .milliseconds(300))
+        return states.contains(.reportsOffline) ? .later : .filed(issue: 1234)
+    }
+
+    func conversations() async -> [ReportConversation] {
+        guard !states.isDisjoint(with: [.reports, .reportsOffline]) else { return [] }
+        let now = UInt64(Date.now.timeIntervalSince1970)
+        return [
+            ReportConversation(rid: "a", issue: 1234, at: now - 86_400, closed: false, canReply: true, commentsUrl: "a"),
+            ReportConversation(rid: "b", issue: 1201, at: now - 864_000, closed: true, canReply: false, commentsUrl: "b"),
+            ReportConversation(rid: "c", issue: nil, at: now - 60, closed: false, canReply: false, commentsUrl: nil),
+        ]
+    }
+
+    func answers(_ conversation: ReportConversation) async -> [ReportAnswer]? {
+        if states.contains(.reportsOffline) { return nil }
+        guard conversation.rid == "a" else { return [] }
+        return [
+            ReportAnswer(who: "team", login: "", text: "Thanks. Does it also happen over a cable?", at: "2026-12-23T10:14:26Z"),
+            ReportAnswer(who: "you", login: "", text: "No, only over Wi-Fi.", at: "2026-12-23T11:02:00Z"),
+        ]
+    }
+
+    func reply(_ rid: String, _ text: String) async -> ReportReplyOutcome { .sent }
+    func crash() async -> CrashCard? { states.contains(.crash) ? CrashCard(sig: "x", area: "connection") : nil }
+    func crashFix() async -> String? { nil }
+    func sendCrash(_ card: CrashCard, facts: ReportFacts) async -> Bool { true }
+    func crashAnswered(neverAgain: Bool) async {}
+}
+#endif
