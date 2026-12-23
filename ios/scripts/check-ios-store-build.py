@@ -38,7 +38,10 @@ IDENTIFIERS = {
 }
 
 # Each arrives with the feature that needs it, and App Review asks what it's for (2.5.4).
-BACKGROUND_MODES: set[str] = set()
+BACKGROUND_MODES = {
+    # What a PC plays on the iPhone goes on in a small window over other apps (Features/Watch).
+    "audio",
+}
 
 # Guideline 2.3.10.
 OTHER_SYSTEMS = re.compile(r"\b(Android|Google Play|F-Droid|HarmonyOS|APK)\b", re.I)

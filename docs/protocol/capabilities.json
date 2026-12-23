@@ -318,7 +318,7 @@
     {
       "id": "media.watch",
       "doc": "Shows a PC's playback streamed to it (Play on phone)",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["media.play_on_phone: phone"]
     },
     {
@@ -375,7 +375,7 @@
     {
       "id": "mirror.audio.playback",
       "doc": "Streams audio from apps that allow playback capture",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["mirroring.limit.audio_some_apps: phone"]
     },
     {
@@ -387,7 +387,7 @@
     {
       "id": "mirror.capture",
       "doc": "Streams its screen to a device that views it (a phone: with the system's capture prompt at Basic)",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux"],
       "needed_by": ["mirroring.view: phone", "mirroring.view_from_phone: phone", "mirroring.control: phone", "mirroring.key_mapping: phone", "camera.webcam_screen: phone"]
     },
     {
@@ -398,7 +398,7 @@
     {
       "id": "mirror.decode.hevc",
       "doc": "Decodes H.265 screen-mirroring streams",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux"]
     },
     {
       "id": "mirror.displays",
@@ -474,7 +474,7 @@
     {
       "id": "mirror.view",
       "doc": "Shows another device's screen",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["mirroring.view: desktop", "mirror.windows: phone", "mirror.camera: phone", "mirroring.control: desktop", "mirroring.app_windows: desktop", "mirroring.key_mapping: desktop", "camera.webcam_screen: desktop"]
     },
     {

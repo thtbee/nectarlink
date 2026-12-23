@@ -217,8 +217,8 @@ pub const MEDIA_REMOTE: &str = "media.remote";
 /// pc/windows, pc/linux. Needed by media.play_on_phone: desktop.
 pub const MEDIA_STREAM: &str = "media.stream";
 
-/// Shows a PC's playback streamed to it (Play on phone). Sent by phone/android. Needed by
-/// media.play_on_phone: phone.
+/// Shows a PC's playback streamed to it (Play on phone). Sent by phone/android, phone/ios. Needed
+/// by media.play_on_phone: phone.
 pub const MEDIA_WATCH: &str = "media.watch";
 
 /// Takes a phone's microphone and plays it into an output. Sent by pc/windows, pc/linux, pc/macos.
@@ -257,7 +257,7 @@ pub const MIRROR_AUDIO: &str = "mirror.audio";
 /// pc/linux, pc/macos.
 pub const MIRROR_AUDIO_OPUS: &str = "mirror.audio.opus";
 
-/// Streams audio from apps that allow playback capture. Sent by phone/android. Needed by
+/// Streams audio from apps that allow playback capture. Sent by phone/android, phone/ios. Needed by
 /// mirroring.limit.audio_some_apps: phone.
 pub const MIRROR_AUDIO_PLAYBACK: &str = "mirror.audio.playback";
 
@@ -266,7 +266,7 @@ pub const MIRROR_AUDIO_PLAYBACK: &str = "mirror.audio.playback";
 pub const MIRROR_CAMERA: &str = "mirror.camera";
 
 /// Streams its screen to a device that views it (a phone: with the system's capture prompt at
-/// Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
+/// Basic). Sent by phone/android, phone/ios, pc/windows, pc/linux. Needed by mirroring.view: phone,
 /// mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping: phone,
 /// camera.webcam_screen: phone.
 pub const MIRROR_CAPTURE: &str = "mirror.capture";
@@ -275,7 +275,7 @@ pub const MIRROR_CAPTURE: &str = "mirror.capture";
 /// pc/windows, pc/linux.
 pub const MIRROR_CAPTURE_SOUND: &str = "mirror.capture.sound";
 
-/// Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux.
+/// Decodes H.265 screen-mirroring streams. Sent by phone/android, phone/ios, pc/windows, pc/linux.
 pub const MIRROR_DECODE_HEVC: &str = "mirror.decode.hevc";
 
 /// Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`).
@@ -332,10 +332,10 @@ pub const MIRROR_SOUND: &str = "mirror.sound";
 /// as one multi-touch gesture. Sent by phone/android. Needed by mirroring.key_mapping: phone.
 pub const MIRROR_TOUCH_MULTI: &str = "mirror.touch.multi";
 
-/// Shows another device's screen. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-/// mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone, mirroring.control:
-/// desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop, camera.webcam_screen:
-/// desktop.
+/// Shows another device's screen. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
+/// Needed by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone,
+/// mirroring.control: desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
+/// camera.webcam_screen: desktop.
 pub const MIRROR_VIEW: &str = "mirror.view";
 
 /// Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it. Sent

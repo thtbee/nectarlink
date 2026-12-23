@@ -317,8 +317,8 @@ object CapabilityIds {
     const val MEDIA_STREAM = "media.stream"
 
     /**
-     * Shows a PC's playback streamed to it (Play on phone). Sent by phone/android. Needed by
-     * media.play_on_phone: phone.
+     * Shows a PC's playback streamed to it (Play on phone). Sent by phone/android, phone/ios.
+     * Needed by media.play_on_phone: phone.
      */
     const val MEDIA_WATCH = "media.watch"
 
@@ -375,8 +375,8 @@ object CapabilityIds {
     const val MIRROR_AUDIO_OPUS = "mirror.audio.opus"
 
     /**
-     * Streams audio from apps that allow playback capture. Sent by phone/android. Needed by
-     * mirroring.limit.audio_some_apps: phone.
+     * Streams audio from apps that allow playback capture. Sent by phone/android, phone/ios.
+     * Needed by mirroring.limit.audio_some_apps: phone.
      */
     const val MIRROR_AUDIO_PLAYBACK = "mirror.audio.playback"
 
@@ -388,9 +388,9 @@ object CapabilityIds {
 
     /**
      * Streams its screen to a device that views it (a phone: with the system's capture prompt at
-     * Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
-     * mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping: phone,
-     * camera.webcam_screen: phone.
+     * Basic). Sent by phone/android, phone/ios, pc/windows, pc/linux. Needed by mirroring.view:
+     * phone, mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping:
+     * phone, camera.webcam_screen: phone.
      */
     const val MIRROR_CAPTURE = "mirror.capture"
 
@@ -400,7 +400,10 @@ object CapabilityIds {
      */
     const val MIRROR_CAPTURE_SOUND = "mirror.capture.sound"
 
-    /** Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux. */
+    /**
+     * Decodes H.265 screen-mirroring streams. Sent by phone/android, phone/ios, pc/windows,
+     * pc/linux.
+     */
     const val MIRROR_DECODE_HEVC = "mirror.decode.hevc"
 
     /**
@@ -486,9 +489,9 @@ object CapabilityIds {
     const val MIRROR_TOUCH_MULTI = "mirror.touch.multi"
 
     /**
-     * Shows another device's screen. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed
-     * by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone, mirroring.control:
-     * desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
+     * Shows another device's screen. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+     * pc/macos. Needed by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone,
+     * mirroring.control: desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
      * camera.webcam_screen: desktop.
      */
     const val MIRROR_VIEW = "mirror.view"
