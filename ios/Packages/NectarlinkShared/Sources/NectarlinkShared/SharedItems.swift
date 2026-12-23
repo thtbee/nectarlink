@@ -39,7 +39,10 @@ public enum SharedItems {
     private static func addFile(_ provider: NSItemProvider, _ type: UTType, to draft: inout Outbox.Draft) async throws {
         let place = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: place) }
-        let suggested = provider.suggestedName
+        // Without a name from the app, iOS calls the copy something like "text.txt".
+        var found = provider.suggestedName
+        if found == nil { found = await fileName(of: provider) }
+        let suggested = found
         let (name, isFolder) = try await load { done in
             provider.loadFileRepresentation(for: type, openInPlace: false) { url, _, error in
                 // The file is gone once this returns, so it's moved aside right here.
@@ -60,6 +63,17 @@ public enum SharedItems {
         } else {
             try draft.add(file: place, name: name, type: type.identifier, move: true)
         }
+    }
+
+    /// The name of the file something was made from: its address, which is there also when the
+    /// file itself may not be opened.
+    static func fileName(of provider: NSItemProvider) async -> String? {
+        guard provider.registeredContentTypes.contains(where: { $0.conforms(to: .fileURL) }) else { return nil }
+        let data = try? await load { done in
+            provider.loadDataRepresentation(for: .fileURL) { data, error in done(answer(data, error)) }
+        }
+        guard let data, let url = URL(dataRepresentation: data, relativeTo: nil), url.isFileURL, !url.lastPathComponent.isEmpty else { return nil }
+        return url.lastPathComponent
     }
 
     private static func addFolder(_ provider: NSItemProvider, to draft: inout Outbox.Draft) async throws {

@@ -24,6 +24,8 @@ struct Thumbnail: View {
         }
         .frame(width: Self.side, height: Self.side)
         .clipShape(.rect(cornerRadius: 8, style: .continuous))
+        // A white page on a light card would be no picture at all.
+        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(theme.ink(surface).line, lineWidth: 1) }
         .accessibilityHidden(true)
         .task(id: item) { await load() }
     }

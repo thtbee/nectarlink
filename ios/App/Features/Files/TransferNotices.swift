@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import NectarlinkShared
 import UserNotifications
 
 /// Notifications about files, for when the app isn't on screen. Without the permission iOS
@@ -42,14 +43,28 @@ enum TransferNotices {
     }
 
     /// One notification per `id`: a later one about the same thing takes its place.
+    ///
+    /// Never on the main thread, like all of these: the first call waits until iOS's own service
+    /// is up, which can take long right after the iPhone started.
     static func post(_ kind: Kind, id: String) {
-        UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: "transfer.\(id)", content: content(kind), trigger: nil)
-        )
+        Task.detached {
+            UNUserNotificationCenter.current().add(
+                UNNotificationRequest(identifier: "transfer.\(id)", content: content(kind), trigger: nil)
+            )
+        }
+    }
+
+    /// Takes away "Tap to send": the app has what was shared.
+    static func clearShare(_ item: UUID) {
+        Task.detached {
+            let center = UNUserNotificationCenter.current(), id = ShareNotice.identifier(item)
+            center.removeDeliveredNotifications(withIdentifiers: [id])
+            center.removePendingNotificationRequests(withIdentifiers: [id])
+        }
     }
 
     /// They say to open the app, and it's open.
     static func clearPaused() {
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["transfer.paused"])
+        Task.detached { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["transfer.paused"]) }
     }
 }

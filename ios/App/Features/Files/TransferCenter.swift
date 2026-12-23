@@ -5,7 +5,6 @@ import NectarlinkShared
 import Observation
 import Synchronization
 import UIKit
-import UserNotifications
 import os
 
 /// Files on their way, in both directions: gets them ready, hands them to the core, takes
@@ -503,9 +502,7 @@ final class TransferCenter {
             }
             outbox.report(.init(.taken), for: entry.id)
             // "Tap to send" was the way here, or isn't needed any more.
-            let center = UNUserNotificationCenter.current()
-            center.removeDeliveredNotifications(withIdentifiers: [ShareNotice.identifier(entry.id)])
-            center.removePendingNotificationRequests(withIdentifiers: [ShareNotice.identifier(entry.id)])
+            TransferNotices.clearShare(entry.id)
             await deliver(batch)
         } catch {
             let why = TransferWords.failure(preparing: error) { model?.message(for: $0) ?? "" }
