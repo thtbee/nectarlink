@@ -9,6 +9,10 @@ import UniformTypeIdentifiers
 /// file, not a converted one. The picker runs outside the app and hands over a temporary
 /// copy, fetched from iCloud first when it isn't on the iPhone. That copy is moved into the
 /// batch, so nothing is written twice.
+///
+/// A provider isn't for several threads, so it's asked on the main one. Its answers come on
+/// others, and the files are moved there.
+@MainActor
 enum PhotoExport {
     /// Moves the provider's file for `provider` to `folder/items/<number>` and says what it is.
     /// `fraction` hears how far iCloud is, from 0 to 1.
@@ -31,7 +35,7 @@ enum PhotoExport {
     }
 
     /// The still picture and the video of a Live Photo.
-    private static func takeParts(of bundle: URL, to folder: URL, number: () -> Int) throws -> [OutgoingSources.Item] {
+    private nonisolated static func takeParts(of bundle: URL, to folder: URL, number: () -> Int) throws -> [OutgoingSources.Item] {
         let parts = try FileManager.default.contentsOfDirectory(at: bundle, includingPropertiesForKeys: [.contentTypeKey])
             .filter { part in
                 guard let type = try? part.resourceValues(forKeys: [.contentTypeKey]).contentType else { return false }
@@ -41,7 +45,7 @@ enum PhotoExport {
         return try parts.map { try take($0, name: $0.lastPathComponent, to: folder, number: number()) }
     }
 
-    private static func take(_ file: URL, name: String, to folder: URL, number: Int) throws -> OutgoingSources.Item {
+    private nonisolated static func take(_ file: URL, name: String, to folder: URL, number: Int) throws -> OutgoingSources.Item {
         let path = "items/\(number)"
         let target = folder.appending(path: path)
         do {
@@ -63,8 +67,8 @@ enum PhotoExport {
         use: @escaping @Sendable (URL) throws -> T
     ) async throws -> T {
         let running = Mutex<(progress: Progress?, cancelled: Bool)>((nil, false))
-        let watch = Mutex<NSKeyValueObservation?>(nil)
-        defer { watch.withLock { $0?.invalidate() } }
+        var watch: NSKeyValueObservation?
+        defer { watch?.invalidate() }
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 let progress = provider.loadFileRepresentation(for: type, openInPlace: false) { url, _, error in
@@ -74,9 +78,7 @@ enum PhotoExport {
                     }
                     continuation.resume(with: Result { try use(url) })
                 }
-                watch.withLock {
-                    $0 = progress.observe(\.fractionCompleted) { progress, _ in fraction(progress.fractionCompleted) }
-                }
+                watch = progress.observe(\.fractionCompleted) { progress, _ in fraction(progress.fractionCompleted) }
                 let cancelled = running.withLock { state in
                     state.progress = progress
                     return state.cancelled

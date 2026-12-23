@@ -84,8 +84,8 @@ final class SystemContinuedRun: ContinuedRun {
             return
         }
         self.task = task
-        task.expirationHandler = { [weak self] in
-            // Called on the main queue, the one it was registered with, or on one of iOS's own.
+        // iOS says nowhere on which thread it calls this.
+        task.expirationHandler = { @Sendable [weak self] in
             Task { @MainActor in self?.expired() }
         }
         if let latest {

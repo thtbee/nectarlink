@@ -53,6 +53,42 @@ final class FilesScreensTests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 10))
     }
 
+    /// Through Apple's share sheet and our extension, from one large file, to the app that
+    /// sends it. The app doesn't take it before it's opened again: that's how it is when the
+    /// app isn't running.
+    func testTheShareSheetHandsALargeFileToTheApp() throws {
+        let app = open("share-from")
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'received.item' AND label CONTAINS 'Holiday'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        row.press(forDuration: 1.2)
+        app.buttons["Share"].firstMatch.tap()
+
+        let ours = app.cells.matching(NSPredicate(format: "label == 'NectarLink'")).firstMatch
+        XCTAssertTrue(ours.waitForExistence(timeout: 20), "NectarLink isn't in the share sheet")
+        picture(app, "share-sheet")
+        ours.tap()
+        let send = element(app, "share.send")
+        XCTAssertTrue(send.waitForExistence(timeout: 20))
+        picture(app, "share-choose")
+        send.tap()
+        let state = element(app, "share.state")
+        XCTAssertTrue(state.waitForExistence(timeout: 30))
+        see(app, "Ready.")
+        picture(app, "share-ready")
+        app.buttons["Done"].firstMatch.tap()
+        app.terminate()
+
+        let report = FileManager.default.temporaryDirectory.appending(path: "memory-\(UUID().uuidString)")
+        let opened = open("outbox", "connected", ["-nl-files-report", report.path])
+        see(opened, "Sent to Studio PC")
+        see(opened, "Holiday.mov")
+        picture(opened, "share-sent")
+        let peak = try XCTUnwrap(Double(String(contentsOf: report, encoding: .utf8))) / 1_048_576
+        print("NL-MEASURED share_extension_peak_mb \(Int(peak))")
+        // iOS stops it at about 120 MB on an iPhone; the simulator has no such limit.
+        XCTAssertLessThan(peak, 80)
+    }
+
     func testNothingReceived() {
         let app = open("received-empty")
         see(app, "Files from your PC show here and in the Files app.")

@@ -116,6 +116,9 @@ final class ShareModel {
 
     private func handOver(_ id: UUID, _ outbox: Outbox, to pc: Snapshot.PC) async {
         phase = .sending
+        #if DEBUG
+        Self.noteMemory()
+        #endif
         DarwinSignal.outbox.post()
         guard let first = await answer(id, outbox, within: Self.answerTime, until: { _ in true }) else {
             // Nobody's home: iOS lets no share sheet open its app, but a notification may.
@@ -143,6 +146,20 @@ final class ShareModel {
         }
         return nil
     }
+
+    #if DEBUG
+    private static func noteMemory() {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS, let group = AppGroup.container else { return }
+        try? Data(String(info.ledger_phys_footprint_peak).utf8).write(to: group.appending(path: ShareNotice.memoryFile))
+    }
+    #endif
 
     private func notify(_ id: UUID, _ pc: Snapshot.PC) async -> Bool {
         let center = UNUserNotificationCenter.current()

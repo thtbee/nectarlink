@@ -83,8 +83,8 @@ final class ReceivedStore {
         var source: (any DispatchSourceFileSystemObject)?
         if descriptor >= 0 {
             let watch = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: [.write, .rename, .delete], queue: .global())
-            watch.setEventHandler { continuation.yield() }
-            watch.setCancelHandler { close(descriptor) }
+            watch.setEventHandler { @Sendable in continuation.yield() }
+            watch.setCancelHandler { @Sendable in close(descriptor) }
             watch.activate()
             source = watch
         }

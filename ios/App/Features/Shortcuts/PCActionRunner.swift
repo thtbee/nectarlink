@@ -24,15 +24,18 @@ final class PCActionRunner {
     /// Makes this the one that does the actions. Called as the app starts, before iOS runs
     /// an intent in it.
     func activate() {
-        PCActionDesk.run = { [self] action, pc in try await run(action, on: pc) }
+        PCActionDesk.run = { [self] action, pc, progress in try await run(action, on: pc, progress: progress) }
     }
 
-    func run(_ action: PCAction, on pc: String) async throws -> PCActionResult {
+    func run(_ action: PCAction, on pc: String, progress: (@MainActor (Double) -> Void)? = nil) async throws -> PCActionResult {
         // Started only for this, the core may sleep again right away.
         defer { model.outsideEnded() }
         let name = model.pc(pc)?.name ?? Snapshot.read()?.pcs.first { $0.id == pc }?.name
             ?? String(localized: "problem.your_pc", defaultValue: "Your PC")
         do {
+            if let progress, case .files(let urls, let names) = action {
+                return try await send(Array(zip(urls, names)), to: pc, progress: progress)
+            }
             return try await Self.within(Self.limit) { [self] in try await perform(action, on: pc) }
         } catch let error as PCActionError {
             throw error
@@ -74,7 +77,7 @@ final class PCActionRunner {
         case .clipboard:
             return try await sendClipboard(to: pc)
         case .files(let urls, let names):
-            return try await send(Array(zip(urls, names)), to: pc)
+            return try await send(Array(zip(urls, names)), to: pc, progress: nil)
         }
     }
 
@@ -128,19 +131,30 @@ final class PCActionRunner {
 
     // MARK: Files
 
-    private func send(_ files: [(URL, String)], to pc: String) async throws -> PCActionResult {
+    private func send(_ files: [(URL, String)], to pc: String, progress: (@MainActor (Double) -> Void)?) async throws -> PCActionResult {
+        // As long as iOS gives it, the core stays awake for it.
+        center.hold()
+        defer { center.release() }
         _ = try await model.readyNode(pc: pc)
         let isConnected = model.pc(pc)?.isConnected == true
         let job = center.send(own: files.map { (url: $0.0, name: $0.1) }, fromApp: true, to: pc)
-        // Small ones are done while iOS still waits; the rest goes on when the app is opened.
+        // Without more time, small ones are done while iOS still waits and the rest goes on when
+        // the app is opened. With it, this lasts while something moves.
         let clock = ContinuousClock()
-        let end = clock.now + .seconds(12)
-        while clock.now < end {
+        let start = clock.now
+        var lastMove = start, lastDone: UInt64 = 0
+        while progress == nil ? clock.now < start + .seconds(12) : clock.now < lastMove + .seconds(WorkLedger.patience) {
             if case .failed(let why) = job.phase { throw PCActionError(why) }
             if case .cancelled = job.phase { throw CancellationError() }
             if let id = job.transfer {
                 guard isConnected else { return .waiting }
-                switch model.transfers.first(where: { $0.id == id })?.status {
+                let transfer = model.transfers.first { $0.id == id }
+                if let transfer, transfer.done + (transfer.reading ?? 0) != lastDone {
+                    lastDone = transfer.done + (transfer.reading ?? 0)
+                    lastMove = clock.now
+                    if let progress { progress(WorkLedger.Piece(transfer, gathered: false).part) }
+                }
+                switch transfer?.status {
                 case .done: return .done
                 case .failed(let reason):
                     throw PCActionError(TransferWords.failure(reason, incoming: false, pc: model.pc(pc)?.name ?? ""))
@@ -150,7 +164,7 @@ final class PCActionRunner {
             }
             try await Task.sleep(for: .milliseconds(100))
         }
-        return .waiting
+        return isConnected ? .unfinished : .waiting
     }
 
     // MARK: Time

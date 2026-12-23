@@ -73,6 +73,8 @@ enum TransferWords {
             return String(localized: "send.newer_version", defaultValue: "Update NectarLink, then share it again.")
         case OutboxError.damaged, OutboxError.noGroup, OutboxError.empty:
             return String(localized: "send.outbox_damaged", defaultValue: "Something you shared couldn't be read. Share it again.")
+        case TransferCenter.FetchFailure.notFetched:
+            return String(localized: "send.files_missing", defaultValue: "The files couldn't be fetched. If they're in iCloud, check your connection.")
         case PhotoFailure.notFetched:
             return String(localized: "send.photos_missing", defaultValue: "The photos couldn't be fetched. If they're in iCloud, check your connection.")
         case let error where isFull(error):
