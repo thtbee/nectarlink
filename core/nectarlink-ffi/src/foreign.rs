@@ -309,9 +309,9 @@ pub trait Platform: Send + Sync {
     /// phone offers `mirror.input`) or an app window. Return quickly.
     fn mirror_input(&self, pc_id: String, session: u32, input: MirrorInputEvent);
     /// The PC's mouse came over the edge of its screen (#107), at the phone's
-    /// `edge` ("left" or "right"), `y` (0 to 1) of the way down: show a
-    /// pointer there (Elevated), or say why not. Not on the main thread; may
-    /// take a second.
+    /// `edge` ("left", "right", "top" or "bottom"), `y` (0 to 1) of the way
+    /// down, or across on the last two: show a pointer there (Elevated), or
+    /// say why not. Not on the main thread; may take a second.
     fn pointer_enter(&self, pc_id: String, edge: String, y: f32) -> PointerEntry;
     /// The PC's mouse moved by `dx`, `dy` counts with `buttons` held (bits:
     /// 1 left, 2 right, 4 middle) and the wheel turned `wheel` notches. Return quickly.

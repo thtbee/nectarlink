@@ -68,6 +68,8 @@ change things that need a step from you, and its notes say so.
   A long one scrolls inside, and a double-click still pastes. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1695](https://github.com/thtbee/nectarlink/issues/1695)).
+- **Choose which folders AI agents can send files from.** For any other file, NectarLink asks you first. The
+  list is in **Settings › AI agents**; agents you had always allowed to send files ask again.
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.
