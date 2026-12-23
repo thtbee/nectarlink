@@ -45,6 +45,7 @@ extension Platform {
         beforeId: String,
         limit: UInt32
     ) throws -> [PhotoItem] { throw ReadFailure.Failed(reason: "not on an iPhone") }
+    public func photosLimited() -> Bool { false }
     public func photoThumbs(ids: [String]) -> [PhotoThumb] { [] }
     public func photoDelete(ids: [String]) -> UInt32 { 0 }
 
