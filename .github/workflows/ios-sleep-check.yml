@@ -48,7 +48,8 @@ jobs:
       - name: How long waking took
         if: ${{ !cancelled() }}
         shell: bash
-        run: cargo test --locked -p nectarlink-core --test two_devices -- --nocapture sleep:: 2>&1 | grep -E 'ms after|^test |test result|panicked' || true
+        run: |
+          cargo test --locked -p nectarlink-core --test two_devices -- --nocapture sleep:: 2>&1 | grep -E 'ms after|^test |test result|panicked' || true
       - name: Tests against 0.1.7
         if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
         env:
