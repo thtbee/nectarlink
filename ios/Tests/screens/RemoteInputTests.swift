@@ -126,6 +126,36 @@ struct RemoteInputTests {
         ])
     }
 
+    /// How long the queue itself holds a movement: a second of a finger on a 120 Hz screen.
+    @Test("a movement goes out within the frame it was made in")
+    func pace() async throws {
+        struct Sent {
+            var waits: [TimeInterval] = []
+            var travel = 0.0
+        }
+        let sent = Mutex(Sent()), added = Mutex(TimeInterval(0))
+        let clock: @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+        let queue = RemoteQueue(reason: { _ in "" }, report: { _ in }, send: { input in
+            let wait = clock() - added.withLock { $0 }
+            guard case let .move(dx, _) = input else { return }
+            sent.withLock {
+                $0.waits.append(wait)
+                $0.travel += dx
+            }
+        })
+        for _ in 0..<120 {
+            added.withLock { $0 = clock() }
+            queue.add(.move(dx: 1, dy: 0))
+            try await Task.sleep(for: .microseconds(8_333))
+        }
+        for _ in 0..<100 where sent.withLock({ $0.travel }) < 120 { try await Task.sleep(for: .milliseconds(10)) }
+        let (waits, travel) = sent.withLock { ($0.waits.sorted(), $0.travel) }
+        #expect(travel == 120, "no step is lost")
+        let median = waits[waits.count / 2]
+        print("NL-MEASURED touchpad_queue_ms \((median * 1000).formatted(.number.precision(.fractionLength(3))))")
+        #expect(median < 0.008)
+    }
+
     @Test("a long queue the PC answers steadily is never late")
     func steady() {
         var backlog = InputBacklog()
