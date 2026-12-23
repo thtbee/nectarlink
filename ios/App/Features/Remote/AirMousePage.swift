@@ -126,7 +126,7 @@ struct AirMousePage: View {
 
     private func connect() {
         if session == nil { air.stop() }
-        air.send = { [weak session] in session?.send($0) }
+        air.send = { [weak session = self.session] in session?.send($0) }
     }
 
     private var pad: some View {
