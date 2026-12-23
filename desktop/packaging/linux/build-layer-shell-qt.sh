@@ -126,7 +126,7 @@ done
 
 # Beside Qt's own libraries, and found the way Qt's plugins find those.
 qt_link=("-L${qt_libs}" -lQt6WaylandClient -lQt6Gui -lQt6Core "${system_libs[@]}")
-link=(-shared -s -Wl,--no-undefined -Wl,--as-needed)
+link=(-shared -s '-Wl,--no-undefined' '-Wl,--as-needed')
 library=libLayerShellQtInterface.so
 # $ORIGIN is for the loader, not the shell.
 # shellcheck disable=SC2016
