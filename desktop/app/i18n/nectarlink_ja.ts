@@ -15241,6 +15241,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 がこのPCから離れています。画面をミラーリングするには近づけてください。</translation>
     </message>
+    <message>
+        <source>%1 can&apos;t share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink.</source>
+        <translation>%1はまだ画面を共有できません。iOS 27以降と最新のNectarLinkが必要です。</translation>
+    </message>
+    <message>
+        <source>NectarLink isn&apos;t open on %1. Open it there and share the screen again.</source>
+        <translation>%1でNectarLinkが開いていません。そちらで開いて、もう一度画面を共有してください。</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -15806,6 +15814,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="314"/>
         <source>Toolbar beside the picture</source>
         <translation>ツールバーを画面の外に置く</translation>
+    </message>
+    <message>
+        <source>You can watch an iPhone&apos;s screen here, but not control it.</source>
+        <translation>ここではiPhoneの画面を見られますが、操作はできません。</translation>
+    </message>
+    <message>
+        <source>In NectarLink on %1, choose to share the screen.</source>
+        <translation>%1のNectarLinkで、画面の共有を選んでください。</translation>
     </message>
 </context>
 <context>

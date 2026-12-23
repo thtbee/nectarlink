@@ -15336,6 +15336,14 @@ What it needs
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 далеко от этого ПК. Поднесите его ближе, чтобы показать его экран.</translation>
     </message>
+    <message>
+        <source>%1 can&apos;t share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink.</source>
+        <translation>%1 пока не может показать свой экран. Нужны iOS 27 или новее и свежая версия NectarLink.</translation>
+    </message>
+    <message>
+        <source>NectarLink isn&apos;t open on %1. Open it there and share the screen again.</source>
+        <translation>На %1 не открыт NectarLink. Откройте его там и покажите экран ещё раз.</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -15901,6 +15909,14 @@ What it needs
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="314"/>
         <source>Toolbar beside the picture</source>
         <translation>Панель инструментов рядом с изображением</translation>
+    </message>
+    <message>
+        <source>You can watch an iPhone&apos;s screen here, but not control it.</source>
+        <translation>Здесь можно смотреть экран iPhone, но не управлять им.</translation>
+    </message>
+    <message>
+        <source>In NectarLink on %1, choose to share the screen.</source>
+        <translation>В NectarLink на %1 выберите показ экрана.</translation>
     </message>
 </context>
 <context>

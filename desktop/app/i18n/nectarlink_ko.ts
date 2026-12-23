@@ -14968,6 +14968,14 @@ What it needs
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1이(가) 이 PC에서 멀리 떨어져 있습니다. 화면을 미러링하려면 더 가까이 가져오세요.</translation>
     </message>
+    <message>
+        <source>%1 can&apos;t share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink.</source>
+        <translation>%1은(는) 아직 화면을 공유할 수 없습니다. iOS 27 이상과 최신 NectarLink가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>NectarLink isn&apos;t open on %1. Open it there and share the screen again.</source>
+        <translation>%1에서 NectarLink가 열려 있지 않습니다. 그 기기에서 열고 화면을 다시 공유하세요.</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -15533,6 +15541,14 @@ What it needs
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="314"/>
         <source>Toolbar beside the picture</source>
         <translation>화면 옆에 도구 모음 표시</translation>
+    </message>
+    <message>
+        <source>You can watch an iPhone&apos;s screen here, but not control it.</source>
+        <translation>여기에서 iPhone 화면을 볼 수 있지만 제어할 수는 없습니다.</translation>
+    </message>
+    <message>
+        <source>In NectarLink on %1, choose to share the screen.</source>
+        <translation>%1의 NectarLink에서 화면 공유를 선택하세요.</translation>
     </message>
 </context>
 <context>

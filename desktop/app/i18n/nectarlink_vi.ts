@@ -15246,6 +15246,14 @@ Nó cần gì
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 đang ở xa PC này. Hãy mang lại gần để phản chiếu màn hình.</translation>
     </message>
+    <message>
+        <source>%1 can&apos;t share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink.</source>
+        <translation>%1 chưa thể chia sẻ màn hình. Cần iOS 27 trở lên và NectarLink phiên bản mới.</translation>
+    </message>
+    <message>
+        <source>NectarLink isn&apos;t open on %1. Open it there and share the screen again.</source>
+        <translation>NectarLink chưa mở trên %1. Hãy mở trên đó rồi chia sẻ màn hình lại.</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -15811,6 +15819,14 @@ Nó cần gì
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="314"/>
         <source>Toolbar beside the picture</source>
         <translation>Thanh công cụ bên cạnh hình</translation>
+    </message>
+    <message>
+        <source>You can watch an iPhone&apos;s screen here, but not control it.</source>
+        <translation>Bạn có thể xem màn hình iPhone ở đây, nhưng không điều khiển được.</translation>
+    </message>
+    <message>
+        <source>In NectarLink on %1, choose to share the screen.</source>
+        <translation>Trong NectarLink trên %1, chọn chia sẻ màn hình.</translation>
     </message>
 </context>
 <context>
