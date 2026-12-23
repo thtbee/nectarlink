@@ -356,6 +356,11 @@ change things that need a step from you, and its notes say so.
   too, so going for a window's X doesn't take the mouse to the phone. On Android 13 and older it also comes
   back sooner after moving slowly. Thanks to [@hichamb1](https://github.com/hichamb1) for the report and
   the videos ([#1411](https://github.com/thtbee/nectarlink/issues/1411)).
+- **Page Up and Page Down go to the next Reel.** With the PC's mouse on the phone they could stop halfway
+  between two in Instagram Reels, and then did nothing. Each press is a full page now, also when you press
+  quickly or hold the key. Update both the PC and the phone. Thanks to
+  [@hichamb1](https://github.com/hichamb1) for the report and the video
+  ([#1633](https://github.com/thtbee/nectarlink/issues/1633)).
 - **Dragging from the Files app to the screen's edge brings out the pill.** Files and other newer Windows
   apps start a drag in a way NectarLink didn't notice, so nothing came out at the **Drop edge**. Thanks to
   [@zknld](https://github.com/zknld) for the report

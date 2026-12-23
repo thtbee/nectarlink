@@ -568,7 +568,7 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         }
         // This PC has one pointer, and offers no more (`mirror.touch.multi`).
         MirrorInput::Touch { .. } => {}
-        MirrorInput::Scroll { x, y, dx, dy } => {
+        MirrorInput::Scroll { x, y, dx, dy, .. } => {
             platform::input::move_absolute(x, y);
             platform::input::scroll(dx, dy);
         }

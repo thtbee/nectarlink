@@ -882,6 +882,7 @@ impl qobject::Mirror {
                 y: fraction(y),
                 dx: dx.clamp(-100.0, 100.0) as f32,
                 dy: dy.clamp(-100.0, 100.0) as f32,
+                page: false,
             },
         );
     }

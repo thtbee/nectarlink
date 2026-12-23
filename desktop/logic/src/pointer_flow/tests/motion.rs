@@ -434,21 +434,26 @@ fn a_page_is_most_of_the_screen_at_the_pointer() {
     use nectarlink_core::MirrorInput;
     let page = |width, height, down| {
         let screen = PointerScreen { width, height, scale: 1.0 };
-        OnPhone::new(screen, PointerEdge::Left, 0.5).page(down)
+        OnPhone::new(screen, PointerEdge::Left, 0.5).page(down, true)
     };
-    let (step, notches) = page(1080, 2400, true);
-    assert_eq!(notches, 10);
-    let MirrorInput::Scroll { x, y, dx, dy } = step else { panic!("a scroll") };
-    assert_eq!((dx, dy), (0.0, 1.0), "down is positive");
+    let notches = |width, height, down| match page(width, height, down) {
+        MirrorInput::Scroll { dy, .. } => dy,
+        other => panic!("not a scroll: {other:?}"),
+    };
+    let MirrorInput::Scroll { x, y, dx, dy, page: true } = page(1080, 2400, true) else { panic!("a page") };
+    assert_eq!((dx, dy), (0.0, 10.0), "down is positive");
     assert!((0.05..=0.95).contains(&x) && (y - 0.5).abs() < 0.01, "{x} {y}");
-    let (up, _) = page(1080, 2400, false);
-    assert!(matches!(up, MirrorInput::Scroll { dy: -1.0, .. }));
+    assert_eq!(notches(1080, 2400, false), -10.0);
+    // While a button is held it's the wheel, on every phone.
+    let screen = PointerScreen { width: 1080, height: 2400, scale: 1.0 };
+    let held = OnPhone::new(screen, PointerEdge::Left, 0.5).page(true, false);
+    assert!(matches!(held, MirrorInput::Scroll { dy: 10.0, page: false, .. }));
     // The same phone at another resolution or turned, a tablet, and nonsense.
-    assert_eq!(page(720, 1600, true).1, 10);
-    assert_eq!(page(2400, 1080, true).1, 5);
-    assert_eq!(page(2560, 1600, true).1, 8);
+    assert_eq!(notches(720, 1600, true), 10.0);
+    assert_eq!(notches(2400, 1080, true), 5.0);
+    assert_eq!(notches(2560, 1600, true), 8.0);
     for (width, height) in [(0, 0), (1, 100_000), (100_000, 1)] {
-        let (step, notches) = page(width, height, true);
-        assert!((1..=20).contains(&notches) && step.is_valid(), "{width}x{height}");
+        assert!((1.0..=20.0).contains(&notches(width, height, true)), "{width}x{height}");
+        assert!(page(width, height, true).is_valid(), "{width}x{height}");
     }
 }

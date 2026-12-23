@@ -61,6 +61,39 @@ mod tests {
         assert!(!MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: 10 }.is_valid());
     }
 
+    /// A page (#1633) is a scroll that says so: a plain one goes as it always
+    /// did, and a phone from before pages reads a page as its notches.
+    #[test]
+    fn a_page_is_a_scroll_older_phones_still_read() {
+        let fields = |input: &MirrorInput| {
+            let Some(ciborium::Value::Map(fields)) =
+                Envelope::new(types::MIRROR_INPUT, input).unwrap().body_value().unwrap()
+            else {
+                panic!("a scroll is a map")
+            };
+            fields
+        };
+        let wheel = MirrorInput::Scroll { x: 0.5, y: 0.25, dx: 0.0, dy: 1.0, page: false };
+        let page = MirrorInput::Scroll { x: 0.5, y: 0.25, dx: 0.0, dy: 10.0, page: true };
+        assert!(!fields(&wheel).iter().any(|(k, _)| k.as_text() == Some("page")));
+        assert!(fields(&page).contains(&("page".into(), true.into())));
+        for input in [&wheel, &page] {
+            assert!(input.is_valid());
+            let env = Envelope::from_cbor(&Envelope::new(types::MIRROR_INPUT, input).unwrap().to_cbor());
+            assert_eq!(&env.unwrap().body::<MirrorInput>().unwrap(), input);
+        }
+
+        #[derive(serde::Deserialize)]
+        #[serde(tag = "type", rename_all = "lowercase")]
+        enum BeforePages {
+            Scroll { dy: f32 },
+        }
+        let env = Envelope::new(types::MIRROR_INPUT, &page).unwrap();
+        let BeforePages::Scroll { dy } = env.body().unwrap();
+        assert_eq!(dy, 10.0);
+        assert_eq!((format!("{page:?}"), format!("{wheel:?}")), ("Scroll(page)".into(), "Scroll".into()));
+    }
+
     #[test]
     fn mirror_input_is_checked() {
         let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 1.0, pointer: 0 };

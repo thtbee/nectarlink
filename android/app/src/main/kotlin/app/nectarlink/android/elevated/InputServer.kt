@@ -35,6 +35,7 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
  * Lines from the app, positions in pixels:
  *   D x y / M x y / U x y   finger down, moved, up
  *   S x y dx dy             wheel, in notches
+ *   PG x y w h density 1/-1 a page down or up, as one finger's swipe ([PageSwipe])
  *   K keycode               a key, pressed and released
  *   T text                  typed text (what the keyboard map can type)
  *   C command...            a shell command of a fixed set (see `allowed`)
@@ -3368,6 +3369,7 @@ object InputServer {
                     val (x, y, dx, dy) = rest.split(' ').map { it.toFloat() }
                     scroll(display, x, y, dx, dy)
                 }
+                "PG" -> PageSwipe.parse(rest)?.let { page(display, it) }
                 "K" -> key(display, rest.toInt())
                 "V" -> if (display < 0) stepVolumeTo(rest.toInt(), this)
                 "Y" -> {
@@ -3503,6 +3505,18 @@ object InputServer {
         fun liftFingers(on: Int?) = synchronized(fingers) {
             val now = SystemClock.uptimeMillis()
             for ((display, step) in fingers.liftAll(on)) inject(display, step, now)
+        }
+
+        /**
+         * A page as one finger's swipe, start to end: what the PC sends next
+         * waits for it, so the mouse can't cut it short. A finger still down
+         * from before lifts first, or this one would be the second of a pinch.
+         */
+        private fun page(display: Int, swipe: PageSwipe) {
+            liftFingers(display)
+            swipe.play(now = SystemClock::uptimeMillis, sleep = Thread::sleep) { action, x, y ->
+                finger(display, MultiTouch.Line(0, action, x, y))
+            }
         }
 
         private fun inject(display: Int, step: MultiTouch.Step, now: Long) {

@@ -140,7 +140,7 @@ async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
         second.screencast_pointer(touch(TouchAction::Down, 0.0), || true);
         second.screencast_pointer(touch(TouchAction::Down, 0.5), || true);
         second.screencast_pointer(touch(TouchAction::Up, 0.0), || true);
-        let scroll = |x| MirrorInput::Scroll { x, y: 0.5, dx: 0.0, dy: 1.0 };
+        let scroll = |x| MirrorInput::Scroll { x, y: 0.5, dx: 0.0, dy: 1.0, page: false };
         second.screencast_pointer(scroll(0.0), || true);
         second.screencast_pointer(scroll(0.5), || true);
 

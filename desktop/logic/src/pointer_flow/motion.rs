@@ -361,24 +361,27 @@ impl OnPhone {
         ((x / max_x).clamp(0.0, 1.0), (y / max_y).clamp(0.0, 1.0))
     }
 
-    /// Page Up or Page Down (#1633): one notch of the wheel at the pointer,
-    /// and how many of them scroll about a page, a little of the last one
-    /// still showing. Notches on the screen itself, not the phone's virtual
-    /// mouse, whose wheel Android speeds up when it turns fast. Unlike a
-    /// swipe they press nothing, and leave no finger down.
-    pub fn page(&self, down: bool) -> (nectarlink_core::MirrorInput, u8) {
+    /// Page Up or Page Down (#1633): a page at the pointer. The phone swipes
+    /// it with a finger (`swipe`), as an app with pages of its own (Reels,
+    /// Shorts) turns one by a swipe: the wheel left it between two, where it
+    /// took no more of it. Without `swipe`, for while a mouse button is held,
+    /// it's the wheel: a finger would end what the mouse drags.
+    ///
+    /// The notches are what phones from before pages turn the wheel by: about
+    /// a page, a little of the last one still showing.
+    pub fn page(&self, down: bool, swipe: bool) -> nectarlink_core::MirrorInput {
         let (width, height) = (self.screen.width.max(1) as f32, self.screen.height.max(1) as f32);
         let (short, long) = (width.min(height), width.max(height));
         // The phone doesn't say its density: phones are about 400 dp across,
         // and tablets and unfolded foldables, which aren't as long, 720.
         let short_dp = if long / short < TABLET_RATIO { 720.0 } else { 400.0 };
         let page_dp = height * short_dp / short * PAGE_SHARE;
-        let notches = (page_dp / NOTCH_DP).round().clamp(1.0, 20.0) as u8;
+        let notches = (page_dp / NOTCH_DP).round().clamp(1.0, 20.0);
         // Off the status bar and the edges, where a scroll does nothing.
         let (x, y) = self.normalized(self.x, self.y);
         let (x, y) = (x.clamp(0.05, 0.95), y.clamp(0.15, 0.85));
-        let dy = if down { 1.0 } else { -1.0 };
-        (nectarlink_core::MirrorInput::Scroll { x, y, dx: 0.0, dy }, notches)
+        let dy = if down { notches } else { -notches };
+        nectarlink_core::MirrorInput::Scroll { x, y, dx: 0.0, dy, page: swipe }
     }
 }
 
@@ -388,8 +391,6 @@ const NOTCH_DP: f32 = 64.0;
 const PAGE_SHARE: f32 = 0.75;
 /// Screens less long than this for their width are a tablet's.
 const TABLET_RATIO: f32 = 1.7;
-/// Between the notches of a page, so it scrolls rather than jumps.
-pub const PAGE_NOTCH: std::time::Duration = std::time::Duration::from_millis(12);
 
 /// Phone-pixel distance the pointer must move while the left button is held
 /// before drag-to-scroll starts injecting a finger swipe instead of a click (#1070).

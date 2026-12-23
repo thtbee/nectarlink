@@ -91,6 +91,19 @@ class HelperOutboxTest {
     }
 
     @Test
+    fun pagesNeverBecomeOneOrPartOfAScroll() {
+        val done = LinkedBlockingQueue<MirrorInputEvent>()
+        val page = MirrorInputEvent.Scroll(0.5f, 0.5f, 0f, 10f, page = true)
+        val wheel = MirrorInputEvent.Scroll(0.5f, 0.5f, 0f, 1f)
+        val events = listOf(page, page, wheel, page)
+        events.forEach { assertTrue(outbox.post(HelperInput("screen", it) { event -> done += event })) }
+        val line = PageSwipe.line(1f, 2f, 3f, 4f, 1f, down = true)
+        repeat(2) { post(line) }
+        assertEquals(listOf(line, line), sent())
+        assertEquals(events, done.toList())
+    }
+
+    @Test
     fun theScreensInputWaitsTheSameWay() {
         val done = LinkedBlockingQueue<MirrorInputEvent>()
         val events = listOf(

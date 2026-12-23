@@ -21,7 +21,18 @@ pub enum MirrorInput {
         pointer: u8,
     },
     /// The mouse wheel at a point, in notches (positive: down / right).
-    Scroll { x: f32, y: f32, dx: f32, dy: f32 },
+    /// `page`: it's a whole page (the PC's Page Up and Page Down, #1633), up
+    /// or down by the sign of `dy`. The phone swipes a page then, which an app
+    /// with pages of its own turns by one. Phones before it turn the wheel by
+    /// the notches, about a page.
+    Scroll {
+        x: f32,
+        y: f32,
+        dx: f32,
+        dy: f32,
+        #[serde(default, skip_serializing_if = "is_plain_scroll")]
+        page: bool,
+    },
     /// A key with no text: one of [`mirror_keys`].
     Key { key: String },
     /// Typed text, into what has the focus.
@@ -32,6 +43,10 @@ pub enum MirrorInput {
 
 fn is_first_finger(pointer: &u8) -> bool {
     *pointer == 0
+}
+
+fn is_plain_scroll(page: &bool) -> bool {
+    !page
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,6 +125,7 @@ impl std::fmt::Debug for MirrorInput {
         match self {
             MirrorInput::Touch { action, pointer: 0, .. } => write!(f, "Touch({action:?})"),
             MirrorInput::Touch { action, pointer, .. } => write!(f, "Touch({action:?}, {pointer})"),
+            MirrorInput::Scroll { page: true, .. } => f.write_str("Scroll(page)"),
             MirrorInput::Scroll { .. } => f.write_str("Scroll"),
             MirrorInput::Key { key } => write!(f, "Key({key})"),
             MirrorInput::Text { text } => write!(f, "Text({} bytes)", text.len()),
@@ -125,7 +141,7 @@ impl MirrorInput {
             MirrorInput::Touch { x, y, pointer, .. } => {
                 on_screen(*x) && on_screen(*y) && *pointer <= mirror::MAX_POINTER
             }
-            MirrorInput::Scroll { x, y, dx, dy } => {
+            MirrorInput::Scroll { x, y, dx, dy, page: _ } => {
                 on_screen(*x)
                     && on_screen(*y)
                     && dx.is_finite()

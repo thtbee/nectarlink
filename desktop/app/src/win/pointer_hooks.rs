@@ -90,8 +90,8 @@ use windows::core::w;
 use super::edge_drop;
 use crate::pointer_flow::{
     self, Accents, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, FacingEdge, Held, KeyAction, KeyEvent,
-    KeyOwners, KeyTo, LagLog, Late, NearEdge, OnPhone, PcKey, Report, Seen, Shortcut, Side, Stroke, Typed,
-    vk,
+    KeyOwners, KeyTo, LagLog, Late, NearEdge, OnPhone, Paging, PcKey, Report, Seen, Shortcut, Side, Stroke,
+    Typed, vk,
 };
 
 /// What the hooks saw, and what came back from the phone.
@@ -1203,9 +1203,8 @@ enum State {
         /// time a move is lost (logged the first time, and as the mouse goes back).
         held_again: u32,
         entry_edge: Option<(i32, i32)>,
-        /// Until when Page Up or Page Down still scrolls: a held key's repeats
-        /// don't pile up behind it.
-        paging: Option<Instant>,
+        /// When each page of Page Up and Page Down goes.
+        paging: Paging,
     },
 }
 
@@ -1283,7 +1282,7 @@ impl Flow {
         // SAFETY: this thread uses screen coordinates from the low-level
         // hooks and the drop target, both in physical pixels.
         let _ = unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
-        while let Ok(event) = rx.recv() {
+        while let Some(event) = self.next_event(&rx) {
             if matches!(event, Event::Stop) {
                 break;
             }
@@ -1295,6 +1294,29 @@ impl Flow {
         for event in rx.try_iter() {
             if matches!(event, Event::Entered(..)) {
                 self.handle(event);
+            }
+        }
+    }
+
+    /// The next event; `None` when nobody can send one any more. Pages that
+    /// wait go to the phone in the meantime.
+    fn next_event(&mut self, rx: &mpsc::Receiver<Event>) -> Option<Event> {
+        loop {
+            let due = match &self.state {
+                State::OnPhone { paging, .. } => paging.due(),
+                _ => None,
+            };
+            let Some(due) = due else { return rx.recv().ok() };
+            // Before the events: a mouse that moves on and on doesn't hold a page up.
+            let wait = due.saturating_duration_since(Instant::now());
+            if wait.is_zero() {
+                self.next_page(Instant::now());
+                continue;
+            }
+            match rx.recv_timeout(wait) {
+                Ok(event) => return Some(event),
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => return None,
             }
         }
     }
@@ -1378,7 +1400,7 @@ impl Flow {
                     held_again: 0,
                     // Moves on their way were measured from where the cursor was.
                     entry_edge: Some(self.came_from.map_or((x - cx, py - cy), |(x, y)| (x - cx, y - cy))),
-                    paging: None,
+                    paging: Paging::default(),
                 };
                 ON_PHONE.store(true, Ordering::Release);
                 // Asked once the hook sends releases here too, so none is missed.
@@ -1499,7 +1521,10 @@ impl Flow {
                     Report::Elsewhere => {}
                 }
             }
-            (State::OnPhone { track, out, buttons, drag, .. }, Event::Button(bit, down)) => {
+            (State::OnPhone { track, out, buttons, drag, paging, .. }, Event::Button(bit, down)) => {
+                if down {
+                    paging.stop();
+                }
                 if bit == 1 && !self.to_pc {
                     if down && *buttons == 0 && crate::settings::beside_drag_to_scroll(&self.device) {
                         drag.left_down(track.position());
@@ -1514,7 +1539,8 @@ impl Flow {
                 *buttons = if down { *buttons | bit } else { *buttons & !bit };
                 let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons: *buttons, wheel: 0 }));
             }
-            (State::OnPhone { out, buttons, .. }, Event::Wheel(notches)) => {
+            (State::OnPhone { out, buttons, paging, .. }, Event::Wheel(notches)) => {
+                paging.stop();
                 let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons: *buttons, wheel: notches }));
             }
             (State::OnPhone { out, .. }, Event::BackButton) => {
@@ -1571,14 +1597,21 @@ impl Flow {
         if self.to_pc {
             return self.pc_key(code, scan, down, win_alone);
         }
+        let State::OnPhone { out, paging, .. } = &mut self.state else { return };
         if !down {
+            if matches!(code, vk::PRIOR | vk::NEXT) {
+                paging.released(code == vk::NEXT);
+            }
             return;
         }
-        let State::OnPhone { out, .. } = &self.state else { return };
         let (ctrl, alt, shift) = (self.mods.ctrl, self.mods.alt, self.mods.shift);
         let action = pointer_flow::phone_key_action(code, ctrl, alt, shift, crate::settings::enter_sends());
         if action != KeyAction::Text && !vk::is_modifier(code) {
             self.mods.accents.forget();
+        }
+        // Back, Home or typing: pages that still wait were for what showed before.
+        if !matches!(action, KeyAction::Page { .. } | KeyAction::Ignore) {
+            paging.stop();
         }
         let input = match action {
             KeyAction::Key(key) => Some(MirrorInput::Key { key: key.into() }),
@@ -1643,25 +1676,28 @@ impl Flow {
         }
     }
 
-    /// Page Up or Page Down: scrolls the phone by a page, a notch at a time.
-    /// Once the mouse leaves, nothing takes the rest.
+    /// Page Up or Page Down was pressed, or repeats. Not while the left button
+    /// scrolls: that finger is down already.
     fn page(&mut self, down: bool) {
-        let State::OnPhone { track, out, drag, paging, .. } = &mut self.state else { return };
-        let now = Instant::now();
-        if drag.is_active() || paging.is_some_and(|until| now < until) {
-            return;
+        let State::OnPhone { drag, paging, .. } = &mut self.state else { return };
+        if !drag.is_active() && paging.pressed(down, Instant::now()) {
+            self.send_page(down);
         }
-        let (notch, count) = track.page(down);
-        *paging = Some(now + pointer_flow::PAGE_NOTCH * u32::from(count));
-        let out = out.clone();
-        crate::core_host::spawn(async move {
-            for _ in 0..count {
-                if out.send(Out::Input(notch.clone())).is_err() {
-                    return;
-                }
-                tokio::time::sleep(pointer_flow::PAGE_NOTCH).await;
-            }
-        });
+    }
+
+    /// The page that waited, or the held key's next, if it's due at `now`.
+    fn next_page(&mut self, now: Instant) {
+        let State::OnPhone { paging, .. } = &mut self.state else { return };
+        if let Some(down) = paging.go_on(now) {
+            self.send_page(down);
+        }
+    }
+
+    /// One message a page: the phone does the rest, so nothing that happens
+    /// here or on the way leaves it half done.
+    fn send_page(&self, down: bool) {
+        let State::OnPhone { track, out, buttons, .. } = &self.state else { return };
+        let _ = out.send(Out::Input(track.page(down, *buttons == 0)));
     }
 
     /// The shortcut takes the mouse over, wherever the cursor is: at the edge
@@ -1907,7 +1943,7 @@ mod tests {
                 asked_where: true,
                 held_again: 0,
                 entry_edge: None,
-                paging: None,
+                paging: Paging::default(),
             },
             mods: Mods::default(),
             events,
@@ -1952,7 +1988,7 @@ mod tests {
                 asked_where: false,
                 held_again: 0,
                 entry_edge: None,
-                paging: None,
+                paging: Paging::default(),
             },
             mods: Mods::default(),
             events,
@@ -1981,6 +2017,74 @@ mod tests {
         assert!(matches!(flow.state, State::Watching(_)));
         assert!(matches!(sent.try_recv(), Ok(Out::Leave)), "the phone hides its pointer");
         assert!(!crate::input_share::leave_remote_for(flow.device), "let go already");
+    }
+
+    /// The pages sent to the phone: down or up, and whether as a swipe.
+    fn pages(sent: &mut tokio::sync::mpsc::UnboundedReceiver<Out>) -> Vec<(bool, bool)> {
+        std::iter::from_fn(|| sent.try_recv().ok())
+            .filter_map(|out| match out {
+                Out::Input(MirrorInput::Scroll { dy, page, .. }) => Some((dy > 0.0, page)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Reels stopped between two and the keys then did nothing (#1633).
+    #[test]
+    fn page_keys_send_a_page_each_whatever_comes_between() {
+        let key = |code, down| Event::Key { code, scan: 0, down };
+        let (mut flow, mut sent) = on_phone();
+        let mut now = Instant::now();
+        flow.handle(key(vk::NEXT, true));
+        flow.handle(key(vk::NEXT, false));
+        assert_eq!(pages(&mut sent), [(true, true)], "at once");
+        flow.handle(key(vk::NEXT, true));
+        flow.handle(key(vk::NEXT, false));
+        assert!(pages(&mut sent).is_empty(), "in turn");
+        now += pointer_flow::PAGE_EVERY * 2;
+        flow.next_page(now);
+        assert_eq!(pages(&mut sent), [(true, true)]);
+
+        // A click, the wheel and Back each end what waits, and the next press goes.
+        for between in [Event::Button(2, true), Event::Wheel(1), key(vk::ESCAPE, true)] {
+            flow.handle(key(vk::PRIOR, true));
+            flow.handle(key(vk::PRIOR, false));
+            flow.handle(between);
+            flow.handle(Event::Button(2, false));
+            now += pointer_flow::PAGE_EVERY * 2;
+            flow.next_page(now);
+            assert!(pages(&mut sent).is_empty());
+            let State::OnPhone { paging, .. } = &flow.state else { panic!("still on the phone") };
+            assert_eq!(paging.due(), None);
+            flow.handle(key(vk::PRIOR, true));
+            flow.handle(key(vk::PRIOR, false));
+            assert_eq!(pages(&mut sent), [(false, true)]);
+        }
+
+        // With a button held the wheel turns: a finger would end the drag.
+        let (mut flow, mut sent) = on_phone();
+        flow.handle(Event::Button(2, true));
+        flow.handle(key(vk::NEXT, true));
+        assert_eq!(pages(&mut sent), [(true, false)]);
+    }
+
+    /// A page that waits goes when it's due, with no other event to wake the flow.
+    #[test]
+    fn a_page_that_waits_goes_by_itself() {
+        let (mut flow, mut sent) = on_phone();
+        let (events, rx) = mpsc::channel();
+        for down in [true, false, true, false] {
+            flow.handle(Event::Key { code: vk::NEXT, scan: 0, down });
+        }
+        assert_eq!(pages(&mut sent), [(true, true)]);
+        let ends = std::thread::spawn(move || {
+            std::thread::sleep(pointer_flow::PAGE_EVERY * 3);
+            let _ = events.send(Event::Stop);
+        });
+        assert!(matches!(flow.next_event(&rx), Some(Event::Stop)));
+        assert_eq!(pages(&mut sent), [(true, true)]);
+        ends.join().unwrap();
+        assert!(flow.next_event(&rx).is_none(), "nobody sends any more");
     }
 
     /// The device beside the PC is set before the core has loaded who's
