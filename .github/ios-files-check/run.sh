@@ -96,4 +96,4 @@ export LD_LIBRARY_PATH=$root/target/debug
 link=(-Xlinker -L"$root/target/debug" -Xlinker -lnectarlink_ffi)
 swift build --build-tests "${link[@]}" >build.log 2>&1 || { grep -E "error|warning: .*(actor|Sendable|race)" -A6 build.log | head -220; exit 1; }
 grep -E "warning:" build.log | sort -u | head -40 || true
-timeout 300 swift test --skip-build "${link[@]}" 2>&1 | grep -vE "^(◇|↳)|✔ Test " | tail -120
+timeout 300 swift test --skip-build "${link[@]}" 2>&1 | grep -vE "^(◇|↳)|✔ Test (\"|[a-zA-Z_]+\()" | tail -120
