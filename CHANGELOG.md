@@ -407,6 +407,8 @@ change things that need a step from you, and its notes say so.
 - **The mirror window says when the connection was lost.** It said the phone had stopped sharing.
 - **Phone setup says why no PC turns up** when Android's network permission is off, with **Allow** beside
   it. **Don't allow** for notifications no longer opens another settings page.
+- **Elevated clears up helpers that 0.1.7 left running.** They could pile up and fill the phone's memory
+  until it restarted ([#1675](https://github.com/thtbee/nectarlink/issues/1675)).
 - **Folder sync never overwrites or deletes a file it couldn't check,** and keeps both versions when
   both sides changed.
 - **Synced folders that would mix are refused or paused,** and each row says what needs you.

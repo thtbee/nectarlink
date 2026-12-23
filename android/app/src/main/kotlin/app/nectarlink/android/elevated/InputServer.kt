@@ -29,7 +29,8 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
  * the helper was started with ([HelperProof], [HelperDoor]). One started over
  * USB ends when the app's connection does; one started with [STAY] waits for
  * the app to come back, and ends when it's told to ([QUIT]), after an hour
- * without the app ([AppAbsence]) or once NectarLink's APK is gone.
+ * without the app, or minutes when it never came ([AppAbsence]), or once
+ * NectarLink's APK is gone.
  *
  * Lines from the app, positions in pixels:
  *   D x y / M x y / U x y   finger down, moved, up
@@ -135,6 +136,8 @@ object InputServer {
      */
     @Volatile private var staysForApp = false
     @Volatile private var controlOut: java.io.Writer? = null
+    /** The app connected at least once, so it may know this helper and come back to it. */
+    @Volatile private var appCame = false
     private val watchdogLock = Any()
     private var watchdogArmed = false
     private val watchdogTracker = AppWatchdog.Tracker()
@@ -771,6 +774,8 @@ object InputServer {
             ?: return fail("usage: InputServer <token> [$STAY]")
         staysForApp = args.getOrNull(1) == STAY
         endWhenNotNeeded()
+        // Before anything is put back below: what one of them left dark is lit again there.
+        runCatching { LeftoverHelpers.end(ownApkFile()) }.onFailure { System.err.println("can't look for leftover helpers: $it") }
         grantAppOps()
         // A helper killed with the backlight off (#1314) left the screen black.
         if (backlightWritable && runCatching { backlight.restoreLeftover() }.getOrDefault(false)) {
@@ -1419,8 +1424,8 @@ object InputServer {
                 val awaited = synchronized(watchdogLock) { watchdogThread?.isAlive == true }
                 val why = when {
                     apk != null && !apk.exists() -> "NectarLink's APK is gone"
-                    absence.over(SystemClock.elapsedRealtime(), connected = controlOut != null, awaited = awaited) ->
-                        "NectarLink hasn't been back for an hour"
+                    absence.over(SystemClock.elapsedRealtime(), connected = controlOut != null, awaited = awaited, came = appCame) ->
+                        if (appCame) "NectarLink hasn't been back for an hour" else "NectarLink never connected"
                     else -> continue
                 }
                 System.err.println("$why: stopping")
@@ -1629,6 +1634,7 @@ object InputServer {
             }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
+            appCame = true
             onAppConnectedForWatchdog()
             blockedReported = false
             // Picking the phone up lights its screen (#1424): the app tells PCs.

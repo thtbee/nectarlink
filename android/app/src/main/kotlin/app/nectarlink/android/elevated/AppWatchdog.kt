@@ -8,18 +8,32 @@ package app.nectarlink.android.elevated
  * app that was force-stopped, whose data was cleared (it no longer knows this
  * helper's token) or that never came back; it starts a new helper when it's
  * opened. Times count sleep too (`elapsedRealtime`).
+ *
+ * One the app never connected to ends after [firstMs]: the app notes a helper only once it's
+ * connected, so it can't come back to this one. It gave up on a slow start and may already
+ * start another.
  */
-internal class AppAbsence(startedAt: Long, private val limitMs: Long = LIMIT_MS) {
+internal class AppAbsence(
+    startedAt: Long,
+    private val limitMs: Long = LIMIT_MS,
+    private val firstMs: Long = FIRST_MS,
+) {
     private var since = startedAt
 
-    /** Whether to end now, asked now and then: the app is [connected], or [awaited] by a watchdog still trying. */
-    fun over(now: Long, connected: Boolean, awaited: Boolean): Boolean {
+    /**
+     * Whether to end now, asked now and then: the app is [connected], or [awaited] by a watchdog
+     * still trying; [came]: it has connected before.
+     */
+    fun over(now: Long, connected: Boolean, awaited: Boolean, came: Boolean): Boolean {
         if (connected || awaited) since = now
-        return now - since >= limitMs
+        return now - since >= if (came) limitMs else firstMs
     }
 
     companion object {
         const val LIMIT_MS = 60 * 60_000L
+
+        /** Longer than the app waits for a helper to be ready and then to answer, also through a PC. */
+        const val FIRST_MS = 3 * 60_000L
     }
 }
 

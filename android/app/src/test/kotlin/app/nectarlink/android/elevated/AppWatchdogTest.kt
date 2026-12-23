@@ -490,21 +490,28 @@ class AppWatchdogTest {
     fun aHelperWithoutItsAppEndsAfterAnHour() {
         val hour = AppAbsence.LIMIT_MS
         val absence = AppAbsence(startedAt = 1_000)
-        // The app never connected, or its data was cleared: an hour from the start.
-        assertFalse(absence.over(999 + hour, connected = false, awaited = false))
-        assertTrue(absence.over(1_000 + hour, connected = false, awaited = false))
+        // Its data was cleared, say: an hour from the start.
+        assertFalse(absence.over(999 + hour, connected = false, awaited = false, came = true))
+        assertTrue(absence.over(1_000 + hour, connected = false, awaited = false, came = true))
         // Connected, then force-stopped: an hour from when it was last there.
-        assertFalse(absence.over(10 * hour, connected = true, awaited = false))
-        assertFalse(absence.over(11 * hour - 1, connected = false, awaited = false))
-        assertTrue(absence.over(11 * hour, connected = false, awaited = false))
+        assertFalse(absence.over(10 * hour, connected = true, awaited = false, came = true))
+        assertFalse(absence.over(11 * hour - 1, connected = false, awaited = false, came = true))
+        assertTrue(absence.over(11 * hour, connected = false, awaited = false, came = true))
+    }
+
+    @Test
+    fun aHelperTheAppNeverReachedEndsSoon() {
+        val absence = AppAbsence(startedAt = 1_000)
+        assertFalse(absence.over(999 + AppAbsence.FIRST_MS, connected = false, awaited = false, came = false))
+        assertTrue(absence.over(1_000 + AppAbsence.FIRST_MS, connected = false, awaited = false, came = false))
     }
 
     @Test
     fun theHourStartsOnceTheWatchdogStopsTrying() {
         val hour = AppAbsence.LIMIT_MS
         val absence = AppAbsence(startedAt = 0)
-        assertFalse(absence.over(2 * hour, connected = false, awaited = true))
-        assertFalse(absence.over(3 * hour - 1, connected = false, awaited = false))
-        assertTrue(absence.over(3 * hour, connected = false, awaited = false))
+        assertFalse(absence.over(2 * hour, connected = false, awaited = true, came = true))
+        assertFalse(absence.over(3 * hour - 1, connected = false, awaited = false, came = true))
+        assertTrue(absence.over(3 * hour, connected = false, awaited = false, came = true))
     }
 }
