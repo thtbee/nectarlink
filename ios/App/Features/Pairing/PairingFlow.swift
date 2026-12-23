@@ -49,6 +49,8 @@ final class PairingFlow {
     private(set) var step: Step = .looking
     /// PCs on this network with their pairing page open.
     private(set) var nearby: [DiscoveredDevice] = []
+    /// A PC that started pairing itself. Its code shows once the user takes it up.
+    private(set) var ask: Comparison?
     /// Connecting takes long.
     private(set) var isSlow = false
     /// Something was scanned that isn't one of our codes.
@@ -64,6 +66,8 @@ final class PairingFlow {
     @ObservationIgnored private var isOpen = false
     @ObservationIgnored private var slowTimer: Task<Void, Never>?
     @ObservationIgnored private var hint: Task<Void, Never>?
+    /// Calls that must reach the core in the order they were made.
+    @ObservationIgnored private var line: Task<Void, Never>?
 
     init(model: AppModel, mayStart: @escaping @MainActor () -> Bool, start: @escaping @MainActor () async throws -> Void) {
         self.model = model
@@ -87,10 +91,11 @@ final class PairingFlow {
                 return node.discoveredDevices()
             }
             guard isOpen else {
-                quietly { $0.setDiscoveryFast(fast: false) }
+                inOrder { $0.setDiscoveryFast(fast: false) }
                 return
             }
             nearby = found.filter { $0.name?.isEmpty == false }
+            if step == .looking { accept() }
         } catch let error as AppModel.NotRunning {
             if step == .looking { step = .failed(.notRunning(error)) }
         } catch {
@@ -101,8 +106,21 @@ final class PairingFlow {
     /// The pairing screen closed. A pairing that isn't finished ends with it.
     func close() {
         isOpen = false
-        quietly { $0.setDiscoveryFast(fast: false) }
-        reset()
+        ask = nil
+        attempt += 1
+        lastWay = nil
+        stopWaiting()
+        step = .looking
+        inOrder {
+            $0.setDiscoveryFast(fast: false)
+            $0.pairingCancel()
+        }
+    }
+
+    /// Lets PCs start the pairing too, as long as the screen is open. The core makes a link
+    /// for it that nobody needs to see. It ends by itself after five minutes, with an event.
+    private func accept() {
+        inOrder { _ = try? await $0.pairingStartQr() }
     }
 
     /// Back to the camera and the list.
@@ -115,7 +133,8 @@ final class PairingFlow {
         lastWay = nil
         stopWaiting()
         step = .looking
-        if wasBusy { quietly { $0.pairingCancel() } }
+        if wasBusy { inOrder { $0.pairingCancel() } }
+        if isOpen { accept() }
     }
 
     // MARK: Starting
@@ -161,7 +180,10 @@ final class PairingFlow {
         scannedSomethingElse = false
         step = .connecting(name: way.name)
         waitForAnswer()
+        let before = line
         Task {
+            // The end of an earlier try mustn't reach the core after the start of this one.
+            await before?.value
             do {
                 try await start()
                 switch way {
@@ -206,6 +228,22 @@ final class PairingFlow {
         }
     }
 
+    /// The user wants to pair with the PC that asked.
+    func compareAsk() {
+        guard let ask else { return }
+        attempt += 1
+        lastWay = nil
+        stopWaiting()
+        step = .comparing(ask)
+        self.ask = nil
+    }
+
+    func ignoreAsk() {
+        guard let ask else { return }
+        self.ask = nil
+        inOrder { _ = try? $0.pairingAnswer(peer: ask.peer, code: ask.code, codesMatch: false) }
+    }
+
     // MARK: Events
 
     func note(_ event: Event) {
@@ -215,11 +253,17 @@ final class PairingFlow {
             if device.name?.isEmpty == false { nearby.append(device) }
         case .discoveryExpired(let id):
             nearby.removeAll { $0.id == id }
-        case .pairingCode(let peer, let code, let device, _):
+        case .pairingCode(let peer, let code, let device, let asked):
+            let comparison = Comparison(peer: peer, code: code, name: device.name, system: PC.systemName(device.os))
+            if asked {
+                if isOpen { ask = comparison }
+                return
+            }
             guard isBusy else { return }
             stopWaiting()
-            step = .comparing(.init(peer: peer, code: code, name: device.name, system: PC.systemName(device.os)))
+            step = .comparing(comparison)
         case .paired(let device):
+            ask = nil
             guard isBusy else { return }
             stopWaiting()
             if case .outside(let link)? = lastWay { LinkInbox(defaults: model.defaults).finish(link) }
@@ -227,7 +271,12 @@ final class PairingFlow {
             model.select(device.id)
             step = .paired(id: device.id, name: device.info.name)
         case .pairingFailed(let failure):
-            guard isBusy else { return }
+            ask = nil
+            guard isBusy else {
+                // Accepting lapsed: go on quietly while the screen is open.
+                if failure == .expired, isOpen, step == .looking { accept() }
+                return
+            }
             let attempt = attempt
             Task { await fail(failure, attempt) }
         default: break
@@ -271,17 +320,21 @@ final class PairingFlow {
         isSlow = false
     }
 
-    /// For calls whose failure means nothing to the user.
-    private func quietly(_ work: @escaping @Sendable (NectarlinkNode) -> Void) {
+    /// For calls whose failure means nothing to the user, one after the other.
+    private func inOrder(_ work: @escaping @Sendable (NectarlinkNode) async -> Void) {
         guard model.node != nil else { return }
-        Task { try? await model.attempt { work($0) } }
+        let before = line
+        line = Task {
+            await before?.value
+            try? await model.attempt { await work($0) }
+        }
     }
 
     #if DEBUG
     /// Puts a made-up step on screen, for previews and UI tests.
-    func show(_ step: Step, nearby: [DiscoveredDevice] = []) {
+    func show(_ step: Step, ask: Comparison? = nil) {
         self.step = step
-        self.nearby = nearby
+        self.ask = ask
     }
     #endif
 }
