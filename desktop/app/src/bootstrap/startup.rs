@@ -69,6 +69,13 @@ impl Platform for DesktopPlatform {
     ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
         platform::unlock::request_from_phone(phone)
     }
+    #[cfg(target_os = "linux")]
+    fn linux_unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
+        platform::phone_unlock::start_from_phone(phone)
+    }
 
     fn power(&self, action: PowerAction) -> Result<(), String> {
         links::power(action)

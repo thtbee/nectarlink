@@ -11,38 +11,62 @@ use std::{
     os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     sync::{
-        Arc,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
-use nectarlink_core::{DeviceId, Error, Node, linux_unlock::Refusal};
+use nectarlink_core::{DeviceId, Error, Node, linux_unlock::Refusal, unlock::FromPhoneRefusal};
 use nectarlink_protocol::LinuxUnlockChallenge;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
+    io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt},
     net::{UnixListener, UnixStream},
-    sync::Semaphore,
+    sync::{Semaphore, mpsc},
     time::timeout,
 };
 
 const SOCKET: &str = "nectarlink-phone-unlock.sock";
 const PAM_CONFIG: &str = "/etc/pam.d/nectarlink-phone-lock";
+/// Where the administrator's enrollment tool keeps each account's phone.
+const ENROLLMENTS: &str = "/etc/nectarlink/phone-unlock";
 const MAX_REQUEST: usize = 2048;
 const MAX_RESPONSE: usize = 16 * 1024;
 const MAX_CLIENTS: usize = 8;
+/// Far more than the taps of one lock.
+const MAX_LINES: u64 = 1024 * 1024;
 const READ_TIMEOUT: Duration = Duration::from_secs(2);
 const IPC_VERSION: u8 = 2;
+/// How long a lock screen gets to begin the attempt it was told to start.
+const STARTING: Duration = Duration::from_secs(5);
+/// How long `--linux-unlock-wait` waits before it looks for NectarLink again.
+const LOOK_AGAIN: Duration = Duration::from_secs(2);
 static AVAILABLE: AtomicBool = AtomicBool::new(false);
+static RELAY: OnceLock<Arc<Relay>> = OnceLock::new();
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Request {
-    Sign { challenge: LinuxUnlockChallenge },
+    Sign {
+        challenge: LinuxUnlockChallenge,
+        /// The lock screen also waits for a phone that's asleep to be opened,
+        /// for as long as its attempt lasts.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        wait_asleep: bool,
+    },
     Devices {},
-    Enroll { phone: DeviceId },
+    Enroll {
+        phone: DeviceId,
+    },
+    /// The screen is locked, and `phone` may start an attempt from its side. The
+    /// line stays open until the screen is unlocked. Each answer is one line of
+    /// JSON: `waiting`, then `start` for each tap, and `replaced` if a newer lock
+    /// screen took over.
+    Wait {
+        phone: DeviceId,
+    },
 }
 
 #[derive(Deserialize, Serialize)]
@@ -62,6 +86,126 @@ fn parse_request(bytes: &[u8]) -> io::Result<Request> {
 
 pub fn available() -> bool {
     AVAILABLE.load(Ordering::Acquire)
+}
+
+/// Whether a lock screen waits for the phone to start an unlock.
+pub fn lock_screen_waits() -> bool {
+    RELAY.get().is_some_and(|relay| relay.waits())
+}
+
+/// `phone` asks to start an unlock: tells the lock screen that waits for it to begin
+/// an attempt. That attempt has its own challenge and the phone's biometric; this
+/// unlocks nothing.
+pub fn start_from_phone(phone: DeviceId) -> Result<(), FromPhoneRefusal> {
+    if !available() {
+        return Err(FromPhoneRefusal::NotReady);
+    }
+    RELAY.get().ok_or(FromPhoneRefusal::NotReady)?.tapped(phone, Instant::now())
+}
+
+/// A locked screen's line to this relay.
+struct Line {
+    id: u64,
+    phone: DeviceId,
+    start: mpsc::Sender<()>,
+    /// When it was last told to start an attempt that didn't end yet.
+    started: Option<Instant>,
+}
+
+/// What the socket's clients share.
+struct Relay {
+    signing: Semaphore,
+    enrolling: Semaphore,
+    /// The lock screen that waits for its phone. At most one: the newest.
+    line: Mutex<Option<Line>>,
+    /// Called when a lock screen begins to wait or stops.
+    changed: fn(),
+}
+
+impl Relay {
+    fn new(changed: fn()) -> Self {
+        Self { signing: Semaphore::new(1), enrolling: Semaphore::new(1), line: Mutex::new(None), changed }
+    }
+
+    fn line(&self) -> std::sync::MutexGuard<'_, Option<Line>> {
+        self.line.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn waits(&self) -> bool {
+        self.line().is_some()
+    }
+
+    fn tapped(&self, phone: DeviceId, now: Instant) -> Result<(), FromPhoneRefusal> {
+        let mut line = self.line();
+        let line = line.as_mut().ok_or(FromPhoneRefusal::NotLocked)?;
+        if line.phone != phone {
+            return Err(FromPhoneRefusal::NotEnrolled);
+        }
+        let starting = line.started.is_some_and(|at| now.saturating_duration_since(at) < STARTING);
+        if starting || self.signing.available_permits() == 0 {
+            return Err(FromPhoneRefusal::Busy);
+        }
+        line.start.try_send(()).map_err(|_| FromPhoneRefusal::NotReady)?;
+        line.started = Some(now);
+        Ok(())
+    }
+
+    /// An attempt ended: the phone may start the next one.
+    fn attempt_over(&self) {
+        if let Some(line) = self.line().as_mut() {
+            line.started = None;
+        }
+    }
+
+    /// Holds a lock screen's line until it closes it. A newer one takes its place.
+    async fn hold(&self, stream: &mut UnixStream, phone: DeviceId) -> io::Result<()> {
+        let (start, mut taps) = mpsc::channel(1);
+        let id = rand::random();
+        *self.line() = Some(Line { id, phone, start, started: None });
+        let _held = Held { relay: self, id };
+        (self.changed)();
+        write_event(stream, "waiting").await?;
+        loop {
+            tokio::select! {
+                biased;
+                extra = stream.read_u8() => return match extra {
+                    Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => Ok(()),
+                    Err(e) => Err(e),
+                    Ok(_) => Err(io::Error::new(io::ErrorKind::InvalidData, "expected one phone unlock request")),
+                },
+                tap = taps.recv() => match tap {
+                    Some(()) => write_event(stream, "start").await?,
+                    None => {
+                        write_event(stream, "replaced").await?;
+                        return stream.shutdown().await;
+                    }
+                },
+            }
+        }
+    }
+}
+
+/// A line that's held. Gone with its lock screen, however that ends.
+struct Held<'a> {
+    relay: &'a Relay,
+    id: u64,
+}
+
+impl Drop for Held<'_> {
+    fn drop(&mut self) {
+        let mut line = self.relay.line();
+        if line.as_ref().is_some_and(|line| line.id == self.id) {
+            *line = None;
+            drop(line);
+            (self.relay.changed)();
+        }
+    }
+}
+
+async fn write_event(stream: &mut UnixStream, event: &str) -> io::Result<()> {
+    let mut line = serde_json::to_vec(&json!({ "version": IPC_VERSION, "event": event }))?;
+    line.push(b'\n');
+    timeout(READ_TIMEOUT, stream.write_all(&line)).await?
 }
 
 pub fn configured() -> bool {
@@ -163,12 +307,11 @@ pub fn start() -> io::Result<()> {
         let _enter = crate::core_host::host().runtime.enter();
         UnixListener::from_std(listener)?
     };
+    let relay = RELAY.get_or_init(|| Arc::new(Relay::new(crate::core_host::refresh_capabilities))).clone();
     AVAILABLE.store(true, Ordering::Release);
     crate::core_host::spawn(async move {
         let _lock = lock;
         let clients = Arc::new(Semaphore::new(MAX_CLIENTS));
-        let signing = Arc::new(Semaphore::new(1));
-        let enrolling = Arc::new(Semaphore::new(1));
         loop {
             let (stream, _) = match listener.accept().await {
                 Ok(accepted) => accepted,
@@ -198,10 +341,10 @@ pub fn start() -> io::Result<()> {
                 continue;
             }
             let Ok(client) = clients.clone().try_acquire_owned() else { continue };
-            let (signing, enrolling) = (signing.clone(), enrolling.clone());
+            let relay = relay.clone();
             tokio::spawn(async move {
                 let _client = client;
-                let _ = serve(stream, &signing, &enrolling, |request| async move {
+                let _ = serve(stream, &relay, |request| async move {
                     let node = crate::core_host::node().ok_or("NectarLink is still starting")?;
                     process(&node, request).await
                 })
@@ -215,17 +358,19 @@ pub fn start() -> io::Result<()> {
 
 async fn serve<F: Future<Output = Result<Value, String>>>(
     mut stream: UnixStream,
-    signing: &Semaphore,
-    enrolling: &Semaphore,
+    relay: &Relay,
     run: impl FnOnce(Request) -> F,
 ) -> io::Result<()> {
     let bytes = read_frame(&mut stream, MAX_REQUEST, READ_TIMEOUT).await?;
     let request = parse_request(&bytes)?;
-    let permit = match &request {
-        Request::Devices {} => None,
-        Request::Sign { .. } => Some(signing.try_acquire()),
-        Request::Enroll { .. } => Some(enrolling.try_acquire()),
+    let (permit, signs) = match &request {
+        Request::Wait { phone } => return relay.hold(&mut stream, *phone).await,
+        Request::Devices {} => (None, false),
+        Request::Sign { .. } => (Some(relay.signing.try_acquire()), true),
+        Request::Enroll { .. } => (Some(relay.enrolling.try_acquire()), false),
     };
+    // Also when the lock screen gives up in the middle.
+    let _over = (signs && matches!(permit, Some(Ok(_)))).then(|| AttemptOver(relay));
     let mut reply = if matches!(permit, Some(Err(_))) {
         json!({ "error": "Another phone unlock request of this type is in progress" })
     } else {
@@ -246,13 +391,28 @@ async fn serve<F: Future<Output = Result<Value, String>>>(
     stream.shutdown().await
 }
 
+struct AttemptOver<'a>(&'a Relay);
+
+impl Drop for AttemptOver<'_> {
+    fn drop(&mut self) {
+        self.0.attempt_over();
+    }
+}
+
 async fn process(node: &Node, request: Request) -> Result<Value, String> {
     match request {
-        Request::Sign { challenge } => {
+        Request::Sign { challenge, wait_asleep } => {
             if challenge.uid != uid() || challenge.pc != node.device_id() {
                 return Err("The request belongs to a different Linux account or PC".into());
             }
-            let signature = timeout(Duration::from_secs(30), node.linux_unlock_sign(challenge))
+            let signing = async {
+                if wait_asleep {
+                    node.linux_unlock_sign_when_awake(challenge).await
+                } else {
+                    node.linux_unlock_sign(challenge).await
+                }
+            };
+            let signature = timeout(Duration::from_secs(30), signing)
                 .await
                 .map_err(|_| "The unlock request expired".to_owned())?
                 .map_err(|e| e.to_string())?;
@@ -283,6 +443,7 @@ async fn process(node: &Node, request: Request) -> Result<Value, String> {
                 })?;
             Ok(json!({ "pc": node.device_id(), "phone": phone, "uid": uid, "public_key": public_key }))
         }
+        Request::Wait { .. } => Err("A lock screen's line was handled before".into()),
     }
 }
 
@@ -359,9 +520,87 @@ pub fn run_cli(request: Request) -> io::Result<Value> {
     })
 }
 
+/// The phone the administrator enrolled for this account.
+fn enrolled_phone(directory: &Path, uid: u32) -> io::Result<DeviceId> {
+    #[derive(Deserialize)]
+    struct Enrollment {
+        phone: DeviceId,
+    }
+    let bytes = fs::read(directory.join(format!("{uid}.json")))
+        .map_err(|e| io::Error::new(e.kind(), format!("no phone is enrolled for this account: {e}")))?;
+    Ok(serde_json::from_slice::<Enrollment>(&bytes)?.phone)
+}
+
+/// How a held line ended.
+#[derive(Debug, PartialEq, Eq)]
+enum Ended {
+    /// A newer lock screen has it.
+    Replaced,
+    /// NectarLink quit, or doesn't know this request.
+    Lost,
+}
+
+/// Holds one line and writes `start` to `out` each time the phone asks.
+async fn hold_line(mut stream: UnixStream, phone: DeviceId, out: &mut impl io::Write) -> io::Result<Ended> {
+    if write_request(&mut stream, Request::Wait { phone }).await.is_err() {
+        return Ok(Ended::Lost);
+    }
+    // The write half stays open: closing it would end the line.
+    let (read, _write) = stream.split();
+    let mut lines = tokio::io::BufReader::new(read.take(MAX_LINES)).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        let event = serde_json::from_str::<Value>(&line).unwrap_or_default();
+        if event["version"].as_u64() != Some(IPC_VERSION.into()) {
+            break;
+        }
+        match event["event"].as_str() {
+            Some("start") => {
+                writeln!(out, "start")?;
+                out.flush()?;
+            }
+            Some("replaced") => return Ok(Ended::Replaced),
+            _ => {}
+        }
+    }
+    Ok(Ended::Lost)
+}
+
+/// `--linux-unlock-wait`: what a lock screen runs while it's locked. It prints
+/// `start` whenever the phone asks to unlock, finds NectarLink again if it restarts,
+/// and ends with the lock screen that started it.
+pub fn run_wait() -> io::Result<()> {
+    // SAFETY: getppid has no arguments and no failure conditions; the signal is one
+    // this process leaves at its default, which ends it.
+    let parent = unsafe { libc::getppid() };
+    let tied = unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as libc::c_ulong) } == 0;
+    // SAFETY: as above.
+    if !tied || unsafe { libc::getppid() } != parent {
+        return Err(io::Error::other("the lock screen that started this is gone"));
+    }
+    let path = socket_path()?;
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
+    runtime.block_on(async {
+        loop {
+            // Read again each time: the phone may have been replaced.
+            let phone = enrolled_phone(Path::new(ENROLLMENTS), uid())?;
+            if let Ok(stream) = UnixStream::connect(&path).await
+                && stream.peer_cred().is_ok_and(|cred| cred.uid() == uid())
+                && hold_line(stream, phone, &mut io::stdout()).await? == Ended::Replaced
+            {
+                return Ok(());
+            }
+            tokio::time::sleep(LOOK_AGAIN).await;
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn relay() -> Relay {
+        Relay::new(|| {})
+    }
 
     #[test]
     fn a_refused_enrollment_says_which_check_and_how_to_fix_it() {
@@ -412,8 +651,8 @@ mod tests {
 
     #[tokio::test]
     async fn disconnect_releases_signing_permit_and_enrollment_has_its_own() {
-        let signing = Semaphore::new(1);
-        let enrolling = Semaphore::new(1);
+        let relay_state = relay();
+        let signing = &relay_state.signing;
         let challenge = LinuxUnlockChallenge {
             pc: DeviceId([1; 32]),
             phone: DeviceId([2; 32]),
@@ -421,9 +660,9 @@ mod tests {
             nonce: [3; 32],
         };
         let (mut first, relay) = UnixStream::pair().unwrap();
-        write_request(&mut first, Request::Sign { challenge }).await.unwrap();
+        write_request(&mut first, Request::Sign { challenge, wait_asleep: false }).await.unwrap();
         let (started, waiting) = tokio::sync::oneshot::channel();
-        let request = serve(relay, &signing, &enrolling, |request| async move {
+        let request = serve(relay, &relay_state, |request| async move {
             assert!(matches!(request, Request::Sign { .. }));
             started.send(()).unwrap();
             std::future::pending().await
@@ -433,7 +672,7 @@ mod tests {
             assert_eq!(signing.available_permits(), 0);
             let (mut second, relay) = UnixStream::pair().unwrap();
             write_request(&mut second, Request::Enroll { phone: challenge.phone }).await.unwrap();
-            let enrollment = serve(relay, &signing, &enrolling, |request| async move {
+            let enrollment = serve(relay, &relay_state, |request| async move {
                 assert!(matches!(request, Request::Enroll { .. }));
                 Ok(json!({ "enrolled": true }))
             });
@@ -447,11 +686,163 @@ mod tests {
         assert_eq!(signing.available_permits(), 1);
 
         let (mut retry, relay) = UnixStream::pair().unwrap();
-        write_request(&mut retry, Request::Sign { challenge }).await.unwrap();
-        let request = serve(relay, &signing, &enrolling, |_| async { Ok(json!({ "signature": [1] })) });
+        write_request(&mut retry, Request::Sign { challenge, wait_asleep: false }).await.unwrap();
+        let request = serve(relay, &relay_state, |_| async { Ok(json!({ "signature": [1] })) });
         let (result, reply) = tokio::join!(request, read_reply(retry, MAX_RESPONSE, READ_TIMEOUT));
         result.unwrap();
         assert_eq!(serde_json::from_slice::<Value>(&reply.unwrap()).unwrap()["signature"], json!([1]));
+    }
+
+    #[test]
+    fn waiting_for_a_sleeping_phone_is_asked_for_by_name() {
+        let challenge = LinuxUnlockChallenge {
+            pc: DeviceId([1; 32]),
+            phone: DeviceId([2; 32]),
+            uid: 1000,
+            nonce: [3; 32],
+        };
+        let bytes = |wait_asleep| {
+            let request = Request::Sign { challenge, wait_asleep };
+            serde_json::to_vec(&Message { version: IPC_VERSION, request }).unwrap()
+        };
+        // A module that doesn't ask sends what it always did.
+        assert!(!String::from_utf8(bytes(false)).unwrap().contains("wait_asleep"));
+        assert!(matches!(parse_request(&bytes(false)), Ok(Request::Sign { wait_asleep: false, .. })));
+        assert!(matches!(parse_request(&bytes(true)), Ok(Request::Sign { wait_asleep: true, .. })));
+    }
+
+    /// Serves a lock screen's line for `phone` and waits until it's held.
+    async fn waiting(
+        state: &Arc<Relay>,
+        phone: DeviceId,
+    ) -> (tokio::io::BufReader<UnixStream>, tokio::task::JoinHandle<io::Result<()>>) {
+        let (mut client, relay) = UnixStream::pair().unwrap();
+        write_request(&mut client, Request::Wait { phone }).await.unwrap();
+        let state = state.clone();
+        let served = tokio::spawn(async move {
+            serve(relay, &state, |_| async { Err("a line isn't one request".into()) }).await
+        });
+        let mut client = tokio::io::BufReader::new(client);
+        assert_eq!(next_event(&mut client).await, "waiting");
+        (client, served)
+    }
+
+    async fn next_event(client: &mut tokio::io::BufReader<UnixStream>) -> String {
+        let mut line = String::new();
+        timeout(READ_TIMEOUT, client.read_line(&mut line)).await.unwrap().unwrap();
+        let value: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(value["version"], IPC_VERSION);
+        value["event"].as_str().unwrap().to_owned()
+    }
+
+    #[tokio::test]
+    async fn a_locked_screen_is_told_to_start_when_its_phone_asks() {
+        static CHANGES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let state = Arc::new(Relay::new(|| {
+            CHANGES.fetch_add(1, Ordering::SeqCst);
+        }));
+        let (phone, other) = (DeviceId([2; 32]), DeviceId([3; 32]));
+        let now = Instant::now();
+        assert_eq!(state.tapped(phone, now), Err(FromPhoneRefusal::NotLocked));
+
+        let (mut screen, served) = waiting(&state, phone).await;
+        assert!(state.waits());
+        assert_eq!(CHANGES.load(Ordering::SeqCst), 1);
+        assert_eq!(state.tapped(other, now), Err(FromPhoneRefusal::NotEnrolled));
+        assert_eq!(state.tapped(phone, now), Ok(()));
+        assert_eq!(next_event(&mut screen).await, "start");
+        // Told once: a second tap doesn't start a second attempt.
+        assert_eq!(state.tapped(phone, now), Err(FromPhoneRefusal::Busy));
+        // A lock screen that never began one doesn't hold it up for long.
+        assert_eq!(state.tapped(phone, now + STARTING), Ok(()));
+        assert_eq!(next_event(&mut screen).await, "start");
+
+        // While the attempt runs it's busy, and free again once it's over.
+        let challenge = LinuxUnlockChallenge { pc: other, phone, uid: 1000, nonce: [3; 32] };
+        let (mut pam, relay) = UnixStream::pair().unwrap();
+        write_request(&mut pam, Request::Sign { challenge, wait_asleep: true }).await.unwrap();
+        let later = now + STARTING * 3;
+        let attempt = serve(relay, &state, |request| {
+            assert!(matches!(request, Request::Sign { wait_asleep: true, .. }));
+            assert_eq!(state.tapped(phone, later), Err(FromPhoneRefusal::Busy));
+            async { Err("declined".into()) }
+        });
+        let (result, reply) = tokio::join!(attempt, read_reply(pam, MAX_RESPONSE, READ_TIMEOUT));
+        result.unwrap();
+        assert!(String::from_utf8(reply.unwrap()).unwrap().contains("declined"));
+        assert_eq!(state.tapped(phone, now), Ok(()));
+        assert_eq!(next_event(&mut screen).await, "start");
+
+        // Unlocked: the line closes and there's nothing to start.
+        drop(screen);
+        timeout(READ_TIMEOUT, served).await.unwrap().unwrap().unwrap();
+        assert!(!state.waits());
+        assert_eq!(CHANGES.load(Ordering::SeqCst), 2);
+        assert_eq!(state.tapped(phone, now), Err(FromPhoneRefusal::NotLocked));
+    }
+
+    #[tokio::test]
+    async fn a_newer_lock_screen_takes_the_line_over() {
+        let state = Arc::new(relay());
+        let phone = DeviceId([2; 32]);
+        let (mut first, first_served) = waiting(&state, phone).await;
+        let (mut second, _second_served) = waiting(&state, phone).await;
+        assert_eq!(next_event(&mut first).await, "replaced");
+        timeout(READ_TIMEOUT, first_served).await.unwrap().unwrap().unwrap();
+        assert!(state.waits(), "the first one's end isn't the second one's");
+        assert_eq!(state.tapped(phone, Instant::now()), Ok(()));
+        assert_eq!(next_event(&mut second).await, "start");
+        // Anything more on the line ends it.
+        second.write_all(b"x").await.unwrap();
+        timeout(READ_TIMEOUT, async {
+            while state.waits() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_lock_screens_helper_says_start_and_knows_when_to_stop() {
+        let state = Arc::new(relay());
+        let phone = DeviceId([2; 32]);
+        let (client, relay) = UnixStream::pair().unwrap();
+        let served = {
+            let state = state.clone();
+            tokio::spawn(async move { serve(relay, &state, |_| async { Err(String::new()) }).await })
+        };
+        let helper = tokio::spawn(async move {
+            let mut out = Vec::new();
+            let ended = hold_line(client, phone, &mut out).await.unwrap();
+            (ended, String::from_utf8(out).unwrap())
+        });
+        while !state.waits() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        state.tapped(phone, Instant::now()).unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let _newer = waiting(&state, phone).await;
+        let (ended, said) = timeout(READ_TIMEOUT, helper).await.unwrap().unwrap();
+        assert_eq!((ended, said.as_str()), (Ended::Replaced, "start\n"));
+        served.await.unwrap().unwrap();
+
+        // NectarLink quit: the helper looks for it again.
+        let (client, relay) = UnixStream::pair().unwrap();
+        drop(relay);
+        assert_eq!(hold_line(client, phone, &mut Vec::new()).await.unwrap(), Ended::Lost);
+    }
+
+    #[test]
+    fn the_enrolled_phone_is_read_from_the_administrators_record() {
+        let directory = tempfile::tempdir().unwrap();
+        let phone = DeviceId([2; 32]);
+        let record = json!({ "pc": DeviceId([1; 32]), "phone": phone, "uid": 1000, "public_key": [4, 5] });
+        fs::write(directory.path().join("1000.json"), record.to_string()).unwrap();
+        assert_eq!(enrolled_phone(directory.path(), 1000).unwrap(), phone);
+        assert_eq!(enrolled_phone(directory.path(), 1001).unwrap_err().kind(), io::ErrorKind::NotFound);
+        fs::write(directory.path().join("1002.json"), "{}").unwrap();
+        assert!(enrolled_phone(directory.path(), 1002).is_err());
     }
 
     #[test]

@@ -338,6 +338,16 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     #[cfg(target_os = "linux")]
+    if options.linux_unlock_wait {
+        return match platform::phone_unlock::run_wait() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("nectarlink: phone unlock: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    #[cfg(target_os = "linux")]
     if let Some(request) = options.linux_unlock_request {
         let request = match request {
             Ok(request) => request,
