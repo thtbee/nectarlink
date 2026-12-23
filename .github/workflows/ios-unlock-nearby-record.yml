@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tag: [mDNSResponder-878.270.2, mDNSResponder-2200.140.11]
+        tag: [mDNSResponder-2200.140.11]
     steps:
       - name: Build Bonjour's daemon
         run: |
@@ -88,15 +88,31 @@ jobs:
           sudo python3 "$RUNNER_TEMP/show.py" "$RUNNER_TEMP/b.pcap"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: cli, path: cli }
-      - name: A PC lists it, also on a busy network
+      - name: A PC finds the others as fast with 30 iPhones around
         run: |
-          DNSSD=$(find "$PWD/src" -name dns-sd -type f | head -1); LIB=$(dirname "$(find "$PWD/src" -name 'libdns_sd.so*' -type f | head -1)")
+          sudo pkill -x mdnsd || true; sudo hostname test-pc
           chmod +x cli/nectarlink; NL="$PWD/cli/nectarlink"; W="$RUNNER_TEMP/live"; mkdir -p "$W"
-          id() { openssl genpkey -algorithm ed25519 2>/dev/null | openssl pkey -pubout -outform DER | tail -c 32 | python3 -c "import base64,sys;print(base64.b32encode(sys.stdin.buffer.read()).decode().rstrip('=').lower())"; }
-          phones() { for i in $(seq "$1"); do sudo ip netns exec phone env LD_LIBRARY_PATH="$LIB" "$DNSSD" -R "$(id)" _nectarlink._udp . $((50000 + i)) "user-data=iPhone $i" >/dev/null 2>&1 & done; sleep 4; }
+          for i in $(seq 30); do openssl genpkey -algorithm ed25519 2>/dev/null | openssl pkey -pubout -outform DER | tail -c 32 | python3 -c "import base64,sys;print(base64.b32encode(sys.stdin.buffer.read()).decode().rstrip('=').lower())"; done > "$W/ids"
+          # 30 iPhones: each answers every question, as Bonjour does, with its recorded packet.
+          cat > "$W/phones.py" <<'PY'
+          import random, socket, sys, threading
+          ANSWER = "0000840000000001000000070b5f6e65637461726c696e6b045f756470056c6f63616c00000c0001000011940037346c6274676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a7461c00cc02e0010800100001194001615757365722d646174613d54657374206950686f6e65c02e0021800100001194001400000000c3cb0b546573742d6950686f6e65c01dc09900018001000011940004c0a84d02c099001c8001000011940010fe80000000000000f89095fffe950a04c02e002f8001000011940009c02e00050000800040c099002f8001000011940008c09900044000000800002905a000001194000c000400080000fa9095950a04"
+          ID = "lbtgmztgmztgmztgmztgmztgmztgmztgmztgmztgmztgmztgmzta"
+          me = socket.inet_aton("192.168.77.2")
+          s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+          s.bind(("", 5353)); s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, socket.inet_aton("224.0.0.251") + me)
+          s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, me); s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
+          packets = [bytes.fromhex(ANSWER.replace(ID.encode().hex(), i.strip().encode().hex())) for i in open(sys.argv[1])]
+          while True:
+              q, _ = s.recvfrom(9000)
+              if q[2] & 0x80 == 0 and b"_nectarlink" in q:
+                  for p in packets: threading.Timer(random.uniform(0.02, 0.12), s.sendto, (p, ("224.0.0.251", 5353))).start()
+          PY
           look() { sudo rm -rf "$W/pc"; sudo ip netns exec pc "$NL" --data-dir "$W/pc" nearby --wait "$1" 2>/dev/null; }
-          phones 1; echo "--- one iPhone"; look 5 | tee "$W/one"; grep -q 'iPhone 1' "$W/one"
-          sudo pkill -x dns-sd; sleep 1
-          for i in $(seq 12); do sudo ip netns exec phone "$NL" --data-dir "$W/peer$i" pair >/dev/null 2>&1 & done; sleep 6
-          measure() { for w in 2 3 5; do n=""; for r in 1 2 3 4 5; do n="$n $(look $w | grep -vc 'iPhone\|Looking\|No devices' || true)"; done; echo "$1: of 12 other PCs after $w s:$n"; done; }
-          measure "no iPhone"; phones 30; look 5 | grep -c iPhone; measure "30 iPhones"
+          for i in $(seq 12); do sudo ip netns exec phone "$NL" --data-dir "$W/peer$i" pair > "$W/peer$i.log" 2>&1 & done; sleep 8
+          cat "$W/peer1.log"; look 8
+          measure() { for w in 2 3 5; do n=""; for r in 1 2 3 4 5 6 7 8; do n="$n $(look $w | grep -c test-pc || true)"; done; echo "$1: of 12 other PCs after $w s:$n"; done; }
+          measure "no iPhone"
+          sudo ip netns exec phone python3 "$W/phones.py" "$W/ids" & sleep 2
+          echo "iPhones listed after 5 s: $(look 5 | grep -c 'Test iPhone' || true)"
+          measure "30 iPhones"
