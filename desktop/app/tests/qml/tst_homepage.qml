@@ -610,7 +610,7 @@ Item {
                 deviceId: "phone-1", playerId: "spotify", app: "Spotify",
                 title: "A song with a rather long title", artist: "Artist", art: "",
                 playing: true, canPlay: true, canPause: true, canNext: true, canPrevious: true,
-                canSeek: true, duration: 196000, position: 1000, positionAt: 0
+                canSeek: true, volumeSteps: false, duration: 196000, position: 1000, positionAt: 0
             })
             MediaList.revision += 1
             const page = make()

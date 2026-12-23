@@ -37,6 +37,7 @@ fn whole_pc(os: &str, os_ver: &str) -> DeviceFacts {
         os_ver: os_ver.into(),
         caps,
         power: PowerLevel::NotApplicable,
+        bridge: BridgeState::default(),
     }
 }
 
@@ -51,6 +52,7 @@ fn iphone(kind: DeviceKind, more: &[&str]) -> DeviceFacts {
         os_ver: "26.2".into(),
         caps: IPHONE.iter().chain(more).map(|c| (*c).to_owned()).collect(),
         power: PowerLevel::NotApplicable,
+        bridge: BridgeState::default(),
     }
 }
 
@@ -63,6 +65,7 @@ fn android() -> DeviceFacts {
         os_ver: "16".into(),
         caps: caps.iter().chain(&["link.open", "input.inject"]).map(|c| (*c).to_owned()).collect(),
         power: PowerLevel::Elevated,
+        bridge: BridgeState::default(),
     }
 }
 
@@ -137,10 +140,70 @@ fn an_iphone_gets_what_works_and_the_reason_for_the_rest() {
         for id in IPHONE_NEVER {
             assert_eq!(m.state(id), NEVER, "{id}");
         }
-        for (id, _) in IPHONE_LATER {
+        for (id, _) in IPHONE_LATER.iter().filter(|(id, _)| !OVER_BLUETOOTH.contains(id)) {
             assert_eq!(m.state(id), LATER, "{id}");
         }
     }
+}
+
+/// What an iPhone gives over Bluetooth.
+const OVER_BLUETOOTH: &[&str] =
+    &["notifications.mirror", "calls.alerts", "calls.control", "media.phone_control"];
+
+fn bridged(ancs: BridgePart, ams: BridgePart) -> DeviceFacts {
+    let bridge = BridgeState { ancs, ams, battery: BridgePart::On };
+    DeviceFacts { bridge, ..iphone(DeviceKind::Phone, &[]) }
+}
+
+#[test]
+fn what_comes_over_bluetooth_is_set_up_once_for_each_iphone() {
+    let action = |m: &CapabilityMatrix, id: &str| match m.state(id) {
+        Some(FeatureState::Locked { upgrade }) => Some(upgrade.action),
+        _ => None,
+    };
+    let pc = windows();
+    for part in [BridgePart::Off, BridgePart::Setup, BridgePart::Blocked] {
+        let m = pair(&pc, &bridged(part, part));
+        for id in OVER_BLUETOOTH {
+            assert_eq!(action(&m, id), Some(UpgradeAction::SetUpBluetooth), "{id} {part:?}");
+        }
+    }
+    // Music can be missing while notifications work.
+    let m = pair(&pc, &bridged(BridgePart::On, BridgePart::Setup));
+    assert_eq!(
+        m.state("notifications.mirror"),
+        Some(FeatureState::Partial { limit: "notifications.limit.bluetooth", upgrade: None })
+    );
+    assert_eq!(action(&m, "media.phone_control"), Some(UpgradeAction::SetUpBluetooth));
+    // The other iPhone of the same PC isn't set up by this one.
+    assert_eq!(
+        action(&pair(&pc, &iphone(DeviceKind::Phone, &[])), "notifications.mirror"),
+        Some(UpgradeAction::SetUpBluetooth)
+    );
+    // A Mac, an older PC and an Android phone have no such thing.
+    let mut mac = whole_pc("macos", "26.1");
+    mac.caps.remove("bridge.ios");
+    let m = pair(&mac, &bridged(BridgePart::On, BridgePart::On));
+    for id in OVER_BLUETOOTH {
+        assert_eq!(m.state(id), LATER, "{id}");
+    }
+    let m = pair(&pc, &DeviceFacts { bridge: bridged(BridgePart::On, BridgePart::On).bridge, ..android() });
+    assert_eq!(m.state("notifications.mirror"), Some(FeatureState::Available));
+}
+
+#[test]
+fn the_pcs_own_switch_still_turns_it_off() {
+    let off = HashMap::from([("notifications".to_owned(), false)]);
+    let (pc, phone) = (windows(), bridged(BridgePart::On, BridgePart::On));
+    let paths = [ConnectionPath::Lan];
+    let m = compute(
+        DeviceId([9; 32]),
+        MatrixInputs { local: &pc, peer: &phone, paths: &paths, toggles: &off, peer_allows: None },
+    );
+    let Some(FeatureState::Locked { upgrade }) = m.state("notifications.mirror") else {
+        panic!("{:?}", m.state("notifications.mirror"))
+    };
+    assert_eq!(upgrade.action, UpgradeAction::EnableDeviceToggle("notifications"));
 }
 
 /// An iPhone that announces everything but `caps`.

@@ -152,6 +152,8 @@ Item {
         const state = iphoneState(item)
         if (state !== null)
             return Iphone.words(state, item.capKey)
+        if (guide.iphone && ["notifications.mirror", "calls.alerts", "media.phone_control"].indexOf(item.capKey) >= 0)
+            return qsTr("iPhone over Bluetooth, in Settings › Devices")
         if (guide.iphone && item.id === "clipboard")
             return qsTr("Clipboard on in Settings › Clipboard. What you copy on the iPhone comes over when you send it.")
         return item.needsLabel
@@ -614,6 +616,8 @@ Item {
                     return { label: qsTr("Needs an update"), tone: "warn", visible: true }
                 if (actionName === "allowOnPhone")
                     return { label: qsTr("Allow on phone"), tone: "warn", visible: true }
+                if (actionName === "setUpBluetooth")
+                    return { label: qsTr("Set up Bluetooth"), tone: "warn", visible: true }
                 return { label: qsTr("Needs phone permission"), tone: "warn", visible: true }
             }
             if (stateName === "unsupported")

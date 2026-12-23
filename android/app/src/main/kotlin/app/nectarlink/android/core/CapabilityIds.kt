@@ -60,6 +60,12 @@ object CapabilityIds {
     const val BEACON_WAKE = "beacon.wake"
 
     /**
+     * Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells
+     * that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
+     */
+    const val BRIDGE_IOS = "bridge.ios"
+
+    /**
      * Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`).
      * Sent by phone/android. Needed by calls.audio: phone.
      */
@@ -878,6 +884,7 @@ object CapabilityIds {
         BEACON_ROTATING,
         BEACON_UUID,
         BEACON_WAKE,
+        BRIDGE_IOS,
         CALL_AUDIO,
         CALL_AUDIO_APP,
         CALL_AUDIO_TEST,

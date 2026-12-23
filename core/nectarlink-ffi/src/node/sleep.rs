@@ -52,4 +52,15 @@ impl NectarlinkNode {
     pub fn lan_peer_lost(&self, id: String) {
         self.node.lan_peer_lost(&id);
     }
+
+    /// How the PC `id`'s Bluetooth bridge to this iPhone stands, as it last said.
+    /// `Event::Capabilities` comes when that changes what works.
+    pub fn bridge_state(&self, id: String) -> Result<BridgeState> {
+        let state = self.node.bridge_state(parse_id(&id)?);
+        Ok(BridgeState {
+            notifications: state.ancs.as_str().to_owned(),
+            media: state.ams.as_str().to_owned(),
+            battery: state.battery.as_str().to_owned(),
+        })
+    }
 }

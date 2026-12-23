@@ -32,6 +32,7 @@ mod files;
 mod harness;
 mod history;
 mod input;
+mod iphone_bridge;
 mod links;
 mod localsend;
 mod media;

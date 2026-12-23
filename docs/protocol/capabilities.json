@@ -60,6 +60,11 @@
       "sent_by": ["phone/android"]
     },
     {
+      "id": "bridge.ios",
+      "doc": "Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`)",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
       "id": "call.audio",
       "doc": "Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`)",
       "sent_by": ["phone/android"],

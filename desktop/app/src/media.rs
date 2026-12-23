@@ -622,12 +622,30 @@ fn after_mute_press(before: &mut HashMap<DeviceId, u8>, device: DeviceId, now: u
     before.get(&device).copied().unwrap_or(UNMUTED)
 }
 
+/// Makes an iPhone one step louder or softer.
+pub fn step_phone_volume(device: DeviceId, up: bool) {
+    let Some(node) = core_host::node() else { return };
+    core_host::spawn(async move {
+        if let Err(e) = node.bridge_volume(device, up).await {
+            show_message(describe(&e));
+        }
+    });
+}
+
 /// Changes the volume of the current player by `steps` wheel notches of 5%.
 pub fn adjust_volume_current(steps: i32) {
     if steps == 0 {
         return;
     }
-    let Some(device) = current_player().map(|p| p.device) else { return };
+    let Some(player) = current_player() else { return };
+    let device = player.device;
+    // An iPhone's goes one step a notch.
+    if player.player.actions.iter().any(|a| a == nectarlink_core::iphone_bridge::VOLUME_STEPS) {
+        for _ in 0..steps.unsigned_abs().min(5) {
+            step_phone_volume(device, steps > 0);
+        }
+        return;
+    }
     if device != LOCAL_DEVICE {
         let Some(current) = core_host::host().hub.read(|s| s.toggles.get(&device).map(|t| t.volume)) else {
             return;

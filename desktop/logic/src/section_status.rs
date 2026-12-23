@@ -91,6 +91,8 @@ fn block(state: Option<FeatureState>) -> Option<Block> {
             }
             // This PC's own switches and add-ons are on the same screen.
             UpgradeAction::EnableAddon(_) | UpgradeAction::EnableDeviceToggle(_) => None,
+            // A preview nobody has to set up: its row offers it, the section doesn't nag.
+            UpgradeAction::SetUpBluetooth => None,
         },
     }
 }

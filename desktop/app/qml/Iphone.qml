@@ -48,6 +48,47 @@ QtObject {
         return qsTr("Open NectarLink on %1 to go on.").arg(name)
     }
 
+    // ---- Over Bluetooth: what it gives with no app open ----
+
+    // It isn't set up yet, or something is in the way: its page says what.
+    function needsBluetooth(state) {
+        return Boolean(state) && state.state === "locked" && state.action === "setUpBluetooth"
+    }
+    // Opens that page for `deviceId` if it's an iPhone, else for the first one.
+    function openBluetooth(deviceId) {
+        const ids = [deviceId || ""]
+        for (let i = 0; i < DeviceList.count; i++)
+            ids.push(DeviceList.deviceIdAt(i))
+        const id = ids.find(d => is(d))
+        if (id)
+            IphoneBluetooth.open(id)
+    }
+    // What IphoneBluetooth.view says, or null when it isn't set up.
+    function bluetooth(deviceId) {
+        void IphoneBluetooth.revision
+        try { return JSON.parse(IphoneBluetooth.view(deviceId) || "null") } catch (e) { return null }
+    }
+    // Connected that way now, with its app open or not: its battery level is current.
+    function onBluetooth(deviceId) {
+        const b = bluetooth(deviceId)
+        return b !== null && (b.status === "connected" || b.status === "noNotifications")
+    }
+    // How it stands, in a few words for a row.
+    function bluetoothWords(deviceId) {
+        const b = bluetooth(deviceId)
+        if (!b)
+            return qsTr("Its notifications, calls and music here, without opening NectarLink on it.")
+        switch (b.status) {
+        case "connected":
+            return b.notifications === "blocked" || !(b.worked || b.heard) ? qsTr("Connected. One more step on the iPhone.")
+                                                                           : qsTr("Connected.")
+        case "away": return qsTr("Not in range. It connects by itself.")
+        case "bluetoothOff": case "noBluetooth": return qsTr("This PC's Bluetooth is off or missing.")
+        case "notPaired": case "noNotifications": return qsTr("It has to be paired again.")
+        }
+        return qsTr("Connecting.")
+    }
+
     // ---- What it can't do ----
 
     // iOS lets no app do it.

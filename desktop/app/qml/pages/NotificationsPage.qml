@@ -60,7 +60,9 @@ Item {
         }
         return true
     }
-    readonly property bool notificationsAvailable: notificationsFeature.state === "available"
+    // An iPhone's come with limits.
+    readonly property bool notificationsAvailable: notificationsFeature.state === "available" || notificationsFeature.state === "partial"
+    readonly property bool needsBluetooth: Iphone.needsBluetooth(notificationsFeature)
     readonly property bool needsNotificationAccess: notificationsFeature.state === "locked"
         && notificationsFeature.action === "grantPermission"
         && notificationsFeature.target === "notification_access"
@@ -436,6 +438,7 @@ Item {
             title: page.hasAnyNotifications && page.hasActiveFilter
                 ? qsTr("No matching notifications")
                 : notHere ? Iphone.title(page.notificationsFeature)
+                : page.needsBluetooth ? qsTr("Your iPhone's notifications, here too")
                 : page.needsNotificationAccess
                     ? qsTr("Notification access is off")
                     : page.notificationsToggleOff
@@ -446,6 +449,8 @@ Item {
                 : notHere ? qsTr("NectarLink can't show an iPhone's notifications on this PC yet.")
                 : DeviceList.count === 0
                     ? qsTr("Pair your phone to view and dismiss notifications here.")
+                    : page.needsBluetooth
+                        ? qsTr("They come over Bluetooth, with no app open on the iPhone. This is a preview.")
                     : page.needsNotificationAccess
                         ? qsTr("Turn on Notification access in NectarLink on your phone to see alerts here.")
                         : page.notificationsToggleOff
@@ -455,13 +460,14 @@ Item {
                                     ? qsTr("New alerts from your phones appear here as they arrive.")
                                     : qsTr("New alerts from your phone appear here as they arrive."))
                                 : qsTr("Connect your phone to view notifications here.")
-            offline: !page.hasAnyNotifications && !notHere && !Iphone.asleep(page.statusDeviceId) && !page.notificationsAvailable && page.phoneOffline
+            offline: !page.hasAnyNotifications && !notHere && !Iphone.asleep(page.statusDeviceId) && !page.needsBluetooth && !page.notificationsAvailable && page.phoneOffline
 
             LockChip {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: !page.hasAnyNotifications && !emptyState.notHere && DeviceList.count > 0 && label.length > 0
                 maxWidth: 360
                 feature: page.notificationsFeature
+                deviceId: page.statusDeviceId
             }
 
             Button {

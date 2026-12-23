@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Message bodies for protocol v0 (protocol §5, §7, §9).
 
+mod bridge_bodies;
 mod calls_bodies;
 mod camera_bodies;
 mod chat_bodies;
@@ -23,6 +24,7 @@ mod toggles_bodies;
 mod unlock_bodies;
 mod wallpaper_bodies;
 
+pub use bridge_bodies::*;
 pub use calls_bodies::*;
 pub use camera_bodies::*;
 pub use chat_bodies::*;

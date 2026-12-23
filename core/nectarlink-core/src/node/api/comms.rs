@@ -293,6 +293,9 @@ impl Node {
 
     /// Answers, declines or silences a call on a paired phone.
     pub async fn call_command(&self, peer: DeviceId, id: String, command: crate::CallCommand) -> Result<()> {
+        if let Some(result) = self.shared.bridged_call(peer, &id, command).await {
+            return result;
+        }
         let session = self.connected(&peer)?;
         crate::calls::command(&self.shared, &session, id, command).await
     }

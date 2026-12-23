@@ -89,24 +89,35 @@ fn summary(
 fn own_threads() -> Option<u32> {
     // SAFETY: plain call; the current process's ID.
     let own = unsafe { GetCurrentProcessId() };
+    find_process(|entry| (entry.th32ProcessID == own).then_some(entry.cntThreads))
+}
+
+/// Whether a program with this file name (`Name.exe`) runs, for any user.
+pub fn process_runs(program: &str) -> bool {
+    find_process(|entry| {
+        let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
+        String::from_utf16_lossy(&entry.szExeFile[..len]).eq_ignore_ascii_case(program).then_some(())
+    })
+    .is_some()
+}
+
+/// The first of what `pick` takes from a snapshot of the processes.
+fn find_process<T>(pick: impl Fn(&PROCESSENTRY32W) -> Option<T>) -> Option<T> {
     // SAFETY: a snapshot handle, closed below.
     let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }.ok()?;
     let mut entry =
         PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
-    let mut threads = None;
+    let mut found = None;
     // SAFETY: `entry` is a valid, sized PROCESSENTRY32W.
     let mut more = unsafe { Process32FirstW(snapshot, &mut entry) }.is_ok();
-    while more {
-        if entry.th32ProcessID == own {
-            threads = Some(entry.cntThreads);
-            break;
-        }
+    while more && found.is_none() {
+        found = pick(&entry);
         // SAFETY: as above.
         more = unsafe { Process32NextW(snapshot, &mut entry) }.is_ok();
     }
     // SAFETY: opened above.
     let _ = unsafe { CloseHandle(snapshot) };
-    threads
+    found
 }
 
 #[cfg(test)]
@@ -125,6 +136,14 @@ mod tests {
         );
         assert_eq!(summary(Some(80), None, None, None).as_deref(), Some("threads 80"));
         assert_eq!(summary(None, None, None, None), None);
+    }
+
+    #[test]
+    fn a_running_program_is_found_by_its_name() {
+        let own = std::env::current_exe().unwrap();
+        let own = own.file_name().unwrap().to_str().unwrap();
+        assert!(process_runs(&own.to_uppercase()));
+        assert!(!process_runs("no-such-program.exe"));
     }
 
     #[test]

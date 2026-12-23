@@ -40,6 +40,10 @@ public enum CapabilityID {
     /// set that up, so the PC broadcasts it then. Sent by phone/android.
     public static let beaconWake = "beacon.wake"
 
+    /// Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells
+    /// that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
+    public static let bridgeIos = "bridge.ios"
+
     /// Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`).
     /// Sent by phone/android. Needed by calls.audio: phone.
     public static let callAudio = "call.audio"
@@ -621,6 +625,7 @@ public enum CapabilityID {
         beaconRotating,
         beaconUuid,
         beaconWake,
+        bridgeIos,
         callAudio,
         callAudioApp,
         callAudioTest,
