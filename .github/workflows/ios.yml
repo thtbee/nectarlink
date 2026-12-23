@@ -8,6 +8,11 @@ on:
     branches: [main, feat/ios, "ios/**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Also sign it and send it to TestFlight (docs/technical/releasing-ios.md)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -58,12 +63,16 @@ jobs:
           set -euo pipefail
           readable() { [ -n "$1" ] && git cat-file -e "$1^{commit}" 2>/dev/null; }
           surfaces() { python3 .github/scripts/ci_surfaces.py "$@" | tee -a "$GITHUB_OUTPUT"; }
-          # A branch is compared whole with main, not with its last push: a run
-          # cancelled by a newer push must not leave its changes untested.
+          # A branch is compared whole with the one it goes into, not with its last
+          # push: a run cancelled by a newer push must not leave its changes untested.
           if [ -z "$BASE" ]; then
-            if [ "$GITHUB_REF" = refs/heads/main ]; then BASE=$BEFORE; else BASE=origin/main; fi
+            BASE=origin/main
+            case "$GITHUB_REF" in
+              refs/heads/main) BASE=$BEFORE ;;
+              refs/heads/ios/*) if readable origin/feat/ios; then BASE=origin/feat/ios; fi ;;
+            esac
           fi
-          if readable "$BASE"; then
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && readable "$BASE"; then
             git -c core.quotepath=off diff --name-only --no-renames "$BASE...HEAD" | surfaces --pull-request
           else
             surfaces --all
@@ -167,3 +176,163 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  # The app in the simulator: unit tests inside it, one of which pairs with the
+  # command-line client on the same Mac, then the screen tests.
+  app:
+    name: App and tests
+    needs: [changes, core]
+    # The core job is skipped when an earlier run built the same core.
+    if: >-
+      !cancelled() && needs.changes.outputs.ios == 'true'
+      && (needs.core.result == 'success' || needs.core.result == 'skipped')
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install XcodeGen
+        run: bash ios/scripts/install-xcodegen.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.changes.outputs.core }}
+          run-id: ${{ needs.changes.outputs.core_run || github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}
+      - name: Unpack the core
+        run: zstd -dc "$RUNNER_TEMP/core.tar.zst" | tar -xf -
+      - name: Build the app and run its tests
+        env:
+          OUT: ${{ runner.temp }}/ios
+        run: ios/scripts/test.sh out/nectarlink
+      - name: Measurements
+        if: ${{ !cancelled() }}
+        run: |
+          app="$RUNNER_TEMP/ios/DerivedData/Build/Products/Debug-iphonesimulator/NectarLink.app"
+          {
+            echo "### App in the simulator (debug)"
+            echo
+            echo "| | |"
+            echo "| :-- | --: |"
+            sed -n 's/^NL-MEASURED \([^ ]*\) \(.*\)$/| \1 | \2 |/p' "$RUNNER_TEMP/ios/measured.txt"
+            if [ -d "$app" ]; then echo "| app | $(du -sh "$app" | cut -f1) |"; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -d "$app" ]; then
+            ditto -c -k --keepParent "$app" "$RUNNER_TEMP/ios/NectarLink-simulator.zip"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-pictures
+          path: ${{ runner.temp }}/ios/pictures
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-app-simulator
+          path: ${{ runner.temp }}/ios/NectarLink-simulator.zip
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-test-results
+          path: |
+            ${{ runner.temp }}/ios/*.log
+            ${{ runner.temp }}/ios/*.xcresult
+            ${{ runner.temp }}/ios/measured.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+  # The app as it would go to the store, for real iPhones, without Apple's
+  # signature: it links, and this is its size. On the ios/ branches only when the
+  # core is new too.
+  device:
+    name: App for iPhones (unsigned)
+    needs: changes
+    if: >-
+      needs.changes.outputs.ios == 'true' && !inputs.testflight
+      && (needs.changes.outputs.core_run == '' || !startsWith(github.ref, 'refs/heads/ios/'))
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain and XcodeGen
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          bash ios/scripts/install-xcodegen.sh
+      - name: Build the core, as released
+        run: scripts/build-ios-core.sh --device
+      - name: Archive the app
+        run: OUT="$RUNNER_TEMP/ios" ios/scripts/archive.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: ios-archive-log
+          path: ${{ runner.temp }}/ios/*.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Signs the app and sends it to TestFlight. Only when asked for, and only with
+  # the five secrets in place: without them it says so and does nothing.
+  testflight:
+    name: TestFlight
+    needs: [changes, app]
+    if: inputs.testflight && github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    # An environment of its own: release-signing only opens for version tags.
+    environment: testflight
+    env:
+      IOS_CERT_P12: ${{ secrets.IOS_CERT_P12 }}
+      IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+    steps:
+      - id: secrets
+        name: Are the signing secrets there?
+        run: |
+          missing=
+          for name in IOS_CERT_P12 IOS_CERT_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Nothing sent to TestFlight: no$missing (docs/technical/releasing-ios.md)"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.secrets.outputs.ready
+      - name: Install the pinned Rust toolchain and XcodeGen
+        if: steps.secrets.outputs.ready
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          bash ios/scripts/install-xcodegen.sh
+      - name: Build the core, as released
+        if: steps.secrets.outputs.ready
+        env:
+          # No build script gets to see them.
+          IOS_CERT_P12: ""
+          IOS_CERT_PASSWORD: ""
+          APPLE_API_KEY: ""
+        run: scripts/build-ios-core.sh --device
+      - name: Sign it and send it to TestFlight
+        if: steps.secrets.outputs.ready
+        # A number a build had is never taken again, also not after a failed try.
+        run: OUT="$RUNNER_TEMP/ios" ios/scripts/archive.sh --upload "$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+      - name: Remove the signing keychain and key
+        if: always()
+        run: ios/scripts/archive.sh --forget
+      # Anyone can download this repository's artifacts, and the app for USB names
+      # the iPhones it runs on: it's encrypted with the certificate's password.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.secrets.outputs.ready
+        with:
+          name: ios-usb-and-symbols
+          path: |
+            ${{ runner.temp }}/ios/NectarLink-usb.ipa.enc
+            ${{ runner.temp }}/ios/dSYMs.zip
+          if-no-files-found: error
+          retention-days: 90
