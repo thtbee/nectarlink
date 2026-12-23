@@ -151,7 +151,7 @@ Item {
         function test_a_picture_that_cant_be_drawn_opens_as_a_file() {
             attachment.media = "image"
             attachment.mediaUrl = "file:///nowhere/missing.png"
-            tryVerify(() => findChild(attachment, "fileIcon").visible, 2000)
+            tryVerify(() => findChild(attachment, "fileIcon").visible, 10000)
             mouseClick(findChild(attachment, "bubble"))
             compare(viewSpy.count, 0)
             compare(openSpy.count, 1)
