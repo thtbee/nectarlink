@@ -333,7 +333,9 @@ struct SheetPage: View {
     var body: some View {
         NLScreen("Sheets") {
             NLButton("Open") { shown = true }
-            ForEach(0..<8) { NLCard { NLText("Card \($0)", .headline) } }
+            ForEach(0..<8, id: \.self) { number in
+                NLCard { NLText("Card \(number)", .headline) }
+            }
         }
         .sheet(isPresented: $shown) {
             NLSheet("Send to Studio PC", height: tall ? .full : .fitted) {

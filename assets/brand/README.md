@@ -17,7 +17,7 @@ size) and `android/app/src/main/res/drawable/ic_launcher_*.xml` and
 `ic_notification.xml`.
 
 The iPhone's icon, `ios/Resources/AppIcon.icon`, is the same geometry as three layers (the loops and the
-drop), which iOS lights itself in light, dark, tinted and clear. Its tile runs to the edges, because iOS
+drop, strokes as outlines), which iOS lights itself in light, dark, tinted and clear. Its tile runs to the edges, because iOS
 cuts the corners.
 
 Colors (Honey palette, `docs/design/tokens.json`): tile `#2C1600`, glow

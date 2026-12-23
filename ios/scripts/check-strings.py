@@ -6,9 +6,9 @@
     python3 ios/scripts/check-strings.py --new      only prints the texts the catalog lacks
 
 Reads `String(localized: "key", defaultValue: "English", comment: "…")` and
-`LocalizedStringResource("key", defaultValue: "English")` in ios/**/*.swift. What it can't tell from
-the code, whether a value is a number or a word, it takes from the catalog; the build's own
-extraction (`xcstringstool`) is the judge of that.
+`LocalizedStringResource("key", defaultValue: "English")` in ios/**/*.swift, and what Shortcuts and Siri
+get, whose English is its own key: `Summary("Lock …")` and an App Shortcut's `phrases: […]`. Whether a value
+is a number or a word it can't tell from the code; the catalog says it.
 """
 
 import json
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOGS = {name: ROOT / "Resources" / f"{name}.xcstrings" for name in ("Localizable", "InfoPlist")}
+CATALOGS = {name: ROOT / "Resources" / f"{name}.xcstrings" for name in ("Localizable", "InfoPlist", "AppShortcuts")}
 LANGUAGES = [
     "ar", "de", "en", "es", "fr", "id", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "vi", "zh-Hans", "zh-Hant",
 ]
@@ -44,7 +44,8 @@ LOCAL_NAMES = {
     ("Bluetooth", "zh-Hans"): "蓝牙", ("Bluetooth", "zh-Hant"): "藍牙",
 }
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?(@|lld|lf|%)")
-RTL_MARK = "\u200f"
+# What Shortcuts and Siri put into a sentence: "Lock ${pc}".
+PARAMETER = re.compile(r"\$\{\w+\}")
 
 
 class Reader:
@@ -56,8 +57,9 @@ class Reader:
         self.path = path
         self.text = path.read_text(encoding="utf-8")
 
-    def literal(self, at):
-        """The literal starting at `at`: its text with each interpolation as \\x00, and where it ends."""
+    def literal(self, at, named=False):
+        """The literal starting at `at`: its text with each interpolation as \\x00, and where it ends.
+        With `named`, an interpolation is what Shortcuts calls it: `${pc}`."""
         text, out = self.text, []
         if text.startswith('"""', at):
             raise ValueError("write a localized text on one line")
@@ -66,13 +68,14 @@ class Reader:
             if text[i] == "\\":
                 if text[i + 1] == "(":
                     depth, i = 1, i + 2
+                    inside = i
                     while depth:
                         if text[i] == '"':
                             _, i = self.literal(i)
                             continue
                         depth += {"(": 1, ")": -1}.get(text[i], 0)
                         i += 1
-                    out.append("\x00")
+                    out.append("${%s}" % text[inside : i - 1].strip("\\.$") if named else "\x00")
                     continue
                 if text[i + 1] == "u":
                     end = text.index("}", i)
@@ -90,14 +93,31 @@ class Reader:
         found = re.compile(rf"\s*,\s*{name}\s*:\s*(?=\")").match(self.text, at)
         return self.literal(found.end()) if found else (None, at)
 
+    def summaries(self):
+        for start in re.finditer(r"\bSummary\s*\(\s*(?=\")", self.text):
+            yield self.place(start), self.literal(start.end(), named=True)[0]
+
+    def phrases(self):
+        """Each App Shortcut's phrases, the first of which is their key."""
+        for start in re.finditer(r"\bphrases\s*:\s*\[\s*(?=\")", self.text):
+            found, at = [], start.end()
+            while self.text[at] == '"':
+                phrase, at = self.literal(at, named=True)
+                found.append(phrase)
+                at = re.compile(r"[\s,]*").match(self.text, at).end()
+            yield self.place(start), found
+
+    def place(self, match):
+        line = self.text.count("\n", 0, match.start()) + 1
+        return f"{self.path.relative_to(ROOT).as_posix()}:{line}"
+
     def texts(self):
         for start in self.START.finditer(self.text):
-            line = self.text.count("\n", 0, start.start()) + 1
             key, at = self.literal(start.end())
             english, at = self.argument(at, "defaultValue")
             table, at = self.argument(at, "table")
             comment, _ = self.argument(at, "comment")
-            yield f"{self.path.relative_to(ROOT).as_posix()}:{line}", key, english, comment or ""
+            yield self.place(start), key, english, comment or ""
 
 
 def shape(text):
@@ -117,7 +137,9 @@ def kinds(text):
 
 
 def forms(entry):
-    """A localization's texts: {None: text}, or {"one": …, "other": …}."""
+    """A localization's texts: {None: text}, {"one": …, "other": …}, or Siri's phrases by number."""
+    if "stringSet" in entry:
+        return {n: {"state": entry["stringSet"]["state"], "value": v} for n, v in enumerate(entry["stringSet"]["values"])}
     if "stringUnit" in entry:
         return {None: entry["stringUnit"]}
     return {name: value["stringUnit"] for name, value in entry["variations"]["plural"].items()}
@@ -133,19 +155,27 @@ def check_catalog(name, catalog, problems):
         if "en" not in languages:
             continue
         english = forms(languages["en"])
-        source = english.get("other", english.get(None))["value"]
         for language, localization in languages.items():
             where = f"{name} {key} ({language})"
             if language not in LANGUAGES:
                 problems.append(f"{where}: not one of the app's languages")
                 continue
             variants = forms(localization)
-            if (None in variants) != (None in english):
+            if 0 in english:
+                if set(variants) != set(english):
+                    problems.append(f"{where}: {len(variants)} phrases, in English {len(english)}")
+                    continue
+            elif (None in variants) != (None in english):
                 problems.append(f"{where}: plural forms in one of English and {language}, not in the other")
             elif None not in variants and not PLURALS[language] <= set(variants):
                 problems.append(f"{where}: lacks the forms {sorted(PLURALS[language] - set(variants))}")
             for form, unit in variants.items():
                 text = unit["value"]
+                source = english.get(form, english.get("other", english.get(None)))["value"]
+                if form not in (None, "other") and "other" in english:
+                    source = english["other"]["value"]
+                if sorted(PARAMETER.findall(text)) != sorted(PARAMETER.findall(source)):
+                    problems.append(f"{where}: {PARAMETER.findall(text)}, in English {PARAMETER.findall(source)}")
                 if unit["state"] != "translated":
                     problems.append(f"{where}: marked {unit['state']}")
                 if not text.strip() or text != text.strip():
@@ -165,12 +195,12 @@ def check_catalog(name, catalog, problems):
                         continue
                     if re.search(rf"\b{re.escape(word)}\b", source) and ours.lower() not in text.lower():
                         problems.append(f"{where}: {word!r} is missing")
-                if language == "ar" and re.match(r"%|[A-Za-z]", text):
+                if language == "ar" and name != "AppShortcuts" and re.match(r"%(\d+\$)?@|\$\{|[A-Za-z]", text):
                     problems.append(f"{where}: starts with a Latin word or a name, so it needs U+200F before it")
 
 
 def main():
-    problems, code = [], {}
+    problems, code, spoken = [], {}, {}
     for path in sorted(ROOT.rglob("*.swift")):
         relative = path.relative_to(ROOT).as_posix()
         if {"Generated", "Gallery", "Tests", "UITests", "build", ".build"} & set(path.relative_to(ROOT).parts):
@@ -185,6 +215,10 @@ def main():
                     problems.append(f"{where}: {key!r} is {code[key][1]!r} at {code[key][0]}, and {english!r} here")
                 else:
                     code.setdefault(key, (where, english, comment))
+            for where, summary in Reader(path).summaries():
+                code.setdefault(summary, (where, summary, ""))
+            for where, phrases in Reader(path).phrases():
+                spoken[phrases[0]] = (where, phrases)
         except (ValueError, IndexError) as error:
             problems.append(f"{relative}: can't be read: {error}")
 
@@ -208,6 +242,13 @@ def main():
                 problems.append(f"{where}: {key!r} says {english!r}, the catalog {shape(text)!r}")
     for key in sorted(set(known) - set(code)):
         problems.append(f"Localizable {key}: no longer in the code")
+    shortcuts = catalogs["AppShortcuts"]["strings"]
+    for key, (where, phrases) in sorted(spoken.items()):
+        entry = shortcuts.get(key)
+        if entry is None or [t["value"] for t in forms(entry["localizations"]["en"]).values()] != phrases:
+            problems.append(f"{where}: the phrases {phrases} aren't those in AppShortcuts")
+    for key in sorted(set(shortcuts) - set(spoken)):
+        problems.append(f"AppShortcuts {key}: no longer in the code")
     for name, catalog in catalogs.items():
         check_catalog(name, catalog, problems)
 
