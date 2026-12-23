@@ -6888,32 +6888,32 @@
         <translation>Nicht verbunden</translation>
     </message>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="143"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="145"/>
         <source>Sent. Finish on %1.</source>
         <translation>Gesendet. Schließe es auf %1 ab.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="145"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="147"/>
         <source>Open NectarLink on %1 to allow it.</source>
         <translation>Öffne NectarLink auf %1, um es zu erlauben.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="174"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="176"/>
         <source>Open</source>
         <translation>Öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="225"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="227"/>
         <source>Uses %1 on your phones.</source>
         <translation>Nutzt %1 auf deinen Telefonen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="226"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="228"/>
         <source>Uses %1 and %2 on your phones.</source>
         <translation>Nutzt %1 und %2 auf deinen Telefonen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="229"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="231"/>
         <source>Permissions</source>
         <translation>Berechtigungen</translation>
     </message>
@@ -6952,162 +6952,167 @@
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="156"/>
+        <source>iPhone over Bluetooth, in Settings › Devices</source>
+        <translation>iPhone über Bluetooth, in Einstellungen › Geräte</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="158"/>
         <source>Clipboard on in Settings › Clipboard. What you copy on the iPhone comes over when you send it.</source>
         <translation>„Zwischenablage“ in Einstellungen › Zwischenablage eingeschaltet. Was du auf dem iPhone kopierst, kommt an, wenn du es sendest.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="170"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="209"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="172"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="211"/>
         <source>Notification access on the phone</source>
         <translation>Benachrichtigungszugriff auf dem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="181"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="183"/>
         <source>Read and send SMS and MMS threads, or reply to chats from their notifications.</source>
         <translation>SMS- und MMS-Unterhaltungen lesen und senden oder aus Benachrichtigungen heraus auf Chats antworten.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="208"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="210"/>
         <source>Home › Now playing</source>
         <translation>Startseite › Aktuelle Wiedergabe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="222"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="224"/>
         <source>Clipboard on in Settings › Clipboard. Phone to PC by itself needs Elevated.</source>
         <translation>„Zwischenablage“ in Einstellungen › Zwischenablage eingeschaltet. Automatisch vom Telefon zum PC braucht Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="235"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="237"/>
         <source>Files on in Settings › Files</source>
         <translation>„Dateien“ in Einstellungen › Dateien eingeschaltet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="241"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="243"/>
         <source>Waiting to send</source>
         <translation>Wartet auf Senden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="249"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="251"/>
         <source>Top bar › Waiting to send</source>
         <translation>Obere Leiste › Wartet auf Senden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="263"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="265"/>
         <source>Photos permission on the phone</source>
         <translation>Fotos-Berechtigung auf dem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="274"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="276"/>
         <source>See your phone&apos;s screen in a window here, and use it with this mouse and keyboard.</source>
         <translation>Sieh den Bildschirm deines Telefons hier in einem Fenster und bediene ihn mit dieser Maus und Tastatur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="276"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="278"/>
         <source>Approval on the phone each time. Controlling it needs Assist or Elevated.</source>
         <translation>Jedes Mal eine Zustimmung auf dem Telefon. Zum Steuern braucht es Assist oder Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="287"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="289"/>
         <source>Open the phone&apos;s apps on this PC, each in a window of its own.</source>
         <translation>Öffne die Apps des Telefons auf diesem PC, jede in einem eigenen Fenster.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="295"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="297"/>
         <source>PC screen on your phone</source>
         <translation>PC-Bildschirm auf deinem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="300"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="302"/>
         <source>See this PC&apos;s screen on your phone, and move its pointer or a laser dot from there.</source>
         <translation>Sieh den Bildschirm dieses PCs auf deinem Telefon und bewege von dort den Mauszeiger oder einen Laserpunkt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="313"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="315"/>
         <source>Use your phone&apos;s camera in Zoom, Teams, Meet and OBS, as NectarLink Webcam.</source>
         <translation>Nutze die Kamera deines Telefons in Zoom, Teams, Meet und OBS als NectarLink Webcam.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="315"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="317"/>
         <source>Camera permission on the phone, and the virtual camera add-on on this PC</source>
         <translation>Kamera-Berechtigung auf dem Telefon und „Add-on für virtuelle Kamera“ auf diesem PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="321"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="323"/>
         <source>Take photo with phone</source>
         <translation>Foto mit dem Telefon aufnehmen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="327"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="329"/>
         <source>Home › Take photo</source>
         <translation>Startseite › Foto aufnehmen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="328"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="330"/>
         <source>Camera permission on the phone</source>
         <translation>Kamera-Berechtigung auf dem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="342"/>
         <source>Hear what this PC plays from your phone.</source>
         <translation>Höre auf deinem Telefon, was dieser PC abspielt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="355"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="357"/>
         <source>Microphone permission on the phone</source>
         <translation>Mikrofon-Berechtigung auf dem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="394"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="396"/>
         <source>Settings › Control › Remote mouse, keyboard and Deck</source>
         <translation>Einstellungen › Steuerung › Remote-Maus, -Tastatur &amp; Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="420"/>
         <source>Change Do Not Disturb, the ringer, flashlight, volume, brightness, Wi-Fi and Bluetooth.</source>
         <translation>Ändere „Nicht stören“, Klingelton, Taschenlampe, Lautstärke, Helligkeit, WLAN und Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="420"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="422"/>
         <source>Elevated on the phone, for Wi-Fi and Bluetooth only</source>
         <translation>Elevated auf dem Telefon, nur für WLAN und Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="448"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="450"/>
         <source>A small pill at the edge of your screen, or in the menu bar on a Mac, for calls, transfers, media and alerts.</source>
         <translation>Eine kleine Leiste am Bildschirmrand oder in der Menüleiste auf einem Mac für Anrufe, Übertragungen, Medien und Hinweise.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="463"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="465"/>
         <source>Everything that went between your devices, newest first: files, photos, clips, links and voice recordings.</source>
         <translation>Alles, was zwischen deinen Geräten übertragen wurde, das Neueste zuerst: Dateien, Fotos, Zwischenablage-Einträge, Links und Sprachaufnahmen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="478"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="480"/>
         <source>Search actions, contacts, conversations, phone apps and settings from the keyboard.</source>
         <translation>Durchsuche Aktionen, Kontakte, Unterhaltungen, Telefon-Apps und Einstellungen über die Tastatur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="479"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="481"/>
         <source>Commands (%1)</source>
         <translation>Befehle (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="486"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="488"/>
         <source>Synced folders</source>
         <translation>Synchronisierte Ordner</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="492"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="494"/>
         <source>Keep folders on your phone and this PC the same, one way or both ways.</source>
         <translation>Halte Ordner auf deinem Telefon und diesem PC gleich, in eine oder beide Richtungen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="494"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="496"/>
         <source>Storage access allowed on the phone</source>
         <translation>Speicherzugriff auf dem Telefon erlaubt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="537"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="539"/>
         <source>All</source>
         <translation>Alle</translation>
     </message>
@@ -7116,8 +7121,8 @@
         <translation type="vanished">Benachrichtigungen &amp; Anrufe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="176"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="539"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="178"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="541"/>
         <source>Messages</source>
         <translation>Nachrichten</translation>
     </message>
@@ -7146,17 +7151,17 @@
         <translation type="vanished">Automatisierung &amp; Netzwerk</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="572"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="576"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="587"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="574"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="578"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="589"/>
         <source>Ready on PC</source>
         <translation>Bereit auf dem PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="577"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="588"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="594"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="608"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="579"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="590"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="596"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="610"/>
         <source>Off in Settings</source>
         <translation>In Einstellungen deaktiviert</translation>
     </message>
@@ -7169,8 +7174,8 @@
         <translation type="vanished">Auf der Startseite deaktiviert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="603"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="624"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="605"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="628"/>
         <source>Ready</source>
         <translation>Bereit</translation>
     </message>
@@ -7179,22 +7184,22 @@
         <translation type="vanished">Basismodus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="614"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="616"/>
         <source>Needs an update</source>
         <translation>Update nötig</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="617"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="621"/>
         <source>Needs phone permission</source>
         <translation>Telefonberechtigung erforderlich</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="610"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="612"/>
         <source>Needs Elevated</source>
         <translation>Benötigt Elevated</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="222"/>
         <source>Sync copied text, HTML, images, and files with a local clipboard history.</source>
         <translation>Kopierten Text, HTML, Bilder und Dateien abgleichen, mit einem lokalen Verlauf der Zwischenablage.</translation>
     </message>
@@ -7207,7 +7212,7 @@
         <translation type="vanished">Schalter Dateien in Einstellungen › Dateien</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="301"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="303"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>Einstellungen › Bildschirm › PC-Bildschirm für Telefon freigeben</translation>
     </message>
@@ -7216,32 +7221,32 @@
         <translation type="vanished">Start › Übergabekamera</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="342"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="344"/>
         <source>Stream PC audio to phone in Settings › Sound and media</source>
         <translation>PC-Audio auf Telefon streamen in Einstellungen › Ton und Medien</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="354"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="356"/>
         <source>Settings › Files › Voice recordings</source>
         <translation>Einstellungen › Dateien › Sprachaufnahmen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="374"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="376"/>
         <source>Desk clock</source>
         <translation>Tischuhr</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="379"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="381"/>
         <source>On Home, tap Desk clock on your paired PC card and place your phone on a stand or charger.</source>
         <translation>Tippe auf der Startseite auf der Karte deines gekoppelten PCs auf „Tischuhr“ und stelle dein Telefon auf einen Ständer oder ein Ladegerät.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="382"/>
         <source>Home › Paired PC card › Desk clock</source>
         <translation>Startseite › Karte des gekoppelten PCs › Tischuhr</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="381"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="383"/>
         <source>Paired PC</source>
         <translation>Gekoppelter PC</translation>
     </message>
@@ -7250,17 +7255,17 @@
         <translation type="vanished">Einstellungen › Steuerung › Remote-Maus, -Tastatur &amp; Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="426"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="428"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="433"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="435"/>
         <source>Clipboard history, photos and files. On Windows, you can open the Shelf from the left or right screen edge.</source>
         <translation>Zwischenablageverlauf, Fotos und Dateien. Unter Windows kannst du Shelf am linken oder rechten Bildschirmrand öffnen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="434"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="436"/>
         <source>Command palette › Open Shelf</source>
         <translation>Befehlspalette › Shelf öffnen</translation>
     </message>
@@ -7269,7 +7274,7 @@
         <translation type="vanished">Befehle (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="493"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="495"/>
         <source>Settings › Files › Synced folders</source>
         <translation>Einstellungen › Dateien › Synchronisierte Ordner</translation>
     </message>
@@ -7278,82 +7283,87 @@
         <translation type="vanished">Einstellungen › Dateien › Dein PC in deiner Tasche</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="508"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="510"/>
         <source>Settings › Lock, unlock and wake › Wake from your phone</source>
         <translation>Einstellungen › Sperren, entsperren und aufwecken › Vom Telefon aus aufwecken</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="529"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="531"/>
         <source>Settings › Connection › Connection Doctor</source>
         <translation>Einstellungen › Verbindung › Verbindungs-Doktor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="538"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="540"/>
         <source>Notifications and calls</source>
         <translation>Benachrichtigungen und Anrufe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="540"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="542"/>
         <source>Clipboard and files</source>
         <translation>Zwischenablage und Dateien</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="541"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="543"/>
         <source>Mirroring and apps</source>
         <translation>Spiegelung und Apps</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="542"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="544"/>
         <source>Camera and audio</source>
         <translation>Kamera und Audio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="543"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="545"/>
         <source>Input and control</source>
         <translation>Eingabe und Steuerung</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="544"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="546"/>
         <source>Desktop surfaces</source>
         <translation>Desktop-Oberflächen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="545"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="547"/>
         <source>Automation and network</source>
         <translation>Automatisierung und Netzwerk</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="605"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="607"/>
         <source>Limited</source>
         <translation>Eingeschränkt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="612"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="614"/>
         <source>Needs Assist</source>
         <translation>Benötigt Assist</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="620"/>
+        <source>Set up Bluetooth</source>
+        <translation>Bluetooth einrichten</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="624"/>
         <source>Not on this phone</source>
         <translation>Auf diesem Telefon nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="644"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="648"/>
         <source>Every feature in NectarLink, what it needs, and where to find it.</source>
         <translation>Jede Funktion in NectarLink, was sie benötigt und wo du sie findest.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="675"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="679"/>
         <source>Read the full guide ›</source>
         <translation>Vollständiges Handbuch lesen ›</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="683"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="687"/>
         <source>Setup walkthrough</source>
         <translation>Einrichtungsassistent</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="717"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="721"/>
         <source>Connect your phone to see which features are ready</source>
         <translation>Verbinde dein Telefon, um zu sehen, welche Funktionen bereit sind</translation>
     </message>
@@ -7362,52 +7372,52 @@
         <translation type="vanished">Funktionen nach Name, Ort oder Berechtigung durchsuchen…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="765"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="769"/>
         <source>Clear search</source>
         <translation>Suche löschen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="933"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="937"/>
         <source>Show me</source>
         <translation>Zeig es mir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="954"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="958"/>
         <source>Learn more ›</source>
         <translation>Mehr erfahren ›</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="973"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="977"/>
         <source>Where:</source>
         <translation>Wo:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="993"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="997"/>
         <source>Needs:</source>
         <translation>Benötigt:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1019"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1023"/>
         <source>No matching features</source>
         <translation>Keine passenden Funktionen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1025"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1029"/>
         <source>Try another search term or select All above.</source>
         <translation>Versuche einen anderen Suchbegriff oder wähle oben „Alle“.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1091"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1095"/>
         <source>Close guide</source>
         <translation>Handbuch schließen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1117"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1121"/>
         <source>Read the chapter %1</source>
         <translation>Das Kapitel %1 lesen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1160"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1164"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
@@ -7417,17 +7427,17 @@
         <translation>Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="163"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="165"/>
         <source>Notifications</source>
         <translation>Benachrichtigungen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="168"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="170"/>
         <source>Mirror phone notifications to your PC with inline replies, action buttons, and dismissal sync.</source>
         <translation>Spiegelt Benachrichtigungen des Telefons auf den PC, mit direkter Antwort, Aktionsschaltflächen und gemeinsamem Schließen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="169"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="171"/>
         <source>Left rail › Notifications</source>
         <translation>Seitenleiste › Benachrichtigungen</translation>
     </message>
@@ -7440,42 +7450,42 @@
         <translation type="vanished">SMS- und MMS-Unterhaltungen lesen und senden oder auf Chats aus Benachrichtigungen antworten.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="182"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="184"/>
         <source>Left rail › Messages</source>
         <translation>Seitenleiste › Nachrichten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="183"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="185"/>
         <source>SMS and Contacts permissions on phone</source>
         <translation>SMS- und Kontakte-Berechtigung auf dem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="189"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="191"/>
         <source>Calls</source>
         <translation>Anrufe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="194"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="196"/>
         <source>Answer or decline incoming calls, browse call history and contacts, and dial from your PC.</source>
         <translation>Anrufe annehmen oder ablehnen, Anrufliste und Kontakte durchsuchen und vom PC aus wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="195"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="197"/>
         <source>Left rail › Calls</source>
         <translation>Seitenleiste › Anrufe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="196"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="198"/>
         <source>Phone, Call Log, and Contacts permissions on phone</source>
         <translation>Telefon-, Anrufliste- und Kontakte-Berechtigung auf dem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="202"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="204"/>
         <source>Now playing</source>
         <translation>Aktuelle Wiedergabe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="207"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="209"/>
         <source>See active track artwork and control playback between your phone and PC.</source>
         <translation>Cover des laufenden Titels sehen und die Wiedergabe auf Telefon und PC steuern.</translation>
     </message>
@@ -7484,7 +7494,7 @@
         <translation type="vanished">Start › Mediaplayer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="215"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="217"/>
         <source>Clipboard</source>
         <translation>Zwischenablage</translation>
     </message>
@@ -7493,7 +7503,7 @@
         <translation type="vanished">Kopierten Text, HTML, Bilder und Dateien abgleichen, mit einem lokalen Verlauf von 50 Einträgen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="221"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="223"/>
         <source>Home › Send clipboard</source>
         <translation>Startseite › Zwischenablage senden</translation>
     </message>
@@ -7502,17 +7512,17 @@
         <translation type="vanished">Schalter Zwischenablage auf der Startseite; Elevated oder Schnelleinstellung für Kopieren im Hintergrund</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="228"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="230"/>
         <source>Send files</source>
         <translation>Dateien senden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="235"/>
         <source>Send files, folders, and links to your phone over your local Wi-Fi network.</source>
         <translation>Dateien, Ordner und Links über das lokale WLAN an das Telefon senden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="234"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="236"/>
         <source>Home › Send files</source>
         <translation>Startseite › Dateien senden</translation>
     </message>
@@ -7525,7 +7535,7 @@
         <translation type="vanished">Warteschlange</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="248"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="250"/>
         <source>Queue files and links while your phone is away so they send automatically on reconnect.</source>
         <translation>Dateien und Links einreihen, solange das Telefon nicht da ist; sie gehen beim Wiederverbinden automatisch raus.</translation>
     </message>
@@ -7534,26 +7544,26 @@
         <translation type="vanished">Start › Warteschlange</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="250"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="435"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="465"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="480"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="530"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="252"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="437"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="467"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="482"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="532"/>
         <source>Always available on PC</source>
         <translation>Auf dem PC immer verfügbar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="256"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="258"/>
         <source>Photos</source>
         <translation>Fotos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="261"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="263"/>
         <source>Browse recent phone photos and screenshots on demand, copy to clipboard, or drag into apps.</source>
         <translation>Aktuelle Fotos und Screenshots des Telefons bei Bedarf ansehen, kopieren oder in Apps ziehen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="262"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="264"/>
         <source>Left rail › Photos</source>
         <translation>Seitenleiste › Fotos</translation>
     </message>
@@ -7562,7 +7572,7 @@
         <translation type="vanished">Fotos- und Medien-Berechtigung auf dem Gerät</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="269"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="271"/>
         <source>Screen mirroring</source>
         <translation>Bildschirmspiegelung</translation>
     </message>
@@ -7571,7 +7581,7 @@
         <translation type="vanished">Den Bildschirm des Geräts mit geringer Verzögerung in einem Fenster anzeigen, mit Maus und Tastatur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="275"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="277"/>
         <source>Home › Mirror screen</source>
         <translation>Startseite › Bildschirm spiegeln</translation>
     </message>
@@ -7588,13 +7598,13 @@
         <translation type="vanished">Einzelne Android-Apps in eigenen Fenstern auf dem PC öffnen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="282"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="288"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="284"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="290"/>
         <source>Apps</source>
         <translation>Apps</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="289"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="291"/>
         <source>Elevated (Wireless debugging) enabled on phone</source>
         <translation>Elevated (Kabelloses Debugging) auf dem Telefon aktiv</translation>
     </message>
@@ -7615,7 +7625,7 @@
         <translation type="vanished">Schalter Bildschirm spiegeln auf der Startseite (einzuschalten)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="308"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="310"/>
         <source>Phone as webcam</source>
         <translation>Telefon als Webcam</translation>
     </message>
@@ -7624,7 +7634,7 @@
         <translation type="vanished">Die Kamera des Geräts als virtuelle NectarLink-Kamera in Zoom, Teams, Meet und OBS nutzen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="314"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="316"/>
         <source>Home › Phone as webcam</source>
         <translation>Startseite › Telefon als Webcam</translation>
     </message>
@@ -7637,7 +7647,7 @@
         <translation type="vanished">Übergabekamera</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="326"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="328"/>
         <source>Capture a photo or scan a document with your phone and paste it into the active PC window.</source>
         <translation>Mit dem Telefon ein Foto machen oder ein Dokument scannen und in das aktive PC-Fenster einfügen.</translation>
     </message>
@@ -7650,7 +7660,7 @@
         <translation type="vanished">Kamera-Berechtigung auf dem Gerät</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="336"/>
         <source>Phone as speaker</source>
         <translation>Telefon als Lautsprecher</translation>
     </message>
@@ -7659,7 +7669,7 @@
         <translation type="vanished">Den Ton des PCs in Echtzeit auf das Gerät übertragen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="341"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="343"/>
         <source>Home › Phone as speaker</source>
         <translation>Startseite › Telefon als Lautsprecher</translation>
     </message>
@@ -7668,12 +7678,12 @@
         <translation type="vanished">Gerät als Lautsprecher in den Einstellungen aktiv</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="348"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="350"/>
         <source>Voice recorder</source>
         <translation>Sprachrekorder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="353"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="355"/>
         <source>Record voice notes on your phone and save them automatically to your PC in M4A, MP3, WAV, or FLAC.</source>
         <translation>Sprachnotizen auf dem Telefon aufnehmen und automatisch als M4A, MP3, WAV oder FLAC auf dem PC speichern.</translation>
     </message>
@@ -7686,23 +7696,23 @@
         <translation type="vanished">Mikrofon-Berechtigung auf dem Gerät</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="361"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="363"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="366"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="368"/>
         <source>Control Now playing media, switch PC audio outputs, and customize shortcut tiles for your phone.</source>
         <translation>Laufende Medien steuern, Audioausgänge des PCs wechseln und Schaltflächen für das Telefon anpassen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="367"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="369"/>
         <source>Left rail › Deck</source>
         <translation>Seitenleiste › Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="302"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="368"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="304"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="370"/>
         <source>Paired phone</source>
         <translation>Gekoppeltes Telefon</translation>
     </message>
@@ -7719,17 +7729,17 @@
         <translation type="vanished">Seitenleiste › Deck › Schreibtischmodus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="387"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="389"/>
         <source>Remote input</source>
         <translation>Ferneingabe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="392"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="394"/>
         <source>Use your phone as a wireless trackpad, keyboard, media remote, and presentation pointer.</source>
         <translation>Das Telefon als kabelloses Touchpad, Tastatur, Medienfernbedienung und Präsentations-Pointer nutzen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="393"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="395"/>
         <source>Phone app › Home › Control PC</source>
         <translation>App auf dem Telefon › Startseite › PC steuern</translation>
     </message>
@@ -7738,27 +7748,27 @@
         <translation type="vanished">Schalter Fernsteuerung auf der Startseite (einzuschalten)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="400"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="402"/>
         <source>Type on phone</source>
         <translation>Auf dem Telefon tippen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="405"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="407"/>
         <source>Send live keystrokes and pasted text from your PC keyboard to your phone without screen mirroring.</source>
         <translation>Tastenanschläge und eingefügten Text von der PC-Tastatur ohne Bildschirmspiegelung an das Telefon senden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="406"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="408"/>
         <source>Home › Type on phone</source>
         <translation>Startseite › Auf dem Telefon tippen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="407"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="409"/>
         <source>Assist (Accessibility) or Elevated (Wireless debugging) on phone</source>
         <translation>Assist (Bedienungshilfen) oder Elevated (Kabelloses Debugging) auf dem Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="413"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="415"/>
         <source>Phone controls</source>
         <translation>Telefonsteuerung</translation>
     </message>
@@ -7767,7 +7777,7 @@
         <translation type="vanished">Nicht stören, Klingelmodus, Taschenlampe, Lautstärke, Helligkeit, WLAN, Bluetooth und Gerät suchen steuern.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="419"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="421"/>
         <source>Home › Phone controls</source>
         <translation>Startseite › Telefonsteuerung</translation>
     </message>
@@ -7788,7 +7798,7 @@
         <translation type="vanished">Oberer Bildschirmrand oder Strg+Alt+S</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="441"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="443"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
@@ -7797,17 +7807,17 @@
         <translation type="vanished">Kleine schwebende Leiste oben in der Bildschirmmitte für Anrufe, Übertragungen, Medien und Hinweise.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="449"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="451"/>
         <source>Settings › General › Nectar Island</source>
         <translation>Einstellungen › Allgemein › Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="450"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="452"/>
         <source>Nectar Island enabled in Settings</source>
         <translation>Nectar Island in den Einstellungen aktiv</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="456"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="458"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -7816,12 +7826,12 @@
         <translation type="vanished">Chronologischer Verlauf von geteilten Dateien, Fotos, Zwischenablage, Anrufen und Sprachaufnahmen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="464"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="466"/>
         <source>Top bar › Timeline</source>
         <translation>Obere Leiste › Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="471"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="473"/>
         <source>Command palette</source>
         <translation>Befehlspalette</translation>
     </message>
@@ -7850,12 +7860,12 @@
         <translation type="vanished">Schalter PC-Ordner teilen auf der Startseite (einzuschalten)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="500"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="502"/>
         <source>Wake PC</source>
         <translation>PC aufwecken</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="507"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="509"/>
         <source>Let your paired phone wake this PC from sleep over your local network using Wake-on-LAN.</source>
         <translation>Das gekoppelte Telefon weckt diesen PC per Wake-on-LAN über das lokale Netzwerk.</translation>
     </message>
@@ -7864,32 +7874,32 @@
         <translation type="vanished">Einstellungen › Verbindung &amp; Info › Vom Gerät aufwecken</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="510"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="512"/>
         <source>Network adapter with Wake-on-LAN enabled in Windows</source>
         <translation>Netzwerkadapter mit aktiviertem Wake-on-LAN in Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="511"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="513"/>
         <source>Network adapter with Wake-on-LAN enabled</source>
         <translation>Netzwerkadapter mit aktiviertem Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="517"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="519"/>
         <source>Connection Doctor</source>
         <translation>Verbindungs-Doktor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="525"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="527"/>
         <source>Diagnose and fix Windows Firewall rules, network profile type, and local discovery issues.</source>
         <translation>Firewall-Regeln, Netzwerkprofil und Probleme bei der lokalen Erkennung prüfen und beheben.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="527"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="529"/>
         <source>Diagnose network and local discovery issues.</source>
         <translation>Probleme mit dem Netzwerk und der lokalen Erkennung finden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="528"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="530"/>
         <source>Diagnose and fix firewall rules, network zones, and local discovery issues.</source>
         <translation>Firewall-Regeln, Netzwerkzonen und Probleme bei der lokalen Erkennung finden und beheben.</translation>
     </message>
@@ -7898,42 +7908,42 @@
         <translation type="vanished">Einstellungen › Verbindung &amp; Info › Verbindungsdoktor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="616"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="618"/>
         <source>Allow on phone</source>
         <translation>Auf dem Telefon erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="660"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="664"/>
         <source>Read the full guide</source>
         <translation>Die vollständige Anleitung lesen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="687"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="691"/>
         <source>Open the 7-step setup walkthrough</source>
         <translation>Die Einrichtung in 7 Schritten öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="756"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="760"/>
         <source>Search features guide</source>
         <translation>Funktionsübersicht durchsuchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="759"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="763"/>
         <source>Search by name, place or permission</source>
         <translation>Nach Name, Ort oder Berechtigung suchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="795"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="799"/>
         <source>Filter by %1</source>
         <translation>Nach %1 filtern</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="927"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="931"/>
         <source>Show me %1</source>
         <translation>%1 zeigen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="948"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="952"/>
         <source>Learn more about %1</source>
         <translation>Mehr über %1</translation>
     </message>
@@ -10794,7 +10804,7 @@ Voraussetzungen
         <translation type="vanished">Niedrig</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="250"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="251"/>
         <source>Android %1</source>
         <translation>Android %1</translation>
     </message>
@@ -10833,7 +10843,7 @@ Voraussetzungen
         <translation>WLAN</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="340"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="341"/>
         <source>Cellular</source>
         <translation>Mobilfunk</translation>
     </message>
@@ -10915,14 +10925,14 @@ Voraussetzungen
         <translation>Zwischenablage synchronisieren ist in den Einstellungen aus, daher geht Kopiertes nur mit „Zwischenablage senden“ hinüber.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="137"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="322"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="138"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="323"/>
         <source>Stop reconnecting</source>
         <translation>Nicht mehr neu verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="137"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="274"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="138"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="275"/>
         <source>Disconnect</source>
         <translation>Trennen</translation>
     </message>
@@ -11125,26 +11135,31 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/HomeNotificationsCard.qml" line="172"/>
+        <source>They come over Bluetooth once that&apos;s set up.</source>
+        <translation>Sie kommen über Bluetooth, sobald es eingerichtet ist.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="174"/>
         <source>Notifications unavailable</source>
         <translation>Benachrichtigungen nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="173"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="175"/>
         <source>Connect %1 to view notifications</source>
         <translation>Verbinde %1, um Benachrichtigungen anzuzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="201"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="203"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>Desktop-Benachrichtigungen sind deaktiviert. Schalte sie in den Benachrichtigungseinstellungen deines Systems ein.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="200"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="202"/>
         <source>Windows notifications are off.</source>
         <translation>Windows-Benachrichtigungen sind deaktiviert.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="208"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="210"/>
         <source>Turn on</source>
         <translation>Aktivieren</translation>
     </message>
@@ -11522,7 +11537,7 @@ Voraussetzungen
         <translation>Erscheint, solange Dateien unterwegs sind</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="266"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="267"/>
         <source>Connected through the phone&apos;s USB tethering</source>
         <translation>Über USB-Tethering des Telefons verbunden</translation>
     </message>
@@ -11540,27 +11555,27 @@ Voraussetzungen
         <translation type="vanished">Mehr für %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="337"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="338"/>
         <source>Battery</source>
         <translation>Akku</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="339"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="340"/>
         <source>Mobile signal</source>
         <translation>Mobilfunksignal</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="340"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="341"/>
         <source>%1 · %2 of 4 bars</source>
         <translation>%1 · %2 von 4 Balken</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="342"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="343"/>
         <source>Wi‑Fi signal</source>
         <translation>WLAN-Signal</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="342"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="343"/>
         <source>%1 of 4 bars</source>
         <translation>%1 von 4 Balken</translation>
     </message>
@@ -11569,7 +11584,7 @@ Voraussetzungen
         <translation type="vanished">System</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="344"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="345"/>
         <source>Paired</source>
         <translation>Gekoppelt</translation>
     </message>
@@ -11763,7 +11778,7 @@ Voraussetzungen
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="283"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="81"/>
-        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="137"/>
         <location filename="../qml/pages/HomePage.qml" line="516"/>
         <location filename="../qml/pages/HomePage.qml" line="1022"/>
         <source>%1%</source>
@@ -11845,12 +11860,12 @@ Voraussetzungen
         <translation type="vanished">Extern öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="236"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="237"/>
         <source>Set nickname</source>
         <translation>Spitznamen festlegen</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="236"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="237"/>
         <source>Change nickname</source>
         <translation>Spitznamen ändern</translation>
     </message>
@@ -12164,66 +12179,395 @@ Voraussetzungen
         <translation>Öffne NectarLink auf %1, um fortzufahren.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="67"/>
+        <location filename="../qml/Iphone.qml" line="80"/>
+        <source>Its notifications, calls and music here, without opening NectarLink on it.</source>
+        <translation>Seine Benachrichtigungen, Anrufe und Musik hier, ohne NectarLink darauf zu öffnen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Iphone.qml" line="83"/>
+        <source>Connected. One more step on the iPhone.</source>
+        <translation>Verbunden. Noch ein Schritt auf dem iPhone.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Iphone.qml" line="84"/>
+        <source>Connected.</source>
+        <translation>Verbunden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Iphone.qml" line="85"/>
+        <source>Not in range. It connects by itself.</source>
+        <translation>Nicht in Reichweite. Es verbindet sich von selbst.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Iphone.qml" line="86"/>
+        <source>This PC&apos;s Bluetooth is off or missing.</source>
+        <translation>Bluetooth ist auf diesem PC aus oder nicht vorhanden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Iphone.qml" line="87"/>
+        <source>It has to be paired again.</source>
+        <translation>Es muss neu gekoppelt werden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Iphone.qml" line="89"/>
+        <source>Connecting.</source>
+        <translation>Wird verbunden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Iphone.qml" line="108"/>
         <source>Not on iPhone</source>
         <translation>Nicht auf dem iPhone</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="67"/>
-        <location filename="../qml/Iphone.qml" line="71"/>
+        <location filename="../qml/Iphone.qml" line="108"/>
+        <location filename="../qml/Iphone.qml" line="112"/>
         <source>Not on iPhone yet</source>
         <translation>Noch nicht auf dem iPhone</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="71"/>
+        <location filename="../qml/Iphone.qml" line="112"/>
         <source>iPhone doesn&apos;t allow this</source>
         <translation>Das iPhone erlaubt das nicht</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="76"/>
+        <location filename="../qml/Iphone.qml" line="117"/>
         <source>Not on iPhone yet.</source>
         <translation>Noch nicht auf dem iPhone.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="80"/>
-        <location filename="../qml/Iphone.qml" line="80"/>
+        <location filename="../qml/Iphone.qml" line="121"/>
+        <location filename="../qml/Iphone.qml" line="121"/>
         <source>iPhone doesn&apos;t allow this.</source>
         <translation>Das iPhone erlaubt das nicht.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="86"/>
+        <location filename="../qml/Iphone.qml" line="127"/>
         <source>Only you can change these settings, on the iPhone.</source>
         <translation>Nur du kannst diese Einstellungen ändern, auf dem iPhone.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="88"/>
+        <location filename="../qml/Iphone.qml" line="129"/>
         <source>No app there may read or answer another app&apos;s notifications.</source>
         <translation>Keine App darf dort Benachrichtigungen einer anderen App lesen oder beantworten.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="90"/>
+        <location filename="../qml/Iphone.qml" line="131"/>
         <source>No app there may read your texts.</source>
         <translation>Keine App darf dort deine SMS lesen.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="92"/>
+        <location filename="../qml/Iphone.qml" line="133"/>
         <source>No app there may take a call&apos;s sound.</source>
         <translation>Keine App darf dort den Ton eines Anrufs übernehmen.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="94"/>
+        <location filename="../qml/Iphone.qml" line="135"/>
         <source>No app there may pass on another app&apos;s sound.</source>
         <translation>Keine App darf dort den Ton einer anderen App weitergeben.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="96"/>
+        <location filename="../qml/Iphone.qml" line="137"/>
         <source>No app there may tap or type for you.</source>
         <translation>Keine App darf dort für dich tippen oder schreiben.</translation>
     </message>
     <message>
-        <location filename="../qml/Iphone.qml" line="98"/>
+        <location filename="../qml/Iphone.qml" line="139"/>
         <source>No app there may open or manage other apps.</source>
         <translation>Keine App darf dort andere Apps öffnen oder verwalten.</translation>
+    </message>
+</context>
+<context>
+    <name>IphoneBluetoothSheet</name>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="17"/>
+        <source>this iPhone</source>
+        <translation>dieses iPhone</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="44"/>
+        <source>This PC has no Bluetooth.</source>
+        <translation>Dieser PC hat kein Bluetooth.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="44"/>
+        <source>A small USB Bluetooth adapter adds it.</source>
+        <translation>Ein kleiner USB-Bluetooth-Adapter rüstet es nach.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="46"/>
+        <source>Bluetooth is off on this PC.</source>
+        <translation>Bluetooth ist auf diesem PC aus.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="46"/>
+        <source>Turn it on and %1 connects by itself.</source>
+        <translation>Schalte es ein, dann verbindet sich %1 von selbst.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="48"/>
+        <source>%1 isn&apos;t paired with this PC anymore.</source>
+        <translation>%1 ist nicht mehr mit diesem PC gekoppelt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="49"/>
+        <source>Pair it again. If this PC is still in the iPhone&apos;s Bluetooth list, remove it there first.</source>
+        <translation>Kopple es erneut. Steht dieser PC noch in der Bluetooth-Liste des iPhones, entferne ihn dort zuerst.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="51"/>
+        <source>%1 isn&apos;t in range, or its Bluetooth is off.</source>
+        <translation>%1 ist nicht in Reichweite oder sein Bluetooth ist aus.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="52"/>
+        <source>It connects by itself when it&apos;s back.</source>
+        <translation>Es verbindet sich von selbst, sobald es zurück ist.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="54"/>
+        <source>%1 is connected but shows no notifications.</source>
+        <translation>%1 ist verbunden, zeigt aber keine Benachrichtigungen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="55"/>
+        <source>Remove the pairing on both sides, then pair again. On the iPhone: Settings › Bluetooth, ⓘ next to this PC, Forget This Device.</source>
+        <translation>Entferne die Kopplung auf beiden Seiten und kopple dann erneut. Auf dem iPhone: Einstellungen › Bluetooth, ⓘ neben diesem PC, „Dieses Gerät ignorieren“.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="58"/>
+        <source>%1 doesn&apos;t allow this PC its notifications yet.</source>
+        <translation>%1 erlaubt diesem PC seine Benachrichtigungen noch nicht.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="60"/>
+        <source>Connected. Looking for its notifications.</source>
+        <translation>Verbunden. Suche nach seinen Benachrichtigungen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="61"/>
+        <source>Connected. No notification has come yet.</source>
+        <translation>Verbunden. Es kam noch keine Benachrichtigung.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="62"/>
+        <source>Connected. Notifications come in.</source>
+        <translation>Verbunden. Benachrichtigungen kommen an.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="64"/>
+        <source>Connecting.</source>
+        <translation>Wird verbunden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="71"/>
+        <source>This PC&apos;s Bluetooth is off or missing. Turn it on and try again.</source>
+        <translation>Bluetooth ist auf diesem PC aus oder nicht vorhanden. Schalte es ein und versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="72"/>
+        <source>The pairing was declined, or the numbers didn&apos;t match.</source>
+        <translation>Das Koppeln wurde abgelehnt, oder die Zahlen waren verschieden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="73"/>
+        <source>Nobody answered in time.</source>
+        <translation>Niemand hat rechtzeitig geantwortet.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="74"/>
+        <source>The iPhone wasn&apos;t found. Keep its Settings › Bluetooth page open and stay near.</source>
+        <translation>Das iPhone wurde nicht gefunden. Lass darauf Einstellungen › Bluetooth offen und bleib in der Nähe.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
+        <source>The iPhone still has this PC in its Bluetooth list. Remove it there, then try again.</source>
+        <translation>Dieser PC steht noch in der Bluetooth-Liste des iPhones. Entferne ihn dort und versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="77"/>
+        <source>Pairing didn&apos;t work. Pair it in your system&apos;s Bluetooth settings, then choose it here.</source>
+        <translation>Das Koppeln hat nicht geklappt. Kopple es in den Bluetooth-Einstellungen deines Systems und wähle es dann hier aus.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="127"/>
+        <source>not allowed yet</source>
+        <translation>noch nicht erlaubt</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="127"/>
+        <source>not there yet</source>
+        <translation>noch nicht da</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="144"/>
+        <source>iPhone over Bluetooth</source>
+        <translation>iPhone über Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="150"/>
+        <source>Preview</source>
+        <translation>Vorschau</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="163"/>
+        <source>See %1&apos;s notifications, calls, music and battery on this PC, without opening NectarLink on it.</source>
+        <translation>Sieh Benachrichtigungen, Anrufe, Musik und Akku von %1 auf diesem PC, ohne NectarLink darauf zu öffnen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="171"/>
+        <source>Bluetooth can&apos;t do everything: no replies, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
+        <translation>Bluetooth kann nicht alles: keine Antworten, keine Bilder, und der Ton eines Anrufs bleibt auf dem iPhone. Es reicht etwa ein bis zwei Räume weit, und was kam, während das iPhone weg war, erscheint nur, wenn es dort noch da ist. Wer den Bildschirm dieses PCs sieht, kann alles lesen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="173"/>
+        <source>On the iPhone, open Settings › Bluetooth and leave that page open.</source>
+        <translation>Öffne auf dem iPhone Einstellungen › Bluetooth und lass die Seite offen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="174"/>
+        <source>Press Find the iPhone here, and choose it.</source>
+        <translation>Klicke hier auf „iPhone suchen“ und wähle es aus.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="186"/>
+        <source>Looking for phones near this PC</source>
+        <translation>Suche nach Telefonen in der Nähe dieses PCs</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="193"/>
+        <source>Keep Settings › Bluetooth open on the iPhone.</source>
+        <translation>Lass Einstellungen › Bluetooth auf dem iPhone offen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="208"/>
+        <source>Paired with this PC already</source>
+        <translation>Schon mit diesem PC gekoppelt</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="213"/>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="214"/>
+        <source>Choose %1</source>
+        <translation>%1 auswählen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="229"/>
+        <source>Pairing. Tap Pair on the iPhone when it asks.</source>
+        <translation>Wird gekoppelt. Tippe auf dem iPhone auf „Koppeln“, wenn es fragt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="240"/>
+        <source>Does the iPhone show this number?</source>
+        <translation>Zeigt das iPhone diese Zahl?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="240"/>
+        <source>Pair with this iPhone?</source>
+        <translation>Mit diesem iPhone koppeln?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="286"/>
+        <source>Notifications and calls</source>
+        <translation>Benachrichtigungen und Anrufe</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="287"/>
+        <source>Music</source>
+        <translation>Musik</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="290"/>
+        <source>Battery %1%</source>
+        <translation>Akku %1%</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="290"/>
+        <source>Battery</source>
+        <translation>Akku</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="299"/>
+        <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Share System Notifications. If it isn&apos;t there, wait a minute.</source>
+        <translation>Tippe auf dem iPhone in Einstellungen › Bluetooth auf ⓘ neben diesem PC und schalte „Systembenachrichtigungen teilen“ ein. Fehlt es, warte eine Minute.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="300"/>
+        <source>In Settings › Notifications, set Show Previews to Always. Otherwise a locked iPhone keeps the words to itself.</source>
+        <translation>Stelle in Einstellungen › Mitteilungen „Vorschauen anzeigen“ auf „Immer“. Sonst behält ein gesperrtes iPhone den Text für sich.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="301"/>
+        <source>Test it: have someone send you a message. It shows here within seconds.</source>
+        <translation>Teste es: Lass dir eine Nachricht schicken. Sie erscheint hier in wenigen Sekunden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="312"/>
+        <source>Bluetooth settings</source>
+        <translation>Bluetooth-Einstellungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="337"/>
+        <source>Phone Link is running and may interrupt the connection. You can close it and turn off its start with Windows.</source>
+        <translation>Smartphone-Link läuft und kann die Verbindung stören. Du kannst es schließen und seinen Start mit Windows ausschalten.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="343"/>
+        <source>Open its startup setting</source>
+        <translation>Autostart-Einstellung öffnen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="358"/>
+        <source>Turn off</source>
+        <translation>Ausschalten</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="368"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="391"/>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="368"/>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="377"/>
+        <source>Try now</source>
+        <translation>Jetzt versuchen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <source>Find the iPhone</source>
+        <translation>iPhone suchen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <source>Pair again</source>
+        <translation>Erneut koppeln</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="391"/>
+        <source>It&apos;s another number</source>
+        <translation>Andere Zahl</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="399"/>
+        <source>Same number</source>
+        <translation>Gleiche Zahl</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="399"/>
+        <source>Pair</source>
+        <translation>Koppeln</translation>
     </message>
 </context>
 <context>
@@ -13086,17 +13430,17 @@ Voraussetzungen
 <context>
     <name>LockChip</name>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="15"/>
+        <location filename="../qml/components/LockChip.qml" line="17"/>
         <source>Elevated</source>
         <translation>Elevated</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="15"/>
+        <location filename="../qml/components/LockChip.qml" line="17"/>
         <source>Assist</source>
         <translation>Assist</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="17"/>
+        <location filename="../qml/components/LockChip.qml" line="19"/>
         <source>Notification access</source>
         <translation>Benachrichtigungszugriff</translation>
     </message>
@@ -13105,74 +13449,84 @@ Voraussetzungen
         <translation type="vanished">Nicht-stören-Zugriff</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="18"/>
+        <location filename="../qml/components/LockChip.qml" line="20"/>
         <source>Do Not Disturb access</source>
         <translation>Zugriff auf „Nicht stören“</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="19"/>
+        <location filename="../qml/components/LockChip.qml" line="21"/>
         <source>System settings</source>
         <translation>Systemeinstellungen</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="20"/>
+        <location filename="../qml/components/LockChip.qml" line="22"/>
         <source>Permission needed</source>
         <translation>Berechtigung erforderlich</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="21"/>
+        <location filename="../qml/components/LockChip.qml" line="23"/>
         <source>Add-on</source>
         <translation>Add-on</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="22"/>
+        <location filename="../qml/components/LockChip.qml" line="24"/>
         <source>Connect over mobile data</source>
         <translation>Über mobile Daten verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="23"/>
+        <location filename="../qml/components/LockChip.qml" line="25"/>
         <source>Off</source>
         <translation>Aus</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="24"/>
+        <location filename="../qml/components/LockChip.qml" line="26"/>
         <source>Allow on phone</source>
         <translation>Auf dem Telefon erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="25"/>
+        <location filename="../qml/components/LockChip.qml" line="27"/>
         <source>Update app</source>
         <translation>App aktualisieren</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="39"/>
+        <location filename="../qml/components/LockChip.qml" line="28"/>
+        <source>Set up Bluetooth</source>
+        <translation>Bluetooth einrichten</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/LockChip.qml" line="42"/>
         <source>Not on HarmonyOS</source>
         <translation>Nicht unter HarmonyOS</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="41"/>
+        <location filename="../qml/components/LockChip.qml" line="44"/>
         <source>Not on a server</source>
         <translation>Nicht auf einem Server</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="42"/>
+        <location filename="../qml/components/LockChip.qml" line="45"/>
         <source>Unavailable</source>
         <translation>Nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="58"/>
+        <location filename="../qml/components/LockChip.qml" line="61"/>
         <source>On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.</source>
         <translation>Öffne auf deinem Telefon NectarLink › Einstellungen › Funktionsstufe und Berechtigungen und tippe unter „Assist“ auf „Erlauben“.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="60"/>
+        <location filename="../qml/components/LockChip.qml" line="63"/>
         <source>Needs Elevated: set it up in NectarLink › Settings › Power and permissions › Elevated, or connect the phone over USB with USB debugging allowed.</source>
         <translation>Erfordert Elevated: Richte es in NectarLink › Einstellungen › Funktionsstufe und Berechtigungen › Elevated ein oder verbinde das Telefon per USB mit aktiviertem USB-Debugging.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="68"/>
+        <location filename="../qml/components/LockChip.qml" line="71"/>
         <source>Open NectarLink on your phone and allow this in Settings.</source>
         <translation>Öffne NectarLink auf deinem Telefon und erlaube dies in den Einstellungen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/LockChip.qml" line="81"/>
+        <source>An iPhone gives this to a PC over Bluetooth, with no app open. It takes about five minutes to set up.</source>
+        <translation>Ein iPhone gibt das über Bluetooth an einen PC weiter, ohne geöffnete App. Das Einrichten dauert etwa fünf Minuten.</translation>
     </message>
     <message>
         <source>On your phone, open NectarLink › Settings › Permissions › Control from your PC and turn on the Accessibility service.</source>
@@ -13183,22 +13537,22 @@ Voraussetzungen
         <translation type="vanished">Erfordert Elevated: Richte es in NectarLink › Einstellungen › Berechtigungen › Steuerung vom PC ein oder verbinde das Telefon per USB mit aktiviertem USB-Debugging.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="70"/>
+        <location filename="../qml/components/LockChip.qml" line="73"/>
         <source>Open Settings › Camera to set up the NectarLink virtual camera add-on.</source>
         <translation>Öffne Einstellungen › Kamera, um das Add-on für die virtuelle NectarLink-Kamera einzurichten.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="72"/>
+        <location filename="../qml/components/LockChip.qml" line="75"/>
         <source>Open Settings › Connection and turn on Connect over mobile data.</source>
         <translation>Öffne Einstellungen › Verbindung und schalte „Über mobile Daten verbinden“ ein.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="74"/>
+        <location filename="../qml/components/LockChip.qml" line="77"/>
         <source>This feature is turned off for this device. Its switch is in the feature&apos;s section of Settings.</source>
         <translation>Diese Funktion ist für dieses Gerät ausgeschaltet. Ihr Schalter ist im Abschnitt der Funktion in den Einstellungen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="76"/>
+        <location filename="../qml/components/LockChip.qml" line="79"/>
         <source>The phone hasn&apos;t allowed this for this PC yet. Settings › Permissions can ask it.</source>
         <translation>Das Telefon hat dies für diesen PC noch nicht erlaubt. Einstellungen › Berechtigungen kann danach fragen.</translation>
     </message>
@@ -13219,17 +13573,17 @@ Voraussetzungen
         <translation type="vanished">Lege NectarLink auf deinem Gerät als Standard-App für SMS/Anrufer-ID fest, wenn du dazu aufgefordert wirst.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="63"/>
+        <location filename="../qml/components/LockChip.qml" line="66"/>
         <source>On your phone, open NectarLink and allow Notification access.</source>
         <translation>Öffne NectarLink auf deinem Telefon und erlaube den Benachrichtigungszugriff.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="65"/>
+        <location filename="../qml/components/LockChip.qml" line="68"/>
         <source>On your phone, open NectarLink and allow Do Not Disturb access.</source>
         <translation>Öffne NectarLink auf deinem Telefon und erlaube den Zugriff auf „Nicht stören“.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="67"/>
+        <location filename="../qml/components/LockChip.qml" line="70"/>
         <source>On your phone, open NectarLink and allow Modify system settings.</source>
         <translation>Öffne NectarLink auf deinem Telefon und erlaube das Ändern von Systemeinstellungen.</translation>
     </message>
@@ -13250,17 +13604,17 @@ Voraussetzungen
         <translation type="vanished">Diese Funktion ist für dieses Gerät unter Einstellungen › Geräte deaktiviert.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="35"/>
+        <location filename="../qml/components/LockChip.qml" line="38"/>
         <source>Needs Windows 11</source>
         <translation>Benötigt Windows 11</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="35"/>
+        <location filename="../qml/components/LockChip.qml" line="38"/>
         <source>Needs a newer Windows</source>
         <translation>Benötigt ein neueres Windows</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="37"/>
+        <location filename="../qml/components/LockChip.qml" line="40"/>
         <source>Needs Android %1</source>
         <translation>Benötigt Android %1</translation>
     </message>
@@ -15886,191 +16240,201 @@ Voraussetzungen
     <name>NotificationsPage</name>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="33"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="282"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="284"/>
         <source>All phones</source>
         <translation>Alle Telefone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="540"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="546"/>
         <source>Notifications</source>
         <translation>Benachrichtigungen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="192"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="194"/>
         <source>Resume pop-ups</source>
         <translation>Pop-ups fortsetzen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="192"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="194"/>
         <source>Pause pop-ups</source>
         <translation>Pop-ups pausieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="205"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="359"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="207"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="361"/>
         <source>Clear all</source>
         <translation>Alle löschen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="206"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="208"/>
         <source>Clear all notifications</source>
         <translation>Alle Benachrichtigungen löschen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="242"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="254"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="244"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="256"/>
         <source>Search notifications</source>
         <translation>Benachrichtigungen durchsuchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="265"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="267"/>
         <source>Clear search</source>
         <translation>Suche löschen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="334"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="336"/>
         <source>Clear all notifications from %1? They will also be cleared on the phone.</source>
         <translation>Alle Benachrichtigungen von %1 löschen? Sie werden auch auf dem Telefon entfernt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="336"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="338"/>
         <source>Clear all notifications? They will also be cleared on your phones.</source>
         <translation>Alle Benachrichtigungen löschen? Sie werden auch auf deinen Telefonen entfernt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="337"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="339"/>
         <source>Clear all notifications? They will also be cleared on your phone.</source>
         <translation>Alle Benachrichtigungen löschen? Sie werden auch auf deinem Telefon entfernt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="349"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="351"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="350"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="352"/>
         <source>Cancel clearing notifications</source>
         <translation>Löschen der Benachrichtigungen abbrechen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="360"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="362"/>
         <source>Confirm clear all notifications</source>
         <translation>Löschen aller Benachrichtigungen bestätigen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="402"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="404"/>
         <source>Windows notifications are off.</source>
         <translation>Windows-Benachrichtigungen sind deaktiviert.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="403"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="405"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>Desktop-Benachrichtigungen sind deaktiviert. Schalte sie in den Benachrichtigungseinstellungen deines Systems ein.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="410"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="412"/>
         <source>Turn on</source>
         <translation>Aktivieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="412"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="414"/>
         <source>Open the Mac&apos;s notification settings</source>
         <translation>Benachrichtigungseinstellungen des Mac öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="413"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="415"/>
         <source>Turn on Windows notifications</source>
         <translation>Windows-Benachrichtigungen aktivieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="437"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="439"/>
         <source>No matching notifications</source>
         <translation>Keine passenden Benachrichtigungen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="440"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="441"/>
+        <source>Your iPhone&apos;s notifications, here too</source>
+        <translation>Die Benachrichtigungen deines iPhones, auch hier</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="443"/>
         <source>Notification access is off</source>
         <translation>Benachrichtigungszugriff ist aus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="442"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="445"/>
         <source>Notifications are turned off</source>
         <translation>Benachrichtigungen sind deaktiviert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="443"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="446"/>
         <source>No notifications yet</source>
         <translation>Noch keine Benachrichtigungen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="445"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="448"/>
         <source>Clear the search or filter to see your notifications.</source>
         <translation>Lösche die Suche oder den Filter, um deine Benachrichtigungen zu sehen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="446"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="449"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s notifications on this PC yet.</source>
         <translation>NectarLink kann die Benachrichtigungen eines iPhones auf diesem PC noch nicht zeigen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="448"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="451"/>
         <source>Pair your phone to view and dismiss notifications here.</source>
         <translation>Kopple dein Telefon, um Benachrichtigungen hier anzuzeigen und zu schließen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="450"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="453"/>
+        <source>They come over Bluetooth, with no app open on the iPhone. This is a preview.</source>
+        <translation>Sie kommen über Bluetooth, ohne geöffnete App auf dem iPhone. Das ist eine Vorschau.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="455"/>
         <source>Turn on Notification access in NectarLink on your phone to see alerts here.</source>
         <translation>Aktiviere den Benachrichtigungszugriff in NectarLink auf deinem Telefon, um Hinweise hier zu sehen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="452"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="457"/>
         <source>Turn on Notifications for this phone in Settings.</source>
         <translation>Aktiviere Benachrichtigungen für dieses Telefon in den Einstellungen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="455"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="460"/>
         <source>New alerts from your phones appear here as they arrive.</source>
         <translation>Neue Benachrichtigungen von deinen Telefonen erscheinen hier, sobald sie eingehen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="456"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="461"/>
         <source>New alerts from your phone appear here as they arrive.</source>
         <translation>Neue Benachrichtigungen von deinem Telefon erscheinen hier, sobald sie eingehen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="457"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="462"/>
         <source>Connect your phone to view notifications here.</source>
         <translation>Verbinde dein Telefon, um Benachrichtigungen hier zu sehen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="474"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="480"/>
         <source>Clear filters</source>
         <translation>Filter zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="475"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="481"/>
         <source>Clear search and phone filters</source>
         <translation>Suche und Telefon-Filter zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="489"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="490"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="495"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="496"/>
         <source>Pair a phone</source>
         <translation>Telefon koppeln</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="502"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="508"/>
         <source>How to turn on</source>
         <translation>So aktivierst du es</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="503"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="509"/>
         <source>Open notification access guide</source>
         <translation>Anleitung zum Benachrichtigungszugriff öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="515"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="516"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="521"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="522"/>
         <source>Open device settings</source>
         <translation>Geräteeinstellungen öffnen</translation>
     </message>
@@ -16103,7 +16467,7 @@ Voraussetzungen
         <translation>App-Farben und Unschärfe an aktuelles Albumcover anpassen</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="139"/>
+        <location filename="../qml/components/NowPlaying.qml" line="141"/>
         <location filename="../qml/components/NowPlayingChips.qml" line="44"/>
         <location filename="../qml/components/NowPlayingHeader.qml" line="210"/>
         <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="54"/>
@@ -16137,12 +16501,12 @@ Voraussetzungen
         <translation>Weitere Steuerelemente</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="267"/>
+        <location filename="../qml/components/NowPlaying.qml" line="269"/>
         <source>Open %1</source>
         <translation>%1 öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="267"/>
+        <location filename="../qml/components/NowPlaying.qml" line="269"/>
         <source>Open app</source>
         <translation>App öffnen</translation>
     </message>
@@ -16196,24 +16560,34 @@ Voraussetzungen
         <translation>10 Sekunden vorspulen</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="97"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="93"/>
+        <source>Softer</source>
+        <translation>Leiser</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="102"/>
+        <source>Louder</source>
+        <translation>Lauter</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="122"/>
         <source>Unmute</source>
         <translation>Stummschaltung aufheben</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="97"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="122"/>
         <source>Mute</source>
         <translation>Stummschalten</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="195"/>
-        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="227"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="220"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="252"/>
         <source>Phone speaker</source>
         <translation>Telefonlautsprecher</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="195"/>
-        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="227"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="220"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="252"/>
         <source>PC speaker</source>
         <translation>PC-Lautsprecher</translation>
     </message>
@@ -16223,19 +16597,19 @@ Voraussetzungen
         <translation>Angezeigte Zeit: %1. Zum Wechseln klicken</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="141"/>
+        <location filename="../qml/components/NowPlaying.qml" line="143"/>
         <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="72"/>
         <source>Playing</source>
         <translation>Wird abgespielt</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="141"/>
+        <location filename="../qml/components/NowPlaying.qml" line="143"/>
         <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="72"/>
         <source>Paused</source>
         <translation>Pausiert</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="111"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="136"/>
         <source>Volume</source>
         <translation>Lautstärke</translation>
     </message>
@@ -21051,70 +21425,95 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="156"/>
+        <source>Comes from %1 over Bluetooth, which isn&apos;t set up or needs a step.</source>
+        <translation>Kommt von %1 über Bluetooth. Das ist nicht eingerichtet, oder es fehlt ein Schritt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsLogic.qml" line="157"/>
+        <source>Set up %1 over Bluetooth</source>
+        <translation>%1 über Bluetooth einrichten</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsLogic.qml" line="159"/>
         <source>Needs Connect over mobile data, in Connection</source>
         <translation>Braucht „Über mobile Daten verbinden“ unter Verbindung</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="166"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="169"/>
         <source>Not on %1: needs Android %2</source>
         <translation>Nicht auf %1: braucht Android %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="168"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="171"/>
         <source>Not on this PC: needs a newer Windows</source>
         <translation>Nicht auf diesem PC: braucht ein neueres Windows</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="171"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="174"/>
         <source>Not on %1: HarmonyOS doesn&apos;t allow it</source>
         <translation>Nicht auf %1: HarmonyOS erlaubt es nicht</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="174"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="177"/>
         <source>Not on %1: it&apos;s a server without a screen</source>
         <translation>Nicht auf %1: Das ist ein Server ohne Bildschirm</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="175"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="178"/>
         <source>Not on %1</source>
         <translation>Nicht auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="184"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="187"/>
         <source>Copies on %1 come over when you share them.</source>
         <translation>Kopien auf %1 kommen an, wenn du sie teilst.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="185"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="188"/>
         <source>Copies on %1 come over when you share them. Automatic needs Elevated.</source>
         <translation>Kopien auf %1 kommen an, wenn du sie teilst. Automatisch braucht Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="188"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="191"/>
         <source>Sound from some apps only.</source>
         <translation>Ton nur von einigen Apps.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="189"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="192"/>
         <source>Sound from some apps only. All of it needs Elevated on %1.</source>
         <translation>Ton nur von einigen Apps. Für allen Ton braucht es Elevated auf %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="191"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="194"/>
         <source>Silent mode needs Do Not Disturb access on %1.</source>
         <translation>Der Lautlos-Modus braucht Zugriff auf „Nicht stören“ auf %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsLogic.qml" line="197"/>
+        <source>Over Bluetooth: no replies and no pictures.</source>
+        <translation>Über Bluetooth: keine Antworten und keine Bilder.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsLogic.qml" line="199"/>
+        <source>Over Bluetooth: answer, decline and end. The sound stays on %1.</source>
+        <translation>Über Bluetooth: annehmen, ablehnen und beenden. Der Ton bleibt auf %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsLogic.qml" line="201"/>
+        <source>Over Bluetooth: no covers, and the volume goes in steps.</source>
+        <translation>Über Bluetooth: keine Cover, und die Lautstärke ändert sich in Stufen.</translation>
     </message>
     <message>
         <source>Silent mode needs Do not disturb access on %1.</source>
         <translation type="vanished">Der Lautlos-Modus braucht Zugriff auf „Nicht stören“ auf %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="246"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="256"/>
         <source>Needs permission</source>
         <translation>Braucht Berechtigung</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="247"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="257"/>
         <source>Limited</source>
         <translation>Eingeschränkt</translation>
     </message>
@@ -21653,8 +22052,8 @@ Voraussetzungen
         <translation>Aufnahmen speichern unter</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="214"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="220"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="233"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="239"/>
         <source>Pair a new device</source>
         <translation>Neues Gerät koppeln</translation>
     </message>
@@ -22005,27 +22404,27 @@ Voraussetzungen
         <translation>Entkoppeln</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="181"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="200"/>
         <source>Join this phone&apos;s hotspot</source>
         <translation>Mit dem Hotspot dieses Telefons verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="185"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="204"/>
         <source>When Instant Hotspot turns it on, this PC joins %1.</source>
         <translation>Wenn Instant Hotspot ihn aktiviert, verbindet sich dieser PC mit %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="187"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="206"/>
         <source>Join the phone&apos;s hotspot once from your system Wi-Fi list, then choose it here.</source>
         <translation>Verbinde dich einmal über die WLAN-Liste deines Systems mit dem Hotspot des Telefons und wähle ihn dann hier aus.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="207"/>
         <source>Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list, then choose it here.</source>
         <translation>Verbinde dich einmal über die WLAN-Liste von Windows mit dem Hotspot des Telefons und wähle ihn dann hier aus.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="194"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="213"/>
         <source>Choose network</source>
         <translation>Netzwerk auswählen</translation>
     </message>
@@ -22041,6 +22440,7 @@ Voraussetzungen
         <translation>Spiegelung und App-Fenster starten mit ausgeschaltetem Bildschirm dieses Telefons. Benötigt Elevated.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="46"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="59"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="72"/>
@@ -22138,7 +22538,7 @@ Voraussetzungen
         <translation>Kopierte Texte und Bilder mit deinem Telefon und gekoppelten PCs teilen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="183"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="202"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="46"/>
         <location filename="../qml/pages/SettingsPage.qml" line="84"/>
         <source>Not on macOS yet.</source>
@@ -22261,6 +22661,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="73"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
         <location filename="../qml/components/UnlockExtra.qml" line="212"/>
         <source>Set up</source>
         <translation>Einrichten</translation>
@@ -24637,12 +25038,18 @@ Voraussetzungen
         <translation>%1 an die Seitenleiste anheften</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="215"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="180"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="189"/>
+        <source>iPhone over Bluetooth (Preview)</source>
+        <translation>iPhone über Bluetooth (Vorschau)</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="234"/>
         <source>A phone, a tablet or another PC.</source>
         <translation>Ein Telefon, ein Tablet oder ein anderer PC.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="219"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="238"/>
         <source>Pair</source>
         <translation>Koppeln</translation>
     </message>
@@ -26299,13 +26706,13 @@ Voraussetzungen
         <translation>Ein Telefon, das in den Bluetooth-Einstellungen mit diesem PC gekoppelt ist, bleibt ohne WLAN oder mobile Daten verbunden, für Benachrichtigungen, SMS, Anrufe und die Zwischenablage. Schalte es auch in den Einstellungen des Telefons ein.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="228"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="249"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="247"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="268"/>
         <source>This PC&apos;s name</source>
         <translation>Name dieses PCs</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="230"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="249"/>
         <source>How this PC shows on your phones and other PCs. Leave it empty to use the computer&apos;s name, %1.</source>
         <translation>So erscheint dieser PC auf deinen Telefonen und anderen PCs. Leer lassen, um den Computernamen %1 zu verwenden.</translation>
     </message>
