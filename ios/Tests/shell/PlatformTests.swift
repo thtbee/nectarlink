@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AVFoundation
 import CryptoKit
+import dnssd
 import Foundation
 import NectarlinkCore
 import NectarlinkShared
