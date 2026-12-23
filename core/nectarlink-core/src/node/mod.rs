@@ -515,10 +515,16 @@ pub(crate) struct Shared {
     pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
     /// Number of wake-up ticks executed by `run_queue_coordinator`.
     pub(crate) queue_coordinator_ticks: std::sync::atomic::AtomicUsize,
+    /// Files being sent straight from what another app opened for this one, by
+    /// transfer: they can't be opened again, so what has to wait is copied
+    /// first ([`transfer::OpenSources`]).
+    pub(crate) open_sources: transfer::OpenSources,
     pub data_dir: std::path::PathBuf,
     /// Where received files go. It can change while the node runs; each
     /// transfer reads it once, so files already coming in keep their folder.
     downloads_dir: std::sync::RwLock<std::path::PathBuf>,
+    /// [`NodeConfig::copied_on_from`].
+    pub(crate) copied_on_from: Option<std::path::PathBuf>,
     /// Remembered save and staging folders for in-flight or paused incoming
     /// transfers (keyed by `(peer, offer_id)`), plus per-transfer destination overrides.
     pub(crate) incoming_targets: Mutex<HashMap<(DeviceId, String), IncomingTarget>>,

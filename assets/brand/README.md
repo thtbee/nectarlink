@@ -23,4 +23,4 @@ cuts the corners.
 Colors (Honey palette, `docs/design/tokens.json`): tile `#2C1600`, glow
 `#693C00`, phone loop `#FFF8F3`, PC loop `#FFDDB8`, nectar and rim `#FFB95F`.
 
-The name and the mark are covered by the [trademark policy](../../TRADEMARKS.md).
+The name and the mark are covered by the [trademark policy](../../LICENSES/TRADEMARKS.md).

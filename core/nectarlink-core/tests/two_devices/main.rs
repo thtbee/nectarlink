@@ -38,6 +38,8 @@ mod media;
 mod mirror;
 mod mirror_iphone;
 mod notifications;
+#[cfg(unix)]
+mod open_files;
 mod pairing;
 mod pc_mirror;
 mod photos;

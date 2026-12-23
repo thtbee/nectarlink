@@ -5,16 +5,17 @@ Apache-2.0, see `LICENSE-MIT` and `LICENSE-APACHE`), the crate iroh's UDP socket
 from, with three changes, each marked "NectarLink patch". Its tests and what only they
 need are left out.
 
-## The changes
+## It compiles for iOS
 
-**It compiles for iOS.** libc leaves the routing socket's constants (`net/route.h`) out on
-iOS since 0.2.190, because Apple's iOS SDK has no such header. The kernel's interface is the
-same as on macOS, so `src/interfaces/bsd/macos.rs` defines them itself, as upstream does since
-0.20. netdev 0.46 uses a type libc has only on macOS, so iOS gets netdev 0.48, also as
-upstream.
+libc leaves the routing socket's constants (`net/route.h`) out on iOS since 0.2.190,
+because Apple's iOS SDK has no such header. The kernel's interface is the same as on
+macOS, so `src/interfaces/bsd/macos.rs` defines them itself, as upstream does since 0.20.
+netdev 0.46 uses a type libc has only on macOS, so iOS gets netdev 0.48, also as upstream.
 
-**A busy connection's packets are sent.** `UdpSender::poll_send` waits for the socket to be
-writable outside tokio's cooperative budget (`tokio::task::unconstrained`).
+## Packets that were dropped
+
+`UdpSender::poll_send` waits for the socket to be writable outside tokio's cooperative
+budget (`tokio::task::unconstrained`).
 
 tokio lets a task do 128 things in one turn; after that everything it asks for answers
 "not yet", also a socket with plenty of room. A connection that receives a lot spends

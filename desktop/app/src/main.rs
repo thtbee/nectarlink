@@ -626,6 +626,7 @@ fn main() -> ExitCode {
     notifications::start_lock_watch();
     calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
     media::set_exclusive_playback(settings.exclusive_playback);
+    discord_presence::set_covers_enabled(settings.discord_cover);
     discord_presence::set_enabled(settings.discord_presence);
     recordings::init(&settings);
     send_to::set_enabled(settings.send_to_menu);

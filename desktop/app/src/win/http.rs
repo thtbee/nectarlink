@@ -13,10 +13,11 @@ use std::{
 
 use windows::{
     Win32::Networking::WinHttp::{
-        WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_CONTENT_LENGTH,
-        WINHTTP_QUERY_CUSTOM, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_FLAG_NUMBER64,
-        WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
-        WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
+        WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_DISABLE_REDIRECTS, WINHTTP_FLAG_SECURE,
+        WINHTTP_OPTION_DISABLE_FEATURE, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_QUERY_CUSTOM,
+        WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_FLAG_NUMBER64, WINHTTP_QUERY_STATUS_CODE,
+        WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
+        WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts,
     },
     core::{HSTRING, PCWSTR},
 };
@@ -27,6 +28,8 @@ const TIMEOUTS: (i32, i32, i32, i32) = (30_000, 30_000, 30_000, 60_000);
 /// Shorter limits (ms) for small JSON API calls (report service, GitHub
 /// comments), so a blocked host falls back promptly.
 const STATUS_TIMEOUTS: (i32, i32, i32, i32) = (8_000, 8_000, 10_000, 15_000);
+/// Limits (ms) for an extra that's no use late ([`get_quick`]).
+const QUICK_TIMEOUTS: (i32, i32, i32, i32) = (4_000, 4_000, 4_000, 8_000);
 
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
@@ -141,9 +144,23 @@ fn start(
     body: &[u8],
     timeouts: (i32, i32, i32, i32),
 ) -> Result<Response, String> {
+    let agent = format!("Nectarlink/{} (Windows)", env!("CARGO_PKG_VERSION"));
+    start_as(&agent, true, method, url, headers, body, timeouts)
+}
+
+/// [`start`] under the name `agent`, following redirects or not.
+fn start_as(
+    agent: &str,
+    follow: bool,
+    method: &str,
+    url: &str,
+    headers: &str,
+    body: &[u8],
+    timeouts: (i32, i32, i32, i32),
+) -> Result<Response, String> {
     let rest = url.strip_prefix("https://").ok_or("only https")?;
     let (host, path) = rest.split_once('/').map_or((rest, "/".to_owned()), |(h, p)| (h, format!("/{p}")));
-    let agent = HSTRING::from(format!("Nectarlink/{} (Windows)", env!("CARGO_PKG_VERSION")));
+    let agent = HSTRING::from(agent);
     // SAFETY: WinHTTP calls with valid strings; every handle is closed by
     // `Handle`.
     unsafe {
@@ -174,6 +191,11 @@ fn start(
         ));
         if request.0.is_null() {
             return Err(last_error("WinHttpOpenRequest"));
+        }
+        if !follow {
+            let feature = WINHTTP_DISABLE_REDIRECTS.to_ne_bytes();
+            WinHttpSetOption(Some(request.0.cast_const()), WINHTTP_OPTION_DISABLE_FEATURE, Some(&feature))
+                .map_err(|e| format!("option: {e}"))?;
         }
         let headers: Vec<u16> = headers.encode_utf16().collect();
         let length = body.len() as u32;
@@ -227,6 +249,14 @@ pub fn post_json(
 /// A GET that returns any status with its body, for small JSON answers.
 pub fn get_status(url: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
     let response = start("GET", url, "Accept: application/json\r\n", &[], STATUS_TIMEOUTS)?;
+    Ok((response.status as u16, read_all(&response, limit)?))
+}
+
+/// A GET for something that's no use late: it gives up soon, answers a
+/// redirect as it is and goes by the name `agent`.
+pub fn get_quick(url: &str, agent: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
+    let headers = "Accept: application/json\r\n";
+    let response = start_as(agent, false, "GET", url, headers, &[], QUICK_TIMEOUTS)?;
     Ok((response.status as u16, read_all(&response, limit)?))
 }
 

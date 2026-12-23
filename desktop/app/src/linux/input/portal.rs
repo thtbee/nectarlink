@@ -168,7 +168,7 @@ impl RemoteDesktopPortal {
                     }
                     _ => {}
                 },
-                MirrorInput::Scroll { x, y, dx, dy } => {
+                MirrorInput::Scroll { x, y, dx, dy, .. } => {
                     let (nx, ny) = state.accumulate_scroll(dx, dy);
                     if (nx != 0 || ny != 0) && self.move_absolute(x, y, width, height) {
                         self.scroll(nx, ny);

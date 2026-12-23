@@ -9,7 +9,7 @@ public enum CapabilityID {
     public static let addonVcam = "addon.vcam"
 
     /// Lets a PC read its contacts whole, as vCards, for a backup; only reads. Sent by
-    /// phone/android. Needed by contacts.backup: phone.
+    /// phone/android, phone/ios. Needed by contacts.backup: phone.
     public static let backupContacts = "backup.contacts"
 
     /// Keeps a backup of a phone's contacts as a file. Sent by pc/windows, pc/linux, pc/macos.
@@ -29,7 +29,7 @@ public enum CapabilityID {
     public static let beaconProximity = "beacon.proximity"
 
     /// Understands rotating beacons and takes the PC's beacon key (`pc.beacon_key`). Sent by
-    /// phone/android.
+    /// phone/android, phone/ios.
     public static let beaconRotating = "beacon.rotating"
 
     /// Phone: recognises a PC's beacon sent as a rotating service UUID. PC (macOS): broadcasts its
@@ -105,58 +105,61 @@ public enum CapabilityID {
     /// Decodes H.265 webcam streams; without it a phone sends H.264. Sent by pc/windows.
     public static let cameraVirtualHevc = "camera.virtual.hevc"
 
-    /// Takes notes in the chat between two devices. Sent by phone/android, pc/windows, pc/linux,
-    /// pc/macos.
+    /// Takes notes in the chat between two devices. Sent by phone/android, phone/ios, pc/windows,
+    /// pc/linux, pc/macos.
     public static let chatMessages = "chat.messages"
 
-    /// Accepts images on its clipboard. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+    /// Accepts images on its clipboard. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+    /// pc/macos.
     public static let clipImage = "clip.image"
 
     /// Accepts live `no_history` text and images: they land on its clipboard without being recorded
-    /// in clipboard history. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+    /// in clipboard history. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
     public static let clipNoHistory = "clip.no_history"
 
     /// Sends clipboard changes automatically, in the background. Sent by phone/android. Needed by
     /// clipboard.auto_phone_to_pc: phone.
     public static let clipReadAuto = "clip.read.auto"
 
-    /// Sends the clipboard when the user taps "Send". Sent by phone/android. Needed by
+    /// Sends the clipboard when the user taps "Send". Sent by phone/android, phone/ios. Needed by
     /// clipboard.limit.manual: phone.
     public static let clipShare = "clip.share"
 
     /// Accepts clipboard content from another device (a server: when its config takes text). Sent
-    /// by phone/android, pc/windows, pc/linux, pc/macos, server. Needed by clipboard.pc_to_phone:
-    /// phone, pair.clipboard: peer, pc.clipboard: peer, clipboard.auto_phone_to_pc: server.
+    /// by phone/android, phone/ios, pc/windows, pc/linux, pc/macos, server. Needed by
+    /// clipboard.pc_to_phone: phone, pair.clipboard: peer, pc.clipboard: peer,
+    /// clipboard.auto_phone_to_pc: server.
     public static let clipWrite = "clip.write"
 
-    /// Lists and searches contacts. Sent by phone/android. Needed by contacts.read: phone,
-    /// contacts.backup: phone. Comes with the contacts permission.
+    /// Lists and searches contacts. Sent by phone/android, phone/ios. Needed by contacts.read:
+    /// phone, contacts.backup: phone. Comes with the contacts permission.
     public static let contactsRead = "contacts.read"
 
     /// Shows a phone's contacts. Sent by pc/windows, pc/linux, pc/macos.
     public static let contactsShow = "contacts.show"
 
-    /// Answers `ping`. Sent by phone/android, pc/windows, pc/linux, pc/macos, server.
+    /// Answers `ping`. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos, server.
     public static let corePing = "core.ping"
 
     /// Shares its Deck layout and live tile state and runs Deck actions. Sent by pc/windows,
     /// pc/linux. Needed by input.deck: desktop.
     public static let deckActions = "deck.actions"
 
-    /// Sends `event.battery`. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-    /// device.battery: phone, pair.battery: peer, pc.battery: peer.
+    /// Sends `event.battery`. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
+    /// Needed by device.battery: phone, pair.battery: peer, pc.battery: peer.
     public static let deviceBattery = "device.battery"
 
-    /// Rings on `device.ring`, even on silent. Sent by phone/android, pc/windows, pc/linux,
-    /// pc/macos, server. Needed by device.find_phone: phone, pair.ring: peer, pc.ring: peer.
+    /// Rings on `device.ring`, even on silent. Sent by phone/android, phone/ios, pc/windows,
+    /// pc/linux, pc/macos, server. Needed by device.find_phone: phone, pair.ring: peer, pc.ring:
+    /// peer.
     public static let deviceRing = "device.ring"
 
-    /// Answers link test streams (`sink` and `source`). Sent by phone/android, pc/windows,
-    /// pc/linux, pc/macos, server.
+    /// Answers link test streams (`sink` and `source`). Sent by phone/android, phone/ios,
+    /// pc/windows, pc/linux, pc/macos, server.
     public static let diagLink = "diag.link"
 
     /// Answers `diag.ask` with its part of a problem report; shares its log only when its user taps
-    /// Share. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+    /// Share. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
     public static let diagReport = "diag.report"
 
     /// Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux,
@@ -167,9 +170,9 @@ public enum CapabilityID {
     /// remote.pc_files: desktop.
     public static let filesBrowse = "files.browse"
 
-    /// Sends and receives files. Sent by phone/android, pc/windows, pc/linux, pc/macos, server.
-    /// Needed by files.send: phone, files.send: desktop, files.recordings: phone, pair.files: peer,
-    /// pc.files: peer.
+    /// Sends and receives files. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos,
+    /// server. Needed by files.send: phone, files.send: desktop, files.recordings: phone,
+    /// pair.files: peer, pc.files: peer.
     public static let filesTransfer = "files.transfer"
 
     /// The phone's system won't run NectarLink's accessibility service, so Assist can't give
@@ -195,8 +198,9 @@ public enum CapabilityID {
     /// input.magnifier: desktop.
     public static let inputMagnifier = "input.magnifier"
 
-    /// Opens web links sent to it. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-    /// device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links: peer.
+    /// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+    /// pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
+    /// peer, pc.links: peer.
     public static let linkOpen = "link.open"
 
     /// Shares its media players for remote control (a phone: needs notification access). Sent by
@@ -204,8 +208,9 @@ public enum CapabilityID {
     /// desktop. Comes with the notification_access permission.
     public static let mediaControl = "media.control"
 
-    /// Shows and controls other devices' media players. Sent by phone/android, pc/windows,
-    /// pc/linux, pc/macos. Needed by media.phone_control: desktop, media.pc_control: phone.
+    /// Shows and controls other devices' media players. Sent by phone/android, phone/ios,
+    /// pc/windows, pc/linux, pc/macos. Needed by media.phone_control: desktop, media.pc_control:
+    /// phone.
     public static let mediaRemote = "media.remote"
 
     /// Streams a player's picture and sound to a phone that watches (Play on phone). Sent by
@@ -252,8 +257,8 @@ public enum CapabilityID {
     /// pc/linux, pc/macos.
     public static let mirrorAudioOpus = "mirror.audio.opus"
 
-    /// Streams audio from apps that allow playback capture. Sent by phone/android. Needed by
-    /// mirroring.limit.audio_some_apps: phone.
+    /// Streams audio from apps that allow playback capture. Sent by phone/android, phone/ios.
+    /// Needed by mirroring.limit.audio_some_apps: phone.
     public static let mirrorAudioPlayback = "mirror.audio.playback"
 
     /// Streams its webcam, instead of its screen, to a phone that views it (`MirrorStart.camera`).
@@ -261,8 +266,9 @@ public enum CapabilityID {
     public static let mirrorCamera = "mirror.camera"
 
     /// Streams its screen to a device that views it (a phone: with the system's capture prompt at
-    /// Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
-    /// mirroring.control: phone, mirroring.key_mapping: phone, camera.webcam_screen: phone.
+    /// Basic). Sent by phone/android, phone/ios, pc/windows, pc/linux. Needed by mirroring.view:
+    /// phone, mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping:
+    /// phone, camera.webcam_screen: phone.
     public static let mirrorCapture = "mirror.capture"
 
     /// Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
@@ -298,7 +304,7 @@ public enum CapabilityID {
     public static let mirrorNotificationLink = "mirror.notification_link"
 
     /// Reports video packets as they arrive, and paces what it sends by those reports. Sent by
-    /// phone/android, pc/windows, pc/linux, pc/macos.
+    /// phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
     public static let mirrorPace = "mirror.pace"
 
     /// Takes the stylus of a phone viewing its screen as its pen tablet. Sent by pc/windows,
@@ -334,6 +340,10 @@ public enum CapabilityID {
     /// camera.webcam_screen: desktop.
     public static let mirrorView = "mirror.view"
 
+    /// Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it.
+    /// Sent by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
+    public static let mirrorViewAsk = "mirror.view.ask"
+
     /// Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
     /// Needed by mirroring.app_windows: phone.
     public static let mirrorVirtualDisplay = "mirror.virtual_display"
@@ -349,11 +359,11 @@ public enum CapabilityID {
 
     /// Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply
     /// or button meant for another chat than its notification shows now. Sent by phone/android,
-    /// pc/windows, pc/linux, pc/macos.
+    /// phone/ios, pc/windows, pc/linux, pc/macos.
     public static let notifyChatId = "notify.chat_id"
 
     /// Keeps the notifications of apps a PC hides, after `notify.hide`. Sent by phone/android,
-    /// pc/windows, pc/linux, pc/macos.
+    /// phone/ios, pc/windows, pc/linux, pc/macos.
     public static let notifyHide = "notify.hide"
 
     /// Includes live progress, timer, and Android 16 Live Update metadata on mirrored
@@ -365,8 +375,8 @@ public enum CapabilityID {
     public static let notifyMirror = "notify.mirror"
 
     /// Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its
-    /// updates, so they needn't be sent again. Sent by phone/android, pc/windows, pc/linux,
-    /// pc/macos.
+    /// updates, so they needn't be sent again. Sent by phone/android, phone/ios, pc/windows,
+    /// pc/linux, pc/macos.
     public static let notifyPostedSamePictures = "notify.posted.same_pictures"
 
     /// Accepts inline replies and actions on notifications. Sent by phone/android. Needed by
@@ -418,16 +428,17 @@ public enum CapabilityID {
     /// Wake-on-LAN. Sent by pc/windows, pc/linux.
     public static let pcWake = "pc.wake"
 
-    /// Shows its user where to allow what a paired PC asks for (`perm.ask`). Sent by phone/android.
+    /// Shows its user where to allow what a paired PC asks for (`perm.ask`). Sent by phone/android,
+    /// phone/ios.
     public static let permAsk = "perm.ask"
 
     /// Moves photos a PC deletes to the trash only after the user confirms on the phone;
-    /// `photos.delete` answers `0` at once. Sent by phone/android.
+    /// `photos.delete` answers `0` at once. Sent by phone/android, phone/ios.
     public static let photosDeleteAsk = "photos.delete.ask"
 
     /// Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends
-    /// files on request. Sent by phone/android. Needed by files.recent_photos: phone. Comes with
-    /// the photos permission.
+    /// files on request. Sent by phone/android, phone/ios. Needed by files.recent_photos: phone.
+    /// Comes with the photos permission.
     public static let photosRead = "photos.read"
 
     /// Shows a phone's new photos and gallery. Sent by pc/windows, pc/linux, pc/macos.
@@ -441,6 +452,15 @@ public enum CapabilityID {
     /// can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move. Sent by
     /// phone/android.
     public static let photosTrashCheck = "photos.trash-check"
+
+    /// Knows devices that sleep (`presence.sleeps`): one of them that isn't connected isn't gone,
+    /// so nothing alerts, runs a rule or dials it. Sent by phone/android, phone/ios, pc/windows,
+    /// pc/linux, pc/macos, server.
+    public static let presenceKnowsSleep = "presence.knows-sleep"
+
+    /// Its system stops the app whenever it isn't open (an iPhone): it isn't connected most of the
+    /// time, and connects by itself when it's opened. Sent by phone/ios.
+    public static let presenceSleeps = "presence.sleeps"
 
     /// Sends (phone) or follows (PC) whether the phone is near the PC. Sent by phone/android,
     /// pc/windows, pc/linux, pc/macos.
@@ -499,8 +519,8 @@ public enum CapabilityID {
     /// permission.
     public static let storageWrite = "storage.write"
 
-    /// Sends or shows watched PC task notifications. Sent by phone/android, pc/windows, pc/linux,
-    /// pc/macos.
+    /// Sends or shows watched PC task notifications. Sent by phone/android, phone/ios, pc/windows,
+    /// pc/linux, pc/macos.
     public static let taskNotify = "task.notify"
 
     /// Turns automatic brightness on or off. Sent by phone/android. Needed by
@@ -557,11 +577,17 @@ public enum CapabilityID {
     public static let togglesWifi = "toggles.wifi"
 
     /// Holds a wrapped unlock key for a paired Windows PC and releases it after a strong biometric.
-    /// Sent by phone/android. Needed by device.unlock: phone, device.unlock_from_phone: phone.
+    /// Sent by phone/android, phone/ios. Needed by device.unlock: phone, device.unlock_from_phone:
+    /// phone.
     public static let unlockKey = "unlock.key"
 
+    /// Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start
+    /// a Linux unlock. Sent by pc/linux. Needed by device.unlock_from_phone on linux: desktop.
+    public static let unlockLinuxFromPhone = "unlock.linux.from-phone"
+
     /// Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key.
-    /// Sent by phone/android. Needed by device.unlock on linux: phone.
+    /// Sent by phone/android, phone/ios. Needed by device.unlock on linux: phone,
+    /// device.unlock_from_phone on linux: phone.
     public static let unlockLinuxKey = "unlock.linux.key"
 
     /// Requests a biometric signature to unlock a Linux session. Sent by pc/linux. Needed by
@@ -576,8 +602,8 @@ public enum CapabilityID {
     /// Needed by device.unlock_from_phone: desktop.
     public static let unlockPcFromPhone = "unlock.pc.from-phone"
 
-    /// Sends and takes `event.update` (new NectarLink builds). Sent by phone/android, pc/windows,
-    /// pc/linux, pc/macos, server.
+    /// Sends and takes `event.update` (new NectarLink builds). Sent by phone/android, phone/ios,
+    /// pc/windows, pc/linux, pc/macos, server.
     public static let updateHint = "update.hint"
 
     /// Sends its home-screen wallpaper to a PC that shows it on Home, or why it can't. Sent by
@@ -667,6 +693,7 @@ public enum CapabilityID {
         mirrorSound,
         mirrorTouchMulti,
         mirrorView,
+        mirrorViewAsk,
         mirrorVirtualDisplay,
         mirrorVolume,
         mirrorWindows,
@@ -693,6 +720,8 @@ public enum CapabilityID {
         photosShow,
         photosTrash,
         photosTrashCheck,
+        presenceKnowsSleep,
+        presenceSleeps,
         proximity,
         proximityAsk,
         recorder,
@@ -724,6 +753,7 @@ public enum CapabilityID {
         togglesVolumes,
         togglesWifi,
         unlockKey,
+        unlockLinuxFromPhone,
         unlockLinuxKey,
         unlockLinuxPc,
         unlockPc,

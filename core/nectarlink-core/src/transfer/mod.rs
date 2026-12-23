@@ -86,6 +86,12 @@ pub enum TransferFailure {
     Interrupted,
     /// Received bytes did not match the sender's BLAKE3 digest.
     Integrity,
+    /// What another app opened for this one is gone, and no copy of it was made:
+    /// only sharing it again helps.
+    ShareAgain,
+    /// The connection dropped, and this device has no room to keep a copy of what
+    /// another app opened for it.
+    NoSpaceToWait,
     /// Anything else; for logs, never holds file names.
     Other(String),
 }
@@ -381,6 +387,7 @@ pub fn is_from_app(id: &str) -> bool {
 }
 
 pub(crate) fn cleanup_staging_id(shared: &Shared, id: &str) {
+    shared.open_sources.close(id);
     let dir = shared.queue_staging_dir().join(id);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -568,11 +575,13 @@ fn transfer_timeline_detail(entries: &[FileEntry], recording: bool, markers: &[R
     }
 }
 
+mod open;
 mod recv;
 mod send;
 mod speed;
 mod staging;
 
+pub(crate) use open::*;
 pub(crate) use recv::*;
 pub(crate) use send::*;
 pub use staging::*;

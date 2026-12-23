@@ -817,3 +817,19 @@ fn a_saved_file_gets_a_free_name_and_leaves_nothing_where_it_was() {
     assert!(put_under_free_name(to.path(), "b.txt", &from.path().join("gone")).is_err());
     assert!(!to.path().join("b.txt").exists());
 }
+
+#[test]
+fn half_received_files_stay_out_of_galleries_and_nothing_is_left_of_that() {
+    let dir = tempfile::tempdir().unwrap();
+    let (save_to, fallback) = (dir.path().join("Download"), dir.path().join("incoming"));
+    let root = save_to.join(INCOMING_STAGING_DIR);
+    let first = choose_incoming_staging(&save_to, &fallback, "peer", "one").unwrap();
+    let second = choose_incoming_staging(&save_to, &fallback, "peer", "two").unwrap();
+    assert!(first.on_destination && root.join(NO_MEDIA).is_file());
+
+    remove_incoming_staging(&first.dir);
+    clean_incoming(&root);
+    assert!(root.join(NO_MEDIA).is_file(), "another transfer is still there");
+    remove_incoming_staging(&second.dir);
+    assert!(!root.exists());
+}

@@ -32,6 +32,19 @@ class PointerFlowSupportTest {
     }
 
     @Test
+    fun `a virtual mouse just taken away is told from the next one`() {
+        val dump = """
+            Input Reader State:
+              Device 3: gpio-keys
+              Device 11: NectarLink Virtual Mouse
+              Device 12: NectarLink Virtual Mouse
+              Device 13: NectarLink Virtual Mouse 2
+        """.trimIndent()
+        assertEquals(listOf("11", "12"), PointerPositionParser.deviceIds(dump, mouse))
+        assertEquals(emptyList<String>(), PointerPositionParser.deviceIds("  12: NectarLink Virtual Mouse", mouse))
+    }
+
+    @Test
     fun `parses multi-line pointer entry and flexible spacing`() {
         val dump = """
             Input Reader State:

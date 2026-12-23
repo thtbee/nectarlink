@@ -60,6 +60,11 @@ impl Shared {
         lock(&self.sessions).get(peer).filter(|s| s.is_alive()).cloned()
     }
 
+    /// Whether `peer` is connected over a link that carries files: any but Bluetooth.
+    pub(crate) fn has_network_session(&self, peer: &DeviceId) -> bool {
+        self.session(peer).is_some_and(|s| !s.on_bluetooth())
+    }
+
     pub(in crate::node) fn set_link(&self, peer: DeviceId, link: LinkState) {
         let before = lock(&self.links).insert(peer, link.clone());
         if before.as_ref() != Some(&link) {

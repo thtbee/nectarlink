@@ -232,6 +232,8 @@
     <string name="transfer_no_space">공간이 부족합니다.</string>
     <string name="transfer_failed_integrity">파일이 손상된 상태로 도착했습니다. 다시 보내세요.</string>
     <string name="transfer_failed">전송하지 못했습니다.</string>
+    <string name="transfer_share_again">전송이 끝나기 전에 NectarLink가 종료되었습니다. 다시 공유해 주세요.</string>
+    <string name="transfer_no_space_to_wait">연결이 끊겼고, 나중에 보낼 사본을 저장할 공간이 이 휴대전화에 없습니다. 다시 공유해 주세요.</string>
     <string name="transfer_nothing">이 파일을 열 수 없습니다.</string>
     <string name="transfer_off_for">%1$s에 대해 파일 전송이 꺼져 있습니다.</string>
     <string name="transfer_pick_pc">어느 PC로 보낼까요?</string>

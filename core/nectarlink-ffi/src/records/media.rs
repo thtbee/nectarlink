@@ -345,12 +345,15 @@ pub enum MirrorInputEvent {
         #[uniffi(default = 0)]
         pointer: u8,
     },
-    /// The mouse wheel, in notches (positive: down / right).
+    /// The mouse wheel, in notches (positive: down / right). `page`: a whole
+    /// page, up or down by the sign of `dy` (#1633).
     Scroll {
         x: f32,
         y: f32,
         dx: f32,
         dy: f32,
+        #[uniffi(default = false)]
+        page: bool,
     },
     /// "back", "home", "recents", "enter", "backspace", "delete", "left",
     /// "right", "up", "down", "tab" or "notifications".
@@ -407,7 +410,9 @@ impl From<core::MirrorInput> for MirrorInputEvent {
                 y,
                 pointer,
             },
-            core::MirrorInput::Scroll { x, y, dx, dy } => MirrorInputEvent::Scroll { x, y, dx, dy },
+            core::MirrorInput::Scroll { x, y, dx, dy, page } => {
+                MirrorInputEvent::Scroll { x, y, dx, dy, page }
+            }
             core::MirrorInput::Key { key } => MirrorInputEvent::Key { key },
             core::MirrorInput::Text { text } => MirrorInputEvent::Text { text },
             core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
@@ -494,7 +499,9 @@ impl From<MirrorInputEvent> for core::MirrorInput {
                 y,
                 pointer,
             },
-            MirrorInputEvent::Scroll { x, y, dx, dy } => core::MirrorInput::Scroll { x, y, dx, dy },
+            MirrorInputEvent::Scroll { x, y, dx, dy, page } => {
+                core::MirrorInput::Scroll { x, y, dx, dy, page }
+            }
             MirrorInputEvent::Key { key } => core::MirrorInput::Key { key },
             MirrorInputEvent::Text { text } => core::MirrorInput::Text { text },
             MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {

@@ -3,6 +3,7 @@ package app.nectarlink.android.files
 
 import android.content.ContentValues
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -16,12 +17,52 @@ import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.util.Locale
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 
 /**
- * Files from a PC land in the app's cache first (the core writes them
- * there); this puts them where the user finds them: Download/Nectarlink.
+ * Files from a PC go to Download/Nectarlink, where the user finds them. The core
+ * writes them there itself on Android 11 and newer. Where it can't, they land in
+ * the app's cache first, and this copies them on.
  */
 object ReceivedFiles {
+    /** Download/Nectarlink, where Android lets an app write its own files by path. */
+    @Suppress("DEPRECATION")
+    private val downloads: File
+        get() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).resolve("Nectarlink")
+
+    /**
+     * Where the core puts received files: straight in Download/Nectarlink when
+     * this phone lets it, or else in the app's cache.
+     */
+    fun receiveInto(context: Context): File =
+        downloads.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && takesFiles(it) }
+            ?: cached(context)
+
+    /** Where received files wait to be copied to Downloads. */
+    fun cached(context: Context): File = context.cacheDir.resolve("received")
+
+    /** Whether received files can be made, renamed and deleted in [dir], in a folder of their own as the core does. */
+    internal fun takesFiles(dir: File): Boolean = runCatching {
+        val made = dir.mkdirs()
+        val probe = Files.createTempDirectory(dir.toPath(), ".nectarlink-probe-").toFile()
+        val name = probe.name + ".tmp"
+        try {
+            val part = probe.resolve(name)
+            part.writeText("NectarLink")
+            Files.move(part.toPath(), dir.resolve(name).toPath())
+            dir.resolve(name).readText() == "NectarLink"
+        } finally {
+            dir.resolve(name).delete()
+            probe.deleteRecursively()
+            // No empty folder in Downloads before the first file comes.
+            if (made) dir.delete()
+        }
+    }.onFailure { Log.i("Nectarlink", "can't receive straight into Downloads: ${it.javaClass.name}") }.getOrDefault(false)
+
+    /** Whether [file] is in Download/Nectarlink, or is that folder. */
+    fun isInDownloads(file: File): Boolean = file.startsWith(downloads)
+
     /** A received file where the user can open it, and its [folder] in Download/Nectarlink (`Trip/Day 1`). */
     data class Published(val uri: Uri, val name: String, val mime: String, val shareUri: Uri? = null, val folder: String? = null)
 
@@ -62,8 +103,8 @@ object ReceivedFiles {
 
     /**
      * Moves a received file, or a folder with everything in it, into
-     * Downloads. Returns what's there now; a file that failed stays where
-     * it is, is left out and is told to [onFailed].
+     * Downloads, unless it's there already. Returns what's there now; a file
+     * that failed stays where it is, is left out and is told to [onFailed].
      */
     fun publish(
         context: Context,
@@ -78,8 +119,10 @@ object ReceivedFiles {
                 val folder = fileParent.relativeTo(itemParent).invariantSeparatorsPath
                 publishFile(context, file, folder, forSharing, onFailed)
             }.toList().also {
-                item.walkBottomUp().filter { it.isDirectory }.forEach { dir ->
-                    if (dir.list()?.isEmpty() == true) dir.delete()
+                if (!isInDownloads(item)) {
+                    item.walkBottomUp().filter { it.isDirectory }.forEach { dir ->
+                        if (dir.list()?.isEmpty() == true) dir.delete()
+                    }
                 }
             }
         } else {
@@ -114,6 +157,10 @@ object ReceivedFiles {
     ): Published? = runCatching {
         if (!file.isFile) return null
         val mime = mimeOf(file.name)
+        if (isInDownloads(file)) {
+            val own = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+            return Published(scanned(context, file) ?: own, file.name, mime, own.takeIf { forSharing }, folder)
+        }
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             toMediaStore(context, file, file.name, folder)
         } else {
@@ -130,6 +177,13 @@ object ReceivedFiles {
         Log.w("Nectarlink", "couldn't save a received file to Downloads", it)
         onFailed(file)
     }.getOrNull()
+
+    /** The address other apps know [file] by, once Android has it in its list of files; null when it doesn't take it. */
+    private fun scanned(context: Context, file: File): Uri? {
+        val uri = CompletableFuture<Uri?>()
+        MediaScannerConnection.scanFile(context, arrayOf(file.path), null) { _, found -> uri.complete(found) }
+        return runCatching { uri.get(SCAN_SECONDS, TimeUnit.SECONDS) }.getOrNull()
+    }
 
     // MediaStore already has the permanent Downloads copy. Move the received
     // cache file within cache so the chooser can also grant a FileProvider URI.
@@ -204,4 +258,5 @@ object ReceivedFiles {
     }
 
     private const val COPY_BUFFER = 1 shl 20
+    private const val SCAN_SECONDS = 10L
 }

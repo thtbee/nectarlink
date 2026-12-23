@@ -93,7 +93,7 @@ jobs:
           }
           manifests=(Cargo.toml Cargo.lock rust-toolchain.toml third_party/netwatch third_party/iroh-mdns-address-lookup)
           core=ios-core-$(hash_of core scripts/build-ios-core.sh tools/xtask assets/fonts LICENSES docs/design/tokens.json \
-            CHANGELOG.md CHANGELOG.zh-CN.md "${manifests[@]}")
+            CHANGELOG.md docs/CHANGELOG.zh-CN.md "${manifests[@]}")
           deps=ios-deps-$(hash_of "${manifests[@]}")
           {
             echo "core=$core"
@@ -229,6 +229,7 @@ jobs:
       - name: Unpack the core
         run: zstd -dc "$RUNNER_TEMP/core.tar.zst" | tar -xf -
       - name: Build the app and run its tests
+        id: tests
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test.sh out/nectarlink
@@ -244,9 +245,12 @@ jobs:
             sed -n 's/^NL-MEASURED \([^ ]*\) \(.*\)$/| \1 | \2 |/p' "$RUNNER_TEMP/ios/measured.txt"
             if [ -d "$app" ]; then echo "| app | $(du -sh "$app" | cut -f1) |"; fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ -d "$app" ]; then
-            ditto -c -k --keepParent "$app" "$RUNNER_TEMP/ios/NectarLink-simulator.zip"
-          fi
+      # The app to click, on a hosted iPhone or a Mac's simulator. A build that
+      # stopped halfway leaves an app without its program: that's no app to give out.
+      - name: Pack the app
+        id: pack
+        if: ${{ !cancelled() }}
+        run: ios/scripts/pack-simulator-app.sh "$RUNNER_TEMP/ios/DerivedData/Build/Products/Debug-iphonesimulator/NectarLink.app" "$RUNNER_TEMP"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
@@ -254,14 +258,20 @@ jobs:
           path: ${{ runner.temp }}/ios/pictures
           if-no-files-found: warn
           retention-days: 14
+      # Not zipped again: the download is the file itself, ready to install.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !cancelled() }}
+        id: app_file
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
         with:
-          name: ios-app-simulator
-          path: ${{ runner.temp }}/ios/NectarLink-simulator.zip
-          if-no-files-found: warn
-          compression-level: 0
+          path: ${{ steps.pack.outputs.zip }}
+          archive: false
+          if-no-files-found: error
           retention-days: 14
+      - name: Say where it is
+        if: ${{ !cancelled() && steps.app_file.outcome == 'success' }}
+        env:
+          URL: ${{ steps.app_file.outputs.artifact-url }}
+        run: echo "[The app for a hosted iPhone or a simulator]($URL)$([ "${{ steps.tests.outcome }}" = success ] || echo ' (its tests failed)')" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:

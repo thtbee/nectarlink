@@ -254,6 +254,10 @@ fn android_speeds_a_mouse_up_with_how_fast_it_moves() {
     // The phone may see the PC's moves spread out: at half their speed.
     assert_eq!(slowest_acceleration(1000.0), 1.0);
     assert_eq!(slowest_acceleration(6000.0), 3.0);
+    // Or bunched together: at three times it.
+    assert_eq!(fastest_acceleration(100.0), 1.0);
+    assert_eq!(fastest_acceleration(1000.0), 3.0);
+    assert_eq!(fastest_acceleration(0.0), 3.0, "it can't tell yet");
 }
 
 #[test]
@@ -375,6 +379,20 @@ fn a_quick_way_onto_the_tablet_and_a_slow_way_back_keeps_the_mouse_there() {
 }
 
 #[test]
+fn after_a_slow_way_in_the_mouse_comes_back_soon_after_the_edge() {
+    // #1411: a Galaxy A03. 300 pixels in at 375 a second, and back.
+    let screen = PointerScreen { width: 720, height: 1600, scale: 1.0 };
+    let mut hand = Hand::new(screen, Side::Right, 1.0);
+    assert_eq!(hand.towards_pc(-3, 100), None);
+    assert_eq!(hand.on.at_exit_ms(hand.ms), None);
+    let moves = hand.towards_pc(3, 400).expect("comes back at the edge");
+    // The pointer is there after 100. Counted as fast as Android goes, it took 240.
+    assert!((100..=160).contains(&moves), "{moves} moves");
+    let pushed_on = hand.on.at_exit_ms(hand.ms).expect("it pushed on at the edge");
+    assert!(pushed_on < 500, "{pushed_on} ms");
+}
+
+#[test]
 fn on_android_13_the_mouse_comes_back_only_once_the_pointer_is_at_the_edge() {
     // Tablets and phones in landscape and portrait, the #892 tablet first.
     let screens = [(2960, 1848), (1848, 2960), (2560, 1600), (1600, 2560), (1080, 2400), (2400, 1080)];
@@ -416,21 +434,26 @@ fn a_page_is_most_of_the_screen_at_the_pointer() {
     use nectarlink_core::MirrorInput;
     let page = |width, height, down| {
         let screen = PointerScreen { width, height, scale: 1.0 };
-        OnPhone::new(screen, PointerEdge::Left, 0.5).page(down)
+        OnPhone::new(screen, PointerEdge::Left, 0.5).page(down, true)
     };
-    let (step, notches) = page(1080, 2400, true);
-    assert_eq!(notches, 10);
-    let MirrorInput::Scroll { x, y, dx, dy } = step else { panic!("a scroll") };
-    assert_eq!((dx, dy), (0.0, 1.0), "down is positive");
+    let notches = |width, height, down| match page(width, height, down) {
+        MirrorInput::Scroll { dy, .. } => dy,
+        other => panic!("not a scroll: {other:?}"),
+    };
+    let MirrorInput::Scroll { x, y, dx, dy, page: true } = page(1080, 2400, true) else { panic!("a page") };
+    assert_eq!((dx, dy), (0.0, 10.0), "down is positive");
     assert!((0.05..=0.95).contains(&x) && (y - 0.5).abs() < 0.01, "{x} {y}");
-    let (up, _) = page(1080, 2400, false);
-    assert!(matches!(up, MirrorInput::Scroll { dy: -1.0, .. }));
+    assert_eq!(notches(1080, 2400, false), -10.0);
+    // While a button is held it's the wheel, on every phone.
+    let screen = PointerScreen { width: 1080, height: 2400, scale: 1.0 };
+    let held = OnPhone::new(screen, PointerEdge::Left, 0.5).page(true, false);
+    assert!(matches!(held, MirrorInput::Scroll { dy: 10.0, page: false, .. }));
     // The same phone at another resolution or turned, a tablet, and nonsense.
-    assert_eq!(page(720, 1600, true).1, 10);
-    assert_eq!(page(2400, 1080, true).1, 5);
-    assert_eq!(page(2560, 1600, true).1, 8);
+    assert_eq!(notches(720, 1600, true), 10.0);
+    assert_eq!(notches(2400, 1080, true), 5.0);
+    assert_eq!(notches(2560, 1600, true), 8.0);
     for (width, height) in [(0, 0), (1, 100_000), (100_000, 1)] {
-        let (step, notches) = page(width, height, true);
-        assert!((1..=20).contains(&notches) && step.is_valid(), "{width}x{height}");
+        assert!((1.0..=20.0).contains(&notches(width, height, true)), "{width}x{height}");
+        assert!(page(width, height, true).is_valid(), "{width}x{height}");
     }
 }

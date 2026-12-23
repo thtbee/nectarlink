@@ -3,7 +3,7 @@
 //! release, its sections, and of each entry its bold lead. The whole file is close to half
 //! a megabyte in every app, and only that is ever read from it.
 //!
-//! And the Chinese of those lines, from CHANGELOG.zh-CN.md.
+//! And the Chinese of those lines, from docs/CHANGELOG.zh-CN.md.
 
 use std::{fmt::Write as _, path::Path};
 
@@ -18,10 +18,10 @@ fn main() {
         std::fs::write(Path::new(&out).join(to), convert(&text)).expect("the output folder is writable");
     };
     write("CHANGELOG.md", "whats_new.md", shorten);
-    write("CHANGELOG.zh-CN.md", "whats_new_zh.txt", chinese);
+    write("docs/CHANGELOG.zh-CN.md", "whats_new_zh.txt", chinese);
 }
 
-/// The lines of CHANGELOG.zh-CN.md that have their Chinese ("- English", then the Chinese
+/// The lines of docs/CHANGELOG.zh-CN.md that have their Chinese ("- English", then the Chinese
 /// indented under it), each as the English line's ID, a space and the Chinese.
 fn chinese(text: &str) -> String {
     let mut out = String::new();

@@ -397,7 +397,9 @@ internal class PhonePlatform(
         if (edge != "left" && edge != "right") return PointerEntry.Unable
         // Asked each time for the screen, the phone doesn't hand it over to a mouse unasked.
         if (!PcInput.mayControl(context, pcId)) return PointerEntry.AsksFirst
+        val asked = android.os.SystemClock.elapsedRealtime()
         val info = Elevated.pointerStart(edge, y) ?: return PointerEntry.Unable
+        Log.i(TAG, "the pointer for the PC's mouse took ${android.os.SystemClock.elapsedRealtime() - asked} ms")
         PcInput.pointerEntered(pcId)
         // Its keys type on the phone now: with Assist on demand, Assist comes
         // on for them, to hide the phone's keyboard as they type (#892, #921).

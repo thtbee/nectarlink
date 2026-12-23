@@ -152,7 +152,8 @@ internal class HelperInput(
 ) : HelperOutbox.Item() {
     override val key: String? = when (event) {
         is MirrorInputEvent.Touch -> if (event.action == TouchPhase.MOVE) "$target touch ${event.pointer}" else null
-        is MirrorInputEvent.Scroll -> "$target scroll"
+        // Each page is one of its own.
+        is MirrorInputEvent.Scroll -> if (event.page) null else "$target scroll"
         is MirrorInputEvent.Gamepad -> "$target gamepad"
         else -> null
     }

@@ -1840,7 +1840,11 @@ object Elevated {
                 val finger = event.pointer.toInt()
                 if (finger == 0) "$action ${event.x * w} ${event.y * h}" else "MT $finger $action ${event.x * w} ${event.y * h}"
             }
-            is MirrorInputEvent.Scroll -> "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
+            is MirrorInputEvent.Scroll -> if (event.page) {
+                PageSwipe.line(event.x * w, event.y * h, w, h, density(), down = event.dy > 0)
+            } else {
+                "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
+            }
             is MirrorInputEvent.Key -> keys[event.key]?.let { "K $it" } ?: when {
                 // No key code selects all: Ctrl+A, which text fields take as a shortcut.
                 event.key == "select_all" -> "Y ${KeyEvent.KEYCODE_A} ${KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON}"
@@ -1888,6 +1892,27 @@ object Elevated {
         return send(writer, "@$display T $text")
     }
 
+    /** A page through the system service, step by step on the sending thread, as the helper does it ([PageSwipe]). */
+    private fun swipePage(
+        client: NectarlinkServiceClient,
+        display: Int,
+        event: MirrorInputEvent.Scroll,
+        w: Float,
+        h: Float,
+    ): Boolean {
+        val page = PageSwipe.of(event.x * w, event.y * h, w, h, density(), down = event.dy > 0) ?: return true
+        var took = true
+        page.play(now = android.os.SystemClock::uptimeMillis, sleep = Thread::sleep) { action, x, y ->
+            val step = when (action) {
+                MultiTouch.DOWN -> NectarlinkServiceContract.TOUCH_DOWN
+                MultiTouch.MOVE -> NectarlinkServiceContract.TOUCH_MOVE
+                else -> NectarlinkServiceContract.TOUCH_UP
+            }
+            took = client.injectTouch(display, step, x, y) && took
+        }
+        return took
+    }
+
     private fun handleOnWithService(
         client: NectarlinkServiceClient,
         display: Int?,
@@ -1907,8 +1932,11 @@ object Elevated {
                 }
                 client.injectTouch(targetDisplay, action, event.x * w, event.y * h)
             }
-            is MirrorInputEvent.Scroll ->
+            is MirrorInputEvent.Scroll -> if (event.page) {
+                swipePage(client, targetDisplay, event, w, h)
+            } else {
                 client.injectScroll(targetDisplay, event.x * w, event.y * h, event.dx, event.dy)
+            }
             is MirrorInputEvent.Key -> keys[event.key]?.let {
                 client.injectKey(targetDisplay, it, 0)
             } ?: when {
@@ -1973,7 +2001,7 @@ object Elevated {
     /**
      * Starts the PC's mouse here: the pointer shows at the [edge] ("left" or
      * "right") it came in from, [y] (0 to 1) down. Null without Elevated or
-     * when it couldn't start. Takes about a second; not on the main thread.
+     * when it couldn't start. Can take a second the first time; not on the main thread.
      */
     fun pointerStart(edge: String, y: Float): PointerInfo? {
         _pointerTurn.incrementAndGet()
@@ -2886,6 +2914,9 @@ object Elevated {
         "copy" to KeyEvent.KEYCODE_COPY,
         "cut" to KeyEvent.KEYCODE_CUT,
     )
+
+    /** Pixels in a dp on the phone's screen, at the display size the user picked. */
+    private fun density(): Float = context.resources.displayMetrics.density
 
     /** The screen's size in pixels, as it's turned now. */
     private fun screen(): Pair<Float, Float> {

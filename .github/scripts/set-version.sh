@@ -37,7 +37,7 @@ code=$((major * 10000000 + minor * 100000 + patch * 1000 + 10#${build}))
 properties="$(dirname "$0")/../../android/app/version.properties"
 {
     echo "# The phone app's version, written out for F-Droid's update checker"
-    echo "# (metadata/app.nectarlink.yml), which can't run build.gradle.kts. It follows"
+    echo "# (android/fdroid/app.nectarlink.yml), which can't run build.gradle.kts. It follows"
     echo "# Cargo.toml: .github/scripts/set-version.sh writes both, and the build stops"
     echo "# when a release's don't match."
     echo "versionName=${new}"

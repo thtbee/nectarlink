@@ -72,6 +72,15 @@ pub(super) fn slowest_acceleration(speed: f32) -> f32 {
     android_acceleration(speed / 2.0)
 }
 
+/// The most Android can have sped up a move the PC made at `speed` (0: it
+/// can't tell). Moves held up on the way reach the phone bunched together,
+/// which looks faster there, so it's taken at three times the PC's. Taking
+/// every move for the fastest there is would have the PC's mouse push on at
+/// the phone's edge for a second after a slow way in (#1411).
+pub(super) fn fastest_acceleration(speed: f32) -> f32 {
+    if speed > 0.0 { android_acceleration(speed * 3.0) } else { ANDROID_FASTEST }
+}
+
 /// How far back the PC's mouse speed is measured, in ms: as far back as
 /// Android looks to measure its pointer's.
 const SPEED_WINDOW_MS: u32 = 100;
@@ -133,7 +142,8 @@ pub struct OnPhone {
     /// faster, up to [`ANDROID_FASTEST`] times, so the count alone runs behind
     /// it: in fast and back slowly, the count reaches the edge with the pointer
     /// still far from it (#892). Away from the PC this counts each move at the
-    /// fastest Android could have taken it, back towards it at the slowest.
+    /// fastest Android could have taken it at that speed, back towards it at
+    /// the slowest.
     pub(super) reach: f32,
     /// The PC's mouse speed, for how much Android sped its moves up.
     speed: Speed,
@@ -142,6 +152,9 @@ pub struct OnPhone {
     left_entry: bool,
     /// An answer that it's at that edge before then was already let pass.
     stray_passed: bool,
+    /// Since when (the hook's clock) the mouse has been pushing on at the edge
+    /// facing the PC, as counted.
+    at_exit_since: Option<u32>,
 }
 
 /// The phone's answer to "where is your pointer?".
@@ -194,6 +207,7 @@ impl OnPhone {
             speed: Speed::default(),
             left_entry: false,
             stray_passed: false,
+            at_exit_since: None,
         }
     }
 
@@ -223,12 +237,17 @@ impl OnPhone {
             PointerEdge::Left => (-counts_x as i32, dx < 0, self.x <= 0.0),
             PointerEdge::Right => (counts_x as i32, dx > 0, self.x >= max_x),
         };
+        if !counted_at_edge {
+            self.at_exit_since = None;
+        } else if pushing {
+            self.at_exit_since.get_or_insert(ms);
+        }
         // The phone's pixels towards the PC as counted, without Android's speeding up.
         let along = towards as f32 * scale;
         self.reach = if along > 0.0 {
             (self.reach - along * slowest_acceleration(speed)).max(0.0)
         } else {
-            (self.reach - along * ANDROID_FASTEST).min(max_x)
+            (self.reach - along * fastest_acceleration(speed)).min(max_x)
         };
         self.towards_exit = (self.towards_exit + towards).max(0);
         // A phone that can't say where its pointer is can't correct the count
@@ -317,6 +336,12 @@ impl OnPhone {
         };
     }
 
+    /// How long, at `now` (the hook's clock), the mouse has been pushing on at
+    /// the edge facing the PC, for the log: what the way back took (#1411).
+    pub fn at_exit_ms(&self, now: u32) -> Option<u32> {
+        self.at_exit_since.map(|since| now.wrapping_sub(since)).filter(|&ms| ms <= u32::MAX / 2)
+    }
+
     /// How far down the phone's screen the pointer is (0 to 1), to bring the
     /// PC's mouse back at the same height.
     pub fn height_fraction(&self) -> f32 {
@@ -336,24 +361,27 @@ impl OnPhone {
         ((x / max_x).clamp(0.0, 1.0), (y / max_y).clamp(0.0, 1.0))
     }
 
-    /// Page Up or Page Down (#1633): one notch of the wheel at the pointer,
-    /// and how many of them scroll about a page, a little of the last one
-    /// still showing. Notches on the screen itself, not the phone's virtual
-    /// mouse, whose wheel Android speeds up when it turns fast. Unlike a
-    /// swipe they press nothing, and leave no finger down.
-    pub fn page(&self, down: bool) -> (nectarlink_core::MirrorInput, u8) {
+    /// Page Up or Page Down (#1633): a page at the pointer. The phone swipes
+    /// it with a finger (`swipe`), as an app with pages of its own (Reels,
+    /// Shorts) turns one by a swipe: the wheel left it between two, where it
+    /// took no more of it. Without `swipe`, for while a mouse button is held,
+    /// it's the wheel: a finger would end what the mouse drags.
+    ///
+    /// The notches are what phones from before pages turn the wheel by: about
+    /// a page, a little of the last one still showing.
+    pub fn page(&self, down: bool, swipe: bool) -> nectarlink_core::MirrorInput {
         let (width, height) = (self.screen.width.max(1) as f32, self.screen.height.max(1) as f32);
         let (short, long) = (width.min(height), width.max(height));
         // The phone doesn't say its density: phones are about 400 dp across,
         // and tablets and unfolded foldables, which aren't as long, 720.
         let short_dp = if long / short < TABLET_RATIO { 720.0 } else { 400.0 };
         let page_dp = height * short_dp / short * PAGE_SHARE;
-        let notches = (page_dp / NOTCH_DP).round().clamp(1.0, 20.0) as u8;
+        let notches = (page_dp / NOTCH_DP).round().clamp(1.0, 20.0);
         // Off the status bar and the edges, where a scroll does nothing.
         let (x, y) = self.normalized(self.x, self.y);
         let (x, y) = (x.clamp(0.05, 0.95), y.clamp(0.15, 0.85));
-        let dy = if down { 1.0 } else { -1.0 };
-        (nectarlink_core::MirrorInput::Scroll { x, y, dx: 0.0, dy }, notches)
+        let dy = if down { notches } else { -notches };
+        nectarlink_core::MirrorInput::Scroll { x, y, dx: 0.0, dy, page: swipe }
     }
 }
 
@@ -363,8 +391,6 @@ const NOTCH_DP: f32 = 64.0;
 const PAGE_SHARE: f32 = 0.75;
 /// Screens less long than this for their width are a tablet's.
 const TABLET_RATIO: f32 = 1.7;
-/// Between the notches of a page, so it scrolls rather than jumps.
-pub const PAGE_NOTCH: std::time::Duration = std::time::Duration::from_millis(12);
 
 /// Phone-pixel distance the pointer must move while the left button is held
 /// before drag-to-scroll starts injecting a finger swipe instead of a click (#1070).

@@ -4,35 +4,34 @@ use super::*;
 
 const SCREEN: Bounds = Bounds { left: -1920, top: 0, right: 2560, bottom: 1440 };
 
+/// The edge of [`SCREEN`] at 100 %.
+fn at(zone: EdgeZone, dwell_ms: u32) -> FacingEdge {
+    FacingEdge { desk: SCREEN, screen: SCREEN, dpi: 96, zone, dwell_ms }
+}
+
 #[test]
 fn a_push_against_the_edge_goes_over_and_a_pass_along_it_does_not() {
     let whole = EdgeZone::default();
     let mut watch = EdgeWatch::new(Side::Right);
     // Moving towards the edge isn't a push yet.
-    assert!(!watch.moved(2500, 700, 1000, SCREEN, SCREEN, whole, 200));
-    assert!(!watch.moved(2559, 700, 1020, SCREEN, SCREEN, whole, 200));
-    assert!(!watch.moved(2559, 701, 1120, SCREEN, SCREEN, whole, 200));
-    assert!(
-        watch.moved(2559, 701, 1220, SCREEN, SCREEN, whole, 200),
-        "three steady pushes reaching dwell delay"
-    );
+    assert!(!watch.moved(2500, 700, 1000, &at(whole, 200)));
+    assert!(!watch.moved(2559, 700, 1020, &at(whole, 200)));
+    assert!(!watch.moved(2559, 701, 1120, &at(whole, 200)));
+    assert!(watch.moved(2559, 701, 1220, &at(whole, 200)), "three steady pushes reaching dwell delay");
 
     // Sliding down the edge to a corner isn't.
     let mut watch = EdgeWatch::new(Side::Right);
     let mut t = 1000;
     for y in (0..400).step_by(20) {
-        assert!(!watch.moved(2559, y, t, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(2559, y, t, &at(whole, 200)));
         t += 20;
     }
     // The left edge is the left of the leftmost screen.
     let mut watch = EdgeWatch::new(Side::Left);
-    assert!(
-        !watch.moved(0, 300, 1000, SCREEN, SCREEN, whole, 200),
-        "the main screen's left edge isn't the PC's"
-    );
-    assert!(!watch.moved(-1920, 300, 1050, SCREEN, SCREEN, whole, 200));
-    assert!(!watch.moved(-1920, 300, 1150, SCREEN, SCREEN, whole, 200));
-    assert!(watch.moved(-1920, 300, 1250, SCREEN, SCREEN, whole, 200));
+    assert!(!watch.moved(0, 300, 1000, &at(whole, 200)), "the main screen's left edge isn't the PC's");
+    assert!(!watch.moved(-1920, 300, 1050, &at(whole, 200)));
+    assert!(!watch.moved(-1920, 300, 1150, &at(whole, 200)));
+    assert!(watch.moved(-1920, 300, 1250, &at(whole, 200)));
 }
 
 #[test]
@@ -40,9 +39,9 @@ fn three_steady_pushes_can_overshoot_by_different_amounts() {
     let whole = EdgeZone::default();
     for (side, [a, b, c]) in [(Side::Right, [2559, 2565, 2561]), (Side::Left, [-1925, -1920, -1923])] {
         let mut watch = EdgeWatch::new(side);
-        assert!(!watch.moved(a, 300, 1000, SCREEN, SCREEN, whole, 200));
-        assert!(!watch.moved(b, 301, 1100, SCREEN, SCREEN, whole, 200));
-        assert!(watch.moved(c, 300, 1200, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(a, 300, 1000, &at(whole, 200)));
+        assert!(!watch.moved(b, 301, 1100, &at(whole, 200)));
+        assert!(watch.moved(c, 300, 1200, &at(whole, 200)));
     }
 }
 
@@ -50,12 +49,12 @@ fn three_steady_pushes_can_overshoot_by_different_amounts() {
 fn a_local_drag_interrupts_the_edge_push() {
     let whole = EdgeZone::default();
     let mut watch = EdgeWatch::new(Side::Right);
-    assert!(!watch.moved(2559, 700, 1000, SCREEN, SCREEN, whole, 200));
-    assert!(!watch.moved(2559, 700, 1100, SCREEN, SCREEN, whole, 200));
+    assert!(!watch.moved(2559, 700, 1000, &at(whole, 200)));
+    assert!(!watch.moved(2559, 700, 1100, &at(whole, 200)));
     watch.clear_push();
-    assert!(!watch.moved(2559, 700, 1200, SCREEN, SCREEN, whole, 200));
-    assert!(!watch.moved(2559, 700, 1300, SCREEN, SCREEN, whole, 200));
-    assert!(watch.moved(2559, 700, 1400, SCREEN, SCREEN, whole, 200));
+    assert!(!watch.moved(2559, 700, 1200, &at(whole, 200)));
+    assert!(!watch.moved(2559, 700, 1300, &at(whole, 200)));
+    assert!(watch.moved(2559, 700, 1400, &at(whole, 200)));
 }
 
 #[test]
@@ -64,12 +63,12 @@ fn back_from_the_phone_it_has_to_leave_the_edge_before_going_over_again() {
     let mut watch = EdgeWatch::new(Side::Right);
     watch.disarm();
     for i in 0..10 {
-        assert!(!watch.moved(2559, 700, 1000 + i * 50, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(2559, 700, 1000 + i * 50, &at(whole, 200)));
     }
-    assert!(!watch.moved(2559 - REARM, 700, 2000, SCREEN, SCREEN, whole, 200), "far enough back");
-    assert!(!watch.moved(2559, 700, 2100, SCREEN, SCREEN, whole, 200));
-    assert!(!watch.moved(2559, 700, 2200, SCREEN, SCREEN, whole, 200));
-    assert!(watch.moved(2559, 700, 2300, SCREEN, SCREEN, whole, 200));
+    assert!(!watch.moved(2559 - REARM, 700, 2000, &at(whole, 200)), "far enough back");
+    assert!(!watch.moved(2559, 700, 2100, &at(whole, 200)));
+    assert!(!watch.moved(2559, 700, 2200, &at(whole, 200)));
+    assert!(watch.moved(2559, 700, 2300, &at(whole, 200)));
 }
 
 #[test]
@@ -78,19 +77,20 @@ fn edge_watch_only_crosses_inside_the_configured_zone() {
     // zone is measured on that monitor's own vertical bounds.
     let left_monitor = Bounds { left: -1920, top: 0, right: 0, bottom: 1080 };
     let mid50 = EdgeZone { position: ZonePosition::Middle, height_percent: 50 };
+    let edge = FacingEdge { screen: left_monitor, ..at(mid50, 200) };
     let mut watch = EdgeWatch::new(Side::Left);
     // Pushes outside the middle 50% (270..810) never cross.
     for i in 0..5 {
-        assert!(!watch.moved(-1920, 100, 1000 + i * 80, SCREEN, left_monitor, mid50, 200));
+        assert!(!watch.moved(-1920, 100, 1000 + i * 80, &edge));
     }
     for i in 0..5 {
-        assert!(!watch.moved(-1920, 900, 2000 + i * 80, SCREEN, left_monitor, mid50, 200));
+        assert!(!watch.moved(-1920, 900, 2000 + i * 80, &edge));
     }
     // Moving from just outside the zone into it starts fresh inside the zone.
-    assert!(!watch.moved(-1920, 269, 3000, SCREEN, left_monitor, mid50, 200));
-    assert!(!watch.moved(-1920, 270, 3050, SCREEN, left_monitor, mid50, 200));
-    assert!(!watch.moved(-1920, 270, 3150, SCREEN, left_monitor, mid50, 200));
-    assert!(watch.moved(-1920, 270, 3250, SCREEN, left_monitor, mid50, 200));
+    assert!(!watch.moved(-1920, 269, 3000, &edge));
+    assert!(!watch.moved(-1920, 270, 3050, &edge));
+    assert!(!watch.moved(-1920, 270, 3150, &edge));
+    assert!(watch.moved(-1920, 270, 3250, &edge));
 }
 
 #[test]
@@ -99,29 +99,29 @@ fn dwell_delay_waits_for_continuous_push_and_rejects_pause_then_nudge() {
     let mut watch = EdgeWatch::new(Side::Right);
     // 500 ms dwell: rapid pushes before 500 ms stay on the PC.
     for step in 0..24 {
-        assert!(!watch.moved(2559, 500, 1000 + step * 20, SCREEN, SCREEN, whole, 500));
+        assert!(!watch.moved(2559, 500, 1000 + step * 20, &at(whole, 500)));
     }
     // At 1500 ms (500 ms elapsed) it crosses.
-    assert!(watch.moved(2559, 500, 1500, SCREEN, SCREEN, whole, 500));
+    assert!(watch.moved(2559, 500, 1500, &at(whole, 500)));
 
     // Resting at the edge for 600 ms then nudging once resets the streak.
     let mut watch = EdgeWatch::new(Side::Right);
-    assert!(!watch.moved(2559, 500, 1000, SCREEN, SCREEN, whole, 500));
-    assert!(!watch.moved(2559, 500, 1020, SCREEN, SCREEN, whole, 500));
+    assert!(!watch.moved(2559, 500, 1000, &at(whole, 500)));
+    assert!(!watch.moved(2559, 500, 1020, &at(whole, 500)));
     // Long pause (> MAX_PUSH_GAP_MS): streak resets.
-    assert!(!watch.moved(2559, 500, 1700, SCREEN, SCREEN, whole, 500));
-    assert!(!watch.moved(2559, 500, 1800, SCREEN, SCREEN, whole, 500));
-    assert!(!watch.moved(2559, 500, 2100, SCREEN, SCREEN, whole, 500));
-    assert!(watch.moved(2559, 500, 2200, SCREEN, SCREEN, whole, 500));
+    assert!(!watch.moved(2559, 500, 1700, &at(whole, 500)));
+    assert!(!watch.moved(2559, 500, 1800, &at(whole, 500)));
+    assert!(!watch.moved(2559, 500, 2100, &at(whole, 500)));
+    assert!(watch.moved(2559, 500, 2200, &at(whole, 500)));
 
     // 2-second maximum dwell and u32 clock wraparound.
     let mut watch = EdgeWatch::new(Side::Left);
     let start = u32::MAX - 500;
     for step in 0..19 {
         let t = start.wrapping_add(step * 100);
-        assert!(!watch.moved(-1920, 500, t, SCREEN, SCREEN, whole, 2000));
+        assert!(!watch.moved(-1920, 500, t, &at(whole, 2000)));
     }
-    assert!(watch.moved(-1920, 500, start.wrapping_add(2000), SCREEN, SCREEN, whole, 2000));
+    assert!(watch.moved(-1920, 500, start.wrapping_add(2000), &at(whole, 2000)));
 }
 
 #[test]
@@ -129,24 +129,24 @@ fn instant_crossing_needs_deliberate_speed_or_tiny_dwell() {
     let whole = EdgeZone::default();
     // Deliberate fast horizontal approach into the edge: crosses on the 2nd edge move (~8 ms).
     let mut watch = EdgeWatch::new(Side::Right);
-    assert!(!watch.moved(2500, 500, 1000, SCREEN, SCREEN, whole, 0));
-    assert!(!watch.moved(2559, 500, 1016, SCREEN, SCREEN, whole, 0), "first pixel touch doesn't cross");
-    assert!(watch.moved(2561, 500, 1024, SCREEN, SCREEN, whole, 0), "second push crosses right away");
+    assert!(!watch.moved(2500, 500, 1000, &at(whole, 0)));
+    assert!(!watch.moved(2559, 500, 1016, &at(whole, 0)), "first pixel touch doesn't cross");
+    assert!(watch.moved(2561, 500, 1024, &at(whole, 0)), "second push crosses right away");
 
     // Diagonal fling (e.g. towards a corner close button): not treated as a fast horizontal approach.
     let mut watch = EdgeWatch::new(Side::Right);
-    assert!(!watch.moved(2530, 600, 1000, SCREEN, SCREEN, whole, 0));
-    assert!(!watch.moved(2559, 500, 1016, SCREEN, SCREEN, whole, 0));
-    assert!(!watch.moved(2559, 500, 1024, SCREEN, SCREEN, whole, 0), "too brief without horizontal approach");
+    assert!(!watch.moved(2530, 600, 1000, &at(whole, 0)));
+    assert!(!watch.moved(2559, 500, 1016, &at(whole, 0)));
+    assert!(!watch.moved(2559, 500, 1024, &at(whole, 0)), "too brief without horizontal approach");
 
     // Slow creep up to the edge: doesn't cross on 2 quick ticks, but a brief deliberate push crosses.
     let mut watch = EdgeWatch::new(Side::Right);
-    assert!(!watch.moved(2555, 500, 1000, SCREEN, SCREEN, whole, 0));
-    assert!(!watch.moved(2559, 500, 1050, SCREEN, SCREEN, whole, 0));
-    assert!(!watch.moved(2559, 500, 1060, SCREEN, SCREEN, whole, 0));
-    assert!(!watch.moved(2559, 500, 1070, SCREEN, SCREEN, whole, 0));
+    assert!(!watch.moved(2555, 500, 1000, &at(whole, 0)));
+    assert!(!watch.moved(2559, 500, 1050, &at(whole, 0)));
+    assert!(!watch.moved(2559, 500, 1060, &at(whole, 0)));
+    assert!(!watch.moved(2559, 500, 1070, &at(whole, 0)));
     assert!(
-        watch.moved(2559, 500, 1085, SCREEN, SCREEN, whole, 0),
+        watch.moved(2559, 500, 1085, &at(whole, 0)),
         "tiny dwell fallback lets slow deliberate push cross"
     );
 }
@@ -253,7 +253,7 @@ fn moves_away_from_the_edge_can_be_left_out() {
             let mut watch = EdgeWatch::new(Side::Right);
             let mut over = Vec::new();
             for m in moves {
-                if watch.moved(m.x, m.y, m.ms, SCREEN, SCREEN, whole, dwell) {
+                if watch.moved(m.x, m.y, m.ms, &at(whole, dwell)) {
                     over.push(m.ms);
                     watch.disarm();
                 }
@@ -290,4 +290,195 @@ fn nothing_is_passed_on_far_from_the_edge() {
     assert_eq!(near.pass(Side::Right, SCREEN.left, SCREEN.right, at(99)), [None, None]);
     // The other side of the PC.
     assert_eq!(near.pass(Side::Left, SCREEN.left, SCREEN.right, at(-1920)), [Some(at(99)), Some(at(-1920))]);
+}
+
+/// The mouse's hand on the PC, its phone on the right: where the hook sees each
+/// move go, past the edge too, from where the last one left the cursor.
+struct Path {
+    moves: Vec<(i32, i32, u32)>,
+    x: i32,
+    y: i32,
+    ms: u32,
+}
+
+const EDGE: i32 = SCREEN.right - 1;
+
+impl Path {
+    fn from(x: i32, y: i32) -> Self {
+        Path { moves: Vec::new(), x, y, ms: 1000 }
+    }
+
+    /// `times` moves of (`dx`, `dy`), one every `every` ms.
+    fn go(mut self, dx: i32, dy: i32, every: u32, times: usize) -> Self {
+        for _ in 0..times {
+            self.ms += every;
+            let (x, y) = (self.x + dx, self.y + dy);
+            self.moves.push((x, y, self.ms));
+            self.x = x.min(EDGE);
+            self.y = y.clamp(SCREEN.top, SCREEN.bottom - 1);
+        }
+        self
+    }
+
+    fn rest(mut self, ms: u32) -> Self {
+        self.ms += ms;
+        self
+    }
+
+    /// Where Windows says where the cursor ends up instead, at the edge itself.
+    fn clamped(mut self) -> Self {
+        for (x, ..) in &mut self.moves {
+            *x = (*x).min(EDGE);
+        }
+        self
+    }
+
+    /// Timed by a clock that ticks every 16 ms, as Windows' may.
+    fn coarse_clock(mut self) -> Self {
+        for (.., ms) in &mut self.moves {
+            *ms -= *ms % 16;
+        }
+        self
+    }
+
+    /// How long after it reached the edge the mouse goes over, if it does.
+    fn crosses(&self, watch: &mut EdgeWatch, edge: &FacingEdge) -> Option<u32> {
+        let reached = self.moves.iter().find(|&&(x, ..)| x >= EDGE).map(|&(.., ms)| ms)?;
+        let &(.., over) = self.moves.iter().find(|&&(x, y, ms)| watch.moved(x, y, ms, edge))?;
+        Some(over - reached)
+    }
+
+    fn crosses_at_once(&self) -> Option<u32> {
+        self.crosses(&mut EdgeWatch::new(Side::Right), &at(EdgeZone::default(), 0))
+    }
+}
+
+#[test]
+fn an_instant_sweep_goes_over_at_any_natural_angle() {
+    let sweeps = [
+        ("straight", Path::from(2300, 500).go(12, 0, 8, 40)),
+        ("down at 37 degrees", Path::from(2300, 500).go(12, 9, 8, 40)),
+        ("up at 60 degrees", Path::from(2400, 900).go(8, -14, 8, 40)),
+        (
+            "an arc",
+            Path::from(2480, 500)
+                .go(16, 0, 8, 1)
+                .go(16, 2, 8, 1)
+                .go(14, 4, 8, 1)
+                .go(12, 6, 8, 1)
+                .go(10, 8, 8, 1)
+                .go(8, 10, 8, 1)
+                .go(6, 10, 8, 20),
+        ),
+        ("1000 Hz", Path::from(2400, 500).go(1, 0, 1, 300)),
+        ("1000 Hz, slanted", Path::from(2400, 500).go(2, 1, 1, 300)),
+    ];
+    for (name, path) in sweeps {
+        assert_eq!(path.crosses_at_once(), Some(8), "{name}");
+        assert_eq!(path.clamped().crosses_at_once(), Some(8), "{name}, clamped to the screen");
+    }
+    // With many moves at the same time, by the clock.
+    let coarse = Path::from(2400, 500).go(1, 0, 1, 300).coarse_clock();
+    assert_eq!(coarse.crosses_at_once(), Some(16));
+    // Slowly, a moment's push.
+    let slow = Path::from(2520, 500).go(1, 0, 8, 80);
+    assert_eq!(slow.crosses_at_once(), Some(40));
+    let slow_and_slanted = Path::from(2520, 500).go(1, 1, 8, 80);
+    assert_eq!(slow_and_slanted.clamped().crosses_at_once(), Some(40));
+}
+
+#[test]
+fn a_brush_against_the_edge_stays_on_the_pc() {
+    let brushes = [
+        ("1000 Hz, 5 ms", Path::from(2400, 500).go(2, 0, 1, 84).go(-3, 0, 1, 40)),
+        ("125 Hz, one move", Path::from(2400, 500).go(16, 3, 8, 10).go(-10, 2, 8, 20)),
+        ("stopped there, nudged later", {
+            let there = Path::from(2400, 500).go(16, 0, 8, 10);
+            there.rest(62).go(0, 1, 8, 1).rest(350).go(0, 1, 8, 1).rest(350).go(1, 0, 8, 1)
+        }),
+        ("along it at 1000 Hz", Path::from(EDGE, 100).go(0, 1, 1, 900)),
+        ("along it, leaning on it", {
+            (0..90).fold(Path::from(EDGE, 100), |path, _| path.go(0, 1, 1, 9).go(1, 1, 1, 1))
+        }),
+        ("along it at 125 Hz", Path::from(EDGE, 100).go(0, 8, 8, 100)),
+    ];
+    for (name, path) in brushes {
+        for dwell in [0, 200] {
+            let over = path.crosses(&mut EdgeWatch::new(Side::Right), &at(EdgeZone::default(), dwell));
+            assert_eq!(over, None, "{name}, {dwell} ms");
+        }
+    }
+}
+
+#[test]
+fn a_slanted_push_counts_towards_a_delay_too() {
+    let sweep = Path::from(2300, 300).go(12, 9, 8, 80);
+    let over = |dwell| sweep.crosses(&mut EdgeWatch::new(Side::Right), &at(EdgeZone::default(), dwell));
+    assert_eq!(over(200), Some(200));
+    assert_eq!(over(400), Some(400), "never sooner than the delay");
+}
+
+#[test]
+fn the_corners_stay_on_the_pc() {
+    // Hard against the edge at `y`, for a second.
+    let push = |y| Path::from(2400, y).go(12, 0, 8, 140);
+    let over = |y, edge: FacingEdge| push(y).crosses(&mut EdgeWatch::new(Side::Right), &edge).is_some();
+    let whole = EdgeZone::default();
+    for dwell in [0, 200] {
+        let edge = at(whole, dwell);
+        // The X of a maximized window, and the end of the taskbar.
+        for y in [0, 15, 31, 1408, 1425, 1439] {
+            assert!(!over(y, edge), "{y}, {dwell} ms");
+        }
+        for y in [32, 60, 700, 1407] {
+            assert!(over(y, edge), "{y}, {dwell} ms");
+        }
+        // As big to the eye at 200 %.
+        assert!(!over(63, FacingEdge { dpi: 192, ..edge }));
+        assert!(over(64, FacingEdge { dpi: 192, ..edge }));
+    }
+    // Up and to the right, into the corner, and on along the top.
+    assert_eq!(Path::from(2400, 150).go(8, -7, 8, 100).crosses_at_once(), None);
+    // The smallest zone on a small screen still crosses below its corner.
+    let small = Bounds { bottom: 300, ..SCREEN };
+    let top = EdgeZone { position: ZonePosition::Top, height_percent: MIN_ZONE_HEIGHT };
+    let edge = FacingEdge { screen: small, ..at(top, 0) };
+    assert!(!over(5, edge));
+    assert!(over(20, edge));
+    assert!(!over(60, edge), "below the zone");
+}
+
+#[test]
+fn a_crossing_is_called_off_once_the_mouse_leaves_the_edge() {
+    let edge = at(EdgeZone::default(), 0);
+    assert!(!edge.left_by(Side::Right, EDGE + 9, 700), "still pushing");
+    assert!(!edge.left_by(Side::Right, EDGE - 3, 700), "a hand isn't that steady");
+    assert!(edge.left_by(Side::Right, EDGE - 8, 700));
+    assert!(!FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 8, 700));
+    assert!(edge.left_by(Side::Left, SCREEN.left + 8, 700));
+    assert!(!edge.left_by(Side::Left, SCREEN.left - 2, 700));
+
+    // For the X, but the edge came first: it slides up into the corner long
+    // before a phone shows its pointer.
+    let to_the_x = Path::from(2400, 300).go(10, -8, 8, 60);
+    let mut watch = EdgeWatch::new(Side::Right);
+    let mut moves = to_the_x.moves.iter();
+    let &(.., asked) = moves.find(|&&(x, y, ms)| watch.moved(x, y, ms, &edge)).expect("a sweep");
+    let &(.., left) = moves.find(|&&(x, y, _)| edge.left_by(Side::Right, x, y)).expect("in the corner");
+    assert!(left - asked < 200, "{} ms", left - asked);
+}
+
+#[test]
+fn back_from_the_phone_a_sweep_goes_over_again_at_once() {
+    let mut watch = EdgeWatch::new(Side::Right);
+    watch.disarm();
+    let edge = at(EdgeZone::default(), 0);
+    // Still pushing as it comes back, then a little into the PC's screen.
+    let back = Path::from(EDGE, 700).go(3, 0, 8, 30).go(-2, 0, 8, 10);
+    assert_eq!(back.crosses(&mut watch, &edge), None);
+    let wobble = Path { moves: Vec::new(), ..back }.go(8, 0, 8, 10);
+    assert_eq!(wobble.crosses(&mut watch, &edge), None, "not far enough back");
+    let away = Path { moves: Vec::new(), ..wobble }.go(-10, 0, 8, 20).go(12, 2, 8, 30);
+    assert_eq!(away.crosses(&mut watch, &edge), Some(8));
+    assert_eq!(watch.pushed_ms(), 8);
 }

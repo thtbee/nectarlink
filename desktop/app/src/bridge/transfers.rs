@@ -219,7 +219,9 @@ fn role_value(row: &Row, role: &str) -> QVariant {
             TransferState::Failed(TransferFailure::NoSpace) => "noSpace",
             TransferState::Failed(TransferFailure::Integrity) => "integrity",
             TransferState::Failed(TransferFailure::Interrupted) => "interrupted",
-            TransferState::Failed(TransferFailure::Other(_)) => "other",
+            TransferState::Failed(
+                TransferFailure::ShareAgain | TransferFailure::NoSpaceToWait | TransferFailure::Other(_),
+            ) => "other",
             _ => "",
         }),
         "savedPath" => text(&saved_path(row).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()),

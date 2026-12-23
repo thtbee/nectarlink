@@ -35,7 +35,7 @@ val appVersionCode: Int = run {
 }
 
 // F-Droid's update checker reads the version from android/app/version.properties, since
-// it can't run this file (metadata/app.nectarlink.yml). .github/scripts/set-version.sh
+// it can't run this file (android/fdroid/app.nectarlink.yml). .github/scripts/set-version.sh
 // writes both; a release that says otherwise there stops here, before it's tagged.
 if ('-' !in appVersion && '+' !in appVersion) {
     val written = Properties().apply { file("version.properties").reader().use { load(it) } }

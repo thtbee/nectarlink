@@ -29,9 +29,11 @@ pub struct NodeOptions {
     /// Connect only through a USB cable.
     #[uniffi(default = false)]
     pub usb_only: bool,
-    /// Where received files are put once complete (the app then moves them
-    /// where the user finds them).
+    /// Where received files are put once complete.
     pub downloads_dir: String,
+    /// Where the app copies received files on from, once they're complete:
+    /// `downloads_dir` when the user doesn't find them there.
+    pub copied_on_from: String,
     /// Loopback TCP port (`127.0.0.1:<port>`) for the USB tunnel on Android.
     #[uniffi(default = Some(53319))]
     pub usb_port: Option<u16>,
@@ -239,6 +241,7 @@ impl NectarlinkNode {
         config.away_mode = options.away_mode;
         config.usb_only = options.usb_only;
         config.downloads_dir = Some(PathBuf::from(options.downloads_dir));
+        config.copied_on_from = Some(PathBuf::from(options.copied_on_from));
         config.usb_port = options.usb_port;
         // Except in Apple's simulator, a build of its own that no phone runs: there the
         // "PC" the tests pair with is on the same Mac, at the same address.
@@ -259,6 +262,9 @@ impl NectarlinkNode {
         let (delivery, _thread) = spawn_event_delivery(listener).map_err(|e| NectarlinkError::Internal {
             reason: format!("can't start the event thread: {e}"),
         })?;
+        if let Err(e) = node.fail_lost_sends() {
+            tracing::warn!(error = %e, "can't look for shared files that are gone");
+        }
         runtime.spawn(async move {
             // What the app was given, so after a lag it gets only what it missed.
             let mut given = core::Resync::new();

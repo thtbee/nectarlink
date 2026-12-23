@@ -10,7 +10,7 @@ runs:
     - name: Download cargo-ndk (pinned, checked)
       shell: bash
       env:
-        # Keep in step with metadata/app.nectarlink.yml, which F-Droid builds with.
+        # Keep in step with android/fdroid/app.nectarlink.yml, which F-Droid builds with.
         CARGO_NDK_VERSION: "4.1.2"
         CARGO_NDK_SHA256: dc148bebbfcd7d5355e9858530d5a69c20ce69cf3268c54b9f63c60cb4c9a966
       run: |

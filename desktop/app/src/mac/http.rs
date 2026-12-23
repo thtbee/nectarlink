@@ -130,6 +130,14 @@ pub fn get_status(url: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
     curl_status(url, &[], &[], limit)
 }
 
+/// A GET for something that's no use late: it gives up soon, answers a
+/// redirect as it is and goes by the name `agent`.
+pub fn get_quick(url: &str, agent: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
+    // The last of an option given twice counts.
+    let extra = ["-A", agent, "--connect-timeout", "4", "--max-time", "12"].map(str::to_owned);
+    curl_status(url, &extra, &[], limit)
+}
+
 /// Runs curl for `url` with `extra` arguments, `stdin` as its input, and
 /// returns the final status and the answer.
 fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Result<(u16, Vec<u8>), String> {

@@ -43,6 +43,7 @@ QtObject {
     property string mediaTime: "remaining"
     property bool exclusivePlayback: false
     property bool discordPresence: false
+    property bool discordCover: false
     // Whether the app has a Discord application id (#925).
     property bool stubDiscordAvailable: false
     function discordPresenceAvailable() { return stubDiscordAvailable }

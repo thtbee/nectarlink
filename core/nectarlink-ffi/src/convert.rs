@@ -494,6 +494,8 @@ impl From<core::Transfer> for Transfer {
                         core::TransferFailure::NoSpace => "noSpace",
                         core::TransferFailure::Interrupted => "interrupted",
                         core::TransferFailure::Integrity => "integrity",
+                        core::TransferFailure::ShareAgain => "shareAgain",
+                        core::TransferFailure::NoSpaceToWait => "noSpaceToWait",
                         core::TransferFailure::Other(_) => "other",
                     }
                     .into(),

@@ -12,7 +12,7 @@ yanked = "deny"
 
 [licenses]
 # Permissive and weak-copyleft licenses that are compatible with both the
-# MPL-2.0 core libraries and the GPL-3.0-or-later apps (see LICENSING.md).
+# MPL-2.0 core libraries and the GPL-3.0-or-later apps (see LICENSES/LICENSING.md).
 allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",

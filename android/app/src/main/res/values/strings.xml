@@ -247,6 +247,8 @@
     <string name="transfer_no_space">There isn\'t enough space.</string>
     <string name="transfer_failed_integrity">The file arrived damaged. Send it again.</string>
     <string name="transfer_failed">The transfer didn\'t go through.</string>
+    <string name="transfer_share_again">NectarLink was closed before this was sent. Share it again.</string>
+    <string name="transfer_no_space_to_wait">The connection dropped, and this phone has no space to keep a copy for later. Share it again.</string>
     <string name="transfer_nothing">Those files can\'t be opened.</string>
     <string name="transfer_off_for">Files are turned off for %1$s.</string>
     <string name="transfer_pick_pc">Send to which PC?</string>

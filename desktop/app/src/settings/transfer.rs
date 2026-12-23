@@ -124,6 +124,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "syncDnd",
     // Sound and media
     "boostPhoneSpeaker",
+    "discordCover",
     "discordPresence",
     "exclusivePlayback",
     "mediaActiveAtBottom",

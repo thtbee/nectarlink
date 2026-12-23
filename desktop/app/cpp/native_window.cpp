@@ -56,8 +56,8 @@ static_assert(!supportsSystemBackdrop(19045));
 static_assert(!supportsSystemBackdrop(22000));
 static_assert(supportsSystemBackdrop(22621));
 
-// The frameless fallback has no non-client area on any of the four sides.
-constexpr long resizeHit(POINT pt, RECT client, int border, bool frameless)
+// The resize border along all four sides: the client area reaches under it.
+constexpr long resizeHit(POINT pt, RECT client, int border)
 {
     if (pt.y < border) {
         if (pt.x < border * 2)
@@ -66,30 +66,28 @@ constexpr long resizeHit(POINT pt, RECT client, int border, bool frameless)
             return HTTOPRIGHT;
         return HTTOP;
     }
-    if (frameless) {
-        if (pt.y >= client.bottom - border) {
-            if (pt.x < border * 2)
-                return HTBOTTOMLEFT;
-            if (pt.x >= client.right - border * 2)
-                return HTBOTTOMRIGHT;
-            return HTBOTTOM;
-        }
-        if (pt.x < border)
-            return HTLEFT;
-        if (pt.x >= client.right - border)
-            return HTRIGHT;
+    if (pt.y >= client.bottom - border) {
+        if (pt.x < border * 2)
+            return HTBOTTOMLEFT;
+        if (pt.x >= client.right - border * 2)
+            return HTBOTTOMRIGHT;
+        return HTBOTTOM;
     }
+    if (pt.x < border)
+        return HTLEFT;
+    if (pt.x >= client.right - border)
+        return HTRIGHT;
     return HTCLIENT;
 }
 
 constexpr RECT kTestClient { 0, 0, 800, 600 };
-static_assert(resizeHit({ 7, 300 }, kTestClient, 8, true) == HTLEFT);
-static_assert(resizeHit({ 792, 300 }, kTestClient, 8, true) == HTRIGHT);
-static_assert(resizeHit({ 400, 592 }, kTestClient, 8, true) == HTBOTTOM);
-static_assert(resizeHit({ 0, 599 }, kTestClient, 8, true) == HTBOTTOMLEFT);
-static_assert(resizeHit({ 799, 599 }, kTestClient, 8, true) == HTBOTTOMRIGHT);
-static_assert(resizeHit({ 799, 599 }, kTestClient, 8, false) == HTCLIENT);
-static_assert(resizeHit({ 799, 0 }, kTestClient, 8, false) == HTTOPRIGHT);
+static_assert(resizeHit({ 7, 300 }, kTestClient, 8) == HTLEFT);
+static_assert(resizeHit({ 792, 300 }, kTestClient, 8) == HTRIGHT);
+static_assert(resizeHit({ 400, 592 }, kTestClient, 8) == HTBOTTOM);
+static_assert(resizeHit({ 0, 599 }, kTestClient, 8) == HTBOTTOMLEFT);
+static_assert(resizeHit({ 799, 599 }, kTestClient, 8) == HTBOTTOMRIGHT);
+static_assert(resizeHit({ 400, 300 }, kTestClient, 8) == HTCLIENT);
+static_assert(resizeHit({ 799, 0 }, kTestClient, 8) == HTTOPRIGHT);
 
 // With ExpandedClientAreaHint, Qt adds a child window that paints a title bar
 // of its own: an opaque strip with the icon, the title and the buttons. The
@@ -818,19 +816,16 @@ long NativeWindow::hitTest(int screenX, int screenY) const
     POINT pt { screenX, screenY };
     ScreenToClient(hwnd, &pt);
 
-    // The system title bar is gone, and with it the top resize border.
-    // A window of fixed size has none.
-    if (!IsZoomed(hwnd) && minimumSize() != maximumSize()) {
+    // The system title bar is gone, and with it the system's resize border.
+    // A window that fills the screen or has a fixed size has none.
+    if (!IsZoomed(hwnd) && !windowStates().testFlag(Qt::WindowFullScreen) && minimumSize() != maximumSize()) {
         const UINT dpi = GetDpiForWindow(hwnd);
         const int border = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-        const bool frameless = !systemBackdropSupported();
-        if (frameless || pt.y < border) {
-            RECT client {};
-            GetClientRect(hwnd, &client);
-            const long hit = resizeHit(pt, client, border, frameless);
-            if (hit != HTCLIENT)
-                return hit;
-        }
+        RECT client {};
+        GetClientRect(hwnd, &client);
+        const long hit = resizeHit(pt, client, border);
+        if (hit != HTCLIENT)
+            return hit;
     }
 
     const qreal dpr = devicePixelRatio();
@@ -885,14 +880,16 @@ bool NativeWindow::nativeEvent(const QByteArray &eventType, void *message, qintp
             return true;
         }
         break;
-    case WM_NCHITTEST: {
-        const long hit = hitTest(GET_X_LPARAM(msg->lParam), GET_Y_LPARAM(msg->lParam));
-        if (hit != HTCLIENT) {
-            *result = hit;
-            return true;
-        }
-        break;
-    }
+    case WM_NCHITTEST:
+        // Never left to Qt, HTCLIENT neither. With ExpandedClientAreaHint, Qt
+        // does more here than answer: over the place of its own title bar's
+        // buttons it closes, maximizes or minimizes the window, and beside
+        // them it makes up a press, whenever GetAsyncKeyState isn't 0. That is
+        // also so after a click that's over (the lowest bit: pressed since
+        // someone last asked), so the click that closed a window above this one
+        // closed this one too, without a mouse message (#1653).
+        *result = hitTest(GET_X_LPARAM(msg->lParam), GET_Y_LPARAM(msg->lParam));
+        return true;
     // The maximize button reports HTMAXBUTTON, so its input arrives as
     // non-client messages. Handle them here and keep DefWindowProc from
     // drawing and tracking a classic button.

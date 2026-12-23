@@ -49,7 +49,7 @@ class PullRequests(unittest.TestCase):
 
     def test_the_store_recipes_build_the_android_app(self):
         # The F-Droid recipe and the store texts go with the app's store builds.
-        self.assertEqual(ran(pr("metadata/app.nectarlink.yml")), {"code", "android", "fast_profile"})
+        self.assertEqual(ran(pr("android/fdroid/app.nectarlink.yml")), {"code", "android", "fast_profile"})
         self.assertEqual(ran(pr("fastlane/metadata/android/en-US/full_description.txt")), {"code", "android", "fast_profile"})
 
     def test_the_play_builds_own_checks_run_when_it_changes(self):
@@ -198,7 +198,7 @@ class PullRequests(unittest.TestCase):
 
     def test_the_changelog_runs_the_core_tests(self):
         # whats_new.rs embeds CHANGELOG.md and its Chinese, and tests them.
-        for paths in (["CHANGELOG.md"], ["CHANGELOG.zh-CN.md"], ["CHANGELOG.md", "android/app/build.gradle.kts"]):
+        for paths in (["CHANGELOG.md"], ["docs/CHANGELOG.zh-CN.md"], ["CHANGELOG.md", "android/app/build.gradle.kts"]):
             self.assertTrue({"core", "android", "desktop"} <= ran(pr(*paths)))
         self.assertEqual(classify(["CHANGELOG.md"], "push"), classify([], "all"))
 

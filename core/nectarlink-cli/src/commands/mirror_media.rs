@@ -36,7 +36,7 @@ pub(crate) async fn input(
             })
             .collect(),
         InputArg::Scroll { x, y, notches } => {
-            vec![MirrorInput::Scroll { x: *x, y: *y, dx: 0.0, dy: *notches }]
+            vec![MirrorInput::Scroll { x: *x, y: *y, dx: 0.0, dy: *notches, page: false }]
         }
         InputArg::Key { key } => vec![MirrorInput::Key { key: key.clone() }],
         InputArg::Type { text } => vec![MirrorInput::Text { text: text.clone() }],

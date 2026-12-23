@@ -271,10 +271,19 @@ change things that need a step from you, and its notes say so.
   **Video**. If you've arranged Home, add it in **Customize**. Thanks to
   [@jimbodetritus](https://github.com/jimbodetritus) for the idea
   ([#1658](https://github.com/thtbee/nectarlink/issues/1658)).
+- **The player's icon and the song's cover in your Discord status.** It says "Listening to Firefox", or
+  whichever player it is, with that player's icon in the corner. To have the song's cover as the picture,
+  turn on **Show the song's cover** under **Show what's playing in Discord**. It's off by default,
+  because NectarLink sends the title and artist to MusicBrainz to find the cover. Thanks to the person on
+  Discord who asked.
 
 ### Changed
 
 - **Files go faster over Wi-Fi,** most of all where the signal drops packets.
+- **Files from the PC go straight into Downloads** on phones with Android 11 or newer. They were
+  received elsewhere and then copied, which took twice their size in free space. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1673](https://github.com/thtbee/nectarlink/issues/1673),
+  [#1700](https://github.com/thtbee/nectarlink/pull/1700)).
 - **Home closes up columns no card uses** on the PC, so hiding the last card on one side leaves no gap.
   **Customize** still shows them all. Thanks to [@pederbe](https://github.com/pederbe)
   ([#1622](https://github.com/thtbee/nectarlink/pull/1622)).
@@ -336,9 +345,29 @@ change things that need a step from you, and its notes say so.
   screen now turns with the phone, upright too, and a rotate button turns it the other way. A
   zoom in full screen can fill the black beside the picture. **Screen** opens a list of the PC's
   screens to pick one. Thanks to [@lsgrrd](https://github.com/lsgrrd).
+- **Files shared from another app on the phone are no longer copied first,** which took their size in
+  free space again. That's now only done when they have to wait, for the PC or for other files. If the
+  app is closed halfway, it says that the file has to be shared again. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1674](https://github.com/thtbee/nectarlink/issues/1674),
+  [#1701](https://github.com/thtbee/nectarlink/pull/1701)).
 
 ### Fixed
 
+- **Beside this PC goes over quickly when you mean it, and not when you don't.** With **Edge delay** on
+  **Instant**, a move into the edge counts at any angle and with any mouse, and phones show their pointer
+  sooner. Move away before it shows, or click, and the mouse stays on the PC. The corners stay with the PC
+  too, so going for a window's X doesn't take the mouse to the phone. On Android 13 and older it also comes
+  back sooner after moving slowly. Thanks to [@hichamb1](https://github.com/hichamb1) for the report and
+  the videos ([#1411](https://github.com/thtbee/nectarlink/issues/1411)).
+- **Page Up and Page Down go to the next Reel.** With the PC's mouse on the phone they could stop halfway
+  between two in Instagram Reels, and then did nothing. Each press is a full page now, also when you press
+  quickly or hold the key. Update both the PC and the phone. Thanks to
+  [@hichamb1](https://github.com/hichamb1) for the report and the video
+  ([#1633](https://github.com/thtbee/nectarlink/issues/1633)).
+- **Dragging from the Files app to the screen's edge brings out the pill.** Files and other newer Windows
+  apps start a drag in a way NectarLink didn't notice, so nothing came out at the **Drop edge**. Thanks to
+  [@zknld](https://github.com/zknld) for the report
+  ([#1703](https://github.com/thtbee/nectarlink/issues/1703)).
 - **Pair with the phone's camera before setup is done.** After scanning the PC's code, the phone stayed on
   setup's first page and never showed the code to compare. It goes to pairing now, and on to what's left
   of setup after it. Opening the same code again asks again.

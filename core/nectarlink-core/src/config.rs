@@ -37,6 +37,9 @@ pub struct NodeConfig {
     /// Where received files go once complete. `None`: a `received` folder
     /// in `data_dir`.
     pub downloads_dir: Option<PathBuf>,
+    /// The app copies files received into this folder on to another before it
+    /// deletes them, so receiving there needs room for that copy too.
+    pub copied_on_from: Option<PathBuf>,
     /// Capabilities this device offers beyond the ones every build does
     /// (docs/protocol/capabilities.md), e.g. `media.control`.
     pub capabilities: Vec<String>,
@@ -186,6 +189,7 @@ impl NodeConfig {
             port: 0,
             key_protector: None,
             downloads_dir: None,
+            copied_on_from: None,
             capabilities: vec![nectarlink_protocol::capabilities::CAMERA_CONTINUITY.into()],
             localsend_port,
             usb_port: None,

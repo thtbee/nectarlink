@@ -7,7 +7,7 @@
 **First reviewed:** 2026-10-10. **Checked against the code and corrected:** 2026-11-05, for 0.1.5.
 **Scope:** every network, local IPC, elevated privilege, shared-memory and filesystem surface in `nectarlink-protocol`, `nectarlink-core`, `nectarlink-adb`, `nectarlink-desktop`, `nectarlink-vcam` and the Android app.
 
-This is a review by the project, not an independent audit. It says what the code does and names what isn't protected. For the design, see [`docs/technical/security-model.md`](technical/security-model.md). To report a problem, see [`SECURITY.md`](../SECURITY.md).
+This is a review by the project, not an independent audit. It says what the code does and names what isn't protected. For the design, see [`docs/technical/security-model.md`](technical/security-model.md). To report a problem, see [`SECURITY.md`](../.github/SECURITY.md).
 
 ---
 

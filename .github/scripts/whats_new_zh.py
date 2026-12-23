@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Chinese What's new (CHANGELOG.zh-CN.md) against CHANGELOG.md.
+"""The Chinese What's new (docs/CHANGELOG.zh-CN.md) against CHANGELOG.md.
 
     python .github/scripts/whats_new_zh.py            # check
     python .github/scripts/whats_new_zh.py --update   # rewrite the list
 
 What's new shows one line per entry: its bold lead, or its first sentence.
-CHANGELOG.zh-CN.md has those lines, each with its Chinese under it:
+docs/CHANGELOG.zh-CN.md has those lines, each with its Chinese under it:
 
     - Hide the tray icon
       隐藏托盘图标
@@ -31,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ENGLISH = "CHANGELOG.md"
-CHINESE = "CHANGELOG.zh-CN.md"
+CHINESE = "docs/CHANGELOG.zh-CN.md"
 UNUSED = "Unused"
 # Two lines of the PC's panel, in half-width characters.
 MAX_WIDTH = 96
@@ -44,8 +44,8 @@ English line, indented by two spaces, as plain text on one line: no `**`,
 backticks or links, no full stop, and at most 48 characters. Leave the English
 line as it is; the apps find the Chinese by it. A line without Chinese shows
 in English. Names of features and settings are the ones the app shows in
-Chinese ([docs/translating.md](docs/translating.md)). The whole entry behind a
-line is in [CHANGELOG.md](CHANGELOG.md).
+Chinese ([docs/translating.md](translating.md)). The whole entry behind a
+line is in [CHANGELOG.md](../CHANGELOG.md).
 
 `python .github/scripts/whats_new_zh.py --update` adds the lines that are
 missing.
@@ -182,7 +182,7 @@ def compare(english, chinese):
 
 
 def updated(english, chinese):
-    """CHANGELOG.zh-CN.md with every line of the newest version, and all the Chinese it had."""
+    """docs/CHANGELOG.zh-CN.md with every line of the newest version, and all the Chinese it had."""
     versions = changelog(english)
     _, texts, _ = translations(chinese)
     out, placed = [INTRO], set()

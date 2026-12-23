@@ -277,7 +277,8 @@ fn transfer_code(state: &TransferState) -> Code {
             TransferFailure::NoSpace => Code::NoSpace,
             TransferFailure::Interrupted => Code::Interrupted,
             TransferFailure::Integrity => Code::Integrity,
-            TransferFailure::Other(_) => Code::Other,
+            TransferFailure::NoSpaceToWait => Code::NoSpace,
+            TransferFailure::ShareAgain | TransferFailure::Other(_) => Code::Other,
         },
         _ => Code::Other,
     }

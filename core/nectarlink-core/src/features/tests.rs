@@ -1560,6 +1560,7 @@ fn the_capability_list_matches_the_core() {
     for (kind, os, sender) in [
         (DeviceKind::Phone, "android", "phone/android"),
         (DeviceKind::Tablet, "android", "phone/android"),
+        (DeviceKind::Phone, "ios", "phone/ios"),
         (DeviceKind::Desktop, "windows", "pc/windows"),
         (DeviceKind::Laptop, "windows", "pc/windows"),
         (DeviceKind::Desktop, "linux", "pc/linux"),

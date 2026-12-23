@@ -222,6 +222,8 @@
     <string name="transfer_no_space">L\'espace de stockage est insuffisant.</string>
     <string name="transfer_failed_integrity">Le fichier est arrivé endommagé. Renvoyez-le.</string>
     <string name="transfer_failed">Le transfert n\'a pas abouti.</string>
+    <string name="transfer_share_again">NectarLink a été fermé avant la fin de l’envoi. Partagez-le à nouveau.</string>
+    <string name="transfer_no_space_to_wait">La connexion a été perdue et ce téléphone n’a pas la place de garder une copie pour plus tard. Partagez-le à nouveau.</string>
     <string name="transfer_nothing">Impossible d\'ouvrir ces fichiers.</string>
     <string name="transfer_off_for">Les fichiers sont désactivés pour %1$s.</string>
     <string name="transfer_pick_pc">Envoyer vers quel PC ?</string>

@@ -498,3 +498,28 @@ fn a_change_right_after_another_is_told_at_the_end_of_the_window() {
     assert_eq!(st.peers_watching("Music", at(5_000)), (vec![other], None));
     assert_eq!(st.last_changed.len(), 1);
 }
+
+#[test]
+fn only_the_part_files_of_saves_are_cleared() {
+    let dir = tempfile::tempdir().unwrap();
+    let part = dir.path().join(save_part_name());
+    std::fs::write(&part, b"half a file").unwrap();
+    let kept = [
+        "photo.jpg",
+        ".notes.nectarlink-part",
+        ".0011223344556677.nectarlink-part.txt",
+        "0011223344556677.nectarlink-part",
+        ".00112233445566zz.nectarlink-part",
+    ];
+    for name in kept {
+        std::fs::write(dir.path().join(name), b"the user's").unwrap();
+    }
+    let folder = dir.path().join(".8899aabbccddeeff.nectarlink-part");
+    std::fs::create_dir(&folder).unwrap();
+
+    clear_save_parts(dir.path());
+    assert!(!part.exists());
+    assert!(kept.iter().all(|name| dir.path().join(name).exists()));
+    assert!(folder.is_dir());
+    clear_save_parts(&dir.path().join("missing"));
+}

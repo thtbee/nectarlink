@@ -23,7 +23,9 @@ pub(super) fn clipboard_owner_path() -> Option<String> {
     window_process_path(owner)
 }
 
-fn window_process_path(hwnd: HWND) -> Option<String> {
+/// Full executable path of the process `hwnd` belongs to, or `None` when it
+/// can't be queried.
+pub(in super::super) fn window_process_path(hwnd: HWND) -> Option<String> {
     let mut pid = 0u32;
     // SAFETY: queries the owning process of a window handle; a stale handle gives 0.
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };

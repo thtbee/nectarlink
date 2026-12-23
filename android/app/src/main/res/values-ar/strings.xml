@@ -229,6 +229,8 @@
     <string name="transfer_no_space">لا توجد مساحة كافية.</string>
     <string name="transfer_failed_integrity">وصل الملف تالفًا. أرسله مرة أخرى.</string>
     <string name="transfer_failed">لم تكتمل عملية النقل.</string>
+    <string name="transfer_share_again">أُغلق NectarLink قبل اكتمال الإرسال. شاركه مرة أخرى.</string>
+    <string name="transfer_no_space_to_wait">انقطع الاتصال، ولا توجد مساحة على هذا الهاتف لحفظ نسخة لإرسالها لاحقًا. شاركه مرة أخرى.</string>
     <string name="transfer_nothing">لا يمكن فتح هذه الملفات.</string>
     <string name="transfer_off_for">ميزة الملفات متوقفة لـ %1$s.</string>
     <string name="transfer_pick_pc">إرسال إلى أي جهاز كمبيوتر؟</string>
