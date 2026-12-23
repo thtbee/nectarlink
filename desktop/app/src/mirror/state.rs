@@ -132,6 +132,11 @@ pub(super) struct SavedWindows {
     /// (Ctrl + mouse wheel); missing is 100.
     #[serde(default)]
     pub(super) zoom: HashMap<String, u32>,
+    /// The same for an app in `fixed`: there a zoom moves the display's density
+    /// away from the phone's own, which is what that mode is for, so one chosen
+    /// for the flexible display isn't carried over (#1535).
+    #[serde(default)]
+    pub(super) fixed_zoom: HashMap<String, u32>,
     /// `<device>/<pkg>` (or `<device>/#screen`) shown with light and dark
     /// swapped, for apps with no dark mode of their own.
     #[serde(default)]
@@ -150,6 +155,21 @@ impl SavedWindows {
             .unwrap_or_default()
     }
 
+    /// How big the app of `key` draws in its window as it's shown now, in percent.
+    pub(super) fn zoom_of(&self, key: &str) -> u32 {
+        let zooms = if self.fixed.contains(key) { &self.fixed_zoom } else { &self.zoom };
+        zooms.get(key).copied().unwrap_or(100)
+    }
+
+    pub(super) fn set_zoom(&mut self, key: String, zoom: u32) {
+        let zooms = if self.fixed.contains(&key) { &mut self.fixed_zoom } else { &mut self.zoom };
+        if zoom == 100 {
+            zooms.remove(&key);
+        } else {
+            zooms.insert(key, zoom);
+        }
+    }
+
     /// Drops everything of `device`; whether there was anything.
     pub(super) fn forget(&mut self, device: &DeviceId) -> bool {
         let before = self.len();
@@ -157,13 +177,19 @@ impl SavedWindows {
         self.recent.remove(&id);
         self.geometry.retain(|key, _| !key.starts_with(&theirs));
         self.zoom.retain(|key, _| !key.starts_with(&theirs));
+        self.fixed_zoom.retain(|key, _| !key.starts_with(&theirs));
         self.fixed.retain(|key| !key.starts_with(&theirs));
         self.dark.retain(|key| !key.starts_with(&theirs));
         self.len() != before
     }
 
     fn len(&self) -> usize {
-        self.recent.len() + self.geometry.len() + self.zoom.len() + self.fixed.len() + self.dark.len()
+        self.recent.len()
+            + self.geometry.len()
+            + self.zoom.len()
+            + self.fixed_zoom.len()
+            + self.fixed.len()
+            + self.dark.len()
     }
 
     pub(super) fn save(&self) {

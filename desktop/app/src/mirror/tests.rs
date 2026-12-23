@@ -563,6 +563,7 @@ fn an_unpaired_phones_windows_are_forgotten() {
         saved.recent.insert(device.to_string(), vec!["com.example.bank".into()]);
         saved.geometry.insert(app.clone(), geometry);
         saved.zoom.insert(app.clone(), 120);
+        saved.fixed_zoom.insert(app.clone(), 90);
         saved.fixed.insert(app.clone());
         saved.dark.insert(app);
     }
@@ -572,6 +573,27 @@ fn an_unpaired_phones_windows_are_forgotten() {
     assert!(json.contains(&kept.to_string()));
     assert_eq!((saved.recent.len(), saved.geometry.len(), saved.zoom.len()), (1, 1, 1));
     assert!(!saved.forget(&gone), "nothing left of it");
+}
+
+/// Turning Flex mode off is what makes taps land right in a game that goes by the
+/// phone's own density: a zoom from before moved them again (#1535).
+#[test]
+fn a_zoom_chosen_in_flex_mode_stays_there() {
+    use super::state::SavedWindows;
+    let game = "phone/com.example.game";
+    // As saved by a version with one zoom for both.
+    let mut saved: SavedWindows =
+        serde_json::from_str(r#"{"zoom": {"phone/com.example.game": 130}}"#).unwrap();
+    assert_eq!(saved.zoom_of(game), 130);
+    saved.fixed.insert(game.into());
+    assert_eq!(saved.zoom_of(game), 100, "the phone's own density");
+
+    saved.set_zoom(game.into(), 90);
+    assert_eq!(saved.zoom_of(game), 90, "one chosen here is kept");
+    saved.fixed.remove(game);
+    assert_eq!(saved.zoom_of(game), 130, "and Flex mode still has its own");
+    saved.set_zoom(game.into(), 100);
+    assert!(saved.zoom.is_empty() && saved.fixed_zoom.len() == 1);
 }
 
 #[test]

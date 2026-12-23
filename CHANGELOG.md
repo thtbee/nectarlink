@@ -407,7 +407,8 @@ change things that need a step from you, and its notes say so.
 - **Files in a phone's folder that Windows calls corrupt are made again** (error 0x8007016B,
   [#1598](https://github.com/thtbee/nectarlink/issues/1598)).
 - **With Flex mode off, app windows use the phone's own size and density,** so taps land right in games
-  that need it ([#1535](https://github.com/thtbee/nectarlink/issues/1535)).
+  that need it ([#1535](https://github.com/thtbee/nectarlink/issues/1535)). A zoom you chose with Flex
+  mode on isn't used with it off.
 - **USB only takes hold at once when it's on only on the phone,** and the session stays on the cable.
   It could drop now and then as the PC went back to Wi-Fi.
 - **With two PCs connected, the phone's Home shows the same one at every start.** It was whichever

@@ -122,11 +122,12 @@ pub(super) fn finish_restart(window: Window) -> bool {
     was
 }
 
-/// How big an app window's app draws, in percent (100 unless changed).
+/// How big an app window's app draws, in percent (100 unless changed). With the
+/// flexible display off it has a zoom of its own.
 pub fn zoom(window: &Window) -> u32 {
     state(|s| {
         let pkg = s.windows.get(window).and_then(|w| w.pkg.as_deref())?;
-        s.saved.zoom.get(&format!("{}/{pkg}", window.device)).copied()
+        Some(s.saved.zoom_of(&format!("{}/{pkg}", window.device)))
     })
     .unwrap_or(100)
 }
@@ -152,12 +153,7 @@ pub fn change_zoom(window: Window, steps: i32) -> bool {
     }
     let saved = state(|s| {
         let pkg = s.windows.get(&window).and_then(|w| w.pkg.clone())?;
-        let key = format!("{}/{pkg}", window.device);
-        if new == 100 {
-            s.saved.zoom.remove(&key);
-        } else {
-            s.saved.zoom.insert(key, new);
-        }
+        s.saved.set_zoom(format!("{}/{pkg}", window.device), new);
         s.saved.save();
         Some(())
     });
