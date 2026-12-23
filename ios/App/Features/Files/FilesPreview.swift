@@ -2,6 +2,7 @@
 #if DEBUG
 import Foundation
 import NectarlinkCore
+import NectarlinkShared
 import SwiftUI
 import UIKit
 
@@ -22,6 +23,10 @@ enum FilesPreview {
         case sendWhich = "send-which"
         case scanReview = "scan-review"
         case scan
+        /// Received files, one of them large, and a paired PC the share sheet can read.
+        case shareFrom = "share-from"
+        /// Takes what the share sheet left, and shows how it's sent.
+        case outbox
     }
 
     nonisolated static func requested(in arguments: [String] = ProcessInfo.processInfo.arguments) -> State? {
@@ -43,7 +48,8 @@ enum FilesPreview {
         guard requested() != nil else { return nil }
         try? FileManager.default.removeItem(at: folder)
         return TransferCenter(
-            sources: OutgoingSources(root: folder.appending(path: "Outgoing")), outbox: nil,
+            sources: OutgoingSources(root: folder.appending(path: "Outgoing")),
+            outbox: requested() == .outbox ? AppGroup.container.map(Outbox.init(group:)) : nil,
             received: ReceivedStore(root: folder.appending(path: "Received"), notes: folder.appending(path: "received.json")),
             defaults: UserDefaults(suiteName: "app.nectarlink.files-preview") ?? .standard,
             makeRun: { GrantedRun() }, notify: { _, _ in }
@@ -65,6 +71,21 @@ enum FilesPreview {
             model.apply([.transfer(transfer: transfer)])
             center.apply(transfer)
             router.homePath = [.received]
+        case .shareFrom:
+            fill(center.received)
+            let large = folder.appending(path: "Received/Holiday.mov")
+            FileManager.default.createFile(atPath: large.path, contents: nil)
+            try? FileHandle(forWritingTo: large).truncate(atOffset: 600_000_000)
+            if let place = AppGroup.snapshot {
+                let known = Snapshot.PC(id: pc.id, name: pc.name, os: pc.os, link: .connected)
+                try? Snapshot(writtenMs: 0, connectedOnce: true, selected: pc.id, pcs: [known]).write(to: place)
+            }
+            router.homePath = [.received]
+        case .outbox:
+            model.preview(Sender(model), pcs: [pc])
+            router.sheet = .sendFiles
+            center.nodeStarted()
+            report()
         case .sendWhich:
             center.preview(SendJob(pc: pc.id, picked: 1), undecided: OutgoingSources.Batch(id: UUID(), pc: "gone", created: .now))
             router.sheet = .sendWaiting
@@ -75,9 +96,40 @@ enum FilesPreview {
         }
     }
 
+    /// A core that has sent everything as soon as it's asked to.
+    private final class Sender: NectarlinkNode, @unchecked Sendable {
+        private weak var model: AppModel?
+
+        convenience init(_ model: AppModel) {
+            self.init(noHandle: .init())
+            self.model = model
+        }
+
+        override func peerOffers(id: String, capability: String) throws -> Bool { true }
+        override func sendQueue(peerId: String?) throws -> [FfiQueueItem] { [] }
+        override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String {
+            let names = files.map { if case .uri(let name, _, _) = $0 { name } else { "?" } }
+            await MainActor.run { [model] in
+                let sent = PreviewModel.transfer("shared", .outgoing, names, total: 600_000_000, done: 600_000_000, .done(saved: []))
+                model?.apply([.transfer(transfer: sent)])
+            }
+            return "shared"
+        }
+    }
+
+    /// Copies how much memory the share sheet used to where a UI test asks for it.
+    private static func report() {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "-nl-files-report"), arguments.indices.contains(flag + 1),
+              let memory = AppGroup.container?.appending(path: ShareNotice.memoryFile) else { return }
+        try? FileManager.default.copyItem(at: memory, to: URL(filePath: arguments[flag + 1]))
+        try? FileManager.default.removeItem(at: memory)
+    }
+
     /// What the send sheet shows instead of Apple's picker.
     static func job(_ model: AppModel) -> SendJob? {
         guard let state = requested(), let pc = model.pc else { return nil }
+        if state == .outbox { return TransferCenter.shared.jobs.first }
         let sizes: [Int64] = [600_000_000, 200_000_000, 100_000_000, 1_500_000_000]
         let job = SendJob(pc: pc.id, picked: sizes.count)
         var batch = OutgoingSources.Batch(id: job.id, pc: pc.id, created: .now)

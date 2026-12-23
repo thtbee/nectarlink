@@ -9,4 +9,9 @@ public enum ShareNotice {
     /// Where a tap on one of our notifications leads.
     public static let placeKey = "nl.open"
     public static let outboxPlace = "outbox"
+
+    #if DEBUG
+    /// The most memory the share sheet used, in bytes, for a UI test to check.
+    public static let memoryFile = "share-memory.txt"
+    #endif
 }

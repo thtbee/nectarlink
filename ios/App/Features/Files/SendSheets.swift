@@ -111,7 +111,13 @@ struct SendFlow: View {
         }
         .onChange(of: count, initial: true) { start() }
         #if DEBUG
-        .onAppear { if job == nil { job = FilesPreview.job(model) } }
+        .task {
+            // The one from the share sheet comes a moment later.
+            for _ in 0..<50 where job == nil && FilesPreview.requested() != nil {
+                job = FilesPreview.job(model)
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
         #endif
     }
 
