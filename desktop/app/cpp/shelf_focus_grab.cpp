@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "shelf_focus_grab.h"
 
+#include "wayland_client_dyn.h"
+
 #include "hyprland-focus-grab-v1-client-protocol.h"
+#include <QtCore/QLibrary>
 #include <QtCore/QTimer>
 #include <QtCore/QVariant>
 #include <QtGui/QGuiApplication>
@@ -10,7 +13,36 @@
 #include <qpa/qplatformnativeinterface.h>
 #include <cstring>
 
+decltype(nl_wl_proxy_marshal_flags) nl_wl_proxy_marshal_flags = nullptr;
+decltype(nl_wl_proxy_get_version) nl_wl_proxy_get_version = nullptr;
+decltype(nl_wl_proxy_add_listener) nl_wl_proxy_add_listener = nullptr;
+decltype(nl_wl_proxy_destroy) nl_wl_proxy_destroy = nullptr;
+const struct wl_interface *nl_wl_registry_interface = nullptr;
+const struct wl_interface nl_wl_surface_interface = { "wl_surface", 1, 0, nullptr, 0, nullptr };
+
 namespace {
+template <typename T>
+bool find(QLibrary &library, const char *name, T &out)
+{
+    out = reinterpret_cast<T>(library.resolve(name));
+    return out != nullptr;
+}
+
+// Whether libwayland-client is there with all this needs of it.
+bool waylandClientLoaded()
+{
+    static const bool loaded = []() {
+        QLibrary library(QStringLiteral("wayland-client"), 0);
+        library.setLoadHints(QLibrary::PreventUnloadHint);
+        return find(library, "wl_proxy_marshal_flags", nl_wl_proxy_marshal_flags)
+            && find(library, "wl_proxy_get_version", nl_wl_proxy_get_version)
+            && find(library, "wl_proxy_add_listener", nl_wl_proxy_add_listener)
+            && find(library, "wl_proxy_destroy", nl_wl_proxy_destroy)
+            && find(library, "wl_registry_interface", nl_wl_registry_interface);
+    }();
+    return loaded;
+}
+
 class ShelfFocusGrab final : public QObject {
 public:
     ShelfFocusGrab(QWindow *window, wl_display *display)
@@ -134,7 +166,7 @@ void syncShelfFocusGrab(QWindow *window)
     auto *grab = static_cast<ShelfFocusGrab *>(window->property("_nl_shelf_focus_grab").value<QObject *>());
     if (!grab) {
         auto *wayland = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>();
-        if (!wayland || !wayland->display())
+        if (!wayland || !wayland->display() || !waylandClientLoaded())
             return;
         grab = new ShelfFocusGrab(window, wayland->display());
         window->setProperty("_nl_shelf_focus_grab", QVariant::fromValue(static_cast<QObject *>(grab)));

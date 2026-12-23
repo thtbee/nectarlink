@@ -36,11 +36,13 @@ QT_LIBS=(
     Qt6QuickControls2Fusion Qt6QuickControls2FusionStyleImpl
     Qt6QuickDialogs2 Qt6QuickDialogs2QuickImpl Qt6QuickDialogs2Utils
     Qt6LabsFolderListModel
+    LayerShellQtInterface
     icui18n icuuc icudata
 )
 
 # Plugin folders: X11 and Wayland with their integrations, the desktop's
 # theme and portal (file dialogs on Wayland and in Flatpak-style sandboxes),
+# LayerShellQt's plugin (build-layer-shell-qt.sh puts it with Qt's own),
 # the image formats photos and thumbnails load (JPEG, GIF), and SVG icons,
 # which the tray's are. Whole, but for QT_PLUGINS_LEFT_OUT.
 QT_PLUGIN_DIRS=(
@@ -55,7 +57,7 @@ QT_PLUGIN_DIRS=(
 )
 
 # What those folders have that a desktop never loads: displays without one
-# (a bare console, VNC, tests), Wayland shells other than xdg-shell, the
+# (a bare console, VNC, tests), Qt's Wayland shells other than xdg-shell, the
 # parts for a compositor written with Qt, and SVG as a picture format (the
 # tray's icons go through iconengines; the app shows only photo formats).
 QT_PLUGINS_LEFT_OUT=(

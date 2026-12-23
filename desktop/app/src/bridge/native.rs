@@ -65,8 +65,8 @@ pub mod ffi {
         /// Primary work area and current pointer in the same logical coordinates.
         #[cfg(windows)]
         fn shelf_edge_sample() -> Vec<i32>;
-        /// Whether LayerShellQt is compiled in, Qt is on Wayland, and its shell
-        /// integration plugin is available to load (Linux).
+        /// Whether Qt is on Wayland and LayerShellQt is there for this Qt
+        /// (Linux). Loads it, so ask only on a desktop with layer-shell.
         #[allow(dead_code)]
         fn linux_layer_shell_ready() -> bool;
         /// Promotes Wayland overlay windows (Island, Shelf, Laser) to

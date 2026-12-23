@@ -86,8 +86,8 @@ pub mod qobject {
         /// Running under Hyprland, which tiles a window that no layer-shell
         /// places: the app floats and places Nectar Island itself.
         #[qproperty(bool, on_hyprland)]
-        /// Running on Wayland with wlr-layer-shell support compiled in, plugin
-        /// present, and `zwlr_layer_shell_v1` advertised by the compositor.
+        /// Running on Wayland with LayerShellQt present and
+        /// `zwlr_layer_shell_v1` advertised by the compositor.
         #[qproperty(bool, layer_shell_supported)]
         /// Selected navigation page and device index, kept in Rust across tray
         /// unloads so the window can be destroyed in the background.
@@ -532,12 +532,17 @@ pub(crate) fn layer_shell_supported() -> bool {
     *SUPPORTED.get_or_init(layer_shell_available)
 }
 
+/// `NECTARLINK_DISABLE_LAYER_SHELL=1` leaves the overlays regular windows, for
+/// a desktop set up with window rules for them. The compositor is asked before
+/// LayerShellQt is loaded, so GNOME and X11 never load it.
 fn layer_shell_available() -> bool {
-    #[cfg(all(target_os = "linux", linux_layer_shell))]
+    #[cfg(target_os = "linux")]
     {
-        super::native::ffi::linux_layer_shell_ready() && crate::platform::compositor_supports_layer_shell()
+        std::env::var_os("NECTARLINK_DISABLE_LAYER_SHELL").is_none_or(|v| v.is_empty() || v == "0")
+            && crate::platform::compositor_supports_layer_shell()
+            && super::native::ffi::linux_layer_shell_ready()
     }
-    #[cfg(not(all(target_os = "linux", linux_layer_shell)))]
+    #[cfg(not(target_os = "linux"))]
     {
         false
     }

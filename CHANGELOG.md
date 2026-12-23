@@ -31,6 +31,11 @@ change things that need a step from you, and its notes say so.
   the phone. Thanks to [@hichamb1](https://github.com/hichamb1) for the idea
   ([#1411](https://github.com/thtbee/nectarlink/issues/1411),
   [#1633](https://github.com/thtbee/nectarlink/issues/1633)).
+- **The laser dot shows on Hyprland, KDE Plasma, Sway and Niri.** Nectar Island and the Shelf dock at
+  the screen's edge there too, clear of your bar, in every Linux download. Window rules you made for
+  them no longer apply; `NECTARLINK_DISABLE_LAYER_SHELL=1` brings the regular windows back. Thanks to
+  [@fadlullah07](https://github.com/fadlullah07) for the report
+  ([#1051](https://github.com/thtbee/nectarlink/issues/1051)).
 - **Ask the phone to share its files, from the PC.** When it doesn't yet, the **Files** view has **Ask on phone**,
   and a notification on the phone opens the right switch.
 - **The phone's camera starts when an app opens NectarLink Webcam,** and stops when the last one closes

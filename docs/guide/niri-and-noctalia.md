@@ -7,14 +7,14 @@ NectarLink knows it's on Niri when `NIRI_SOCKET` is set, as Niri does for the ap
 ## What works on Niri
 
 - **Typing from the phone** uses the keyboard layout that's active in Niri right now. NectarLink asks Niri for it (`niri msg -j keyboard-layouts`) and matches it to the installed XKB layouts, so switching layouts while you type works. If Niri can't say, or the layout isn't one XKB knows, NectarLink doesn't guess: characters it can't place on a key aren't typed.
-- **Nectar Island** hides as soon as it has nothing to show. On other Wayland desktops it stays up, empty, for a few minutes so a spot you dragged it to is kept, but on Niri an empty window still catches clicks. Niri decides where a window opens, so the Island can come back somewhere else; a window rule keeps it in one place (see below).
+- **Nectar Island**, the `Shelf` and the laser dot dock through layer-shell. The Island sits at the edge and position picked in **Settings › General**, clear of your bar, and hides as soon as it has nothing to show.
 - **Sharing the PC's screen with the phone** goes through the desktop portal and PipeWire, as on other Wayland desktops. When the regular capture gets no frames for 3 seconds, which happens with some NVIDIA setups, NectarLink switches to OpenGL capture and keeps using it.
 - Everything else (files, clipboard, notifications, calls, mirroring the phone, the webcam) works as on any other Wayland desktop.
 
 ## Setting up Niri
 
 1. **Screen sharing** needs Niri's portal for screencasts, `xdg-desktop-portal-gnome`, running, and GStreamer's PipeWire capture: `gst-launch-1.0` and `pipewiresrc` (`gstreamer1.0-tools` and `gstreamer1.0-pipewire` on Debian and Ubuntu). The OpenGL capture also needs GStreamer's GL elements (`glupload`, `glcolorconvert`, `gldownload`), which come with `gst-plugins-base` (`gstreamer1.0-gl` on Debian and Ubuntu).
-2. **To keep Nectar Island in one place**, add a window rule to Niri's `config.kdl`. This one puts it at the top center of the screen:
+2. **Nectar Island needs no window rule.** One you made for an earlier version does nothing now, and you can delete it. For a layer rule, the names are `nectarlink-island`, `nectarlink-shelf` and `nectarlink-laser`. If you start NectarLink with `NECTARLINK_DISABLE_LAYER_SHELL=1`, or build it without LayerShellQt, the Island is a regular window that Niri places, and this rule in `config.kdl` keeps it at the top center of the screen:
 
    ```kdl
    window-rule {

@@ -102,10 +102,11 @@ LINUX_DESKTOP = re.compile(
     r"|packaging/linux/nectarlink-symbolic\.svg$)"
 )
 # What the Linux release builds (x64 and arm64) package the real app with: the
-# copy of Qt, its notices and the check that every library finds what it links.
-# Not Linux code, so no ARM64 debug build and tests.
+# copy of Qt, LayerShellQt, their notices and the check that every library finds
+# what it links. Not Linux code, so no ARM64 debug build and tests.
 LINUX_BUNDLE = re.compile(
-    r"^(desktop/packaging/linux/(qt-bundle|write-notices|check-libraries|build-deb|build-tarball)\.sh$"
+    r"^(desktop/packaging/linux/(qt-bundle|build-layer-shell-qt|write-notices|check-libraries"
+    r"|build-deb|build-tarball)\.sh$"
     r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 ARM64_CLI = re.compile(r"^(core/nectarlink-cli/|desktop/packaging/linux/build-cli-tarball\.sh$)")

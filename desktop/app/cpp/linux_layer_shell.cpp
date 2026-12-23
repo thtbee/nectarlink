@@ -1,34 +1,58 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app_helpers_internal.h"
 
-#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
+#ifdef __linux__
 namespace {
-template <typename T, typename = void>
-struct HasActivateOnShow : std::false_type {};
-template <typename T>
-struct HasActivateOnShow<T, std::void_t<decltype(std::declval<T *>()->setActivateOnShow(false))>>
-    : std::true_type {};
+// LayerShellQt (KDE) makes a window a wlr-layer-shell surface. It is loaded
+// when a Wayland desktop has layer-shell, not linked: elsewhere the app starts
+// without it, and without the Wayland libraries it brings. So its one function
+// is found by name, and the rest are LayerShellQt::Window's Qt properties.
+// Their values are the protocol's.
+constexpr int kAnchorTop = 1;
+constexpr int kAnchorBottom = 2;
+constexpr int kAnchorLeft = 4;
+constexpr int kAnchorRight = 8;
+constexpr int kLayerTop = 2;
+constexpr int kLayerOverlay = 3;
+constexpr int kKeyboardNone = 0;
+constexpr int kKeyboardOnDemand = 2;
 
-template <typename T, typename = void>
-struct HasWantsActiveScreen : std::false_type {};
-template <typename T>
-struct HasWantsActiveScreen<T, std::void_t<decltype(std::declval<T *>()->setWantsToBeOnActiveScreen(true))>>
-    : std::true_type {};
+using LayerWindowGetter = QObject *(*)(QWindow *);
 
-bool layerShellPluginAvailable()
+// LayerShellQt::Window::get(QWindow *), or null where it isn't installed or
+// was built for another Qt.
+LayerWindowGetter layerWindowGetter()
 {
-    static const bool available = []() {
+    static const LayerWindowGetter getter = []() -> LayerWindowGetter {
         for (const QString &base : QCoreApplication::libraryPaths()) {
             const QDir dir(base + QStringLiteral("/wayland-shell-integration"));
-            if (!dir.entryList({ QStringLiteral("*layer-shell*.so") }, QDir::Files).isEmpty())
-                return true;
+            const QStringList names = dir.entryList({ QStringLiteral("*layer-shell*.so") }, QDir::Files);
+            for (const QString &name : names) {
+                // The plugin links the library with the function in it.
+                QLibrary plugin(dir.filePath(name));
+                plugin.setLoadHints(QLibrary::ResolveAllSymbolsHint | QLibrary::PreventUnloadHint);
+                if (QFunctionPointer get = plugin.resolve("_ZN12LayerShellQt6Window3getEP7QWindow"))
+                    return reinterpret_cast<LayerWindowGetter>(get);
+                qWarning("can't use %s: %s", qPrintable(plugin.fileName()), qPrintable(plugin.errorString()));
+            }
         }
-        return false;
+        return nullptr;
     }();
-    return available;
+    return getter;
 }
 
-void syncIslandLayer(QWindow *win, LayerShellQt::Window *ls)
+bool hasLayerProperty(const QObject *ls, const char *name)
+{
+    return ls->metaObject()->indexOfProperty(name) >= 0;
+}
+
+void setLayerProperty(QObject *ls, const char *name, const QVariant &value)
+{
+    if (hasLayerProperty(ls, name) && !ls->setProperty(name, value))
+        qWarning("LayerShellQt didn't take %s", name);
+}
+
+void syncIslandLayer(QWindow *win, QObject *ls)
 {
     if (!win || !ls)
         return;
@@ -39,30 +63,28 @@ void syncIslandLayer(QWindow *win, LayerShellQt::Window *ls)
     // Match IslandWindow.qml's edge (8 px) and horizontal side (6 px) offsets.
     constexpr int kEdgeMargin = 8;
     constexpr int kSideMargin = 6;
-    const LayerShellQt::Window::Anchor vAnchor =
-        atBottom ? LayerShellQt::Window::AnchorBottom : LayerShellQt::Window::AnchorTop;
     const int top = atBottom ? 0 : kEdgeMargin;
     const int bottom = atBottom ? kEdgeMargin : 0;
 
-    LayerShellQt::Window::Anchors anchors(vAnchor);
+    int anchors = atBottom ? kAnchorBottom : kAnchorTop;
     QMargins margins(0, top, 0, bottom);
     if (pos == QLatin1String("left")) {
-        anchors |= LayerShellQt::Window::AnchorLeft;
+        anchors |= kAnchorLeft;
         margins.setLeft(kSideMargin);
     } else if (pos == QLatin1String("right")) {
-        anchors |= LayerShellQt::Window::AnchorRight;
+        anchors |= kAnchorRight;
         margins.setRight(kSideMargin);
     }
 
-    if (ls->anchors() == anchors && ls->margins() == margins)
+    if (ls->property("anchors").toInt() == anchors && ls->property("margins").value<QMargins>() == margins)
         return;
-    ls->setAnchors(anchors);
-    ls->setMargins(margins);
+    setLayerProperty(ls, "anchors", anchors);
+    setLayerProperty(ls, "margins", QVariant::fromValue(margins));
     if (win->isVisible())
         win->requestUpdate();
 }
 
-void syncLaserLayer(QWindow *win, LayerShellQt::Window *ls)
+void syncLaserLayer(QWindow *win, QObject *ls)
 {
     if (!win || !ls)
         return;
@@ -70,9 +92,9 @@ void syncLaserLayer(QWindow *win, LayerShellQt::Window *ls)
     const int tx = win->property("targetX").toInt();
     const int ty = win->property("targetY").toInt();
     const QMargins margins(std::max(0, tx), std::max(0, ty), 0, 0);
-    if (ls->margins() == margins)
+    if (ls->property("margins").value<QMargins>() == margins)
         return;
-    ls->setMargins(margins);
+    setLayerProperty(ls, "margins", QVariant::fromValue(margins));
     if (win->isVisible())
         win->requestUpdate();
 }
@@ -82,7 +104,8 @@ void syncLaserLayer(QWindow *win, LayerShellQt::Window *ls)
 // zwlr_layer_shell_v1, leaving MainWindow and MirrorWindow as xdg_toplevels.
 void attachLayerShellOverlay(QWindow *win)
 {
-    if (!win)
+    const LayerWindowGetter layerWindow = layerWindowGetter();
+    if (!win || !layerWindow)
         return;
 
     const QString name = win->objectName();
@@ -94,9 +117,9 @@ void attachLayerShellOverlay(QWindow *win)
 
     if (win->property("_nl_ls_attached").toBool()) {
         if (isIsland)
-            syncIslandLayer(win, LayerShellQt::Window::get(win));
+            syncIslandLayer(win, layerWindow(win));
         else if (isLaser)
-            syncLaserLayer(win, LayerShellQt::Window::get(win));
+            syncLaserLayer(win, layerWindow(win));
 #if NECTARLINK_HAS_SHELF_FOCUS_GRAB
         else if (isShelf)
             syncShelfFocusGrab(win);
@@ -104,7 +127,7 @@ void attachLayerShellOverlay(QWindow *win)
         return;
     }
 
-    // LayerShellQt::Window must be attached before the QWindow becomes visible;
+    // LayerShellQt's window must be attached before the QWindow becomes visible;
     // if a window slipped through already visible, tear down its xdg surface
     // once and re-show it as a layer surface.
     const bool wasVisible = win->isVisible();
@@ -113,39 +136,39 @@ void attachLayerShellOverlay(QWindow *win)
         win->destroy();
     }
 
-    auto *ls = LayerShellQt::Window::get(win);
-    ls->setExclusiveZone(-1);
-    if constexpr (HasActivateOnShow<LayerShellQt::Window>::value)
-        ls->setActivateOnShow(isShelf);
-    if constexpr (HasWantsActiveScreen<LayerShellQt::Window>::value) {
-        ls->setWantsToBeOnActiveScreen(true);
-    } else {
-        ls->setScreenConfiguration(LayerShellQt::Window::ScreenFromCompositor);
-    }
+    QObject *ls = layerWindow(win);
+    // The Island and the Shelf keep clear of bars and panels, as on X11. The
+    // dot follows the phone over the whole screen, so it ignores them (-1).
+    setLayerProperty(ls, "exclusionZone", isLaser ? -1 : 0);
+    setLayerProperty(ls, "activateOnShow", isShelf);
+    // On the screen in use, which older versions call ScreenFromCompositor (1).
+    if (hasLayerProperty(ls, "wantsToBeOnActiveScreen"))
+        setLayerProperty(ls, "wantsToBeOnActiveScreen", true);
+    else
+        setLayerProperty(ls, "screenConfiguration", 1);
 
     if (isIsland) {
-        ls->setLayer(LayerShellQt::Window::LayerTop);
-        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
-        ls->setScope(QStringLiteral("nectarlink-island"));
+        setLayerProperty(ls, "layer", kLayerTop);
+        setLayerProperty(ls, "keyboardInteractivity", kKeyboardNone);
+        setLayerProperty(ls, "scope", QStringLiteral("nectarlink-island"));
         win->setProperty("layerShellActive", true);
         win->setProperty("_nl_ls_attached", true);
         syncIslandLayer(win, ls);
     } else if (isShelf) {
-        ls->setLayer(LayerShellQt::Window::LayerTop);
-        ls->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorRight));
-        ls->setMargins(QMargins(0, 0, 12, 0));
-        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
-        ls->setScope(QStringLiteral("nectarlink-shelf"));
+        setLayerProperty(ls, "layer", kLayerTop);
+        setLayerProperty(ls, "anchors", kAnchorRight);
+        setLayerProperty(ls, "margins", QVariant::fromValue(QMargins(0, 0, 12, 0)));
+        setLayerProperty(ls, "keyboardInteractivity", kKeyboardOnDemand);
+        setLayerProperty(ls, "scope", QStringLiteral("nectarlink-shelf"));
         win->setProperty("_nl_ls_attached", true);
 #if NECTARLINK_HAS_SHELF_FOCUS_GRAB
         syncShelfFocusGrab(win);
 #endif
     } else if (isLaser) {
-        ls->setLayer(LayerShellQt::Window::LayerOverlay);
-        ls->setAnchors(LayerShellQt::Window::Anchors(
-            LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorLeft));
-        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
-        ls->setScope(QStringLiteral("nectarlink-laser"));
+        setLayerProperty(ls, "layer", kLayerOverlay);
+        setLayerProperty(ls, "anchors", kAnchorTop | kAnchorLeft);
+        setLayerProperty(ls, "keyboardInteractivity", kKeyboardNone);
+        setLayerProperty(ls, "scope", QStringLiteral("nectarlink-laser"));
         win->setProperty("_nl_ls_attached", true);
         syncLaserLayer(win, ls);
     }
@@ -166,9 +189,9 @@ protected:
                 if (win->property("_nl_ls_attached").toBool()) {
                     const QString name = win->objectName();
                     if (name == QLatin1String("nectarIsland"))
-                        syncIslandLayer(win, LayerShellQt::Window::get(win));
+                        syncIslandLayer(win, layerWindowGetter()(win));
                     else if (name == QLatin1String("nectarLaser"))
-                        syncLaserLayer(win, LayerShellQt::Window::get(win));
+                        syncLaserLayer(win, layerWindowGetter()(win));
                 }
             }
         }
@@ -180,9 +203,8 @@ protected:
 
 bool linux_layer_shell_ready()
 {
-#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
-    return QGuiApplication::platformName().startsWith(QLatin1String("wayland"))
-        && layerShellPluginAvailable();
+#ifdef __linux__
+    return QGuiApplication::platformName().startsWith(QLatin1String("wayland")) && layerWindowGetter();
 #else
     return false;
 #endif
@@ -190,9 +212,14 @@ bool linux_layer_shell_ready()
 
 void linux_attach_layer_shell_overlays()
 {
-#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
+#ifdef __linux__
     if (!linux_layer_shell_ready())
         return;
+    static bool filtering = false;
+    if (!filtering) {
+        filtering = true;
+        qGuiApp->installEventFilter(new WaylandLayerShellFilter(qGuiApp));
+    }
     for (QWindow *win : QGuiApplication::topLevelWindows())
         attachLayerShellOverlay(win);
 #endif
@@ -221,10 +248,6 @@ std::unique_ptr<QGuiApplication> create_qt_app()
 #ifdef __linux__
     // On Wayland this is the app id, which is how the dock finds our icon and name.
     QGuiApplication::setDesktopFileName(QStringLiteral("nectarlink"));
-#if NECTARLINK_HAS_LAYER_SHELL
-    if (linux_layer_shell_ready())
-        app->installEventFilter(new WaylandLayerShellFilter(app.get()));
-#endif
 #endif
     QObject::connect(app.get(), &QCoreApplication::aboutToQuit, app.get(), []() {
         qtEventLoopRunning().store(false, std::memory_order_release);

@@ -49,6 +49,12 @@ mkdir -p "${WORK}/qt/plugins/imageformats" "${WORK}/qt/plugins/iconengines"
 for plugin in imageformats/libqjpeg.so imageformats/libqsvg.so iconengines/libqsvgicon.so; do
     printf '%s\n' 'stand-in plugin' > "${WORK}/qt/plugins/${plugin}"
 done
+# LayerShellQt, where build-layer-shell-qt.sh puts it.
+LAYER_SHELL_FILES=(lib/libLayerShellQtInterface.so.6 plugins/wayland-shell-integration/liblayer-shell.so)
+mkdir -p "${WORK}/qt/plugins/wayland-shell-integration"
+for file in "${LAYER_SHELL_FILES[@]}"; do
+    printf '%s\n' 'stand-in library' > "${WORK}/qt/${file}"
+done
 IBUS_PLUGIN=plugins/platforminputcontexts/libibusplatforminputcontextplugin.so
 printf '%s\n' 'stand-in notices' > "${WORK}/notices.txt"
 
@@ -77,6 +83,10 @@ test ! -e "${WORK}/deb-content/usr/lib/nectarlink/plugins/imageformats/libqsvg.s
 rpm -qlp "${DIST}/nectarlink-9.9.9-1.$(uname -m).rpm" > "${WORK}/rpm-content"
 grep -qx /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt "${WORK}/rpm-content"
 grep -qx "/usr/lib/nectarlink/${IBUS_PLUGIN}" "${WORK}/rpm-content"
+for file in "${LAYER_SHELL_FILES[@]}"; do
+    test -s "${WORK}/deb-content/usr/lib/nectarlink/${file}"
+    grep -qx "/usr/lib/nectarlink/${file}" "${WORK}/rpm-content"
+done
 # The CLI and the headless node's units, in both packages (#731).
 for f in /usr/bin/nectarlink /usr/lib/systemd/user/nectarlink-node.service /usr/lib/systemd/system/nectarlink-node.service; do
     test -f "${WORK}/deb-content${f}"
@@ -88,6 +98,9 @@ grep -q '^Nectarlink-9.9.9-linux-[^/]*/THIRD-PARTY-NOTICES.txt$' "${WORK}/tar-co
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/LICENSE$' "${WORK}/tar-content"
 for plugin in "${PLUGIN_FILES[@]}"; do
     grep -qxF "Nectarlink-9.9.9-linux-$(uname -m)/plugins/${plugin}" "${WORK}/tar-content"
+done
+for file in "${LAYER_SHELL_FILES[@]}"; do
+    grep -qxF "Nectarlink-9.9.9-linux-$(uname -m)/${file}" "${WORK}/tar-content"
 done
 if grep -q '/nectarlink_xx.qm$' "${WORK}/tar-content"; then
     echo "error: stale catalogue was included in the tarball" >&2

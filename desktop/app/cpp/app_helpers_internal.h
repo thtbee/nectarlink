@@ -72,16 +72,14 @@
 #ifdef __linux__
 #include "nl_layer_shell_config.h"
 #include <QtGui/QStyleHints>
-#if NECTARLINK_HAS_LAYER_SHELL
-#include <LayerShellQt/window.h>
 #if NECTARLINK_HAS_SHELF_FOCUS_GRAB
 #include "shelf_focus_grab.h"
 #endif
 #include <QtCore/QDir>
+#include <QtCore/QLibrary>
+#include <QtCore/QMargins>
 #include <QtGui/QWindow>
 #include <algorithm>
-#include <type_traits>
-#endif
 #endif
 
 #ifdef __APPLE__

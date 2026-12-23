@@ -45,8 +45,8 @@ rust::Vec<int32_t> shelf_work_area(int32_t x, int32_t y, int32_t width, int32_t 
 // The hover trigger's primary-screen edge area and the pointer, in logical pixels.
 rust::Vec<int32_t> shelf_edge_sample();
 
-// Whether LayerShellQt is compiled in, Qt is on Wayland, and its shell
-// integration plugin is available to load (Linux).
+// Whether Qt is on Wayland and LayerShellQt is there for this Qt (Linux).
+// Loads it, so ask only on a desktop with layer-shell.
 bool linux_layer_shell_ready();
 
 // Promotes Wayland overlay windows (Island, Shelf, Laser) to wlr-layer-shell

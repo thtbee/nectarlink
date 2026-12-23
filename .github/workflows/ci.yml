@@ -551,12 +551,13 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 update
           # The same packages in both Linux app jobs, which share this cache.
-          # The second group is what Qt needs.
+          # The second group is what Qt and LayerShellQt need.
           sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/apt-archives" \
             pkg-config libgl1-mesa-dev libxkbcommon-dev libvulkan-dev libx11-dev \
             ffmpeg libavcodec-dev libavutil-dev libopenh264-dev qt6-l10n-tools libpam0g-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            build-essential libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
+            build-essential libwayland-dev wayland-protocols \
+            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
             libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
             libxcb-xkb-dev libxcb-cursor0
@@ -673,12 +674,13 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 update
           # The same packages in both Linux app jobs, which share this cache.
-          # The second group is what Qt needs.
+          # The second group is what Qt and LayerShellQt need.
           sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/apt-archives" \
             pkg-config libgl1-mesa-dev libxkbcommon-dev libvulkan-dev libx11-dev \
             ffmpeg libavcodec-dev libavutil-dev libopenh264-dev qt6-l10n-tools libpam0g-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            build-essential libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
+            build-essential libwayland-dev wayland-protocols \
+            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
             libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
             libxcb-xkb-dev libxcb-cursor0
@@ -707,6 +709,15 @@ jobs:
         run: cargo build --locked --release ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-cli
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
+      - name: Cache the LayerShellQt source archive
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/layer-shell-qt
+          key: layer-shell-qt-source-${{ hashFiles('desktop/packaging/linux/build-layer-shell-qt.sh') }}
+      - name: Build LayerShellQt for the bundled Qt
+        env:
+          LAYER_SHELL_QT_CACHE: ${{ runner.temp }}/layer-shell-qt
+        run: ./desktop/packaging/linux/build-layer-shell-qt.sh
       # The packages bundle only the Qt the app loads (qt-bundle.sh, which
       # also checks the QML modules): each library and plugin they ship must
       # find what it links in a clean system. Releases check the same (build.yml).
@@ -720,6 +731,11 @@ jobs:
           tar -tzf dist/*.tar.gz | grep -E '^Nectarlink-[^/]+/THIRD-PARTY-NOTICES.txt$'
           # Typing through IBus and Fcitx 5 (qt-bundle.sh).
           dpkg-deb -c dist/*.deb | grep -F ./usr/lib/nectarlink/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so
+          # The laser dot, the Island and the Shelf on Wayland (build-layer-shell-qt.sh).
+          for file in lib/libLayerShellQtInterface.so.6 plugins/wayland-shell-integration/liblayer-shell.so; do
+            dpkg-deb -c dist/*.deb | grep -F "./usr/lib/nectarlink/$file"
+            tar -tzf dist/*.tar.gz | grep -E "^Nectarlink-[^/]+/$file\$"
+          done
           # The CLI and the units of the headless node (#731).
           dpkg-deb -c dist/*.deb | grep -F ./usr/bin/nectarlink
           dpkg-deb -c dist/*.deb | grep -F ./usr/lib/systemd/user/nectarlink-node.service
@@ -737,7 +753,8 @@ jobs:
             mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball
             bash /scripts/check-libraries.sh /tarball/Nectarlink-*
             test -s /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt
-            grep -q "^Third-party code inside Qt$" /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt'
+            grep -q "^Third-party code inside Qt$" /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt
+            grep -q "^LayerShellQt$" /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt'
 
   linux-install:
     name: Linux packages and install.sh

@@ -684,106 +684,6 @@ fn qmake_query(prop: &str) -> Option<PathBuf> {
 }
 
 #[cfg(target_os = "linux")]
-fn detect_linux_layer_shell() -> Option<(PathBuf, PathBuf)> {
-    for var in [
-        "NECTARLINK_DISABLE_LAYER_SHELL",
-        "CPATH",
-        "CPLUS_INCLUDE_PATH",
-        "LIBRARY_PATH",
-        "CMAKE_PREFIX_PATH",
-        "NIX_CFLAGS_COMPILE",
-        "NIX_LDFLAGS",
-    ] {
-        println!("cargo:rerun-if-env-changed={var}");
-    }
-    if matches!(
-        std::env::var("NECTARLINK_DISABLE_LAYER_SHELL").as_deref(),
-        Ok("1" | "true" | "TRUE" | "yes" | "YES")
-    ) {
-        return None;
-    }
-
-    let mut include_dirs = Vec::new();
-    if let Ok(flags) = std::env::var("NIX_CFLAGS_COMPILE") {
-        let mut iter = flags.split_whitespace();
-        while let Some(tok) = iter.next() {
-            if tok == "-isystem" || tok == "-I" {
-                if let Some(dir) = iter.next() {
-                    include_dirs.push(PathBuf::from(dir));
-                }
-            } else if let Some(dir) = tok.strip_prefix("-I")
-                && !dir.is_empty()
-            {
-                include_dirs.push(PathBuf::from(dir));
-            }
-        }
-    }
-    for var in ["CPATH", "CPLUS_INCLUDE_PATH"] {
-        if let Ok(paths) = std::env::var(var) {
-            include_dirs.extend(std::env::split_paths(&paths));
-        }
-    }
-    if let Ok(prefixes) = std::env::var("CMAKE_PREFIX_PATH") {
-        for prefix in std::env::split_paths(&prefixes) {
-            include_dirs.push(prefix.join("include"));
-        }
-    }
-    if let Some(qt_inc) = qmake_query("QT_INSTALL_HEADERS") {
-        include_dirs.push(qt_inc);
-    }
-    include_dirs.extend(["/usr/include", "/usr/local/include"].into_iter().map(PathBuf::from));
-
-    let inc_dir = include_dirs.into_iter().find(|d| d.join("LayerShellQt/window.h").is_file())?;
-
-    let mut lib_dirs = Vec::new();
-    if let Ok(flags) = std::env::var("NIX_LDFLAGS") {
-        let mut iter = flags.split_whitespace();
-        while let Some(tok) = iter.next() {
-            if tok == "-L" {
-                if let Some(dir) = iter.next() {
-                    lib_dirs.push(PathBuf::from(dir));
-                }
-            } else if let Some(dir) = tok.strip_prefix("-L")
-                && !dir.is_empty()
-            {
-                lib_dirs.push(PathBuf::from(dir));
-            }
-        }
-    }
-    if let Ok(paths) = std::env::var("LIBRARY_PATH") {
-        lib_dirs.extend(std::env::split_paths(&paths));
-    }
-    if let Ok(prefixes) = std::env::var("CMAKE_PREFIX_PATH") {
-        for prefix in std::env::split_paths(&prefixes) {
-            lib_dirs.push(prefix.join("lib"));
-            lib_dirs.push(prefix.join("lib64"));
-        }
-    }
-    if let Some(qt_lib) = qmake_query("QT_INSTALL_LIBS") {
-        lib_dirs.push(qt_lib);
-    }
-    lib_dirs.extend(
-        [
-            "/usr/lib",
-            "/usr/lib64",
-            "/usr/local/lib",
-            "/usr/lib/x86_64-linux-gnu",
-            "/usr/lib/aarch64-linux-gnu",
-        ]
-        .into_iter()
-        .map(PathBuf::from),
-    );
-
-    // Require both the unversioned link symlink and the Qt 6 SONAME so a Plasma 5
-    // installation (libLayerShellQtInterface.so.5) is never linked into a Qt 6 build.
-    let lib_dir = lib_dirs.into_iter().find(|d| {
-        d.join("libLayerShellQtInterface.so").exists() && d.join("libLayerShellQtInterface.so.6").exists()
-    })?;
-
-    Some((inc_dir, lib_dir))
-}
-
-#[cfg(target_os = "linux")]
 fn prepare_shelf_focus_grab(out_dir: &Path) -> Option<(PathBuf, pkg_config::Library)> {
     let private_gui =
         qmake_query("QT_INSTALL_HEADERS")?.join("QtGui").join(qmake_query("QT_VERSION")?).join("QtGui");
@@ -847,20 +747,6 @@ fn capture_shaders() {
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(linux_ffmpeg_video)");
     println!("cargo::rustc-check-cfg=cfg(linux_gst_nvenc)");
-    println!("cargo::rustc-check-cfg=cfg(linux_layer_shell)");
-    let layer_shell: Option<(PathBuf, PathBuf)> =
-        if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
-            #[cfg(target_os = "linux")]
-            {
-                detect_linux_layer_shell()
-            }
-            #[cfg(not(target_os = "linux"))]
-            {
-                None
-            }
-        } else {
-            None
-        };
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         build_linux_video_codec();
         println!("cargo:rerun-if-changed=cpp/linux_gst_nvenc.cpp");
@@ -893,7 +779,7 @@ fn main() {
     let focus_grab: Option<(PathBuf, pkg_config::Library)> = {
         #[cfg(target_os = "linux")]
         {
-            layer_shell.as_ref().and_then(|_| prepare_shelf_focus_grab(&out_dir))
+            prepare_shelf_focus_grab(&out_dir)
         }
         #[cfg(not(target_os = "linux"))]
         {
@@ -902,8 +788,7 @@ fn main() {
     };
     let layer_shell_hdr = out_dir.join("nl_layer_shell_config.h");
     let layer_shell_cfg = format!(
-        "#pragma once\n#define NECTARLINK_HAS_LAYER_SHELL {}\n#define NECTARLINK_HAS_SHELF_FOCUS_GRAB {}\n",
-        u8::from(layer_shell.is_some()),
+        "#pragma once\n#define NECTARLINK_HAS_SHELF_FOCUS_GRAB {}\n",
         u8::from(focus_grab.is_some()),
     );
     if fs::read_to_string(&layer_shell_hdr).ok().as_deref() != Some(&layer_shell_cfg) {
@@ -919,11 +804,6 @@ fn main() {
         &out_dir.join("nl_dev_qml_config.h"),
         format!("#pragma once\n#define NECTARLINK_DEV_QML {}\n", u8::from(dev_qml)),
     );
-
-    // Before the early return below: Clippy has to see the code behind it.
-    if layer_shell.is_some() {
-        println!("cargo::rustc-cfg=linux_layer_shell");
-    }
 
     // Nothing links in a lint, so it doesn't need the C++, which is most of
     // this script's time. cargo-clippy sets CLIPPY_ARGS; for a `cargo check`,
@@ -949,12 +829,6 @@ fn main() {
         builder = builder.qrc(controls_conf_qrc());
     }
     builder = builder.include_dir("cpp").include_dir(&out_dir);
-    if let Some((ref inc_dir, _)) = layer_shell
-        && inc_dir != Path::new("/usr/include")
-        && inc_dir != Path::new("/usr/local/include")
-    {
-        builder = builder.include_dir(inc_dir);
-    }
     if let Some((ref private_gui, ref wayland)) = focus_grab {
         builder = builder
             .include_dir(private_gui)
@@ -1037,14 +911,10 @@ fn main() {
     if let Some((_, wayland)) = focus_grab {
         cc::Build::new()
             .includes(&wayland.include_paths)
+            // libwayland isn't linked (cpp/wayland_client_dyn.h).
+            .define("wl_surface_interface", "nl_wl_surface_interface")
             .file(out_dir.join("hyprland-focus-grab-v1-protocol.c"))
             .compile("nectarlink_shelf_focus_protocol");
-        for path in wayland.link_paths {
-            println!("cargo:rustc-link-search=native={}", path.display());
-        }
-        for lib in wayland.libs {
-            println!("cargo:rustc-link-lib={lib}");
-        }
     }
 
     // The C++ window code calls DWM, GDI regions, Shell property store, and
@@ -1070,19 +940,6 @@ fn main() {
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         println!("cargo:rustc-link-lib=Qt6Quick");
         println!("cargo:rustc-link-lib=Qt6Widgets");
-        if let Some((_, ref lib_dir)) = layer_shell {
-            let std_lib_dirs = [
-                "/usr/lib",
-                "/usr/lib64",
-                "/usr/local/lib",
-                "/usr/lib/x86_64-linux-gnu",
-                "/usr/lib/aarch64-linux-gnu",
-            ];
-            if !std_lib_dirs.iter().any(|d| lib_dir == Path::new(d)) {
-                println!("cargo:rustc-link-search=native={}", lib_dir.display());
-            }
-            println!("cargo:rustc-link-lib=LayerShellQtInterface");
-        }
         println!(
             "cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN:$ORIGIN/lib:$ORIGIN/../lib:$ORIGIN/../lib/nectarlink/lib"
         );

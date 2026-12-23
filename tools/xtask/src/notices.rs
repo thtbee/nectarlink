@@ -190,6 +190,11 @@ pub fn run(args: &[&str]) -> Result<()> {
     if os == Os::Linux {
         write_icu(&mut text, &root)?;
         write_ffmpeg(&mut text, &root)?;
+        if let Some((_, shipped)) = qt
+            && ships_layer_shell(&qt_sbom::file_names(Path::new(shipped))?)
+        {
+            write_layer_shell(&mut text, &root)?;
+        }
         let protocol = include_str!("../../../desktop/app/cpp/protocols/hyprland-focus-grab-v1.xml");
         let (_, copyright) = protocol.split_once("<copyright>").context("missing focus-grab license")?;
         let (copyright, _) = copyright.split_once("</copyright>").context("invalid focus-grab license")?;
@@ -564,6 +569,57 @@ fn write_icu(text: &mut String, root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Whether a package has LayerShellQt, which build-layer-shell-qt.sh puts with
+/// the bundled Qt.
+fn ships_layer_shell(files: &BTreeSet<String>) -> bool {
+    files.iter().any(|f| f.starts_with("libLayerShellQtInterface.so"))
+}
+
+/// LayerShellQt places the overlays on Wayland (#1051). Its library builds in
+/// code generated from three Wayland protocols, each with its own notice.
+fn write_layer_shell(text: &mut String, root: &Path) -> Result<()> {
+    let version = include_str!("../../../desktop/packaging/linux/build-layer-shell-qt.sh")
+        .lines()
+        .find_map(|line| line.strip_prefix("VERSION="))
+        .context("no VERSION in build-layer-shell-qt.sh")?;
+    writeln!(text, "\nLayerShellQt\n------------")?;
+    writeln!(
+        text,
+        "On Wayland desktops with layer-shell, the app places its overlays with\n\
+         LayerShellQt (https://invent.kde.org/plasma/layer-shell-qt), version {version}:\n\
+         the separate libLayerShellQtInterface.so files in the app's lib folder and\n\
+         liblayer-shell.so in its plugins/wayland-shell-integration folder; you may\n\
+         replace them with your own builds.\n\
+         Copyright 2021 Aleix Pol Gonzalez <aleixpol@blue-systems.com>\n\
+         Copyright 2018 Drew DeVault <sir@cmpwn.com>\n\
+         Copyright 2023 Aleix Pol Gonzalez <aleix.pol_gonzalez@mercedes-benz.com>\n\
+         It is used under the GNU Lesser General Public License version 3, printed\n\
+         under Qt above. Its source code is available from\n\
+         https://download.kde.org/stable/plasma/{version}/ and, once KDE has moved it,\n\
+         https://download.kde.org/Attic/plasma/{version}/."
+    )?;
+    writeln!(
+        text,
+        "\nIt builds in the wlr-layer-shell protocol:\n\n{}",
+        normalized(include_str!("../../../LICENSES/HPND-sell-variant-wlr-layer-shell.txt"))
+    )?;
+    let mit = fs::read_to_string(license_file(root, "MIT")).context("reading the MIT license")?;
+    writeln!(
+        text,
+        "\nand the xdg-shell and xdg-activation protocols, under the MIT license:\n\n\
+         Copyright © 2008-2013 Kristian Høgsberg\n\
+         Copyright © 2013 Rafael Antognolli\n\
+         Copyright © 2013 Jasper St. Pierre\n\
+         Copyright © 2010-2013 Intel Corporation\n\
+         Copyright © 2015-2017 Samsung Electronics Co., Ltd\n\
+         Copyright © 2015-2017 Red Hat Inc.\n\
+         Copyright © 2020 Aleix Pol Gonzalez <aleixpol@kde.org>\n\
+         Copyright © 2020 Carlos Garnacho <carlosg@gnome.org>\n\n{}\n",
+        normalized(&mit)
+    )?;
+    Ok(())
+}
+
 /// The Linux video adapters are built against FFmpeg's headers.
 fn write_ffmpeg(text: &mut String, root: &Path) -> Result<()> {
     writeln!(text, "\nFFmpeg\n------")?;
@@ -698,6 +754,20 @@ mod tests {
         assert!(text.contains("libicu*.so") && text.contains("UNICODE, INC. LICENSE AGREEMENT"));
         assert!(text.contains("ICU License - ICU 1.8.1 to ICU 57.1"));
         assert!(text.contains("libnectarlink-video-ffmpeg") && text.contains("Version 2.1, February 1999"));
+    }
+
+    #[test]
+    fn linux_packages_with_layer_shell_carry_its_notices() {
+        let files = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<BTreeSet<_>>();
+        assert!(ships_layer_shell(&files(&["libQt6Core.so.6", "libLayerShellQtInterface.so.6"])));
+        assert!(!ships_layer_shell(&files(&["libQt6Core.so.6", "libxdg-shell.so"])));
+        let mut text = String::new();
+        write_layer_shell(&mut text, &crate::repo_root()).unwrap();
+        // The packages' checks look for this heading.
+        assert!(text.contains("\nLayerShellQt\n---"));
+        assert!(text.contains("download.kde.org/stable/plasma/6."), "the version from the build script");
+        assert!(text.contains("Drew DeVault") && text.contains("Carlos Garnacho"));
+        assert!(text.contains("Permission is hereby granted, free of charge"));
     }
 
     #[test]

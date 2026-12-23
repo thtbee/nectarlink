@@ -839,7 +839,6 @@ pub fn free_space(path: &std::path::Path) -> Option<u64> {
 
 /// Whether the running Wayland compositor advertises `zwlr_layer_shell_v1`.
 /// Cached after the first probe so GNOME/Mutter and X11 stay on regular windows.
-#[cfg(linux_layer_shell)]
 pub fn compositor_supports_layer_shell() -> bool {
     use std::sync::OnceLock;
     use wayland_client::globals::{GlobalListContents, registry_queue_init};

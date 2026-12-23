@@ -240,7 +240,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y --no-install-recommends \
             build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev \
-            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig1-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libfontconfig1-dev \
             libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck \
@@ -284,13 +284,20 @@ jobs:
         with:
           path: ${{ runner.temp }}/ffmpeg-sources
           key: ffmpeg-sources-${{ hashFiles('desktop/packaging/linux/build-ffmpeg-backends.sh') }}
+      - name: Cache the LayerShellQt source archive
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/layer-shell-qt
+          key: layer-shell-qt-source-${{ hashFiles('desktop/packaging/linux/build-layer-shell-qt.sh') }}
       - name: Build and package (.deb, .rpm, AppImage, tarball)
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           FFMPEG_SOURCE_CACHE: ${{ runner.temp }}/ffmpeg-sources
+          LAYER_SHELL_QT_CACHE: ${{ runner.temp }}/layer-shell-qt
         run: |
           cargo build --release --locked -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-cli
           bash ./desktop/packaging/linux/build-ffmpeg-backends.sh
+          ./desktop/packaging/linux/build-layer-shell-qt.sh
           ./desktop/packaging/linux/build-deb.sh
           ./desktop/packaging/linux/build-rpm.sh
           ./desktop/packaging/linux/build-appimage.sh
@@ -315,6 +322,17 @@ jobs:
             grep -F "$adapter" /tmp/nectarlink-tar-files
             test -f "/tmp/squashfs-root/usr/bin/$adapter"
           done
+      - name: Check LayerShellQt in each package
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          for file in lib/libLayerShellQtInterface.so.6 plugins/wayland-shell-integration/liblayer-shell.so; do
+            grep -F "./usr/lib/nectarlink/$file" /tmp/nectarlink-deb-files
+            grep -Fx "/usr/lib/nectarlink/$file" /tmp/nectarlink-rpm-files
+            grep -E "^Nectarlink-[^/]+/$file\$" /tmp/nectarlink-tar-files
+            (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/$file" >/dev/null)
+            test -e "/tmp/squashfs-root/usr/$file" || test -L "/tmp/squashfs-root/usr/$file"
+          done
       - name: Check the license and notices in each package
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -327,6 +345,7 @@ jobs:
             test -s "/tmp/squashfs-root/usr/share/doc/nectarlink/$doc"
           done
           grep -q '^Third-party code inside Qt$' /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+          grep -q '^LayerShellQt$' /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
           ls -l dist
       - name: Check that each package starts
         # A package that doesn't start must not ship. The .deb goes into a

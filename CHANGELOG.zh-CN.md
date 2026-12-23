@@ -29,6 +29,8 @@ missing.
   可将手机联系人备份到电脑
 - Shortcuts for the phone beside your PC
   新增快捷键，用于操控电脑旁的手机
+- The laser dot shows on Hyprland, KDE Plasma, Sway and Niri
+  激光点现可在 Hyprland、KDE Plasma、Sway 和 Niri 上显示
 - Ask the phone to share its files, from the PC
   可在电脑上请求手机共享文件
 - The phone's camera starts when an app opens NectarLink Webcam
