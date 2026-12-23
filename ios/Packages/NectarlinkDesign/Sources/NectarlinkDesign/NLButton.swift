@@ -237,7 +237,8 @@ private struct IconButtonStyle: ButtonStyle {
         var body: some View {
             let ink = theme.ink(surface)
             let shape = RoundedRectangle(cornerRadius: min(theme.shape.button, 100), style: .continuous)
-            let color: Color = !isEnabled ? ink.text.opacity(theme.unavailable) : switch kind {
+            let color = switch kind {
+            case _ where !isEnabled: ink.text.opacity(theme.unavailable)
             case .primary: theme.colors.onPrimary
             case .danger: theme.colors.onDanger
             case .secondary, .outline: ink.onTile

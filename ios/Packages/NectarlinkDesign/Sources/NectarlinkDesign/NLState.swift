@@ -161,15 +161,14 @@ public struct NLBadge: View {
     public var body: some View {
         let ink = theme.ink(surface)
         let shape = RoundedRectangle(cornerRadius: min(theme.shape.button, 100), style: .continuous)
+        let words = switch kind {
+        case .quiet: ink.onTile
+        case .accent: theme.colors.onPrimary
+        case .warning: ink.warning
+        case .danger: ink.danger
+        }
         NLText(text, .label)
-            .foregroundStyle(
-                switch kind {
-                case .quiet: ink.onTile
-                case .accent: theme.colors.onPrimary
-                case .warning: ink.warning
-                case .danger: ink.danger
-                }
-            )
+            .foregroundStyle(words)
             .padding(.horizontal, 10)
             .padding(.vertical, NLSpace.xxs)
             .background {
