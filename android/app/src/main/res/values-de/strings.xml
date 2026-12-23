@@ -658,7 +658,7 @@
     <string name="start_without_asking_toggle">Kamera und Mikrofon ohne Nachfrage starten</string>
     <string name="start_without_asking_hint">Wenn dieser PC fragt, schalten sie sich sofort ein, ohne Tippen auf dem Telefon. Braucht Elevated. Ohne Elevated fragt das Telefon wie gewohnt.</string>
     <string name="mirror_ask_toggle">Vor dem Teilen des Bildschirms fragen</string>
-    <string name="mirror_ask_hint">Jedes Mal, wenn dieser PC deinen Bildschirm sehen oder eine App in einem Fenster öffnen will, wartet er auf deinen Tipp. Ohne diese Option teilt Elevated ihn sofort.</string>
+    <string name="mirror_ask_hint">Jedes Mal, wenn dieser PC deinen Bildschirm sehen oder eine App in einem Fenster öffnen will, wartet er auf deinen Tipp. Hier tippen und seine Maus benutzen kann er nur, solange er deinen Bildschirm sieht. Ohne diese Option teilt Elevated ihn sofort.</string>
     <string name="manage_apps_toggle">Apps von diesem PC aus verwalten</string>
     <string name="manage_apps_hint">Erlaubt diesem PC, den Speicher einer App zu löschen, Apps zu deaktivieren oder zu aktivieren und sie zu entfernen oder wiederherzustellen. Braucht Elevated. App-Info und Beenden erzwingen gehen auch ohne.</string>
     <string name="clip_share_toggle">Meine Zwischenablage teilen</string>

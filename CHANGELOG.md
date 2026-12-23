@@ -358,7 +358,8 @@ change things that need a step from you, and its notes say so.
   ([#1653](https://github.com/thtbee/nectarlink/issues/1653)).
 - **Start at login works for NectarLink installed with Nix.** The app took itself for a build run from its
   folder and removed its own autostart entry at every start. The entry now starts it through the Nix
-  profile, so it goes on working after an update.
+  profile, so it goes on working after an update. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1666](https://github.com/thtbee/nectarlink/pull/1666)).
 - **On Linux and macOS, NectarLink keeps running when the terminal it was started from closes**
   ([#1652](https://github.com/thtbee/nectarlink/issues/1652)).
 - **Accented letters typed in a phone's window stay in order,** Vietnamese Telex included. Thanks to
@@ -366,7 +367,8 @@ change things that need a step from you, and its notes say so.
   ([#1645](https://github.com/thtbee/nectarlink/pull/1645)).
 - **"Ask before sharing my screen" stays on for a PC you pair again.**
 - **"Share my clipboard with it" stays off for a PC you pair again.** After a reinstall on the PC, pairing
-  it again turned sharing back on.
+  it again turned sharing back on. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1670](https://github.com/thtbee/nectarlink/pull/1670)).
 - **Renaming a phone no longer starts a second photo backup folder.**
 - **Started without a display on Linux, the app says so** and no longer leaves a crash report
   ([#1595](https://github.com/thtbee/nectarlink/issues/1595)).
@@ -395,7 +397,8 @@ change things that need a step from you, and its notes say so.
   first.
 - **"Ask before sharing my screen" covers the PC's keyboard and mouse too.** With Elevated on, a PC could
   still type on the phone and move its mouse onto it without your tap. It now can only while you share
-  your screen with it.
+  your screen with it. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1669](https://github.com/thtbee/nectarlink/pull/1669)).
 - **The volume buttons change the phone's loudness while it's the PC's speaker**
   ([#1641](https://github.com/thtbee/nectarlink/issues/1641)).
 - **Copying the same text again sends it again.**
@@ -440,7 +443,8 @@ change things that need a step from you, and its notes say so.
 - **Text shared to a PC is the text the phone showed you.** Apps can share a formatted version beside the
   plain text, and it was sent without a look at it, even when it said something else. It now goes along
   only when it reads the same, so bold, links and lists still arrive. A long text can be scrolled
-  through before you send it, where only its first 300 characters showed.
+  through before you send it, where only its first 300 characters showed. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1668](https://github.com/thtbee/nectarlink/pull/1668)).
 - **Files another app shares through NectarLink are saved on the PC** without replacing its clipboard
   or opening by themselves.
 - **Widget buttons are easier to tap,** and say when NectarLink is off.

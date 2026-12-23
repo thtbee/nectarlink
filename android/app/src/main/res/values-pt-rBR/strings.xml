@@ -659,7 +659,7 @@
     <string name="start_without_asking_toggle">Iniciar a câmera e o microfone sem pedir confirmação</string>
     <string name="start_without_asking_hint">Quando este PC pedir, eles ligam na hora, sem precisar tocar no celular. Precisa do Elevated. Sem ele, o celular pergunta como sempre.</string>
     <string name="mirror_ask_toggle">Perguntar antes de compartilhar a tela</string>
-    <string name="mirror_ask_hint">Sempre que este PC quiser ver sua tela ou abrir um app em uma janela, ele espera seu toque. Sem isso, o Elevated compartilha na hora.</string>
+    <string name="mirror_ask_hint">Sempre que este PC quiser ver sua tela ou abrir um app em uma janela, ele espera seu toque. Ele só pode digitar e usar o mouse dele aqui enquanto vê sua tela. Sem isso, o Elevated compartilha na hora.</string>
     <string name="manage_apps_toggle">Gerenciar apps a partir deste PC</string>
     <string name="manage_apps_hint">Permite que este PC limpe o armazenamento de um app, desative ou ative apps e os remova ou restaure. Precisa do Elevated. Informações do app e Forçar parada funcionam sem isto.</string>
     <string name="clip_share_toggle">Compartilhar minha área de transferência</string>

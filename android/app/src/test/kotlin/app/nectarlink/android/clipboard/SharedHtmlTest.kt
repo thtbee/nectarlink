@@ -34,4 +34,16 @@ class SharedHtmlTest {
         assertFalse(reads("Hello<img src=\"https://example.com/seen.png\">", "Hello"))
         assertFalse(reads("<p></p>", "Hello"))
     }
+
+    @Test(timeout = 10_000)
+    fun `a text full of empty lines or spaces doesn't hold up the question`() {
+        assertTrue(reads("<p>Hello world</p>", "Hello" + "\n".repeat(150_000) + "world"))
+        assertTrue(reads("<p>Hello world</p>", "Hello\n" + " ".repeat(150_000) + "world"))
+    }
+
+    @Test
+    fun `more than can be compared in time is left out`() {
+        val long = "a".repeat(SendActivity.COMPARED_CHARS + 1)
+        assertFalse(reads("<p>$long</p>", long))
+    }
 }

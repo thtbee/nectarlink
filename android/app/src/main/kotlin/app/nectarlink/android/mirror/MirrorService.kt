@@ -653,6 +653,7 @@ class MirrorService : Service() {
         noPrompt = false
         elevatedStarting = false
         _session.value = MirrorSession()
+        stoppedPc?.let { PcInput.sharingEnded(this, it) }
         StreamPower.set(this, StreamPower.SCREEN, streaming = false)
         StreamPower.set(this, aheadPower, streaming = false)
         elevatedDisplayListener?.let {

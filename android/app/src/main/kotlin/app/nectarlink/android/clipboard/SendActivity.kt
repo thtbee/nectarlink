@@ -502,8 +502,11 @@ class SendActivity : ComponentActivity() {
         }
 
         /** What a list's items start with, in text made from one. */
-        private val BULLETS = Regex("(?m)^\\s*[•◦▪‣*-]\\s+")
+        private val BULLETS = Regex("(?m)^[ \\t\\u00a0]*[•◦▪‣*-][ \\t\\u00a0]+")
         private val SPACES = Regex("[\\s\\u00a0]+")
+
+        /** The most HTML that's compared, as it holds up the question; more than that stays here. */
+        internal const val COMPARED_CHARS = 200_000
 
         /**
          * Whether [html] says what [text] does, apart from its formatting. The confirmation
@@ -511,8 +514,12 @@ class SendActivity : ComponentActivity() {
          * says something else, or holds a picture, isn't what the user agreed to send.
          */
         internal fun readsAs(html: String, text: String): Boolean {
+            if (html.length > COMPARED_CHARS || text.length > COMPARED_CHARS) return false
             fun words(s: String) = s.replace(BULLETS, "").replace(SPACES, " ").trim()
-            return words(Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()) == words(text)
+            // Another app wrote it: what Android can't read isn't sent either.
+            return runCatching {
+                words(Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()) == words(text)
+            }.getOrDefault(false)
         }
 
         /** The text as a web link, if it's one (apps often share "Title https://…"). */

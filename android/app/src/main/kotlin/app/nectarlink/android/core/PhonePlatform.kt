@@ -400,7 +400,7 @@ internal class PhonePlatform(
 
     override fun pointerMove(pcId: String, dx: Int, dy: Int, buttons: UByte, wheel: Byte) {
         // The screen isn't shared with that PC any more, and it has to ask.
-        if (!PcInput.mayControl(context, pcId)) return
+        if (!PcInput.mayControl(context, pcId)) return PcInput.sharingEnded(context, pcId)
         Elevated.pointerMove(dx, dy, PcInput.buttons(context, buttons.toInt()), wheel.toInt())
     }
 

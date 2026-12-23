@@ -213,12 +213,16 @@ missing.
   应用窗口被手机改机模块缩小时，会自动恢复全屏
 - Closing a mirror window on Windows no longer clicks what's under it
   修复在 Windows 上关闭镜像窗口时误点到下方内容的问题
+- Start at login works for NectarLink installed with Nix
+  通过 Nix 安装的 NectarLink 现在可以在登录时启动
 - On Linux and macOS, NectarLink keeps running when the terminal it was started from closes
   在 Linux 和 macOS 上，关闭启动它的终端后 NectarLink 仍会运行
 - Accented letters typed in a phone's window stay in order
   修复在手机窗口中输入带声调的字母时顺序错乱的问题
 - "Ask before sharing my screen" stays on for a PC you pair again
   重新配对电脑后，“共享屏幕前先询问”会保持开启
+- "Share my clipboard with it" stays off for a PC you pair again
+  重新配对电脑后，“共享我的剪贴板”会保持关闭
 - Renaming a phone no longer starts a second photo backup folder
   重命名手机后，不再新建另一个照片备份文件夹
 - Started without a display on Linux, the app says so
@@ -251,6 +255,8 @@ missing.
   电脑静音时，“让电脑响铃”的声音也能听到
 - Recording a mirrored phone goes on in a second file when you turn it
   录制手机屏幕时旋转手机，会接着录到第二个文件
+- "Ask before sharing my screen" covers the PC's keyboard and mouse too
+  “共享屏幕前先询问”现在也适用于电脑的键盘和鼠标
 - The volume buttons change the phone's loudness while it's the PC's speaker
   手机用作电脑扬声器时，音量键可调节手机音量
 - Copying the same text again sends it again
@@ -305,6 +311,8 @@ missing.
   手机息屏时会减少查找已关闭的电脑，更省电
 - Files you get from your PC show their progress and can be cancelled
   接收电脑发来的文件时会显示进度，并可取消
+- Text shared to a PC is the text the phone showed you
+  分享到电脑的文字与手机上显示的一致
 - Files another app shares through NectarLink are saved on the PC
   其他应用通过 NectarLink 分享的文件会直接保存到电脑
 - Widget buttons are easier to tap

@@ -661,7 +661,7 @@
     <string name="start_without_asking_toggle">تشغيل الكاميرا والميكروفون دون سؤال</string>
     <string name="start_without_asking_hint">عندما يطلبهما هذا الكمبيوتر، يعملان على الفور دون النقر على الهاتف. يحتاج إلى Elevated. وبدونه، يسأل الهاتف كالمعتاد.</string>
     <string name="mirror_ask_toggle">السؤال قبل مشاركة شاشتي</string>
-    <string name="mirror_ask_hint">في كل مرة يريد فيها هذا الكمبيوتر رؤية شاشتك أو فتح تطبيق في نافذة، ينتظر نقرتك. وبدون هذا الخيار، تشاركها Elevated فورًا.</string>
+    <string name="mirror_ask_hint">في كل مرة يريد فيها هذا الكمبيوتر رؤية شاشتك أو فتح تطبيق في نافذة، ينتظر نقرتك. ولا يمكنه الكتابة أو استخدام الماوس هنا إلا أثناء رؤيته لشاشتك. وبدون هذا الخيار، تشاركها Elevated فورًا.</string>
     <string name="manage_apps_toggle">إدارة التطبيقات من هذا الكمبيوتر</string>
     <string name="manage_apps_hint">يتيح لهذا الكمبيوتر مسح بيانات تخزين التطبيقات وتعطيل التطبيقات أو تفعيلها وإزالتها أو استعادتها. يحتاج إلى Elevated. تعمل معلومات التطبيق وفرض الإيقاف بدونه.</string>
     <string name="clip_share_toggle">مشاركة الحافظة معه</string>

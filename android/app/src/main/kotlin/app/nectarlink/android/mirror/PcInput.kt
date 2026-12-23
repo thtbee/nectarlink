@@ -11,6 +11,8 @@ import android.os.SystemClock
 import android.view.Display
 import android.widget.Toast
 import app.nectarlink.android.R
+import app.nectarlink.android.banking.AssistOnDemand
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 
@@ -67,6 +69,17 @@ internal object PcInput {
         if (pointerFrom != pcId) return false
         pointerFrom = null
         return true
+    }
+
+    /**
+     * The phone's screen isn't shared with [pcId] any more. If its mouse is here and only that
+     * let it act, the mouse goes, with any button it holds: a press must not stay down.
+     */
+    fun sharingEnded(context: Context, pcId: String) {
+        if (mayControl(context, pcId) || !pointerLeft(pcId)) return
+        Elevated.liftFingers(null)
+        AssistOnDemand.pointer(context, pcId, false)
+        Elevated.pointerStop()
     }
 
     /** Whether [input] from [pcId] goes to the phone's screen now; [typing]: "Typing from" that PC shows. */
