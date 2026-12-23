@@ -50,13 +50,40 @@ jobs:
         shell: bash
         run: |
           cargo test --locked -p nectarlink-core --test two_devices -- --nocapture sleep:: 2>&1 | grep -E 'ms after|^test |test result|panicked' || true
-      - name: Tests against 0.1.7
-        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+  old:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Tests against 0.1.7, eight times
         env:
           NECTARLINK_LOOPBACK_ONLY: "0"
+          NECTARLINK_0_1_7_LOG: nectarlink_core=info
+          RUST_LOG: nectarlink_core=info
         run: |
           mkdir "$RUNNER_TEMP/0.1.7"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/a.tar.xz" https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64-cli.tar.xz
           echo "3789c5e95715d74416f23033d7dbad883ea63f9e89742df0e9c2be3c823ac843  $RUNNER_TEMP/a.tar.xz" | sha256sum --check
           tar -xJf "$RUNNER_TEMP/a.tar.xz" -C "$RUNNER_TEMP/0.1.7"
-          NECTARLINK_0_1_7="$RUNNER_TEMP/0.1.7/nectarlink" cargo test --locked -p nectarlink-core --test two_devices -- --ignored --exact sleep::the_released_0_1_7_is_too_old_for_an_iphone_and_not_for_an_android_phone
+          export NECTARLINK_0_1_7="$RUNNER_TEMP/0.1.7/nectarlink"
+          failed=0
+          for i in 1 2 3 4 5 6 7 8; do
+            echo "##### round $i"
+            cargo test --locked -p nectarlink-core --test two_devices -- --ignored --exact --nocapture sleep::the_released_0_1_7_is_too_old_for_an_iphone_and_not_for_an_android_phone || failed=1
+          done
+          exit $failed
+  restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: The sleep tests, ten times
+        run: |
+          cargo test --locked -p nectarlink-core --test two_devices --no-run
+          failed=0
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            cargo test --locked -p nectarlink-core --test two_devices -- sleep:: || failed=1
+          done
+          exit $failed

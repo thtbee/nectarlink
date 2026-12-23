@@ -35,7 +35,7 @@ const SOCKET_WORKS_WITHIN: Duration = Duration::from_secs(2);
 /// What suspending keeps of its time for closing the sessions and the database.
 const CLOSING_TIME: Duration = Duration::from_millis(400);
 /// How long a session's last packet gets to leave.
-pub(super) const LAST_PACKET: Duration = Duration::from_millis(50);
+const LAST_PACKET: Duration = Duration::from_millis(50);
 /// How often suspending looks whether everything has gone out.
 const SENT_YET_EVERY: Duration = Duration::from_millis(20);
 
@@ -157,6 +157,23 @@ impl Shared {
     fn restart_dials(&self, now: bool) {
         for supervisor in lock(&self.supervisors).values() {
             supervisor.restart(now, true);
+        }
+    }
+
+    /// On a device that sleeps, before this node shuts down: closes the sessions as
+    /// asleep while everything still runs. Shutting down ends them in ways that can
+    /// overtake the reason or take its place, and leaves the other device to guess.
+    pub(super) async fn say_asleep_before_stopping(&self) {
+        if !self.sleeps_here() || self.takes_no_sessions() {
+            return;
+        }
+        self.sleep.suspended.store(true, std::sync::atomic::Ordering::Release);
+        let sessions = self.live_sessions();
+        for session in &sessions {
+            session.close(CLOSE_NORMAL, SLEEPING);
+        }
+        if !sessions.is_empty() {
+            tokio::time::sleep(LAST_PACKET).await;
         }
     }
 

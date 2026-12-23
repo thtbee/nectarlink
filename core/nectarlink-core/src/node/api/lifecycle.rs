@@ -620,6 +620,7 @@ impl Node {
     /// Stops all sessions and networking. Connected devices are told: that this one quit,
     /// or, for a device that sleeps, that it's asleep ([`Node::suspend`]).
     pub async fn shutdown(&self) {
+        self.shared.say_asleep_before_stopping().await;
         self.shared.cancel.cancel();
         // No new sessions from here on: a handshake started before is closed, and
         // later ones are refused (`Shared::begin_handshake`, `register_session`).
@@ -631,13 +632,8 @@ impl Node {
         self.shared.localsend.stop(&self.shared);
         crate::usb::remove_forwards(&self.shared).await;
         let sessions: Vec<_> = lock(&self.shared.sessions).drain().map(|(_, s)| s).collect();
-        let told = !sessions.is_empty() && self.shared.sleeps_here();
         for session in sessions {
             session.close(CLOSE_NORMAL, self.shared.stopping_reason());
-        }
-        if told {
-            // Closing the endpoint right behind it takes the reason's place.
-            tokio::time::sleep(LAST_PACKET).await;
         }
         #[cfg(feature = "test-support")]
         self.shared.holds.pass("shutdown.sessions_closed").await;
