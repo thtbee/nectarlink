@@ -99,12 +99,17 @@ impl Node {
     /// `reply:<type>` (a reply of that type arrived and is about to reach the
     /// request waiting for it), `write:<type>` (the control stream's writer
     /// is about to take a request of that type to write it), `dial.connected`
-    /// (a dial's connection is up and its hello not yet sent), `dial.deferred`
+    /// (a dial's connection is up and its hello not yet sent), `dial.greeted`
+    /// (a dial has the peer's hello and its session isn't registered yet), `dial.deferred`
     /// (the reconnect loop is about to wait `DEFER_DIAL` before a dial),
     /// `supervisor.session_ended` (the reconnect loop saw its session end and
     /// has done nothing about it yet), `files.saved` (a received transfer is saved
     /// and its sender not told yet), `photos.read` (photos a PC asked for are about to
-    /// be read, the PC answered already) and `shutdown.sessions_closed`
+    /// be read, the PC answered already), `usb.verified` (a connection proved
+    /// who a USB tunnel's peer is, and the tunnel doesn't count as up yet),
+    /// `register.usb_read` (a new session's connection was read as over the
+    /// cable or not, and is about to be settled against the session there is)
+    /// and `shutdown.sessions_closed`
     /// ([`Node::shutdown`] closed the sessions and is about to stop accepting
     /// connections).
     #[cfg(feature = "test-support")]

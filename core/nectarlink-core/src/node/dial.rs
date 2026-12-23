@@ -285,11 +285,15 @@ pub(super) fn keeps_existing_session(is_usb: bool, existing: &Session, dialer: D
         (true, ConnectionPath::UsbNetwork) => true,
         // The cable beats any other way.
         (true, _) => false,
-        (false, ConnectionPath::Usb) => true,
         // Two dials over the phone's USB tethering at once are both
         // "not adb" here, and each side may have registered the other's
         // first: only the dialer tie-break makes both keep the same one.
         // QUIC still picks the tethering path for whichever stays.
+        // The same when `existing` reads as on the cable and the new one
+        // doesn't: that is a tunnel coming up or going away as this side
+        // looks. The other side may have it up already and go by the
+        // tie-break, so keeping `existing` whatever the IDs could turn away
+        // the cable dial that side had just greeted with.
         (false, _) => tie_break,
     }
 }

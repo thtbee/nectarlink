@@ -217,6 +217,15 @@ impl Holds {
         }
     }
 
+    /// [`Self::pass`] in code that isn't async. Needs a multi-thread runtime.
+    pub(crate) fn pass_blocking(&self, place: &str) {
+        let held = self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(place);
+        if let Some((reached, release)) = held {
+            let _ = reached.send(());
+            let _ = tokio::task::block_in_place(|| release.blocking_recv());
+        }
+    }
+
     pub(crate) fn hold(&self, place: &str) -> Hold {
         let (reached_tx, reached) = oneshot::channel();
         let (release, release_rx) = oneshot::channel();

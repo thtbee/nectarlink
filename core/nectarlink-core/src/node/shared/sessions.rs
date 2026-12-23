@@ -36,6 +36,8 @@ impl Shared {
             return None;
         }
         let is_usb = self.is_usb_connection(&conn);
+        #[cfg(feature = "test-support")]
+        self.holds.pass_blocking("register.usb_read");
         // Read before the sessions lock, which the proximity side doesn't nest in.
         let held_while_away = self.holds_while_away(&peer);
         let mut sessions = lock(&self.sessions);
@@ -399,6 +401,8 @@ impl Shared {
                 return Err(e);
             }
         };
+        #[cfg(feature = "test-support")]
+        self.holds.pass("dial.greeted").await;
         let conn = guard.0.take().expect("connection present");
         let answered = conn.clone();
         match self.register_session(conn, self.id, (send, recv), remote).or_else(|| self.session(&peer)) {

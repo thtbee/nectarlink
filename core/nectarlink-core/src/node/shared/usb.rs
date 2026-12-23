@@ -167,6 +167,8 @@ impl Shared {
                 matched_ports.push(addr.port());
             }
             if !matched_ports.is_empty() {
+                #[cfg(feature = "test-support")]
+                self.holds.pass("usb.verified").await;
                 for port in matched_ports {
                     let pending = lock(&self.usb_pending).remove(&port);
                     if let Some(pending) = pending {

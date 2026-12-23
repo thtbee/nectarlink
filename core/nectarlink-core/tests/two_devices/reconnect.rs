@@ -496,6 +496,77 @@ async fn a_late_cable_dial_from_the_lower_id_replaces_a_session_from_before_the_
     phone.node.shutdown().await;
 }
 
+/// The phone finds out that the cable is up just as the PC's late cable dial
+/// registers there: the dial was read as not over the cable, and the session
+/// it is to replace then reads as on it. The phone kept that session whatever
+/// the IDs, and turned the dial away as a duplicate, while the PC, which knew
+/// of the cable, had greeted to replace it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_late_cable_dial_replaces_the_session_as_the_phone_learns_of_the_cable() {
+    use nectarlink_core::ConnectionPath;
+    // As in the test above: the PC has the lower ID, and its dial waits before
+    // its hello while the phone's gets in.
+    let (mut pc, mut phone) = loop {
+        let phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[]).await;
+        let pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+        if pc.node.device_id() < phone.node.device_id() {
+            break (pc, phone);
+        }
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    };
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let mut dial = pc.node.hold_at("dial.connected");
+    let mut deferred = phone.node.hold_at("dial.deferred");
+    let uri = phone.node.pairing_start_qr().await.unwrap();
+    with_timeout("join", pc.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    with_timeout("the PC's dial to connect", dial.reached()).await;
+    with_timeout("the phone to defer its dial", deferred.reached()).await;
+    deferred.release();
+    wait_online(&mut pc, phone_id).await;
+    wait_online(&mut phone, pc_id).await;
+    let pc_epoch = pc.node.session_epoch(&phone_id).expect("connected");
+    let phone_epoch = phone.node.session_epoch(&pc_id).expect("connected");
+    let reads_usb = |dev: &TestDevice, peer: nectarlink_core::DeviceId| {
+        let device = dev.node.paired_devices().unwrap().into_iter().find(|d| d.id == peer).unwrap();
+        matches!(device.link, LinkState::Online { path: ConnectionPath::Usb, .. })
+    };
+
+    // The cable comes up: the PC knows, the phone is still checking it.
+    let mut verified = phone.node.hold_at("usb.verified");
+    let mut registering = phone.node.hold_at("register.usb_read");
+    usb_tunnel_from_adb(&pc, &phone).await;
+    with_timeout("the phone to check the tunnel", verified.reached()).await;
+    eventually("the cable on the PC", || reads_usb(&pc, phone_id)).await;
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(pc_epoch), "still the phone's session");
+
+    // The PC's dial greets, and the phone reads it as not over the cable. The
+    // PC waits with the phone's answer: registering now, it would close the
+    // phone's session itself.
+    let mut greeted = pc.node.hold_at("dial.greeted");
+    dial.release();
+    with_timeout("the phone to register the PC's dial", registering.reached()).await;
+    with_timeout("the PC to have the phone's answer", greeted.reached()).await;
+    // Then the phone's check is done.
+    verified.release();
+    eventually("the cable on the phone", || reads_usb(&phone, pc_id)).await;
+    assert_eq!(phone.node.session_epoch(&pc_id), Some(phone_epoch), "still the phone's session");
+    registering.release();
+    eventually("the phone took the PC's dial", || {
+        phone.node.session_epoch(&pc_id).is_some_and(|now| now != phone_epoch)
+    })
+    .await;
+    greeted.release();
+
+    eventually("the PC's dial replaced the phone's session on both sides", || {
+        let (a, b) = (pc.node.session_epoch(&phone_id), phone.node.session_epoch(&pc_id));
+        a.is_some() && b.is_some() && a != Some(pc_epoch) && b != Some(phone_epoch)
+    })
+    .await;
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// Reconnect turned off and back on while the reconnect loop is just seeing
 /// the session end still dials without `DEFER_DIAL`: it is a change on this
 /// device whenever it lands. The loop forgets changes made while connected
