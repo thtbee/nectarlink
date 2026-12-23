@@ -114,7 +114,18 @@ final class AppServices {
                     arrivals.add(arrival)
                     Self.notify(notifier, arrival, opens: .home)
                 },
-                photosAskedFor: { access.photosWereAskedFor() }
+                photosAskedFor: { access.photosWereAskedFor() },
+                watch: { [router] pc, player, title, file in
+                    let offer = WatchOffer(pc: pc, pcName: Self.name(of: pc, in: model), player: player, title: title, file: file)
+                    // Somebody just asked for it at the PC: it opens, unless that would close something here.
+                    if UIApplication.shared.applicationState == .active, router.isClear {
+                        router.watch = offer
+                        return
+                    }
+                    let arrival = Arrival(id: offer.id, pc: pc, pcName: offer.pcName, kind: .watch(offer))
+                    arrivals.add(arrival)
+                    Self.notify(notifier, arrival, opens: .home)
+                }
             ),
             unlock: UnlockKeys(
                 chip: SecureEnclaveChip(),
@@ -209,7 +220,7 @@ final class AppServices {
         model.observe { [weak self] event in self?.note(event) }
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
-        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake }
+        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || WatchWindow.isOpen }
         PCActionRunner(model: model).activate()
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }

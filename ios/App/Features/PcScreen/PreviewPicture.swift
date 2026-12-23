@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #if DEBUG
+import AVFoundation
 import CoreMedia
 import Foundation
 import NectarlinkCore
@@ -53,6 +54,27 @@ enum PreviewPicture {
         }
         context.setFillColor(UIColor(white: 0.12, alpha: 1).cgColor)
         context.fill(CGRect(x: 0, y: 0.93 * height, width: width, height: 0.07 * height))
+    }
+
+    /// A second of video in a file, as one that lies on a PC.
+    static func movie(_ size: CGSize) async throws -> Data {
+        let file = URL.temporaryDirectory.appending(path: "preview-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let writer = try AVAssetWriter(outputURL: file, fileType: .mp4)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: size.width, AVVideoHeightKey: size.height,
+        ])
+        let pictures = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
+        writer.add(input)
+        writer.startWriting()
+        writer.startSession(atSourceTime: .zero)
+        for frame in 0..<10 {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(10)) }
+            if let picture = pixels(size, frame) { pictures.append(picture, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10)) }
+        }
+        input.markAsFinished()
+        await writer.finishWriting()
+        return try Data(contentsOf: file)
     }
 
     // MARK: H.264

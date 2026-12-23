@@ -361,6 +361,17 @@ final class PCScreenTests: ScreenCase {
     }
 }
 
+final class WatchScreenTests: ScreenCase {
+    func testStream() {
+        launch("connected", ["two-players"], at: "watch")
+        expect("watch.play")
+        expectText("A talk about bees")
+        picture("watch")
+        element("watch.close").tap()
+        expect("home.pc")
+    }
+}
+
 final class DeskScreensTests: ScreenCase {
     override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait

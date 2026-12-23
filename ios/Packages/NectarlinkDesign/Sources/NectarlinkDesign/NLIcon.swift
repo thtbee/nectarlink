@@ -136,6 +136,9 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case escape = "escape"
     case tasks = "checklist"
     case deskClock = "deskclock"
+    case smallWindow = "pip.enter"
+    case back10 = "gobackward.10"
+    case forward10 = "goforward.10"
 
     // States
     case warning = "exclamationmark.triangle"

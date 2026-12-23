@@ -95,6 +95,7 @@ enum ScreenStates {
         case "about": router.jump(to: .settings, .about)
         case "licences": router.jump(to: .settings, .licences)
         case "desk": router.showsDesk = true
+        case "watch": router.watch = WatchOffer(pc: pc, pcName: "Studio PC", player: "music", title: "A talk about bees")
         case "screen": router.viewer = ScreenRequest(pc: pc)
         case "screen-window": router.viewer = ScreenRequest(pc: pc, source: .window(id: "w1", title: "Holiday plans"))
         case "picker": router.sheet = .pcPicker
@@ -191,6 +192,8 @@ struct PreviewScreens: Sendable {
     var errors: [String: NectarlinkError] = [:]
     /// The PC's screen shows its lock screen.
     var isCovered = false
+    /// The video file it offers.
+    var movie = Data()
 
     mutating func fill() {
         let now = Date.now

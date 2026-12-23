@@ -398,6 +398,12 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func requestPcMirrorKeyframe(pcId: String) async throws { try note("whole picture") }
     override func pcDisplays(pcId: String, wantPreviews: Bool) async throws -> [PcDisplay] { PreviewPicture.displays }
     override func pcWindows(pcId: String) async throws -> [PcWindow] { PreviewPicture.windows }
+    override func watchFileRead(peer: String, offset: UInt64, length: UInt64) throws -> WatchFileChunk {
+        try note("file")
+        let file = screens.withLock { $0.movie }
+        let start = min(Int(offset), file.count)
+        return WatchFileChunk(size: UInt64(file.count), data: file.subdata(in: start..<min(start + Int(length), file.count)))
+    }
     override func sendPcMirrorInput(pcId: String, input: MirrorInputEvent) async throws { try note("input \(input)") }
 
     override func deviceToggles(id: String) throws -> [DeviceToggle] {
