@@ -135,7 +135,7 @@
     <string name="elevated_shizuku_waiting">Ожидание Shizuku. Запустите его в приложении Shizuku, затем откройте NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku не запущен. Запустите его в приложении Shizuku и попробуйте снова.</string>
     <string name="elevated_shizuku_denied">Shizuku не пустил NectarLink. Разрешите это в Shizuku (и обновите Shizuku, если он старый), затем попробуйте снова.</string>
-    <string name="elevated_shizuku_root">Shizuku работает с root, а Elevated запускает помощник только от имени пользователя shell. Запустите Shizuku через отладку по Wi-Fi или используйте root.</string>
+    <string name="elevated_shizuku_root">Shizuku работает с root, но NectarLink не смог запустить оттуда помощник Elevated от имени пользователя shell, а иначе он не работает. Запустите Shizuku через отладку по Wi-Fi или используйте root.</string>
     <string name="elevated_open_shizuku">Открыть Shizuku</string>
     <string name="elevated_turn_off">Выключить</string>
     <string name="elevated_try_again">Повторить</string>

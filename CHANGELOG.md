@@ -46,6 +46,8 @@ change things that need a step from you, and its notes say so.
   PC that has USB debugging access to the phone, over a cable or Wireless debugging. Thanks to
   [@princemalikxp](https://github.com/princemalikxp) for the report
   ([#1699](https://github.com/thtbee/nectarlink/issues/1699)).
+- **Elevated works when Shizuku was started with root.** Its helper still runs as the shell user, with
+  nothing of root's.
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.

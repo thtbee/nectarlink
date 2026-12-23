@@ -280,7 +280,7 @@ object Elevated {
      * Sets Elevated up through Shizuku, as the user asked: Shizuku asks once
      * whether NectarLink may use it, and from then on Elevated starts through
      * it whenever Shizuku runs. The helper runs as the shell user, as through
-     * Wireless debugging; a Shizuku running as root isn't used.
+     * Wireless debugging, also when Shizuku runs as root ([RootToShell]).
      */
     suspend fun setUpWithShizuku(): Boolean = withContext(Dispatchers.IO) {
         if (!consented()) return@withContext false
@@ -983,7 +983,7 @@ object Elevated {
     /**
      * Starts [InputServer] through Shizuku ([ShizukuElevated]). Leaves the
      * state saying why when it can't: Shizuku not running (it waits for it),
-     * not allowed, or running as root.
+     * not allowed, or running as root with no way to the shell user from there.
      */
     private suspend fun tryStartWithShizukuLocked(): Boolean {
         if (reconnectToKeptHelperLocked(METHOD_SHIZUKU)) return true
@@ -1002,6 +1002,7 @@ object Elevated {
             shizukuActive = true
             connectSocketLocked(port, token)
             keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token), METHOD_SHIZUKU)
+            ShizukuElevated.helperReached()
             Log.i(TAG, "started through Shizuku")
             true
         }.getOrElse {

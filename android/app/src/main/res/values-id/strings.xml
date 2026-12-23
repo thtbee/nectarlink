@@ -1583,7 +1583,7 @@
     <string name="elevated_shizuku_waiting">Menunggu Shizuku. Jalankan di aplikasi Shizuku, lalu buka NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku tidak berjalan. Jalankan di aplikasi Shizuku, lalu coba lagi.</string>
     <string name="elevated_shizuku_denied">Shizuku tidak mengizinkan NectarLink masuk. Izinkan di Shizuku (dan perbarui Shizuku jika sudah lama), lalu coba lagi.</string>
-    <string name="elevated_shizuku_root">Shizuku berjalan dengan root, sedangkan Elevated hanya menjalankan helper-nya sebagai pengguna shell. Jalankan Shizuku dengan Wireless debugging, atau gunakan root.</string>
+    <string name="elevated_shizuku_root">Shizuku berjalan dengan root, dan NectarLink tidak dapat menjalankan helper Elevated dari sana sebagai pengguna shell, satu-satunya cara helper itu berjalan. Jalankan Shizuku dengan Wireless debugging, atau gunakan root.</string>
     <string name="elevated_open_shizuku">Buka Shizuku</string>
     <string name="elevated_turn_off">Nonaktifkan</string>
     <string name="elevated_try_again">Coba lagi</string>

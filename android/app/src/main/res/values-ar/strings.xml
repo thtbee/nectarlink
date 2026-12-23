@@ -138,7 +138,7 @@
     <string name="elevated_shizuku_waiting">في انتظار Shizuku. شغّله من تطبيق Shizuku، ثم افتح NectarLink.</string>
     <string name="elevated_shizuku_not_running">\u200FShizuku لا يعمل. ابدأ تشغيله في تطبيق Shizuku، ثم حاول مرة أخرى.</string>
     <string name="elevated_shizuku_denied">لم يسمح Shizuku لـ NectarLink بالوصول. اسمح له في Shizuku (وحدّث Shizuku إن كان قديمًا)، ثم حاول مرة أخرى.</string>
-    <string name="elevated_shizuku_root">يعمل Shizuku بصلاحيات الجذر، بينما لا تشغّل ميزة Elevated أداتها المساعدة إلا بصفة مستخدم shell. شغّل Shizuku باستخدام تصحيح الأخطاء اللاسلكي بدلاً من ذلك، أو استخدم صلاحيات الجذر.</string>
+    <string name="elevated_shizuku_root">يعمل Shizuku بصلاحيات الجذر، ولم يتمكن NectarLink من تشغيل أداة Elevated المساعدة من خلاله بصفة مستخدم shell، وهي لا تعمل إلا بهذه الصفة. شغّل Shizuku باستخدام تصحيح الأخطاء اللاسلكي بدلاً من ذلك، أو استخدم صلاحيات الجذر.</string>
     <string name="elevated_open_shizuku">افتح Shizuku</string>
     <string name="elevated_turn_off">إيقاف</string>
     <string name="elevated_try_again">حاول مرة أخرى</string>

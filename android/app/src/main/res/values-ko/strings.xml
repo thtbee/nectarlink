@@ -145,7 +145,7 @@
     <string name="elevated_shizuku_waiting">Shizuku를 기다리는 중입니다. Shizuku 앱에서 Shizuku를 시작한 다음 NectarLink를 여세요.</string>
     <string name="elevated_shizuku_not_running">Shizuku가 실행되고 있지 않습니다. Shizuku 앱에서 시작한 다음 다시 시도하세요.</string>
     <string name="elevated_shizuku_denied">Shizuku에서 NectarLink를 허용하지 않았습니다. Shizuku에서 허용하고(오래된 버전이면 Shizuku를 업데이트하고) 다시 시도하세요.</string>
-    <string name="elevated_shizuku_root">Shizuku가 Root 권한으로 실행 중인데, Elevated는 도우미를 셸 사용자로만 시작합니다. 대신 무선 디버깅으로 Shizuku를 시작하거나 Root를 사용하세요.</string>
+    <string name="elevated_shizuku_root">Shizuku가 Root 권한으로 실행 중이지만, 거기서 Elevated 도우미를 셸 사용자로 시작하지 못했습니다. 도우미는 셸 사용자로만 실행됩니다. 대신 무선 디버깅으로 Shizuku를 시작하거나 Root를 사용하세요.</string>
     <string name="elevated_open_shizuku">Shizuku 열기</string>
     <string name="elevated_turn_off">끄기</string>
     <string name="elevated_try_again">다시 시도</string>

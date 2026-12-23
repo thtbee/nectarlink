@@ -143,7 +143,7 @@
     <string name="elevated_shizuku_waiting">Esperando a Shizuku. Inícialo en la aplicación Shizuku y abre NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku no está activo. Inícialo en la aplicación Shizuku e inténtalo de nuevo.</string>
     <string name="elevated_shizuku_denied">Shizuku no ha permitido el acceso a NectarLink. Concédelo en Shizuku (y actualiza Shizuku si es antiguo) e inténtalo de nuevo.</string>
-    <string name="elevated_shizuku_root">Shizuku se ejecuta con root y Elevated solo inicia su componente auxiliar como usuario shell. Inicia Shizuku mediante depuración inalámbrica o usa root.</string>
+    <string name="elevated_shizuku_root">Shizuku se ejecuta con root y NectarLink no ha podido iniciar desde ahí el componente auxiliar de Elevated como usuario shell, el único con el que funciona. Inicia Shizuku mediante depuración inalámbrica o usa root.</string>
     <string name="elevated_open_shizuku">Abrir Shizuku</string>
     <string name="elevated_turn_off">Desactivar</string>
     <string name="elevated_try_again">Reintentar</string>

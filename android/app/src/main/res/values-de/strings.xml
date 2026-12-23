@@ -141,7 +141,7 @@
     <string name="elevated_shizuku_waiting">Warte auf Shizuku. Starte es in der Shizuku-App und öffne dann NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku läuft nicht. Starte es in der Shizuku-App und versuche es dann erneut.</string>
     <string name="elevated_shizuku_denied">Shizuku hat NectarLink nicht zugelassen. Erlaube es in Shizuku (und aktualisiere Shizuku, falls es alt ist) und versuche es dann erneut.</string>
-    <string name="elevated_shizuku_root">Shizuku läuft mit Root, und Elevated startet seinen Helfer nur als Shell-Benutzer. Starte Shizuku stattdessen über das Kabellose Debugging oder verwende Root.</string>
+    <string name="elevated_shizuku_root">Shizuku läuft mit Root, und NectarLink konnte den Helfer von Elevated von dort aus nicht als Shell-Benutzer starten. Anders läuft er nicht. Starte Shizuku stattdessen über das Kabellose Debugging oder verwende Root.</string>
     <string name="elevated_open_shizuku">Shizuku öffnen</string>
     <string name="elevated_turn_off">Ausschalten</string>
     <string name="elevated_try_again">Erneut versuchen</string>

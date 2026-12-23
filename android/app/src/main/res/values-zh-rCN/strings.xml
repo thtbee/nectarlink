@@ -135,7 +135,7 @@
     <string name="elevated_shizuku_waiting">正在等待 Shizuku。请在 Shizuku 应用中启动它，然后打开 NectarLink。</string>
     <string name="elevated_shizuku_not_running">Shizuku 未运行。请在 Shizuku 应用中启动它，然后重试。</string>
     <string name="elevated_shizuku_denied">Shizuku 未授权 NectarLink。请在 Shizuku 中允许（如果 Shizuku 版本较旧，请更新），然后重试。</string>
-    <string name="elevated_shizuku_root">Shizuku 正以 Root 身份运行，而 Elevated 只会以 shell 用户身份启动其辅助程序。请改用无线调试启动 Shizuku，或使用 Root。</string>
+    <string name="elevated_shizuku_root">Shizuku 正以 Root 身份运行，但 NectarLink 无法从中以 shell 用户身份启动 Elevated 的辅助程序，而它只以该身份运行。请改用无线调试启动 Shizuku，或使用 Root。</string>
     <string name="elevated_open_shizuku">打开 Shizuku</string>
     <string name="elevated_turn_off">关闭</string>
     <string name="elevated_try_again">重试</string>

@@ -138,7 +138,7 @@
 <string name="elevated_shizuku_waiting">Đang chờ Shizuku. Hãy khởi động nó trong ứng dụng Shizuku, rồi mở NectarLink.</string>
 <string name="elevated_shizuku_not_running">Shizuku chưa chạy. Hãy khởi động nó trong ứng dụng Shizuku, rồi thử lại.</string>
 <string name="elevated_shizuku_denied">Shizuku không cho NectarLink vào. Hãy cho phép trong Shizuku (và cập nhật Shizuku nếu nó cũ), rồi thử lại.</string>
-<string name="elevated_shizuku_root">Shizuku đang chạy với root, và Elevated chỉ khởi động trình hỗ trợ của nó dưới dạng người dùng shell. Hãy khởi động Shizuku bằng Gỡ lỗi không dây thay thế, hoặc dùng root.</string>
+<string name="elevated_shizuku_root">Shizuku đang chạy với root, nhưng NectarLink không thể khởi động trình hỗ trợ của Elevated từ đó dưới dạng người dùng shell, cách duy nhất nó chạy. Hãy khởi động Shizuku bằng Gỡ lỗi không dây, hoặc dùng root.</string>
 <string name="elevated_open_shizuku">Mở Shizuku</string>
 <string name="elevated_turn_off">Tắt</string>
 <string name="elevated_try_again">Thử lại</string>

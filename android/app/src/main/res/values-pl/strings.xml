@@ -141,7 +141,7 @@
     <string name="elevated_shizuku_waiting">Oczekiwanie na Shizuku. Uruchom je w aplikacji Shizuku, a następnie otwórz NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku nie działa. Uruchom je w aplikacji Shizuku i spróbuj ponownie.</string>
     <string name="elevated_shizuku_denied">Shizuku nie przyznało dostępu NectarLink. Zezwól na dostęp w Shizuku (i zaktualizuj Shizuku, jeśli masz starą wersję), a następnie spróbuj ponownie.</string>
-    <string name="elevated_shizuku_root">Shizuku działa z uprawnieniami root, a tryb Elevated uruchamia usługę pomocniczą tylko jako użytkownik shell. Uruchom Shizuku przez debugowanie bezprzewodowe lub użyj root.</string>
+    <string name="elevated_shizuku_root">Shizuku działa z uprawnieniami root, ale NectarLink nie zdołał uruchomić stamtąd usługi pomocniczej Elevated jako użytkownik shell, a tylko tak ona działa. Uruchom Shizuku przez debugowanie bezprzewodowe lub użyj root.</string>
     <string name="elevated_open_shizuku">Otwórz Shizuku</string>
     <string name="elevated_turn_off">Wyłącz</string>
     <string name="elevated_try_again">Spróbuj ponownie</string>

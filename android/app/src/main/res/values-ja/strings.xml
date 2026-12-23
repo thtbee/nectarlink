@@ -141,7 +141,7 @@
     <string name="elevated_shizuku_waiting">Shizukuを待っています。Shizukuアプリで起動してから、NectarLinkを開いてください。</string>
     <string name="elevated_shizuku_not_running">Shizukuが起動していません。Shizukuアプリで起動してから、もう一度お試しください。</string>
     <string name="elevated_shizuku_denied">ShizukuはNectarLinkを許可しませんでした。Shizukuで許可し（古い場合はShizukuを更新し）、再度お試しください。</string>
-    <string name="elevated_shizuku_root">Shizukuはroot権限で動作しており、Elevated ではヘルパーがシェルユーザーとしてのみ起動します。代わりにワイヤレス デバッグ付きでShizukuを起動するか、rootを使用してください。</string>
+    <string name="elevated_shizuku_root">Shizuku は root 権限で動作していますが、そこから Elevated のヘルパーをシェルユーザーとして起動できませんでした。ヘルパーはシェルユーザーとしてのみ動作します。代わりにワイヤレス デバッグで Shizuku を起動するか、root を使用してください。</string>
     <string name="elevated_open_shizuku">Shizukuを開く</string>
     <string name="elevated_turn_off">オフにする</string>
     <string name="elevated_try_again">もう一度お試しください</string>
