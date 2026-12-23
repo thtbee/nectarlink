@@ -84,7 +84,9 @@ jobs:
         run: |
           set -euo pipefail
           hash_of() {
-            { echo "$DEVELOPER_DIR"; git ls-tree -r HEAD -- "$@"; } | sha256sum | cut -c1-16
+            # Without the core's tests and the Android bindings' record: neither is in the library.
+            { echo "$DEVELOPER_DIR"; git ls-tree -r HEAD -- "$@" |
+              grep -vE '/tests/|[/_]tests\.rs$|/kotlin-bindings\.sha256$'; } | sha256sum | cut -c1-16
           }
           run_with() {
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=100" --jq '
