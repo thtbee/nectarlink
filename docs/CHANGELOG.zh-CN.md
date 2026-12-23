@@ -125,11 +125,15 @@ missing.
   另一台电脑的鼠标可移到电脑的所有显示器上
 - Phone as microphone on Home
   可在首页开启或停止“手机作为麦克风”
+- The player's icon and the song's cover in your Discord status
+  Discord 状态显示播放器图标，并可显示歌曲封面
 
 ### Changed
 
 - Files go faster over Wi-Fi
   通过 Wi-Fi 传输文件更快
+- Files from the PC go straight into Downloads
+  电脑发来的文件直接存入手机的下载文件夹
 - Home closes up columns no card uses
   电脑首页会自动收起没有卡片的空列
 - App clones show their own name or a number
@@ -192,9 +196,17 @@ missing.
   更新了 Infinix、Tecno 和 itel 手机的后台电池设置步骤
 - The PC's screen on the phone has its controls as icons under the picture
   在手机上查看电脑屏幕时，控制按钮改为画面下方的图标
+- Files shared from another app on the phone are no longer copied first
+  从手机其他应用分享的文件不再先复制一份
 
 ### Fixed
 
+- Beside this PC goes over quickly when you mean it, and not when you don't
+  鼠标移到旁边的设备更快，也不再误移过去
+- Page Up and Page Down go to the next Reel
+  Page Up 和 Page Down 可完整切换 Reels 视频
+- Dragging from the Files app to the screen's edge brings out the pill
+  从 Files 应用拖到屏幕边缘也会显示投放胶囊
 - Pair with the phone's camera before setup is done
   设置完成前也可用手机相机扫码配对
 - No black strip on top of other apps while something is shared to NectarLink
