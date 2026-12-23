@@ -46,7 +46,10 @@ SettingsSection {
                             return qsTranslate("SettingsPage", "No active network adapter found.")
                         if (state === "enabled")
                             return qsTranslate("SettingsPage", "%1 · Wake on Magic Packet ready.").arg(adapter)
-                        return qsTranslate("SettingsPage", "%1 · Turn on Wake on Magic Packet in Device Manager.").arg(adapter)
+                        // Device Manager is Windows' own.
+                        return Qt.platform.os === "windows"
+                            ? qsTranslate("SettingsPage", "%1 · Turn on Wake on Magic Packet in Device Manager.").arg(adapter)
+                            : qsTranslate("SettingsPage", "%1 · Turn on Wake-on-LAN in the adapter's settings.").arg(adapter)
                     }
                     Row {
                         spacing: 6
