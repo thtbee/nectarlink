@@ -165,7 +165,7 @@ def check_catalog(name, catalog, problems):
                         continue
                     if re.search(rf"\b{re.escape(word)}\b", source) and ours.lower() not in text.lower():
                         problems.append(f"{where}: {word!r} is missing")
-                if language == "ar" and re.match(r"%|[A-Za-z]", text):
+                if language == "ar" and re.match(r"%(\d+\$)?@|[A-Za-z]", text):
                     problems.append(f"{where}: starts with a Latin word or a name, so it needs U+200F before it")
 
 
