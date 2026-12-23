@@ -6,6 +6,7 @@ import SwiftUI
 struct AboutScreen: View {
     @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
+    @Environment(\.nlTheme) private var theme
 
     var body: some View {
         NLScreen(String(localized: "about.title", defaultValue: "About")) {
@@ -15,7 +16,7 @@ struct AboutScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         NLText("NectarLink", .title, isName: true)
                         NLText(String(localized: "about.version", defaultValue: "Version \(AppVersion.shown)"), .callout)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.ink(.card).secondary)
                             .textSelection(.enabled)
                     }
                 }
@@ -35,7 +36,7 @@ struct AboutScreen: View {
             }
             NLSection {
                 NLRow(String(localized: "about.privacy", defaultValue: "Privacy policy"), icon: .privacy, accessory: .external) { openURL(WebPages.privacy) }
-                NLRow("nectarlink.org", icon: .open, accessory: .external) { openURL(WebPages.home) }
+                NLRow("nectarlink.org", icon: .language, accessory: .external) { openURL(WebPages.home) }
             }
         }
     }

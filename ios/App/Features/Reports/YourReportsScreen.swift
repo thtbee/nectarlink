@@ -7,6 +7,7 @@ import SwiftUI
 /// The reports this iPhone sent, what was answered, and a field to reply, without an account.
 struct YourReportsScreen: View {
     @Environment(\.reportService) private var service
+    @Environment(\.nlTheme) private var theme
     @State private var reports: [ReportConversation]?
     /// By report; nil inside when they couldn't be loaded.
     @State private var answers: [String: [ReportAnswer]?] = [:]
@@ -20,7 +21,7 @@ struct YourReportsScreen: View {
                         .accessibilityIdentifier("reports.empty")
                 } else {
                     NLText(String(localized: "reports.intro", defaultValue: "They stay here for 30 days, with the answers to them. You can reply without an account. Replies are public, like the report."), .callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.colors.textSecondary)
                     ForEach(reports, id: \.rid) { report in
                         ReportThread(report: report, answers: answers[report.rid]) { await load() }
                     }

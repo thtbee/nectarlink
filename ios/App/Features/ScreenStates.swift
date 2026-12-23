@@ -53,6 +53,8 @@ enum ScreenStates {
     nonisolated static let reports: (any ReportService)? = isActive ? PreviewReports(asked) : nil
 
     static func prepare(_ model: AppModel, _ router: Router) {
+        // What an earlier test chose on a screen isn't this one's business.
+        for key in ["remote.mode", "gamepad.hides_by_itself", RemoteSettings.speedKey] { UserDefaults.standard.removeObject(forKey: key) }
         for state in asked { apply(state, model) }
         if let place = value(after: "-nl-ui-open") { open(place, router) }
         if let look = value(after: "-nl-ui-look")?.split(separator: "-"), look.count == 2 {

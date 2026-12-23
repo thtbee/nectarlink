@@ -45,6 +45,8 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case about = "info.circle"
     case help = "questionmark.circle"
     case permissions = "hand.raised"
+    case contacts = "person.crop.circle"
+    case notifications = "bell"
     case privacy = "lock.shield"
     case code = "chevron.left.forwardslash.chevron.right"
     case licences = "doc.plaintext"

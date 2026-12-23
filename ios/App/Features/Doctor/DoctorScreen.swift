@@ -22,7 +22,7 @@ struct DoctorScreen: View {
         let results = DoctorCheck.results(facts)
         NLScreen(String(localized: "doctor.title", defaultValue: "Connection Doctor")) {
             if DoctorCheck.isAllFine(results) {
-                NLNotice(String(localized: "doctor.all_fine", defaultValue: "Everything works."), kind: .info)
+                NLNotice(String(localized: "doctor.all_fine", defaultValue: "Everything works."), kind: .done)
                     .accessibilityIdentifier("doctor.all_fine")
             }
             NLSection(model.pc?.name) {
@@ -114,6 +114,7 @@ private struct CheckRow: View {
     let result: DoctorResult
     let fix: (DoctorFix) -> Void
     @Environment(\.nlTheme) private var theme
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 26
 
     var body: some View {
         let ink = theme.ink(.card)
@@ -127,6 +128,7 @@ private struct CheckRow: View {
                 case .unknown: NLIconView(.more).foregroundStyle(ink.secondary)
                 }
             }
+            .frame(width: min(iconWidth, 48))
             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
             VStack(alignment: .leading, spacing: NLSpace.xs) {
                 VStack(alignment: .leading, spacing: 2) {

@@ -104,6 +104,7 @@ private struct PCCard: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.nlTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isWaking = false
 
     var body: some View {
@@ -113,11 +114,12 @@ private struct PCCard: View {
                 if model.pcs.count > 1 { router.sheet = .pcPicker } else { router.open(.pc(pc.id)) }
             } label: {
                 HStack(alignment: .top, spacing: NLSpace.sm) {
-                    NLIconView(pc.kind == .laptop ? .laptop : .pc, .large)
+                    // The largest text needs the whole width for its words.
+                    if !typeSize.isAccessibilitySize { NLIconView(pc.kind == .laptop ? .laptop : .pc, .large) }
                     VStack(alignment: .leading, spacing: NLSpace.xxs) {
                         NLText(pc.name, .title, isName: true)
                         NLText(pc.systemName, .callout, isName: true).foregroundStyle(ink.secondary)
-                        HStack(spacing: NLSpace.sm) {
+                        NLWrap(spacing: NLSpace.sm) {
                             NLStateLine(state, detail: pc.route?.relayed == true ? String(localized: "pc.over_internet", defaultValue: "over the internet") : nil)
                             if pc.isConnected, let battery = pc.battery { NLBattery(level: Int(battery.level), charging: battery.charging) }
                         }
@@ -164,10 +166,7 @@ private struct PCCard: View {
         } else if state == .offline {
             line(String(localized: "home.offline", defaultValue: "\(pc.name) is offline. What you send waits until it's back."))
                 .accessibilityIdentifier("home.offline")
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: NLSpace.xs) { offlineButtons }
-                VStack(alignment: .leading, spacing: NLSpace.xs) { offlineButtons }
-            }
+            NLWrap { offlineButtons }
         }
     }
 
@@ -211,11 +210,8 @@ private struct SendCard: View {
         VStack(spacing: 0) {
             PasteCard(pc: pc, say: say)
             NLDivider().padding(.horizontal, NLSpace.md)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: NLSpace.xs) { buttons }
-                VStack(spacing: NLSpace.xs) { buttons }
-            }
-            .padding(NLSpace.md)
+            NLWrap(.fills) { buttons }
+                .padding(NLSpace.md)
         }
         .nlCardBackground()
     }

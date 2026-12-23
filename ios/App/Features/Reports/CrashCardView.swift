@@ -55,7 +55,7 @@ struct CrashCardView: View {
             NLText(String(localized: "crash.title", defaultValue: "NectarLink closed unexpectedly"), .headline)
             if let fixedIn = crash.fixedIn {
                 NLText(String(localized: "crash.fixed", defaultValue: "This is fixed in version \(fixedIn)."), .callout)
-                HStack(spacing: NLSpace.xs) {
+                NLWrap {
                     NLButton(String(localized: "crash.update", defaultValue: "Update"), size: .compact) {
                         crash.put(away: false, service)
                         if let store = URL(string: "itms-apps://apps.apple.com/search?term=NectarLink") { openURL(store) }
@@ -64,13 +64,12 @@ struct CrashCardView: View {
                 }
             } else {
                 NLText(String(localized: "crash.why", defaultValue: "A report helps us fix it. It says where in NectarLink it happened, with versions and models, and becomes public. It has nothing you wrote or sent."), .callout)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: NLSpace.xs) { choices }
-                    VStack(alignment: .leading, spacing: NLSpace.xs) { choices }
-                }
+                NLWrap { choices }
                 NLButton(String(localized: "crash.never", defaultValue: "Don't ask about crashes"), kind: .plain, size: .compact) {
                     crash.put(away: true, service)
                 }
+                // Its words start where the text above does.
+                .padding(.leading, -NLSpace.sm)
             }
         }
         .accessibilityElement(children: .contain)

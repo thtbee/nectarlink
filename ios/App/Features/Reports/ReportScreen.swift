@@ -142,6 +142,7 @@ struct ReportScreen: View {
 private struct ReportWriting: View {
     @Bindable var report: ReportModel
     @Environment(Router.self) private var router
+    @Environment(\.nlTheme) private var theme
 
     var body: some View {
         NLScreen(String(localized: "report.title", defaultValue: "Report a problem")) {
@@ -163,7 +164,7 @@ private struct ReportWriting: View {
                 NLToggleRow(String(localized: "report.just_now", defaultValue: "It happened just now"), isOn: $report.draft.justNow)
             }
             NLText(String(localized: "report.nothing_yet", defaultValue: "Next you see the whole report. Nothing is sent before you tap Send."), .footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.colors.textSecondary)
             NLButton(String(localized: "report.next", defaultValue: "Next"), fills: true) { report.next() }
                 .disabled(!report.draft.canGoOn)
                 .accessibilityIdentifier("report.next")
@@ -233,6 +234,8 @@ private struct ReportReading: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(String(localized: "report.back", defaultValue: "Back"), systemImage: "chevron.backward") { report.back() }
+                    // Like iOS's own, which goes back a page instead of to the writing.
+                    .tint(theme.colors.text)
                     .accessibilityIdentifier("report.back")
             }
         }
@@ -277,7 +280,7 @@ private struct ReportReading: View {
     }
 
     private func done(_ text: String) -> some View {
-        NLNotice(text, kind: .info).accessibilityIdentifier("report.done")
+        NLNotice(text, kind: .done).accessibilityIdentifier("report.done")
     }
 
     private func copy() {

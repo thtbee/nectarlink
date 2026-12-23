@@ -100,7 +100,7 @@ struct PCPage: View {
             ) { router.sheet = .pair }
         }
         NLSection {
-            NLRow(String(localized: "pc_page.state", defaultValue: "State"), icon: pc.kind == .laptop ? .laptop : .pc, value: pc.stateText)
+            NLRow(String(localized: "pc_page.state", defaultValue: "State"), icon: pc.kind == .laptop ? .laptop : .pc, value: Self.state(pc))
             if let route = pc.route {
                 NLRow(String(localized: "pc_page.path", defaultValue: "Connected over"), icon: route.relayed ? .mobileData : .wifi, value: Self.path(route))
                     .accessibilityIdentifier("pc_page.path")
@@ -117,12 +117,16 @@ struct PCPage: View {
     }
 
     static func path(_ route: PC.Route) -> String {
-        let way = route.relayed
+        route.relayed
             ? String(localized: "pc_page.internet", defaultValue: "the internet")
             : String(localized: "pc_page.network", defaultValue: "your network")
-        guard route.roundTrip > 0 else { return way }
-        let time = Duration.milliseconds(route.roundTrip).formatted(.units(allowed: [.milliseconds], width: .narrow))
-        return "\(way) · \(time)"
+    }
+
+    /// "Connected · 4 ms": how long a word there and back takes.
+    static func state(_ pc: PC) -> String {
+        guard let route = pc.route, route.roundTrip > 0 else { return pc.stateText }
+        let time = Duration.milliseconds(route.roundTrip).formatted(.units(allowed: [.milliseconds], width: .abbreviated))
+        return "\(pc.stateText) · \(time)"
     }
 
     private func reconnect(_ pc: PC) {

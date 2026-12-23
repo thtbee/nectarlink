@@ -16,13 +16,16 @@ struct LicenceNotice: Identifiable, Equatable, Sendable {
         var parts: [(title: String, lines: [String])] = []
         var shared: [String: [String]] = [:]
         var number: String?
+        func isRule(_ index: Int) -> Bool {
+            lines.indices.contains(index) && lines[index].count >= 3 && lines[index].allSatisfy { $0 == "-" || $0 == "=" }
+        }
         for (index, line) in lines.enumerated() {
-            let isRule = line.count >= 3 && line.allSatisfy { $0 == "-" || $0 == "=" }
-            if isRule { continue }
-            let next = lines.indices.contains(index + 1) ? lines[index + 1] : ""
+            if isRule(index) { continue }
+            // A line between two rules is a licence's own title, not a section here.
+            let isHeading = isRule(index + 1) && !isRule(index - 1)
             if line.hasPrefix("--- License text ") {
                 number = line.split(separator: " ").dropFirst(3).first.map(String.init)
-            } else if (next.count >= 3 && next.allSatisfy { $0 == "-" || $0 == "=" }) || line.contains("  ·  ") {
+            } else if isHeading || line.contains("  ·  ") {
                 number = nil
                 parts.append((line.trimmingCharacters(in: .whitespaces), []))
             } else if let number {

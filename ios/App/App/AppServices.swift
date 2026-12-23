@@ -65,6 +65,13 @@ final class AppServices {
         // What the made-up core sends, the pairing screen hears too.
         model.observe { [weak self] event in self?.pairing.note(event) }
         PreviewModel.prepare(pairing, router, state)
+        // The lifecycle found no keys here and said "idle": back to what this state is about.
+        switch state {
+        case .needsPairingAgain: model.setStatus(.needsPairingAgain)
+        case .startFailed: model.setStatus(.failed)
+        case .locked: model.setStatus(.waitingForUnlock)
+        default: break
+        }
         TransferCenter.shared.attach(model, router: router) {}
         FilesPreview.prepare(model, router)
     }

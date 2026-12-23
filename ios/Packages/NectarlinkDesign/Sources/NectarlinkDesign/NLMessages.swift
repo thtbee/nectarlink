@@ -69,7 +69,7 @@ public struct NLErrorLine: View {
 
 /// A line on a page about something to know or to fix, with one button or two.
 public struct NLNotice: View {
-    public enum Kind: Sendable { case info, warning, error }
+    public enum Kind: Sendable { case info, done, warning, error }
 
     private let text: String
     private let kind: Kind
@@ -98,6 +98,7 @@ public struct NLNotice: View {
                 Group {
                     switch kind {
                     case .info: NLIcon.about.image.foregroundStyle(ink.accent)
+                    case .done: NLIcon.check.image.foregroundStyle(ink.accent)
                     case .warning: NLIcon.warning.image.foregroundStyle(ink.warning)
                     case .error: NLIcon.error.image.foregroundStyle(ink.danger)
                     }

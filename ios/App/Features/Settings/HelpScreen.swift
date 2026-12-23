@@ -35,7 +35,7 @@ struct HelpScreen: View {
             NLSection {
                 NLRow(String(localized: "doctor.title", defaultValue: "Connection Doctor"), icon: .doctor, accessory: .forward) { router.open(.doctor) }
                 NLRow(String(localized: "report.title", defaultValue: "Report a problem"), icon: .report, accessory: .forward) { router.open(.report) }
-                NLRow("nectarlink.org", icon: .open, accessory: .external) { openURL(WebPages.home) }
+                NLRow("nectarlink.org", icon: .language, accessory: .external) { openURL(WebPages.home) }
             }
         }
     }
@@ -56,8 +56,10 @@ private struct HelpAnswer: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, NLSpace.xs)
         } label: {
-            NLText(question, .body).multilineTextAlignment(.leading)
+            NLText(question, .body).foregroundStyle(theme.ink(.card).text).multilineTextAlignment(.leading)
         }
+        // The chevron, like the ones in the rows below.
+        .foregroundStyle(theme.ink(.card).secondary)
         .tint(theme.ink(.card).secondary)
         .padding(.horizontal, NLSpace.md)
         .padding(.vertical, NLSpace.sm)
