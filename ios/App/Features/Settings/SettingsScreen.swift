@@ -38,6 +38,8 @@ struct SettingsScreen: View {
                 page(String(localized: "settings.appearance", defaultValue: "Appearance"), .appearance, .appearance)
                 page(String(localized: "settings.connection", defaultValue: "Connection"), .wifi, .connection)
                 page(String(localized: "settings.files", defaultValue: "Files and history"), .files, .files)
+                onPC(String(localized: "on_pc.photos_title", defaultValue: "Photos on the PC"), .photos, .photos)
+                onPC(String(localized: "on_pc.contacts_title", defaultValue: "Contacts on the PC"), .permissions, .contacts)
                 notifications
                 NLRow(
                     String(localized: "settings.language", defaultValue: "Language"), icon: .language,
@@ -68,6 +70,15 @@ struct SettingsScreen: View {
     private func page(_ title: String, _ icon: NLIcon, _ destination: Router.Destination) -> some View {
         NLRow(title, icon: icon, accessory: .forward) { router.open(destination) }
             .accessibilityIdentifier("settings.\(destination)")
+    }
+
+    private func onPC(_ title: String, _ icon: NLIcon, _ thing: PCAccess.Thing) -> some View {
+        NLRow(
+            title, icon: icon,
+            value: model.access.isShared(thing) ? String(localized: "settings.on", defaultValue: "On") : String(localized: "settings.off", defaultValue: "Off"),
+            accessory: .forward
+        ) { router.open(.onPC(thing)) }
+            .accessibilityIdentifier("settings.on_pc.\(thing.rawValue)")
     }
 
     private static var language: String {
@@ -182,14 +193,15 @@ struct FilesSettingsScreen: View {
     @State private var message: NLMessage?
 
     private static let choices: [UInt32] = [7, 30, 90, 365]
-    private static let entries: UInt32 = 5_000
+    nonisolated private static let entries: UInt32 = 5_000
 
     var body: some View {
         NLScreen(String(localized: "settings.files", defaultValue: "Files and history")) {
-            NLSection(footer: String(localized: "files.where", defaultValue: "In the Files app: On My iPhone, NectarLink, Received.")) {
+            NLSection {
                 NLRow(String(localized: "home.received", defaultValue: "Received files"), icon: .receive, accessory: .forward) { router.open(.received) }
                 NLRow(String(localized: "files.open", defaultValue: "Show in the Files app"), icon: .folder, accessory: .external) { openFiles() }
             }
+            FilesSettings()
             NLSection(
                 String(localized: "files.history", defaultValue: "History"),
                 footer: String(localized: "files.history_why", defaultValue: "Kept encrypted on this iPhone, never anywhere else.")

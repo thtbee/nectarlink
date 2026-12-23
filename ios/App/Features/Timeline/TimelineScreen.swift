@@ -92,8 +92,14 @@ struct TimelineScreen: View {
 
     // MARK: Filters
 
-    private static let kinds: [(kind: TimelineKind?, id: String)] = [
-        (nil, "all"), (.file, "files"), (.clip, "clips"), (.link, "links"), (.photo, "photos"), (.message, "notes"),
+    private struct Kind: Identifiable {
+        let kind: TimelineKind?
+        let id: String
+    }
+
+    private static let kinds = [
+        Kind(kind: nil, id: "all"), Kind(kind: .file, id: "files"), Kind(kind: .clip, id: "clips"),
+        Kind(kind: .link, id: "links"), Kind(kind: .photo, id: "photos"), Kind(kind: .message, id: "notes"),
     ]
 
     private static func name(of kind: TimelineKind?) -> String {
@@ -112,7 +118,7 @@ struct TimelineScreen: View {
     private var filters: some View {
         VStack(alignment: .leading, spacing: NLSpace.xxs) {
             chips {
-                ForEach(Self.kinds, id: \.id) { item in
+                ForEach(Self.kinds) { item in
                     ChoiceChip(Self.name(of: item.kind), isChosen: list.filter.kind == item.kind) { list.filter.kind = item.kind }
                         .accessibilityIdentifier("timeline.kind.\(item.id)")
                 }
@@ -176,7 +182,7 @@ struct TimelineScreen: View {
             open(entry)
         } else if entry.kind == .message, model.pc(entry.deviceId) != nil {
             router.open(.chat(entry.deviceId))
-        } else if entry.kind == .clip, entry.clipAvailable || entry.isPictureClip == false {
+        } else if entry.kind == .clip, entry.clipAvailable || !entry.isPictureClip {
             copy(entry)
         }
     }

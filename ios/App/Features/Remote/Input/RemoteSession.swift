@@ -33,6 +33,8 @@ final class RemoteSession {
     private(set) var access = RemoteAccess.checking
     /// Goes up when typed text didn't arrive: what the field shows is no longer what the PC has.
     private(set) var typingLost = 0
+    /// The PC offers its magnifier but said it can't zoom now.
+    private(set) var cannotZoom = false
 
     @ObservationIgnored private let node: NectarlinkNode
     @ObservationIgnored private var queue: RemoteQueue!
@@ -56,7 +58,11 @@ final class RemoteSession {
                     drops.note(reason)
                     Task { @MainActor [weak self] in
                         if input.isTyping { self?.typingLost += 1 }
-                        if !input.isUpdate { self?.answered(Self.access(for: reason)) }
+                        if case .magnify = input, reason == "unsupported" {
+                            self?.cannotZoom = true
+                        } else if !input.isUpdate {
+                            self?.answered(Self.access(for: reason))
+                        }
                     }
                 }
             },
@@ -67,26 +73,31 @@ final class RemoteSession {
     func send(_ input: RemoteInput) { queue.add(input) }
     func send(_ inputs: [RemoteInput]) { queue.add(inputs) }
 
-    func type(_ text: String) { queue.add(RemoteText.inputs(for: text)) }
+    /// Types a sentence that was dictated.
+    func say(_ text: String) {
+        queue.add(RemoteText.inputs(for: text).map { if case let .text(piece) = $0 { .said(piece) } else { $0 } })
+    }
 
-    /// Asks the PC whether it takes input from this phone, again every moment while it says no,
-    /// so the notice goes as soon as someone allows it there. Runs until cancelled or answered.
+    /// Asks the PC whether it takes input from this phone, and again every moment while it
+    /// doesn't, so the notice goes as soon as someone allows it there. Runs while the screen shows.
     func watchAccess() async {
         while !Task.isCancelled {
-            do {
-                try await node.remoteCheck(id: pcID)
-                access = .allowed
-                return
-            } catch {
-                guard !Task.isCancelled else { return }
-                access = RemoteAccess(error)
-            }
-            guard access == .denied else { return }
-            try? await Task.sleep(for: .milliseconds(1500))
+            if access != .allowed, access != .unsupported { await ask() }
+            guard (try? await Task.sleep(for: .milliseconds(access == .allowed ? 500 : 1500))) != nil else { return }
         }
     }
 
-    func wentOffline() { access = .offline }
+    private func ask() async {
+        do {
+            try await node.remoteCheck(id: pcID)
+            access = .allowed
+        } catch {
+            if !Task.isCancelled { access = RemoteAccess(error) }
+        }
+    }
+
+    /// The PC refused something that goes another way (a Deck tile).
+    func refused(_ next: RemoteAccess) { answered(next) }
 
     private func answered(_ next: RemoteAccess) {
         if access != next { access = next }
@@ -146,13 +157,27 @@ extension NectarlinkNode {
             try await remoteButton(id: pc, button: button.rawValue, action: action.rawValue)
         case let .gesture(gesture):
             try await remoteGesture(id: pc, gesture: gesture.rawValue)
-        case let .text(text):
+        case let .text(text), let .said(text):
             try await remoteText(id: pc, text: text)
         case let .key(key, mods):
             try await remoteKey(id: pc, key: key, mods: mods.map(\.rawValue))
         case let .slide(command):
             try await remoteSlide(id: pc, action: command.rawValue)
+        case let .magnify(step):
+            try await remoteMagnify(id: pc, action: step.rawValue)
+        case let .pad(pad, _):
+            try await send(pad, to: pc, reliable: false)
+        case .padOff:
+            try await remotePadOff(id: pc)
         }
+    }
+
+    /// `reliable` plugs the controller in and tells whether the PC could.
+    func send(_ pad: PadState, to pc: String, reliable: Bool) async throws {
+        try await remotePad(
+            id: pc, buttons: pad.buttons.rawValue, lt: pad.leftTrigger, rt: pad.rightTrigger, lx: pad.left.x, ly: pad.left.y,
+            rx: pad.right.x, ry: pad.right.y, reliable: reliable
+        )
     }
 
     /// The protocol refuses a step beyond `limit` (`docs/protocol/remote.md` §3).

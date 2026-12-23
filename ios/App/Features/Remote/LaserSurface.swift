@@ -28,8 +28,8 @@ final class LaserPointer {
         repeating = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                self?.show()
+                guard !Task.isCancelled, let self else { return }
+                show()
             }
         }
     }

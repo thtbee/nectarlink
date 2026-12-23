@@ -11,6 +11,10 @@ enum SlideCommand: String, Sendable {
     case next, previous, start, stop, black
 }
 
+enum MagnifyStep: String, CaseIterable, Sendable {
+    case out, off, `in`
+}
+
 /// One input for a PC (`docs/protocol/remote.md`).
 enum RemoteInput: Equatable, Sendable {
     case move(dx: Double, dy: Double)
@@ -20,8 +24,15 @@ enum RemoteInput: Equatable, Sendable {
     case button(MouseButton, ButtonAction)
     case gesture(PCGesture)
     case text(String)
+    /// Dictated: a sentence somebody said is still wanted after the PC hung for a while.
+    case said(String)
     case key(String, [KeyModifier])
     case slide(SlideCommand)
+    case magnify(MagnifyStep)
+    /// The controller as it is now. An `isUpdate` (a stick moved, or the regular repeat) gives
+    /// way to a newer one; a button's press and release each go.
+    case pad(PadState, isUpdate: Bool)
+    case padOff
 
     /// This input with `later` in it, when the two can go as one: movement adds up, and of the
     /// laser's places only the last counts.
@@ -29,7 +40,7 @@ enum RemoteInput: Equatable, Sendable {
         switch (self, later) {
         case let (.move(ax, ay), .move(bx, by)): .move(dx: ax + bx, dy: ay + by)
         case let (.scroll(ax, ay), .scroll(bx, by)): .scroll(dx: ax + bx, dy: ay + by)
-        case (.laser, .laser): later
+        case (.laser, .laser), (.pad(_, isUpdate: true), .pad(_, isUpdate: true)): later
         default: nil
         }
     }
@@ -37,14 +48,14 @@ enum RemoteInput: Equatable, Sendable {
     /// Whether more of the same may still go into it while it waits.
     var isUpdate: Bool {
         switch self {
-        case .move, .scroll, .laser: true
+        case .move, .scroll, .laser, .pad(_, isUpdate: true): true
         default: false
         }
     }
 
     var isTyping: Bool {
         switch self {
-        case .text, .key: true
+        case .text, .said, .key: true
         default: false
         }
     }
@@ -52,7 +63,7 @@ enum RemoteInput: Equatable, Sendable {
     /// Goes even when the PC hung for a while: without it a button or the laser would stay on.
     var goesLate: Bool {
         switch self {
-        case .button(_, .up), .laserOff, .gesture(.switcherDone): true
+        case .button(_, .up), .laserOff, .padOff, .gesture(.switcherDone), .said: true
         default: false
         }
     }

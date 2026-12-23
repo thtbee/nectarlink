@@ -64,7 +64,7 @@ struct ChatItem: Identifiable, Equatable, Sendable {
     /// The newest `limit` of several reads (each newest first, with whether it has more), and
     /// whether there are more. Each read holds its kind's newest `limit`, or all of them.
     static func newest(_ reads: [(entries: [TimelineEntry], more: Bool)], limit: Int) -> (entries: [TimelineEntry], more: Bool) {
-        let all = reads.flatMap(\.entries).sorted { ($0.timestamp, $0.id) > ($1.timestamp, $1.id) }
+        let all = reads.flatMap { $0.entries }.sorted { ($0.timestamp, $0.id) > ($1.timestamp, $1.id) }
         return (Array(all.prefix(limit)), all.count > limit || reads.contains { $0.more })
     }
 

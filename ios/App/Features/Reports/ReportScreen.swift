@@ -187,9 +187,7 @@ private struct ReportReading: View {
     @Environment(\.nlTheme) private var theme
     @State private var message: NLMessage?
 
-    private static let parts: [(part: ReportDraft.Parts, id: String)] = [
-        (.devices, "devices"), (.checks, "checks"), (.health, "health"), (.crashes, "crashes"), (.log, "log"),
-    ]
+    private static let parts: [ReportDraft.Parts] = [.devices, .checks, .health, .crashes, .log]
 
     var body: some View {
         NLScreen(String(localized: "report.yours", defaultValue: "Your report")) {
@@ -199,8 +197,8 @@ private struct ReportReading: View {
                     .accessibilityIdentifier("report.contact")
             }
             NLSection(String(localized: "report.parts", defaultValue: "What's in it")) {
-                ForEach(Self.parts, id: \.id) { item in
-                    NLToggleRow(name(item.part), isOn: Binding(get: { report.draft.parts.contains(item.part) }, set: { _ in report.toggle(item.part) }))
+                ForEach(Self.parts, id: \.self) { part in
+                    NLToggleRow(name(part), isOn: Binding(get: { report.draft.parts.contains(part) }, set: { _ in report.toggle(part) }))
                 }
             }
             .disabled(report.sending == .going)
@@ -254,7 +252,7 @@ private struct ReportReading: View {
     }
 
     private var peerNotes: [String] {
-        report.peers.sorted { $0.key < $1.key }.compactMap { id, peer in
+        report.peers.sorted { $0.key < $1.key }.compactMap { id, peer -> String? in
             let pc = model.pc(id)?.name ?? String(localized: "problem.your_pc", defaultValue: "Your PC")
             return switch peer {
             case .asking: String(localized: "report.peer_asking", defaultValue: "\(pc) is asking for its log: tap Share on it to add it.")

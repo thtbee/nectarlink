@@ -6,6 +6,14 @@ import UIKit
 /// Which way the screen may be held. Upright everywhere, except on the few screens that also turn.
 @MainActor
 enum ScreenTurning {
+    /// Turns the screen on its side, for the gamepad.
+    static func lieDown() {
+        allow(.landscape)
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape))
+        }
+    }
+
     static func allow(_ orientations: UIInterfaceOrientationMask) {
         guard orientations != AppDelegate.allowedOrientations else { return }
         AppDelegate.allowedOrientations = orientations

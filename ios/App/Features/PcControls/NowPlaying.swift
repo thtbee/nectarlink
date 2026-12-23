@@ -5,53 +5,17 @@ import NectarlinkDesign
 import SwiftUI
 import UIKit
 
-/// Where a track is now, going on from what the PC said last.
-struct TrackPosition: Equatable {
-    var base: TimeInterval
-    var duration: TimeInterval
-    var isPlaying: Bool
-    var saidAt: Date
-
-    init?(_ player: MediaPlayer, saidAt: Date) {
-        guard let duration = player.duration, duration > 0 else { return nil }
-        self.duration = TimeInterval(duration) / 1000
-        base = TimeInterval(player.position ?? 0) / 1000
-        isPlaying = player.playing
-        self.saidAt = saidAt
-    }
-
-    func at(_ now: Date) -> TimeInterval {
-        min(max(base + (isPlaying ? max(0, now.timeIntervalSince(saidAt)) : 0), 0), duration)
-    }
-}
-
 /// What plays on a PC, a card to swipe for each player, the playing one first.
 struct NowPlaying: View {
     let pc: PC
     /// On Home: no slider for the track.
     var isCompact = false
 
-    /// A PC may give two windows of one player the same ID: a repeat gets a number, so each keeps
-    /// its own card.
-    static func unique(_ players: [MediaPlayer]) -> [(key: String, player: MediaPlayer)] {
-        var used: Set<String> = []
-        let named = players.map { player in
-            var key = player.id
-            var number = 1
-            while !used.insert(key).inserted {
-                number += 1
-                key = "\(player.id)#\(number)"
-            }
-            return (key: key, player: player)
-        }
-        return named.filter(\.player.playing) + named.filter { !$0.player.playing }
-    }
-
     var body: some View {
-        let players = Self.unique(pc.players)
+        let players = PlayerCards.unique(pc.players)
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: NLSpace.gutter) {
-                ForEach(players, id: \.key) { item in
+                ForEach(players) { item in
                     PlayerCard(pc: pc, player: item.player, isCompact: isCompact)
                         .containerRelativeFrame(.horizontal) { width, _ in players.count > 1 ? width * 0.92 : width }
                 }
@@ -108,6 +72,7 @@ private struct PlayerCard: View {
         }
         .onChange(of: TrackKey(player)) { saidAt = .now }
         .task(id: player.artKey) { await loadArt() }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("playing")
     }
 
