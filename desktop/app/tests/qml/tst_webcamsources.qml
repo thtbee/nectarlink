@@ -70,6 +70,28 @@ Item {
             compare(seg.options.map((o) => o.value), ["camera", "screen", "pc_window"])
         }
 
+        function test_the_auto_start_switch_is_off_and_only_for_the_phones_camera() {
+            const page = makeCameraPage()
+            const row = findChild(page, "webcamAutoStartRow")
+            const toggle = findChild(page, "webcamAutoStartToggle")
+            verify(row && toggle)
+            verify(row.visible)
+            verify(!toggle.checked)
+            toggle.toggled(true)
+            verify(Webcam.autoStart)
+            verify(toggle.checked)
+
+            // A video or a window starts by hand.
+            Webcam.source = "file"
+            verify(!row.visible)
+            Webcam.source = "camera"
+            verify(row.visible)
+
+            // Linux and macOS can't tell yet that an app opened the camera.
+            Webcam.autoStartSupported = false
+            verify(!row.visible)
+        }
+
         function test_selecting_sources_toggles_source_specific_rows() {
             const page = makeCameraPage()
             const seg = findChild(page, "webcamSourceSegmented")

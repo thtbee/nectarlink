@@ -120,7 +120,7 @@ Anything running as your user can read `api-token.json`, so this API doesn't sep
 
 ## Surface 6: Virtual camera shared memory
 
-**Code:** `desktop/vcam/src/{shm,source,gpu}.rs`, `desktop/app/src/webcam.rs`, `desktop/app/src/linux/vcam.rs`
+**Code:** `desktop/vcam/src/{shm,source,gpu,in_use}.rs`, `desktop/app/src/webcam.rs`, `desktop/app/src/linux/vcam.rs`
 
 **Threats:** the camera's media source runs inside Windows' Frame Server, so bad frame headers could hurt that process, and torn reads could show half a frame.
 
@@ -129,6 +129,7 @@ Anything running as your user can read `api-token.json`, so this API doesn't sep
 1. **Who can open it.** The mapping is `Global\NectarlinkVcamFrame_v2`, created by the service, because the Frame Server runs in another session. Its security descriptor (`GLOBAL_SDDL`) gives the system, LocalService and administrators full access, and signed-in interactive users read and write. A signed-in user on the same PC can therefore write frames to the camera. `Local\` names are used only when the media source runs in-process.
 2. **Bounds.** Frames are limited to `MAX_WIDTH` × `MAX_HEIGHT` (3840 × 2160) and `MAX_FRAME_BYTES`. Control messages are at most 256 bytes.
 3. **No torn reads.** Readers check a sequence counter around each copy and discard the read if it changed.
+4. **Starting the phone's camera.** With **Start when an app opens the camera** on (off by default), the camera sets an event the app created, open only to the app's account, LocalService and the system. Setting it can only make the PC send the same `webcam.start` as **Start webcam**, so the phone still asks its user unless they turned that off for this PC. Any program running as that account can open the camera, and so set it off, as it can use any camera on the PC.
 
 **Linux:** the camera is a `v4l2loopback` device. Any local program allowed to open that device can read or write it, as with any V4L2 camera.
 

@@ -53,6 +53,13 @@ pub(super) fn spawn_remote_stop(remote: Option<RemoteStop>) {
 /// Home card, the camera window, the command palette or the local API) while
 /// a PC source is chosen, it uses that phone's camera.
 pub fn start(device: Option<DeviceId>) {
+    #[cfg(windows)]
+    auto_start::by_hand();
+    start_source(device);
+}
+
+/// [`start`], for the user or for an app that opened the virtual camera.
+pub(super) fn start_source(device: Option<DeviceId>) {
     let source = match effective_source() {
         chosen if device.is_some() && !chosen.uses_phone() => Source::Camera,
         chosen => chosen,
@@ -114,6 +121,10 @@ fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>) {
         on
     });
     let ask = ASKS.fetch_add(1, Ordering::Relaxed) + 1;
+    // Apps see that it's starting. A stream that only changes size keeps its picture.
+    if !already_on {
+        refresh_idle_frame();
+    }
     core_host::host().hub.changed(Changes::WEBCAM);
 
     let Some(node) = core_host::node() else { return };
@@ -369,6 +380,13 @@ fn start_pc_window() {
 
 /// Stops the active or pending webcam stream.
 pub fn stop() {
+    #[cfg(windows)]
+    auto_start::by_hand();
+    stop_source();
+}
+
+/// [`stop`], for the user or because no app has the virtual camera open.
+pub(super) fn stop_source() {
     let (remote, local) = state(take_active);
     if let Some(sig) = local {
         sig.stop();

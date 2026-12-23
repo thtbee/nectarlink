@@ -11,7 +11,7 @@ use std::{
 
 use windows::core::{GUID, HRESULT, IUnknown, Interface};
 
-use crate::{LOCAL_MAPPING_NAME, SharedFrameMapping, render_placeholder_bgrx};
+use crate::{LOCAL_MAPPING_NAME, SharedFrameMapping, in_use::CameraBeat, shm::render_idle_bgrx};
 
 pub const CLSID: GUID = GUID::from_u128(0x483a6120_0ace_461f_934a_7b0b625ad889);
 pub const CLSID_STR: &str = "{483A6120-0ACE-461F-934A-7B0B625AD889}";
@@ -56,16 +56,24 @@ pub fn register_filter(install: bool) -> windows::core::Result<()> {
     unsafe { nectarlink_directshow_register(&CLSID, install).ok() }
 }
 
-#[derive(Default)]
 struct CaptureReader {
     mapping: Option<SharedFrameMapping>,
     last_open: Option<Instant>,
     bgrx: Vec<u8>,
-    idle_name: Option<String>,
+    /// The phone's name and whether it's starting, as the idle picture in `bgrx` says.
+    idle: Option<(String, bool)>,
+    beat: CameraBeat,
+}
+
+impl Default for CaptureReader {
+    fn default() -> Self {
+        Self { mapping: None, last_open: None, bgrx: Vec::new(), idle: None, beat: CameraBeat::for_session() }
+    }
 }
 
 impl CaptureReader {
     fn read_rgb24(&mut self, width: u32, height: u32, output: &mut [u8]) {
+        self.beat.frame_taken();
         if self.mapping.is_none()
             && self.last_open.is_none_or(|last| last.elapsed() >= Duration::from_secs(1))
         {
@@ -76,17 +84,17 @@ impl CaptureReader {
         let frame_bytes = (width * height * 4) as usize;
         if self.bgrx.len() != frame_bytes {
             self.bgrx.resize(frame_bytes, 0);
-            self.idle_name = None;
+            self.idle = None;
         }
         let live =
             self.mapping.as_ref().and_then(|mapping| mapping.read_live_bgrx(width, height, &mut self.bgrx));
         if live.is_some() {
-            self.idle_name = None;
+            self.idle = None;
         } else {
-            let name = self.mapping.as_ref().map(SharedFrameMapping::load_phone_name).unwrap_or_default();
-            if self.idle_name.as_deref() != Some(&name) {
-                render_placeholder_bgrx(&mut self.bgrx, width, height, &name);
-                self.idle_name = Some(name);
+            let idle = self.mapping.as_ref().map(|m| (m.load_phone_name(), m.starting())).unwrap_or_default();
+            if self.idle.as_ref() != Some(&idle) {
+                render_idle_bgrx(&mut self.bgrx, width, height, &idle.0, idle.1);
+                self.idle = Some(idle);
             }
         }
 
@@ -142,6 +150,7 @@ fn guarded_frame(output: &mut [u8], read: impl FnOnce(&mut [u8])) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::in_use::{CameraWatch, Woke};
     use windows::{
         Win32::{
             Foundation::S_OK,
@@ -232,6 +241,8 @@ mod tests {
         let publisher = SharedFrameMapping::open_or_create(&name).unwrap();
         let reader = CaptureReader {
             mapping: Some(SharedFrameMapping::open_existing(&name).unwrap()),
+            // Not this session's own event: a running NectarLink would hear it.
+            beat: CameraBeat::named(format!("{name}_InUse")),
             ..CaptureReader::default()
         };
         let (width, height) = (1280, 720);
@@ -240,6 +251,7 @@ mod tests {
         let mut frame = top.repeat((width * height / 2) as usize);
         frame.extend(bottom.repeat((width * height / 2) as usize));
         publisher.write_frame("Test phone", width, height, 1, &frame, false);
+        let watch = CameraWatch::named(&format!("{name}_InUse"), None).unwrap();
 
         let output = Output(std::env::temp_dir().join(format!("nectarlink-directshow-{process}.avi")));
         unsafe {
@@ -252,6 +264,8 @@ mod tests {
                 CoCreateInstance(&CLSID_CaptureGraphBuilder2, None, CLSCTX_INPROC_SERVER).unwrap();
             capture.SetFiltergraph(&graph).unwrap();
             graph.AddFilter(&source, w!("NectarLink Webcam Test")).unwrap();
+            // Added and asked what it offers, as when an app lists the cameras.
+            assert_eq!(watch.wait(Some(Duration::ZERO)), Woke::Look);
             let path = HSTRING::from(output.0.as_os_str());
             let mut mux = None;
             capture.SetOutputFileName(&MEDIASUBTYPE_Avi, &path, &mut mux, None).unwrap();
@@ -275,6 +289,7 @@ mod tests {
             }
             control.Stop().unwrap();
         }
+        assert_eq!(watch.wait(Some(Duration::ZERO)), Woke::InUse);
         let avi = std::fs::read(&output.0).unwrap();
         assert_eq!(&avi[..4], b"RIFF");
         let pixels = bottom[..3].repeat(8);

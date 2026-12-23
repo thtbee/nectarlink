@@ -51,6 +51,11 @@ The user may also start the webcam directly from the phone's Webcam screen
 without a prior `webcam.start` from the PC; in that case the phone opens the
 `webcam/video` stream directly to the selected PC.
 
+On Windows the PC can also send `webcam.start` by itself, when its user turned
+that on and an app opens the virtual camera (and `webcam.stop` when the last one
+closes it). To the phone it's the same request: it asks its user, unless they
+chose to let this PC start the camera without asking.
+
 ### `webcam.stop` (either direction, notification)
 
 ```

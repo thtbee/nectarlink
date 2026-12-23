@@ -152,6 +152,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "pcScreenFps",
     "pcScreenResolution",
     "rightClickLongPress",
+    "webcamAutoStart",
     "webcamCamera",
     "webcamHeight",
     "webcamMirror",

@@ -28,6 +28,8 @@ mod call_audio;
 mod call_audio_test;
 mod call_volume;
 mod calls;
+#[cfg(windows)]
+pub(crate) use nectarlink_desktop_logic::camera_demand;
 mod camera_window;
 mod chat;
 mod clipboard;

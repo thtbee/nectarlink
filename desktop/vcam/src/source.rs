@@ -53,7 +53,8 @@ use windows::{
 
 use crate::channel::{CameraChannel, OWNER_SID_ATTRIBUTE, SECRET_ATTRIBUTE};
 use crate::gpu::GpuReader;
-use crate::shm::{MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, bgrx_to_nv12, render_placeholder_bgrx};
+use crate::in_use::CameraBeat;
+use crate::shm::{MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, bgrx_to_nv12, render_idle_bgrx};
 
 /// Runs `f`, turning a panic into `E_UNEXPECTED` instead of unwinding across COM.
 fn guarded<T>(f: impl FnOnce() -> windows::core::Result<T>) -> windows::core::Result<T> {
@@ -90,6 +91,15 @@ impl Transport {
         match self {
             Self::Channel(channel) => GpuReader::for_channel(channel).ok(),
             Self::Named(_) | Self::Unavailable => None,
+        }
+    }
+
+    /// What tells the app that this camera is in use.
+    fn beat(&self) -> CameraBeat {
+        match self {
+            Self::Channel(channel) => CameraBeat::for_channel(channel),
+            Self::Named(name) => CameraBeat::named(format!("{name}_InUse")),
+            Self::Unavailable => CameraBeat::default(),
         }
     }
 }
@@ -740,6 +750,7 @@ struct IdlePlaceholderCache {
     height: u32,
     subtype: GUID,
     phone_name: String,
+    starting: bool,
     data: Vec<u8>,
 }
 
@@ -761,6 +772,7 @@ struct StreamInner {
     bgrx_scratch: Vec<u8>,
     nv12_scratch: Vec<u8>,
     idle_cache: Option<IdlePlaceholderCache>,
+    beat: CameraBeat,
 }
 
 // SAFETY: windows 0.100+ no longer marks COM interfaces `Send`, so this states
@@ -808,6 +820,7 @@ impl VcamMediaStream {
                 .SetUINT32(&MF_DEVICESTREAM_ATTRIBUTE_FRAMESOURCE_TYPES, MFFrameSourceTypes_Color.0 as u32)?;
             let mapping = transport.open_frames();
             let gpu_reader = transport.gpu_reader();
+            let beat = transport.beat();
             let stream: IMFMediaStream = Self {
                 _guard: ObjectGuard::new(),
                 transport,
@@ -829,6 +842,7 @@ impl VcamMediaStream {
                     bgrx_scratch: Vec::new(),
                     nv12_scratch: Vec::new(),
                     idle_cache: None,
+                    beat,
                 }),
             }
             .into();
@@ -906,6 +920,7 @@ impl VcamMediaStream {
             return Err(MF_E_SHUTDOWN.into());
         }
         guard.state = MF_STREAM_STATE_STOPPED;
+        guard.beat.stopped();
         // Nothing from this run carries over to the next: no idle card, no
         // live frame (a restarted phone stream starts from its own frames).
         guard.idle_cache = None;
@@ -938,6 +953,7 @@ impl VcamMediaStream {
     fn on_shutdown(&self) -> windows::core::Result<()> {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         guard.shutdown = true;
+        guard.beat.stopped();
         guard.mapping = None;
         unsafe { guard.events.Shutdown() }
     }
@@ -1063,6 +1079,7 @@ impl IMFMediaStream_Impl for VcamMediaStream_Impl {
             if guard.state != MF_STREAM_STATE_RUNNING {
                 return Err(E_INVALIDARG.into());
             }
+            guard.beat.frame_taken();
             if guard.mapping.is_none() {
                 guard.mapping = self.transport.open_frames();
             }
@@ -1153,19 +1170,22 @@ impl IMFMediaStream_Impl for VcamMediaStream_Impl {
                         if !live {
                             let phone_name =
                                 inner.mapping.as_ref().map(|m| m.load_phone_name()).unwrap_or_default();
+                            let starting = inner.mapping.as_ref().is_some_and(|m| m.starting());
                             let cache_hit = inner.idle_cache.as_ref().is_some_and(|c| {
                                 c.width == width
                                     && c.height == height
                                     && c.subtype == subtype
                                     && c.phone_name == phone_name
+                                    && c.starting == starting
                                     && c.data.len() == out_bytes
                             });
                             if !cache_hit {
-                                render_placeholder_bgrx(
+                                render_idle_bgrx(
                                     &mut inner.bgrx_scratch[..bgrx_len],
                                     width,
                                     height,
                                     &phone_name,
+                                    starting,
                                 );
                                 let mut data = vec![0u8; out_bytes];
                                 if subtype == MFVideoFormat_NV12 {
@@ -1173,8 +1193,14 @@ impl IMFMediaStream_Impl for VcamMediaStream_Impl {
                                 } else {
                                     data.copy_from_slice(&inner.bgrx_scratch[..bgrx_len]);
                                 }
-                                inner.idle_cache =
-                                    Some(IdlePlaceholderCache { width, height, subtype, phone_name, data });
+                                inner.idle_cache = Some(IdlePlaceholderCache {
+                                    width,
+                                    height,
+                                    subtype,
+                                    phone_name,
+                                    starting,
+                                    data,
+                                });
                             }
                             use_idle_cache = true;
                         }

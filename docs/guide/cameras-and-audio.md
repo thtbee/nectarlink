@@ -53,6 +53,16 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
    - **Mirror image**: Horizontally flip the video feed in PC **Settings › Camera**.
 3. Open your video conferencing app and select **NectarLink Webcam** as your camera.
 
+#### Starting with Your Apps
+
+On Windows, the phone's camera can start by itself when an app opens **NectarLink Webcam**. Turn on **Start when an app opens the camera** in PC **Settings › Camera** (off by default).
+
+- It starts once an app has had the camera open for about two seconds, so an app that only lists your cameras, or a page that looks at one for a moment, doesn't turn it on. Until the picture arrives, the app shows that the camera is starting.
+- It stops about ten seconds after the last app closes the camera. Going from a call's lobby into the call doesn't restart it.
+- **The phone still decides.** It shows the same request as **Start webcam**, and the camera starts when you tap it. For no tap at all, even with the phone locked, turn on **Start the camera and microphone without asking** for that PC on the phone (`Elevated`). If the screen doesn't open in time, with the phone in a pocket for example, the request stays on the phone for you to tap. The **Stop** notification and Android's camera dot show as always.
+- A webcam you started yourself isn't stopped. One you stop, on the PC or the phone, or a request you decline, isn't started again until the app closes the camera and opens it anew.
+- It uses the phone chosen in **Settings › Camera**, while that phone is connected over a network or a cable and allows its camera. If it connects while the app is still waiting, the camera starts then. A phone screen, a video file or a window as the source still starts by hand.
+
 #### Switching the Source from Home
 
 Home has the quick controls; **Settings › Camera** keeps all of them.

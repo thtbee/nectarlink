@@ -253,6 +253,7 @@ Per paired device:
 | **Mirror image** | **Off** (default) | Flips the webcam video horizontally. |
 | **Resolution** | `720p` (default), `1080p`, `4K` | Sets the vertical resolution (`720`, `1080`, or `2160`) of the webcam video stream at 30 fps. |
 | **Flashlight on with the back camera** | **Off** | Turns the phone's flashlight on when the webcam starts with the back camera. |
+| **Start when an app opens the camera** *(Windows, Camera source)* | **Off** | Starts the phone's camera when an app opens NectarLink Webcam, and stops it about 10 seconds after the last one closes it. The phone asks first, unless you let this PC start its camera without asking. See [Starting with your apps](cameras-and-audio.md#starting-with-your-apps). |
 | **Start webcam / Stop webcam & Preview** | Live 16:9 preview | Starts or stops the webcam stream and displays a live preview directly inside Settings. |
 
 ---

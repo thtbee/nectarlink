@@ -104,6 +104,18 @@ impl CameraChannel {
         format!("Local\\NectarlinkVcamGpu_v2_{}", self.id)
     }
 
+    /// The event the camera sets while an app uses it, created by the app
+    /// ([`crate::in_use`]). Unlike a mapping, a global event takes no privilege.
+    pub fn in_use_name(&self) -> String {
+        format!("Global\\NectarlinkVcamInUse_v1_{}", self.id)
+    }
+
+    /// Access list for that event: the system and the owning account fully,
+    /// LocalService only to set it (and wait on it), nobody else.
+    pub fn in_use_sddl(&self) -> String {
+        format!("D:P(A;;GA;;;SY)(A;;0x100002;;;LS)(A;;GA;;;{})", self.owner_sid)
+    }
+
     /// Access list for the channel's mappings and shared textures: the system
     /// and LocalService (the Frame Server's account) fully, the owning account
     /// read and write, nobody else. Protected, so nothing is inherited.
@@ -243,7 +255,14 @@ mod tests {
         assert_eq!(alice.local_frame_name(), format!("Local\\NectarlinkVcamFrame_v3_{}", alice.id()));
         assert_eq!(alice.gpu_name(), format!("Global\\NectarlinkVcamGpu_v2_{}", alice.id()));
         assert_eq!(alice.local_gpu_name(), format!("Local\\NectarlinkVcamGpu_v2_{}", alice.id()));
-        for name in [alice.frame_name(), alice.local_frame_name(), alice.gpu_name(), alice.local_gpu_name()] {
+        assert_eq!(alice.in_use_name(), format!("Global\\NectarlinkVcamInUse_v1_{}", alice.id()));
+        for name in [
+            alice.frame_name(),
+            alice.local_frame_name(),
+            alice.gpu_name(),
+            alice.local_gpu_name(),
+            alice.in_use_name(),
+        ] {
             // One namespace prefix, then a single object name within MAX_PATH.
             assert_eq!(name.matches('\\').count(), 1, "{name}");
             assert!(name.len() < 260, "{name}");
@@ -267,8 +286,10 @@ mod tests {
     fn access_list_names_only_the_owner_the_camera_service_and_the_system() {
         let channel = CameraChannel::new(ALICE, SECRET).unwrap();
         assert_eq!(channel.access_sddl(), format!("D:P(A;;GA;;;SY)(A;;GA;;;LS)(A;;GRGW;;;{ALICE})"));
+        assert_eq!(channel.in_use_sddl(), format!("D:P(A;;GA;;;SY)(A;;0x100002;;;LS)(A;;GA;;;{ALICE})"));
         for group in [";IU)", ";BA)", ";WD)", ";AU)", ";BU)"] {
             assert!(!channel.access_sddl().contains(group), "{group}");
+            assert!(!channel.in_use_sddl().contains(group), "{group}");
         }
     }
 

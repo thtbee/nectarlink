@@ -47,6 +47,15 @@ fn idle_mapping() -> Option<Arc<SharedFrameMapping>> {
     })
 }
 
+/// Whether the phone's camera has been asked for, or is about to be.
+fn starting() -> bool {
+    #[cfg(windows)]
+    if auto_start::about_to_start() {
+        return true;
+    }
+    state(|s| matches!(s.phase, Phase::Asking { source: Source::Camera, .. }))
+}
+
 /// Updates the shared-memory header and (when Settings is visible) the QML
 /// preview `VideoView` with the idle placeholder frame when no stream is active.
 pub(super) fn refresh_idle_frame() {
@@ -65,7 +74,9 @@ pub(super) fn refresh_idle_frame() {
             if title.is_empty() { Source::PcWindow.quit_label() } else { title }
         }
     };
+    let starting = starting();
     if let Some(mapping) = idle_mapping() {
+        mapping.set_starting(starting);
         mapping.set_idle(&name);
     }
     #[cfg(target_os = "macos")]
@@ -77,7 +88,7 @@ pub(super) fn refresh_idle_frame() {
     if PREVIEW_ACTIVE.load(Ordering::Relaxed) {
         let (w, h) = (640u32, 360u32);
         let mut bgrx = vec![0u8; (w * h * 4) as usize];
-        render_placeholder_bgrx(&mut bgrx, w, h, &name);
+        render_idle_bgrx(&mut bgrx, w, h, &name, starting);
         ffi::video_frame(PREVIEW_STREAM, w, h, &bgrx);
     }
 }

@@ -62,6 +62,10 @@ pub struct SharedHeader {
     pub _pad: AtomicU32,
     pub timestamp_us: AtomicU64,
     pub phone_name: [AtomicU8; 24],
+    /// `1` while the idle picture should say the camera is starting (#1665).
+    /// In bytes that were unused before, so always `0` from an older app and
+    /// never looked at by an older camera.
+    pub starting: AtomicU32,
 }
 
 /// Reader-local storage; never part of the shared-memory layout.
@@ -504,6 +508,16 @@ impl SharedFrameMapping {
         (seq == h.seq.load(Ordering::Acquire)).then_some(name)
     }
 
+    /// Whether the idle picture says the camera is starting instead of asking
+    /// to start it.
+    pub fn set_starting(&self, starting: bool) {
+        self.header().starting.store(starting.into(), Ordering::Release);
+    }
+
+    pub fn starting(&self) -> bool {
+        self.header().starting.load(Ordering::Acquire) == 1
+    }
+
     /// Marks the webcam stream as idle (placeholder shown) and updates the
     /// phone name displayed on the placeholder card.
     pub fn set_idle(&self, phone_name: &str) {
@@ -573,7 +587,7 @@ impl SharedFrameMapping {
         if let Some(timestamp_us) = self.read_live_bgrx(out_width, out_height, out_bgrx) {
             return (true, timestamp_us);
         }
-        render_placeholder_bgrx(out_bgrx, out_width, out_height, &self.load_phone_name());
+        render_idle_bgrx(out_bgrx, out_width, out_height, &self.load_phone_name(), self.starting());
         (false, 0)
     }
 
@@ -894,6 +908,7 @@ struct CachedPlaceholderCard {
     width: u32,
     height: u32,
     phone_name: String,
+    starting: bool,
     card_x: usize,
     card_y: usize,
     card_w: usize,
@@ -906,6 +921,12 @@ static PLACEHOLDER_CACHE: std::sync::Mutex<Option<CachedPlaceholderCard>> = std:
 /// Renders a clean, calm placeholder frame with the NectarLink mark and
 /// `"Start the webcam on <phone>"` in anti-aliased Figtree into `bgrx` (`width * height * 4`).
 pub fn render_placeholder_bgrx(bgrx: &mut [u8], width: u32, height: u32, phone_name: &str) {
+    render_idle_bgrx(bgrx, width, height, phone_name, false);
+}
+
+/// [`render_placeholder_bgrx`], or with `starting` the same picture saying
+/// that the camera on the phone is being started.
+pub fn render_idle_bgrx(bgrx: &mut [u8], width: u32, height: u32, phone_name: &str, starting: bool) {
     let w = width as usize;
     let h = height as usize;
     if bgrx.len() < w * h * 4 || w == 0 || h == 0 {
@@ -919,10 +940,11 @@ pub fn render_placeholder_bgrx(bgrx: &mut [u8], width: u32, height: u32, phone_n
 
     let trimmed = phone_name.trim();
     if let Ok(mut guard) = PLACEHOLDER_CACHE.lock() {
-        let hit =
-            guard.as_ref().is_some_and(|c| c.width == width && c.height == height && c.phone_name == trimmed);
+        let hit = guard.as_ref().is_some_and(|c| {
+            c.width == width && c.height == height && c.phone_name == trimmed && c.starting == starting
+        });
         if !hit {
-            *guard = Some(build_placeholder_card(width, height, trimmed));
+            *guard = Some(build_placeholder_card(width, height, trimmed, starting));
         }
         if let Some(cached) = guard.as_ref() {
             blit_card(bgrx, w, h, cached);
@@ -930,7 +952,7 @@ pub fn render_placeholder_bgrx(bgrx: &mut [u8], width: u32, height: u32, phone_n
         }
     }
 
-    let card = build_placeholder_card(width, height, trimmed);
+    let card = build_placeholder_card(width, height, trimmed, starting);
     blit_card(bgrx, w, h, &card);
 }
 
@@ -945,19 +967,31 @@ fn blit_card(bgrx: &mut [u8], w: usize, h: usize, card: &CachedPlaceholderCard) 
     }
 }
 
-fn build_placeholder_card(width: u32, height: u32, phone_name: &str) -> CachedPlaceholderCard {
+/// The idle picture's two lines. `name` is empty when there's none to write.
+fn idle_lines(name: &str, starting: bool) -> (String, &'static str) {
+    let headline = match (starting, name) {
+        (false, "") => "Start the webcam on your phone".to_owned(),
+        (false, name) => format!("Start the webcam on {name}"),
+        (true, "") => "Starting your phone's camera".to_owned(),
+        (true, name) => format!("Starting the camera on {name}"),
+    };
+    (headline, if starting { "Your phone may ask first" } else { "NectarLink Camera" })
+}
+
+fn build_placeholder_card(
+    width: u32,
+    height: u32,
+    phone_name: &str,
+    starting: bool,
+) -> CachedPlaceholderCard {
     let w = width as usize;
     let h = height as usize;
     let scale = (h as f32 / 720.0).clamp(0.45, 1.6);
 
     let font = TrueTypeFont::parse(FIGTREE_TTF);
     // A name in letters the font doesn't have would be a row of empty boxes.
-    let headline = if phone_name.is_empty() || !font.as_ref().is_some_and(|f| f.can_write(phone_name)) {
-        "Start the webcam on your phone".to_owned()
-    } else {
-        format!("Start the webcam on {phone_name}")
-    };
-    let caption = "NectarLink Camera";
+    let written = if font.as_ref().is_some_and(|f| f.can_write(phone_name)) { phone_name } else { "" };
+    let (headline, caption) = idle_lines(written, starting);
 
     let head_px = (22.0 * scale).clamp(12.0, 38.0);
     let cap_px = (14.0 * scale).clamp(10.0, 24.0);
@@ -1021,6 +1055,7 @@ fn build_placeholder_card(width: u32, height: u32, phone_name: &str) -> CachedPl
         width,
         height,
         phone_name: phone_name.to_owned(),
+        starting,
         card_x,
         card_y,
         card_w,
@@ -1471,9 +1506,75 @@ mod tests {
         assert!(!font.can_write("\u{0422}\u{0435}\u{043b}\u{0435}\u{0444}\u{043e}\u{043d}"));
         assert!(!font.can_write("\u{624b}\u{673a}"));
         // Said without the name rather than with empty boxes.
-        let nameless = build_placeholder_card(1280, 720, "").card_bgrx;
-        assert_eq!(build_placeholder_card(1280, 720, "\u{624b}\u{673a}").card_bgrx, nameless);
-        assert_ne!(build_placeholder_card(1280, 720, "Pixel 9").card_bgrx, nameless);
+        let nameless = build_placeholder_card(1280, 720, "", false).card_bgrx;
+        assert_eq!(build_placeholder_card(1280, 720, "\u{624b}\u{673a}", false).card_bgrx, nameless);
+        assert_ne!(build_placeholder_card(1280, 720, "Pixel 9", false).card_bgrx, nameless);
+    }
+
+    #[test]
+    fn the_idle_picture_says_when_the_camera_is_starting() {
+        assert_eq!(idle_lines("Pixel 9", false).0, "Start the webcam on Pixel 9");
+        assert_eq!(idle_lines("", false).0, "Start the webcam on your phone");
+        assert_eq!(idle_lines("Pixel 9", true).0, "Starting the camera on Pixel 9");
+        assert_eq!(idle_lines("", true).0, "Starting your phone's camera");
+
+        let name = format!(r"Local\NectarlinkVcamStarting_{}", std::process::id());
+        let app = SharedFrameMapping::open_or_create(&name).unwrap();
+        let camera = SharedFrameMapping::open_existing(&name).unwrap();
+        let (width, height) = (320, 180);
+        let picture = |starting| {
+            let mut bgrx = vec![0u8; (width * height * 4) as usize];
+            render_idle_bgrx(&mut bgrx, width, height, "Pixel 9", starting);
+            bgrx
+        };
+        let mut shown = vec![0u8; (width * height * 4) as usize];
+        app.set_idle("Pixel 9");
+        assert_eq!(camera.read_bgrx(width, height, &mut shown), (false, 0));
+        assert_eq!(shown, picture(false));
+        app.set_starting(true);
+        assert_eq!(camera.read_bgrx(width, height, &mut shown), (false, 0));
+        assert_eq!(shown, picture(true));
+        assert_ne!(shown, picture(false));
+        #[cfg(unix)]
+        let _ = std::fs::remove_file(unix_shm_path(&name));
+    }
+
+    /// An app and a camera of different versions share this memory: a camera
+    /// app can keep the old DLL loaded over an update.
+    #[test]
+    fn older_apps_and_cameras_share_the_header() {
+        use std::mem::offset_of;
+        // Where 0.1.7 has them.
+        assert_eq!(offset_of!(SharedHeader, magic), 0);
+        assert_eq!(offset_of!(SharedHeader, version), 4);
+        assert_eq!(offset_of!(SharedHeader, seq), 8);
+        assert_eq!(offset_of!(SharedHeader, active), 16);
+        assert_eq!(offset_of!(SharedHeader, width), 20);
+        assert_eq!(offset_of!(SharedHeader, height), 24);
+        assert_eq!(offset_of!(SharedHeader, stride), 28);
+        assert_eq!(offset_of!(SharedHeader, _pad), 32);
+        assert_eq!(offset_of!(SharedHeader, timestamp_us), 40);
+        assert_eq!(offset_of!(SharedHeader, phone_name), 48);
+        // The new field comes after all of it, inside the same 128 bytes.
+        assert_eq!(offset_of!(SharedHeader, starting), 72);
+
+        let name = format!(r"Local\NectarlinkVcamOldHeader_{}", std::process::id());
+        let mapping = SharedFrameMapping::open_or_create(&name).unwrap();
+        // An older app writes frames and names, never this: it reads as off.
+        mapping.write_frame("A name of twenty-four by", 160, 120, 7, &vec![9u8; 160 * 120 * 4], false);
+        mapping.set_idle("A name of twenty-four by");
+        assert!(!mapping.starting());
+        // An older camera reads the same name and frames whatever this says.
+        mapping.set_starting(true);
+        assert_eq!(mapping.load_phone_name(), "A name of twenty-four by");
+        let mut output = vec![0u8; 160 * 120 * 4];
+        assert_eq!(mapping.read_live_bgrx(160, 120, &mut output), None);
+        mapping.write_frame("Pixel", 160, 120, 8, &vec![9u8; 160 * 120 * 4], false);
+        assert_eq!(mapping.read_live_bgrx(160, 120, &mut output), Some(8));
+        mapping.set_starting(false);
+        assert!(!mapping.starting());
+        #[cfg(unix)]
+        let _ = std::fs::remove_file(unix_shm_path(&name));
     }
 
     #[test]

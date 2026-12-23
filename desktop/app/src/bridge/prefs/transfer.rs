@@ -130,6 +130,9 @@ impl qobject::Preferences {
         if settings.webcam_torch != before.webcam_torch {
             crate::webcam::set_torch(settings.webcam_torch);
         }
+        if settings.webcam_auto_start != before.webcam_auto_start {
+            crate::webcam::set_auto_start(settings.webcam_auto_start);
+        }
         if settings.webcam_source != before.webcam_source {
             crate::webcam::set_source(&settings.webcam_source);
         }

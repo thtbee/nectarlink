@@ -361,6 +361,24 @@ SettingsSection {
                     }
                 }
 
+                Divider { width: parent.width; visible: autoStartRow.visible }
+                ListRow {
+                    id: autoStartRow
+                    objectName: "webcamAutoStartRow"
+                    width: parent.width
+                    visible: Webcam.autoStartSupported && Webcam.source === "camera"
+                    newKey: "webcam-auto-start"
+                    iconPath: StrokeIcons.video
+                    title: qsTranslate("SettingsPage", "Start when an app opens the camera")
+                    description: qsTranslate("SettingsPage", "Stops when the last app closes it. The phone asks first, unless you let this PC start its camera without asking.")
+                    Toggle {
+                        objectName: "webcamAutoStartToggle"
+                        label: qsTranslate("SettingsPage", "Start when an app opens the camera")
+                        checked: Webcam.autoStart
+                        onToggled: (on) => Webcam.setStartWithApps(on)
+                    }
+                }
+
                 Divider { width: parent.width }
                 Column {
                     width: parent.width

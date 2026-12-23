@@ -1,0 +1,358 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! When the phone's camera starts and stops by itself because an app on the
+//! PC opened or closed NectarLink Webcam (#1665).
+//!
+//! The camera says about once a second that an app takes frames from it
+//! ([`CameraDemand::beat`]); in between, the app looks at the clock
+//! ([`CameraDemand::tick`]). An app that ends without a word just stops, so
+//! nothing here waits for a goodbye.
+
+use std::time::{Duration, Instant};
+
+/// How long an app must keep the camera open before the phone's camera starts.
+/// Listing the cameras takes no frames at all. A page that opens the camera to
+/// ask for permission or read its name, and a settings page that's clicked
+/// past, let go within a second or so, and would otherwise turn the phone's
+/// camera on, or send it a request, for nothing. The phone's camera takes a
+/// second or two to show a picture anyway.
+pub const START_AFTER: Duration = Duration::from_secs(2);
+
+/// How long after the last frame an app counts as gone. The camera speaks up
+/// once a second, so this is two missed in a row and some slack.
+pub const GONE_AFTER: Duration = Duration::from_secs(3);
+
+/// How long after the last frame the phone's camera stops. Going from a
+/// call's lobby into the call, changing the resolution, or switching the
+/// camera off and on in a call closes it for a few seconds and opens it again.
+/// Stopping for each would leave the call without a picture while the phone
+/// starts over, and ask for another tap on a phone that asks.
+pub const STOP_AFTER: Duration = Duration::from_secs(10);
+
+/// How often to look at the clock while something is going on.
+const LOOK_EVERY: Duration = Duration::from_secs(1);
+
+/// What the webcam is doing right now.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Webcam {
+    /// It streams, or the phone has been asked.
+    pub running: bool,
+    /// The switch is on and the phone to use is there and allows its camera.
+    pub may_start: bool,
+    /// Something in NectarLink still shows the picture (the camera window).
+    pub watched: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Act {
+    Nothing,
+    Start,
+    /// Stop the webcam, or put away what's left of one that ended on its own.
+    Stop,
+}
+
+/// The webcam session started here, if any.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum Ours {
+    #[default]
+    No,
+    Running,
+    /// It ended, or never came to be: stopped on the phone, declined, or lost.
+    Ended,
+}
+
+/// One use of the camera, from the first frame until nobody takes any.
+#[derive(Debug, Clone, Copy)]
+struct Opening {
+    since: Instant,
+    /// The camera was started for it, by us or by the user. It isn't started
+    /// a second time until the camera is closed and opened again.
+    settled: bool,
+}
+
+#[derive(Debug, Default)]
+pub struct CameraDemand {
+    opening: Option<Opening>,
+    last_frame: Option<Instant>,
+    ours: Ours,
+}
+
+impl CameraDemand {
+    pub const fn new() -> Self {
+        Self { opening: None, last_frame: None, ours: Ours::No }
+    }
+
+    /// An app is taking frames.
+    pub fn beat(&mut self, now: Instant, webcam: Webcam) -> Act {
+        self.note(now, webcam);
+        self.last_frame = Some(now);
+        let opening = self.opening.get_or_insert(Opening { since: now, settled: false });
+        if webcam.running {
+            // Started by hand, or still on from a moment ago.
+            opening.settled = true;
+        }
+        if opening.settled || !webcam.may_start || now.saturating_duration_since(opening.since) < START_AFTER
+        {
+            return Act::Nothing;
+        }
+        opening.settled = true;
+        self.ours = Ours::Running;
+        Act::Start
+    }
+
+    /// Time passed, or something changed, without a frame being taken.
+    pub fn tick(&mut self, now: Instant, webcam: Webcam) -> Act {
+        self.note(now, webcam);
+        let idle = self.idle_for(now);
+        let over = match self.ours {
+            Ours::No => false,
+            Ours::Running => idle >= STOP_AFTER && !webcam.watched,
+            Ours::Ended => idle >= STOP_AFTER,
+        };
+        if !over {
+            return Act::Nothing;
+        }
+        self.ours = Ours::No;
+        Act::Stop
+    }
+
+    /// The user started or stopped the webcam: it's theirs from here on, and
+    /// stays as they left it for as long as the camera is open.
+    pub fn by_hand(&mut self) {
+        self.ours = Ours::No;
+        if let Some(opening) = &mut self.opening {
+            opening.settled = true;
+        }
+    }
+
+    /// Nobody will look any more. Whether a webcam started here still runs.
+    pub fn end(&mut self) -> bool {
+        let running = self.ours == Ours::Running;
+        *self = Self::new();
+        running
+    }
+
+    /// An app has the camera open and nobody has started the webcam for it.
+    pub fn waiting(&self) -> bool {
+        self.opening.is_some_and(|opening| !opening.settled)
+    }
+
+    /// Whether a webcam started here is still to be stopped or put away.
+    pub fn has_ours(&self) -> bool {
+        self.ours != Ours::No
+    }
+
+    /// How long to sleep at most before the next [`Self::tick`]. `None`: until
+    /// the camera is used.
+    pub fn look_in(&self) -> Option<Duration> {
+        (self.opening.is_some() || self.has_ours()).then_some(LOOK_EVERY)
+    }
+
+    fn idle_for(&self, now: Instant) -> Duration {
+        self.last_frame.map_or(Duration::MAX, |last| now.saturating_duration_since(last))
+    }
+
+    /// Forgets an app that's gone, and follows what became of our webcam.
+    fn note(&mut self, now: Instant, webcam: Webcam) {
+        if self.idle_for(now) >= GONE_AFTER {
+            self.opening = None;
+        }
+        self.ours = match (self.ours, webcam.running) {
+            (Ours::Running, false) => Ours::Ended,
+            // Ours ended, so this one was started by someone else.
+            (Ours::Ended, true) => Ours::No,
+            (ours, _) => ours,
+        };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const READY: Webcam = Webcam { running: false, may_start: true, watched: false };
+    const ON: Webcam = Webcam { running: true, may_start: true, watched: false };
+    const NOT_ALLOWED: Webcam = Webcam { running: false, may_start: false, watched: false };
+
+    /// The demand on a clock that only the test moves, in milliseconds.
+    struct Clock {
+        demand: CameraDemand,
+        start: Instant,
+    }
+
+    impl Clock {
+        fn new() -> Self {
+            Self { demand: CameraDemand::new(), start: Instant::now() }
+        }
+        fn beat(&mut self, ms: u64, webcam: Webcam) -> Act {
+            self.demand.beat(self.start + Duration::from_millis(ms), webcam)
+        }
+        fn tick(&mut self, ms: u64, webcam: Webcam) -> Act {
+            self.demand.tick(self.start + Duration::from_millis(ms), webcam)
+        }
+        /// An app opens the camera at `ms` and it starts two seconds later.
+        fn started_at(ms: u64) -> Self {
+            let mut clock = Self::new();
+            assert_eq!(clock.beat(ms, READY), Act::Nothing);
+            assert_eq!(clock.beat(ms + 1000, READY), Act::Nothing);
+            assert_eq!(clock.beat(ms + 2000, READY), Act::Start);
+            clock
+        }
+    }
+
+    #[test]
+    fn the_camera_starts_once_an_app_keeps_it_open() {
+        let mut clock = Clock::started_at(0);
+        assert_eq!(clock.beat(3000, ON), Act::Nothing);
+        assert_eq!(clock.beat(4000, ON), Act::Nothing);
+    }
+
+    #[test]
+    fn a_short_look_at_the_camera_starts_nothing() {
+        let mut clock = Clock::new();
+        assert_eq!(clock.beat(0, READY), Act::Nothing);
+        assert_eq!(clock.beat(1000, READY), Act::Nothing);
+        for ms in (2000..30_000).step_by(1000) {
+            assert_eq!(clock.tick(ms, READY), Act::Nothing);
+        }
+        assert_eq!(clock.demand.look_in(), None, "back to sleep");
+        // The next look counts from its own start.
+        assert_eq!(clock.beat(40_000, READY), Act::Nothing);
+        assert_eq!(clock.beat(41_000, READY), Act::Nothing);
+        assert_eq!(clock.beat(42_000, READY), Act::Start);
+    }
+
+    #[test]
+    fn it_stops_a_little_after_the_last_app_closes_it() {
+        let mut clock = Clock::started_at(0);
+        clock.beat(3000, ON);
+        assert_eq!(clock.tick(3000 + 9_999, ON), Act::Nothing);
+        assert!(clock.demand.look_in().is_some());
+        assert_eq!(clock.tick(3000 + 10_000, ON), Act::Stop);
+        assert_eq!(clock.demand.look_in(), None);
+        assert_eq!(clock.tick(20_000, READY), Act::Nothing);
+    }
+
+    #[test]
+    fn from_the_lobby_into_the_call_the_camera_stays_on() {
+        let mut clock = Clock::started_at(0);
+        clock.beat(3000, ON);
+        for ms in (4000..10_000).step_by(1000) {
+            assert_eq!(clock.tick(ms, ON), Act::Nothing);
+        }
+        assert_eq!(clock.beat(10_000, ON), Act::Nothing);
+        assert_eq!(clock.tick(13_500, ON), Act::Nothing, "the wait starts over");
+        // Still the one started here: it stops when the call ends.
+        assert_eq!(clock.tick(20_000, ON), Act::Stop);
+    }
+
+    #[test]
+    fn with_the_switch_off_or_the_camera_not_allowed_nothing_starts() {
+        let mut clock = Clock::new();
+        for ms in (0..60_000).step_by(1000) {
+            assert_eq!(clock.beat(ms, NOT_ALLOWED), Act::Nothing);
+        }
+        // The phone connects while the app still waits for a picture.
+        assert_eq!(clock.beat(60_000, READY), Act::Start);
+    }
+
+    #[test]
+    fn a_camera_the_user_started_is_never_stopped() {
+        // Before the app opened it.
+        let mut clock = Clock::new();
+        for ms in (0..5000).step_by(1000) {
+            assert_eq!(clock.beat(ms, ON), Act::Nothing);
+        }
+        assert_eq!(clock.tick(60_000, ON), Act::Nothing);
+
+        // While the app was waiting.
+        let mut clock = Clock::new();
+        clock.beat(0, READY);
+        clock.demand.by_hand();
+        assert_eq!(clock.beat(1000, ON), Act::Nothing);
+        assert_eq!(clock.beat(2000, ON), Act::Nothing);
+        assert_eq!(clock.tick(60_000, ON), Act::Nothing);
+
+        // Over one that started by itself: from another phone, say.
+        let mut clock = Clock::started_at(0);
+        clock.demand.by_hand();
+        assert_eq!(clock.beat(3000, ON), Act::Nothing);
+        assert_eq!(clock.tick(60_000, ON), Act::Nothing);
+    }
+
+    #[test]
+    fn a_camera_the_user_stopped_waits_for_the_app_to_open_it_again() {
+        let mut clock = Clock::started_at(0);
+        clock.beat(3000, ON);
+        clock.demand.by_hand();
+        for ms in (4000..60_000).step_by(1000) {
+            assert_eq!(clock.beat(ms, READY), Act::Nothing);
+        }
+        // Closed, then opened anew.
+        assert_eq!(clock.tick(63_000, READY), Act::Nothing);
+        assert_eq!(clock.beat(64_000, READY), Act::Nothing);
+        assert_eq!(clock.beat(65_000, READY), Act::Nothing);
+        assert_eq!(clock.beat(66_000, READY), Act::Start);
+    }
+
+    #[test]
+    fn a_no_on_the_phone_isnt_asked_again_while_the_app_stays_open() {
+        let mut clock = Clock::started_at(0);
+        // Declined, timed out or stopped on the phone.
+        for ms in (3000..200_000).step_by(1000) {
+            assert_eq!(clock.beat(ms, READY), Act::Nothing);
+        }
+        // Once the app is gone, what the attempt left behind is put away, once.
+        assert_eq!(clock.tick(205_000, READY), Act::Nothing);
+        assert_eq!(clock.tick(209_000, READY), Act::Stop);
+        assert_eq!(clock.tick(210_000, READY), Act::Nothing);
+    }
+
+    #[test]
+    fn a_camera_started_again_on_the_phone_is_the_users() {
+        let mut clock = Clock::started_at(0);
+        assert_eq!(clock.beat(3000, READY), Act::Nothing);
+        assert_eq!(clock.beat(4000, ON), Act::Nothing);
+        assert_eq!(clock.tick(60_000, ON), Act::Nothing);
+    }
+
+    #[test]
+    fn the_camera_window_keeps_the_picture_until_it_closes() {
+        let mut clock = Clock::started_at(0);
+        let watched = Webcam { watched: true, ..ON };
+        clock.beat(3000, watched);
+        assert_eq!(clock.tick(60_000, watched), Act::Nothing);
+        assert_eq!(clock.tick(61_000, ON), Act::Stop);
+    }
+
+    #[test]
+    fn turning_the_switch_off_in_a_call_leaves_the_camera_on_until_it_ends() {
+        let mut clock = Clock::started_at(0);
+        let off = Webcam { may_start: false, ..ON };
+        assert_eq!(clock.beat(3000, off), Act::Nothing);
+        assert!(clock.demand.has_ours());
+        assert_eq!(clock.tick(13_000, off), Act::Stop);
+        assert!(!clock.demand.has_ours());
+    }
+
+    #[test]
+    fn ending_the_watch_says_whether_a_camera_is_left_to_stop() {
+        assert!(!Clock::new().demand.end());
+        let mut clock = Clock::started_at(0);
+        assert!(clock.demand.end());
+        assert!(!clock.demand.end());
+        let mut clock = Clock::started_at(0);
+        clock.demand.by_hand();
+        assert!(!clock.demand.end());
+    }
+
+    #[test]
+    fn it_waits_only_while_nobody_started_the_webcam() {
+        let mut clock = Clock::new();
+        assert!(!clock.demand.waiting());
+        clock.beat(0, READY);
+        assert!(clock.demand.waiting());
+        clock.beat(1000, READY);
+        clock.beat(2000, READY);
+        assert!(!clock.demand.waiting());
+    }
+}

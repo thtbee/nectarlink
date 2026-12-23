@@ -52,6 +52,8 @@ static STATE: Mutex<Option<State>> = Mutex::new(None);
 static MIRROR: AtomicBool = AtomicBool::new(false);
 /// Torch on when the webcam starts with the back camera (#353).
 static TORCH: AtomicBool = AtomicBool::new(false);
+/// Start the phone's camera when an app opens the virtual camera (#1665).
+static AUTO_START: AtomicBool = AtomicBool::new(false);
 static CAMERA_FRONT: AtomicBool = AtomicBool::new(false);
 static HEIGHT: AtomicU32 = AtomicU32::new(720);
 /// Whether the phone's camera in use can stream 4K, as its last stream said
@@ -153,6 +155,7 @@ pub fn set_resolution(res: &str) {
 pub fn init(settings: &Settings) {
     MIRROR.store(settings.webcam_mirror, Ordering::Relaxed);
     TORCH.store(settings.webcam_torch, Ordering::Relaxed);
+    AUTO_START.store(settings.webcam_auto_start, Ordering::Relaxed);
     CAMERA_FRONT.store(settings.webcam_camera.trim().eq_ignore_ascii_case("front"), Ordering::Relaxed);
     let h = normalize_height(settings.webcam_height);
     HEIGHT.store(h, Ordering::Relaxed);
@@ -187,16 +190,21 @@ pub fn init(settings: &Settings) {
     if registered {
         refresh_idle_frame();
     }
+    #[cfg(windows)]
+    auto_start::sync();
 }
 
 /// Stops any local webcam worker and the virtual camera session on app exit.
 pub fn shutdown() {
+    #[cfg(windows)]
+    auto_start::stop_watching();
     let stop = state(|s| {
         s.phase = Phase::Idle;
         s.owns_mirror = false;
         sync_mirror_tap(s);
         let stop = s.local_stop.take();
         if let Some(mapping) = &s.mapping {
+            mapping.set_starting(false);
             mapping.set_idle("");
         }
         s.mapping = None;
@@ -508,6 +516,27 @@ pub fn set_torch(on: bool) {
     #[cfg(not(test))]
     {
         save_settings(|s| s.webcam_torch = on);
+        core_host::host().hub.changed(Changes::WEBCAM);
+    }
+}
+
+/// Whether this PC can tell that an app opened the virtual camera: on Windows.
+pub fn auto_start_supported() -> bool {
+    cfg!(windows)
+}
+
+/// Whether the phone's camera starts when an app opens the virtual camera.
+pub fn auto_start() -> bool {
+    AUTO_START.load(Ordering::Relaxed)
+}
+
+pub fn set_auto_start(on: bool) {
+    AUTO_START.store(on, Ordering::Relaxed);
+    #[cfg(not(test))]
+    {
+        save_settings(|s| s.webcam_auto_start = on);
+        #[cfg(windows)]
+        auto_start::sync();
         core_host::host().hub.changed(Changes::WEBCAM);
     }
 }

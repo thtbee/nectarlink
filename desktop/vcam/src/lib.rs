@@ -25,6 +25,8 @@ pub mod channel;
 pub mod directshow;
 #[cfg(windows)]
 pub mod gpu;
+#[cfg(windows)]
+pub mod in_use;
 pub mod shm;
 #[cfg(windows)]
 pub mod source;
@@ -32,7 +34,7 @@ pub mod source;
 pub use channel::CameraChannel;
 pub use shm::{
     DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, MAX_FRAME_BYTES, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping,
-    bgrx_to_nv12, fit_bgrx_aspect, render_placeholder_bgrx,
+    bgrx_to_nv12, fit_bgrx_aspect, render_idle_bgrx, render_placeholder_bgrx,
 };
 #[cfg(windows)]
 pub use source::{SAMPLE_DURATION_100NS, VcamClassFactory, VcamMediaSource, VcamMediaStream};
@@ -221,6 +223,8 @@ mod tests {
             let map_name = format!("Local\\NectarlinkVcamSrcTest_{}", std::process::id());
             let writer = SharedFrameMapping::open_or_create(&map_name).unwrap();
             writer.set_idle("Pixel 8");
+            let watch = in_use::CameraWatch::named(&format!("{map_name}_InUse"), None).unwrap();
+            let used = || watch.wait(Some(std::time::Duration::ZERO));
 
             let source_ex = VcamMediaSource::new_with_mapping(&map_name).unwrap();
             let source: IMFMediaSource = source_ex.cast().unwrap();
@@ -275,8 +279,12 @@ mod tests {
             let ev_stm_started = stream.GetEvent(MF_EVENT_FLAG_NO_WAIT).unwrap();
             assert_eq!(ev_stm_started.GetType().unwrap(), MEStreamStarted.0 as u32);
 
+            // Listed and started, with no frame taken: not in use yet.
+            assert_eq!(used(), in_use::Woke::Look);
+
             // 1. RequestSample while inactive -> placeholder 1280x720 RGB32 sample.
             stream.RequestSample(None).unwrap();
+            assert_eq!(used(), in_use::Woke::InUse);
             let ev_sample0 = stream.GetEvent(MF_EVENT_FLAG_NO_WAIT).unwrap();
             assert_eq!(ev_sample0.GetType().unwrap(), MEMediaSample.0 as u32);
             let s0_val = ev_sample0.GetValue().unwrap();

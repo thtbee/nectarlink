@@ -30,6 +30,10 @@ change things that need a step from you, and its notes say so.
   [#1633](https://github.com/thtbee/nectarlink/issues/1633)).
 - **Ask the phone to share its files, from the PC.** When it doesn't yet, the **Files** view has **Ask on phone**,
   and a notification on the phone opens the right switch.
+- **The phone's camera starts when an app opens NectarLink Webcam,** and stops when the last one closes
+  it. Turn it on in **Settings › Camera** on Windows; the phone asks first, unless you let this PC start
+  its camera without asking. Thanks to [@biswassudipta05](https://github.com/biswassudipta05) for the
+  idea ([#1665](https://github.com/thtbee/nectarlink/issues/1665)).
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.

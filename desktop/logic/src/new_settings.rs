@@ -27,6 +27,8 @@ pub const NEW: &[(&str, &str)] = &[
     ("mark-read-on-phone", "messages"),
     #[cfg(windows)]
     ("clipboard-excluded-apps", "clipboard"),
+    #[cfg(windows)]
+    ("webcam-auto-start", "camera"),
     ("media-time", "sound"),
     ("tray-media", "general"),
     ("hide-tray-icon", "general"),

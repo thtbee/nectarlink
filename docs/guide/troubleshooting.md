@@ -176,6 +176,13 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 - By design, a PC cannot turn on your phone's camera silently. Look at your phone and tap the **`<PC>` wants to use your camera** notification (or open NectarLink on your phone and tap **Webcam › Start webcam**).
 
+### The Phone's Camera Doesn't Start When an App Opens the Webcam
+
+1. In PC **Settings › Camera**, check that **Start when an app opens the camera** is on, **Source** is **Camera**, and the chosen phone is connected.
+2. Look at the phone: unless you let this PC start its camera without asking, it waits for a tap on the request.
+3. If you just updated NectarLink, restart your PC. Windows can keep the previous version's camera loaded while an app uses it, and one from before 0.1.8 can't tell NectarLink that it's in use.
+4. After you stop the webcam or decline the request, close the camera in the app and open it again.
+
 ## 8. NectarLink on the PC Says It Can't Open Its Key
 
 Each device has a key of its own, and Windows and macOS keep it locked to your account. When someone else resets your Windows password (with a rescue tool, or from another administrator account), or NectarLink's data folder comes from another computer, the system can't open that key any more, and NectarLink says so instead of starting.

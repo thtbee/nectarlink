@@ -163,7 +163,7 @@ desktop/app/src/
   settings/        types, model, tray, clipboard, store, runtime, persistence
   command_palette/ candidates (one provider per kind of result, in order),
                    rank, execute
-  webcam/          state, stream, decode, preview
+  webcam/          state, stream, decode, preview, auto_start
   calls/           state, page, media
   local_api/       server, http, routes, token
   mirror_drag/     state, view, jobs, tray
@@ -205,6 +205,7 @@ A standalone Windows virtual camera COM DLL (`nectarlink_vcam.dll`). On Windows 
 
 - Communicates with `nectarlink-desktop` across a lock-free sequence-numbered shared memory region. On Windows 11 each camera has its own channel (`desktop/vcam/src/channel.rs`): the media source creates `Global\NectarlinkVcamFrame_v3_<id>` and `Global\NectarlinkVcamGpu_v2_<id>`, open only to the account that started the camera, LocalService and SYSTEM. The DirectShow camera on Windows 10 reads the app's `Local\NectarlinkVcamFrame_v2`, and Linux and macOS use `NectarlinkVcamFrame_v2` (`desktop/vcam/src/shm.rs`).
 - Supports `RGB32` (`PIXEL_FORMAT_RGB32 = 0`) and `NV12` (`PIXEL_FORMAT_NV12 = 1`) frames up to `3840x2160` (`MAX_WIDTH = 3840`, `MAX_HEIGHT = 2160`, `MAX_FRAME_BYTES = 33,177,600`) with a 64-byte `SharedHeader` (signature `0x4E4C5643` / `"NLVC"`, `VERSION = 1`).
+- Tells the app that a camera app is using it (`in_use.rs`, #1665): the app creates the event `Global\NectarlinkVcamInUse_v1_<id>` (`Local\NectarlinkVcamInUse_v1` for DirectShow) and sleeps on it, and the camera sets it about once a second while frames are taken. A camera app that crashes just stops setting it, and an older DLL or app goes without. When to start and stop the phone's camera is decided in `desktop/logic/src/camera_demand.rs`.
 - Writers update payload bytes between odd and even sequence numbers (`seq`), allowing camera consumers (Zoom, Teams, Meet, OBS) to read frames without cross-process mutexes.
 
 ### 8. `android/app` (`app.nectarlink`, Kotlin namespace `app.nectarlink.android`)

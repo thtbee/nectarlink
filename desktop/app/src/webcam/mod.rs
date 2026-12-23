@@ -33,9 +33,7 @@ use nectarlink_core::{
 use nectarlink_vcam::DEFAULT_MAPPING_NAME;
 #[cfg(windows)]
 use nectarlink_vcam::channel::CameraChannel;
-use nectarlink_vcam::{
-    LOCAL_MAPPING_NAME, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, render_placeholder_bgrx,
-};
+use nectarlink_vcam::{LOCAL_MAPPING_NAME, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, render_idle_bgrx};
 
 use crate::{
     bridge::{app::describe, native::ffi},
@@ -145,6 +143,8 @@ pub enum Phase {
     },
 }
 
+#[cfg(windows)]
+mod auto_start;
 mod decode;
 mod preview;
 mod state;
@@ -313,6 +313,8 @@ pub fn setup_addon() {
                 replace_camera(s, handle);
             }
         });
+        #[cfg(windows)]
+        auto_start::sync();
         core_host::refresh_capabilities();
         core_host::host().hub.changed(Changes::WEBCAM);
         // `addon.vcam` is in the capabilities only while it's registered: tell the phones.
@@ -333,6 +335,8 @@ pub fn remove_addon() {
     if already_busy {
         return;
     }
+    #[cfg(windows)]
+    auto_start::sync();
     core_host::host().hub.changed(Changes::WEBCAM);
     vcam::run_elevated(vcam::UNREGISTER_ARG, |ok| {
         let registered = settle_registration(ok, false);

@@ -108,6 +108,8 @@ QtObject {
         activeDevice = ""
         starts = []
         selectedPhones = []
+        autoStart = false
+        autoStartSupported = true
     }
 
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
@@ -126,5 +128,8 @@ QtObject {
     function start(device) { starts.push(device) }
     function stop() {}
     property bool torch: false
+    property bool autoStart: false
+    property bool autoStartSupported: true
+    function setStartWithApps(on) { autoStart = on }
     property bool uhd: false
 }

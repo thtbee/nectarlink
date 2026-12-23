@@ -2398,6 +2398,7 @@ impl qobject::Preferences {
             webcam_height: crate::webcam::height(),
             webcam_mirror: crate::webcam::mirror(),
             webcam_torch: crate::webcam::torch(),
+            webcam_auto_start: crate::webcam::auto_start(),
             webcam_camera: crate::webcam::camera().to_owned(),
             webcam_source: crate::webcam::source().as_str().to_owned(),
             webcam_file: crate::webcam::video_file(),

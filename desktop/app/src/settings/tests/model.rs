@@ -283,6 +283,7 @@ fn round_trips_and_defaults() {
         webcam_height: 2160,
         webcam_mirror: true,
         webcam_torch: true,
+        webcam_auto_start: true,
         webcam_camera: "front".into(),
         webcam_source: "screen".into(),
         webcam_file: Some(r"C:\Videos\clip.mp4".into()),

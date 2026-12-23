@@ -29,6 +29,8 @@ missing.
   新增快捷键，用于操控电脑旁的手机
 - Ask the phone to share its files, from the PC
   可在电脑上请求手机共享文件
+- The phone's camera starts when an app opens NectarLink Webcam
+  电脑应用打开 NectarLink Webcam 时，手机相机自动启动
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself

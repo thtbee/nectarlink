@@ -701,6 +701,10 @@ pub struct Settings {
     /// Turn the phone's torch on when the webcam starts with the back camera (#353).
     #[serde(default)]
     pub webcam_torch: bool,
+    /// Start the phone's camera when an app opens the virtual camera, and stop
+    /// it when the last one closes it (#1665, Windows).
+    #[serde(default)]
+    pub webcam_auto_start: bool,
     /// Where a phone's microphone plays (an output endpoint ID; `None`: a
     /// virtual audio cable if there is one, else the default output).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1161,6 +1165,7 @@ impl Default for Settings {
             webcam_height: 720,
             webcam_mirror: false,
             webcam_torch: false,
+            webcam_auto_start: false,
             webcam_camera: default_webcam_camera(),
             webcam_source: default_webcam_source(),
             webcam_file: None,
