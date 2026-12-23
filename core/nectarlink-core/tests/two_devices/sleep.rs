@@ -330,7 +330,18 @@ async fn it_finds_the_pc_at_another_address() {
     let TestDevice { node, dir, .. } = pc;
     drop(node);
     // Someone else has its port, so it starts on another one.
-    let _taken: Vec<_> = old.iter().filter_map(|a| std::net::UdpSocket::bind(a).ok()).collect();
+    let mut taken = Vec::new();
+    for port in &old {
+        // The old node may still be letting go of it.
+        eventually("the PC's old port is free", || match std::net::UdpSocket::bind(port) {
+            Ok(socket) => {
+                taken.push(socket);
+                true
+            }
+            Err(_) => false,
+        })
+        .await;
+    }
     let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
     let new = pc.node.direct_addrs().await;
     assert_ne!(old, new);
@@ -348,6 +359,7 @@ async fn it_finds_the_pc_at_another_address() {
     println!("connected {} ms after the search found it", found.elapsed().as_millis());
     // The dial to the old address was given up for it.
     assert!(found.elapsed() < AWAKE_WITHIN, "{:?}", found.elapsed());
+    drop(taken);
 }
 
 /// The system's search fills the nearby list, and pairing from it works, with this
