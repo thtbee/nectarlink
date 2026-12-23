@@ -264,11 +264,12 @@ struct IncomingRow: View {
                 let id = transfer.id
                 Task { await model.perform(pc: transfer.deviceId) { $0.cancelTransfer(transferId: id) } }
             }
+            // Not on the whole row: it would replace the button's own.
+            .accessibilityIdentifier("received.incoming")
             if center.canKeepGoing(transfer) {
                 KeepGoing(transfer: transfer, center: center).padding(.horizontal, NLSpace.md).padding(.bottom, NLSpace.sm)
             }
         }
-        .accessibilityIdentifier("received.incoming")
     }
 
     private var detail: String {

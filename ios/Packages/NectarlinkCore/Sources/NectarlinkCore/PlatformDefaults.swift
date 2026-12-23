@@ -37,6 +37,7 @@ extension Platform {
     // MARK: Photos and files to send
 
     public func openPhoto(id: String, shows: [String]) -> FileToSend? { nil }
+    public func openPhotoAsJpeg(id: String) -> FileToSend? { nil }
     public func openUri(uri: String) -> Int32? { nil }
     public func photoAlbums() throws -> [PhotoAlbum] { throw ReadFailure.Failed(reason: "not on an iPhone") }
     public func photoList(
@@ -45,6 +46,7 @@ extension Platform {
         beforeId: String,
         limit: UInt32
     ) throws -> [PhotoItem] { throw ReadFailure.Failed(reason: "not on an iPhone") }
+    public func photosLimited() -> Bool { false }
     public func photoThumbs(ids: [String]) -> [PhotoThumb] { [] }
     public func photoDelete(ids: [String]) -> UInt32 { 0 }
 

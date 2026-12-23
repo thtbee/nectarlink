@@ -277,6 +277,17 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         }, [.queueChanged])
         return true
     }
+    override func sendFiles(id: String, files: [FileToSend]) async throws -> String { await take(files, for: id) }
+    override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { await take(files, for: id) }
+    override func sendClipboard(id: String, text: String) async throws { try note("clipboard") }
+
+    /// Files are on their way, or there already, as `FilesPreview` says.
+    private func take(_ files: [FileToSend], for pc: String) async -> String {
+        let transfer = FilesPreview.transfer(of: files, for: pc)
+        await send?([.transfer(transfer: transfer)])
+        return transfer.id
+    }
+
     override func pauseTransfer(transferId: String) {}
     override func resumeTransfer(transferId: String) {}
     override func cancelTransfer(transferId: String) {}

@@ -51,7 +51,7 @@ struct ArrivalBanner: View {
             }
         }
         .padding(.horizontal, NLSpace.page)
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
+        .padding(.vertical, NLSpace.xs)
         .accessibilityIdentifier("arrival")
     }
 
@@ -73,6 +73,7 @@ struct PhotosInUseBanner: View {
     var body: some View {
         NLNotice(text, button: String(localized: "ringing.stop", defaultValue: "Stop")) { model.access.turnOff(.photos) }
             .padding(.horizontal, NLSpace.page)
+            .padding(.vertical, NLSpace.xs)
             .accessibilityIdentifier("photos_in_use")
     }
 
