@@ -1700,7 +1700,7 @@ Window {
                                                         objectName: "shelfClipTitle"
                                                         anchors.left: parent.left
                                                         anchors.right: parent.right
-                                                        anchors.rightMargin: clipChevron.visible ? clipChevron.width + 6 : 0
+                                                        anchors.rightMargin: historyRow.several ? clipChevron.width + 6 : 0
                                                         role: "bodySmall"
                                                         weight: 600
                                                         textFormat: Text.PlainText
