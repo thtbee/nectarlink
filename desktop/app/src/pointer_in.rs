@@ -11,7 +11,7 @@
 //! keyboard.
 
 use std::{
-    sync::Mutex,
+    sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
@@ -22,6 +22,7 @@ use nectarlink_core::{
 use crate::{
     platform,
     pointer_desk::{Desk, Point},
+    pointer_flow::{LagLog, Late, ms_since},
 };
 
 /// How often the screens are looked at again while the mouse is here: one can
@@ -48,6 +49,21 @@ struct Here {
 }
 
 static HERE: Mutex<Option<Here>> = Mutex::new(None);
+
+/// How long this PC takes to do what the other PC's mouse did (#1450).
+static TOOK: LazyLock<Mutex<LagLog>> = LazyLock::new(Mutex::default);
+
+fn took() -> std::sync::MutexGuard<'static, LagLog> {
+    TOOK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn slow_here(late: Late) {
+    tracing::info!(
+        worst_ms = late.worst_ms,
+        times = late.times,
+        "another PC's mouse was moved slowly on this PC"
+    );
+}
 
 fn here() -> std::sync::MutexGuard<'static, Option<Here>> {
     HERE.lock().unwrap_or_else(|e| e.into_inner())
@@ -164,7 +180,8 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
     if !here().as_ref().is_some_and(|s| s.from == *from) {
         return;
     }
-    look_again(from, Instant::now(), desk);
+    let came = Instant::now();
+    look_again(from, came, desk);
     if !input_ready() {
         // The pointer still goes where it's moved, so its mouse can leave.
         follow(from, moved);
@@ -182,6 +199,10 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
         platform::input::scroll,
         let_go,
     );
+    let late = took().note(ms_since(came), Instant::now());
+    if let Some(late) = late {
+        slow_here(late);
+    }
 }
 
 /// Reads the screens again when it's time. When they changed, the pointer
@@ -291,6 +312,10 @@ pub fn clear_held_buttons() {
 pub fn leave(from: &DeviceId) {
     leave_with(from, let_go);
     crate::remote::forget_pointer_peer(*from);
+    let late = took().finish();
+    if let Some(late) = late {
+        slow_here(late);
+    }
 }
 
 fn leave_with(from: &DeviceId, release_button: impl FnMut(MouseButton)) {

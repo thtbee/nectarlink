@@ -16,12 +16,14 @@
 
 mod accents;
 mod keys;
+mod lag;
 mod motion;
 mod watch;
 mod zone;
 
 pub use accents::*;
 pub use keys::*;
+pub use lag::*;
 pub use motion::*;
 pub use watch::*;
 pub use zone::*;

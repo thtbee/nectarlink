@@ -41,7 +41,7 @@
 
 use std::path::PathBuf;
 use std::sync::{
-    Mutex,
+    Arc, Mutex,
     atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU8, AtomicU32, Ordering},
     mpsc,
 };
@@ -87,7 +87,7 @@ use windows::core::w;
 use super::edge_drop;
 use crate::pointer_flow::{
     self, Accents, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, Held, KeyAction, KeyEvent, KeyOwners,
-    KeyTo, NearEdge, OnPhone, PcKey, Report, Seen, Shortcut, Side, Stroke, Typed, vk,
+    KeyTo, LagLog, Late, NearEdge, OnPhone, PcKey, Report, Seen, Shortcut, Side, Stroke, Typed, vk,
 };
 
 /// What the hooks saw, and what came back from the phone.
@@ -857,6 +857,64 @@ enum Out {
     Leave,
 }
 
+/// Moves of the mouse got here late: Windows, or this app, was held up.
+fn moves_waited(late: Late) {
+    tracing::info!(worst_ms = late.worst_ms, times = late.times, "the PC's mouse moves waited on this PC");
+}
+
+/// Times the way to the other PC and back while the mouse moves there
+/// (#1450): the question goes behind the moves and is answered in turn, so it
+/// waits for whatever holds them up, on the network or over there.
+#[derive(Default)]
+struct WayThere {
+    asked: Option<Instant>,
+    waiting: Arc<AtomicBool>,
+    log: Arc<Mutex<LagLog>>,
+}
+
+impl WayThere {
+    /// How often it asks, while the mouse moves.
+    const EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+
+    /// A move went out to `device`.
+    fn moved(&mut self, node: &nectarlink_core::Node, device: DeviceId) {
+        let now = Instant::now();
+        if self.asked.is_some_and(|at| now.saturating_duration_since(at) < Self::EVERY)
+            || self.waiting.swap(true, Ordering::AcqRel)
+        {
+            return;
+        }
+        self.asked = Some(now);
+        let (node, waiting, log) = (node.clone(), self.waiting.clone(), self.log.clone());
+        crate::core_host::spawn(async move {
+            let answer = node.remote_check(device).await;
+            waiting.store(false, Ordering::Release);
+            // A connection that's gone has a line of its own.
+            if matches!(answer, Ok(()) | Err(nectarlink_core::Error::Timeout)) {
+                let late = lock(&log).note(pointer_flow::ms_since(now), Instant::now());
+                if let Some(late) = late {
+                    Self::say(late);
+                }
+            }
+        });
+    }
+
+    fn finish(&self) {
+        let late = lock(&self.log).finish();
+        if let Some(late) = late {
+            Self::say(late);
+        }
+    }
+
+    fn say(late: Late) {
+        tracing::info!(
+            worst_ms = late.worst_ms,
+            times = late.times,
+            "the PC with the mouse on it answered late"
+        );
+    }
+}
+
 /// Sends to the phone in the order things happened, merging moves that
 /// queued up while a send was slow. A failed send gives the mouse back, if
 /// it's still the `handoff` this sender is for.
@@ -865,6 +923,7 @@ fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<
     crate::core_host::spawn(async move {
         let Some(node) = crate::core_host::node() else { return queue(Event::Lost(Some(handoff))) };
         let mut held: Option<Out> = None;
+        let mut way_there = is_pc(device).then(WayThere::default);
         loop {
             let next = match held.take() {
                 Some(out) => out,
@@ -897,7 +956,11 @@ fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<
                     if let Some(rest) = rest {
                         held = Some(Out::Move(rest));
                     }
-                    node.pointer_move(device, moved).await
+                    let sent = node.pointer_move(device, moved).await;
+                    if let Some(way_there) = way_there.as_mut().filter(|_| sent.is_ok()) {
+                        way_there.moved(&node, device);
+                    }
+                    sent
                 }
                 Out::Input(mut input) => {
                     if matches!(
@@ -928,6 +991,9 @@ fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<
                 Out::Remote(input) => node.remote_input(device, input).await,
                 Out::Leave => {
                     let _ = node.pointer_leave(device).await;
+                    if let Some(way_there) = &way_there {
+                        way_there.finish();
+                    }
                     return;
                 }
             };
@@ -1093,8 +1159,9 @@ enum State {
         buttons: u8,
         drag: DragScroll,
         asked_where: bool,
-        /// The held cursor was found moved during this handoff (logged once).
-        held_again: bool,
+        /// How often the held cursor was found moved during this handoff: each
+        /// time a move is lost (logged the first time, and as the mouse goes back).
+        held_again: u32,
         entry_edge: Option<(i32, i32)>,
         /// Until when Page Up or Page Down still scrolls: a held key's repeats
         /// don't pile up behind it.
@@ -1121,6 +1188,8 @@ struct Flow {
     /// Where the cursor was when the shortcut took the mouse over (#1411):
     /// the shortcuts bring it back there. `None` when it went over the edge.
     came_from: Option<(i32, i32)>,
+    /// How long the mouse's moves wait here before they go on (#1450).
+    waited: LagLog,
 }
 
 /// Gives the PC its mouse and keyboard back if the flow's thread panics:
@@ -1160,6 +1229,7 @@ impl Flow {
             handoff: 0,
             cant_say_where: false,
             came_from: None,
+            waited: LagLog::default(),
         }
     }
 
@@ -1256,7 +1326,7 @@ impl Flow {
                     buttons: 0,
                     drag: DragScroll::default(),
                     asked_where: false,
-                    held_again: false,
+                    held_again: 0,
                     // Moves on their way were measured from where the cursor was.
                     entry_edge: Some(self.came_from.map_or((x - cx, py - cy), |(x, y)| (x - cx, y - cy))),
                     paging: None,
@@ -1287,11 +1357,18 @@ impl Flow {
                 State::OnPhone { track, out, buttons, drag, asked_where, held_again, entry_edge, .. },
                 Event::Delta(dx, dy, ms),
             ) => {
+                // SAFETY: GetTickCount has no preconditions.
+                let waited = unsafe { GetTickCount() }.wrapping_sub(ms);
+                // A time ahead of now (another program's own) wraps around.
+                let waited = if waited > u32::MAX / 2 { 0 } else { waited };
+                if let Some(late) = self.waited.note(waited, Instant::now()) {
+                    moves_waited(late);
+                }
                 // Moves are measured from where the cursor is held: one that
                 // isn't there any more would add its distance to every move.
                 if let Some((off_x, off_y)) = hold_cursor() {
-                    if !*held_again {
-                        *held_again = true;
+                    *held_again = held_again.saturating_add(1);
+                    if *held_again == 1 {
                         tracing::info!(off_x, off_y, "the held cursor had moved; held again");
                     }
                     return;
@@ -1613,7 +1690,9 @@ impl Flow {
     fn come_back(&mut self, fraction: Option<f32>, why: &'static str) {
         // By this flow's own word: the hook thread clears `ON_PHONE` too when it ends.
         let was_on_phone = matches!(self.state, State::OnPhone { .. });
-        if let State::OnPhone { track, out, buttons, drag, .. } = &mut self.state {
+        let mut held_again = 0;
+        if let State::OnPhone { track, out, buttons, drag, held_again: times, .. } = &mut self.state {
+            held_again = *times;
             if let Some(up) = drag.cancel(track) {
                 let _ = out.send(Out::Input(up));
             }
@@ -1643,7 +1722,10 @@ impl Flow {
             ON_PHONE.store(false, Ordering::Release);
             catch_scroll(None);
             crate::input_share::leave_remote();
-            tracing::info!(why, handoff = self.handoff, "the PC's mouse is back");
+            if let Some(late) = self.waited.finish() {
+                moves_waited(late);
+            }
+            tracing::info!(why, handoff = self.handoff, held_again, "the PC's mouse is back");
         }
         if !matches!(self.state, State::Watching(_)) {
             watch_keys(false);
@@ -1756,7 +1838,7 @@ mod tests {
                 buttons: 0,
                 drag: DragScroll::default(),
                 asked_where: true,
-                held_again: false,
+                held_again: 0,
                 entry_edge: None,
                 paging: None,
             },
@@ -1766,6 +1848,7 @@ mod tests {
             handoff: 1,
             cant_say_where: false,
             came_from: None,
+            waited: LagLog::default(),
         };
 
         // Stale answer from an earlier handoff is ignored.
@@ -1800,7 +1883,7 @@ mod tests {
                 buttons: 0,
                 drag: DragScroll::default(),
                 asked_where: false,
-                held_again: false,
+                held_again: 0,
                 entry_edge: None,
                 paging: None,
             },
@@ -1810,6 +1893,7 @@ mod tests {
             handoff: 1,
             cant_say_where: false,
             came_from: None,
+            waited: LagLog::default(),
         };
         (flow, sent)
     }
