@@ -155,7 +155,7 @@ struct NowPlayingTests {
     func unique() {
         var paused = player
         paused.playing = false
-        let cards = NowPlaying.unique([paused, player, paused])
+        let cards = PlayerCards.unique([paused, player, paused])
         #expect(cards.map(\.id) == ["player#2", "player", "player#3"])
     }
 }
@@ -253,7 +253,7 @@ struct ReportTests {
 
     @Test("the notices file comes apart into one page for each crate, with the texts it shares")
     func notices() {
-        let notices = LicencesScreen.parse("""
+        let notices = LicenceNotice.parse("""
         Third-party notices
         ===================
         What the app is built with.

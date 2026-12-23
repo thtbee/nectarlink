@@ -92,10 +92,10 @@ struct TimelineModelTests {
         let clips = [
             PreviewScreens.clip("a", "Honey Lane", at: .now), PreviewScreens.clip("b", "", at: .now, kind: .image),
         ]
-        #expect(ClipboardScreen.matching(clips, " honey ").map(\.id) == ["a"])
-        #expect(ClipboardScreen.matching(clips, HistoryText.picture).map(\.id) == ["b"])
-        #expect(ClipboardScreen.matching(clips, "studio").count == 2)
-        #expect(ClipboardScreen.matching(clips, "").count == 2)
+        #expect(ClipSearch.matching(clips, " honey ").map(\.id) == ["a"])
+        #expect(ClipSearch.matching(clips, HistoryText.picture).map(\.id) == ["b"])
+        #expect(ClipSearch.matching(clips, "studio").count == 2)
+        #expect(ClipSearch.matching(clips, "").count == 2)
     }
 
     @Test("a clip's text looks secret by what the core keeps beside its title too")
