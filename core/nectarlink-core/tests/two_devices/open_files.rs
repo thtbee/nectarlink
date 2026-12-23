@@ -5,7 +5,6 @@
 use super::*;
 
 /// A file that's only reachable through the handle: its name is gone.
-#[cfg(unix)]
 fn only_open(name: &str, contents: &[u8]) -> OutgoingFile {
     use std::io::Write;
     let mut file = tempfile::tempfile().unwrap();
@@ -13,7 +12,6 @@ fn only_open(name: &str, contents: &[u8]) -> OutgoingFile {
     OutgoingFile { name: name.into(), folder: None, source: FileSource::File(file) }
 }
 
-#[cfg(unix)]
 fn copies(sender: &TestDevice, id: &str) -> Vec<Vec<u8>> {
     std::fs::read_dir(sender.dir.path().join("queue_staging").join(id))
         .into_iter()
@@ -22,7 +20,6 @@ fn copies(sender: &TestDevice, id: &str) -> Vec<Vec<u8>> {
         .collect()
 }
 
-#[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 async fn an_open_file_is_sent_at_once_and_copied_when_it_is_paused() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
@@ -62,7 +59,6 @@ async fn an_open_file_is_sent_at_once_and_copied_when_it_is_paused() {
     phone.node.shutdown().await;
 }
 
-#[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 async fn an_open_file_is_copied_when_the_connection_drops() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
@@ -91,7 +87,6 @@ async fn an_open_file_is_copied_when_the_connection_drops() {
     phone.node.shutdown().await;
 }
 
-#[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 async fn of_two_open_files_shared_at_once_the_one_that_waits_is_copied() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
@@ -126,7 +121,6 @@ async fn of_two_open_files_shared_at_once_the_one_that_waits_is_copied() {
     phone.node.shutdown().await;
 }
 
-#[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pipe_is_copied_first() {
     use std::io::Write;
@@ -155,7 +149,6 @@ async fn a_pipe_is_copied_first() {
     phone.node.shutdown().await;
 }
 
-#[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 async fn an_open_file_that_went_with_the_app_has_to_be_shared_again() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
