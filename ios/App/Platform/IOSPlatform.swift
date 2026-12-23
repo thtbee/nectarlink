@@ -115,6 +115,9 @@ final class IOSPlatform: Platform {
         return 0
     }
 
+    /// The user picked single photos: the PC says that there may be more.
+    func photosLimited() -> Bool { PCAccess.arePhotosLimited }
+
     private func lookAtPhotos() throws {
         guard isShared(.photos) else { throw ReadFailure.Failed(reason: "photos are off") }
         Task { @MainActor in screens.photosAskedFor() }

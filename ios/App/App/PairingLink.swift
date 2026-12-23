@@ -17,11 +17,14 @@ struct PairingLink: Hashable, Sendable {
     init?(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count <= 2048,
-              let parts = URLComponents(string: text),
+              var parts = URLComponents(string: text),
               parts.scheme?.lowercased() == Self.scheme,
               parts.host?.lowercased() == "pair",
-              let peer = parts.queryItems?.first(where: { $0.name == "id" })?.value, !peer.isEmpty
+              // A PC writes its link as a web form does: a plus is a space there, and "%2B" a plus.
+              let query = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%20")
         else { return nil }
+        parts.percentEncodedQuery = query
+        guard let peer = parts.queryItems?.first(where: { $0.name == "id" })?.value, !peer.isEmpty else { return nil }
         self.text = text
         self.peer = peer
         let name = parts.queryItems?.first { $0.name == "n" }?.value?
