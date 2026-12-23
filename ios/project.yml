@@ -103,6 +103,7 @@ targets:
         NSContactsUsageDescription: Your PC can show names from your contacts.
         NSFaceIDUsageDescription: NectarLink unlocks your PC with Face ID.
         NSMicrophoneUsageDescription: NectarLink listens while you dictate text to your PC.
+        NSAlarmKitUsageDescription: A task on your desk clock can ring until you stop it.
         NSSpeechRecognitionUsageDescription: NectarLink turns what you say into text for your PC.
         # Received files show up in the Files app.
         UIFileSharingEnabled: true

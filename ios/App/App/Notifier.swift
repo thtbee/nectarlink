@@ -50,6 +50,7 @@ final class Notifier: NSObject {
     /// Before the app finished launching, or a tap that started it is lost.
     func activate() {
         UNUserNotificationCenter.current().delegate = self
+        DeskReminders.register()
     }
 
     func refresh() async {
@@ -92,10 +93,16 @@ extension Notifier: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        []
+        // A task's reminder comes when it's time, wherever in the app one is.
+        notification.request.identifier.hasPrefix(DeskReminders.prefix) ? [.banner, .sound] : []
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let (id, action) = (response.notification.request.identifier, response.actionIdentifier)
+        if id.hasPrefix(DeskReminders.prefix) {
+            await MainActor.run { DeskReminders.answered(id, action) }
+            return
+        }
         let target = Target(response.notification.request.content.userInfo)
         await MainActor.run { opened?(target) }
     }

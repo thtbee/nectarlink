@@ -361,6 +361,71 @@ final class PCScreenTests: ScreenCase {
     }
 }
 
+final class DeskScreensTests: ScreenCase {
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testClockAndControls() {
+        launch("connected", ["desk-tasks"])
+        reveal("home.tile.desk").tap()
+        expect("desk.time")
+        expect("desk.tasks")
+        picture("desk")
+        element("desk.time").tap()
+        expect("desk.tray")
+        picture("desk-controls")
+        element("desk.style").tap()
+        expect("desk.dims")
+        picture("desk-customize")
+        app.swipeDown(velocity: .fast)
+        element("desk.time").tap()
+        if !element("desk.leave").waitForExistence(timeout: 3) { element("desk.time").tap() }
+        expect("desk.leave").tap()
+        expect("home.pc")
+    }
+
+    func testTasks() {
+        launch(at: "desk")
+        expect("desk.time").tap()
+        expect("desk.tasks").tap()
+        let field = expect("desk.add")
+        field.tap()
+        field.typeText("Buy milk\n")
+        expectText("Buy milk")
+        picture("desk-tasks")
+        app.buttons["Buy milk"].firstMatch.tap()
+        expect("desk.remind").tap()
+        picture("desk-task")
+        expect("desk.save").tap()
+    }
+
+    func testSidewaysAndNight() {
+        launch("connected", ["desk-tasks"], at: "desk")
+        expect("desk.time")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1.5)
+        picture("desk-sideways", sideways: true)
+        expect("desk.time").tap()
+        expect("desk.tray")
+        picture("desk-sideways-controls", sideways: true)
+        XCUIDevice.shared.orientation = .portrait
+        launch("connected", ["desk-tasks", "desk-night"], at: "desk")
+        expect("desk.time")
+        Thread.sleep(forTimeInterval: 1.5)
+        picture("desk-night")
+        launch("connected", ["desk-due"], at: "desk", look: "graphite-light")
+        expect("desk.reminder")
+        picture("desk-reminder")
+        element("desk.reminder.done").tap()
+        XCTAssertTrue(element("desk.reminder").waitForNonExistence(timeout: 5))
+        launch("offline", at: "desk")
+        expect("desk.time").tap()
+        expect("desk.wake")
+        picture("desk-offline")
+    }
+}
+
 final class DeckScreensTests: ScreenCase {
     override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait
