@@ -896,7 +896,7 @@ pub(super) fn desktop() -> Bounds {
 }
 
 /// The screen at (`x`, `y`).
-fn screen_at(x: i32, y: i32) -> Bounds {
+pub(super) fn screen_at(x: i32, y: i32) -> Bounds {
     // SAFETY: MonitorFromPoint always returns a monitor with this flag;
     // GetMonitorInfoW fills a struct sized for it.
     unsafe {
@@ -955,7 +955,7 @@ fn facing_edge(device: &DeviceId, side: Side, x: i32, y: i32) -> FacingEdge {
         Side::Top if !pointer_flow::faces_up(&screens, screen) => AtTop::Screen,
         // Only asked at the edge itself.
         Side::Top if y > screen.top => AtTop::Nothing,
-        Side::Top => at_the_top(screen, cx),
+        Side::Top => at_the_top(screen, cx, screen.top),
     };
     FacingEdge {
         desk: desktop(),
@@ -968,15 +968,16 @@ fn facing_edge(device: &DeviceId, side: Side, x: i32, y: i32) -> FacingEdge {
 }
 
 /// What's at the top of `screen`, at the column `x`, that a push against that
-/// edge could be for (#1450).
-fn at_the_top(screen: Bounds, x: i32) -> AtTop {
+/// edge could be for (#1450). `row` is where it's looked for: the first one, or
+/// the first under something of ours that covers the edge.
+pub(super) fn at_the_top(screen: Bounds, x: i32, row: i32) -> AtTop {
     if bar_hides_at_the_top(screen) {
         return AtTop::HiddenBar;
     }
     // SAFETY: plain window queries, which take a window that went away
     // meanwhile; GetWindowRect writes the rectangle.
     let (window, rect) = unsafe {
-        let window = GetAncestor(WindowFromPoint(POINT { x, y: screen.top }), GA_ROOT);
+        let window = GetAncestor(WindowFromPoint(POINT { x, y: row }), GA_ROOT);
         let mut rect = RECT::default();
         if window.is_invalid()
             || window == GetDesktopWindow()

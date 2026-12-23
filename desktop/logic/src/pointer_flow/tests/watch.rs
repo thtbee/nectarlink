@@ -568,8 +568,11 @@ fn a_push_that_goes_on_leaves_a_maximized_window() {
     }
     // The user's own delay, when it's longer.
     assert_eq!(push.goes_up(AtTop::Window, 1000), Some(1000));
-    // Where Windows says where the cursor ends up, there's no telling a push from a rest.
+    // Where Windows only says where the cursor ends up (remote desktop, virtual
+    // machines), a push looks like a hand resting on a tab: it stays, however long.
     assert_eq!(push.clamped().goes_up(AtTop::Window, 0), None);
+    assert_eq!(Path::from(2000, 700).go(12, 0, 8, 2000).clamped().goes_up(AtTop::Window, 0), None);
+    assert!(Path::from(2000, 700).go(12, 0, 8, 400).clamped().goes_up(AtTop::Nothing, 0).is_some());
 }
 
 #[test]
