@@ -74,7 +74,7 @@ private struct LookChoice: View {
                         Circle().fill(theme.colors.primary).frame(width: 5, height: 5)
                         Capsule().fill(ink.secondary).frame(width: 26, height: 3)
                     }
-                    RoundedRectangle(cornerRadius: min(theme.shape.button, 7)).fill(theme.colors.primary).frame(height: 14)
+                    RoundedRectangle(cornerRadius: min(theme.shape.button, 7), style: .continuous).fill(theme.colors.primary).frame(height: 14)
                 }
                 .padding(8)
                 .background(theme.colors.hero, in: card)
@@ -122,8 +122,8 @@ private struct SeedChoice: View {
     @Binding var seed: NLSeed
     @Environment(\.nlTheme) private var theme
 
-    /// Honey first: it's the one the app comes with.
-    private static let order: [NLSeed] = [.standard] + NLSeed.allCases.filter { $0 != .standard }
+    /// Honey first: it's the one the app comes with. Black last: it's the one without a color.
+    private static let order: [NLSeed] = [.honey, .sage, .lavender, .ocean, .black]
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: NLSpace.xs)], spacing: NLSpace.xs) {
@@ -135,7 +135,7 @@ private struct SeedChoice: View {
                         .overlay { Circle().strokeBorder(theme.ink(.card).outline.opacity(0.5), lineWidth: 1) }
                         .overlay {
                             if chosen {
-                                NLIcon.check.image.font(.footnote.weight(.bold))
+                                NLIcon.check.image.font(.system(size: 15, weight: .bold))
                                     .foregroundStyle(Self.mark(on: option))
                             }
                         }

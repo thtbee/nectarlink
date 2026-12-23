@@ -24,6 +24,7 @@ public struct NLSheet<Content: View, Actions: View>: View {
     @State private var contentHeight: CGFloat = 0
     @State private var actionsHeight: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.nlTheme) private var theme
 
     /// - Parameter onClose: Instead of only closing, when closing means something.
@@ -50,7 +51,8 @@ public struct NLSheet<Content: View, Actions: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .environment(\.nlSurface, .page)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Apple's bar at the bottom: what scrolls under the buttons fades out.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
                 VStack(spacing: NLSpace.xs) { actions }
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, NLSpace.page)
@@ -65,7 +67,7 @@ public struct NLSheet<Content: View, Actions: View>: View {
                     .accessibilityLabel(NLWords.close)
                 }
             }
-            .background { if height == .full { theme.colors.page.ignoresSafeArea() } }
+            .background { if fillsScreen { theme.colors.page.ignoresSafeArea() } }
         }
         .foregroundStyle(theme.colors.text)
         .presentationDetents(detents)
@@ -75,8 +77,19 @@ public struct NLSheet<Content: View, Actions: View>: View {
     /// The bar over the content, and room under the buttons.
     private static var chrome: CGFloat { 76 }
 
+    /// A sheet over the whole screen is a page and has a page's color. One that fits its content
+    /// becomes that when the content or the text is large.
+    private var fillsScreen: Bool {
+        switch height {
+        case .fitted: typeSize.isAccessibilitySize || contentHeight + actionsHeight > 580
+        case .half: false
+        case .full: true
+        }
+    }
+
     private var detents: Set<PresentationDetent> {
         switch height {
+        case .fitted where fillsScreen: [.large]
         case .fitted: contentHeight > 0 ? [.height(contentHeight + actionsHeight + Self.chrome)] : [.medium]
         case .half: [.medium, .large]
         case .full: [.large]

@@ -32,11 +32,14 @@ private struct InkToggleStyle: ToggleStyle {
         @Environment(\.nlTheme) private var theme
         @Environment(\.nlSurface) private var surface
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.labelsVisibility) private var labels
 
         var body: some View {
             HStack {
-                configuration.label
-                Spacer(minLength: NLSpace.sm)
+                if labels != .hidden {
+                    configuration.label
+                    Spacer(minLength: NLSpace.sm)
+                }
                 track
             }
             .accessibilityRepresentation {

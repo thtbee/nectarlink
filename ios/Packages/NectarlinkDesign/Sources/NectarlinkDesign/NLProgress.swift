@@ -66,6 +66,7 @@ public struct NLProgressRow: View {
     private let action: () -> Void
     @Environment(\.nlTheme) private var theme
     @Environment(\.nlSurface) private var surface
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// - Parameters:
     ///   - detail: "3 of 12, 40 MB of 210 MB", or why it stopped.
@@ -87,9 +88,9 @@ public struct NLProgressRow: View {
     public var body: some View {
         let ink = theme.ink(surface)
         HStack(spacing: NLSpace.sm) {
-            NLIconView(icon).foregroundStyle(ink.secondary)
+            if !typeSize.isAccessibilitySize { NLRowIcon(icon).foregroundStyle(ink.secondary) }
             VStack(alignment: .leading, spacing: 6) {
-                NLText(title, .body).lineLimit(2).truncationMode(.middle)
+                NLText(title, .body).lineLimit(typeSize.isAccessibilitySize ? 4 : 2).truncationMode(.middle)
                 NLProgressBar(value, state: state)
                 if state == .failed {
                     NLErrorLine(detail)

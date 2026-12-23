@@ -6,7 +6,7 @@ import SwiftUI
 public enum NLIcon: String, CaseIterable, Sendable {
     // Tabs
     case home = "house"
-    case remote = "cursorarrow.motionlines"
+    case remote = "computermouse"
     case settings = "gearshape"
 
     // Things
@@ -171,6 +171,7 @@ public struct NLIconView: View {
 
     public var body: some View {
         icon.image
+            .symbolRenderingMode(.monochrome)
             // The glyph fills about 85 % of a font's size, and the design's sizes are the glyph's.
             .font(.system(size: points * 0.88 * min(scale, 2), weight: .medium))
             .frame(minWidth: points * min(scale, 2), minHeight: points * min(scale, 2))

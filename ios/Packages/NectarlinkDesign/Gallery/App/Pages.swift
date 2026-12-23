@@ -40,14 +40,13 @@ struct HomePage: View {
                 NavigationStack {
                     NLScreen(words.home, large: true) {
                         NLCard(.hero) {
-                            HStack(alignment: .firstTextBaseline) {
+                            NLWrap(.spread) {
                                 NLStateLine(.connected, detail: words.detail)
-                                Spacer()
                                 NLBattery(level: 82, charging: true)
                             }
                             NLText(words.pc, .display, isName: true)
                             NLButton(words.send, icon: .clipboard, fills: true) {}
-                            HStack(spacing: NLSpace.gutter) {
+                            NLWrap(.fills, spacing: NLSpace.gutter) {
                                 NLButton(words.files, icon: .files, kind: .secondary, fills: true) {}
                                 NLButton(words.photos, icon: .photos, kind: .secondary, fills: true) {}
                             }
@@ -100,13 +99,13 @@ struct ButtonsPage: View {
                 NLCard(kind) {
                     VStack(alignment: .leading, spacing: NLSpace.sm) {
                         ForEach(NLButtonKind.allCases, id: \.self) { kind in
-                            HStack(spacing: NLSpace.xs) {
+                            NLWrap {
                                 NLButton("Send", icon: .send, kind: kind) {}
                                 NLButton("Send", kind: kind) {}.disabled(true)
                             }
                         }
                         NLButton("Sending", kind: .primary, isLoading: true, fills: true) {}
-                        HStack(spacing: NLSpace.xs) {
+                        NLWrap {
                             NLButton("Try again", kind: .secondary, size: .compact) {}
                             NLButton("Reconnect", icon: .retry, kind: .outline, size: .compact) {}
                         }
@@ -189,12 +188,12 @@ struct StatesPage: View {
                         NLStateLine(.connected, detail: "Wi-Fi · 4 ms")
                         NLStateLine(.connecting)
                         NLStateLine(.offline, detail: "2 h")
-                        HStack(spacing: NLSpace.md) {
+                        NLWrap(spacing: NLSpace.md) {
                             NLBattery(level: 82, charging: true)
                             NLBattery(level: 45, charging: false)
                             NLBattery(level: 9, charging: false)
                         }
-                        HStack(spacing: NLSpace.xs) {
+                        NLWrap {
                             NLBadge("New", kind: .accent)
                             NLBadge("Windows")
                             NLBadge("Update", kind: .warning)
