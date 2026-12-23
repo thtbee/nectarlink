@@ -767,7 +767,7 @@ final class TransferCenter {
 
 /// Numbers for files, handed out where the photo picker's callbacks run.
 private final class Counter: Sendable {
-    private let value = OSAllocatedUnfairLock(initialState: 0)
+    private let value = Mutex(0)
 
     func next() -> Int {
         value.withLock { number in

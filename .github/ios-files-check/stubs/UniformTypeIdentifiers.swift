@@ -41,6 +41,8 @@ public struct StubValues: Sendable {
     public var contentType: UTType?
 }
 extension URL {
+    public static var applicationSupportDirectory: URL { URL(fileURLWithPath: NSTemporaryDirectory() + "support", isDirectory: true) }
+    public static var documentsDirectory: URL { URL(fileURLWithPath: NSTemporaryDirectory() + "documents", isDirectory: true) }
     public func stubValues(forKeys keys: Set<StubKey>) throws -> StubValues {
         let a = try FileManager.default.attributesOfItem(atPath: path)
         let type = a[.type] as? FileAttributeType

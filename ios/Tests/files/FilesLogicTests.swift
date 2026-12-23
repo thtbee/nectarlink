@@ -169,7 +169,7 @@ struct SendViewTests {
     }
 
     @Test func aFullIPhoneIsSaidWhilePreparing() {
-        let full = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+        let full = NSError(domain: NSCocoaErrorDomain, code: CocoaError.Code.fileWriteOutOfSpace.rawValue)
         #expect(TransferWords.failure(preparing: full) { _ in "?" } == "Not enough space on this iPhone to get them ready.")
         #expect(TransferWords.failure(preparing: NectarlinkError.Offline) { _ in "core" } == "core")
     }

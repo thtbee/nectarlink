@@ -367,7 +367,7 @@ public struct Outbox: Sendable {
         if error is OutboxError { return error }
         let cocoa = error as NSError
         let under = cocoa.userInfo[NSUnderlyingErrorKey] as? NSError
-        let full = (cocoa.domain == NSCocoaErrorDomain && cocoa.code == NSFileWriteOutOfSpaceError)
+        let full = (cocoa.domain == NSCocoaErrorDomain && cocoa.code == CocoaError.Code.fileWriteOutOfSpace.rawValue)
             || [cocoa, under].contains { $0?.domain == NSPOSIXErrorDomain && $0?.code == Int(ENOSPC) }
         return full ? OutboxError.noSpace : error
     }

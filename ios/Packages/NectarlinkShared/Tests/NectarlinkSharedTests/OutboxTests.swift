@@ -152,7 +152,7 @@ import Testing
     }
 
     @Test func aFullIPhoneIsToldApart() {
-        let full = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+        let full = NSError(domain: NSCocoaErrorDomain, code: CocoaError.Code.fileWriteOutOfSpace.rawValue)
         let posix = NSError(domain: NSCocoaErrorDomain, code: 512, userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))])
         #expect(Outbox.explain(full) as? OutboxError == .noSpace)
         #expect(Outbox.explain(posix) as? OutboxError == .noSpace)
