@@ -41,6 +41,8 @@ IDENTIFIERS = {
 BACKGROUND_MODES = {
     # What a PC plays on the iPhone goes on in a small window over other apps (Features/Watch).
     "audio",
+    # Showing the screen on a PC goes on while another app is open (iOS 27, Features/Mirror).
+    "screen-capture",
 }
 
 # Guideline 2.3.10.

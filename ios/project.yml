@@ -102,6 +102,7 @@ targets:
         NSPhotoLibraryAddUsageDescription: NectarLink saves photos and videos from your PC to your library.
         NSContactsUsageDescription: Your PC can show names from your contacts.
         NSFaceIDUsageDescription: NectarLink unlocks your PC with Face ID.
+        NSScreenCaptureUsageDescription: NectarLink shows your screen on your PC when you ask it to.
         NSMicrophoneUsageDescription: NectarLink listens while you dictate text to your PC.
         NSAlarmKitUsageDescription: A task on your desk clock can ring until you stop it.
         NSSpeechRecognitionUsageDescription: NectarLink turns what you say into text for your PC.
@@ -109,7 +110,7 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         # What a PC plays here goes on in a small window over other apps.
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, screen-capture]
         BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*]
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
         ITSAppUsesNonExemptEncryption: true
