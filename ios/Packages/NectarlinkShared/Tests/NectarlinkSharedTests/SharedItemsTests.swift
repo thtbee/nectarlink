@@ -80,6 +80,13 @@ import UniformTypeIdentifiers
         #expect(FileManager.default.fileExists(atPath: trip.appending(path: "one.txt").path))
     }
 
+    @Test func onlyARealEndingMakesAFileName() {
+        #expect(SharedItems.isFileName("Shopping list.txt"))
+        #expect(!SharedItems.isFileName("Version 1.2"))
+        #expect(!SharedItems.isFileName("A title"))
+        #expect(!SharedItems.isFileName(nil))
+    }
+
     @Test func whatCantBeReadIsAnErrorAndNotNothing() async throws {
         let broken = NSItemProvider()
         broken.registerFileRepresentation(for: .png, visibility: .all) { done in
