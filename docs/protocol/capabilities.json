@@ -383,7 +383,7 @@
       "id": "mirror.capture",
       "doc": "Streams its screen to a device that views it (a phone: with the system's capture prompt at Basic)",
       "sent_by": ["phone/android", "pc/windows", "pc/linux"],
-      "needed_by": ["mirroring.view: phone", "mirroring.control: phone", "mirroring.key_mapping: phone", "camera.webcam_screen: phone"]
+      "needed_by": ["mirroring.view: phone", "mirroring.view_from_phone: phone", "mirroring.control: phone", "mirroring.key_mapping: phone", "camera.webcam_screen: phone"]
     },
     {
       "id": "mirror.capture.sound",
@@ -471,6 +471,12 @@
       "doc": "Shows another device's screen",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["mirroring.view: desktop", "mirror.windows: phone", "mirror.camera: phone", "mirroring.control: desktop", "mirroring.app_windows: desktop", "mirroring.key_mapping: desktop", "camera.webcam_screen: desktop"]
+    },
+    {
+      "id": "mirror.view.ask",
+      "doc": "Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["mirroring.view_from_phone: desktop"]
     },
     {
       "id": "mirror.virtual_display",
@@ -808,10 +814,16 @@
       "needed_by": ["device.unlock: phone", "device.unlock_from_phone: phone"]
     },
     {
+      "id": "unlock.linux.from-phone",
+      "doc": "Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start a Linux unlock",
+      "sent_by": ["pc/linux"],
+      "needed_by": ["device.unlock_from_phone on linux: desktop"]
+    },
+    {
       "id": "unlock.linux.key",
       "doc": "Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key",
       "sent_by": ["phone/android", "phone/ios"],
-      "needed_by": ["device.unlock on linux: phone"]
+      "needed_by": ["device.unlock on linux: phone", "device.unlock_from_phone on linux: phone"]
     },
     {
       "id": "unlock.linux.pc",

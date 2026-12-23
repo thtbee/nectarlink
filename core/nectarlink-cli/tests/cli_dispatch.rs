@@ -1552,6 +1552,7 @@ Mirroring
   mirroring.app_manage           🔒 raise the phone to Elevated · ~2 min
   mirroring.app_list_all         🔒 raise the phone to Elevated · ~2 min
   mirroring.key_mapping          🔒 update the app on the phone · ~2 min
+  mirroring.view_from_phone      🔒 update the app on the phone · ~2 min
   mirroring.sound_from_phone     🔒 update the app on the phone · ~2 min
   mirroring.sound                🔒 update the app on the phone · ~2 min
 

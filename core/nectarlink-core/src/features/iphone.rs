@@ -48,6 +48,7 @@ pub(super) const IPHONE_LATER: &[(&str, &[&str])] = &[
     ("input.gamepad", &[]),
     ("input.magnifier", &[]),
     ("mirroring.view", &[cap::MIRROR_CAPTURE]),
+    ("mirroring.view_from_phone", &[cap::MIRROR_CAPTURE]),
     ("mirroring.audio", &[cap::MIRROR_CAPTURE]),
     ("camera.webcam_screen", &[cap::MIRROR_CAPTURE]),
     ("mirror.windows", &[cap::MIRROR_VIEW]),

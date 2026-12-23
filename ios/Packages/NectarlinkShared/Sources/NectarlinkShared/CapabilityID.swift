@@ -267,7 +267,8 @@ public enum CapabilityID {
 
     /// Streams its screen to a device that views it (a phone: with the system's capture prompt at
     /// Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
-    /// mirroring.control: phone, mirroring.key_mapping: phone, camera.webcam_screen: phone.
+    /// mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping: phone,
+    /// camera.webcam_screen: phone.
     public static let mirrorCapture = "mirror.capture"
 
     /// Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
@@ -338,6 +339,10 @@ public enum CapabilityID {
     /// desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
     /// camera.webcam_screen: desktop.
     public static let mirrorView = "mirror.view"
+
+    /// Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it.
+    /// Sent by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
+    public static let mirrorViewAsk = "mirror.view.ask"
 
     /// Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
     /// Needed by mirroring.app_windows: phone.
@@ -576,8 +581,13 @@ public enum CapabilityID {
     /// phone.
     public static let unlockKey = "unlock.key"
 
+    /// Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start
+    /// a Linux unlock. Sent by pc/linux. Needed by device.unlock_from_phone on linux: desktop.
+    public static let unlockLinuxFromPhone = "unlock.linux.from-phone"
+
     /// Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key.
-    /// Sent by phone/android, phone/ios. Needed by device.unlock on linux: phone.
+    /// Sent by phone/android, phone/ios. Needed by device.unlock on linux: phone,
+    /// device.unlock_from_phone on linux: phone.
     public static let unlockLinuxKey = "unlock.linux.key"
 
     /// Requests a biometric signature to unlock a Linux session. Sent by pc/linux. Needed by
@@ -683,6 +693,7 @@ public enum CapabilityID {
         mirrorSound,
         mirrorTouchMulti,
         mirrorView,
+        mirrorViewAsk,
         mirrorVirtualDisplay,
         mirrorVolume,
         mirrorWindows,
@@ -742,6 +753,7 @@ public enum CapabilityID {
         togglesVolumes,
         togglesWifi,
         unlockKey,
+        unlockLinuxFromPhone,
         unlockLinuxKey,
         unlockLinuxPc,
         unlockPc,

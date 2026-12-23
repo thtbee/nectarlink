@@ -191,6 +191,8 @@ pub struct UnlockForget {
 pub mod linux_unlock {
     pub const CAP_PC: &str = "unlock.linux.pc";
     pub const CAP_KEY: &str = "unlock.linux.key";
+    /// Offered by a Linux PC while its lock screen waits for the phone's tap.
+    pub const CAP_FROM_PHONE: &str = "unlock.linux.from-phone";
     pub const DOMAIN: &[u8] = b"nectarlink/linux-unlock/v1\0";
 }
 

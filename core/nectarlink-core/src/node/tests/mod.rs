@@ -12,6 +12,9 @@ mod clipboard_expiry_tests;
 mod sighting_tests;
 
 #[cfg(test)]
+mod bonjour_tests;
+
+#[cfg(test)]
 mod seen_on_lan_tests;
 
 #[cfg(test)]
