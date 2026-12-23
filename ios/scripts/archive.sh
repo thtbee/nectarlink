@@ -51,7 +51,7 @@ quietly() {
     shift
     if "$@" >"$out/$log.log" 2>&1; then return; fi
     local shown
-    shown=$(grep -E 'error|warning: Signing|FAILED' "$out/$log.log" | tail -40 || true)
+    shown=$(grep -E 'error|warning: Signing|FAILED|Undefined symbols|", referenced from' "$out/$log.log" | tail -40 || true)
     for name in ${names[@]+"${names[@]}"}; do shown=${shown//"$name"/***}; done
     printf '%s\n' "$shown" >&2
     return 1
