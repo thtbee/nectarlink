@@ -21,6 +21,7 @@ fi
 folder=$(cd "$(dirname "$client")" && pwd)
 client=$folder/$(basename "$client")
 cd "$ios"
+# shellcheck source=ios/scripts/files-pc.sh
 source scripts/files-pc.sh
 device=${DEVICE:-iPhone 17}
 system=${SYSTEM:-27.2}
@@ -74,6 +75,7 @@ cat "$out/simulator.txt" >>"$out/measured.txt"
 # path has to be short.
 pc=$(mktemp -d /tmp/nl-pc.XXXXXX)
 daemon=
+# shellcheck disable=SC2329 # the trap below calls it
 finish() {
     [ -z "$daemon" ] || kill "$daemon" 2>/dev/null || true
     cp "$pc"/*.log "$out/" 2>/dev/null || true
