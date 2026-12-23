@@ -2,6 +2,7 @@
   "$comment": "Every capability ID a device may announce in hello.caps and hello.update, the single list of them (docs/protocol/capabilities.md says what each does). sent_by: which kind of device sends it, on which OS; an app may send it only when it can provide it right now. needed_by: the features of the core's capability matrix (core/nectarlink-core/src/features/) that ask it of a side, as \"<feature>: <side>\" (a partial set by its limit's ID, Linux unlock as \"device.unlock on linux\"). permission: the Android permission it comes with. Keep the IDs sorted. `cargo xtask capabilities` writes the constants from it and checks it against the pinned lists; the core's tests check needed_by and permission.",
   "senders": {
     "phone/android": "The Android app, on a phone or a tablet (with the core's own IDs)",
+    "phone/ios": "The iPhone app (with the core's own IDs)",
     "pc/windows": "The desktop app on Windows (with the core's own IDs)",
     "pc/linux": "The desktop app on Linux (with the core's own IDs)",
     "pc/macos": "The desktop app on macOS (with the core's own IDs)",
