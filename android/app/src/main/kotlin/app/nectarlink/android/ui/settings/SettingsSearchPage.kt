@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.foldForSearch
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -76,12 +78,14 @@ internal fun SettingsSearchPage(
         searchRows(query, context, devices) { resources.getString(it) }
     }
     val focus = remember { FocusRequester() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val keyboard = LocalSoftwareKeyboardController.current
     val reduced = LocalReducedMotion.current
     LaunchedEffect(Unit) {
         // Once the page has slid in, the keyboard comes up.
         delay(if (reduced) 0 else 280)
-        runCatching { focus.requestFocus() }
+        // Left again before that, it isn't its to bring up.
+        lifecycle.withResumed { runCatching { focus.requestFocus() } }
     }
     Column(modifier.fillMaxSize()) {
         Row(

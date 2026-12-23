@@ -38,6 +38,7 @@ import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import app.nectarlink.android.ui.kit.LocalOnShow
 import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -369,7 +370,7 @@ fun FeaturesGuideScreen(
         }
     }
 
-    if (activeLearnMoreEntry != null) {
+    if (activeLearnMoreEntry != null && LocalOnShow.current) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { activeLearnMoreId = null },

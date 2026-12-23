@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,11 +35,12 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.ui.desk.DeskSession
 import app.nectarlink.android.ui.kit.BackContent
 import app.nectarlink.android.ui.kit.Button
+import app.nectarlink.android.ui.kit.Covered
+import app.nectarlink.android.ui.kit.PageMove
 import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.android.ui.walkthrough.WalkthroughPersistence
 
 /**
@@ -83,32 +77,18 @@ internal fun AppShell(
         below = below,
         onBack = { nav.close(route, core) },
         contentKey = { it },
-        transitionSpec = {
-            if (reducedMotion || initialState is ScreenRoute.Starting) {
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                val entering = targetState !is ScreenRoute.Main && initialState is ScreenRoute.Main
-                val returning = targetState is ScreenRoute.Main && initialState !is ScreenRoute.Main
-                val side = if (rtl) -1 else 1
-                when {
-                    entering -> (
-                        fadeIn(Motion.fade()) +
-                            slideInHorizontally(Motion.gentle()) { (it * 0.08f).toInt() * side }
-                        ) togetherWith (
-                        fadeOut(Motion.fade(Motion.FAST)) +
-                            slideOutHorizontally(Motion.gentle()) { -(it * 0.04f).toInt() * side }
-                        )
-                    returning -> (
-                        fadeIn(Motion.fade()) +
-                            slideInHorizontally(Motion.gentle()) { -(it * 0.04f).toInt() * side }
-                        ) togetherWith (
-                        fadeOut(Motion.fade(Motion.FAST)) +
-                            slideOutHorizontally(Motion.gentle()) { (it * 0.08f).toInt() * side }
-                        )
-                    else -> fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade(Motion.FAST))
-                }
+        move = { from, to ->
+            val side = if (rtl) -1 else 1
+            when {
+                reducedMotion || from is ScreenRoute.Starting -> null
+                to !is ScreenRoute.Main && from is ScreenRoute.Main ->
+                    PageMove(from = { it * 0.08f * side }, to = { it * -0.04f * side })
+                to is ScreenRoute.Main && from !is ScreenRoute.Main ->
+                    PageMove(from = { it * -0.04f * side }, to = { it * 0.08f * side })
+                else -> PageMove()
             }
         },
+        covered = ::whenCovered,
     ) { shown ->
         when (shown) {
             ScreenRoute.Starting -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -163,9 +143,6 @@ internal fun AppShell(
             is ScreenRoute.Desk -> {
                 val dev = state.device(shown.pcId) ?: return@BackContent
                 // The screen it opened can show the bars as it slides away; the clock hides them again once it's in.
-                @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
-                val settled = transition.currentState == androidx.compose.animation.EnterExitState.Visible &&
-                    transition.targetState == androidx.compose.animation.EnterExitState.Visible
                 DeskRoute(
                     device = dev,
                     core = core,
@@ -173,7 +150,7 @@ internal fun AppShell(
                     appearance = appearance,
                     preferences = preferences,
                     session = deskSession,
-                    settled = settled,
+                    settled = this@BackContent.settled,
                     slideKeyTick = slideKeyTick,
                 )
             }
@@ -197,6 +174,31 @@ internal fun AppShell(
             }
         }
     }
+}
+
+/**
+ * What becomes of [route] under another screen. The ones that hold the camera, the window's bars or
+ * brightness, or a PC's screen let go of it, and a chat under another isn't being read.
+ */
+private fun whenCovered(route: ScreenRoute): Covered = when (route) {
+    ScreenRoute.Main,
+    ScreenRoute.FeaturesGuide,
+    ScreenRoute.Report,
+    is ScreenRoute.YourReports,
+    ScreenRoute.Timeline,
+    ScreenRoute.ClipboardHistory,
+    is ScreenRoute.Failed,
+    -> Covered.KEPT
+    ScreenRoute.Starting,
+    ScreenRoute.Walkthrough,
+    ScreenRoute.Pairing,
+    is ScreenRoute.Chat,
+    is ScreenRoute.Webcam,
+    is ScreenRoute.Recorder,
+    is ScreenRoute.Deck,
+    is ScreenRoute.Desk,
+    is ScreenRoute.Remote,
+    -> Covered.GONE
 }
 
 /** The core couldn't start: what happened, and what to do about it. */

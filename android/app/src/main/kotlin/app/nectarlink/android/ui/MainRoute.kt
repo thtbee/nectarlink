@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -148,8 +149,10 @@ internal fun MainRoute(
         ) { padding ->
             val saveableStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
-            // Only the top padding here: the pages scroll on behind the dock, and leave room for it
-            // at their end (bottomInset).
+            // The pages scroll on behind the dock, and leave room for it at their end (bottomInset).
+            // Settings' pages move over each other from the top of the screen, so they leave the
+            // status bar's room themselves too.
+            val topInset = padding.calculateTopPadding()
             // Tabs slide toward the side of the tab you picked, on a soft spring.
             AnimatedContent(
                 targetState = nav.tab,
@@ -170,26 +173,27 @@ internal fun MainRoute(
                 },
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = padding.calculateTopPadding())
                     .glassBackdropSource(glassBackdrop, enabled = isGlass),
                 label = "main_tab",
             ) { shownTab ->
                 when (shownTab) {
                     Tab.Home -> saveableStateHolder.SaveableStateProvider("tab_home") {
-                        HomeRoute(
-                            core = core,
-                            nav = nav,
-                            appearance = appearance,
-                            preferences = preferences,
-                            snackbar = snackbar,
-                            showWhatsNewGuideBanner = showWhatsNewGuideBanner,
-                            crash = crash,
-                            starAskedNow = starAskedNow,
-                            homeEditing = homeEditing,
-                            onEditingChange = { homeEditing = it },
-                            onShowUndoSnackbar = showUndoSnackbar,
-                            bottomInset = padding.calculateBottomPadding(),
-                        )
+                        Box(Modifier.fillMaxSize().padding(top = topInset)) {
+                            HomeRoute(
+                                core = core,
+                                nav = nav,
+                                appearance = appearance,
+                                preferences = preferences,
+                                snackbar = snackbar,
+                                showWhatsNewGuideBanner = showWhatsNewGuideBanner,
+                                crash = crash,
+                                starAskedNow = starAskedNow,
+                                homeEditing = homeEditing,
+                                onEditingChange = { homeEditing = it },
+                                onShowUndoSnackbar = showUndoSnackbar,
+                                bottomInset = padding.calculateBottomPadding(),
+                            )
+                        }
                     }
                     Tab.Settings -> saveableStateHolder.SaveableStateProvider("tab_settings") {
                         SettingsRoute(
@@ -200,6 +204,7 @@ internal fun MainRoute(
                             preferences = preferences,
                             onShowUndoSnackbar = showUndoSnackbar,
                             onQuitApp = onQuitApp,
+                            topInset = topInset,
                             bottomInset = padding.calculateBottomPadding(),
                         )
                     }
@@ -228,6 +233,8 @@ internal fun SettingsRoute(
     preferences: Preferences,
     onShowUndoSnackbar: (String, String, () -> Unit) -> Unit,
     onQuitApp: () -> Unit,
+    /** How much of the top the status bar covers. */
+    topInset: Dp,
     /** How much of the bottom the dock (or the system's bar) covers. */
     bottomInset: Dp,
 ) {
@@ -358,6 +365,7 @@ internal fun SettingsRoute(
         onLinkConsumed = { nav.settingsLink = null },
         reselect = nav.settingsReselect,
         onDepthChange = { nav.settingsDeep = it },
+        topInset = topInset,
         bottomInset = bottomInset,
         modifier = Modifier.fillMaxSize(),
     )

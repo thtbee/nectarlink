@@ -3,12 +3,6 @@ package app.nectarlink.android.ui.settings
 
 import android.net.Uri
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -18,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +26,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.ui.kit.BackContent
 import app.nectarlink.android.ui.kit.ConfirmDialog
+import app.nectarlink.android.ui.kit.Covered
+import app.nectarlink.android.ui.kit.LocalOnShow
+import app.nectarlink.android.ui.kit.PageMove
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -50,6 +48,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
@@ -229,6 +228,8 @@ internal fun SettingsScreen(
     onLinkConsumed: () -> Unit = {},
     reselect: Int = 0,
     onDepthChange: (Boolean) -> Unit = {},
+    /** How much of the top the status bar covers: every page leaves its own room for it, and moves with it. */
+    topInset: Dp = 0.dp,
     /** How much of the bottom the dock (or the system's bar) covers. */
     bottomInset: Dp = 80.dp,
     modifier: Modifier = Modifier,
@@ -384,40 +385,45 @@ internal fun SettingsScreen(
             }
         }
         val page: @Composable (SettingsPage) -> Unit = { shown ->
-            // The home list keeps its own saved state (its scroll), under its own key.
-            if (shown == SettingsPage.Home) {
-                home(null)
-            } else holder.SaveableStateProvider(shown.token) {
-                when (shown) {
-                    SettingsPage.Home -> Unit
-                    SettingsPage.Search -> SettingsSearchPage(
-                        context = searchContext(rowContext, appearance, state),
-                        devices = homeModel.devices,
-                        bottomPadding = env.bottomPadding,
-                        onBack = { nav.pop() },
-                        onOpen = nav::open,
-                        onOpenGuide = onOpenFeaturesGuide,
-                    )
-                    else -> SettingsPageContent(
-                        page = shown,
-                        env = env,
-                        // Beside the list a first page has nowhere to go back to.
-                        onBack = if (twoPane && nav.stack.size <= 2) null else ({ nav.pop() }),
-                        highlight = nav.highlight,
-                        onHighlightShown = nav::highlightShown,
-                    )
+            Box(Modifier.fillMaxSize().padding(top = topInset)) {
+                // The home list keeps its own saved state (its scroll), under its own key.
+                if (shown == SettingsPage.Home) {
+                    home(null)
+                } else holder.SaveableStateProvider(shown.token) {
+                    when (shown) {
+                        SettingsPage.Home -> Unit
+                        SettingsPage.Search -> SettingsSearchPage(
+                            context = searchContext(rowContext, appearance, state),
+                            devices = homeModel.devices,
+                            bottomPadding = env.bottomPadding,
+                            onBack = { nav.pop() },
+                            onOpen = nav::open,
+                            onOpenGuide = onOpenFeaturesGuide,
+                        )
+                        else -> SettingsPageContent(
+                            page = shown,
+                            env = env,
+                            // Beside the list a first page has nowhere to go back to.
+                            onBack = if (twoPane && nav.stack.size <= 2) null else ({ nav.pop() }),
+                            highlight = nav.highlight,
+                            onHighlightShown = nav::highlightShown,
+                        )
+                    }
                 }
             }
         }
         if (twoPane) {
             Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()) {
+                Box(Modifier.width(LIST_PANE_WIDTH).fillMaxHeight().padding(top = topInset)) {
                     home(nav.stack.getOrNull(1)?.let { it.takeIf { p -> p.parent() == SettingsPage.Home } })
                 }
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    val right = if (nav.atHome) SettingsPage.Section(SettingsSection.POWER) else nav.top
-                    Pages(target = right, below = nav.below(twoPane = true), forward = nav.forward, reduced = reduced, onBack = { nav.pop() }) { page(it) }
+                    // Home is the list beside it: at home, and under Search, the first page shows here.
+                    val first = SettingsPage.Section(SettingsSection.POWER)
+                    val right = if (nav.atHome) first else nav.top
+                    val under = nav.below(twoPane = true)?.let { if (it == SettingsPage.Home) first else it }
+                    Pages(target = right, below = under, forward = nav.forward, reduced = reduced, onBack = { nav.pop() }) { page(it) }
                 }
             }
         } else {
@@ -425,7 +431,7 @@ internal fun SettingsScreen(
         }
     }
 
-    if (renaming) {
+    if (renaming && LocalOnShow.current) {
         OwnNameDialog(onDone = {
             renaming = false
             renamed++
@@ -514,36 +520,31 @@ private fun Pages(
     onBack: () -> Unit,
     content: @Composable (SettingsPage) -> Unit,
 ) {
-    val density = LocalDensity.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val near = with(density) { 36.dp.roundToPx() } * if (rtl) -1 else 1
-    val under = with(density) { 14.dp.roundToPx() } * if (rtl) -1 else 1
+    val side = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     BackContent(
         target = target,
         below = below,
         onBack = onBack,
         contentKey = { it.token },
-        transitionSpec = {
+        move = { _, _ ->
             // The old page's words are gone before the new one's can be read.
-            val leave = fadeOut(tween(90))
-            val arrive = fadeIn(Motion.fade(Motion.NORMAL, delayMs = 60))
             when {
-                reduced -> fadeIn(tween(Motion.FAST)) togetherWith fadeOut(tween(Motion.FAST))
-                forward ->
-                    (slideInHorizontally(Motion.gentle()) { near } + arrive) togetherWith
-                        (slideOutHorizontally(Motion.gentle()) { -under } + leave)
-                else ->
-                    (slideInHorizontally(Motion.gentle()) { -under } + arrive) togetherWith
-                        (slideOutHorizontally(Motion.gentle()) { near } + leave)
+                reduced -> PageMove(arriveMs = Motion.FAST, leaveMs = Motion.FAST)
+                forward -> PageMove(from = { 36.dp.toPx() * side }, to = { -14.dp.toPx() * side }, arriveAfterMs = 60, leaveMs = 90)
+                else -> PageMove(from = { -14.dp.toPx() * side }, to = { 36.dp.toPx() * side }, arriveAfterMs = 60, leaveMs = 90)
             }
         },
+        covered = { Covered.FRESH },
     ) { shown -> content(shown) }
 }
 
-/** Calls [refresh] each time this enters the screen: a tab switch to it, or the screen opening. */
+/** Calls [refresh] each time this comes on show: a tab switch to it, the screen opening, or one over it closing. */
 @Composable
 internal fun RefreshAccessOnShow(refresh: () -> Unit) {
-    LaunchedEffect(Unit) { refresh() }
+    LifecycleStartEffect(Unit) {
+        refresh()
+        onStopOrDispose { }
+    }
 }
 
 /** What the running build and phone offer, for which rows show and what search finds. */

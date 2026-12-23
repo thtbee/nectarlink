@@ -47,7 +47,8 @@ change things that need a step from you, and its notes say so.
   half the size. NectarLink picks the right one when it updates.
 - **The Timeline and Clipboard history have pages of their own on the phone,** and copied text that
   looks like a password stays hidden until you tap it.
-- **Swipe back on the phone to see where you're going,** on every screen.
+- **Swipe back on the phone to see where you're going,** on every screen. The page follows your finger, as it
+  does between Android's own screens.
 - **Make your own trigger-action rules:** choose what happens on the phone and what the PC does.
 - **Limit an AI agent to the devices you choose,** and see which device a request reaches before you
   allow it.
