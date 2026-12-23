@@ -27,6 +27,7 @@ jobs:
       - run: cargo xtask tokens --check
       - run: cargo xtask capabilities --check
       - run: cargo fmt --check -p xtask
+      - run: find ios -name '*.swift' -print0 | xargs -0 swiftc -frontend -parse -swift-version 6
       # Texts of screens that aren't on this branch count as left over here.
       - run: |
           python3 ios/scripts/check-strings.py | grep -v "no longer in the code" > texts.txt || true

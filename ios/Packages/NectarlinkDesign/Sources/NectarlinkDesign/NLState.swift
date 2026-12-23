@@ -32,7 +32,7 @@ public struct NLStateLine: View {
         let ink = theme.ink(surface)
         HStack(alignment: .firstTextBaseline, spacing: NLSpace.xs) {
             NLStateDot(state).alignmentGuide(.firstTextBaseline) { $0[.bottom] }
-            NLText(detail.map { "\(state.text) · \($0)" } ?? state.text, .label)
+            NLText(detail.map { "\(state.text) · \($0)" } ?? state.text, .label, isName: true)
                 .foregroundStyle(state == .offline ? ink.secondary : ink.text)
         }
         .accessibilityElement(children: .combine)
@@ -91,7 +91,7 @@ public struct NLSpinner: View {
             .trim(from: 0, to: 0.72)
             .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
             .padding(1)
-            .frame(width: size, height: size)
+            .frame(width: min(size, 28), height: min(size, 28))
             .rotationEffect(.degrees(turning && !reduceMotion ? 360 : 0))
             .opacity(reduceMotion && turning ? 0.4 : 1)
             .animation(
@@ -101,7 +101,9 @@ public struct NLSpinner: View {
                 value: turning
             )
             .onAppear { turning = !holdsStill }
+            .accessibilityElement()
             .accessibilityLabel(NLWords.loading)
+            .accessibilityAddTraits(.isStaticText)
     }
 }
 
@@ -135,10 +137,11 @@ public struct NLBattery: View {
             Image(systemName: symbol)
                 .font(.footnote)
                 .accessibilityHidden(true)
-            NLText(percent, .label)
+            NLText(percent, .label).fixedSize()
         }
         .foregroundStyle(level <= 15 && !charging ? ink.danger : ink.secondary)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(String(localized: "state.battery", defaultValue: "Battery"))
         .accessibilityValue(charging ? "\(percent), \(NLWords.charging)" : percent)
     }
@@ -160,7 +163,7 @@ public struct NLBadge: View {
 
     public var body: some View {
         let ink = theme.ink(surface)
-        let shape = RoundedRectangle(cornerRadius: min(theme.shape.button, 100), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: min(theme.shape.button, 24), style: .continuous)
         let words = switch kind {
         case .quiet: ink.onTile
         case .accent: theme.colors.onPrimary

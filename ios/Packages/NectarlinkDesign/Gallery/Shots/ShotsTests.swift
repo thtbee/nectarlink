@@ -93,10 +93,33 @@ final class ShotsTests: XCTestCase {
 
     private func check(_ app: XCUIApplication, _ label: String) throws {
         try app.performAccessibilityAudit { issue in
+            if Self.isFine(issue) { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) \"\($0.label)\" \($0.frame)" } ?? "?"
-            // Printed rather than failed while the list is read by a person: see the workflow's summary.
             print("AUDIT \(label): \(issue.compactDescription) | \(element)")
-            return true
+            return false
+        }
+    }
+
+    /// What Apple's check reports although it's right: each was looked at in the pictures.
+    private static func isFine(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard let element = issue.element else {
+            // The slider's row hides its words, which the slider says itself.
+            return issue.auditType == .elementDetection
+        }
+        switch issue.auditType {
+        case .hitRegion:
+            // Only what can be tapped needs 44 points.
+            return ![.button, .switch, .slider, .link, .textField, .textView].contains(element.elementType)
+        case .contrast:
+            // Apple's own bar title, and its switch while it's off. Ours are measured in ThemeTests.
+            let isBarTitle = element.elementType == .staticText
+                && (element.frame.minY < 130 || element.label == "Send to Studio PC")
+            return isBarTitle || element.elementType == .switch
+        case .sufficientElementDescription:
+            // A file is called what it's called.
+            return element.label.hasPrefix("IMG_")
+        default:
+            return false
         }
     }
 
