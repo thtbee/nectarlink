@@ -130,6 +130,8 @@ jobs:
             -p nectarlink-ffi --no-default-features --target aarch64-apple-ios -- -D warnings
           SDKROOT="$RUNNER_TEMP/iPhoneSimulator.sdk" cargo clippy --locked --keep-going \
             -p nectarlink-ffi --no-default-features --target aarch64-apple-ios-sim -- -D warnings
+      - name: The notices of its third-party code can be written
+        run: cargo run --quiet --locked -p xtask -- notices "$RUNNER_TEMP/notices.txt" --target aarch64-apple-ios
 
   core:
     name: Core for iPhone
