@@ -49,10 +49,11 @@ CHECKS_ONLY = re.compile(
 # the core embeds the design tokens and the changelog (its tests check both),
 # the Linux app embeds its tray icon from the Linux packaging, and the Windows
 # installers run `cargo xtask notices`. The desktop app's Qt-free logic
-# (desktop/logic) is tested with the core crates; its Home layout tests and
+# (desktop/logic, and the iPhone's Bluetooth in desktop/iphone-*) is tested with
+# the core crates; its Home layout tests and
 # the Android app's read the shared Home layout cases.
 CORE = re.compile(
-    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG(\.zh-CN)?\.md$"
+    r"^(core/|tools/xtask/|desktop/logic/|desktop/iphone-|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG(\.zh-CN)?\.md$"
     # The capability list, its Kotlin output and the pins its check reads.
     r"|docs/protocol/capabilities\.json$|desktop/app/src/core_host\.rs$"
     r"|android/app/src/main/kotlin/app/nectarlink/android/core/CapabilityIds\.kt$"

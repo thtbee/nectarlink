@@ -119,7 +119,12 @@ impl AppState {
                 // A device that comes back sends what plays and its toggles then.
                 if matches!(link, LinkState::Offline { .. }) {
                     changes |= self.set_toggles(*device, None);
-                    changes |= self.set_media(*device, Vec::new());
+                    // What plays on an iPhone comes over Bluetooth, with its app closed or not.
+                    let stays = self.media.iter().filter(|p| {
+                        p.device == *device && p.player.id == nectarlink_core::iphone_bridge::PLAYER
+                    });
+                    let stays: Vec<PlayerView> = stays.cloned().collect();
+                    changes |= self.set_media(*device, stays);
                     changes |= self.update_device_metrics(device, |d| d.proximity = None);
                     if self.laser.is_some_and(|(d, _, _)| d == *device) {
                         self.laser = None;

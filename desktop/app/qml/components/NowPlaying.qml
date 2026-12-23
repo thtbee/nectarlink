@@ -25,6 +25,8 @@ Card {
     required property bool canNext
     required property bool canPrevious
     required property bool canSeek
+    // An iPhone's volume goes in steps, and it doesn't say how loud it is.
+    required property bool volumeSteps
 
     property bool embeddedInHero: false
     property bool hasMultipleSources: false

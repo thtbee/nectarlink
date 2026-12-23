@@ -348,7 +348,10 @@ fn phones_in(objects: &ManagedObjects) -> Vec<(OwnedObjectPath, String)> {
             let device = interfaces.get("org.bluez.Device1")?;
             let paired = device.get("Paired").and_then(|v| bool::try_from(v.clone()).ok()).unwrap_or(false);
             let icon = text(device, "Icon");
-            (paired && (icon.is_empty() || icon.starts_with("phone")))
+            // One with a bridge of its own is an iPhone: it takes no such link.
+            let bridged = nectarlink_iphone_bt::radio::parse_address(&text(device, "Address"))
+                .is_some_and(crate::iphone_bridge::has_address);
+            (paired && !bridged && (icon.is_empty() || icon.starts_with("phone")))
                 .then(|| (path.clone(), text(device, "Alias")))
         })
         .collect()

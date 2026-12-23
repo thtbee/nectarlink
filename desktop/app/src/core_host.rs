@@ -867,6 +867,7 @@ const FOLLOWERS: &[Follower] = &[
     ("battery", crate::battery::on_event),
     ("disconnect_alerts", crate::disconnect_alerts::on_event),
     ("sleepers", crate::sleepers::on_event),
+    ("iphone_bridge", crate::iphone_bridge::on_event),
     ("update_relay", crate::update_relay::on_event),
     ("storage", crate::storage::on_event),
     ("pc_storage", crate::pc_storage::on_event),

@@ -152,6 +152,9 @@ Item {
             return f.target === "desktop"
                 ? { kind: "unsupported", text: qsTr("Not on this PC yet."), ask: "", blocked: true }
                 : { kind: "update", text: qsTr("Needs a newer NectarLink on %1").arg(deviceName), ask: "", blocked: true }
+        case "setUpBluetooth":
+            return { kind: "bluetooth", text: qsTr("Comes from %1 over Bluetooth, which isn't set up or needs a step.").arg(deviceName),
+                     askText: qsTr("Set up %1 over Bluetooth").arg(deviceName), ask: "bluetooth", blocked: true }
         case "enablePath":
             return { kind: "path", text: qsTr("Needs Connect over mobile data, in Connection"), ask: "", blocked: true }
         }
@@ -189,6 +192,13 @@ Item {
             return qsTr("Sound from some apps only. All of it needs Elevated on %1.").arg(deviceName)
         case "toggles.limit.silent":
             return qsTr("Silent mode needs Do Not Disturb access on %1.").arg(deviceName)
+        // What an iPhone gives over Bluetooth has these limits for good.
+        case "notifications.limit.bluetooth":
+            return qsTr("Over Bluetooth: no replies and no pictures.")
+        case "calls.limit.bluetooth":
+            return qsTr("Over Bluetooth: answer, decline and end. The sound stays on %1.").arg(deviceName)
+        case "media.limit.bluetooth":
+            return qsTr("Over Bluetooth: no covers, and the volume goes in steps.")
         }
         return ""
     }
@@ -277,6 +287,11 @@ Item {
     }
 
     function ask(deviceId, what) {
+        // Done here, not on the phone.
+        if (what === "bluetooth") {
+            Iphone.openBluetooth(deviceId)
+            return
+        }
         AppController.askPeer(deviceId, what)
         const next = Object.assign({}, asked)
         next[deviceId + "|" + what] = Date.now()

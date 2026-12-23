@@ -155,6 +155,8 @@ class PullRequests(unittest.TestCase):
         self.assertTrue({"core", "desktop"} <= ran(result))
         self.assertNotIn("android", ran(result))
         self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+        for crate in ("bt", "radio"):
+            self.assertTrue({"core", "desktop"} <= ran(pr(f"desktop/iphone-{crate}/src/lib.rs")))
 
     def test_the_home_layout_cases_reach_both_apps(self):
         # The logic crate's Home layout tests and HomeLayoutSharedCasesTest read them.

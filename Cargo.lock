@@ -2693,6 +2693,8 @@ dependencies = [
  "nectarlink-core",
  "nectarlink-desktop-logic",
  "nectarlink-feed-signature",
+ "nectarlink-iphone-bt",
+ "nectarlink-iphone-radio",
  "nectarlink-protocol",
  "nectarlink-vcam",
  "percent-encoding",

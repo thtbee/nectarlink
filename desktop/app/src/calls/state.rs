@@ -29,6 +29,12 @@ pub fn active(device: DeviceId) -> Option<CallState> {
     in_progress(|c| c.get(&device).cloned())
 }
 
+/// Whether an iPhone's call that is shown came over Bluetooth.
+fn has_call_over_bluetooth(device: DeviceId) -> bool {
+    let is = |c: &CallState| c.id.starts_with(nectarlink_core::iphone_bridge::CALL_PREFIX);
+    ringing(|r| r.get(&device).is_some_and(is)) || in_progress(|c| c.get(&device).is_some_and(is))
+}
+
 /// Every ringing or active call, as `(device, call, is_ringing)`.
 pub fn all() -> Vec<(DeviceId, CallState, bool)> {
     let mut out: Vec<_> = ringing(|r| r.iter().map(|(d, c)| (*d, c.clone(), true)).collect());
@@ -140,13 +146,16 @@ pub fn on_event(event: &NodeEvent) {
                 load_contacts();
             }
         }
-        // A phone that's gone can't be answered (or hung up) from here.
+        // A phone that's gone can't be answered (or hung up) from here. An iPhone
+        // still can: its calls come over Bluetooth, whatever its app does.
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
-            stop_ringing(*device);
-            // A picked voice chat can't go on without the phone either.
-            crate::call_audio::gone(*device);
-            finish(*device);
-            note_call_ended(*device);
+            if !has_call_over_bluetooth(*device) {
+                stop_ringing(*device);
+                // A picked voice chat can't go on without the phone either.
+                crate::call_audio::gone(*device);
+                finish(*device);
+                note_call_ended(*device);
+            }
             if Some(*device) == page_device {
                 page_state(|s| {
                     if s.log.is_empty() {
