@@ -68,6 +68,8 @@ struct ColorRoles: Equatable, Sendable {
 
     var primary: RGB
     var onPrimary: RGB
+    /// Behind Apple's paste button, whose words are always white.
+    var paste: RGB
     var danger: RGB
     var onDanger: RGB
     var page: Ink
@@ -84,6 +86,7 @@ struct ColorRoles: Equatable, Sendable {
         }
         primary = RGB(p.primary)
         onPrimary = RGB(p.onPrimary)
+        paste = RGB(dark ? p.primaryContainer : p.primary)
         danger = RGB(p.error)
         onDanger = RGB(p.onError)
 
