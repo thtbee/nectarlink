@@ -14,6 +14,7 @@ pub mod deck;
 pub mod def;
 pub mod error;
 pub mod events;
+pub mod folders;
 pub mod gateway;
 pub mod handlers;
 pub mod hello;

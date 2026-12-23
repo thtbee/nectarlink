@@ -10,6 +10,7 @@
 
 use std::{
     collections::{BTreeSet, HashMap},
+    path::PathBuf,
     sync::{Arc, Mutex, RwLock},
     time::{Duration, Instant},
 };
@@ -26,6 +27,7 @@ use crate::{
     def::{Access, ActionDef, ConfirmRule, Grant, Scope, Target},
     error::{ActionError, Code},
     events::EventLog,
+    folders::{self, Sending},
     host::{ActionHost, ConfirmRequest, Decision},
     ratelimit::{RateLimiter, Refusal, Refusals},
     registry,
@@ -46,6 +48,11 @@ const DENIALS_TO_PAUSE: usize = 3;
 /// The action that presses a Deck tile, which the gateway checks tile by tile.
 const DECK_RUN: &str = "deck.run";
 
+/// The action that sends files, which the folders the user chose are the answer for.
+const FILES_SEND: &str = "files.send";
+/// What the user can do about files that are asked about.
+const CHOOSE_FOLDERS: &str = "Approve it in the NectarLink window. To send from a folder without being asked, add it in NectarLink: Settings > AI agents.";
+
 /// The permission `pc.power` needs, which a tile that shuts the PC down needs too.
 pub const POWER_GRANT: Grant = Grant { scope: Scope::PcActions, access: Access::Write };
 
@@ -59,6 +66,26 @@ struct Review {
     always_ask: bool,
     /// The confirmation window's lines.
     shown: Shown,
+    /// The files it sends from this PC, for an action that does.
+    sending: Option<Sending>,
+}
+
+impl Review {
+    /// Whether files would go from outside the folders the user chose.
+    fn outside(&self) -> bool {
+        self.sending.as_ref().is_some_and(|s| s.outside)
+    }
+
+    /// Whether what the user approved, or didn't need to, is still what `now`
+    /// finds. A folder added meanwhile changes nothing; one taken off the list
+    /// does, unless the user was asked about these files.
+    fn holds_for(&self, now: &Review) -> bool {
+        let paths = |r: &Review| r.sending.as_ref().map(|s| s.paths.clone());
+        self.always_ask == now.always_ask
+            && self.shown == now.shown
+            && paths(self) == paths(now)
+            && (self.outside() || !now.outside())
+    }
 }
 
 /// Who is calling, and over what.
@@ -83,6 +110,8 @@ pub struct Ctx {
     /// The devices the client may use, `None` for all.
     pub devices: Option<BTreeSet<String>>,
     pub events: Arc<EventLog>,
+    /// The files this call was let through with, resolved.
+    sending: Option<Vec<PathBuf>>,
 }
 
 impl Ctx {
@@ -97,7 +126,14 @@ impl Ctx {
             grants,
             devices: None,
             events: Arc::new(EventLog::new()),
+            sending: None,
         }
+    }
+
+    /// Whether `paths`, resolved just now, are the files the gateway let this
+    /// call through with: a link may have been put in their place since.
+    pub(crate) fn check_sending(&self, paths: &[PathBuf]) -> Result<(), ActionError> {
+        if self.sending.as_deref() == Some(paths) { Ok(()) } else { Err(changed()) }
     }
 
     /// Whether the client holds `grant` (write includes read).
@@ -359,11 +395,13 @@ impl Gateway {
         // window was open: what runs must still be what the user approved.
         // Check it with the access the agent has now, not the access it had
         // when the window opened.
-        if review.is_some() && self.review(&current, def, &args, device, node.as_deref())? != review {
-            return Err(ActionError::new(
-                Code::InvalidArguments,
-                "What it acts on changed while waiting for the user. Ask again.",
-            ));
+        let mut sending = None;
+        if let Some(review) = &review {
+            let now = self.review(&current, def, &args, device, node.as_deref())?;
+            sending = now.as_ref().and_then(|now| now.sending.as_ref()).map(|s| s.paths.clone());
+            if !now.is_some_and(|now| review.holds_for(&now)) {
+                return Err(changed());
+            }
         }
         let ctx = Ctx {
             node,
@@ -373,6 +411,7 @@ impl Gateway {
             grants: current.grants.clone(),
             devices: current.devices.clone(),
             events: self.events.clone(),
+            sending,
         };
         let out = tokio::time::timeout(self.run_timeout, (def.run)(ctx, args))
             .await
@@ -452,8 +491,12 @@ impl Gateway {
             }
         }
         if def.id != DECK_RUN {
-            let shown = ask::lines(def.id, args, device, node, self.host.as_ref())?;
-            return Ok(Some(Review { always_ask: false, shown }));
+            let mut shown = ask::lines(def.id, args, device, node, self.host.as_ref())?;
+            let sending = folders::sending(def.id, args, &self.store)?;
+            if let Some(sending) = &sending {
+                shown.add_files(sending);
+            }
+            return Ok(Some(Review { always_ask: false, shown, sending }));
         }
         let id = args.get("tile").and_then(Value::as_str).unwrap_or_default();
         let tile = self.host.deck_tile(id).ok_or_else(|| {
@@ -494,7 +537,7 @@ impl Gateway {
             }
         }
         let shown = Shown { target: Vec::new(), details: self.host.deck_tile_details(&tile) };
-        Ok(Some(Review { always_ask: effects.always_ask(), shown }))
+        Ok(Some(Review { always_ask: effects.always_ask(), shown, sending: None }))
     }
 
     /// Asks the user when the rule says so. Returns how it was confirmed.
@@ -506,9 +549,16 @@ impl Gateway {
         review: Option<&Review>,
         confirmation_id: Option<String>,
     ) -> Result<&'static str, ActionError> {
-        let rule = if review.is_some_and(|r| r.always_ask) { ConfirmRule::Always } else { def.confirm };
+        // Files from outside the chosen folders: asked about every time, whatever
+        // was always allowed, until the user adds their folder.
+        let outside = review.is_some_and(Review::outside);
+        let offer = review.and_then(|r| r.sending.as_ref()).and_then(Sending::offer);
+        let rule =
+            if outside || review.is_some_and(|r| r.always_ask) { ConfirmRule::Always } else { def.confirm };
         match rule {
             ConfirmRule::Never => return Ok("none"),
+            // Choosing the folder was the answer.
+            ConfirmRule::FirstUse if def.id == FILES_SEND => return Ok("remembered"),
             ConfirmRule::FirstUse if client.remembered.contains(def.id) => return Ok("remembered"),
             _ => {}
         }
@@ -549,7 +599,8 @@ impl Gateway {
                     device: call.device_name.map(|name| untrusted::one_line(name, 80)),
                     target: shown.target,
                     details: shown.details,
-                    can_remember: rule == ConfirmRule::FirstUse,
+                    can_remember: rule == ConfirmRule::FirstUse || offer.is_some(),
+                    outside,
                 };
                 let (tx, rx) = watch::channel(None);
                 let answer = self.host.confirm(request, CONFIRM_EXPIRES_S);
@@ -579,11 +630,17 @@ impl Gateway {
         };
         let id = decision.0;
         match value {
-            None => Err(ActionError::new(
-                Code::ConfirmationPending,
-                "Waiting for the user to approve this in NectarLink. Tell them to look at the NectarLink window.",
-            )
-            .details(json!({ "confirmation_id": id, "expires_in_s": CONFIRM_EXPIRES_S }))),
+            None => {
+                let pending = ActionError::new(
+                    Code::ConfirmationPending,
+                    because(
+                        outside,
+                        "Waiting for the user to approve this in NectarLink. Tell them to look at the NectarLink window.",
+                    ),
+                )
+                .details(json!({ "confirmation_id": id, "expires_in_s": CONFIRM_EXPIRES_S }));
+                Err(if outside { pending.user_action(CHOOSE_FOLDERS) } else { pending })
+            }
             Some(answer) => {
                 // Exactly once: requests sent in parallel with the same
                 // confirmation all see the answer, and only the one that takes
@@ -597,7 +654,14 @@ impl Gateway {
                 match answer {
                     Decision::Allow => Ok("pc"),
                     Decision::AllowAlways => {
-                        if rule == ConfirmRule::FirstUse {
+                        if let Some(folder) = &offer
+                            && let Err(e) = folders::add(&self.store, folder)
+                        {
+                            tracing::warn!(error = %e, "can't keep a folder agents may send from");
+                        }
+                        // Putting files on the phone has a question of its own,
+                        // answered along with the folder.
+                        if rule == ConfirmRule::FirstUse || (offer.is_some() && def.id != FILES_SEND) {
                             let _ = self.store.change_client(&client.id, |c| {
                                 c.remembered.insert(def.id.to_owned());
                             });
@@ -608,13 +672,19 @@ impl Gateway {
                         self.denied(client);
                         Err(ActionError::new(
                             Code::ConfirmDenied,
-                            "The user said no. Don't try again or rephrase it; ask the user what they want instead.",
+                            because(
+                                outside,
+                                "The user said no. Don't try again or rephrase it; ask the user what they want instead.",
+                            ),
                         ))
                     }
-                    Decision::Expired => Err(ActionError::new(
-                        Code::ConfirmTimeout,
-                        "Nobody approved it in time, so it didn't happen.",
-                    )),
+                    Decision::Expired => {
+                        let expired = ActionError::new(
+                            Code::ConfirmTimeout,
+                            because(outside, "Nobody approved it in time, so it didn't happen."),
+                        );
+                        Err(if outside { expired.user_action(CHOOSE_FOLDERS) } else { expired })
+                    }
                 }
             }
         }
@@ -751,6 +821,20 @@ impl Drop for Record<'_> {
 fn unknown_agent() -> ActionError {
     ActionError::new(Code::Unauthenticated, "This agent isn't known to NectarLink.")
         .user_action("Add the agent in NectarLink: Settings > AI agents.")
+}
+
+/// `message`, and for files from outside the chosen folders why the user was
+/// asked at all.
+fn because(outside: bool, message: &str) -> String {
+    if outside {
+        format!("{message} NectarLink asked because the file isn't in a folder agents may send from.")
+    } else {
+        message.to_owned()
+    }
+}
+
+fn changed() -> ActionError {
+    ActionError::new(Code::InvalidArguments, "What it acts on changed while waiting for the user. Ask again.")
 }
 
 fn not_ready() -> ActionError {

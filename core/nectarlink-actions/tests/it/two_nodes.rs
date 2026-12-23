@@ -102,6 +102,7 @@ struct Host {
     hidden_apps: Mutex<BTreeSet<String>>,
     hidden_keys: Mutex<BTreeSet<(DeviceId, String)>>,
     confirm_delay: Mutex<Duration>,
+    answer: Mutex<Decision>,
 }
 
 impl Host {
@@ -116,6 +117,8 @@ impl Host {
             hidden_apps: Mutex::new(BTreeSet::new()),
             hidden_keys: Mutex::new(BTreeSet::new()),
             confirm_delay: Mutex::new(Duration::ZERO),
+            // "Always allow" where it's offered, to show when it isn't kept.
+            answer: Mutex::new(Decision::AllowAlways),
         }
     }
 }
@@ -124,12 +127,12 @@ impl ActionHost for Host {
     fn confirm(&self, request: ConfirmRequest, _expires_s: u64) -> BoxFuture<Decision> {
         self.asked.lock().unwrap().push(request);
         let delay = *self.confirm_delay.lock().unwrap();
-        // "Always allow" where it's offered, to show when it isn't kept.
+        let answer = *self.answer.lock().unwrap();
         Box::pin(async move {
             if !delay.is_zero() {
                 tokio::time::sleep(delay).await;
             }
-            Decision::AllowAlways
+            answer
         })
     }
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
@@ -646,6 +649,107 @@ async fn agent_command_tile_always_asks_and_follows_the_commands_switch() {
     store.update_client(&limited).unwrap();
     assert_eq!(press().await.unwrap_err().code, Code::Denied);
     assert_eq!(host.pressed.lock().unwrap().len(), 2);
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn files_go_unasked_only_from_folders_the_user_chose() {
+    let (phone_dir, pc_dir, sources) =
+        (TempDir::new().unwrap(), TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    pc.set_device_toggle(phone.device_id(), "files", true).unwrap();
+
+    let file = |folder: &str, name: &str| {
+        let folder = sources.path().join(folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(name), "x").unwrap();
+        folder.join(name).to_string_lossy().into_owned()
+    };
+    let (report, notes) = (file("Reports", "report.pdf"), file("Reports", "notes.txt"));
+    let (plan, draft) = (file("Work", "plan.txt"), file("Work", "draft.txt"));
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Files, Access::Write)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    // However it was always allowed: that isn't about folders.
+    store.change_client(&client.id, |c| c.remembered.extend(["files.send".to_owned()])).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+    let send = |paths: &[&str]| {
+        let (gw, caller, args) = (&gw, &caller, json!({ "paths": paths }));
+        async move { gw.invoke(caller, "files.send", args).await }
+    };
+    let asked = || host.asked.lock().unwrap().len();
+
+    // Sent once: the next one from there is asked about again.
+    *host.answer.lock().unwrap() = Decision::Allow;
+    send(&[&report]).await.unwrap();
+    send(&[&notes]).await.unwrap();
+    assert_eq!(asked(), 2);
+    {
+        let request = host.asked.lock().unwrap()[0].clone();
+        assert!(request.outside && request.can_remember);
+        assert_eq!(request.client, "E2E");
+        let folder = sources.path().join("Reports").canonicalize().unwrap();
+        let folder = nectarlink_actions::folders::shown(&folder);
+        assert_eq!(
+            request.target,
+            [("file".to_owned(), "report.pdf".to_owned()), ("folder".to_owned(), folder)]
+        );
+    }
+    assert!(store.send_folders().unwrap().is_empty());
+
+    // Always from this folder: that one, and no other.
+    *host.answer.lock().unwrap() = Decision::AllowAlways;
+    send(&[&report]).await.unwrap();
+    assert_eq!(store.send_folders().unwrap().len(), 1);
+    send(&[&notes]).await.unwrap();
+    assert_eq!(asked(), 3, "in the folder now");
+
+    // From two folders there's nothing to allow for good, whatever the answer.
+    send(&[&notes, &plan]).await.unwrap();
+    assert!(!host.asked.lock().unwrap()[3].can_remember);
+    assert_eq!(store.send_folders().unwrap().len(), 1);
+
+    // A no says why it was asked.
+    *host.answer.lock().unwrap() = Decision::Deny;
+    let no = send(&[&draft]).await.unwrap_err();
+    assert_eq!(no.code, Code::ConfirmDenied);
+    assert!(no.message.contains("isn't in a folder agents may send from"), "{}", no.message);
+
+    // Taken off the list, it's asked about again.
+    let folder = store.send_folders().unwrap().remove(0);
+    assert!(store.remove_send_folder(&folder).unwrap());
+    assert_eq!(send(&[&report]).await.unwrap_err().code, Code::ConfirmDenied);
+    assert_eq!(asked(), 6);
+
+    // What holds keys is refused, chosen folder or not.
+    nectarlink_actions::folders::add(&store, &folder).unwrap();
+    let key = file("Reports", "server.pem");
+    assert_eq!(send(&[&key]).await.unwrap_err().code, Code::Denied);
+    assert_eq!(asked(), 6);
 
     pc.shutdown().await;
     phone.shutdown().await;

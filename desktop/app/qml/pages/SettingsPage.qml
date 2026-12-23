@@ -817,6 +817,15 @@ Item {
     }
 
     OnDemand {
+        id: sendFolderPicker
+        FolderPicker {
+            what: "agent_send_folder"
+            title: qsTr("Let agents send files from")
+            onAccepted: Agents.addSendFolder(Preferences.localFolder(selectedFolder.toString()))
+        }
+    }
+
+    OnDemand {
         id: webcamVideoPicker
         FilePicker {
             what: "webcam_video"
@@ -1414,6 +1423,7 @@ Item {
             // ================================================================
             SettingsAgentsSection {
                 page: page
+                sendFolderPicker: sendFolderPicker
             }
 
             // ================================================================
