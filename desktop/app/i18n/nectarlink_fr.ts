@@ -11915,7 +11915,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/Iphone.qml" line="86"/>
         <source>Only you can change these settings, on the iPhone.</source>
-        <translation>Vous seul pouvez changer ces réglages, sur l&apos;iPhone.</translation>
+        <translation>Ces réglages ne se changent que sur l&apos;iPhone, par vous.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="88"/>
