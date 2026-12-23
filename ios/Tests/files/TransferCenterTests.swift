@@ -155,6 +155,10 @@ struct TransferCenterTests {
         PreviewModel.transfer(id, direction, ["a.bin"], total: total, done: done, status)
     }
 
+    func transfer(_ id: String, _ status: TransferStatus) -> Transfer {
+        transfer(id, .outgoing, status)
+    }
+
     // MARK: Sending
 
     @Test func pickedFilesGoAndTheirNotesGoWhenDone() async throws {
