@@ -646,9 +646,14 @@ async fn the_released_0_1_7_is_too_old_for_an_iphone_and_not_for_an_android_phon
     let mut android = device("Pixel", DeviceKind::Phone).await;
     with_timeout("join", android.node.pairing_join(&link)).await.expect("0.1.7 pairs with an Android phone");
     let pc = android.node.paired_devices().unwrap().pop().expect("paired").id;
-    wait_online_after_start(&mut android, pc).await;
-    eventually("0.1.7 is done", || old.0.try_wait().unwrap().is_some()).await;
+    // `pair` is done with the first connection, however short; `run` stays.
+    eventually("0.1.7 is done pairing", || old.0.try_wait().unwrap().is_some()).await;
     assert!(old.0.wait().unwrap().success());
+    drain(&mut android);
+    let running = Released(released(&dir).arg("run").stdout(std::process::Stdio::null()).spawn().unwrap());
+    wait_online(&mut android, pc).await;
+    with_timeout("ring", android.node.ring(pc, true)).await.expect("0.1.7 answers");
+    drop(running);
 
     let listed = released(&dir).args(["devices", "--wait", "0"]).output().unwrap();
     let listed = String::from_utf8_lossy(&listed.stdout).into_owned();

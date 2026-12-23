@@ -59,8 +59,8 @@ jobs:
       - name: Tests against 0.1.7, eight times
         env:
           NECTARLINK_LOOPBACK_ONLY: "0"
-          NECTARLINK_0_1_7_LOG: nectarlink_core=debug
-          RUST_LOG: nectarlink_core=debug
+          NECTARLINK_0_1_7_LOG: nectarlink_core=info
+          RUST_LOG: nectarlink_core=info
         run: |
           mkdir "$RUNNER_TEMP/0.1.7"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/a.tar.xz" https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64-cli.tar.xz
