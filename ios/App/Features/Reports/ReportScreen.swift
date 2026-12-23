@@ -252,7 +252,7 @@ private struct ReportReading: View {
     }
 
     private var peerNotes: [String] {
-        report.peers.sorted { $0.key < $1.key }.compactMap { id, peer in
+        report.peers.sorted { $0.key < $1.key }.compactMap { id, peer -> String? in
             let pc = model.pc(id)?.name ?? String(localized: "problem.your_pc", defaultValue: "Your PC")
             return switch peer {
             case .asking: String(localized: "report.peer_asking", defaultValue: "\(pc) is asking for its log: tap Share on it to add it.")
