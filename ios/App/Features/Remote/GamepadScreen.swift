@@ -146,7 +146,7 @@ final class Gamepad {
         attached = controller.vendorName ?? String(localized: "gamepad.attached", defaultValue: "Controller")
         controller.handlerQueue = .main
         // Its buttons are the PC's here, not iOS's.
-        for element in [pad.buttonHome, pad.buttonOptions, pad.buttonMenu] { element?.preferredSystemGestureState = .disabled }
+        Self.setSystemGestures(of: pad, .disabled)
         pad.valueChangedHandler = { [weak self] pad, _ in
             let state = PadState(pad)
             MainActor.assumeIsolated { self?.pressed(state) }
@@ -165,7 +165,14 @@ final class Gamepad {
 
     /// The screen goes: the controller is iOS's again.
     func letGoOfController() {
-        for controller in GCController.controllers() { controller.extendedGamepad?.valueChangedHandler = nil }
+        for pad in GCController.controllers().compactMap(\.extendedGamepad) {
+            pad.valueChangedHandler = nil
+            Self.setSystemGestures(of: pad, .enabled)
+        }
+    }
+
+    private static func setSystemGestures(of pad: GCExtendedGamepad, _ state: GCControllerElement.SystemGestureState) {
+        for button in [pad.buttonHome, pad.buttonOptions, pad.buttonMenu] { button?.preferredSystemGestureState = state }
     }
 
     private func took(_ new: PadState) {
