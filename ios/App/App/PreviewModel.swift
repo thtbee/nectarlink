@@ -29,6 +29,8 @@ enum PreviewModel {
         case pair
         case pairConnecting = "pair-connecting"
         case pairCompare = "pair-compare"
+        /// A PC started it.
+        case pairAsked = "pair-asked"
         case paired
         case pairNoAnswer = "pair-no-answer"
         case pairNoNetwork = "pair-no-network"
@@ -87,7 +89,7 @@ enum PreviewModel {
             model.setStatus(.failed)
         case .locked:
             model.setStatus(.waitingForUnlock)
-        case .pair, .pairConnecting, .pairCompare, .paired, .pairNoAnswer, .pairNoNetwork, .pairTooOld:
+        case .pair, .pairAsked, .pairConnecting, .pairCompare, .paired, .pairNoAnswer, .pairNoNetwork, .pairTooOld:
             model.startPreview()
         case .pairNetworkRefused:
             model.startPreview()
@@ -119,7 +121,7 @@ enum PreviewModel {
             PairingFlow.Step.failed(.from(failure, unreached: why, network: network))
         }
         let step: PairingFlow.Step? = switch state {
-        case .pair: .looking
+        case .pair, .pairAsked: .looking
         case .pairConnecting: .connecting(name: "Studio PC")
         case .pairCompare: .comparing(compared)
         case .paired: .paired(id: studio, name: "Studio PC")
@@ -130,7 +132,7 @@ enum PreviewModel {
         default: nil
         }
         if let step {
-            flow.show(step)
+            flow.show(step, ask: state == .pairAsked ? compared : nil)
             router.sheet = .pair
         }
         if state == .pairLink, let link = PairingLink("nectarlink://pair?v=0&id=\(studio)&s=c2VjcmV0&n=Studio%20PC") {

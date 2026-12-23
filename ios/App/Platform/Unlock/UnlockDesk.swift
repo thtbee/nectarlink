@@ -46,6 +46,17 @@ final class UnlockDesk {
     /// The question on screen.
     private(set) var question: UnlockQuestion?
     var comparison: UnlockComparison?
+    /// Why a PC's key can't be used any more. Only the owner can have a new one made, and
+    /// starts that on the PC.
+    enum Loss: Equatable, Sendable {
+        /// Face ID or Touch ID was set up anew, so iOS destroyed the key.
+        case changed
+        /// There's none here, or it doesn't open what the PC kept.
+        case missing
+    }
+
+    /// Called with the PC's name when its key is gone.
+    @ObservationIgnored var keyGone: (@MainActor (String, Loss) -> Void)?
 
     @ObservationIgnored private var waiting: [(question: UnlockQuestion, answer: CheckedContinuation<Answer, Never>)] = []
     @ObservationIgnored private var expected: [String: ContinuousClock.Instant] = [:]
@@ -55,6 +66,11 @@ final class UnlockDesk {
     /// The user just tapped Unlock for this PC here, so its request needs no second question.
     func expect(_ pc: String) {
         expected[pc] = .now + .seconds(20)
+    }
+
+    /// The PC didn't take the tap: it stands for nothing any more.
+    func expectNothing(_ pc: String) {
+        expected[pc] = nil
     }
 
     func ask(_ question: UnlockQuestion) async -> Answer {

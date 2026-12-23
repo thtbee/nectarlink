@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import CryptoKit
 import Foundation
+import LocalAuthentication
 import NectarlinkCore
 
 /// Unlocks PCs for their owner: keeps one key per PC and account, and uses it after a yes.
@@ -38,15 +39,14 @@ struct UnlockKeys: Sendable {
 
     func unwrap(pc: String, pcName: String, account: String, accountName: String, wrapped: Data) throws -> Data {
         try refusing {
-            let record = try usable(.windows, pc: pc, account: account)
+            let record = try usable(.windows, pc: pc, pcName: pcName, account: account)
             let approval = try prompter.approve(
                 .init(.unlock, pc: pc, pcName: pcName, accountName: accountName), within: Self.unlockLimit
             )
             do {
                 return try chip.unwrap(wrapped, for: Self.context(pc, account), with: record.key, approval)
             } catch {
-                // The owner said yes and it still doesn't open: the key or the PC's copy is no good.
-                throw UnlockRefusal.KeyGone
+                throw gone(record, error)
             }
         }
     }
@@ -83,7 +83,7 @@ struct UnlockKeys: Sendable {
 
     func signLinux(pc: String, uid: UInt32, transcript: Data, isCancelled: @Sendable () -> Bool) throws -> Data {
         try refusing {
-            let record = try usable(.linux, pc: pc, account: String(uid))
+            let record = try usable(.linux, pc: pc, pcName: nil, account: String(uid))
             let approval = try prompter.approve(
                 .init(.unlock, pc: pc, pcName: record.pcName, accountName: record.accountName),
                 within: Self.unlockLimit, isCancelled: isCancelled
@@ -92,7 +92,7 @@ struct UnlockKeys: Sendable {
             do {
                 signature = try chip.sign(transcript, with: record.key, approval)
             } catch {
-                throw UnlockRefusal.KeyGone
+                throw gone(record, error)
             }
             guard !isCancelled() else { throw UnlockRefusal.Declined }
             return signature
@@ -106,14 +106,34 @@ struct UnlockKeys: Sendable {
     // MARK: -
 
     /// The key for an account. One made for other faces or fingers is gone: iOS destroyed it.
-    private func usable(_ system: UnlockRecords.Record.System, pc: String, account: String) throws -> UnlockRecords.Record {
-        guard let record = records.find(system, pc: pc, account: account) else { throw UnlockRefusal.KeyGone }
+    /// Never makes a new one in its place: that takes the owner, starting on the PC.
+    private func usable(
+        _ system: UnlockRecords.Record.System, pc: String, pcName: String?, account: String
+    ) throws -> UnlockRecords.Record {
+        guard let record = records.find(system, pc: pc, account: account) else {
+            if let pcName { say(gone: pcName, .missing) }
+            throw UnlockRefusal.KeyGone
+        }
         guard let biometry = chip.biometry() else { throw UnlockRefusal.Unsupported }
         guard record.biometry == biometry else {
             forget(system, pc: pc, account: account)
+            say(gone: record.pcName, .changed)
             throw UnlockRefusal.KeyGone
         }
         return record
+    }
+
+    /// The owner said yes and the key still didn't work. When iOS only closed its question,
+    /// that's all it was. Otherwise the key is no good, and is never offered again.
+    private func gone(_ record: UnlockRecords.Record, _ error: any Error) -> UnlockRefusal {
+        if error is LAError { return UnlockPrompter.refusal(error) }
+        forget(record.system, pc: record.pc, account: record.account)
+        say(gone: record.pcName, .missing)
+        return .KeyGone
+    }
+
+    private func say(gone pcName: String, _ loss: UnlockDesk.Loss) {
+        Task { @MainActor in prompter.desk.keyGone?(pcName, loss) }
     }
 
     /// Ties a wrapped key to its PC and account.

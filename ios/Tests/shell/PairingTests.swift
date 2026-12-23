@@ -22,6 +22,10 @@ final class PairingNode: NectarlinkNode, @unchecked Sendable {
 
     override func peerOffers(id: String, capability: String) throws -> Bool { false }
     override func replacedDevices() throws -> [ReplacedDevice] { [] }
+    override func pairingStartQr() async throws -> String {
+        try note("accept")
+        return ""
+    }
     override func setDiscoveryFast(fast: Bool) { calls.withLock { $0.append("fast \(fast)") } }
     override func discoveredDevices() -> [DiscoveredDevice] {
         [DiscoveredDevice(id: "pc", name: "Studio PC"), DiscoveredDevice(id: "quiet", name: nil)]
@@ -70,8 +74,50 @@ struct PairingTests {
         #expect(model.pc?.id == "pc")
         flow.close()
         #expect(flow.step == .looking)
-        try await eventually { node.noted.last == "fast false" }
-        #expect(!node.noted.contains("cancel"))
+        try await eventually { node.noted.suffix(2) == ["fast false", "cancel"] }
+    }
+
+    @Test func aPCMayStartItWhileTheScreenIsOpen() async throws {
+        await flow.open()
+        try await eventually { node.noted == ["fast true", "accept"] }
+        // Five minutes on, it goes on by itself.
+        model.apply([.pairingFailed(failure: .expired)])
+        try await eventually { node.noted.filter { $0 == "accept" }.count == 2 }
+        #expect(flow.step == .looking)
+
+        let comparison = PairingFlow.Comparison(peer: "pc", code: "012345", name: "Studio PC", system: "Windows")
+        model.apply([.pairingCode(peer: "pc", code: "012345", device: info, asked: true)])
+        #expect(flow.ask == comparison)
+        #expect(flow.step == .looking)
+        flow.compareAsk()
+        #expect(flow.ask == nil)
+        #expect(flow.step == .comparing(comparison))
+        flow.answer(true)
+        model.apply([.paired(device: pairedDevice("pc"))])
+        #expect(flow.step == .paired(id: "pc", name: "Studio PC"))
+    }
+
+    @Test func aPCThatAsksCanBeIgnoredOrThinkBetterOfIt() async throws {
+        await flow.open()
+        let asks = Event.pairingCode(peer: "pc", code: "012345", device: info, asked: true)
+        model.apply([asks])
+        flow.ignoreAsk()
+        #expect(flow.ask == nil)
+        try await eventually { node.noted.contains("answer 012345 false") }
+        model.apply([asks, .pairingFailed(failure: .cancelled)])
+        #expect(flow.ask == nil)
+        #expect(flow.step == .looking)
+    }
+
+    @Test func aNewTryNeverMeetsTheEndOfTheLast() async throws {
+        await flow.open()
+        flow.scanned(Self.code)
+        try await eventually { node.noted.contains("join") }
+        flow.reset()
+        flow.scanned(Self.code)
+        try await eventually { node.noted.filter { $0 == "join" }.count == 2 }
+        #expect(node.noted.last == "join")
+        #expect(node.noted.dropLast().suffix(2) == ["cancel", "accept"])
     }
 
     @Test func anotherCodeIsOnlyMentioned() {
