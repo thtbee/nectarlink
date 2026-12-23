@@ -427,7 +427,8 @@ final class TransferCenter {
     /// Deletes what a transfer sent from: the PC has it, or nobody wants it.
     private func drop(_ transfer: String) {
         Task.detached { [sources] in
-            if let batch = sources.batch(ofTransfer: transfer) { sources.remove(batch.id) }
+            // Texts and links that came along may still have to go.
+            if let batch = sources.batch(ofTransfer: transfer), batch.words.isEmpty { sources.remove(batch.id) }
         }
     }
 
@@ -550,7 +551,11 @@ final class TransferCenter {
                 try sources.save(batch)
             }
             let onlyWords = batch.items.isEmpty
-            if onlyWords { sources.remove(batch.id) }
+            // The files can have gone while the words were on their way.
+            let isOver = model.transfers.contains { transfer in
+                transfer.id == batch.transfer && (transfer.status == .cancelled || transfer.isDone)
+            }
+            if onlyWords || isOver { sources.remove(batch.id) }
             if !pc.isConnected {
                 outbox?.report(.init(.waiting, pcName: pc.name), for: batch.id)
             } else if onlyWords {
@@ -741,28 +746,34 @@ final class TransferCenter {
 
     /// Has iCloud fetch a file, by opening it once.
     private nonisolated static func fetch(_ address: String, from sources: OutgoingSources) async throws {
-        let waiting = Mutex<(coordinator: NSFileCoordinator?, cancelled: Bool)>((nil, false))
+        let waiting = Mutex<(stop: FetchCancel?, cancelled: Bool)>((nil, false))
         let isThere = await withTaskCancellationHandler {
             await Task.detached {
-                let descriptor = sources.open(address) { coordinator in
+                let descriptor = sources.open(address) { stop in
                     let cancelled = waiting.withLock { state in
-                        state.coordinator = coordinator
+                        state.stop = stop
                         return state.cancelled
                     }
-                    if cancelled { coordinator.cancel() }
+                    if cancelled { stop() }
                 }
                 if let descriptor { close(descriptor) }
                 return descriptor != nil
             }.value
         } onCancel: {
-            let coordinator = waiting.withLock { state in
+            let stop = waiting.withLock { state in
                 state.cancelled = true
-                return state.coordinator
+                return state.stop
             }
-            coordinator?.cancel()
+            stop?()
         }
         try Task.checkCancellation()
         guard isThere else { throw FetchFailure.notFetched }
+    }
+}
+
+private extension Transfer {
+    var isDone: Bool {
+        if case .done = status { true } else { false }
     }
 }
 

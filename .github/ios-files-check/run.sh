@@ -84,6 +84,8 @@ for path in glob.glob(f"{root}/{app}/*.swift") + glob.glob(f"{root}/{shared}/*.s
     t = re.sub(r"\[\.protectionKey: [\w.()]+\]", "[:]", t)
     t = re.sub(r"(\w+)\.bookmarkData\(options: \[\], includingResourceValuesForKeys: nil, relativeTo: nil\)", r"\1.stubBookmark()", t)
     t = re.sub(r"URL\(resolvingBookmarkData: (.*?), options: \[\], relativeTo: nil, bookmarkDataIsStale: &stale\)", r"URL(stubBookmark: \1, stale: &stale)", t)
+    # Linux lists a folder with whole paths, whatever it's asked for.
+    t = t.replace("url.relativePath", "String(url.path.dropFirst(root.path.count + 1))")
     t = t.replace("Darwin.open(", "Glibc.open(").replace("import Darwin", "import Glibc")
     if "Glibc.open(" in t: t = "import Glibc\n" + t
     t = t.replace(".formatted(.byteCount(style: .file))", ".description")
@@ -94,4 +96,4 @@ export LD_LIBRARY_PATH=$root/target/debug
 link=(-Xlinker -L"$root/target/debug" -Xlinker -lnectarlink_ffi)
 swift build --build-tests "${link[@]}" >build.log 2>&1 || { grep -E "error|warning: .*(actor|Sendable|race)" -A6 build.log | head -220; exit 1; }
 grep -E "warning:" build.log | sort -u | head -40 || true
-timeout 300 swift test --skip-build "${link[@]}" 2>&1 | grep -vE "^(◇|↳)|✔ Test " | tail -120
+timeout 300 swift test --skip-build "${link[@]}" 2>&1 | grep -vE "^(◇|↳)|✔ Test (\"|[a-zA-Z_]+\()" | tail -120

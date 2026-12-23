@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
-import NectarlinkShared
 import Synchronization
 import UniformTypeIdentifiers
 
@@ -10,9 +9,9 @@ import UniformTypeIdentifiers
 /// A provider isn't for several threads, so it's asked on the main one. Its answers come on
 /// others, and files are moved or copied there.
 @MainActor
-enum SharedItems {
+public enum SharedItems {
     /// Adds what `provider` has to `draft`. Throws when it can't be read.
-    static func add(_ provider: NSItemProvider, to draft: inout Outbox.Draft) async throws {
+    public static func add(_ provider: NSItemProvider, to draft: inout Outbox.Draft) async throws {
         switch ItemTypes.kind(of: provider.registeredContentTypes) {
         case .file(let type): try await addFile(provider, type, to: &draft)
         case .folder: try await addFolder(provider, to: &draft)
@@ -24,7 +23,13 @@ enum SharedItems {
                 // The PC only opens web pages. Any other address is still a text.
                 try draft.add(text: url.absoluteString, fileName: textName)
             }
-        case .text: try draft.add(text: await text(of: provider), fileName: textName)
+        case .text:
+            if let type = ItemTypes.original(of: provider.registeredContentTypes), isFileName(provider.suggestedName) {
+                // A text file doesn't always say that it's a file, but it brings its name.
+                try await addFile(provider, type, to: &draft)
+            } else {
+                try draft.add(text: await text(of: provider), fileName: textName)
+            }
         case nil: throw CocoaError(.fileReadUnsupportedScheme)
         }
     }
@@ -111,6 +116,12 @@ enum SharedItems {
                 done(answer(text, error))
             }
         }
+    }
+
+    /// `Shopping list.txt`, and not a page's title or nothing.
+    nonisolated static func isFileName(_ name: String?) -> Bool {
+        guard let name, let type = UTType(filenameExtension: (name as NSString).pathExtension) else { return false }
+        return !type.isDynamic
     }
 
     private nonisolated static func answer<T>(_ value: T?, _ error: (any Error)?) -> Result<T, any Error> {
