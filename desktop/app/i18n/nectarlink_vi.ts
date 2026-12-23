@@ -146,12 +146,12 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="132"/>
         <source>Agents may not send from this folder. If you always allow it, every agent that may send files can send what&apos;s in it without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tác nhân không được gửi từ thư mục này. Nếu bạn luôn cho phép, mọi tác nhân được gửi tệp đều có thể gửi nội dung trong đó mà không cần hỏi.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="133"/>
         <source>Agents may not send from there without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tác nhân không được gửi từ đó mà không hỏi.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="140"/>
@@ -171,7 +171,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="155"/>
         <source>Always from this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Luôn cho phép từ thư mục này</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="160"/>
@@ -181,7 +181,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="160"/>
         <source>Send once</source>
-        <translation type="unfinished"></translation>
+        <translation>Gửi một lần</translation>
     </message>
 </context>
 <context>
@@ -273,7 +273,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="55"/>
         <source>File</source>
-        <translation type="unfinished">Tệp</translation>
+        <translation>Tệp</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="56"/>
@@ -283,7 +283,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="57"/>
         <source>Folder</source>
-        <translation type="unfinished">Thư mục</translation>
+        <translation>Thư mục</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="58"/>
@@ -348,7 +348,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="79"/>
         <source>Everything in this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Mọi thứ trong thư mục này</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="81"/>
@@ -401,7 +401,7 @@
     <message>
         <location filename="rust_strings.h" line="9"/>
         <source>Choose a folder on this PC, not one on the network.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy chọn một thư mục trên PC này, không phải trên mạng.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="10"/>
@@ -431,22 +431,22 @@
     <message>
         <location filename="rust_strings.h" line="15"/>
         <source>That folder holds keys or logins, so agents can&apos;t use it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Thư mục đó chứa khóa hoặc thông tin đăng nhập nên tác nhân không thể dùng.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="16"/>
         <source>That folder isn&apos;t there any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Thư mục đó không còn nữa.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="17"/>
         <source>That&apos;s too much to share. Choose a folder inside it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Như vậy là quá nhiều để chia sẻ. Hãy chọn một thư mục bên trong.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="18"/>
         <source>The folder couldn&apos;t be saved. Try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Không thể lưu thư mục. Hãy thử lại.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="19"/>
@@ -716,27 +716,27 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="475"/>
         <source>Folders agents can send files from</source>
-        <translation type="unfinished"></translation>
+        <translation>Thư mục mà tác nhân có thể gửi tệp</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="477"/>
         <source>Every agent that may send files can send what&apos;s in these without asking. For any other file, NectarLink asks you first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mọi tác nhân được gửi tệp đều có thể gửi nội dung trong các thư mục này mà không cần hỏi. Với tệp khác, NectarLink sẽ hỏi bạn trước.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="478"/>
         <source>None yet. NectarLink asks you before an agent sends any file from this PC. Add a folder to let agents send what&apos;s in it without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>Chưa có. NectarLink hỏi bạn trước khi tác nhân gửi bất kỳ tệp nào từ PC này. Thêm một thư mục để tác nhân có thể gửi nội dung trong đó mà không cần hỏi.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="482"/>
         <source>Add folder</source>
-        <translation type="unfinished">Thêm thư mục</translation>
+        <translation>Thêm thư mục</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Remove %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Xóa %1</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="562"/>
@@ -4784,42 +4784,42 @@
     <message>
         <location filename="rust_strings.h" line="382"/>
         <source>It had stopped. Your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink đã dừng. Điện thoại của bạn sẽ tự động kết nối lại.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="383"/>
         <source>NectarLink couldn&apos;t reopen. Quit it, then open it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Không thể mở lại NectarLink. Hãy thoát rồi mở lại.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="384"/>
         <source>NectarLink reopened itself</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink đã tự mở lại</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="385"/>
         <source>NectarLink stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink đã dừng</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="386"/>
         <source>Reopen</source>
-        <translation type="unfinished"></translation>
+        <translation>Mở lại</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="387"/>
         <source>Windows ran out of system resources. Your phones can&apos;t connect until you reopen it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows đã hết tài nguyên hệ thống. Điện thoại của bạn không thể kết nối cho đến khi bạn mở lại NectarLink.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="388"/>
         <source>Windows ran out of system resources. Your phones reconnect on their own. If it keeps happening, restart the PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows đã hết tài nguyên hệ thống. Điện thoại của bạn sẽ tự động kết nối lại. Nếu vẫn tiếp diễn, hãy khởi động lại PC.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="389"/>
         <source>Your phones can&apos;t connect until you reopen it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Điện thoại của bạn không thể kết nối cho đến khi bạn mở lại NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -4827,42 +4827,42 @@
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="24"/>
         <source>Reopening NectarLink</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang mở lại NectarLink</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="24"/>
         <source>NectarLink stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink đã dừng</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="34"/>
         <source>Windows ran out of system resources, and the connection to your phones stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows đã hết tài nguyên hệ thống và kết nối với điện thoại của bạn đã dừng.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="35"/>
         <source>The connection to your phones stopped and can&apos;t start again by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kết nối với điện thoại của bạn đã dừng và không thể tự khởi động lại.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="44"/>
         <source>Your settings are saved. Your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cài đặt của bạn đã được lưu. Điện thoại của bạn sẽ tự động kết nối lại.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="46"/>
         <source>Reopen NectarLink, and your phones reconnect on their own. If it keeps happening, restart the PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mở lại NectarLink và điện thoại của bạn sẽ tự động kết nối lại. Nếu vẫn tiếp diễn, hãy khởi động lại PC.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="47"/>
         <source>Reopen NectarLink, and your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mở lại NectarLink và điện thoại của bạn sẽ tự động kết nối lại.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="57"/>
         <source>Reopen</source>
-        <translation type="unfinished"></translation>
+        <translation>Mở lại</translation>
     </message>
 </context>
 <context>
@@ -5065,7 +5065,7 @@
     <message>
         <location filename="rust_strings.h" line="422"/>
         <source>Opens on the phone</source>
-        <translation type="unfinished"></translation>
+        <translation>Mở trên điện thoại</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="423"/>
@@ -5100,7 +5100,7 @@
     <message>
         <location filename="rust_strings.h" line="435"/>
         <source>The touchpad opens on the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Touchpad mở trên điện thoại.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="436"/>
@@ -5394,7 +5394,7 @@
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="428"/>
         <source>Opens a small touchpad for this PC on the phone, over Deck. Phones with NectarLink older than 0.1.8 don&apos;t show this tile.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mở một touchpad nhỏ cho PC này trên điện thoại, phía trên Deck. Điện thoại dùng NectarLink cũ hơn 0.1.8 không hiển thị ô này.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="446"/>
@@ -5480,7 +5480,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="134"/>
         <source>Touchpad (on the phone)</source>
-        <translation type="unfinished"></translation>
+        <translation>Touchpad (trên điện thoại)</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="163"/>
@@ -5560,7 +5560,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="186"/>
         <source>Touchpad</source>
-        <translation type="unfinished"></translation>
+        <translation>Touchpad</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="207"/>
@@ -21073,12 +21073,12 @@ Nó cần gì
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1559"/>
         <source>Update NectarLink on that PC to use the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cập nhật NectarLink trên PC đó để dùng cạnh trên.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1560"/>
         <source>Update NectarLink on this phone to use the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cập nhật NectarLink trên điện thoại này để dùng cạnh trên.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1562"/>
@@ -21088,7 +21088,7 @@ Nó cần gì
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1612"/>
         <source>Zone width</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiều rộng vùng</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1635"/>
@@ -21098,12 +21098,12 @@ Nó cần gì
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1638"/>
         <source>A little longer over a maximized window, so you can reach its tabs and buttons.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lâu hơn một chút khi ở trên cửa sổ phóng to, để bạn với tới được các thẻ và nút của cửa sổ đó.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1687"/>
         <source>It comes back at the top edge, where you left the other screen.</source>
-        <translation type="unfinished"></translation>
+        <translation>Con trỏ hiện lại ở cạnh trên, tại vị trí bạn rời màn hình kia.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2113"/>
@@ -24634,7 +24634,7 @@ Nó cần gì
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="823"/>
         <source>Let agents send files from</source>
-        <translation type="unfinished"></translation>
+        <translation>Cho phép tác nhân gửi tệp từ</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="832"/>
@@ -26423,7 +26423,7 @@ Nó cần gì
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="26"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="300"/>
         <source>Beside this PC: top</source>
-        <translation type="unfinished"></translation>
+        <translation>Bên cạnh PC này: bên trên</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="152"/>
@@ -26488,12 +26488,12 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="301"/>
         <source>Turns the top edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bật hoặc tắt cạnh trên.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="303"/>
         <source>Beside this PC: top shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Phím tắt “Bên cạnh PC này: bên trên”</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="367"/>
@@ -27127,18 +27127,18 @@ Nó cần gì
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1648"/>
         <source>Show less</source>
-        <translation type="unfinished">Thu gọn</translation>
+        <translation>Thu gọn</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1648"/>
         <source>Show the whole clip</source>
-        <translation type="unfinished"></translation>
+        <translation>Hiện toàn bộ clip</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/ShelfWindow.qml" line="1713"/>
         <source>%n lines</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n dòng</numerusform>
         </translation>
     </message>
     <message>
@@ -27513,7 +27513,7 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="1124"/>
         <source>Update NectarLink on the other device to use the mouse there from the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cập nhật NectarLink trên thiết bị kia để dùng chuột ở đó từ cạnh trên.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1125"/>

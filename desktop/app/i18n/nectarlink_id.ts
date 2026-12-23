@@ -146,12 +146,12 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="132"/>
         <source>Agents may not send from this folder. If you always allow it, every agent that may send files can send what&apos;s in it without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>Agen tidak boleh mengirim dari folder ini. Jika Anda selalu mengizinkannya, setiap agen yang boleh mengirim berkas dapat mengirim isinya tanpa bertanya.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="133"/>
         <source>Agents may not send from there without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>Agen tidak boleh mengirim dari sana tanpa bertanya.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="140"/>
@@ -171,7 +171,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="155"/>
         <source>Always from this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Selalu dari folder ini</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="160"/>
@@ -181,7 +181,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="160"/>
         <source>Send once</source>
-        <translation type="unfinished"></translation>
+        <translation>Kirim sekali</translation>
     </message>
 </context>
 <context>
@@ -273,7 +273,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="55"/>
         <source>File</source>
-        <translation type="unfinished"></translation>
+        <translation>Berkas</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="56"/>
@@ -283,7 +283,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="57"/>
         <source>Folder</source>
-        <translation type="unfinished">Folder</translation>
+        <translation>Folder</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="58"/>
@@ -348,7 +348,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="79"/>
         <source>Everything in this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Semua isi folder ini</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="81"/>
@@ -401,7 +401,7 @@
     <message>
         <location filename="rust_strings.h" line="9"/>
         <source>Choose a folder on this PC, not one on the network.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pilih folder di PC ini, bukan yang di jaringan.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="10"/>
@@ -431,22 +431,22 @@
     <message>
         <location filename="rust_strings.h" line="15"/>
         <source>That folder holds keys or logins, so agents can&apos;t use it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Folder itu berisi kunci atau data masuk, jadi agen tidak dapat memakainya.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="16"/>
         <source>That folder isn&apos;t there any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Folder itu sudah tidak ada.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="17"/>
         <source>That&apos;s too much to share. Choose a folder inside it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Itu terlalu banyak untuk dibagikan. Pilih folder di dalamnya.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="18"/>
         <source>The folder couldn&apos;t be saved. Try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Folder tidak dapat disimpan. Coba lagi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="19"/>
@@ -692,27 +692,27 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="475"/>
         <source>Folders agents can send files from</source>
-        <translation type="unfinished"></translation>
+        <translation>Folder asal berkas yang dapat dikirim agen</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="477"/>
         <source>Every agent that may send files can send what&apos;s in these without asking. For any other file, NectarLink asks you first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Setiap agen yang boleh mengirim berkas dapat mengirim isi folder ini tanpa bertanya. Untuk berkas lain, NectarLink bertanya kepada Anda dulu.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="478"/>
         <source>None yet. NectarLink asks you before an agent sends any file from this PC. Add a folder to let agents send what&apos;s in it without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>Belum ada. NectarLink bertanya kepada Anda sebelum agen mengirim berkas apa pun dari PC ini. Tambahkan folder agar agen dapat mengirim isinya tanpa bertanya.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="482"/>
         <source>Add folder</source>
-        <translation type="unfinished">Tambah folder</translation>
+        <translation>Tambah folder</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Remove %1</source>
-        <translation type="unfinished">Hapus %1</translation>
+        <translation>Hapus %1</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="562"/>
@@ -4716,42 +4716,42 @@
     <message>
         <location filename="rust_strings.h" line="382"/>
         <source>It had stopped. Your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink sempat berhenti. Ponsel Anda tersambung kembali dengan sendirinya.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="383"/>
         <source>NectarLink couldn&apos;t reopen. Quit it, then open it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink tidak dapat dibuka kembali. Keluar dari NectarLink, lalu buka lagi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="384"/>
         <source>NectarLink reopened itself</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink terbuka kembali dengan sendirinya</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="385"/>
         <source>NectarLink stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink berhenti</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="386"/>
         <source>Reopen</source>
-        <translation type="unfinished"></translation>
+        <translation>Buka kembali</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="387"/>
         <source>Windows ran out of system resources. Your phones can&apos;t connect until you reopen it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows kehabisan sumber daya sistem. Ponsel Anda tidak dapat tersambung sampai Anda membuka kembali NectarLink.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="388"/>
         <source>Windows ran out of system resources. Your phones reconnect on their own. If it keeps happening, restart the PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows kehabisan sumber daya sistem. Ponsel Anda tersambung kembali dengan sendirinya. Jika terus terjadi, mulai ulang PC.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="389"/>
         <source>Your phones can&apos;t connect until you reopen it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ponsel Anda tidak dapat tersambung sampai Anda membuka kembali NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -4759,42 +4759,42 @@
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="24"/>
         <source>Reopening NectarLink</source>
-        <translation type="unfinished"></translation>
+        <translation>Membuka kembali NectarLink</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="24"/>
         <source>NectarLink stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink berhenti</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="34"/>
         <source>Windows ran out of system resources, and the connection to your phones stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows kehabisan sumber daya sistem, dan koneksi ke ponsel Anda berhenti.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="35"/>
         <source>The connection to your phones stopped and can&apos;t start again by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>Koneksi ke ponsel Anda berhenti dan tidak dapat dimulai lagi dengan sendirinya.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="44"/>
         <source>Your settings are saved. Your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pengaturan Anda tersimpan. Ponsel Anda tersambung kembali dengan sendirinya.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="46"/>
         <source>Reopen NectarLink, and your phones reconnect on their own. If it keeps happening, restart the PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Buka kembali NectarLink, dan ponsel Anda akan tersambung kembali dengan sendirinya. Jika terus terjadi, mulai ulang PC.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="47"/>
         <source>Reopen NectarLink, and your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>Buka kembali NectarLink, dan ponsel Anda akan tersambung kembali dengan sendirinya.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="57"/>
         <source>Reopen</source>
-        <translation type="unfinished"></translation>
+        <translation>Buka kembali</translation>
     </message>
 </context>
 <context>
@@ -4997,7 +4997,7 @@
     <message>
         <location filename="rust_strings.h" line="422"/>
         <source>Opens on the phone</source>
-        <translation type="unfinished"></translation>
+        <translation>Terbuka di ponsel</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="423"/>
@@ -5032,7 +5032,7 @@
     <message>
         <location filename="rust_strings.h" line="435"/>
         <source>The touchpad opens on the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Touchpad terbuka di ponsel.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="436"/>
@@ -5326,7 +5326,7 @@
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="428"/>
         <source>Opens a small touchpad for this PC on the phone, over Deck. Phones with NectarLink older than 0.1.8 don&apos;t show this tile.</source>
-        <translation type="unfinished"></translation>
+        <translation>Membuka touchpad kecil untuk PC ini di ponsel, di atas Deck. Ponsel dengan NectarLink yang lebih lama dari 0.1.8 tidak menampilkan ubin ini.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="446"/>
@@ -5412,7 +5412,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="134"/>
         <source>Touchpad (on the phone)</source>
-        <translation type="unfinished"></translation>
+        <translation>Touchpad (di ponsel)</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="163"/>
@@ -5492,7 +5492,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="186"/>
         <source>Touchpad</source>
-        <translation type="unfinished"></translation>
+        <translation>Touchpad</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="207"/>
@@ -23234,32 +23234,32 @@ Kebutuhannya
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="823"/>
         <source>Let agents send files from</source>
-        <translation type="unfinished"></translation>
+        <translation>Izinkan agen mengirim berkas dari</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1559"/>
         <source>Update NectarLink on that PC to use the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Perbarui NectarLink di PC itu untuk memakai tepi atas.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1560"/>
         <source>Update NectarLink on this phone to use the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Perbarui NectarLink di ponsel ini untuk memakai tepi atas.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1612"/>
         <source>Zone width</source>
-        <translation type="unfinished"></translation>
+        <translation>Lebar zona</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1638"/>
         <source>A little longer over a maximized window, so you can reach its tabs and buttons.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sedikit lebih lama di atas jendela yang dimaksimalkan, agar Anda dapat menjangkau tab dan tombolnya.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1687"/>
         <source>It comes back at the top edge, where you left the other screen.</source>
-        <translation type="unfinished"></translation>
+        <translation>Penunjuk muncul kembali di tepi atas, di tempat Anda meninggalkan layar yang lain.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2867"/>
@@ -26361,7 +26361,7 @@ Kebutuhannya
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="26"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="300"/>
         <source>Beside this PC: top</source>
-        <translation type="unfinished"></translation>
+        <translation>Di samping PC ini: atas</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="152"/>
@@ -26426,12 +26426,12 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="301"/>
         <source>Turns the top edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mengaktifkan atau menonaktifkan tepi atas.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="303"/>
         <source>Beside this PC: top shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Pintasan “Di samping PC ini: atas”</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="367"/>
@@ -27022,18 +27022,18 @@ Kebutuhannya
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1648"/>
         <source>Show less</source>
-        <translation type="unfinished">Lebih sedikit</translation>
+        <translation>Tampilkan lebih sedikit</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1648"/>
         <source>Show the whole clip</source>
-        <translation type="unfinished"></translation>
+        <translation>Tampilkan seluruh klip</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/ShelfWindow.qml" line="1713"/>
         <source>%n lines</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n baris</numerusform>
         </translation>
     </message>
     <message>
@@ -27408,7 +27408,7 @@ Kebutuhannya
     <message>
         <location filename="rust_strings.h" line="1124"/>
         <source>Update NectarLink on the other device to use the mouse there from the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>Perbarui NectarLink di perangkat lain itu untuk memakai mouse di sana dari tepi atas.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1125"/>

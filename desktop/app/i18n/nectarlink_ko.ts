@@ -146,12 +146,12 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="132"/>
         <source>Agents may not send from this folder. If you always allow it, every agent that may send files can send what&apos;s in it without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>에이전트는 이 폴더에서 보낼 수 없습니다. 항상 허용하면 파일을 보낼 수 있는 모든 에이전트가 폴더 안의 파일을 묻지 않고 보낼 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="133"/>
         <source>Agents may not send from there without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>에이전트는 그곳에서 묻지 않고 보낼 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="140"/>
@@ -171,7 +171,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="155"/>
         <source>Always from this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>이 폴더는 항상 허용</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="160"/>
@@ -181,7 +181,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="160"/>
         <source>Send once</source>
-        <translation type="unfinished"></translation>
+        <translation>이번만 보내기</translation>
     </message>
 </context>
 <context>
@@ -273,7 +273,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="55"/>
         <source>File</source>
-        <translation type="unfinished">파일</translation>
+        <translation>파일</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="56"/>
@@ -283,7 +283,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="57"/>
         <source>Folder</source>
-        <translation type="unfinished">폴더</translation>
+        <translation>폴더</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="58"/>
@@ -348,7 +348,7 @@
     <message>
         <location filename="../qml/components/AgentWords.qml" line="79"/>
         <source>Everything in this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>이 폴더의 모든 항목</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="81"/>
@@ -401,7 +401,7 @@
     <message>
         <location filename="rust_strings.h" line="9"/>
         <source>Choose a folder on this PC, not one on the network.</source>
-        <translation type="unfinished"></translation>
+        <translation>네트워크가 아닌 이 PC에 있는 폴더를 선택하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="10"/>
@@ -431,22 +431,22 @@
     <message>
         <location filename="rust_strings.h" line="15"/>
         <source>That folder holds keys or logins, so agents can&apos;t use it.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 폴더에는 키나 로그인 정보가 있어 에이전트가 사용할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="16"/>
         <source>That folder isn&apos;t there any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 폴더가 더 이상 없습니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="17"/>
         <source>That&apos;s too much to share. Choose a folder inside it.</source>
-        <translation type="unfinished"></translation>
+        <translation>공유하기에는 범위가 너무 넓습니다. 그 안에 있는 폴더를 선택하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="18"/>
         <source>The folder couldn&apos;t be saved. Try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>폴더를 저장할 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="19"/>
@@ -692,27 +692,27 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="475"/>
         <source>Folders agents can send files from</source>
-        <translation type="unfinished"></translation>
+        <translation>에이전트가 파일을 보낼 수 있는 폴더</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="477"/>
         <source>Every agent that may send files can send what&apos;s in these without asking. For any other file, NectarLink asks you first.</source>
-        <translation type="unfinished"></translation>
+        <translation>파일을 보낼 수 있는 모든 에이전트가 이 폴더의 파일을 묻지 않고 보낼 수 있습니다. 다른 파일은 NectarLink가 먼저 묻습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="478"/>
         <source>None yet. NectarLink asks you before an agent sends any file from this PC. Add a folder to let agents send what&apos;s in it without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 없습니다. 에이전트가 이 PC에서 파일을 보내기 전에 NectarLink가 항상 묻습니다. 폴더를 추가하면 에이전트가 그 안의 파일을 묻지 않고 보낼 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="482"/>
         <source>Add folder</source>
-        <translation type="unfinished">폴더 추가</translation>
+        <translation>폴더 추가</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Remove %1</source>
-        <translation type="unfinished">%1 삭제</translation>
+        <translation>%1 삭제</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="562"/>
@@ -4709,42 +4709,42 @@
     <message>
         <location filename="rust_strings.h" line="382"/>
         <source>It had stopped. Your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink가 중지되었습니다. 휴대폰은 자동으로 다시 연결됩니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="383"/>
         <source>NectarLink couldn&apos;t reopen. Quit it, then open it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink를 다시 열 수 없습니다. 종료한 다음 다시 여세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="384"/>
         <source>NectarLink reopened itself</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink가 자동으로 다시 열렸습니다</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="385"/>
         <source>NectarLink stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink가 중지되었습니다</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="386"/>
         <source>Reopen</source>
-        <translation type="unfinished"></translation>
+        <translation>다시 열기</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="387"/>
         <source>Windows ran out of system resources. Your phones can&apos;t connect until you reopen it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows의 시스템 리소스가 부족했습니다. NectarLink를 다시 열 때까지 휴대폰을 연결할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="388"/>
         <source>Windows ran out of system resources. Your phones reconnect on their own. If it keeps happening, restart the PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows의 시스템 리소스가 부족했습니다. 휴대폰은 자동으로 다시 연결됩니다. 계속 발생하면 PC를 다시 시작하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="389"/>
         <source>Your phones can&apos;t connect until you reopen it.</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink를 다시 열 때까지 휴대폰을 연결할 수 없습니다.</translation>
     </message>
 </context>
 <context>
@@ -4752,42 +4752,42 @@
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="24"/>
         <source>Reopening NectarLink</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink를 다시 여는 중</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="24"/>
         <source>NectarLink stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink가 중지되었습니다</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="34"/>
         <source>Windows ran out of system resources, and the connection to your phones stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows의 시스템 리소스가 부족하여 휴대폰과의 연결이 중지되었습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="35"/>
         <source>The connection to your phones stopped and can&apos;t start again by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>휴대폰과의 연결이 중지되었으며 자동으로 다시 시작할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="44"/>
         <source>Your settings are saved. Your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>설정이 저장되었습니다. 휴대폰은 자동으로 다시 연결됩니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="46"/>
         <source>Reopen NectarLink, and your phones reconnect on their own. If it keeps happening, restart the PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink를 다시 열면 휴대폰이 자동으로 다시 연결됩니다. 계속 발생하면 PC를 다시 시작하세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="47"/>
         <source>Reopen NectarLink, and your phones reconnect on their own.</source>
-        <translation type="unfinished"></translation>
+        <translation>NectarLink를 다시 열면 휴대폰이 자동으로 다시 연결됩니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="57"/>
         <source>Reopen</source>
-        <translation type="unfinished"></translation>
+        <translation>다시 열기</translation>
     </message>
 </context>
 <context>
@@ -4990,7 +4990,7 @@
     <message>
         <location filename="rust_strings.h" line="422"/>
         <source>Opens on the phone</source>
-        <translation type="unfinished"></translation>
+        <translation>휴대폰에서 열림</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="423"/>
@@ -5025,7 +5025,7 @@
     <message>
         <location filename="rust_strings.h" line="435"/>
         <source>The touchpad opens on the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>터치패드는 휴대폰에서 열립니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="436"/>
@@ -5319,7 +5319,7 @@
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="428"/>
         <source>Opens a small touchpad for this PC on the phone, over Deck. Phones with NectarLink older than 0.1.8 don&apos;t show this tile.</source>
-        <translation type="unfinished"></translation>
+        <translation>휴대폰의 Deck 위에 이 PC용 작은 터치패드를 엽니다. 0.1.8보다 오래된 NectarLink가 설치된 휴대폰에는 이 타일이 표시되지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="446"/>
@@ -5405,7 +5405,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="134"/>
         <source>Touchpad (on the phone)</source>
-        <translation type="unfinished"></translation>
+        <translation>터치패드(휴대폰에서)</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="163"/>
@@ -5485,7 +5485,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="186"/>
         <source>Touchpad</source>
-        <translation type="unfinished"></translation>
+        <translation>터치패드</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="207"/>
@@ -22860,32 +22860,32 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="823"/>
         <source>Let agents send files from</source>
-        <translation type="unfinished"></translation>
+        <translation>에이전트가 파일을 보낼 수 있는 폴더</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1559"/>
         <source>Update NectarLink on that PC to use the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>위쪽 가장자리를 사용하려면 해당 PC의 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1560"/>
         <source>Update NectarLink on this phone to use the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>위쪽 가장자리를 사용하려면 이 휴대폰의 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1612"/>
         <source>Zone width</source>
-        <translation type="unfinished"></translation>
+        <translation>영역 너비</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1638"/>
         <source>A little longer over a maximized window, so you can reach its tabs and buttons.</source>
-        <translation type="unfinished"></translation>
+        <translation>최대화된 창 위에서는 탭과 버튼을 누를 수 있도록 조금 더 길어집니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1687"/>
         <source>It comes back at the top edge, where you left the other screen.</source>
-        <translation type="unfinished"></translation>
+        <translation>위쪽 가장자리에서, 다른 화면을 벗어난 위치에 다시 나타납니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2867"/>
@@ -25959,7 +25959,7 @@ What it needs
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="26"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="300"/>
         <source>Beside this PC: top</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC 옆에: 위쪽</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="152"/>
@@ -26024,12 +26024,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="301"/>
         <source>Turns the top edge on or off.</source>
-        <translation type="unfinished"></translation>
+        <translation>위쪽 가장자리를 켜거나 끕니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="303"/>
         <source>Beside this PC: top shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>“이 PC 옆에: 위쪽” 단축키</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="367"/>
@@ -26604,18 +26604,18 @@ What it needs
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1648"/>
         <source>Show less</source>
-        <translation type="unfinished">간단히 보기</translation>
+        <translation>간단히 보기</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1648"/>
         <source>Show the whole clip</source>
-        <translation type="unfinished"></translation>
+        <translation>클립 전체 보기</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/ShelfWindow.qml" line="1713"/>
         <source>%n lines</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n줄</numerusform>
         </translation>
     </message>
     <message>
@@ -26990,7 +26990,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1124"/>
         <source>Update NectarLink on the other device to use the mouse there from the top edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>위쪽 가장자리에서 다른 기기로 마우스를 옮겨 사용하려면 그 기기의 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1125"/>
