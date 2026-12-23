@@ -333,6 +333,7 @@ impl Gateway {
                 Some(id)
             }
         };
+        let args = crate::ids::taken(def.id, args, device, node.as_deref(), self.host.as_ref());
         let review = self.review(client, def, &args, device, node.as_deref())?;
         lock(&self.limits).check(&client.id, def.rate, Instant::now()).map_err(too_many)?;
         record.reached = true;

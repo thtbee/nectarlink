@@ -443,7 +443,7 @@ fn notification_shown(
 fn notification_json(n: &nectarlink_protocol::messages::Notification, show_codes: bool) -> Value {
     let (title, body, labels) = notification_shown(n, show_codes);
     json!({
-        "key": n.key,
+        "key": crate::ids::notification(&n.key),
         "app": clean(&n.app, 200),
         "app_name": clean(&n.app_name, 80),
         "title": title,
@@ -612,7 +612,7 @@ handler!(chat_threads, ListArgs, |ctx, a| {
         .filter(|t| query.as_deref().is_none_or(|q| chat_thread_matches(t, q, ctx.show_codes)))
         .take(limit(a.limit) as usize);
     Ok(json!({ "threads": shown.map(|t| json!({
-        "id": t.thread_id,
+        "id": crate::ids::chat(&t.thread_id),
         "app_name": clean(&t.app_name, 80),
         "title": clean(&t.title, 200),
         "group": t.is_group,

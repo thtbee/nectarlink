@@ -465,11 +465,20 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
     let listed = gw.invoke(&caller, "chat.threads", json!({})).await.unwrap();
     let threads = listed["threads"].as_array().unwrap();
     assert_eq!(threads.len(), 1);
-    assert_eq!(threads[0]["id"], "chat:com.visible:alice");
+    let thread = threads[0]["id"].as_str().unwrap().to_owned();
+    assert!(!thread.to_lowercase().contains("alice"), "the title is only in `title`: {thread}");
+    assert_eq!(threads[0]["title"], "Alice");
 
-    let visible_msgs =
-        gw.invoke(&caller, "chat.messages", json!({ "thread": "chat:com.visible:alice" })).await.unwrap();
-    assert_eq!(visible_msgs["messages"].as_array().unwrap().len(), 1);
+    // By the ID just given, and by one an agent kept from before.
+    for id in [thread.as_str(), "chat:com.visible:alice"] {
+        let msgs = gw.invoke(&caller, "chat.messages", json!({ "thread": id })).await.unwrap();
+        assert_eq!(msgs["messages"].as_array().unwrap().len(), 1, "{id}");
+    }
+    let unknown = format!("chat-{}", "0".repeat(32));
+    assert_eq!(
+        gw.invoke(&caller, "chat.messages", json!({ "thread": unknown })).await.unwrap_err().code,
+        Code::NotFound
+    );
 
     let hidden_msgs =
         gw.invoke(&caller, "chat.messages", json!({ "thread": "chat:com.hidden:bob" })).await.unwrap_err();
@@ -506,10 +515,12 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
     let sneaky = format!("{}ok\u{E0041}\u{202E} 👩\u{200D}👧", "\n".repeat(20));
     let sent = format!("{}ok 👩\u{200D}👧", "\n".repeat(20));
     // What the phone makes of it doesn't matter here.
-    let _ =
-        gw.invoke(&caller, "chat.reply", json!({ "thread": "chat:com.visible:alice", "text": sneaky })).await;
+    let listed = gw.invoke(&caller, "notifications.list", json!({})).await.unwrap();
+    let key = listed["notifications"][0]["key"].as_str().unwrap().to_owned();
+    assert_ne!(key, "k-show");
+    let _ = gw.invoke(&caller, "chat.reply", json!({ "thread": thread, "text": sneaky })).await;
     let _ = gw
-        .invoke(&caller, "notification.reply", json!({ "key": "k-show", "action": "reply", "text": sneaky }))
+        .invoke(&caller, "notification.reply", json!({ "key": key, "action": "reply", "text": sneaky }))
         .await;
     let lines = |lines: &[(&str, &str)]| -> Vec<(String, String)> {
         lines.iter().map(|(label, value)| ((*label).to_owned(), (*value).to_owned())).collect()
@@ -524,6 +535,18 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
             lines(&[("notification", "Alice"), ("app", "com.visible"), ("button", "Reply")])
         );
         assert_eq!(asked[1].details, lines(&[("message", &sent)]));
+        asked.clear();
+    }
+    // The key and the ID an agent kept from before still name the same ones.
+    let _ =
+        gw.invoke(&caller, "chat.reply", json!({ "thread": "chat:com.visible:alice", "text": "hi" })).await;
+    let _ = gw
+        .invoke(&caller, "notification.reply", json!({ "key": "k-show", "action": "reply", "text": "hi" }))
+        .await;
+    {
+        let mut asked = host.asked.lock().unwrap();
+        assert_eq!(asked.len(), 2);
+        assert_eq!(asked[0].target, lines(&[("to", "Alice"), ("app", "com.visible")]));
         asked.clear();
     }
     // A button that isn't there, and a notification that's gone, aren't asked about.

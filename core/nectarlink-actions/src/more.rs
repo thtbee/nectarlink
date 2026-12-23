@@ -869,6 +869,13 @@ fn event_json(e: &Event, show_codes: bool) -> Value {
         map.insert("title".into(), json!(title));
         map.insert("body".into(), json!(body));
     }
+    // The IDs the other actions give for the same chat or notification.
+    if let Some(own) = e.data.get("thread").and_then(Value::as_str) {
+        data["thread"] = json!(crate::ids::conversation(own));
+    }
+    if let Some(own) = e.data.get("key").and_then(Value::as_str) {
+        data["key"] = json!(crate::ids::notification(own));
+    }
     json!({ "seq": e.seq, "time": e.ts, "kind": e.kind, "device": e.device.map(|d| d.to_string()), "data": data })
 }
 
@@ -953,6 +960,23 @@ mod tests {
         assert_eq!(out["data"]["title"], "Bank");
         assert!(!out["data"]["body"].as_str().unwrap().contains("482913"));
         assert!(event_json(&e, true)["data"]["body"].as_str().unwrap().contains("482913"));
+    }
+
+    #[test]
+    fn events_name_a_chat_and_a_notification_without_their_text() {
+        let event = |kind, data| Event { seq: 5, ts: 3, kind, scope: Scope::Messages, device: None, data };
+        let own = "chat:com.whatsapp:read this first";
+        let out = event_json(&event("sms.changed", json!({ "thread": own })), false);
+        assert_eq!(out["data"]["thread"], crate::ids::chat(own));
+        let out = event_json(&event("sms.changed", json!({ "thread": "42" })), false);
+        assert_eq!(out["data"]["thread"], "42");
+        let out = event_json(&event("sms.changed", json!({ "thread": null })), false);
+        assert!(out["data"]["thread"].is_null());
+        let key = "0|com.chat|1|read this first|10123";
+        for kind in ["notification.posted", "notification.removed"] {
+            let out = event_json(&event(kind, json!({ "key": key })), false);
+            assert_eq!(out["data"]["key"], crate::ids::notification(key), "{kind}");
+        }
     }
 
     #[test]

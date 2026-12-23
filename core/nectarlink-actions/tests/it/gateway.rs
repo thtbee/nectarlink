@@ -697,7 +697,8 @@ async fn notifications_history_filters_by_client_devices_and_redacts_codes() {
     let out = s.gw.invoke(&s.caller, "notifications.history", json!({})).await.unwrap();
     let list = out["notifications"].as_array().unwrap();
     assert_eq!(list.len(), 1);
-    assert_eq!(list[0]["key"], "n-a");
+    let key = list[0]["key"].as_str().unwrap();
+    assert!(key.starts_with("note-") && !key.contains("n-a"), "a key of our own, without the app's text");
     assert!(!list[0]["body"].as_str().unwrap().contains("482913"));
 
     // A search finds the words around a hidden code, and no part of it.
