@@ -14,6 +14,8 @@ Item {
     // Whether it may appear now, and for how long it has to before a new install
     // is asked. Minutes add up across sessions, so short ones still get there.
     property bool eligible: false
+    // Something in this corner is in use, such as a chat's Send button: out of the way.
+    property bool aside: false
     property int minuteMs: 60000
     property int minutesOfUse: 10
     property int updatedWaitMs: 1500
@@ -29,7 +31,7 @@ Item {
     anchors.bottomMargin: 20
     width: pill.width
     height: pill.height
-    visible: internal.phase !== "waiting" && internal.phase !== "gone"
+    visible: !aside && internal.phase !== "waiting" && internal.phase !== "gone"
     opacity: internal.shown
     scale: Theme.reduceMotion ? 1 : 0.92 + 0.08 * internal.shown
 

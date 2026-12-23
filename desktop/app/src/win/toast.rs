@@ -32,8 +32,8 @@ use windows::{
         System::{
             Com::{COINIT_MULTITHREADED, CoInitializeEx},
             Registry::{
-                HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey,
-                RegCreateKeyExW, RegDeleteTreeW, RegSetValueExW,
+                HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_CREATED_NEW_KEY, REG_OPTION_NON_VOLATILE, REG_SZ,
+                RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegSetValueExW,
             },
         },
         UI::Shell::SetCurrentProcessExplicitAppUserModelID,
@@ -200,10 +200,12 @@ pub fn unregister() {
 }
 
 /// `HKCU\Software\Classes\AppUserModelId\<AUMID>`: how Windows names the
-/// sender of toasts from an unpackaged app.
+/// sender of toasts from an unpackaged app. One for all profiles: with another
+/// `--data-dir`, what's registered already stays, as its icon outlives that folder.
 fn register(icon: &Path) -> windows::core::Result<()> {
     let key_path = registration_key();
     let mut key = HKEY::default();
+    let mut made = REG_CREATED_NEW_KEY;
     // SAFETY: creating/opening a key under HKCU with a valid path; the handle
     // is closed below.
     unsafe {
@@ -216,10 +218,11 @@ fn register(icon: &Path) -> windows::core::Result<()> {
             KEY_WRITE,
             None,
             &mut key,
-            None,
+            Some(&mut made),
         )
         .ok()?;
     }
+    let primary = icon.starts_with(crate::bootstrap::default_data_dir());
     let set = |name: &str, value: &str| {
         let wide: Vec<u16> = value.encode_utf16().chain(std::iter::once(0)).collect();
         // SAFETY: the data is a null-terminated UTF-16 string of the given size.
@@ -234,7 +237,11 @@ fn register(icon: &Path) -> windows::core::Result<()> {
         }
         .ok()
     };
-    let result = set("DisplayName", "NectarLink").and_then(|()| set("IconUri", &icon.to_string_lossy()));
+    let result = if primary || made == REG_CREATED_NEW_KEY {
+        set("DisplayName", "NectarLink").and_then(|()| set("IconUri", &icon.to_string_lossy()))
+    } else {
+        Ok(())
+    };
     // SAFETY: the key was opened above.
     unsafe {
         let _ = RegCloseKey(key);

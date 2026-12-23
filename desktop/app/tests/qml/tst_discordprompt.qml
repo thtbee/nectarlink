@@ -52,6 +52,17 @@ Item {
             compare(Preferences.communityPromptDue, true, "still armed for later")
         }
 
+        function test_out_of_the_way_of_a_chat() {
+            Preferences.communityPromptDue = true
+            const prompt = make(true)
+            tryVerify(() => prompt.open)
+            verify(prompt.visible)
+            prompt.aside = true
+            verify(!prompt.visible, "Send is under it")
+            prompt.aside = false
+            verify(prompt.visible, "still there to answer")
+        }
+
         function test_counts_when_shown() {
             Preferences.communityPromptDue = true
             const prompt = make(true)

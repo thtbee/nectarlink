@@ -69,7 +69,12 @@ pub fn build_task_arguments(action: &str, custom_data_dir: Option<&Path>) -> Str
 }
 
 /// Registers the 5 user tasks in the Windows Taskbar Jump List for [`crate::win::toast::AUMID`].
+/// Only for the primary profile, as on Linux: there's one list for all of them, and another
+/// profile's would send the installed app's tasks to that one.
 pub fn register(custom_data_dir: Option<&Path>) {
+    if custom_data_dir.is_some() {
+        return;
+    }
     let Ok(exe) = std::env::current_exe() else { return };
     if let Err(e) = try_register(&exe, custom_data_dir) {
         tracing::debug!(error = %e, "couldn't update the taskbar Jump List");

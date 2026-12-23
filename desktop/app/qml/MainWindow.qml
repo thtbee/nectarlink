@@ -31,6 +31,8 @@ NativeWindow {
     readonly property var pageKeys: ["home", "notifications", "timeline", "chat", "messages", "calls",
         "photos", "apps", "deck", "guide", "settings"]
     readonly property string pageKey: pageKeys.indexOf(page) >= 0 ? page : "home"
+    // Pages that send from their bottom right corner.
+    readonly property bool chatShown: pageKey === "chat" || pageKey === "messages"
     // The page on screen, once it's built (null before).
     readonly property Item currentPage: pageHost.currentItem
     function pageSource(key) {
@@ -1074,7 +1076,8 @@ NativeWindow {
     }
 
     StarPrompt {
-        eligible: AppController.status === "ready" && !window.showWalkthrough && window.active
+        eligible: !aside && AppController.status === "ready" && !window.showWalkthrough && window.active
+        aside: window.chatShown
         onStarred: Links.open("repo")
         onSupported: Links.open("donate")
     }
@@ -1082,9 +1085,10 @@ NativeWindow {
     // Now and then after an update, an ask to come chat on Discord: never
     // while the star prompt or What's new is open, one ask at a time.
     DiscordPrompt {
-        eligible: AppController.status === "ready" && !window.showWalkthrough && window.active
+        eligible: !aside && AppController.status === "ready" && !window.showWalkthrough && window.active
             && Preferences.starPromptDone
             && !(whatsNewLoader.item && whatsNewLoader.item.opened)
+        aside: window.chatShown
         onJoined: Links.open("discord")
     }
 

@@ -11,6 +11,8 @@ Item {
 
     // Whether it may appear now (the window is ready and nothing else asks).
     property bool eligible: false
+    // Something in this corner is in use, such as a chat's Send button: out of the way.
+    property bool aside: false
     property int delayMs: 20000
     signal joined
 
@@ -22,7 +24,7 @@ Item {
     anchors.bottomMargin: 20
     width: pill.width
     height: pill.height
-    visible: internal.phase === "open" || internal.shown > 0
+    visible: !aside && (internal.phase === "open" || internal.shown > 0)
     opacity: internal.shown
     transform: Translate { y: Theme.reduceMotion ? 0 : (1 - internal.shown) * 8 }
 
