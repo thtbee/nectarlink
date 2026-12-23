@@ -61,6 +61,7 @@ jobs:
           command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
           xcodegen
       - name: Build
+        id: build
         working-directory: ios/Packages/NectarlinkDesign/Gallery
         run: |
           set -o pipefail
@@ -78,7 +79,7 @@ jobs:
             -skip-testing:Shots/ShotsTests/testAccessibilitySettings | tee "$RUNNER_TEMP/test.log" \
             | grep -E "AUDIT|error:|✘|passed|failed|TEST"
       - name: Again with the accessibility settings on
-        if: ${{ !cancelled() && env.UDID != '' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ios/Packages/NectarlinkDesign/Gallery
         run: |
           set -o pipefail
@@ -125,17 +126,3 @@ jobs:
           name: design-pictures-ios${{ matrix.ios }}
           path: shots
           retention-days: 14
-      # Temporary: what this SDK really offers.
-      - name: The SDK's interfaces
-        if: ${{ !cancelled() && matrix.ios == '27' }}
-        run: |
-          mkdir -p sdk; root=$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks
-          for name in SwiftUI SwiftUICore; do
-            cp "$root/$name.framework/Modules/$name.swiftmodule/arm64-apple-ios-simulator.swiftinterface" "sdk/$name.swift" || find "$root/$name.framework/" -maxdepth 4 | head
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !cancelled() && matrix.ios == '27' }}
-        with:
-          name: sdk-interfaces
-          path: sdk
-          retention-days: 3
