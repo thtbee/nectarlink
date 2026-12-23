@@ -217,6 +217,8 @@ missing.
   Windows 崩溃报告现在会记录电脑应用堆栈溢出的位置
 - The Connection Doctor says when a phone is connected over the internet instead of your Wi-Fi
   手机通过互联网而不是 Wi-Fi 连接时，连接诊断会说明
+- Mirroring and file transfers go on when the network changes for a moment
+  网络短暂变化时，投屏和文件传输不再中断
 - Reconnect and Stop reconnecting on the PC's Home no longer trade places
   电脑首页的“重新连接”和“停止自动重连”按钮不再互换位置
 - Settings changed just before Windows shuts down or restarts are kept

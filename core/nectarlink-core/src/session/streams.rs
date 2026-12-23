@@ -173,9 +173,13 @@ pub(super) async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
     }
 }
 
+/// How long a session has to show it's still there after a network change.
+const REACHABLE_WITHIN: Duration = Duration::from_millis(2000);
+
 /// After a network change: closes `session` if this network no longer allows
-/// it, and with `check_reachable`, if it doesn't answer a ping within 2 s.
-/// A change that only added addresses passes `false` (#1418).
+/// it, and with `check_reachable`, if it doesn't answer a ping within
+/// [`REACHABLE_WITHIN`] and has gone quiet. A change that only added addresses
+/// passes `false` (#1418).
 pub(crate) async fn probe_after_network_change(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
@@ -203,7 +207,19 @@ pub(crate) async fn probe_after_network_change(
     }
     let probe_start = Instant::now();
     let Ok(ping) = Envelope::new(types::PING, &Ping { ts: 0 }) else { return };
-    if session.request(ping, Duration::from_millis(2000)).await.is_err() && !session.rx_since(probe_start) {
+    let mut asked = std::pin::pin!(session.request(ping, REACHABLE_WITHIN));
+    let early = tokio::time::timeout(REACHABLE_WITHIN / 2, &mut asked).await;
+    // Counted from halfway: what comes in first may have been on its way since
+    // before the change.
+    let received = received_bytes(session);
+    let answered = match early {
+        Ok(answer) => answer.is_ok(),
+        Err(_) => asked.await.is_ok(),
+    };
+    // No answer, but the peer's packets are arriving, as in [`probe`]: a phone
+    // mirroring or sending a file has the answer queued behind that, and closing
+    // the session here ended the mirroring at every change (#1615).
+    if !answered && !session.rx_since(probe_start) && received_bytes(session) <= received {
         tracing::info!(peer = %session.peer.short(), "closing unreachable session after network change");
         session.close(CLOSE_NORMAL, NETWORK_LOST);
     }

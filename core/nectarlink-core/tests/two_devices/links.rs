@@ -2,6 +2,55 @@
 
 use super::*;
 
+/// After a network change, a peer whose answer is stuck behind what it sends isn't
+/// gone while its packets arrive: the PC closed a phone's session in the middle of
+/// mirroring at every change (#1615).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_network_change_keeps_a_session_whose_packets_still_arrive() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let session = pc.node.session_epoch(&phone_id).expect("connected");
+
+    // The phone's control stream stands still at a request of its own, so the
+    // answer to the PC's ping waits behind it.
+    let mut hold = phone.node.hold_at("write:device.ring");
+    let ring = tokio::spawn({
+        let node = phone.node.clone();
+        async move { node.ring(pc_id, true).await }
+    });
+    with_timeout("the phone's writer to stop", hold.reached()).await;
+
+    pc.node.network_changed().await;
+    // Its connection still acknowledges what the PC sends, past the check's 2 s.
+    for level in 10..40 {
+        let battery = Battery {
+            level,
+            charging: false,
+            plugged: None,
+            full_in: None,
+            cell_bars: None,
+            cell_type: None,
+            wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
+            saver: false,
+        };
+        pc.node.update_battery(battery).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(session), "the session was kept");
+
+    hold.release();
+    let rang = with_timeout("the ring", ring).await.unwrap();
+    assert!(
+        !matches!(rang, Err(Error::Offline | Error::Timeout)),
+        "the phone's request went out on it: {rang:?}"
+    );
+    with_timeout("ring the phone", pc.node.ring(phone_id, true)).await.expect("still connected");
+}
+
 /// A quiet healthy link pings once, to check the new session end to end,
 /// and then lives on QUIC's own keepalives: no ping of its own every 15 s.
 /// It stays online, and its round-trip time is known.

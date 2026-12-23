@@ -367,6 +367,9 @@ change things that need a step from you, and its notes say so.
 - **The Connection Doctor says when a phone is connected over the internet instead of your Wi-Fi,** and what
   usually causes it. It said everything was fine ([#1592](https://github.com/thtbee/nectarlink/issues/1592),
   [#1662](https://github.com/thtbee/nectarlink/issues/1662)).
+- **Mirroring and file transfers go on when the network changes for a moment.** After any change, a phone
+  had two seconds to answer, also while it was busy sending, and was disconnected if it didn't
+  ([#1615](https://github.com/thtbee/nectarlink/issues/1615)).
 - **Reconnect and Stop reconnecting on the PC's Home no longer trade places.** Each took the other's spot
   when clicked, so clicking again undid it and could leave reconnecting off
   ([#1688](https://github.com/thtbee/nectarlink/issues/1688)).
