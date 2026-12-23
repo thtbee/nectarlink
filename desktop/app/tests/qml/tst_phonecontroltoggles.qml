@@ -193,6 +193,30 @@ Item {
             verify(Math.abs(last.x + last.width - strip.width) < 1, "the row fills the card")
         }
 
+        // The last toggle stands at the window's edge, and its tip is wider than it.
+        function test_the_tip_stays_inside_the_window() {
+            const host = root.Window.contentItem
+            const at = strip.x
+            try {
+                for (const x of [host.width - strip.width - 4, -4]) {
+                    strip.x = x
+                    waitForRendering(strip, 500)
+                    for (const t of [toggle("dnd"), toggle("speaker")]) {
+                        t.reject("Connect the phone to use its microphone.")
+                        const tip = findChild(t, "toggleTip")
+                        tryVerify(() => tip.visible)
+                        verify(tip.width > t.width)
+                        const left = tip.mapToItem(host, 0, 0).x
+                        verify(left >= 0, "left " + left)
+                        verify(left + tip.width <= host.width, "right " + (left + tip.width) + " of " + host.width)
+                        t.reject("")
+                    }
+                }
+            } finally {
+                strip.x = at
+            }
+        }
+
         function test_speaker_turns_on_and_off() {
             const t = toggle("speaker")
             mouseClick(t)

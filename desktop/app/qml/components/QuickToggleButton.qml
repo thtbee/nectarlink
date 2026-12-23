@@ -132,13 +132,24 @@ FocusScope {
         running: qhover.hovered && qbtn.tip.length > 0
     }
     Rectangle {
+        id: tipBubble
         objectName: "toggleTip"
+        // Centered over the toggle, moved over where that would run past the window's edge.
+        property real shift: 0
+        function place() {
+            const host = qbtn.Window.contentItem
+            const middle = Math.round((qbtn.width - width) / 2)
+            const at = host ? qbtn.mapToItem(host, middle, 0).x : 0
+            shift = host ? Math.round(Math.max(8, Math.min(host.width - width - 8, at)) - at) : 0
+        }
+        onVisibleChanged: if (visible) place()
+        onWidthChanged: if (visible) place()
         visible: (qhover.hovered && qbtn.tip.length > 0 && !tipDelay.running)
                  || (qbtn.failure.length > 0 && failureTimer.running)
         z: 20
         width: Math.min(tipText.implicitWidth + 16, 260)
         height: tipText.implicitHeight + 10
-        x: Math.round((qbtn.width - width) / 2)
+        x: Math.round((qbtn.width - width) / 2) + shift
         y: -height - 6
         radius: Theme.radiusSm
         color: Theme.menuSurface
