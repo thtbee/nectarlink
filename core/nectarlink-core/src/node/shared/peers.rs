@@ -43,6 +43,17 @@ impl Shared {
         Ok(())
     }
 
+    /// Stores what a connected `peer` says about itself and tells the apps. They
+    /// show what's stored, never the message itself: what kind of device it is
+    /// was settled when it was paired.
+    pub(crate) fn peer_described_itself(&self, peer: &DeviceId, info: &DeviceInfo) -> crate::Result<()> {
+        self.update_peer_info(peer, info)?;
+        if let Some(stored) = self.store.get_peer(peer)?.map(|p| p.info) {
+            self.emit(NodeEvent::PeerInfoChanged { device: *peer, info: stored });
+        }
+        Ok(())
+    }
+
     /// Adds addresses `peer` can be reached at to the ones known, for dialing. Only
     /// those this device may use as it's set now stay among them, so call it for each
     /// device when that changes; a tunnel's address goes with the tunnel.

@@ -350,6 +350,42 @@ fn a_device_stays_the_phone_or_pc_it_was_paired_as() {
 }
 
 #[test]
+fn a_device_paired_as_neither_a_phone_nor_a_pc_stays_that_until_paired_again() {
+    use crate::features::{Role, role_of};
+    let store = Store::in_memory().unwrap();
+    let id = DeviceId([0x23; 32]);
+    let paired_as = DeviceInfo { kind: DeviceKind::Unknown, os: "newos".into(), ..info("Thing") };
+    store.upsert_peer(&id, &paired_as, 100).unwrap();
+    let stored = || store.get_peer(&id).unwrap().unwrap().info;
+
+    for (kind, os) in [
+        (DeviceKind::Desktop, "windows"),
+        (DeviceKind::Server, "newos"),
+        (DeviceKind::Phone, "android"),
+        // A kind this version doesn't know counts by its system.
+        (DeviceKind::Unknown, "linux"),
+        (DeviceKind::Unknown, "android"),
+        (DeviceKind::Unknown, "otheros"),
+    ] {
+        let says = DeviceInfo { kind, os: os.into(), ..info("Renamed") };
+        store.update_info(&id, &says).unwrap();
+        let now = stored();
+        assert_eq!((now.kind, now.os.as_str()), (DeviceKind::Unknown, "newos"), "{kind:?} on {os}");
+        assert_eq!(role_of(&now), None, "{kind:?} on {os}");
+        assert_eq!(now.name, "Renamed", "the rest still follows what it says");
+    }
+
+    // An update of its own system is no change of kind.
+    store.update_info(&id, &DeviceInfo { os_ver: "17".into(), ..paired_as }).unwrap();
+    assert_eq!(stored().os_ver, "17");
+
+    // Paired again, it's what it says it is now.
+    let pc = DeviceInfo { kind: DeviceKind::Desktop, os: "windows".into(), ..info("Thing") };
+    store.upsert_peer(&id, &pc, 200).unwrap();
+    assert_eq!(role_of(&stored()), Some(Role::Desktop));
+}
+
+#[test]
 fn a_paired_device_cannot_claim_another_ones_install_id_later() {
     let dir = tempfile::tempdir().unwrap();
     let store = Store::open(dir.path()).unwrap();

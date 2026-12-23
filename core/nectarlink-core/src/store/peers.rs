@@ -36,6 +36,16 @@ pub(crate) struct PeerRecord {
     pub wake_info: Option<PcWakeInfo>,
 }
 
+/// Whether `now` plays the part in a pair that `was` did when it was paired.
+/// One that had none (a kind and system this version didn't know) must still
+/// say the same kind and system.
+fn same_role(was: &DeviceInfo, now: &DeviceInfo) -> bool {
+    match crate::features::role_of(was) {
+        Some(role) => crate::features::role_of(now) == Some(role),
+        None => now.kind == was.kind && now.os == was.os,
+    }
+}
+
 impl Store {
     /// Reads `id` again into the cached peers after a write to its row. Call
     /// with `conn` held (`c`), once the write is committed. Nothing to do
@@ -140,7 +150,9 @@ impl Store {
     /// device, so a paired device can't later claim to be another one and
     /// take over its pairing and history. Nor whether it's a phone or a PC,
     /// which decides what it may ask for: it stays what it was when the user
-    /// paired it. A phone may still turn out a tablet, or a PC a server.
+    /// paired it. A phone may still turn out a tablet, or a PC a server. One
+    /// that was neither, as this version saw it, stays that until it's paired
+    /// again.
     pub fn update_info(&self, id: &DeviceId, info: &DeviceInfo) -> Result<()> {
         let screen = encode_screen(info.screen.as_ref());
         // The device and its timeline name change together.
@@ -152,8 +164,7 @@ impl Store {
                 .optional()?;
             let mut info = info.clone();
             if let Some(was) = paired_as.map(|p| p.info)
-                && let Some(role) = crate::features::role_of(&was)
-                && crate::features::role_of(&info) != Some(role)
+                && !same_role(&was, &info)
             {
                 tracing::warn!(peer = %id.short(), "a paired device says it's another kind of device now; ignored");
                 (info.kind, info.os, info.os_ver) = (was.kind, was.os, was.os_ver);
