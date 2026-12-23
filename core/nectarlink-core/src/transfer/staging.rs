@@ -209,7 +209,13 @@ pub(super) async fn receive_bytes(
         // What the last write gave back, or the unused buffer of an empty file.
         spare = out.spare.take().or(Some(piece)).filter(|buf| buf.capacity() > 0);
         // Closed here, so the part's time stays what the note says.
-        let hasher = out.idle.take().and_then(|(_, hasher)| hasher);
+        let hasher = match out.idle.take() {
+            Some((part, hasher)) => {
+                on_disk_for_sure(part).await.map_err(|e| write_failed(&e, recv))?;
+                hasher
+            }
+            None => None,
+        };
         let Some(expected) = file.blake3.clone() else { continue };
         let arrived = hasher.map(|h| h.finalize().to_hex());
         let checked = tokio::task::spawn_blocking(move || {
@@ -231,6 +237,15 @@ pub(super) async fn receive_bytes(
         }
     }
     Ok(())
+}
+
+/// Waits until what was written to `file` is on the disk. Android keeps writes to
+/// Downloads back, and says that the phone is full only then. Elsewhere a write says so.
+async fn on_disk_for_sure(file: std::fs::File) -> std::io::Result<()> {
+    if !cfg!(target_os = "android") {
+        return Ok(());
+    }
+    tokio::task::spawn_blocking(move || file.sync_all()).await.map_err(std::io::Error::other)?
 }
 
 /// Moves complete files where the user finds them; returns their paths.

@@ -288,8 +288,12 @@ impl Node {
 
         let dest_incoming = shared.downloads_dir().join(transfer::INCOMING_STAGING_DIR);
         let dest_for_clean = dest_incoming.clone();
+        let saves = cfg!(target_os = "android").then(|| shared.downloads_dir());
         let dest_clean = tokio::task::spawn_blocking(move || {
             transfer::clean_incoming(&dest_for_clean);
+            if let Some(saves) = saves {
+                crate::storage::clear_save_parts(&saves);
+            }
         });
         if tokio::time::timeout(STARTUP_CLEAN_TIMEOUT, dest_clean).await.is_err() {
             tracing::debug!(
