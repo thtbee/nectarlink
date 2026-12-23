@@ -323,6 +323,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Pair with the phone's camera before setup is done.** After scanning the PC's code, the phone stayed on
+  setup's first page and never showed the code to compare. It goes to pairing now, and on to what's left
+  of setup after it. Opening the same code again asks again.
+- **No black strip on top of other apps while something is shared to NectarLink**
+  ([#1657](https://github.com/thtbee/nectarlink/issues/1657),
+  [#1672](https://github.com/thtbee/nectarlink/issues/1672)).
+- **Music comes back after a call with more players on Windows,** and Play works again in players that
+  don't say they were paused.
 - **The PC's Files view works without showing the phone in File Explorer.** It needed that switch on too, and
   said the phone doesn't share its files when it was off.
 - **With Connect over mobile data off, NectarLink contacts no relay server at all.** A device on the same

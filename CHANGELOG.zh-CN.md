@@ -189,6 +189,12 @@ missing.
 
 ### Fixed
 
+- Pair with the phone's camera before setup is done
+  设置完成前也可用手机相机扫码配对
+- No black strip on top of other apps while something is shared to NectarLink
+  分享到 NectarLink 时，屏幕顶部不再出现黑条
+- Music comes back after a call with more players on Windows
+  通话结束后，Windows 上更多播放器会恢复播放
 - The PC's Files view works without showing the phone in File Explorer
   电脑的文件视图无需在文件资源管理器中显示手机也能使用
 - With Connect over mobile data off, NectarLink contacts no relay server at all
