@@ -11,6 +11,8 @@ pub(crate) struct Options {
     pub(crate) minimized: bool,
     /// Started by the updater's relauncher, as the new version.
     pub(crate) updated: bool,
+    /// Opened in place of a copy whose core stopped (`core_stop`), and why.
+    pub(crate) reopened: Option<core_stop::Why>,
     /// `--send-to <device> <files…>`: Explorer's "Send to" menu.
     pub(crate) send_to: Option<(String, Vec<PathBuf>)>,
     /// `--share <targets…>`: Windows Share sheet or CLI share invocation.
@@ -71,6 +73,10 @@ pub(crate) struct Options {
     /// folder instead of the compiled module, see `dev_qml`.
     #[cfg(debug_assertions)]
     pub(crate) qml_from: Option<PathBuf>,
+    /// `--stop-core-after <seconds>` (debug builds only): stops the core that
+    /// long after the start, as Windows running out of resources does.
+    #[cfg(debug_assertions)]
+    pub(crate) stop_core_after: Option<u64>,
 }
 
 #[cfg(windows)]
@@ -192,6 +198,17 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
             Some(platform::update_off::SET_UP_ARG) => {
                 in_share = false;
                 options.set_up_update_choices = true;
+            }
+            Some(core_stop::REOPENED_ARG) => {
+                in_share = false;
+                options.reopened = Some(core_stop::Why::parse(
+                    args.next().and_then(|a| a.into_string().ok()).as_deref().unwrap_or(""),
+                ));
+            }
+            #[cfg(debug_assertions)]
+            Some(core_stop::STOP_CORE_ARG) => {
+                in_share = false;
+                options.stop_core_after = args.next().and_then(|a| a.to_str()?.parse().ok());
             }
             Some(updater::UPDATED_ARG) => {
                 in_share = false;

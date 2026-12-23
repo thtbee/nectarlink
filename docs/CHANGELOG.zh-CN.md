@@ -203,6 +203,8 @@ missing.
 
 - Beside this PC goes over quickly when you mean it, and not when you don't
   鼠标移到旁边的设备更快，也不再误移过去
+- NectarLink reopens itself when Windows runs out of resources
+  Windows 系统资源耗尽时，NectarLink 会自动重新打开
 - Page Up and Page Down go to the next Reel
   Page Up 和 Page Down 可完整切换 Reels 视频
 - Dragging from the Files app to the screen's edge brings out the pill

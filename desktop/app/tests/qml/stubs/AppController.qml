@@ -17,6 +17,9 @@ QtObject {
     signal islandShowRequested()
     property bool islandHiddenForTray: false
     function setIslandHidden(hidden) { islandHiddenForTray = Boolean(hidden) }
+    property int reopenAppCalls: 0
+    function reopenApp() { reopenAppCalls++ }
+    function noteMainWindow(shown) {}
     property var workAreaForTest: null
     function workArea() { return workAreaForTest }
     // What's around Nectar Island (#949), set by the tests.

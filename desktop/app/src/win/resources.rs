@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What this process holds, for the crash record when Windows won't start a
-//! thread (#1222): its threads, handles and private memory, and how much
-//! memory Windows has left to give. Counts and sizes only, so a report tells
-//! a leak in the app from a PC short of memory.
+//! thread (#1222) or has no resources left for its connections (#1698): its
+//! threads, handles, private memory and non-paged pool, how much memory
+//! Windows has left to give, and the whole PC's non-paged pool and handles.
+//! Counts and sizes only, so a report tells a leak in the app from one in
+//! another program or a driver.
 
 #![allow(unsafe_code)]
 
@@ -12,9 +14,12 @@ use windows::Win32::{
         Diagnostics::ToolHelp::{
             CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
         },
-        ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX},
+        ProcessStatus::{
+            GetPerformanceInfo, GetProcessMemoryInfo, PERFORMANCE_INFORMATION, PROCESS_MEMORY_COUNTERS,
+            PROCESS_MEMORY_COUNTERS_EX,
+        },
         SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
-        Threading::{GetCurrentProcess, GetCurrentProcessId, GetProcessHandleCount},
+        Threading::{GetCurrentProcess, GetCurrentProcessId, GetProcessHandleCount, TerminateProcess},
     },
 };
 
@@ -30,7 +35,7 @@ pub fn describe() -> Option<String> {
     };
     // SAFETY: `counters` is a PROCESS_MEMORY_COUNTERS_EX of the size given, which
     // Windows accepts in place of the shorter PROCESS_MEMORY_COUNTERS.
-    let private = unsafe {
+    let own = unsafe {
         GetProcessMemoryInfo(
             GetCurrentProcess(),
             std::ptr::from_mut(&mut counters).cast::<PROCESS_MEMORY_COUNTERS>(),
@@ -38,7 +43,10 @@ pub fn describe() -> Option<String> {
         )
     }
     .ok()
-    .map(|()| counters.PrivateUsage as u64);
+    .map(|()| Own {
+        private: counters.PrivateUsage as u64,
+        nonpaged: counters.QuotaNonPagedPoolUsage as u64,
+    });
     let mut status =
         MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
     // SAFETY: `status` is a MEMORYSTATUSEX with its length set.
@@ -47,7 +55,37 @@ pub fn describe() -> Option<String> {
         commit_limit: status.ullTotalPageFile,
         load: status.dwMemoryLoad,
     });
-    summary(own_threads(), handles, private, system)
+    let size = std::mem::size_of::<PERFORMANCE_INFORMATION>() as u32;
+    let mut info = PERFORMANCE_INFORMATION { cb: size, ..Default::default() };
+    // SAFETY: `info` is a PERFORMANCE_INFORMATION of the size given.
+    let pc = unsafe { GetPerformanceInfo(&mut info, size) }.ok().map(|()| Pc {
+        nonpaged: (info.KernelNonpaged as u64).saturating_mul(info.PageSize as u64),
+        handles: info.HandleCount,
+    });
+    summary(own_threads(), handles, own, system, pc)
+}
+
+/// Ends this process now, with nothing run on the way out: what a normal exit
+/// runs (each DLL's own clean-up) can wait for a thread that never answers.
+pub fn end_now() -> ! {
+    // SAFETY: the current process's pseudo-handle.
+    let _ = unsafe { TerminateProcess(GetCurrentProcess(), 0) };
+    // Only if Windows refused.
+    std::process::exit(0)
+}
+
+/// What Windows says this process uses, in bytes.
+struct Own {
+    private: u64,
+    /// Kernel memory that's never paged out, mostly for sockets and handles.
+    nonpaged: u64,
+}
+
+/// What the whole PC uses: what runs out when Windows answers with error 1450
+/// or 10055.
+struct Pc {
+    nonpaged: u64,
+    handles: u32,
 }
 
 /// What Windows says about its memory.
@@ -64,8 +102,9 @@ struct System {
 fn summary(
     threads: Option<u32>,
     handles: Option<u32>,
-    private: Option<u64>,
+    own: Option<Own>,
     system: Option<System>,
+    pc: Option<Pc>,
 ) -> Option<String> {
     const MB: u64 = 1024 * 1024;
     let mut parts = Vec::new();
@@ -75,12 +114,17 @@ fn summary(
     if let Some(handles) = handles {
         parts.push(format!("handles {handles}"));
     }
-    if let Some(private) = private {
-        parts.push(format!("private {} MB", private / MB));
+    if let Some(own) = own {
+        parts.push(format!("private {} MB", own.private / MB));
+        parts.push(format!("non-paged pool {} KB", own.nonpaged / 1024));
     }
     if let Some(system) = system {
         parts.push(format!("commit free {} of {} MB", system.commit_free / MB, system.commit_limit / MB));
         parts.push(format!("memory load {}%", system.load));
+    }
+    if let Some(pc) = pc {
+        parts.push(format!("PC non-paged pool {} MB", pc.nonpaged / MB));
+        parts.push(format!("PC handles {}", pc.handles));
     }
     (!parts.is_empty()).then(|| parts.join(", "))
 }
@@ -117,14 +161,17 @@ mod tests {
     fn the_summary_is_counts_and_sizes() {
         let system =
             System { commit_free: 300 * 1024 * 1024, commit_limit: 16 * 1024 * 1024 * 1024, load: 97 };
+        let own = Own { private: 2048 * 1024 * 1024, nonpaged: 300 * 1024 };
+        let pc = Pc { nonpaged: 6 * 1024 * 1024 * 1024, handles: 412_000 };
         assert_eq!(
-            summary(Some(4100), Some(52000), Some(2048 * 1024 * 1024), Some(system)).as_deref(),
+            summary(Some(4100), Some(52000), Some(own), Some(system), Some(pc)).as_deref(),
             Some(
-                "threads 4100, handles 52000, private 2048 MB, commit free 300 of 16384 MB, memory load 97%"
+                "threads 4100, handles 52000, private 2048 MB, non-paged pool 300 KB, \
+                 commit free 300 of 16384 MB, memory load 97%, PC non-paged pool 6144 MB, PC handles 412000"
             )
         );
-        assert_eq!(summary(Some(80), None, None, None).as_deref(), Some("threads 80"));
-        assert_eq!(summary(None, None, None, None), None);
+        assert_eq!(summary(Some(80), None, None, None, None).as_deref(), Some("threads 80"));
+        assert_eq!(summary(None, None, None, None, None), None);
     }
 
     #[test]
@@ -132,5 +179,6 @@ mod tests {
         let line = describe().expect("Windows answers for its own process");
         assert!(line.contains("threads "), "{line}");
         assert!(line.contains("commit free "), "{line}");
+        assert!(line.contains("PC non-paged pool "), "{line}");
     }
 }

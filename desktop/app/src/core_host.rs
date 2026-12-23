@@ -29,6 +29,9 @@ use crate::{
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 
+/// The threads the core's tasks run on.
+pub const WORKER_THREADS: usize = 2;
+
 #[derive(Debug)]
 pub struct CoreHost {
     pub(crate) runtime: Runtime,
@@ -178,7 +181,7 @@ pub fn spawn(fut: impl Future<Output = ()> + Send + 'static) {
 /// Creates the runtime and starts the node in the background.
 pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<&'static CoreHost> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(2)
+        .worker_threads(WORKER_THREADS)
         .thread_name("nectarlink-core")
         .enable_all()
         .build()?;
@@ -1233,6 +1236,11 @@ fn next_pc_active_send(
 /// Stops the node (telling connected devices) and the runtime.
 pub fn shutdown() {
     let Some(host) = HOST.get() else { return };
+    // Its timers stopped too, so the limit below would never pass.
+    if crate::core_stop::stopped() {
+        tracing::info!("the core had stopped; nothing to shut down");
+        return;
+    }
     if let Some(node) = host.node.get().cloned() {
         let done =
             host.runtime.block_on(async { tokio::time::timeout(SHUTDOWN_TIMEOUT, node.shutdown()).await });

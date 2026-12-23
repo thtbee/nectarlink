@@ -284,6 +284,10 @@ fn answer(user: &str, requested: Option<DeviceId>) -> (wire::Status, Vec<u8>) {
         return (wire::Status::NotEnrolled, Vec::new());
     }
     let mut last = wire::Status::PhoneAway;
+    // No answer would ever come, and no time limit would end the wait.
+    if crate::core_stop::stopped() {
+        return (wire::Status::Failed, Vec::new());
+    }
     for phone in phones {
         let asked = crate::core_host::host().runtime.block_on(async {
             tokio::time::timeout(std::time::Duration::from_secs(35), node.unlock_password(phone, user)).await
