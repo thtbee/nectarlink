@@ -27,6 +27,7 @@ Item {
             rows: [
                 { toggle: "notifications", feature: "notifications.mirror", title: "Notifications", kinds: ["phone"] },
                 { toggle: "toggles", feature: "toggles.volume", title: "Phone controls", kinds: ["phone"] },
+                { toggle: "media", feature: "media.phone_control", iphoneFeature: "media.pc_control", title: "Media", kinds: ["phone"] },
                 { toggle: "clipboard", feature: ["clipboard.pc_to_phone", "clipboard.auto_phone_to_pc"], title: "Clipboard", kinds: ["phone"] }
             ]
         }
@@ -65,7 +66,7 @@ Item {
             "media.play_on_phone", "files.storage", "files.browse_phone", "files.recordings", "notifications.mirror",
             "calls.alerts", "calls.control", "media.phone_control", "messages.sms", "calls.log", "calls.dial", "calls.audio"]
         readonly property var works: ["files.send", "clipboard.pc_to_phone", "device.find_phone", "device.battery",
-            "device.links_to_phone"]
+            "device.links_to_phone", "media.pc_control"]
 
         function states(changes) {
             const out = {}
@@ -151,7 +152,7 @@ Item {
             AppController.currentDevice = 0
             AppController.peerPermissionsFor = { iphone: { power: "", permissions: [], allows: ["clipboard"], canAsk: true } }
             AppController.deviceTogglesFor = { iphone: [{ name: "notifications", on: true }, { name: "toggles", on: true },
-                                                         { name: "clipboard", on: true }] }
+                                                         { name: "media", on: true }, { name: "clipboard", on: true }] }
             Photos.clear()
             Photos.status = "ready"
             Photos.limited = false
@@ -295,6 +296,9 @@ Item {
             verify(controls.reasonMuted)
             verify(!find(section, "toggle:toggles").visible)
             compare(find(section, "row:notifications").reason, "Not on iPhone yet.")
+            // The switch an iPhone has a use for: this PC's media.
+            compare(find(section, "row:media").reason, "")
+            verify(find(section, "toggle:media").visible)
             // The one tap form, without a word on what would make it automatic.
             compare(find(section, "row:clipboard").reason, "Copies on Anna's iPhone come over when you share them.")
             verify(find(section, "toggle:clipboard").visible)

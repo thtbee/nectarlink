@@ -199,7 +199,11 @@ Item {
             && (row.platforms === undefined || row.platforms.indexOf(Qt.platform.os) >= 0)
     }
 
-    function featureFor(row, role) {
+    // A row can name another feature for an iPhone (`iphoneFeature`): one the
+    // others need none for, or the part of the switch an iPhone has.
+    function featureFor(row, role, deviceId) {
+        if (row.iphoneFeature !== undefined && Iphone.is(deviceId))
+            return row.iphoneFeature
         return role === "pc" ? (row.pcFeature || "") : (row.feature || "")
     }
 
@@ -208,7 +212,7 @@ Item {
     // its features does (Talk through this PC: call sound, or an app's voice
     // chat); every other row needs all of them.
     function rowBlocker(row, deviceId, deviceName, role) {
-        return blocker(deviceId, deviceName, featureFor(row, role), Boolean(row.anyFeature))
+        return blocker(deviceId, deviceName, featureFor(row, role, deviceId), Boolean(row.anyFeature))
     }
 
     // The devices for the Rust side, as JSON [{ id, role }].
