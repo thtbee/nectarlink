@@ -13,30 +13,34 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Headers, interfaces and the simulator test, side by side
+      - name: Start the simulator
         run: |
-          xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | head -40
-          mkdir -p out
-          (
-            dev=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}")
-            xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null
-            echo "booted $dev"
-          ) > out/boot.txt 2>&1 &
-          boot=$!
-          (
-            sdk=$(xcrun --sdk iphoneos --show-sdk-path); fw="$sdk/System/Library/Frameworks"
-            mkdir -p sdk
-            for f in BackgroundTasks AppIntents WidgetKit VisionKit PhotosUI Photos QuickLook UniformTypeIdentifiers UserNotifications ActivityKit Social Intents UIKit Foundation SwiftUI SwiftUICore Observation; do
-              mkdir -p "sdk/$f"
-              cp -RL "$fw/$f.framework/Headers" "sdk/$f/" 2>/dev/null
-              find "$fw/$f.framework/Modules" "$sdk/usr/lib/swift/$f.swiftmodule" -name "arm64-apple-ios.swiftinterface" -exec cp {} "sdk/$f/$f.swiftinterface" \; 2>/dev/null
-            done
-            find "$sdk/System/Library" -path "*_PhotosUI_SwiftUI*" -name "arm64-apple-ios.swiftinterface" -exec cp {} sdk/PhotosUI/SwiftUI.swiftinterface \;
-            find "$sdk/System/Library" -path "*_AppIntents_*" -name "arm64-apple-ios.swiftinterface" | while read -r p; do cp "$p" "sdk/AppIntents/$(echo "$p" | grep -oE '_AppIntents_[A-Za-z]+' | head -1).swiftinterface"; done
-            tar czf out/sdk.tgz sdk
-          ) &
-          dump=$!
-          wait $dump; wait $boot; cat out/boot.txt
+          dev=$(xcrun simctl list devices available | grep -A8 -- "-- iOS 27.0 --" | grep "iPhone 17 " | grep -oE "[0-9A-F-]{36}")
+          echo "DEV=$dev" >> "$GITHUB_ENV"
+          nohup bash -c "xcrun simctl boot $dev; xcrun simctl bootstatus $dev -b" > "$RUNNER_TEMP/boot.txt" 2>&1 &
+      - name: The SDK's headers and interfaces
+        shell: bash
+        run: |
+          set +e
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path); fw="$sdk/System/Library/Frameworks"
+          mkdir -p sdk
+          for f in BackgroundTasks AppIntents WidgetKit VisionKit PhotosUI Photos QuickLook QuickLookThumbnailing UniformTypeIdentifiers UserNotifications ActivityKit CoreText UIKit Foundation SwiftUI SwiftUICore Observation AVFoundation; do
+            mkdir -p "sdk/$f"
+            [ -d "$fw/$f.framework/Headers" ] && cp -RL "$fw/$f.framework/Headers" "sdk/$f/"
+            find -L "$fw/$f.framework/Modules" "$sdk/usr/lib/swift/$f.swiftmodule" -name "arm64-apple-ios.swiftinterface" 2>/dev/null | head -1 | xargs -I{} cp {} "sdk/$f/$f.swiftinterface"
+          done
+          find "$sdk/System/Library" "$sdk/System/Cryptexes" -path "*/_*_*.framework/*" -name "arm64-apple-ios.swiftinterface" 2>/dev/null | grep -E "_(PhotosUI|AppIntents|QuickLook|VisionKit)_|_SwiftUI" | while read -r p; do
+            cp "$p" "sdk/$(echo "$p" | grep -oE "_[A-Za-z]+_[A-Za-z]+\.framework" | head -1).swiftinterface"
+          done
+          tar czf sdk.tgz sdk; ls -la sdk.tgz sdk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-sdk
+          path: sdk.tgz
+          retention-days: 7
+      - name: Background tasks in the simulator
+        run: |
+          xcrun simctl bootstatus "$DEV"
           bash .github/probe/run.sh out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

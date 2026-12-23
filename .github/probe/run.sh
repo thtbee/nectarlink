@@ -27,7 +27,7 @@ PLIST
 done
 for variant in none processing; do
   xcrun simctl launch --console-pty booted "app.nectarlink.probe.$variant" > "$out/run-$variant.txt" 2>&1 &
-  pid=$!; ( sleep 45; kill $pid 2>/dev/null ) & wait $pid
+  for _ in $(seq 45); do sleep 1; grep -q "PROBE DONE" "$out/run-$variant.txt" && break; done
   echo "== $variant"; cat "$out/run-$variant.txt"
 done
 xcrun simctl spawn booted log show --last 3m --style compact \
