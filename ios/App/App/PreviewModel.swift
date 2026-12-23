@@ -2,6 +2,7 @@
 #if DEBUG
 import Foundation
 import NectarlinkCore
+import Synchronization
 
 /// Made-up states for Xcode's previews and the UI tests. The app you install has none of it.
 ///
@@ -22,6 +23,23 @@ enum PreviewModel {
         case pcTooOld = "pc-too-old"
         case needsPairingAgain = "needs-pairing-again"
         case startFailed = "start-failed"
+        /// Restarted and not unlocked since.
+        case locked
+        /// Pairing, at each of its steps.
+        case pair
+        case pairConnecting = "pair-connecting"
+        case pairCompare = "pair-compare"
+        case paired
+        case pairNoAnswer = "pair-no-answer"
+        case pairNoNetwork = "pair-no-network"
+        case pairNetworkRefused = "pair-network-refused"
+        case pairTooOld = "pair-too-old"
+        /// A link from the Camera app.
+        case pairLink = "pair-link"
+        /// The PC looks for this iPhone.
+        case ringing
+        case linkArrived = "link-arrived"
+        case unlockAsked = "unlock-asked"
     }
 
     /// The state asked for on the command line.
@@ -67,8 +85,57 @@ enum PreviewModel {
             model.setStatus(.needsPairingAgain)
         case .startFailed:
             model.setStatus(.failed)
+        case .locked:
+            model.setStatus(.waitingForUnlock)
+        case .pair, .pairConnecting, .pairCompare, .paired, .pairNoAnswer, .pairNoNetwork, .pairTooOld:
+            model.startPreview()
+        case .pairNetworkRefused:
+            model.startPreview()
+            model.localNetwork = .refused
+        case .pairLink:
+            break
+        case .ringing:
+            model.preview(PreviewNode(), pcs: [pc()])
+            model.apply([.ring(id: studio, on: true)])
+        case .linkArrived:
+            model.preview(PreviewNode(), pcs: [pc()])
+            if let url = URL(string: "https://nectarlink.org/guide") {
+                model.arrivals.add(Arrival(id: "link", pc: studio, pcName: "Studio PC", kind: .link(url)))
+            }
+        case .unlockAsked:
+            model.preview(PreviewNode(), pcs: [pc()])
+            let desk = model.unlockDesk
+            Task { _ = await desk.ask(UnlockQuestion(.unlock, pc: studio, pcName: "Studio PC", accountName: "Alex")) }
         }
+        model.welcomeSeen = state != .firstRun
         return model
+    }
+
+    /// Opens the pairing sheet at the step `state` is about.
+    @MainActor
+    static func prepare(_ flow: PairingFlow, _ router: Router, _ state: State) {
+        let compared = PairingFlow.Comparison(peer: studio, code: "482913", name: "Studio PC", system: "Windows")
+        let trouble = { (failure: PairingFailure, why: PairingUnreached?, network: AppModel.LocalNetwork) in
+            PairingFlow.Step.failed(.from(failure, unreached: why, network: network))
+        }
+        let step: PairingFlow.Step? = switch state {
+        case .pair: .looking
+        case .pairConnecting: .connecting(name: "Studio PC")
+        case .pairCompare: .comparing(compared)
+        case .paired: .paired(id: studio, name: "Studio PC")
+        case .pairNoAnswer: trouble(.unreachable, .noAnswer, .ok)
+        case .pairNoNetwork: trouble(.unreachable, .noNetwork, .noWifi)
+        case .pairNetworkRefused: trouble(.unreachable, .noAnswer, .refused)
+        case .pairTooOld: trouble(.tooOld, nil, .ok)
+        default: nil
+        }
+        if let step {
+            flow.show(step)
+            router.sheet = .pair
+        }
+        if state == .pairLink, let link = PairingLink("nectarlink://pair?v=0&id=\(studio)&s=c2VjcmV0&n=Studio%20PC") {
+            router.sheet = .pairFromLink(link)
+        }
     }
 
     static func pc(connection: PC.Connection = .connected(.init(roundTrip: 4))) -> PC {
@@ -128,12 +195,22 @@ enum PreviewModel {
 /// takes what a screen asks for without doing it. A call that isn't overridden here would
 /// crash, so a screen that starts to use one adds it.
 final class PreviewNode: NectarlinkNode, @unchecked Sendable {
+    /// What the screens read, and how the PC answers them.
+    let screens = Mutex(PreviewScreens())
+
+    /// Where its events go. Set before anything else uses it.
+    nonisolated(unsafe) var send: (@MainActor @Sendable ([Event]) -> Void)?
+
     convenience init() { self.init(noHandle: .init()) }
+
+    private static let studioInfo = DeviceInfo(
+        name: "Studio PC", kind: .desktop, os: "windows", osVersion: "11", model: nil, accent: nil
+    )
 
     override func deviceId() -> String { "this-iphone" }
     override func pairedDevices() throws -> [PairedDevice] { [] }
     override func replacedDevices() throws -> [ReplacedDevice] { [] }
-    override func discoveredDevices() -> [DiscoveredDevice] { [] }
+    override func discoveredDevices() -> [DiscoveredDevice] { [DiscoveredDevice(id: PreviewModel.studio, name: "Studio PC")] }
     override func peerOffers(id: String, capability: String) throws -> Bool { true }
     override func capabilities(id: String) throws -> [Feature] { [] }
     override func setReconnect(id: String, on: Bool) throws {}
@@ -143,27 +220,170 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func refresh() async {}
     override func networkChanged() async {}
     override func shutdown() async {}
+    override func suspend(deadlineMs: UInt32) async {}
+    override func resume() async {}
+    override func stopRinging() async throws {}
+    override func reportLogAnswer(id: String, share: Bool) async throws {}
+    override func unlockFromPhone(id: String) async throws {}
+    override func setAwayMode(enabled: Bool) {}
+    override func updateDeviceInfo(info: DeviceInfo) async {}
 
     override func setDiscoveryFast(fast: Bool) {}
     override func pairingStartQr() async throws -> String { "" }
     override func pairingJoin(link: String) async throws {}
-    override func pairingJoinCompared(link: String) async throws {}
-    override func pairingStartNearby(peer: String) async throws {}
+    override func pairingJoinCompared(link: String) async throws { await showCode() }
+    override func pairingStartNearby(peer: String) async throws { await showCode() }
     override func pairingUnreached() -> PairingUnreached? { nil }
-    override func pairingAnswer(peer: String, code: String, codesMatch: Bool) throws {}
+    override func pairingAnswer(peer: String, code: String, codesMatch: Bool) throws {
+        guard codesMatch else { return }
+        let device = PairedDevice(
+            id: PreviewModel.studio, info: Self.studioInfo, pairedAt: 1, link: .online(relayed: false, rttMs: 4),
+            canWake: true, reconnect: true
+        )
+        Task { await send?([.deviceAdded(device: device), .paired(device: device)]) }
+    }
+
+    private func showCode() async {
+        await send?([.pairingCode(peer: PreviewModel.studio, code: "482913", device: Self.studioInfo, asked: false)])
+    }
+
     override func pairingCancel() {}
 
-    override func sendQueue(peerId: String?) throws -> [FfiQueueItem] { [] }
-    override func clipboardHistoryEnabled() -> Bool { true }
-    override func clipboardHistory(query: String?) -> [ClipboardHistoryEntry] { [] }
+    // MARK: Screens
+
+    /// Counts the call, and fails it when the state says so.
+    private func note(_ call: String) throws {
+        let error = screens.withLock { screens in
+            screens.calls.append(call)
+            return screens.errors[call]
+        }
+        if let error { throw error }
+    }
+
+    private func change(_ edit: (inout PreviewScreens) -> Void, _ events: [Event]) {
+        screens.withLock { edit(&$0) }
+        Task { await send?(events) }
+    }
+
+    override func sendQueue(peerId: String?) throws -> [FfiQueueItem] { screens.withLock { $0.queue } }
+    override func cancelQueueItem(id: String) throws -> Bool {
+        change({ $0.queue.removeAll { $0.id == id } }, [.queueChanged])
+        return true
+    }
+    override func retryQueueItem(id: String) throws -> Bool {
+        change({ screens in
+            guard let index = screens.queue.firstIndex(where: { $0.id == id }) else { return }
+            screens.queue[index].status = .waiting
+        }, [.queueChanged])
+        return true
+    }
+    override func pauseTransfer(transferId: String) {}
+    override func resumeTransfer(transferId: String) {}
+    override func cancelTransfer(transferId: String) {}
+
+    override func timelinePage(kind: TimelineKind?, deviceId: String?, search: String?, offset: UInt32, limit: UInt32) throws -> TimelinePage {
+        let found = screens.withLock { $0.timeline }.filter { entry in
+            (kind == nil || entry.kind == kind) && (deviceId == nil || entry.deviceId == deviceId)
+                && (search == nil || (entry.title + entry.detail).localizedStandardContains(search ?? ""))
+        }
+        let page = Array(found.dropFirst(Int(offset)).prefix(Int(limit)))
+        return TimelinePage(items: page, hasMore: found.count > Int(offset) + page.count, total: UInt32(found.count))
+    }
+    override func deleteTimelineEntry(id: Int64) throws -> Bool {
+        change({ $0.timeline.removeAll { $0.id == id } }, [.timelineChanged])
+        return true
+    }
+    override func clearTimeline() throws { change({ $0.timeline.removeAll { $0.kind != .message } }, [.timelineChanged]) }
+    override func timelineRetention() throws -> TimelineRetention { TimelineRetention(maxDays: 30, maxEntries: 5_000) }
+    override func setTimelineRetention(maxDays: UInt32, maxEntries: UInt32) throws {}
+    override func clearAllLocalData() throws {
+        change({
+            $0.timeline = []
+            $0.clips = []
+        }, [.timelineChanged, .clipboardHistoryChanged])
+    }
+
+    override func clipboardHistoryEnabled() -> Bool { screens.withLock { $0.keepsClips } }
+    override func setClipboardHistoryEnabled(enabled: Bool) throws { change({ $0.keepsClips = enabled }, [.clipboardHistoryChanged]) }
+    override func clipboardHistory(query: String?) -> [ClipboardHistoryEntry] { screens.withLock { $0.clips } }
+    override func clipboardHistoryImage(id: String) -> Data? { screens.withLock { $0.pictures[id] } }
+    override func pinClipboardHistory(id: String, pinned: Bool) -> Bool {
+        change({ screens in
+            guard let index = screens.clips.firstIndex(where: { $0.id == id }) else { return }
+            screens.clips[index].pinned = pinned
+        }, [.clipboardHistoryChanged])
+        return true
+    }
+    override func deleteClipboardHistory(id: String) -> Bool {
+        change({ $0.clips.removeAll { $0.id == id } }, [.clipboardHistoryChanged])
+        return true
+    }
+    override func clearClipboardHistory() throws { change({ $0.clips = [] }, [.clipboardHistoryChanged]) }
+    override func copyClipboardHistory(id: String) throws { try note("copy") }
+    override func resendClipboardHistory(clipId: String, deviceId: String) async throws { try note("resend") }
+    override func sendClipboardRich(id: String, text: String, html: String?, rtf: String?) async throws { try note("clipboard") }
+    override func sendClipboardImage(id: String, mime: String, bytes: Data) async throws { try note("clipboard") }
+    override func openLink(id: String, url: String) async throws { try note("link") }
+
+    override func sendChat(id: String, text: String) async throws -> String {
+        try note("chat")
+        let note = UUID().uuidString
+        change({ $0.timeline.insert(PreviewScreens.note(note, text, incoming: false, at: .now), at: 0) }, [.timelineChanged])
+        return note
+    }
+    override func editChat(id: String, noteId: String, text: String) async throws {
+        change({ screens in
+            guard let index = screens.timeline.firstIndex(where: { $0.refId == "chat:\(noteId)" }) else { return }
+            screens.timeline[index].detail = text
+        }, [.timelineChanged])
+    }
+    override func deleteChat(id: String, noteId: String) async throws {
+        change({ $0.timeline.removeAll { $0.refId == "chat:\(noteId)" } }, [.timelineChanged])
+    }
+    override func clearChatNotes(deviceId: String) throws { change({ $0.timeline.removeAll { $0.kind == .message } }, [.timelineChanged]) }
+
+    override func pcPower(id: String, sleep: Bool) async throws { try note(sleep ? "sleep" : "lock") }
+    override func pcHibernate(id: String) async throws { try note("hibernate") }
+    override func pcScreenOff(id: String) async throws { try note("screenOff") }
+    override func pcRestart(id: String) async throws { try note("restart") }
+    override func pcShutdown(id: String) async throws { try note("shutDown") }
+    override func setPcAudio(id: String, volume: UInt8?, muted: Bool?) async throws { try note("audio") }
+    override func setPcAudioOutput(id: String, output: String) async throws { try note("output") }
+    override func setPcRadio(id: String, wifi: Bool?, bluetooth: Bool?) async throws { try note("radio") }
+    override func mediaCommand(id: String, player: String, action: MediaAction, position: UInt64?) async throws { try note("media") }
+
+    override func deckImage(id: String, image: String) throws -> Data? { screens.withLock { $0.pictures[image] } }
+    override func deckPress(id: String, tile: String) async throws { try note("deck") }
+
+    override func remoteCheck(id: String) async throws { try note("check") }
+    override func remoteMove(id: String, dx: Float, dy: Float) async throws { try note("move") }
+    override func remoteScroll(id: String, dx: Float, dy: Float, fast: Bool) async throws { try note("scroll") }
+    override func remoteLaser(id: String, on: Bool, x: Float, y: Float) async throws { try note(on ? "laser" : "laserOff") }
+    override func remoteButton(id: String, button: String, action: String) async throws { try note("button \(button) \(action)") }
+    override func remoteGesture(id: String, gesture: String) async throws { try note("gesture \(gesture)") }
+    override func remoteText(id: String, text: String) async throws { try note("text \(text)") }
+    override func remoteKey(id: String, key: String, mods: [String]) async throws { try note("key \((mods + [key]).joined(separator: "+"))") }
+    override func remoteSlide(id: String, action: String) async throws { try note("slide \(action)") }
+
+    override func deviceToggles(id: String) throws -> [DeviceToggle] {
+        ["clipboard_receive", "files", "links"].map { DeviceToggle(name: $0, enabled: true) } + [DeviceToggle(name: "unlock", enabled: false)]
+    }
+    override func setDeviceToggle(id: String, name: String, enabled: Bool) throws { try note("toggle \(name)") }
+    override func reportAsk(id: String, log: Bool, justNow: Bool) async -> ReportPeer { log ? .asking : .included }
 }
 
 extension AppModel {
     /// Puts made-up PCs in, connected to a core that does nothing.
     func preview(_ node: NectarlinkNode, pcs: [PC]) {
+        (node as? PreviewNode)?.send = { [weak self] events in self?.apply(events) }
         setPreviewNode(node)
         show(CoreSnapshot(pcs: pcs))
         setStatus(.running)
+    }
+
+    /// Stands in for the core's first start.
+    func startPreview() {
+        if node == nil { preview(PreviewNode(), pcs: []) }
     }
 }
 #endif

@@ -238,7 +238,9 @@ private struct HomeTiles: View {
             tile("remote", String(localized: "remote.title", defaultValue: "Remote"), .remote, needsPC: true) { router.jump(to: .remote) }
             tile("deck", String(localized: "deck.title", defaultValue: "Deck"), .deck) { router.open(.deck(pc.id)) }
             tile("scan", String(localized: "home.scan", defaultValue: "Scan"), .scan) { router.sheet = .scan }
-            if PowerAction.lock.isOffered(by: pc) || !pc.isConnected {
+            if pc.canBeUnlocked {
+                tile("unlock", PC.unlockTitle, .unlock) { Task { await model.unlock(pc.id) } }
+            } else if PowerAction.lock.isOffered(by: pc) || !pc.isConnected {
                 NLTile(PowerAction.lock.title, icon: .lock, state: !pc.isConnected ? .unavailable : isLocking ? .loading : lockFailed ? .failed : .normal) { lock() }
                     .accessibilityIdentifier("home.tile.lock")
             }

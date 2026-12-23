@@ -236,6 +236,10 @@ private struct PowerSection: View {
         let offered = PowerAction.allCases.filter { $0.isOffered(by: pc) }
         if !offered.isEmpty || pc.offers("device.ring") {
             NLSection(String(localized: "controls.pc", defaultValue: "This PC")) {
+                if pc.canBeUnlocked {
+                    NLRow(PC.unlockTitle, icon: .unlock) { Task { await model.unlock(pc.id) } }
+                        .accessibilityIdentifier("controls.unlock")
+                }
                 ForEach(offered) { action in
                     NLRow(action.title, icon: action.icon, isLoading: running == action, isDanger: action.asks) {
                         if action.asks { asking = action } else { run(action) }
@@ -280,4 +284,11 @@ private struct PowerSection: View {
             isRinging = false
         }
     }
+}
+
+extension PC {
+    /// It's locked, and this iPhone may unlock it.
+    var canBeUnlocked: Bool { isConnected && deckState?.locked == true && canUse("device.unlock_from_phone") }
+
+    static var unlockTitle: String { String(localized: "pc.unlock", defaultValue: "Unlock") }
 }

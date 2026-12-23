@@ -17,7 +17,15 @@ final class ChatOutbox {
         let written: Date
     }
 
-    static let shared = ChatOutbox(file: URL.applicationSupportDirectory.appending(path: "NectarLink/chat-waiting.json"))
+    static let shared = ChatOutbox(file: standardFile)
+
+    private static var standardFile: URL? {
+        #if DEBUG
+        // Made-up states keep nothing.
+        if ScreenStates.isActive { return nil }
+        #endif
+        return Folders.standard.data.appending(path: "chat-waiting.json", directoryHint: .notDirectory)
+    }
 
     private(set) var notes: [Note] = []
     @ObservationIgnored private let file: URL?

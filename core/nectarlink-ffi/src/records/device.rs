@@ -138,6 +138,10 @@ pub struct PairedDevice {
     /// Whether it removed this device over there. Nothing dials it until it's paired again.
     #[uniffi(default = false)]
     pub removed_by_peer: bool,
+    /// iPhone: its NectarLink is too old for a phone that sleeps, so this one doesn't
+    /// reconnect to it until it's updated. `set_reconnect(id, true)` checks once.
+    #[uniffi(default = false)]
+    pub too_old: bool,
 }
 
 /// A device paired again after a reinstall gave it a new ID.
@@ -177,6 +181,8 @@ pub enum PairingFailure {
     Unreachable,
     /// Reached, but not on its pairing screen.
     NotPairing,
+    /// iPhone: its NectarLink is too old for a phone that sleeps. Nothing was stored.
+    TooOld,
     Other {
         message: String,
     },

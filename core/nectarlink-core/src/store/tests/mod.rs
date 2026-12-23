@@ -44,6 +44,7 @@ fn info(name: &str) -> DeviceInfo {
             cutout_path: Some("M 0.5 0.018 L 0.54 0.036 L 0.5 0.054 L 0.46 0.036 Z".into()),
         }),
         install_id: None,
+        app: None,
     }
 }
 

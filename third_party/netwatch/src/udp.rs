@@ -4,8 +4,12 @@ use std::{
     net::SocketAddr,
     num::NonZeroUsize,
     pin::Pin,
-    sync::{Arc, RwLock, RwLockReadGuard, TryLockError, atomic::AtomicBool},
+    sync::{
+        Arc, Mutex, RwLock, RwLockReadGuard, TryLockError, Weak,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
     task::{Context, Poll},
+    time::Duration,
 };
 
 use atomic_waker::AtomicWaker;
@@ -18,11 +22,125 @@ use super::IpFamily;
 /// Wrapper around a tokio UDP socket.
 #[derive(Debug)]
 pub struct UdpSocket {
+    // NectarLink patch: shared with the socket's [`SocketHandle`]s.
+    inner: Arc<Inner>,
+}
+
+impl std::ops::Deref for UdpSocket {
+    type Target = Inner;
+
+    fn deref(&self) -> &Inner {
+        &self.inner
+    }
+}
+
+/// The state of a [`UdpSocket`].
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct Inner {
     socket: RwLock<SocketState>,
     recv_waker: AtomicWaker,
     send_waker: AtomicWaker,
     /// Set to true, when an error occurred, that means we need to rebind the socket.
     is_broken: AtomicBool,
+    /// NectarLink patch: there is no socket now. Reading waits until there is one
+    /// again: iroh never reads again from a socket that gave it an error.
+    parked: AtomicBool,
+    /// NectarLink patch: datagrams read, for [`SocketHandle::received`].
+    received: AtomicU64,
+}
+
+/// NectarLink patch: every open socket of this process, for [`handles_of`].
+static SOCKETS: Mutex<Vec<Weak<Inner>>> = Mutex::new(Vec::new());
+
+/// How often [`SocketHandle::replace`] tries the port the socket had, and the pause
+/// between: the system may not have let go of it yet.
+const SAME_PORT_TRIES: u32 = 5;
+const SAME_PORT_PAUSE: Duration = Duration::from_millis(10);
+
+/// NectarLink patch: a way to a [`UdpSocket`] that something else owns (iroh's
+/// endpoint), to replace it when the system took it away without a word, as iOS does
+/// to a suspended app's sockets.
+#[derive(Debug, Clone)]
+pub struct SocketHandle(Weak<Inner>);
+
+/// NectarLink patch: handles of this process's open sockets bound to `addrs`.
+pub fn handles_of(addrs: &[SocketAddr]) -> Vec<SocketHandle> {
+    let mut sockets = SOCKETS.lock().unwrap_or_else(|e| e.into_inner());
+    sockets.retain(|socket| socket.strong_count() > 0);
+    sockets
+        .iter()
+        .filter(|socket| {
+            socket
+                .upgrade()
+                .and_then(|inner| inner.bound_to())
+                .is_some_and(|addr| addrs.contains(&addr))
+        })
+        .cloned()
+        .map(SocketHandle)
+        .collect()
+}
+
+impl SocketHandle {
+    /// Closes the socket and binds a new one in its place, on the same address if that
+    /// can still be had and else on another port. Whoever reads and sends goes on with
+    /// the new one. Can block for a few milliseconds, and needs a tokio runtime.
+    ///
+    /// On an error there is no socket: reads wait and sends fail until a later call
+    /// makes one.
+    pub fn replace(&self) -> io::Result<()> {
+        let Some(inner) = self.0.upgrade() else { return Ok(()) };
+        let result = {
+            let mut guard = inner.socket.write().unwrap_or_else(|e| e.into_inner());
+            if guard.is_shut() {
+                return Ok(());
+            }
+            let result = guard.replace();
+            inner.parked.store(result.is_err(), Ordering::Release);
+            inner.is_broken.store(false, Ordering::Release);
+            result
+        };
+        inner.wake_all();
+        result
+    }
+
+    /// Tests: takes the socket away without telling its owner, as iOS does to an app it
+    /// suspends. Nothing arrives and nothing goes out until [`Self::replace`].
+    #[doc(hidden)]
+    pub fn take_away(&self) {
+        let Some(inner) = self.0.upgrade() else { return };
+        let mut guard = inner.socket.write().unwrap_or_else(|e| e.into_inner());
+        guard.lose();
+        inner.parked.store(true, Ordering::Release);
+        inner.is_broken.store(false, Ordering::Release);
+    }
+
+    /// The address the socket is bound to, or `None` once it's gone.
+    pub fn local_addr(&self) -> Option<SocketAddr> {
+        self.0.upgrade()?.bound_to()
+    }
+
+    /// How many datagrams were read from it, across replacements.
+    pub fn received(&self) -> u64 {
+        self.0
+            .upgrade()
+            .map_or(0, |inner| inner.received.load(Ordering::Relaxed))
+    }
+}
+
+impl Inner {
+    /// Where the open socket is bound; `None` without one.
+    fn bound_to(&self) -> Option<SocketAddr> {
+        match &*self.socket.read().unwrap_or_else(|e| e.into_inner()) {
+            SocketState::Connected { addr, .. } => Some(*addr),
+            SocketState::Closed { .. } => None,
+        }
+    }
+
+    fn wake_all(&self) {
+        self.recv_waker.wake();
+        self.send_waker.wake();
+    }
 }
 
 /// UDP socket read/write buffer size (7MB). The value of 7MB is chosen as it
@@ -86,6 +204,7 @@ impl UdpSocket {
             // Clear errors
             self.is_broken
                 .store(false, std::sync::atomic::Ordering::Release);
+            self.parked.store(false, Ordering::Release);
 
             drop(guard);
         }
@@ -99,12 +218,19 @@ impl UdpSocket {
     fn bind_raw(addr: impl Into<SocketAddr>) -> io::Result<Self> {
         let socket = SocketState::bind(addr.into())?;
 
-        Ok(UdpSocket {
+        let inner = Arc::new(Inner {
             socket: RwLock::new(socket),
             recv_waker: AtomicWaker::default(),
             send_waker: AtomicWaker::default(),
             is_broken: AtomicBool::new(false),
-        })
+            parked: AtomicBool::new(false),
+            received: AtomicU64::new(0),
+        });
+        let mut sockets = SOCKETS.lock().unwrap_or_else(|e| e.into_inner());
+        sockets.retain(|socket| socket.strong_count() > 0);
+        sockets.push(Arc::downgrade(&inner));
+        drop(sockets);
+        Ok(UdpSocket { inner })
     }
 
     /// Receives a single datagram message on the socket from the remote address
@@ -273,11 +399,6 @@ impl UdpSocket {
         Poll::Ready(guard)
     }
 
-    fn wake_all(&self) {
-        self.recv_waker.wake();
-        self.send_waker.wake();
-    }
-
     /// Checks if the socket needs a rebind, and if so does it.
     ///
     /// Returns an error if the rebind is needed, but failed.
@@ -297,6 +418,7 @@ impl UdpSocket {
         guard.rebind()?;
         self.is_broken
             .store(false, std::sync::atomic::Ordering::Release);
+        self.parked.store(false, Ordering::Release);
         drop(guard);
         self.wake_all();
         Ok(())
@@ -407,10 +529,23 @@ impl UdpSocket {
     ) -> Poll<io::Result<usize>> {
         loop {
             if let Err(err) = self.maybe_rebind() {
-                return Poll::Ready(Err(err));
+                // NectarLink patch: iOS takes a suspended app's sockets away and may not
+                // give the port back at once. After an error here nobody reads this
+                // socket again; so wait until a send or `SocketHandle::replace` made a
+                // new one.
+                if !cfg!(target_os = "ios") {
+                    return Poll::Ready(Err(err));
+                }
+                self.parked.store(true, Ordering::Release);
             }
 
             let guard = n0_future::ready!(self.poll_read_socket(&self.recv_waker, cx));
+            // NectarLink patch: no socket until it's replaced. Looked at with the lock
+            // held and the waker in place, so a replacement can't be missed.
+            if self.parked.load(Ordering::Acquire) {
+                self.recv_waker.register(cx.waker());
+                return Poll::Pending;
+            }
             let (socket, state) = guard.try_get_connected()?;
 
             match socket.poll_recv_ready(cx) {
@@ -432,6 +567,7 @@ impl UdpSocket {
             let res = socket.try_io(Interest::READABLE, || state.recv(socket.into(), bufs, meta));
             match res {
                 Ok(count) => {
+                    self.received.fetch_add(count as u64, Ordering::Relaxed);
                     for meta in meta.iter().take(count) {
                         trace!(
                             src = %meta.addr,
@@ -743,6 +879,8 @@ enum SocketState {
         last_max_gso_segments: NonZeroUsize,
         last_gro_segments: NonZeroUsize,
         last_may_fragment: bool,
+        /// NectarLink patch: closed on purpose, so it isn't replaced.
+        shut: bool,
     },
 }
 
@@ -826,14 +964,7 @@ impl SocketState {
 
         // Transition to Closed first to drop the old socket.
         // This is needed so the port is released before we try to bind again.
-        if let Self::Connected { state, .. } = self {
-            *self = SocketState::Closed {
-                addr,
-                last_max_gso_segments: state.max_gso_segments(),
-                last_gro_segments: state.gro_segments(),
-                last_may_fragment: state.may_fragment(),
-            };
-        }
+        self.lose();
 
         match Self::bind(addr) {
             Ok(new_state) => {
@@ -852,6 +983,45 @@ impl SocketState {
         matches!(self, Self::Closed { .. })
     }
 
+    /// NectarLink patch: closed by its owner ([`UdpSocket::close`]), not by a
+    /// replacement that failed.
+    fn is_shut(&self) -> bool {
+        matches!(self, Self::Closed { shut: true, .. })
+    }
+
+    /// Drops the socket, to be bound again.
+    fn lose(&mut self) {
+        if let Self::Connected { state, addr, .. } = self {
+            *self = SocketState::Closed {
+                addr: *addr,
+                last_max_gso_segments: state.max_gso_segments(),
+                last_gro_segments: state.gro_segments(),
+                last_may_fragment: state.may_fragment(),
+                shut: false,
+            };
+        }
+    }
+
+    /// NectarLink patch: a new socket in place of this one, see [`SocketHandle::replace`].
+    fn replace(&mut self) -> io::Result<()> {
+        for attempt in 0..SAME_PORT_TRIES {
+            if attempt > 0 {
+                std::thread::sleep(SAME_PORT_PAUSE);
+            }
+            if self.rebind().is_ok() {
+                return Ok(());
+            }
+        }
+        let addr = match self {
+            Self::Connected { addr, .. } | Self::Closed { addr, .. } => *addr,
+        };
+        let other = SocketAddr::new(addr.ip(), 0);
+        *self = Self::bind(other)
+            .inspect_err(|err| warn!("can't make a new socket for {addr}: {err}"))?;
+        warn!("port {} is taken; using another one", addr.port());
+        Ok(())
+    }
+
     fn close(&mut self) -> Option<(tokio::net::UdpSocket, noq_udp::UdpSocketState)> {
         match self {
             Self::Connected { state, addr, .. } => {
@@ -860,13 +1030,17 @@ impl SocketState {
                     last_max_gso_segments: state.max_gso_segments(),
                     last_gro_segments: state.gro_segments(),
                     last_may_fragment: state.may_fragment(),
+                    shut: true,
                 };
                 let Self::Connected { socket, state, .. } = std::mem::replace(self, s) else {
                     unreachable!("just checked");
                 };
                 Some((socket, state))
             }
-            Self::Closed { .. } => None,
+            Self::Closed { shut, .. } => {
+                *shut = true;
+                None
+            }
         }
     }
 

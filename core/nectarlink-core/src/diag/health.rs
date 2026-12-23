@@ -263,7 +263,7 @@ fn pairing_code(why: &PairingFailure) -> Code {
         PairingFailure::Expired => Code::Expired,
         PairingFailure::Unreachable => Code::Unreachable,
         PairingFailure::NotPairing => Code::Denied,
-        PairingFailure::Other(_) => Code::Other,
+        PairingFailure::TooOld | PairingFailure::Other(_) => Code::Other,
     }
 }
 

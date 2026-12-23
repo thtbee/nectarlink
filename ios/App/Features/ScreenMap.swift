@@ -18,10 +18,10 @@ enum ScreenMap {
         switch destination {
         case .timeline: TimelineScreen()
         case .clipboard: ClipboardScreen()
-        case let .chat(pc): ChatScreen(pcID: pc)
-        case let .pcControls(pc): PcControlsScreen(pcID: pc)
-        case let .deck(pc): DeckScreen(pcID: pc)
-        case let .pc(pc): PCPage(pcID: pc)
+        case .chat(let pc): ChatScreen(pcID: pc)
+        case .pcControls(let pc): PcControlsScreen(pcID: pc)
+        case .deck(let pc): DeckScreen(pcID: pc)
+        case .pc(let pc): PCPage(pcID: pc)
         case .appearance: AppearanceScreen()
         case .connection: ConnectionScreen()
         case .files: FilesSettingsScreen()
@@ -39,8 +39,10 @@ enum ScreenMap {
     @ViewBuilder
     static func sheet(_ sheet: Router.Sheet) -> some View {
         switch sheet {
+        case .pair: PairScreen()
+        case .pairFromLink(let link): PairScreen(link: link)
         case .pcPicker: PCPicker()
-        default: Text(verbatim: String(describing: sheet))
+        case .sendFiles, .sendPhotos, .scan, .sendWaiting: Text(verbatim: String(describing: sheet))
         }
     }
 }

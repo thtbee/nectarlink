@@ -32,6 +32,18 @@ struct PCPage: View {
         ]
     }
 
+    private static var unlock: Access {
+        Access(id: "unlock", title: String(localized: "pc_page.unlock", defaultValue: "Unlock it with Face ID"), subtitle: String(localized: "pc_page.unlock_why", defaultValue: "Turn it on in NectarLink on the PC too. The key stays on this iPhone"), icon: .unlock)
+    }
+
+    /// The PC can be unlocked by a phone, whether or not that's turned on yet.
+    static func offersUnlock(_ pc: PC) -> Bool {
+        switch pc.status(of: "device.unlock") {
+        case .available?, .partial?, .locked?: true
+        case .unsupported?, nil: false
+        }
+    }
+
     var body: some View {
         NLScreen(model.pc(pcID)?.name ?? "") {
             if let pc = model.pc(pcID) {
@@ -41,6 +53,7 @@ struct PCPage: View {
                     footer: String(localized: "pc_page.may_use_why", defaultValue: "What this iPhone may do there is set in NectarLink on the PC.")
                 ) {
                     ForEach(Self.access) { item in toggle(item) }
+                    if Self.offersUnlock(pc) { toggle(Self.unlock) }
                 }
                 .disabled(toggles.isEmpty)
                 NLSection(footer: String(localized: "pc_page.reconnect_why", defaultValue: "Off, this iPhone stays paired but doesn't connect to it by itself.")) {

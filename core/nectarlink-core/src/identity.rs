@@ -906,6 +906,7 @@ mod tests {
             accent: None,
             screen: None,
             install_id: Some(secret.clone()),
+            app: None,
         };
         let (sent, key) = split_install_secret(device.clone());
         assert_eq!(sent.install_id, None);

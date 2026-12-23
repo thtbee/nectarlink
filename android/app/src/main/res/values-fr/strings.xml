@@ -45,6 +45,7 @@
     <string name="pair_unreached_vpn">Un VPN est actif. Si cela ne fonctionne toujours pas, désactivez-le pendant l\'association.</string>
     <string name="pair_open_wifi">Paramètres Wi-Fi</string>
     <string name="pair_failed_not_pairing">L\'autre appareil n\'est pas prêt pour l\'association. Ouvrez son écran d\'association, puis réessayez.</string>
+    <string name="pair_failed_too_old">NectarLink sur l\'autre appareil est trop ancien. Mettez-le à jour, puis recommencez l\'association.</string>
     <string name="pair_failed_other">Ce n\'est pas un code d\'association NectarLink, ou une erreur s\'est produite.</string>
     <string name="your_pc">votre PC</string>
     <string name="camera_permission_needed">NectarLink a besoin de la caméra pour scanner le code d\'association. Rien n\'est enregistré.</string>

@@ -303,6 +303,11 @@ impl AppState {
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
             | NodeEvent::ProximityAsked { .. }
+            | NodeEvent::AsleepChanged { .. }
+            | NodeEvent::QueueDropped { .. }
+            // Only a phone that sleeps gets them.
+            | NodeEvent::TooOldChanged { .. }
+            | NodeEvent::NetworkStuck
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,

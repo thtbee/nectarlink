@@ -210,6 +210,18 @@ impl Store {
         })
     }
 
+    /// Records when a device that was connected was last here.
+    pub fn record_left(&self, id: &DeviceId, at: i64) -> Result<()> {
+        self.with(|c| {
+            c.execute(
+                "UPDATE peers SET last_seen = ?2 WHERE id = ?1",
+                params![id.as_bytes().as_slice(), at],
+            )?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
+        })
+    }
+
     /// Records the capabilities and power level a device last announced.
     /// `None` keeps the stored value.
     pub fn update_capabilities(
