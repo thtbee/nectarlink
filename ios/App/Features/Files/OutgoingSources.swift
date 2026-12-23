@@ -218,9 +218,8 @@ final class OutgoingSources: Sendable {
 
     /// Opens the file at `address` for reading and hands over its descriptor, which the
     /// caller closes. Blocks, for as long as iCloud takes when the file isn't on the iPhone:
-    /// never on the main thread. None when it's gone. `waiting` gets the coordinator, whose
-    /// `cancel` ends the wait.
-    func open(_ address: String, waiting: ((NSFileCoordinator) -> Void)? = nil) -> Int32? {
+    /// never on the main thread. None when it's gone. `waiting` gets a way to end the wait.
+    func open(_ address: String, waiting: ((FetchCancel) -> Void)? = nil) -> Int32? {
         guard let (id, index) = Self.parse(address), let batch = batch(id), batch.items.indices.contains(index) else { return nil }
         switch batch.items[index].place {
         case .own(let path):
@@ -268,9 +267,9 @@ final class OutgoingSources: Sendable {
 
     /// Reads through the file's provider: iCloud Drive and the like fetch it first. `cancel`
     /// gets a way to stop waiting for that.
-    static func coordinated<T>(_ url: URL, cancel: ((NSFileCoordinator) -> Void)? = nil, _ read: (URL) throws -> T) throws -> T {
+    static func coordinated<T>(_ url: URL, cancel: ((FetchCancel) -> Void)? = nil, _ read: (URL) throws -> T) throws -> T {
         let coordinator = NSFileCoordinator()
-        cancel?(coordinator)
+        cancel?(FetchCancel(coordinator: coordinator))
         var failed: NSError?
         var result: Result<T, any Error>?
         coordinator.coordinate(readingItemAt: url, options: [.withoutChanges], error: &failed) { place in
@@ -284,5 +283,17 @@ final class OutgoingSources: Sendable {
     private static func descriptor(_ url: URL) -> Int32? {
         let descriptor = Darwin.open(url.path, O_RDONLY | O_CLOEXEC)
         return descriptor >= 0 ? descriptor : nil
+    }
+}
+
+/// Stops waiting for a file that iCloud Drive or another provider fetches.
+///
+/// Unchecked, because a coordinator isn't for several threads, but its `cancel` is: "You can
+/// call this method from any thread" (NSFileCoordinator.h). Nothing else of it can be reached.
+struct FetchCancel: @unchecked Sendable {
+    fileprivate let coordinator: NSFileCoordinator
+
+    func callAsFunction() {
+        coordinator.cancel()
     }
 }

@@ -746,25 +746,25 @@ final class TransferCenter {
 
     /// Has iCloud fetch a file, by opening it once.
     private nonisolated static func fetch(_ address: String, from sources: OutgoingSources) async throws {
-        let waiting = Mutex<(coordinator: NSFileCoordinator?, cancelled: Bool)>((nil, false))
+        let waiting = Mutex<(stop: FetchCancel?, cancelled: Bool)>((nil, false))
         let isThere = await withTaskCancellationHandler {
             await Task.detached {
-                let descriptor = sources.open(address) { coordinator in
+                let descriptor = sources.open(address) { stop in
                     let cancelled = waiting.withLock { state in
-                        state.coordinator = coordinator
+                        state.stop = stop
                         return state.cancelled
                     }
-                    if cancelled { coordinator.cancel() }
+                    if cancelled { stop() }
                 }
                 if let descriptor { close(descriptor) }
                 return descriptor != nil
             }.value
         } onCancel: {
-            let coordinator = waiting.withLock { state in
+            let stop = waiting.withLock { state in
                 state.cancelled = true
-                return state.coordinator
+                return state.stop
             }
-            coordinator?.cancel()
+            stop?()
         }
         try Task.checkCancellation()
         guard isThere else { throw FetchFailure.notFetched }

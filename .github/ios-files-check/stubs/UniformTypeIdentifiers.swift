@@ -69,7 +69,8 @@ extension URL {
         self.init(fileURLWithPath: path)
     }
 }
-public final class NSFileCoordinator: Sendable {
+/// Not Sendable, as in Apple's headers.
+public final class NSFileCoordinator {
     public struct ReadingOptions: OptionSet, Sendable { public let rawValue: Int; public init(rawValue: Int) { self.rawValue = rawValue }; public static let withoutChanges = ReadingOptions(rawValue: 1) }
     public init() {}
     public func cancel() {}
