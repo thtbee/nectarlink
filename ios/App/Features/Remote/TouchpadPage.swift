@@ -17,7 +17,11 @@ struct TouchpadPage: View {
         } else {
             VStack(spacing: NLSpace.sm) {
                 Pad(pc: pc, session: session)
-                MouseButtons(session: session)
+                HStack(spacing: NLSpace.xs) {
+                    MouseButtons(session: session)
+                    DictateButton(session: session, pc: pc)
+                }
+                DictationLine(session: session, pc: pc)
             }
         }
     }
@@ -25,11 +29,12 @@ struct TouchpadPage: View {
 
 struct MouseButtons: View {
     let session: RemoteSession?
+    var hasMiddle = true
 
     var body: some View {
         HStack(spacing: NLSpace.xs) {
             button(String(localized: "remote.left", defaultValue: "Left"), .left)
-            button(String(localized: "remote.middle", defaultValue: "Middle"), .middle, kind: .outline)
+            if hasMiddle { button(String(localized: "remote.middle", defaultValue: "Middle"), .middle, kind: .outline) }
             button(String(localized: "remote.right", defaultValue: "Right"), .right)
         }
         // Like the buttons of a mouse, in every language.

@@ -218,6 +218,39 @@ final class RemoteScreensTests: ScreenCase {
         app.segmentedControls.buttons["Touchpad"].tap()
     }
 
+    func testAirMouse() {
+        launch(at: "remote")
+        expect("remote.pad")
+        app.segmentedControls.buttons["Air mouse"].tap()
+        expect("remote.air_pad")
+        picture("remote-air")
+    }
+
+    func testMagnifier() {
+        launch("connected", ["no-zoom"], at: "remote")
+        expect("remote.zoom.in").tap()
+        expectText("can't zoom right now")
+        picture("remote-no-zoom")
+    }
+
+    func testGamepad() {
+        launch(at: "remote")
+        expect("remote.gamepad").tap()
+        expect("gamepad.pad")
+        Thread.sleep(forTimeInterval: 1)
+        picture("gamepad")
+        element("gamepad.hide").tap()
+        expect("gamepad.show").tap()
+        expect("gamepad.close").tap()
+        expect("remote.pad")
+        launch("connected", ["gamepad-driver"], at: "remote")
+        expect("remote.gamepad").tap()
+        expectText("needs a controller driver")
+        picture("gamepad-driver")
+        element("gamepad.status_close").tap()
+        expect("remote.pad")
+    }
+
     func testStates() {
         launch("offline", at: "remote")
         expect("reconnect")
@@ -494,4 +527,25 @@ final class SettingsScreensTests: ScreenCase {
         expectText("couldn't be loaded")
         picture("reports-offline")
     }
+}
+
+/// Apple's own check of what VoiceOver gets and how large the targets are.
+final class ScreensAuditTests: ScreenCase {
+    private func audit(_ place: String?, _ more: [String] = [], shows id: String) throws {
+        launch("connected", more, at: place)
+        expect(id)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .trait]) { issue in
+            // What Apple draws itself (bars, the paste button) isn't ours to change.
+            guard let element = issue.element else { return true }
+            return [.navigationBar, .tabBar, .searchField, .switch, .slider].contains(element.elementType)
+        }
+    }
+
+    func testHome() throws { try audit(nil, ["history"], shows: "home.pc") }
+    func testControls() throws { try audit("controls", shows: "controls.volume") }
+    func testDeck() throws { try audit("deck", ["big-deck"], shows: "deck.tile.t0") }
+    func testRemote() throws { try audit("remote", shows: "remote.pad") }
+    func testSettings() throws { try audit("settings", shows: "settings.pc.studio-pc") }
+    func testDoctor() throws { try audit("doctor", shows: "doctor.wifi") }
+    func testClipboard() throws { try audit("clipboard", ["history"], shows: "clip.c0") }
 }

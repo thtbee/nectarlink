@@ -101,6 +101,7 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case arrowUp = "arrow.up"
     case arrowDown = "arrow.down"
     case timer = "timer"
+    case gamepad = "gamecontroller"
     case recording = "waveform"
     case gamepad = "gamecontroller"
     case mic = "mic"

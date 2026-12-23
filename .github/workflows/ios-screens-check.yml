@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: iOS screens check
+# Temporary, for ios/screens only: parses all Swift, and compiles and tests the screens'
+# logic on Linux while Macs are busy. Removed before the branch is merged.
+on:
+  push:
+    branches: [ios/screens]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-screens-check
+  cancel-in-progress: true
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: find ios -name '*.swift' -print0 | xargs -0 -n 60 swiftc -frontend -parse -swift-version 6 -enable-bare-slash-regex
+  # The core for Linux and its Swift, built once for the same sources.
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      name: ${{ steps.find.outputs.name }}
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name=screens-core-$(git ls-tree -r HEAD -- core Cargo.toml Cargo.lock third_party rust-toolchain.toml | sha256sum | cut -c1-16)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" --jq '[.artifacts[]|select(.expired|not)|.workflow_run.id]|first // empty')
+          echo "name=$name" >>"$GITHUB_OUTPUT"
+          echo "run=${run:-$GITHUB_RUN_ID}" >>"$GITHUB_OUTPUT"
+          echo "found=$run" >>"$GITHUB_OUTPUT"
+      - if: steps.find.outputs.found == ''
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          cargo build --locked -p nectarlink-ffi --no-default-features --lib
+          cargo run --locked -p nectarlink-ffi --no-default-features --features bindgen --bin uniffi-bindgen -- \
+            generate --library target/debug/libnectarlink_ffi.so --language swift --out-dir out/gen
+          strip --strip-debug target/debug/libnectarlink_ffi.so -o out/libnectarlink_ffi.so
+      - if: steps.find.outputs.found == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.find.outputs.name }}
+          path: out
+          retention-days: 3
+  logic:
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.core.outputs.name }}
+          run-id: ${{ needs.core.outputs.run }}
+          github-token: ${{ github.token }}
+          path: target/debug
+      - uses: actions/cache/restore@v4
+        with:
+          path: /tmp/screens-pkg/.build
+          key: ${{ needs.core.outputs.name }}-${{ github.run_id }}
+          restore-keys: ${{ needs.core.outputs.name }}-
+      - run: bash .github/ios-screens-check/run.sh target/debug/gen
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/screens-pkg/.build
+          key: ${{ needs.core.outputs.name }}-${{ github.run_id }}
