@@ -205,6 +205,8 @@ missing.
   在 Windows 防火墙中允许 NectarLink 时，不再对公用网络开放
 - Unpairing reaches the other device when it is slow to answer too
   对方设备响应较慢时，取消配对也能送达
+- The Quick actions, Now playing and Unlock PC widgets load on Android 8 to 11
+  快捷操作、正在播放和解锁电脑小组件可在 Android 8 至 11 上正常加载
 - Settings changed just before Windows shuts down or restarts are kept
   Windows 关机或重启前刚改的设置会保留
 - The phone app says when your phone keeps closing it in the background

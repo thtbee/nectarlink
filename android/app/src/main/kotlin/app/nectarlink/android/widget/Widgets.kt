@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.util.Log
@@ -20,6 +21,20 @@ import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
+import kotlin.math.roundToInt
+
+/**
+ * Fades the view [id] to [alpha]. Before Android 12 a widget can't set a view's alpha: Android draws
+ * none of it then and says it couldn't be loaded. A [picture] (an `ImageView`) fades by its image
+ * there, anything else stays as it is.
+ */
+internal fun RemoteViews.fade(id: Int, alpha: Float, picture: Boolean = false) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        setFloat(id, "setAlpha", alpha)
+    } else if (picture) {
+        setInt(id, "setImageAlpha", (alpha * 255).roundToInt())
+    }
+}
 
 /**
  * A Bloom home-screen widget. None of them wake the phone on a timer

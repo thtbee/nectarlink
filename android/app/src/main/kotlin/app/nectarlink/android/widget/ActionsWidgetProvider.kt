@@ -44,7 +44,7 @@ class ActionsWidgetProvider : BloomWidget() {
         )
         // Ring needs the PC connected and dims while it isn't. The power
         // menu opens either way: it offers Wake for a PC that's off.
-        views.setFloat(R.id.act_ring, "setAlpha", if (pc.online) 1f else 0.38f)
+        views.fade(R.id.act_ring, if (pc.online) 1f else 0.38f)
         views.setOnClickPendingIntent(
             R.id.act_ring,
             if (pc.online) Widgets.action(context, PcWidgetProvider.ACTION_RING_PC, pc.id) else Widgets.openApp(context),

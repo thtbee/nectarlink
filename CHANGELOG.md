@@ -350,6 +350,8 @@ change things that need a step from you, and its notes say so.
   [@Iaotle](https://github.com/Iaotle) ([#1664](https://github.com/thtbee/nectarlink/pull/1664)).
 - **Unpairing reaches the other device when it is slow to answer too.** It sometimes went on showing the
   pair until it next tried to connect.
+- **The Quick actions, Now playing and Unlock PC widgets load on Android 8 to 11.** They showed "Problem
+  loading widget" there ([#1686](https://github.com/thtbee/nectarlink/issues/1686)).
 - **Settings changed just before Windows shuts down or restarts are kept.**
 - **The phone app says when your phone keeps closing it in the background,** and opens the battery
   setting of its maker that stops it.

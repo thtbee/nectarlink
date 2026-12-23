@@ -58,7 +58,7 @@ class NowPlayingWidgetProvider : BloomWidget() {
             views.setViewVisibility(R.id.np_controls, View.VISIBLE)
             views.setImageViewResource(R.id.np_play, R.drawable.ic_play)
             for (button in intArrayOf(R.id.np_previous, R.id.np_play, R.id.np_next)) {
-                views.setFloat(button, "setAlpha", 0.38f)
+                views.fade(button, 0.38f, picture = true)
                 views.setOnClickPendingIntent(button, null)
             }
             views.setViewVisibility(R.id.np_art_image, View.GONE)
@@ -83,7 +83,7 @@ class NowPlayingWidgetProvider : BloomWidget() {
             R.id.np_play,
             context.getString(if (media.playing) R.string.media_pause else R.string.media_play),
         )
-        views.setFloat(R.id.np_play, "setAlpha", 1f)
+        views.fade(R.id.np_play, 1f, picture = true)
         views.setOnClickPendingIntent(R.id.np_play, Widgets.action(context, PcWidgetProvider.ACTION_MEDIA_PLAY_PAUSE, pc.id))
         button(views, R.id.np_previous, media.canPrevious, Widgets.action(context, PcWidgetProvider.ACTION_MEDIA_PREVIOUS, pc.id))
         button(views, R.id.np_next, media.canNext, Widgets.action(context, PcWidgetProvider.ACTION_MEDIA_NEXT, pc.id))
@@ -91,7 +91,7 @@ class NowPlayingWidgetProvider : BloomWidget() {
     }
 
     private fun button(views: RemoteViews, id: Int, enabled: Boolean, tap: android.app.PendingIntent) {
-        views.setFloat(id, "setAlpha", if (enabled) 1f else 0.38f)
+        views.fade(id, if (enabled) 1f else 0.38f, picture = true)
         views.setOnClickPendingIntent(id, if (enabled) tap else null)
     }
 
