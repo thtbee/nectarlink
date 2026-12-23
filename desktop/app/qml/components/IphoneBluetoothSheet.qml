@@ -168,7 +168,7 @@ Sheet {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Bluetooth can't do everything: no replies, no pictures, and a call's sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it's still there. Everything on the iPhone's lock screen can show on this PC.")
+                text: qsTr("Bluetooth can't do everything: no replies, no pictures, and a call's sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it's still there. Anyone who sees this PC's screen can read them.")
             }
             Step { number: 1; words: qsTr("On the iPhone, open Settings › Bluetooth and leave that page open.") }
             Step { number: 2; words: qsTr("Press Find the iPhone here, and choose it.") }
