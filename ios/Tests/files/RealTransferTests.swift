@@ -12,7 +12,7 @@ import Testing
 @MainActor
 @Suite("Real transfers", .serialized)
 struct RealTransferTests {
-    static let pcFolder = ProcessInfo.processInfo.environment["NL_FILES_PC"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+    nonisolated static let pcFolder = ProcessInfo.processInfo.environment["NL_FILES_PC"].map { URL(filePath: $0, directoryHint: .isDirectory) }
 
     /// One story, because a pairing link works once and what comes later builds on it.
     @Test(.enabled(if: pcFolder != nil, "needs ios/scripts/test.sh"), .timeLimit(.minutes(5)))
@@ -54,8 +54,11 @@ struct RealTransferTests {
             try Data(text.utf8).write(to: fromPC)
             try await order([fromPC], number: number, on: mac)
         }
-        await phone.received.reload()
-        let items = try #require(phone.received.items)
+        // The PC hears that it arrived a moment before the list here has it.
+        let items = try await wait("both are listed with their PC") { () -> [ReceivedItem]? in
+            guard let items = phone.received.items, items.count == 2, items.allSatisfy({ $0.pc != nil }) else { return nil }
+            return items
+        }
         #expect(Set(items.map(\.name)) == ["Report.txt", "Report (2).txt"])
         #expect(items.allSatisfy { $0.pc == "Files PC" })
         #expect(try String(contentsOf: phone.downloads.appending(path: "Report (2).txt"), encoding: .utf8) == "second")
