@@ -161,17 +161,18 @@ final class Gamepad {
         for element in [pad.buttonHome, pad.buttonOptions, pad.buttonMenu] { element?.preferredSystemGestureState = .disabled }
         pad.valueChangedHandler = { [weak self] pad, _ in
             let state = PadState(pad)
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                took(state)
-                let rests = shownAgainAt.map { Date.now.timeIntervalSince($0) < 3 } ?? false
-                if state != PadState(), hidesByItself(), !hidesControls, !rests {
-                    hidByItself = true
-                    hidesControls = true
-                }
-            }
+            MainActor.assumeIsolated { self?.pressed(state, hidesByItself) }
         }
         took(PadState(pad))
+    }
+
+    /// Something was done on the attached controller: the drawn one may make room for the game.
+    private func pressed(_ state: PadState, _ hidesByItself: @MainActor () -> Bool) {
+        took(state)
+        let rests = shownAgainAt.map { Date.now.timeIntervalSince($0) < 3 } ?? false
+        guard state != PadState(), hidesByItself(), !hidesControls, !rests else { return }
+        hidByItself = true
+        hidesControls = true
     }
 
     private func took(_ new: PadState) {
