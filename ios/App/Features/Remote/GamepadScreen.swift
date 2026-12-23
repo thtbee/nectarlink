@@ -32,6 +32,8 @@ final class Gamepad {
         didSet { if hidesControls { letGoOfGlass() } }
     }
 
+    /// The drawn controls make room once an attached controller is used.
+    @ObservationIgnored var hidesByItself = false
     @ObservationIgnored private var hidByItself = false
     @ObservationIgnored private var shownAgainAt: Date?
     @ObservationIgnored private var touches: PadTouches?
@@ -128,23 +130,9 @@ final class Gamepad {
 
     // MARK: An attached controller
 
-    /// Follows controllers as they come and go, until cancelled.
-    func followControllers(hidesByItself: @escaping @MainActor () -> Bool) async {
-        adopt(GCController.current ?? GCController.controllers().first, hidesByItself)
-        let center = NotificationCenter.default
-        await withTaskGroup(of: Void.self) { group in
-            for name in [Notification.Name.GCControllerDidConnect, .GCControllerDidDisconnect, .GCControllerDidBecomeCurrent] {
-                group.addTask { @MainActor [weak self] in
-                    for await _ in center.notifications(named: name).map({ _ in () }) {
-                        self?.adopt(GCController.current ?? GCController.controllers().first, hidesByItself)
-                    }
-                }
-            }
-        }
-        for controller in GCController.controllers() { controller.extendedGamepad?.valueChangedHandler = nil }
-    }
-
-    private func adopt(_ controller: GCController?, _ hidesByItself: @escaping @MainActor () -> Bool) {
+    /// Takes the controller in use now, or none. Called when one comes, goes or is picked up.
+    func adoptController() {
+        let controller = GCController.current ?? GCController.controllers().first
         for other in GCController.controllers() where other !== controller { other.extendedGamepad?.valueChangedHandler = nil }
         guard let controller, let pad = controller.extendedGamepad else {
             attached = nil
@@ -158,21 +146,33 @@ final class Gamepad {
         attached = controller.vendorName ?? String(localized: "gamepad.attached", defaultValue: "Controller")
         controller.handlerQueue = .main
         // Its buttons are the PC's here, not iOS's.
-        for element in [pad.buttonHome, pad.buttonOptions, pad.buttonMenu] { element?.preferredSystemGestureState = .disabled }
+        Self.setSystemGestures(of: pad, .disabled)
         pad.valueChangedHandler = { [weak self] pad, _ in
             let state = PadState(pad)
-            MainActor.assumeIsolated { self?.pressed(state, hidesByItself) }
+            MainActor.assumeIsolated { self?.pressed(state) }
         }
         took(PadState(pad))
     }
 
     /// Something was done on the attached controller: the drawn one may make room for the game.
-    private func pressed(_ state: PadState, _ hidesByItself: @MainActor () -> Bool) {
+    private func pressed(_ state: PadState) {
         took(state)
         let rests = shownAgainAt.map { Date.now.timeIntervalSince($0) < 3 } ?? false
-        guard state != PadState(), hidesByItself(), !hidesControls, !rests else { return }
+        guard state != PadState(), hidesByItself, !hidesControls, !rests else { return }
         hidByItself = true
         hidesControls = true
+    }
+
+    /// The screen goes: the controller is iOS's again.
+    func letGoOfController() {
+        for pad in GCController.controllers().compactMap(\.extendedGamepad) {
+            pad.valueChangedHandler = nil
+            Self.setSystemGestures(of: pad, .enabled)
+        }
+    }
+
+    private static func setSystemGestures(of pad: GCExtendedGamepad, _ state: GCControllerElement.SystemGestureState) {
+        for button in [pad.buttonHome, pad.buttonOptions, pad.buttonMenu] { button?.preferredSystemGestureState = state }
     }
 
     private func took(_ new: PadState) {
@@ -267,7 +267,12 @@ struct GamepadScreen: View {
             guard pc?.isConnected == true, let node = model.node else { return pad.wentOffline() }
             await pad.run(node, pc: pcID)
         }
-        .task { await pad.followControllers { hidesByItself } }
+        .onChange(of: hidesByItself, initial: true) { pad.hidesByItself = hidesByItself }
+        .onAppear { pad.adoptController() }
+        .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidConnect)) { _ in pad.adoptController() }
+        .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidDisconnect)) { _ in pad.adoptController() }
+        .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidBecomeCurrent)) { _ in pad.adoptController() }
+        .onDisappear { pad.letGoOfController() }
     }
 
     private var top: some View {
