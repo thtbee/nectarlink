@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Devices whose system stops the app whenever it isn't open: an iPhone
-//! (`presence.sleeps`, docs/protocol/v0.md §5.3).
+//! (`presence.sleeps`, docs/protocol/v0.md §5.1).
 //!
 //! On such a device: [`Node::suspend`] and [`Node::resume`] around the time the
 //! app is stopped, and a pace of its own for dialing. On the other devices:
