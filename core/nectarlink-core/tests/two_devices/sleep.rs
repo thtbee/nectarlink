@@ -445,6 +445,38 @@ async fn it_pairs_with_a_pc_the_systems_search_found() {
     assert!(phone.node.discovered_devices().is_empty());
 }
 
+/// The other way round: a PC lists an iPhone from what it has Bonjour announce, and
+/// starts pairing with it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_pairs_with_an_iphone_it_found_by_its_announcement() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = iphone().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_discovery_fast(true);
+    let said = phone.node.system_announcement().expect("its pairing screen is open");
+    assert_eq!(said.instance, instance(phone_id));
+    let name = said.txt.iter().find_map(|t| t.strip_prefix("user-data="));
+    pc.node.lan_peer_seen(&said.instance, &["127.0.0.1".into()], said.port, name);
+    wait_for(&mut pc, "the iPhone in the list", |e| match e {
+        NodeEvent::Discovered(d) if d.id == phone_id && d.name.as_deref() == Some("iPhone") => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let node = pc.node.clone();
+    let pairing = tokio::spawn(async move { node.pairing_start_nearby(phone_id).await });
+    let code = |e: &NodeEvent| match e {
+        NodeEvent::Pairing(PairingEvent::SasCode { code, .. }) => Some(code.clone()),
+        _ => None,
+    };
+    assert_eq!(wait_for(&mut pc, "a code", code).await, wait_for(&mut phone, "a code", code).await);
+    pc.node.pairing_confirm(true).unwrap();
+    phone.node.pairing_confirm(true).unwrap();
+    with_timeout("pairing", pairing).await.unwrap().expect("paired");
+    wait_online(&mut pc, phone_id).await;
+    wait_online(&mut phone, pc_id).await;
+}
+
 /// Quitting the app isn't told apart from closing it, and never as "shutdown". Turning
 /// the PC off on the phone is a reason of its own.
 #[tokio::test(flavor = "multi_thread")]

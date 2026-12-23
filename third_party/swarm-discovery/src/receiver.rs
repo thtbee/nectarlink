@@ -239,6 +239,8 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
             .filter(|(_, ttl)| **ttl == 0)
             .map(|(id, _)| id.clone()),
     );
+    // A member of the swarm that says where it is stays, whatever its lifetime.
+    leaving.retain(|id| !peer_addrs.contains_key(id) || lifetimes.contains_key(id));
     for id in &leaving {
         heard.dns_sd.push(DnsSd {
             id: id.clone(),
