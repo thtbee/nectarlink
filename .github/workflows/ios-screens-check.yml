@@ -61,4 +61,14 @@ jobs:
           run-id: ${{ needs.core.outputs.run }}
           github-token: ${{ github.token }}
           path: target/debug
+      - uses: actions/cache/restore@v4
+        with:
+          path: /tmp/screens-pkg/.build
+          key: ${{ needs.core.outputs.name }}-${{ github.run_id }}
+          restore-keys: ${{ needs.core.outputs.name }}-
       - run: bash .github/ios-screens-check/run.sh target/debug/gen
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/screens-pkg/.build
+          key: ${{ needs.core.outputs.name }}-${{ github.run_id }}

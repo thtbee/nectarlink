@@ -6,7 +6,9 @@ set -euo pipefail
 gen=$1
 root=$PWD
 here=$root/.github/ios-screens-check
-p=$(mktemp -d)
+# Always the same place, so what a run before compiled of the core's Swift is still good.
+p=/tmp/screens-pkg
+rm -rf "$p/Sources" "$p/Tests" "$p/Package.swift"
 mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,NectarLink} "$p/Tests/AppTests"
 cp "$here/Package.swift" "$p/"
 cp "$gen"/*FFI.h "$p/Sources/NectarlinkCoreFFI/include/"
@@ -19,6 +21,7 @@ mv "$p/Sources/NectarlinkCoreFFI" "$p/Sources/$ffi" 2>/dev/null || true
 cp "$gen"/*.swift "$p/Sources/NectarlinkCore/"
 cp ios/Packages/NectarlinkCore/Sources/NectarlinkCore/*.swift "$p/Sources/NectarlinkCore/"
 cp ios/Packages/NectarlinkShared/Sources/NectarlinkShared/{AppGroup,Snapshot,CapabilityID}.swift "$p/Sources/NectarlinkShared/"
+find "$p/Sources" -type f -exec touch -d 2026-01-01T00:00:00Z {} +
 cp "$here"/stubs/os.swift "$p/Sources/os/"
 cp "$here"/stubs/NectarlinkDesign.swift "$p/Sources/NectarlinkDesign/"
 cp "$here"/stubs/App.swift "$p/Sources/NectarLink/"
