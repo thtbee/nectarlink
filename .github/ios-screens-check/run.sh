@@ -7,7 +7,7 @@ gen=$1
 root=$PWD
 here=$root/.github/ios-screens-check
 p=$(mktemp -d)
-mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,CryptoKit,Security,NectarLink} "$p/Tests/AppTests"
+mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,NectarLink} "$p/Tests/AppTests"
 cp "$here/Package.swift" "$p/"
 cp "$gen"/*FFI.h "$p/Sources/NectarlinkCoreFFI/include/"
 header=$(basename "$gen"/*FFI.h)
@@ -18,16 +18,13 @@ sed -i "s/FFI_MODULE/$ffi/" "$p/Package.swift"
 mv "$p/Sources/NectarlinkCoreFFI" "$p/Sources/$ffi" 2>/dev/null || true
 cp "$gen"/*.swift "$p/Sources/NectarlinkCore/"
 cp ios/Packages/NectarlinkCore/Sources/NectarlinkCore/*.swift "$p/Sources/NectarlinkCore/"
-cp ios/Packages/NectarlinkShared/Sources/NectarlinkShared/{AppGroup,Snapshot,CapabilityID,SecretStore}.swift "$p/Sources/NectarlinkShared/"
+cp ios/Packages/NectarlinkShared/Sources/NectarlinkShared/{AppGroup,Snapshot,CapabilityID}.swift "$p/Sources/NectarlinkShared/"
 cp "$here"/stubs/os.swift "$p/Sources/os/"
-cp "$here"/stubs/CryptoKit.swift "$p/Sources/CryptoKit/"
-cp "$here"/stubs/Security.swift "$p/Sources/Security/"
 cp "$here"/stubs/NectarlinkDesign.swift "$p/Sources/NectarlinkDesign/"
-cp "$here"/stubs/SharedLinux.swift "$p/Sources/NectarlinkShared/"
 cp "$here"/stubs/App.swift "$p/Sources/NectarLink/"
 a=ios/App
-cp $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,LinkInbox,NodeLifecycle,Arrivals,SnapshotWriter,PreviewModel}.swift \
-  $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift $a/Platform/KeyVault.swift "$p/Sources/NectarLink/"
+cp $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,Arrivals,SnapshotWriter,PreviewModel}.swift \
+  $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift "$p/Sources/NectarLink/"
 f=$a/Features
 cp $f/Remote/Input/*.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.swift $f/Clipboard/ClipSearch.swift \
   $f/Chat/{ChatItems,ChatOutbox}.swift $f/Home/HomeActivity.swift $f/PcControls/{PCSwitches,TrackPosition}.swift \
@@ -35,7 +32,6 @@ cp $f/Remote/Input/*.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.sw
   $a/Platform/Folders.swift "$p/Sources/NectarLink/"
 cp "$here"/stubs/Screens.swift "$p/Sources/NectarLink/"
 cp ios/Tests/screens/*.swift "$p/Tests/AppTests/"
-# The keychain itself is Apple's.
 python3 - "$p" <<'PY'
 import re, sys
 root = sys.argv[1]
@@ -43,7 +39,6 @@ def edit(path, change):
     s = open(f"{root}/{path}").read()
     s = change(s)
     open(f"{root}/{path}", "w").write(s)
-edit("Sources/NectarlinkShared/SecretStore.swift", lambda s: s[:s.index("/// The keychain, readable")])
 edit("Sources/NectarlinkShared/Snapshot.swift", lambda s: s.replace(", .completeFileProtectionUntilFirstUserAuthentication", ""))
 edit("Sources/NectarlinkShared/AppGroup.swift", lambda s: s.replace("FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)", "nil"))
 edit("Sources/NectarLink/DeckModel.swift", lambda s: s[:s.index("/// The pictures of every PC's Deck")].replace("import ImageIO\n", "").replace("import SwiftUI\n", ""))
