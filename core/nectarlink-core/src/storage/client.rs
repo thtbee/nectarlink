@@ -240,7 +240,7 @@ pub(super) fn answer_wait(size: u64) -> Duration {
 }
 
 /// The name of the part file a save is written to.
-fn save_part_name() -> String {
+pub(super) fn save_part_name() -> String {
     format!(".{:016x}.nectarlink-part", rand::random::<u64>())
 }
 
