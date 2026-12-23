@@ -384,6 +384,9 @@ change things that need a step from you, and its notes say so.
   come down to. You see it before you send, and **About the devices** leaves it out.
 - **The laser dot shows on the PC's screen again** while you hold the laser button in the phone's presentation
   remote. Its window was made but stayed hidden.
+- **A phone on a cable no longer disconnects every minute** while Wi-Fi is on too. The phone could send over
+  the cable while the PC answered over Wi-Fi, and then took the cable for dead, which closed app windows and
+  mirroring ([#1692](https://github.com/thtbee/nectarlink/issues/1692)).
 - **Reconnect and Stop reconnecting on the PC's Home no longer trade places.** Each took the other's spot
   when clicked, so clicking again undid it and could leave reconnecting off
   ([#1688](https://github.com/thtbee/nectarlink/issues/1688)).

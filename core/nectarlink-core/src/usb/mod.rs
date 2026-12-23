@@ -79,6 +79,11 @@ const SPARE_PORT_MAX_DELAY: Duration = Duration::from_secs(30);
 /// a wedged adb) never closes by itself, so without this the worker would sit
 /// in it and never open a new one until the cable is replugged.
 const TUNNEL_SILENCE_LIMIT: Duration = Duration::from_secs(60);
+/// A side that gets frames and has none to send answers with an empty one after
+/// this part of the limit. Each device picks its own way to send: with Wi-Fi up
+/// too, the phone's packets could take the cable and the PC's the Wi-Fi, and the
+/// phone closed the "silent" cable, and the session with it, every minute (#1692).
+const TUNNEL_ANSWERS_PER_LIMIT: u32 = 4;
 /// How much a tunnel gathers per write, and reads ahead, between UDP and TCP.
 const RELAY_BATCH_BYTES: usize = 256 * 1024;
 /// Room for one framed datagram: its 2-byte length and up to 65,535 bytes.

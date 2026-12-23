@@ -480,7 +480,8 @@ pub(crate) async fn relay_tcp_udp(
 }
 
 /// [`relay_tcp_udp`] that also returns once frames have been sent for
-/// `silence_limit` without any coming back. Datagrams from a sender that isn't `known`
+/// `silence_limit` without any coming back, and that answers with an empty frame when
+/// it only gets some ([`TUNNEL_ANSWERS_PER_LIMIT`]). Datagrams from a sender that isn't `known`
 /// are dropped, and answers never go to it. `ignored` changes each time a connection that
 /// began off the cable was ignored ([`Greetings`]).
 pub(super) async fn relay_until_silent(
@@ -505,6 +506,10 @@ pub(super) async fn relay_until_silent(
     let watch = Arc::new(SilenceWatch::default());
     let watch_on_send = watch.clone();
     let watch_on_recv = watch.clone();
+    // The same the other way: since when frames came with none going back.
+    let owed = Arc::new(SilenceWatch::default());
+    let owed_on_recv = owed.clone();
+    let answer_after = silence_limit / TUNNEL_ANSWERS_PER_LIMIT;
     // A frame on its way out: it can sit forever on a far end that stopped reading,
     // so an answer that arrives meanwhile restarts the wait instead of ending it.
     let writing = Arc::new(AtomicBool::new(false));
@@ -528,7 +533,18 @@ pub(super) async fn relay_until_silent(
             true
         };
         loop {
-            let (n, mut from) = match udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await {
+            let got = tokio::select! {
+                biased;
+                got = udp_recv.recv_from(&mut batch[2..FRAME_ROOM]) => got,
+                () = owed.silent_for(answer_after) => {
+                    // An empty frame says this end is there. Every version skips it,
+                    // and it asks for no answer itself.
+                    tcp_write.write_all(&[0, 0]).await?;
+                    owed.answered(false);
+                    continue;
+                }
+            };
+            let (n, mut from) = match got {
                 Ok((_, from)) if !accepts(from) => continue,
                 Ok(got) => got,
                 Err(e) if reports_a_closed_port(&e) => continue,
@@ -565,6 +581,7 @@ pub(super) async fn relay_until_silent(
                 watch_on_send.sent();
                 tcp_write.write_all(&batch[..len]).await?;
                 writing.store(false, Ordering::Relaxed);
+                owed.answered(false);
             }
             if let Some(e) = failed {
                 return Err(e);
@@ -586,6 +603,7 @@ pub(super) async fn relay_until_silent(
             if len == 0 {
                 continue;
             }
+            owed_on_recv.sent();
             tcp_read.read_exact(&mut buf[..len]).await?;
             let dest = *target.lock().unwrap_or_else(|e| e.into_inner());
             greetings_on_recv.came(&buf[..len]);

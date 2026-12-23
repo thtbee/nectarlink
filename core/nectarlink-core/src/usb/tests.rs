@@ -851,6 +851,75 @@ async fn a_tunnel_that_keeps_answering_stays_open() {
     relay.abort();
 }
 
+/// The phone's packets take the cable while the PC's answers take the Wi-Fi: the cable
+/// carries frames one way only, and neither end takes it for dead (#1692).
+#[tokio::test]
+async fn a_tunnel_used_one_way_only_stays_open() {
+    let (phone_end, pc_end) = tcp_pair().await;
+    let limit = Duration::from_millis(800);
+    let start = async |stream: TcpStream| {
+        let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let bridge = udp.local_addr().unwrap();
+        let own = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let own_addr = own.local_addr().unwrap();
+        let cancel = CancellationToken::new();
+        let relay = relay_until_silent(stream, udp, own_addr, |_| true, None, cancel, limit);
+        (tokio::spawn(relay), own, bridge)
+    };
+    let (mut phone, phone_udp, phone_bridge) = start(phone_end).await;
+    let (mut pc, pc_udp, _) = start(pc_end).await;
+
+    let mut buf = [0u8; 16];
+    let until = Instant::now() + limit * 4;
+    while Instant::now() < until {
+        phone_udp.send_to(b"video", phone_bridge).await.unwrap();
+        let (n, _) = tokio::time::timeout(Duration::from_secs(5), pc_udp.recv_from(&mut buf))
+            .await
+            .expect("the PC gets the phone's packets")
+            .unwrap();
+        assert_eq!(&buf[..n], b"video");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    for relay in [&mut phone, &mut pc] {
+        assert!(tokio::time::timeout(Duration::from_millis(50), relay).await.is_err(), "still open");
+    }
+    assert!(
+        tokio::time::timeout(Duration::from_millis(50), phone_udp.recv_from(&mut buf)).await.is_err(),
+        "the empty frames stay in the tunnel"
+    );
+    phone.abort();
+    pc.abort();
+}
+
+/// One empty frame for what came, not one after another.
+#[tokio::test]
+async fn an_idle_tunnel_says_nothing_after_its_answer() {
+    let (near, mut far) = tcp_pair().await;
+    let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let sink = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let relay = tokio::spawn(relay_until_silent(
+        near,
+        udp,
+        sink.local_addr().unwrap(),
+        |_| true,
+        None,
+        CancellationToken::new(),
+        Duration::from_millis(400),
+    ));
+    far.write_all(b"\0\x02hi").await.unwrap();
+    let mut frame = [7u8; 2];
+    tokio::time::timeout(Duration::from_secs(5), far.read_exact(&mut frame))
+        .await
+        .expect("answered")
+        .unwrap();
+    assert_eq!(frame, [0, 0]);
+    // An empty frame back isn't answered, and nothing else goes out or closes.
+    far.write_all(&[0, 0]).await.unwrap();
+    assert!(tokio::time::timeout(Duration::from_secs(1), far.read_exact(&mut frame)).await.is_err());
+    assert!(!relay.is_finished());
+    relay.abort();
+}
+
 /// Any program on the device can send to the bridge's port.
 #[tokio::test]
 async fn a_stranger_on_the_device_does_not_get_the_tunnels_packets() {
