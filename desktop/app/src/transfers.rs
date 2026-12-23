@@ -746,6 +746,7 @@ mod tests {
                 files: 1,
                 total: 1024,
                 done: 128,
+                reading: None,
                 state: TransferState::Running,
                 recording: false,
                 markers: Vec::new(),

@@ -213,6 +213,7 @@
     <string name="transfer_resume_named">استئناف %1$s</string>
     <string name="transfer_cancel_named">إلغاء %1$s</string>
     <string name="transfer_waiting">في انتظار %1$s</string>
+    <string name="transfer_preparing">جارٍ التحضير · %1$s من %2$s</string>
     <string name="transfer_paused_progress">متوقف مؤقتًا · %1$s / %2$s</string>
     <string name="transfer_received_from">من %1$s · في Download/Nectarlink</string>
     <string name="transfer_unsaved">وصل، لكن تعذّر حفظه في التنزيلات.</string>

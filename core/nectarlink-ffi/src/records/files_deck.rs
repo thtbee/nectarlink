@@ -64,6 +64,10 @@ pub struct Transfer {
     /// True when the sender wants the receiver to open the system Share sheet
     /// once the files arrive (`docs/protocol/files.md`).
     pub share_on_arrival: bool,
+    /// While this phone still reads the files to check them, before the first
+    /// byte goes: how many bytes it has read (the status is `Waiting`).
+    #[uniffi(default = None)]
+    pub reading: Option<u64>,
 }
 
 /// Never prints file names (protocol v0 §11).

@@ -398,6 +398,8 @@ change things that need a step from you, and its notes say so.
   connected first.
 - **A phone near its PC moves off Bluetooth right away** when Wi-Fi or a cable can reach it. It could
   stay on the slower link for a minute.
+- **A big file says it's being prepared before it goes,** and how far that is. The sender reads it once
+  first to check it, and only showed that it waited.
 - **Folder sync never overwrites or deletes a file it couldn't check,** and keeps both versions when
   both sides changed.
 - **Synced folders that would mix are refused or paused,** and each row says what needs you.

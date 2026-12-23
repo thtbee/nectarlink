@@ -158,11 +158,17 @@ pub(super) fn hash_path(path: &Path, threads: usize) -> std::io::Result<(u64, St
 pub(super) struct HashStop {
     pub(super) cancel: CancellationToken,
     pub(super) shutdown: CancellationToken,
+    /// How many bytes were read so far, for the ones waiting.
+    pub(super) read: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl HashStop {
     pub(super) fn is_stopped(&self) -> bool {
         self.cancel.is_cancelled() || self.shutdown.is_cancelled()
+    }
+
+    fn note_read(&self, bytes: u64) {
+        self.read.fetch_add(bytes, std::sync::atomic::Ordering::Relaxed);
     }
 }
 
@@ -258,6 +264,9 @@ fn hash_range(
         let n = buf.len().min(usize::try_from(len).unwrap_or(usize::MAX));
         read_exact_at(file, &mut buf[..n], offset)?;
         hasher.update(&buf[..n]);
+        if let Some(stop) = stop {
+            stop.note_read(n as u64);
+        }
         offset += n as u64;
         len -= n as u64;
     }
@@ -287,6 +296,9 @@ pub(super) fn hash_queued_cancellable(
         if spec.has_lasting_digest()
             && let Some(digest) = &spec.blake3
         {
+            if let Some(stop) = stop {
+                stop.note_read(spec.size);
+            }
             return Ok((spec.size, digest.clone()));
         }
         if let Some(uri) = spec.uri.as_deref() {
@@ -642,6 +654,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         files: offer.files.len(),
         total: offer.total_size(),
         done: have.iter().sum(),
+        reading: None,
         state: TransferState::Running,
         recording: offer.recording,
         markers: offer.markers.clone(),

@@ -51,6 +51,13 @@ Item {
             compare(transfer.detail(), "To Pixel · 80 MB of 100 MB · 20 s left · 1.0 MB/s")
         }
 
+        function test_a_big_file_being_read_says_how_far_it_is() {
+            transfer.status = "preparing"
+            run(40 * 1024 * 1024, 0)
+            compare(transfer.detail(), "Preparing · 40 MB of 100 MB")
+            verify(transfer.active && transfer.showBar)
+        }
+
         function test_a_file_on_its_way_says_whose_it_is_and_what_it_is() {
             transfer.incoming = true
             try {

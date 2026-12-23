@@ -213,6 +213,7 @@
     <string name="transfer_resume_named">%1$s fortsetzen</string>
     <string name="transfer_cancel_named">%1$s abbrechen</string>
     <string name="transfer_waiting">Warte auf %1$s</string>
+    <string name="transfer_preparing">Wird vorbereitet · %1$s von %2$s</string>
     <string name="transfer_paused_progress">Pausiert · %1$s / %2$s</string>
     <string name="transfer_received_from">Von %1$s · in Download/Nectarlink</string>
     <string name="transfer_unsaved">Angekommen, konnte aber nicht in Downloads gespeichert werden.</string>

@@ -229,6 +229,7 @@
     <string name="transfer_resume_named">Resume %1$s</string>
     <string name="transfer_cancel_named">Cancel %1$s</string>
     <string name="transfer_waiting">Waiting for %1$s</string>
+    <string name="transfer_preparing">Preparing · %1$s of %2$s</string>
     <string name="transfer_paused_progress">Paused · %1$s / %2$s</string>
     <string name="transfer_received_from">From %1$s · in Download/Nectarlink</string>
     <string name="transfer_unsaved">Arrived, but couldn\'t be saved to Downloads.</string>

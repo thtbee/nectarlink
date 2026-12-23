@@ -737,7 +737,7 @@ Window {
         for (let i = 0; i < count; i++) {
             const item = transferRepeater.itemAt(i)
             if (!item) continue
-            if (item.status === "running" || item.status === "waiting" || item.status === "requested" || item.status === "paused") {
+            if (item.status === "running" || item.status === "waiting" || item.status === "preparing" || item.status === "requested" || item.status === "paused") {
                 activeCount++
                 if (item.transferId)
                     activeIds[item.transferId] = true

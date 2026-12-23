@@ -184,7 +184,7 @@ private fun TransferRow(
     val title = transferTitle(context.resources, transfer)
     val peerName = peer.ifEmpty { stringResource(R.string.localsend_nearby_device) }
     val total = Formatter.formatShortFileSize(context, transfer.total.toLong())
-    val done = Formatter.formatShortFileSize(context, transfer.done.toLong())
+    val done = Formatter.formatShortFileSize(context, transfer.shownDone().toLong())
     val running = status is TransferStatus.Running
     val paused = status is TransferStatus.Paused
     val waiting = status is TransferStatus.Waiting
@@ -192,7 +192,12 @@ private fun TransferRow(
     val eta = rememberTimeLeft(transfer)
     val detail = when (status) {
         is TransferStatus.Requested -> stringResource(R.string.transfer_requested_nearby_size, peerName, total)
-        is TransferStatus.Waiting -> stringResource(R.string.transfer_waiting, peerName)
+        is TransferStatus.Waiting ->
+            if (transfer.reading != null) {
+                stringResource(R.string.transfer_preparing, done, total)
+            } else {
+                stringResource(R.string.transfer_waiting, peerName)
+            }
         is TransferStatus.Running -> listOfNotNull(
             if (known) stringResource(R.string.transfer_done_of, done, total) else done,
             eta?.let { timeLeftText(it) },
@@ -262,6 +267,9 @@ private fun TransferRow(
     }
 }
 
+/** The bytes a transfer's bar counts: read so far while its files are being prepared, then sent or received. */
+internal fun Transfer.shownDone(): ULong = reading ?: done
+
 /** How far it is, or, while nobody has said how much there is, a bar that only says it's going. */
 @Composable
 private fun TransferBar(transfer: Transfer, known: Boolean, quiet: Boolean) {
@@ -271,7 +279,7 @@ private fun TransferBar(transfer: Transfer, known: Boolean, quiet: Boolean) {
     val bar = Modifier.fillMaxWidth()
     when {
         known -> {
-            val progress = (transfer.done.toDouble() / transfer.total.toDouble()).toFloat().coerceIn(0f, 1f)
+            val progress = (transfer.shownDone().toDouble() / transfer.total.toDouble()).toFloat().coerceIn(0f, 1f)
             LinearProgressIndicator(progress = { progress }, color = color, trackColor = track, modifier = bar)
         }
         // Nothing moves with reduced motion or while it waits: the line under it says what's going on.

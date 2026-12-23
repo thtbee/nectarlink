@@ -20,8 +20,8 @@ Item {
     required property string reason
     required property string savedPath
 
-    readonly property bool active: status === "requested" || status === "waiting" || status === "running" || status === "paused"
-    readonly property bool showBar: status === "waiting" || status === "running" || status === "paused"
+    readonly property bool active: status === "requested" || status === "waiting" || status === "preparing" || status === "running" || status === "paused"
+    readonly property bool showBar: status === "waiting" || status === "preparing" || status === "running" || status === "paused"
     readonly property bool windowShown: Window.window !== null
         && Window.window.visible
         && Window.window.visibility !== Window.Hidden
@@ -73,6 +73,9 @@ Item {
         case "waiting":
             return item.incoming ? qsTr("Paused; continues when %1 is back").arg(item.deviceName)
                                  : qsTr("Waiting for %1").arg(item.deviceName)
+        case "preparing":
+            // Every file is read once before the first byte goes.
+            return qsTr("Preparing · %1 of %2").arg(Format.bytes(done)).arg(Format.bytes(total))
         case "running": {
             const left = timeLeft()
             const parts = [qsTr("%1 of %2").arg(Format.bytes(done)).arg(Format.bytes(total))]
@@ -281,7 +284,7 @@ Item {
                 onClicked: TransferList.showInFolder(item.transferId)
             }
             IconButton {
-                visible: item.status === "waiting" || item.status === "running"
+                visible: item.status === "waiting" || item.status === "preparing" || item.status === "running"
                 iconPath: Icons.pause
                 iconFilled: true
                 label: qsTr("Pause")
@@ -295,7 +298,7 @@ Item {
                 onClicked: TransferList.resume(item.transferId)
             }
             IconButton {
-                visible: item.status === "waiting" || item.status === "running" || item.status === "paused"
+                visible: item.status === "waiting" || item.status === "preparing" || item.status === "running" || item.status === "paused"
                 iconPath: Icons.close
                 label: qsTr("Cancel")
                 onClicked: TransferList.cancel(item.transferId)

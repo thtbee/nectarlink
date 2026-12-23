@@ -2,6 +2,7 @@
 package app.nectarlink.android.ui.home
 
 import android.net.Uri
+import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -341,7 +343,7 @@ private fun SendQueueRow(
     } else {
         null
     }
-    val progressDone = activeTransfer?.done?.toLong() ?: item.bytesDone
+    val progressDone = activeTransfer?.shownDone()?.toLong() ?: item.bytesDone
     val progressTotal = activeTransfer?.total?.toLong()?.takeIf { it > 0L } ?: item.totalBytes
     val progressPercent = if (status is FfiQueueStatus.Sending && isFileKind && progressTotal > 0L) {
         ((progressDone.toDouble() / progressTotal.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
@@ -352,7 +354,14 @@ private fun SendQueueRow(
     val displayTitle = queueTitle(item, queueFallback)
     val statusText = when (status) {
         is FfiQueueStatus.Waiting -> stringResource(R.string.send_queue_waiting_for, item.peerName)
-        is FfiQueueStatus.Sending -> if (progressPercent != null) {
+        is FfiQueueStatus.Sending -> if (activeTransfer?.reading != null) {
+            val context = LocalContext.current
+            stringResource(
+                R.string.transfer_preparing,
+                Formatter.formatShortFileSize(context, progressDone),
+                Formatter.formatShortFileSize(context, progressTotal),
+            )
+        } else if (progressPercent != null) {
             stringResource(R.string.send_queue_sending_progress, progressPercent)
         } else {
             stringResource(R.string.send_queue_sending)

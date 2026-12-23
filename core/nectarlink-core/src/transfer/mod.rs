@@ -48,6 +48,8 @@ const NOTE_CHECKED_MIN: u64 = 1024 * 1024;
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 /// The queue's own copy of the progress is written at most this often per transfer.
 const QUEUE_PROGRESS_EVERY: Duration = Duration::from_millis(1000);
+/// How often a send that's still reading its files says how far it is.
+const READING_EVERY: Duration = Duration::from_millis(400);
 /// Partly received files are kept this long for resuming: as long as their sender's
 /// queue keeps the send ([`crate::QueueKind::ttl_ms`]). When the drive has no room for
 /// another transfer, the oldest go first ([`make_room`]).
@@ -127,6 +129,10 @@ pub struct Transfer {
     /// Bytes in total and done so far.
     pub total: u64,
     pub done: u64,
+    /// While the sender still reads its files to check them, before the first
+    /// byte goes: how many it has read (the state is [`TransferState::Waiting`]).
+    /// Known to the sender only.
+    pub reading: Option<u64>,
     pub state: TransferState,
     /// True when this transfer is a voice recording (`docs/protocol/recorder.md`).
     pub recording: bool,

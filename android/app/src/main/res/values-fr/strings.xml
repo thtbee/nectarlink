@@ -206,6 +206,7 @@
     <string name="transfer_resume_named">Reprendre %1$s</string>
     <string name="transfer_cancel_named">Annuler %1$s</string>
     <string name="transfer_waiting">En attente de %1$s</string>
+    <string name="transfer_preparing">Préparation · %1$s sur %2$s</string>
     <string name="transfer_paused_progress">En pause · %1$s / %2$s</string>
     <string name="transfer_received_from">De %1$s · dans Download/Nectarlink</string>
     <string name="transfer_unsaved">Arrivé, mais impossible de l’enregistrer dans Téléchargements.</string>

@@ -99,6 +99,7 @@ pub(crate) async fn send_photos_files(
         files: entries.len(),
         total: total_size(&entries),
         done: 0,
+        reading: None,
         state: TransferState::Waiting,
         recording: false,
         markers: Vec::new(),
@@ -120,8 +121,10 @@ pub(crate) async fn send_photos_files(
         } else {
             #[cfg(feature = "test-support")]
             shared.holds.pass("photos.read").await;
-            let stop = HashStop { cancel: cancel.clone(), shutdown: shared.cancel.clone() };
-            let opened = hash_sources(&shared, opened, &stop).await;
+            let stop =
+                HashStop { cancel: cancel.clone(), shutdown: shared.cancel.clone(), read: Arc::default() };
+            let reading = hash_sources(&shared, opened, &stop);
+            let opened = while_reading(&shared, &reporter.transfer, &stop.read, reading).await;
             if cancel.is_cancelled() {
                 TransferState::Cancelled
             } else if shared.cancel.is_cancelled() {
@@ -165,6 +168,36 @@ pub(crate) async fn send_photos_files(
 
 fn total_size(entries: &[FileEntry]) -> u64 {
     entries.iter().map(|e| e.size).fold(0, u64::saturating_add)
+}
+
+/// Does `work`, which reads a transfer's files before the first byte goes, and
+/// shows every [`READING_EVERY`] how far it is, as `read` counts it. Files read
+/// sooner than that show nothing of it.
+pub(super) async fn while_reading<T>(
+    shared: &Shared,
+    transfer: &Transfer,
+    read: &std::sync::atomic::AtomicU64,
+    work: impl Future<Output = T>,
+) -> T {
+    let mut work = std::pin::pin!(work);
+    let mut shown = None;
+    loop {
+        tokio::select! {
+            biased;
+            done = &mut work => {
+                if shown.is_some() {
+                    shared.emit(NodeEvent::Transfer(transfer.clone()));
+                }
+                return done;
+            }
+            () = tokio::time::sleep(READING_EVERY) => {}
+        }
+        let so_far = Some(read.load(std::sync::atomic::Ordering::Relaxed).min(transfer.total));
+        if so_far != shown {
+            shown = so_far;
+            shared.emit(NodeEvent::Transfer(Transfer { reading: so_far, ..transfer.clone() }));
+        }
+    }
 }
 
 /// The files with the size and digest each has now, those that can't be read left
@@ -496,6 +529,7 @@ async fn enqueue_outgoing(
         files: entries.len(),
         total: entries.iter().map(|e| e.size).fold(0, u64::saturating_add),
         done: 0,
+        reading: None,
         state: TransferState::Waiting,
         recording,
         markers,
@@ -694,6 +728,7 @@ pub(crate) async fn deliver_queued_files(
         files: prelim_entries.len(),
         total: file_sizes.iter().copied().fold(0, u64::saturating_add),
         done: item.bytes_done,
+        reading: None,
         state: TransferState::Waiting,
         recording,
         markers: markers.clone(),
@@ -908,13 +943,15 @@ pub(crate) async fn deliver_queued_files(
     let shutdown = shared.cancel.clone();
     let to_hash = specs.clone();
     let platform_for_hash = shared.platform.clone();
-    let hash_stop = HashStop { cancel: cancel.clone(), shutdown: shutdown.clone() };
+    let read = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let hash_stop = HashStop { cancel: cancel.clone(), shutdown: shutdown.clone(), read: read.clone() };
     let hashing = Instant::now();
-    let hashed = tokio::task::spawn_blocking(move || {
+    let reading = tokio::task::spawn_blocking(move || {
         hash_queued_cancellable(&to_hash, platform_for_hash.as_ref(), Some(&hash_stop))
-    })
-    .await
-    .unwrap_or_else(|_| Err("Cannot read source files".into()));
+    });
+    let hashed = while_reading(shared, &transfer, &read, reading)
+        .await
+        .unwrap_or_else(|_| Err("Cannot read source files".into()));
     if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
         let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
             shared.store.remove_queue_item(&item.id)

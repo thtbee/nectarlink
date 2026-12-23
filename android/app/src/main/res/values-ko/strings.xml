@@ -216,6 +216,7 @@
     <string name="transfer_resume_named">%1$s 다시 시작</string>
     <string name="transfer_cancel_named">%1$s 취소</string>
     <string name="transfer_waiting">%1$s 기다리는 중</string>
+    <string name="transfer_preparing">준비 중 · %1$s / %2$s</string>
     <string name="transfer_paused_progress">일시정지됨 · %1$s / %2$s</string>
     <string name="transfer_received_from">%1$s에서 받음 · Download/Nectarlink에 저장됨</string>
     <string name="transfer_unsaved">도착했지만 다운로드에 저장하지 못했습니다.</string>

@@ -210,6 +210,7 @@
     <string name="transfer_resume_named">Tiếp tục %1$s</string>
     <string name="transfer_cancel_named">Hủy %1$s</string>
 <string name="transfer_waiting">Đang chờ %1$s</string>
+<string name="transfer_preparing">Đang chuẩn bị · %1$s / %2$s</string>
 <string name="transfer_paused_progress">Đã tạm dừng · %1$s / %2$s</string>
 <string name="transfer_received_from">Từ %1$s · trong Download/Nectarlink</string>
     <string name="transfer_unsaved">Đã nhận nhưng không lưu được vào Tệp đã tải xuống.</string>

@@ -215,6 +215,7 @@
     <string name="transfer_resume_named">Відновити: %1$s</string>
     <string name="transfer_cancel_named">Скасувати: %1$s</string>
     <string name="transfer_waiting">Чекаємо на %1$s</string>
+    <string name="transfer_preparing">Підготовка · %1$s з %2$s</string>
     <string name="transfer_paused_progress">Призупинено · %1$s / %2$s</string>
     <string name="transfer_received_from">Від %1$s · у Download/Nectarlink</string>
     <string name="transfer_unsaved">Файл отримано, але зберегти його в «Завантаження» не вдалося.</string>

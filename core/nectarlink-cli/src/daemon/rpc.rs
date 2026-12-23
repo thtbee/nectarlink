@@ -522,6 +522,7 @@ mod tests {
                 files: 1,
                 total: 10,
                 done: 10,
+                reading: None,
                 state,
                 recording: false,
                 markers: Vec::new(),

@@ -643,17 +643,19 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
         | TransferState::Waiting
         | TransferState::Running
         | TransferState::Paused => {
+            let done = transfer.reading.unwrap_or(transfer.done);
             let progress = Progress {
                 status: match transfer.state {
                     TransferState::Paused => tr!("SendTo", "Paused"),
+                    TransferState::Waiting if transfer.reading.is_some() => tr!("SendTo", "Preparing…"),
                     TransferState::Waiting => {
                         tr!("SendTo", "%1 is offline. Will send when it's back.", device)
                     }
                     TransferState::Requested => tr!("SendTo", "Waiting for %1…", device),
                     _ => tr!("SendTo", "Sending to %1…", device),
                 },
-                value: (transfer.total > 0).then(|| transfer.done as f64 / transfer.total as f64),
-                label: tr!("SendTo", "%1 of %2", size(transfer.done), size(transfer.total)),
+                value: (transfer.total > 0).then(|| done as f64 / transfer.total as f64),
+                label: tr!("SendTo", "%1 of %2", size(done), size(transfer.total)),
             };
             match &tracked.shown {
                 None => toast::show(Toast {

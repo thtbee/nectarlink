@@ -475,6 +475,7 @@ impl From<core::Transfer> for Transfer {
             files: u32::try_from(t.files).unwrap_or(u32::MAX),
             total: t.total,
             done: t.done,
+            reading: t.reading,
             status: match t.state {
                 core::TransferState::Requested => TransferStatus::Requested,
                 core::TransferState::Waiting => TransferStatus::Waiting,

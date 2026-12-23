@@ -513,6 +513,7 @@ fn transfer(id: &str, done: u64, state: TransferState) -> Transfer {
         files: 1,
         total: 1000,
         done,
+        reading: None,
         state,
         recording: false,
         markers: Vec::new(),

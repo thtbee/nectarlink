@@ -110,6 +110,7 @@ pub(crate) async fn send_files(
         files: opened.len(),
         total: total_bytes,
         done: 0,
+        reading: None,
         state: TransferState::Waiting,
         recording: false,
         markers: Vec::new(),

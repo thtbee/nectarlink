@@ -212,6 +212,7 @@
     <string name="transfer_resume_named">%1$s を再開</string>
     <string name="transfer_cancel_named">%1$s をキャンセル</string>
     <string name="transfer_waiting">%1$s を待機中</string>
+    <string name="transfer_preparing">準備中 · %1$s / %2$s</string>
     <string name="transfer_paused_progress">一時停止中 · %1$s / %2$s</string>
     <string name="transfer_received_from">%1$s から · Download/Nectarlink 内</string>
     <string name="transfer_unsaved">届きましたが、ダウンロードに保存できませんでした。</string>

@@ -213,6 +213,7 @@
     <string name="transfer_resume_named">Sürdür: %1$s</string>
     <string name="transfer_cancel_named">İptal et: %1$s</string>
     <string name="transfer_waiting">%1$s bekleniyor</string>
+    <string name="transfer_preparing">Hazırlanıyor · %1$s / %2$s</string>
     <string name="transfer_paused_progress">Duraklatıldı · %1$s / %2$s</string>
     <string name="transfer_received_from">Kaynak: %1$s · Download/Nectarlink klasöründe</string>
     <string name="transfer_unsaved">Ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>

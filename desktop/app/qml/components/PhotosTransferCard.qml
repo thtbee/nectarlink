@@ -218,7 +218,7 @@ Rectangle {
                     required property real rate
                     required property string status
                     readonly property bool relevant: deviceId === page.deviceId
-                        && ["requested", "running", "waiting", "paused"].includes(status)
+                        && ["requested", "running", "waiting", "preparing", "paused"].includes(status)
                         && (!transferCard.job || transferId === transferCard.job.id)
                     width: transferColumn.width
                     spacing: 5
@@ -233,6 +233,8 @@ Rectangle {
                             wrapMode: Text.Wrap
                             elide: Text.ElideNone
                             text: transfer.status === "paused" ? qsTranslate("PhotosPage", "Paused")
+                                : transfer.status === "preparing" ? qsTranslate("TransferItem", "Preparing · %1 of %2")
+                                    .arg(Format.bytes(transfer.done)).arg(Format.bytes(transfer.total))
                                 : transfer.status === "waiting" ? qsTranslate("PhotosPage", "Waiting for %1").arg(page.deviceName)
                                 : qsTranslate("PhotosPage", "%1% · %2 / %3").arg(Math.round(transfer.progress * 100))
                                     .arg(Format.bytes(transfer.done)).arg(Format.bytes(transfer.total))

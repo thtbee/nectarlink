@@ -1102,6 +1102,7 @@ mod transfer_json_tests {
             files: 1,
             total: 1024,
             done: 512,
+            reading: None,
             state,
             recording: false,
             markers: Vec::new(),

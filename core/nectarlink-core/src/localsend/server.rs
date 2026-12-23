@@ -257,6 +257,7 @@ async fn handle_prepare_upload(
         files: specs.len(),
         total: total_bytes,
         done: 0,
+        reading: None,
         state: TransferState::Requested,
         recording: false,
         markers: Vec::new(),

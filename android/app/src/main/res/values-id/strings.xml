@@ -1653,6 +1653,7 @@
     <string name="transfer_resume_named">Lanjutkan %1$s</string>
     <string name="transfer_cancel_named">Batalkan %1$s</string>
     <string name="transfer_waiting">Menunggu %1$s</string>
+    <string name="transfer_preparing">Menyiapkan · %1$s dari %2$s</string>
     <string name="transfer_paused_progress">Dijeda · %1$s / %2$s</string>
     <string name="transfer_received_from">Dari %1$s · di Download/Nectarlink</string>
     <string name="transfer_unsaved">Sudah tiba, tetapi tidak bisa disimpan ke Download.</string>

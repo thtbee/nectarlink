@@ -72,6 +72,7 @@ class TransferNotificationsTest {
     fun `running progress shows at most once a second`() {
         val last = Posted(atMs = 1_000, stage = Stage.RUNNING, percent = 40)
         assertFalse(progressDue(last, Stage.RUNNING, 41, nowMs = 1_250))
+        assertFalse(progressDue(last.copy(stage = Stage.PREPARING), Stage.PREPARING, 41, nowMs = 1_250))
         assertFalse(progressDue(last, Stage.RUNNING, 55, nowMs = 1_000 + PROGRESS_EVERY_MS - 1))
         assertTrue(progressDue(last, Stage.RUNNING, 41, nowMs = 1_000 + PROGRESS_EVERY_MS))
     }

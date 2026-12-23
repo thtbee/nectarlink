@@ -207,6 +207,7 @@
     <string name="transfer_resume_named">繼續 %1$s</string>
     <string name="transfer_cancel_named">取消 %1$s</string>
     <string name="transfer_waiting">正在等待 %1$s</string>
+    <string name="transfer_preparing">正在準備 · %1$s / %2$s</string>
     <string name="transfer_paused_progress">已暫停 · %1$s / %2$s</string>
     <string name="transfer_received_from">來自 %1$s · 位於 Download/Nectarlink</string>
     <string name="transfer_unsaved">已收到，但無法儲存到「下載」。</string>

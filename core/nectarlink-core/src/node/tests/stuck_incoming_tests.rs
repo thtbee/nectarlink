@@ -36,6 +36,7 @@ fn shown(id: &str, state: TransferState) -> Transfer {
         files: 1,
         total: 100,
         done: 40,
+        reading: None,
         state,
         recording: false,
         markers: Vec::new(),

@@ -455,6 +455,7 @@ fn upload_must_come_from_the_session_sender() {
             files: 1,
             total: 12,
             done: 0,
+            reading: None,
             state: TransferState::Running,
             recording: false,
             markers: Vec::new(),

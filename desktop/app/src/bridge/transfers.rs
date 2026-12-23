@@ -200,11 +200,12 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         }),
         "fileCount" => QVariant::from(&i32::try_from(t.files).unwrap_or(i32::MAX)),
         "total" => QVariant::from(&(t.total as f64)),
-        "done" => QVariant::from(&(t.done as f64)),
-        "progress" => QVariant::from(&if t.total == 0 { 1.0 } else { t.done as f64 / t.total as f64 }),
+        "done" => QVariant::from(&(shown_done(t) as f64)),
+        "progress" => QVariant::from(&if t.total == 0 { 1.0 } else { shown_done(t) as f64 / t.total as f64 }),
         "rate" => QVariant::from(&row.view.rate),
         "status" => text(match t.state {
             TransferState::Requested => "requested",
+            TransferState::Waiting if t.reading.is_some() => "preparing",
             TransferState::Waiting => "waiting",
             TransferState::Running => "running",
             TransferState::Paused => "paused",
@@ -224,6 +225,12 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         "savedPath" => text(&saved_path(row).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()),
         _ => QVariant::default(),
     }
+}
+
+/// The bytes a row counts: read so far while the files are being prepared,
+/// then sent or received.
+fn shown_done(t: &nectarlink_core::Transfer) -> u64 {
+    t.reading.unwrap_or(t.done)
 }
 
 fn saved_path(row: &Row) -> Option<PathBuf> {
@@ -278,16 +285,17 @@ fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
     if ot.total != nt.total {
         push("total");
     }
-    if ot.done != nt.done {
+    let moved = shown_done(ot) != shown_done(nt);
+    if moved {
         push("done");
     }
-    if ot.total != nt.total || ot.done != nt.done {
+    if ot.total != nt.total || moved {
         push("progress");
     }
     if old.view.rate != new.view.rate {
         push("rate");
     }
-    if ot.state != nt.state {
+    if ot.state != nt.state || ot.reading.is_some() != nt.reading.is_some() {
         push("status");
         push("reason");
         if saved_path(old) != saved_path(new) {
@@ -475,6 +483,7 @@ mod tests {
                     files: 3,
                     total: 400,
                     done: 100,
+                    reading: None,
                     state: TransferState::Done { saved: vec![PathBuf::from(r"C:\Downloads\a.jpg")] },
                     recording: false,
                     markers: Vec::new(),
@@ -493,6 +502,19 @@ mod tests {
         assert_eq!(text(&row, "savedPath"), r"C:\Downloads\a.jpg");
         assert_eq!(role_value(&row, "progress").value::<f64>(), Some(0.25));
         assert_eq!(role_value(&row, "incoming").value::<bool>(), Some(true));
+
+        // Its files still being read: how far that is.
+        row.view.transfer.state = TransferState::Waiting;
+        assert_eq!(text(&row, "status"), "waiting");
+        let waiting = row.clone();
+        row.view.transfer.reading = Some(200);
+        assert_eq!(text(&row, "status"), "preparing");
+        assert_eq!(role_value(&row, "progress").value::<f64>(), Some(0.5));
+        let changed = changed_roles(&waiting, &row);
+        for role in ["done", "progress", "status"] {
+            assert!(changed.iter().any(|r| *r == role_id(role)), "{role}");
+        }
+        row.view.transfer.reading = None;
 
         row.view.transfer.state = TransferState::Paused;
         assert_eq!(text(&row, "status"), "paused");
@@ -515,6 +537,7 @@ mod tests {
                     files: 1,
                     total: 400,
                     done: 100,
+                    reading: None,
                     state: TransferState::Running,
                     recording: false,
                     markers: Vec::new(),
