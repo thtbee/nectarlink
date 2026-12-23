@@ -108,12 +108,16 @@ fn explain(at: Option<(i32, i32)>) {
             || clip.bottom < desk.bottom);
     // SAFETY: plain queries.
     let (front, mouse) = unsafe { (GetForegroundWindow(), GetSystemMetrics(SM_MOUSEPRESENT) != 0) };
+    let front_elevated = elevated(front);
+    // Text shows in the log only under the names it knows as safe (`SAFE_FIELDS`):
+    // `state` is the pointer's, `kind` the front window's.
     tracing::warn!(
         known = at.is_some(),
-        cursor = shown,
+        state = shown,
         clipped,
-        front = kind_of(front),
-        front_elevated = ?elevated(front),
+        kind = kind_of(front),
+        front_known = front_elevated.is_some(),
+        front_elevated = front_elevated == Some(true),
         elevated = super::elevated::is_elevated(),
         mouse_present = mouse,
         beside = pointer_hooks::has_the_mouse(),
