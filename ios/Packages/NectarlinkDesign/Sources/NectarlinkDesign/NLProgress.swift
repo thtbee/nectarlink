@@ -12,6 +12,7 @@ public struct NLProgressBar: View {
     @Environment(\.nlTheme) private var theme
     @Environment(\.nlSurface) private var surface
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.nlHoldsStill) private var holdsStill
 
     /// - Parameter value: 0 to 1, or nil while nobody knows how much there is.
     public init(_ value: Double?, state: NLProgressState = .running) {
@@ -33,7 +34,7 @@ public struct NLProgressBar: View {
                 if theme.moreContrast { shape.strokeBorder(ink.outline, lineWidth: 1) }
                 if let value = state == .done ? 1 : value {
                     shape.fill(color).frame(width: space.size.width * value)
-                } else if reduceMotion || state != .running {
+                } else if reduceMotion || holdsStill || state != .running {
                     shape.fill(color.opacity(0.5))
                 } else {
                     shape.fill(color)

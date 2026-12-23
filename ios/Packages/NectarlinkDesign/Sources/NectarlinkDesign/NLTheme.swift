@@ -99,6 +99,8 @@ extension EnvironmentValues {
     @Entry public var nlTheme: NLTheme = NLTheme()
     /// What the view sits on. Cards set it.
     @Entry public var nlSurface: NLSurface = .page
+    /// Nothing turns or pulses. For tests and pictures, which wait until the app is still.
+    @Entry public var nlHoldsStill = false
 }
 
 extension View {

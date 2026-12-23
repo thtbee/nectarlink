@@ -46,6 +46,7 @@ public struct NLStateDot: View {
     @Environment(\.nlTheme) private var theme
     @Environment(\.nlSurface) private var surface
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.nlHoldsStill) private var holdsStill
     @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 9
 
     public init(_ state: NLLinkState) {
@@ -59,7 +60,7 @@ public struct NLStateDot: View {
             switch state {
             case .connected:
                 Circle().fill(color)
-            case .connecting where reduceMotion:
+            case .connecting where reduceMotion || holdsStill:
                 Circle().strokeBorder(color, lineWidth: 1.5)
                 Circle().trim(from: 0, to: 0.5).fill(color).rotationEffect(.degrees(90))
             case .connecting:
@@ -79,6 +80,7 @@ public struct NLStateDot: View {
 /// A small spinner in the color of the words around it.
 public struct NLSpinner: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.nlHoldsStill) private var holdsStill
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 18
     @State private var turning = false
 
@@ -98,7 +100,7 @@ public struct NLSpinner: View {
                     : .linear(duration: 0.9).repeatForever(autoreverses: false),
                 value: turning
             )
-            .onAppear { turning = true }
+            .onAppear { turning = !holdsStill }
             .accessibilityLabel(NLWords.loading)
     }
 }
