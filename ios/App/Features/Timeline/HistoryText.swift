@@ -2,6 +2,7 @@
 
 import Foundation
 import NectarlinkCore
+import NectarlinkDesign
 
 /// How a clip or a timeline entry is written, the same on Home and on its own page.
 enum HistoryText {
@@ -84,12 +85,12 @@ enum FileLook: Sendable {
         }
     }
 
-    var symbol: String {
+    var icon: NLIcon {
         switch self {
-        case .picture: "photo"
-        case .video: "film"
-        case .audio: "waveform"
-        case .other: "doc"
+        case .picture: .photo
+        case .video: .video
+        case .audio: .music
+        case .other: .file
         }
     }
 }
@@ -117,15 +118,15 @@ extension TimelineEntry {
     }
 
     /// What it is, never which way it went: its second line says that.
-    var symbol: String {
+    var icon: NLIcon {
         switch kind {
-        case .clip: "doc.on.clipboard"
-        case .link: "link"
-        case .message: "bubble.left"
-        case .photo: "photo"
-        case .recording: "waveform"
-        case .session: "desktopcomputer"
-        case .file: FileLook(name: title).symbol
+        case .clip: .clipboard
+        case .link: .link
+        case .message: .chat
+        case .photo: .photo
+        case .recording: .recording
+        case .session: .pc
+        case .file: FileLook(name: title).icon
         }
     }
 
