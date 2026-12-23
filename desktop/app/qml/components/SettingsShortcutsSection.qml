@@ -352,12 +352,16 @@ SettingsSection {
                         visible: !platformExcluded
                         required property int index
                         readonly property var rule: page.automationRules[index] || ({})
+                        // The arrow points the way the line reads.
+                        readonly property string ruleTitle: page.formatTrigger(rule.trigger)
+                            + (Qt.application.layoutDirection === Qt.RightToLeft ? " ← " : " → ")
+                            + page.formatAction(rule.actionKind)
                         width: parent.width
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
                             iconPath: Icons.bolt
-                            title: page.formatTrigger(autoRuleDelegate.rule.trigger) + " → " + page.formatAction(autoRuleDelegate.rule.actionKind)
+                            title: autoRuleDelegate.ruleTitle
                             description: autoRuleDelegate.rule.actionKind === "deck_tile" ? ruleEditor.tileName(autoRuleDelegate.rule.actionArg) : autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
                                 ? autoRuleDelegate.rule.actionArg
                                 : ""
@@ -378,7 +382,7 @@ SettingsSection {
                                 Toggle {
                                     objectName: "automationRuleToggle:" + autoRuleDelegate.rule.id
                                     anchors.verticalCenter: parent.verticalCenter
-                                    label: page.formatTrigger(autoRuleDelegate.rule.trigger) + " → " + page.formatAction(autoRuleDelegate.rule.actionKind)
+                                    label: autoRuleDelegate.ruleTitle
                                     checked: Boolean(autoRuleDelegate.rule.enabled)
                                     onToggled: (on) => Preferences.setAutomationRuleEnabled(autoRuleDelegate.rule.id, on)
                                 }
