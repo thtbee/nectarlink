@@ -82,6 +82,7 @@ Lists paired devices with connection state and battery status.
       "platform": "android",
       "online": true,
       "link": "lan",
+      "asleep": false,
       "battery": {
         "level": 84,
         "charging": true,
@@ -101,6 +102,7 @@ Lists paired devices with connection state and battery status.
 
 - `nickname` is the name the user gave the device on this PC, `null` without one. A `device` in a request can be either name.
 - `link` is `lan`, `usb` (the cable, through adb), `usbnet` (the cable, through the phone's USB tethering), `relay`, `bluetooth`, `connecting` or `offline`.
+- `asleep` is `true` for an iPhone whose app isn't open: `online` is `false` and `link` is `offline` then, and nothing is wrong. What's sent waits until it's opened. After 12 hours it's `false` again.
 - `devicesReady` is `false` until the app has loaded its paired devices, so an empty list then doesn't mean nothing is paired.
 - `battery.fullInMinutes` is the phone's estimate while charging, else `null`.
 - `smsAllowed` and `appWindowsAllowed` say whether the phone's texts and app windows work from this PC right now; `null` while the phone is offline.

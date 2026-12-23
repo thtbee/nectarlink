@@ -70,6 +70,7 @@ const ALWAYS_SAVED_KEYS: [&str; 173] = [
     "hiveInviteDismissed",
     "holdWhenLocked",
     "installUpdates",
+    "iphonePhotosAsJpeg",
     "keepPopupsPaused",
     "language",
     "localApiEnabled",

@@ -563,6 +563,8 @@ mod tests {
                 power: PowerLevel::Basic,
                 reconnect: true,
                 removed_by_peer: false,
+                sleeps: false,
+                asleep: false,
                 proximity: None,
             });
             state.matrices.insert(

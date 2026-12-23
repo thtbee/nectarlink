@@ -54,6 +54,10 @@ pub struct DeviceFact {
     pub declined_by_peer: bool,
     /// It turned this PC away because this PC was removed there.
     pub removed_by_peer: bool,
+    /// Whether it sleeps whenever its app isn't open, as an iPhone does, and
+    /// whether it's asleep now.
+    pub sleeps: bool,
+    pub asleep: bool,
     /// It's this PC's router: the PC is on its hotspot, with no router in
     /// between that could keep the two apart.
     pub is_router: bool,
@@ -120,6 +124,8 @@ pub fn gather() -> Facts {
                     reconnect: d.reconnect,
                     declined_by_peer: diag.declined_by_peer,
                     removed_by_peer: d.removed_by_peer,
+                    sleeps: d.sleeps,
+                    asleep: d.asleep,
                     is_router: diag.is_router,
                     reached_here_before: diag.reached_here_before,
                 }
@@ -554,6 +560,37 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             ));
             continue;
         }
+        // An iPhone's app only runs while it's open. Nothing is in the way, and
+        // no router or battery setting changes it.
+        if d.sleeps && matches!(d.link, LinkState::Offline { .. }) {
+            checks.push(if d.asleep {
+                check(
+                    &format!("device{i}"),
+                    Outcome::Info,
+                    tr!("Doctor", "%1 is asleep, which is normal", name),
+                    tr!(
+                        "Doctor",
+                        "It's only connected while NectarLink is open on it. What you send waits until then."
+                    ),
+                    None,
+                )
+            } else {
+                let seen = match &d.link {
+                    LinkState::Offline { last_seen: Some(at) } => {
+                        tr!("Doctor", "Last seen %1.", ago(now_secs - at))
+                    }
+                    _ => tr!("Doctor", "It hasn't connected yet."),
+                };
+                check(
+                    &format!("device{i}"),
+                    Outcome::Warn,
+                    tr!("Doctor", "%1 isn't connected", name),
+                    tr!("Doctor", "%1 Open NectarLink on it and keep both on the same network.", seen),
+                    Some("reconnect"),
+                )
+            });
+            continue;
+        }
         let relayed = matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. });
         let heard_here = d.mdns_seen_ago_secs.is_some_and(|s| s <= 120);
         let ap_isolated = (!online || relayed) && heard_here && d.dial_failures >= 1;
@@ -898,6 +935,8 @@ mod tests {
             reconnect: true,
             declined_by_peer: false,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
             is_router: false,
             reached_here_before: false,
         }
@@ -993,6 +1032,37 @@ mod tests {
         assert_eq!(checks[3].fix, Some("reconnect"));
     }
 
+    /// An iPhone leaves whenever its app isn't open: no fault, and nothing
+    /// about routers, batteries or background settings.
+    #[test]
+    fn a_phone_thats_asleep_is_fine() {
+        let mut f = facts();
+        let mut phone = device_fact("Anna's iPhone", LinkState::Offline { last_seen: Some(1_000) });
+        phone.os = "ios".into();
+        phone.model = Some("Samsung".into());
+        (phone.sleeps, phone.asleep, phone.dial_failures) = (true, true, 3);
+        f.devices = vec![phone];
+        let about = |checks: &[Check]| {
+            checks.iter().filter(|c| c.title.contains("Anna's iPhone")).cloned().collect::<Vec<_>>()
+        };
+        let asleep = about(&diagnose(&f, 1_000 + 3 * 3600));
+        assert_eq!(asleep.len(), 1, "{asleep:?}");
+        assert_eq!((asleep[0].id.as_str(), asleep[0].outcome), ("device0", Outcome::Info));
+        assert_eq!(asleep[0].title, "Anna's iPhone is asleep, which is normal");
+
+        // Not opened for half a day: not connected, still without a word on Android.
+        f.devices[0].asleep = false;
+        let gone = about(&diagnose(&f, 1_000 + 13 * 3600));
+        assert_eq!(gone.len(), 1, "{gone:?}");
+        assert_eq!(gone[0].outcome, Outcome::Warn);
+        assert!(gone[0].detail.starts_with("Last seen 13 hours ago."), "{}", gone[0].detail);
+        assert!(!gone[0].detail.contains("background"), "{}", gone[0].detail);
+
+        // Connected, it's like any other phone.
+        f.devices[0].link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        assert_eq!(about(&diagnose(&f, 1_000))[0].title, "Anna's iPhone is connected");
+    }
+
     #[test]
     fn ap_isolation_detected_when_mdns_seen_and_direct_dial_fails() {
         let mut f = facts();
@@ -1007,6 +1077,8 @@ mod tests {
             reconnect: true,
             declined_by_peer: false,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
             is_router: false,
             reached_here_before: false,
         }];
@@ -1245,6 +1317,8 @@ mod tests {
                 reconnect: true,
                 declined_by_peer: false,
                 removed_by_peer: false,
+                sleeps: false,
+                asleep: false,
                 is_router: false,
                 reached_here_before: false,
             }];

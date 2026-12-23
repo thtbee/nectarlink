@@ -19,9 +19,7 @@ fn version_of(item: &PhotoItem) -> u64 {
     fingerprint_bytes(&bytes)
 }
 
-/// [`Node::photo_list`](nectarlink_core::Node::photo_list), noting which
-/// version of each photo is on the phone now. Every list the app shows photos
-/// from comes through here.
+/// [`list_page`] without whether the user chose the photos.
 pub(crate) async fn list(
     node: &nectarlink_core::Node,
     device: DeviceId,
@@ -29,8 +27,21 @@ pub(crate) async fn list(
     before: Option<(i64, String)>,
     limit: u32,
 ) -> nectarlink_core::Result<Vec<PhotoItem>> {
-    let page = node.photo_list(device, album, before, limit).await?;
-    note_items(device, &page);
+    Ok(list_page(node, device, album, before, limit).await?.items)
+}
+
+/// [`Node::photo_page`](nectarlink_core::Node::photo_page), noting which
+/// version of each photo is on the phone now. Every list the app shows photos
+/// from comes through here.
+pub(super) async fn list_page(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    album: Option<String>,
+    before: Option<(i64, String)>,
+    limit: u32,
+) -> nectarlink_core::Result<PhotoItems> {
+    let page = node.photo_page(device, album, before, limit).await?;
+    note_items(device, &page.items);
     Ok(page)
 }
 

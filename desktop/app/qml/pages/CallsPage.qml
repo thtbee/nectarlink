@@ -159,7 +159,11 @@ Item {
         }
     }
 
-    readonly property bool phoneOffline: page.deviceId.length === 0
+    // An iPhone gives no app its calls.
+    readonly property var callsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
+        ? AppController.featureState(page.deviceId, "calls.log") : ({})
+    readonly property bool notHere: Iphone.out(callsFeature)
+    readonly property bool phoneOffline: page.deviceId.length === 0 || page.notHere
         || (PhoneCall.logStatus === "offline" && PhoneCall.contactsStatus === "offline"
             && page.callLog.length === 0 && page.contacts.length === 0)
 
@@ -168,10 +172,12 @@ Item {
         visible: page.phoneOffline
         iconPath: Icons.call
         title: page.deviceId.length === 0 ? qsTr("Call from your PC")
+            : page.notHere ? Iphone.title(page.callsFeature)
             : qsTr("%1 isn't connected").arg(page.deviceName)
         body: page.deviceId.length === 0 ? qsTr("Pair your phone to view calls and contacts.")
+            : page.notHere ? qsTr("NectarLink can't show an iPhone's calls on this PC yet.")
             : qsTr("Connect %1 to view calls and contacts.").arg(page.deviceName)
-        offline: page.deviceId.length > 0
+        offline: page.deviceId.length > 0 && !page.notHere
     }
 
     // ---- Left pane: Recent calls and Contacts ----

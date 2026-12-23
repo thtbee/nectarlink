@@ -48,6 +48,7 @@ fn gallery_download_batches_all_items_without_truncation() {
         moving: false,
         saved_paths: Vec::new(),
         rotation_quarter_turns: 0,
+        as_jpeg: false,
     };
     assert_eq!(job.next_batch(), &job.ids[..200]);
     // A failed placement does not change the next request's starting point.
@@ -588,6 +589,7 @@ fn finished_download_stays_visible_until_dismissed_and_never_blocks_new_work() {
         moving: false,
         saved_paths: saved.clone(),
         rotation_quarter_turns: 0,
+        as_jpeg: false,
     };
 
     // While running, the download is active and cannot be dismissed.
@@ -616,6 +618,86 @@ fn finished_download_stays_visible_until_dismissed_and_never_blocks_new_work() {
     assert!(state.download.is_none());
     assert!(state.finished_download.is_none());
     assert!(!dismiss_finished_download(&mut state));
+}
+
+/// An iPhone sleeps the moment its app is left: what it was sending waits.
+#[test]
+fn a_save_waits_for_a_phone_that_fell_asleep() {
+    let phone = DeviceId([9; 32]);
+    let job = GalleryDownload {
+        phone,
+        ids: (0..300).map(|n| format!("media:{n}")).collect(),
+        completed: 200,
+        processed: 200,
+        folder: None,
+        moving: false,
+        saved_paths: Vec::new(),
+        rotation_quarter_turns: 0,
+        as_jpeg: true,
+    };
+    let mut s = GalleryState { download: Some(job.progress("tx-1")), ..GalleryState::default() };
+    assert_eq!(s.download.as_ref().unwrap()["waiting"], false);
+    put_aside(&mut s, job.clone());
+    let shown = s.download.as_ref().unwrap();
+    assert_eq!(
+        (&shown["waiting"], &shown["done"], &shown["completed"]),
+        (&json!(true), &json!(false), &json!(200))
+    );
+    assert!(s.has_active_download(), "nothing else is saved meanwhile");
+    assert!(!dismiss_finished_download(&mut s));
+    // It goes on with what's left, for the phone it was for.
+    assert!(s.held.take_if(|held| held.phone == DeviceId([1; 32])).is_none());
+    let held = s.held.take_if(|held| held.phone == phone).unwrap();
+    assert_eq!(held.next_batch(), &job.ids[200..]);
+}
+
+#[test]
+fn thumbnails_cut_off_by_sleep_are_wanted_again() {
+    let ids = |list: &[&str]| list.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+    let mut s = GalleryState { wanted_thumbs: ids(&["c", "d"]).into(), ..GalleryState::default() };
+    give_back_thumbs(&mut s, ids(&["a", "b", "c"]), true);
+    assert_eq!(s.wanted_thumbs, ids(&["a", "b", "c", "d"]));
+    assert!(s.failed_thumbs.is_empty());
+    // A phone that answered it can't isn't asked for the same ones again.
+    give_back_thumbs(&mut s, ids(&["x"]), false);
+    assert!(s.failed_thumbs.contains("x") && !s.wanted_thumbs.contains(&"x".to_owned()));
+}
+
+#[test]
+fn a_sleeping_phones_photos_stay_listed() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(Seen::read(dir.path()).is_none());
+    let mut shown = GalleryState {
+        status: Status::Ready,
+        limited: true,
+        items: (0..500)
+            .map(|i| PhotoItem { album: (i % 2 == 0).then(|| "cam".into()), ..photo(i) })
+            .collect(),
+        albums: vec![PhotoAlbum { id: "cam".into(), name: "Camera".into(), count: 250, cover: None }],
+        ..GalleryState::default()
+    };
+    Seen::of(&shown).unwrap().write(dir.path()).unwrap();
+
+    // The app starts again while the phone is asleep.
+    let mut s = GalleryState { status: Status::Offline, ..GalleryState::default() };
+    Seen::read(dir.path()).unwrap().show(&mut s);
+    assert_eq!((s.items.len(), s.albums.len(), s.limited, s.more), (400, 1, true, false));
+    assert_eq!(s.items[0], photo_in("cam", 0));
+    let mut s = GalleryState { status: Status::Offline, album: "cam".into(), ..GalleryState::default() };
+    Seen::read(dir.path()).unwrap().show(&mut s);
+    assert_eq!(s.items.len(), 200);
+
+    // One album, or a list that isn't the phone's, doesn't take the place of all photos.
+    shown.album = "cam".into();
+    assert!(Seen::of(&shown).is_none());
+    (shown.album, shown.status) = (String::new(), Status::Offline);
+    assert!(Seen::of(&shown).is_none());
+    std::fs::write(dir.path().join("seen.json"), b"{").unwrap();
+    assert!(Seen::read(dir.path()).is_none());
+}
+
+fn photo_in(album: &str, i: usize) -> PhotoItem {
+    PhotoItem { album: Some(album.into()), ..photo(i) }
 }
 
 #[cfg(windows)]

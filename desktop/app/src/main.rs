@@ -136,6 +136,7 @@ mod session_end;
 mod settings;
 mod setup;
 mod sharing_sign;
+mod sleepers;
 mod speakers;
 mod startup;
 mod state;
@@ -537,6 +538,7 @@ fn main() -> ExitCode {
     let startup_settings = settings::saved(&data_dir);
     settings::set_usb_debugging(startup_settings.usb_debugging);
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
+    settings::set_iphone_photos_as_jpeg(startup_settings.iphone_photos_as_jpeg);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
         storage_thumbs::clear_cache_at(&data_dir);

@@ -321,7 +321,8 @@ Item {
         feature: pane.available || pane.wayIn.length > 0 ? ({}) : pane.filesFeature
         title: pane.deviceId.length === 0 ? qsTranslate("PhoneFilesPane", "Pair your phone to browse its files")
             : !pane.available ? qsTranslate("PhoneFilesPane", "%1 doesn't share its files with this PC yet").arg(pane.deviceName)
-            : PhoneFiles.status === "offline" ? qsTranslate("PhoneFilesPane", "%1 isn't connected").arg(pane.deviceName)
+            : PhoneFiles.status === "offline" ? (Iphone.asleep(pane.deviceId) ? Iphone.asleepTitle(pane.deviceName)
+                : qsTranslate("PhoneFilesPane", "%1 isn't connected").arg(pane.deviceName))
             : PhoneFiles.status === "off" ? qsTranslate("PhoneFilesPane", "%1 doesn't share its files with this PC").arg(pane.deviceName)
             : PhoneFiles.status === "unsupported" ? qsTranslate("PhoneFilesPane", "Allow file access on %1").arg(pane.deviceName)
             : qsTranslate("PhoneFilesPane", "Couldn't open this folder")
@@ -330,7 +331,8 @@ Item {
             // Asked: the way there too, for a phone that shows no notifications.
             : !pane.available ? (pane.wasAsked ? qsTranslate("SettingsPage", "Sent. Finish on %1.").arg(pane.deviceName) + "\n\n" : "")
                 + qsTranslate("PhoneFilesPane", "On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone's storage for this PC in Settings › Your devices.")
-            : PhoneFiles.status === "offline" ? qsTranslate("PhoneFilesPane", "Connect %1 to browse its files.").arg(pane.deviceName)
+            : PhoneFiles.status === "offline" ? (Iphone.asleep(pane.deviceId) ? Iphone.wakeHint(pane.deviceName)
+                : qsTranslate("PhoneFilesPane", "Connect %1 to browse its files.").arg(pane.deviceName))
             : PhoneFiles.status === "off" ? qsTranslate("PhoneFilesPane", "On the phone, open Settings › Your devices and turn on Browse this phone's storage for this PC. The phone may ask you to allow it.")
             : PhoneFiles.status === "unsupported" ? qsTranslate("PhoneFilesPane", "On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.")
             : qsTranslate("PhoneFilesPane", "It may have been moved or deleted on the phone.")

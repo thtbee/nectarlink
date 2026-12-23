@@ -97,6 +97,18 @@ impl AppState {
         self.devices.iter().find(|d| d.id == *id)
     }
 
+    /// Whether `id` is an iPhone that can't do `feature`, or doesn't yet: such a
+    /// phone isn't offered for it.
+    pub fn rules_out(&self, id: &DeviceId, feature: &str) -> bool {
+        use nectarlink_core::{FeatureState, features::UnsupportedReason};
+        matches!(
+            self.matrices.get(id).and_then(|m| m.state(feature)),
+            Some(FeatureState::Unsupported {
+                reason: UnsupportedReason::NotOnIphone | UnsupportedReason::NotYetOnIphone
+            })
+        )
+    }
+
     /// The phone something meant for "the phone" goes to, never another PC: the one
     /// selected when it's connected, else the only connected one. With several connected
     /// and none of them selected, or none connected, `None`: the user has to say.

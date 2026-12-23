@@ -679,7 +679,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight
                 role: "bodySmall"
-                text: qsTr("%1 isn't connected. This is the folder as it was.").arg(pane.deviceName)
+                text: Iphone.asleep(pane.deviceId)
+                    ? qsTr("%1 is asleep. This is the folder as it was.").arg(pane.deviceName)
+                    : qsTr("%1 isn't connected. This is the folder as it was.").arg(pane.deviceName)
                 Accessible.role: Accessible.AlertMessage
             }
         }

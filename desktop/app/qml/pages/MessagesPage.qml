@@ -665,28 +665,35 @@ Item {
         composer.input.text = Messages.draft(key)
     }
 
+    // An iPhone gives no app its texts.
+    readonly property var smsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
+        ? AppController.featureState(page.deviceId, "messages.sms") : ({})
+    readonly property bool notHere: Iphone.out(smsFeature)
+
     // ---- No phone, or messages not available ----
     EmptyState {
-        visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
+        visible: !list.visible && (page.deviceId.length === 0 || page.notHere || Messages.status !== "loading")
         iconPath: Icons.messages
         title: page.deviceId.length === 0 ? qsTr("Text from your PC")
+            : page.notHere ? Iphone.title(page.smsFeature)
             : Messages.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
             : Messages.status === "off" ? qsTr("Messages are off for %1").arg(page.deviceName)
             : Messages.status === "unsupported" ? qsTr("Allow texting on %1").arg(page.deviceName)
             : qsTr("Couldn't load messages")
         body: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
+            : page.notHere ? qsTr("NectarLink can't show an iPhone's texts on this PC yet.")
             : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
             : Messages.status === "off" ? qsTr("Turn on Messages in Settings.")
             : Messages.status === "unsupported" ? qsTr("Allow SMS on %1.").arg(page.deviceName)
             : qsTr("Couldn't load messages.")
-        offline: page.deviceId.length > 0 && Messages.status === "offline"
-        actionText: page.deviceId.length > 0 && Messages.status === "failed" ? qsTr("Try again") : ""
+        offline: page.deviceId.length > 0 && !page.notHere && Messages.status === "offline"
+        actionText: page.deviceId.length > 0 && !page.notHere && Messages.status === "failed" ? qsTr("Try again") : ""
         onAction: page.load()
     }
 
     Spinner {
         anchors.centerIn: parent
-        visible: Messages.status === "loading" && page.threads.length === 0 && page.archivedThreads.length === 0 && !Messages.hasChatThreads
+        visible: Messages.status === "loading" && !page.notHere && page.threads.length === 0 && page.archivedThreads.length === 0 && !Messages.hasChatThreads
     }
 
     // ---- Conversations ----

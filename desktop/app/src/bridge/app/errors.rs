@@ -80,11 +80,15 @@ pub(crate) fn needs_network() -> String {
 }
 
 /// [`describe`] for a command to `device`: one it refused over Bluetooth says
-/// so, rather than that its app is too old.
+/// so, rather than that its app is too old, and one that sleeps says what
+/// wakes it.
 pub(crate) fn describe_for(device: DeviceId, error: &Error) -> String {
-    if matches!(error, Error::Unsupported) && on_bluetooth(device) {
-        needs_network()
-    } else {
-        describe(error)
+    match error {
+        Error::Unsupported if on_bluetooth(device) => needs_network(),
+        Error::Offline => match crate::sleepers::asleep(&device) {
+            Some(name) => crate::sleepers::wake_it(&name),
+            None => describe(error),
+        },
+        _ => describe(error),
     }
 }

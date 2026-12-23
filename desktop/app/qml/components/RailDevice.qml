@@ -53,12 +53,15 @@ FocusScope {
     implicitHeight: compact ? 38 : 52 + (twoLines ? label.lineHeight : 0)
     activeFocusOnTab: true
 
+    readonly property bool asleep: !online && Iphone.asleep(deviceId)
     readonly property string statusLine: (online
         ? qsTr("%1 · Connected", "Sidebar device tooltip; %1 is the device name").arg(name)
+        : asleep ? qsTr("%1 · Asleep", "Sidebar device tooltip; %1 is the device name").arg(name)
         : qsTr("%1 · Not connected", "Sidebar device tooltip; %1 is the device name").arg(name))
         + (battery.shown ? " · " + battery.description : "")
     readonly property string spokenStatus: (online
         ? qsTr("%1, connected").arg(name)
+        : asleep ? qsTr("%1, asleep").arg(name)
         : qsTr("%1, not connected").arg(name))
         + (battery.shown ? ", " + battery.description : "")
     readonly property string tip: more

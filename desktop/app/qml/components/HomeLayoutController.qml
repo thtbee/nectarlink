@@ -118,8 +118,42 @@ QtObject {
         const d = (l.cards || []).find(c => c.id === "device")
         return d !== undefined && d.hidden !== true && d.size !== "s"
     }
+    // Not on Home: shown inside another card, or nothing for this phone.
     function folded(id) {
-        return foldedIn(layout, id)
+        return foldedIn(layout, id) || absent(id)
+    }
+
+    // The feature a card's item needs on the phone. Phone as speaker has none
+    // of its own: it comes with the microphone.
+    readonly property var itemFeatures: ({
+        mirror: "mirroring.view", sendFiles: "files.send", sendFolder: "files.send",
+        sendClipboard: "clipboard.pc_to_phone", findPhone: "device.find_phone",
+        continuity: "camera.continuity", webcam: "camera.webcam", openApp: "mirroring.app_windows",
+        dnd: "toggles.dnd", torch: "toggles.flashlight", wifi: "toggles.wifi", bt: "toggles.bluetooth",
+        loc: "toggles.location", hotspot: "toggles.wifi",
+        speaker: "media.phone_mic", phoneMic: "media.phone_mic", playOnPhone: "media.play_on_phone",
+        phoneSound: "mirroring.sound"
+    })
+    function ruledOut(feature) {
+        return AppController.capsRevision >= 0 && deviceId.length > 0 && feature !== undefined
+            && Iphone.out(AppController.featureState(deviceId, feature))
+    }
+    // An item an iPhone can't do, or doesn't yet: it isn't shown or offered,
+    // and stays chosen for the day it works.
+    function itemAbsent(item) {
+        return ruledOut(itemFeatures[item])
+    }
+    // A card with nothing to show for an iPhone: out of the grid, Add cards
+    // and the menus, its saved place kept.
+    function absent(id) {
+        switch (id) {
+        case "typeOnPhone": return ruledOut("mirroring.control")
+        case "notifications": return ruledOut("notifications.mirror")
+        case "call": return ruledOut("calls.alerts")
+        case "phoneControls": return ruledOut("toggles.volume")
+            && (spec(id).items || []).every(item => itemAbsent(item))
+        }
+        return false
     }
     readonly property bool playerInDevice: foldedIn(layout, "nowPlaying")
 
@@ -127,7 +161,7 @@ QtObject {
     // (outside edit mode) with something to show. In edit mode an idle card
     // shows as a faded ghost.
     function shownIn(l, c) {
-        return !c.hidden && !foldedIn(l, c.id) && (editing || !(idle[c.id] === true))
+        return !c.hidden && !foldedIn(l, c.id) && !absent(c.id) && (editing || !(idle[c.id] === true))
     }
     function isShown(c) {
         return shownIn(layout, c)
@@ -214,7 +248,10 @@ QtObject {
         switch (id) {
         case "device": return qsTr("Your phone, its battery and connection.")
         case "nowPlaying": return qsTr("What plays on the phone or this PC, with controls.")
-        case "quickActions": return qsTr("Mirror, send files, clipboard, find phone, camera and webcam.")
+        case "quickActions":
+            if (itemAbsent("mirror"))
+                return qsTr("Send files and the clipboard, and find your phone.")
+            return qsTr("Mirror, send files, clipboard, find phone, camera and webcam.")
         case "phoneControls": return qsTr("Do Not Disturb, Wi‑Fi, Bluetooth, sound and more.")
         case "typeOnPhone": return qsTr("Type into the phone's text boxes from this keyboard.")
         case "notifications": return qsTr("The phone's latest notifications.")
