@@ -87,6 +87,22 @@ class PullRequests(unittest.TestCase):
         self.assertIn("android", ran(result))
         self.assertNotIn("desktop", ran(result))
 
+    def test_the_iphone_app_builds_nothing_else(self):
+        for path in ("ios/App/App/NectarLinkApp.swift", "ios/project.yml", "scripts/build-ios-core.sh",
+                     ".github/workflows/ios.yml"):
+            result = pr(path)
+            self.assertEqual(ran(result), {"code", "ios", "fast_profile"}, path)
+            self.assertEqual(result["core_os"], ["ubuntu-latest"], path)
+
+    def test_what_the_iphone_app_links_and_tests_with_builds_it(self):
+        for path in ("core/nectarlink-core/src/files.rs", "core/nectarlink-protocol/src/lib.rs",
+                     "core/nectarlink-ffi/src/lib.rs", "core/nectarlink-cli/src/main.rs", "CHANGELOG.md",
+                     "Cargo.lock", "third_party/netwatch/src/udp.rs"):
+            self.assertIn("ios", ran(pr(path)), path)
+        for path in ("core/nectarlink-mcp/src/lib.rs", "desktop/app/src/main.rs", "scripts/package.ps1",
+                     "android/app/build.gradle.kts", "docs/design/palette.png"):
+            self.assertNotIn("ios", ran(pr(path)), path)
+
     def test_mcp_reaches_desktop_not_android(self):
         result = pr("core/nectarlink-mcp/src/lib.rs")
         self.assertIn("desktop", ran(result))
