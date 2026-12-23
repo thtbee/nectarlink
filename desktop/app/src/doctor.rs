@@ -554,10 +554,9 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             ));
             continue;
         }
-        let ap_isolated = (!online
-            || matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
-            && d.mdns_seen_ago_secs.is_some_and(|s| s <= 120)
-            && d.dial_failures >= 1;
+        let relayed = matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. });
+        let heard_here = d.mdns_seen_ago_secs.is_some_and(|s| s <= 120);
+        let ap_isolated = (!online || relayed) && heard_here && d.dial_failures >= 1;
         // A network numbered outside the private ranges (#131): NectarLink
         // before 0.1.5 refused it without Connect over mobile data, which
         // looks the same from here as a router keeping devices apart.
@@ -584,7 +583,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 ),
                 Some("reconnect"),
             ));
-        } else if ap_isolated && d.is_router {
+        } else if (ap_isolated || (relayed && heard_here)) && d.is_router {
             // On the phone's own hotspot there's no router in between to keep
             // them apart, so it isn't AP isolation. Something on this PC is in
             // the way, often another adapter such as its own Mobile Hotspot (#1418).
@@ -641,6 +640,38 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                     name
                 ),
                 Some("reconnect"),
+            ));
+        } else if relayed {
+            // Connecting forgets the dials that failed, so this is all that's known of a
+            // phone that came up over the internet: the Doctor had nothing to say to
+            // someone at home with a slow connection (#1592, #1662).
+            let (outcome, detail) = if heard_here {
+                (
+                    Outcome::Warn,
+                    tr!(
+                        "Doctor",
+                        "%1 is on this network, but the two only reach each other over the internet, which is \
+                         slower. A VPN on either one, or a router that keeps devices apart (such as a guest \
+                         Wi-Fi), causes this.",
+                        name
+                    ),
+                )
+            } else {
+                (
+                    Outcome::Info,
+                    tr!(
+                        "Doctor",
+                        "That's normal while it's away. If it's here with you, it's slower than it needs to be: \
+                         connect it to the same Wi-Fi as this PC, not a guest network, and turn off any VPN on both."
+                    ),
+                )
+            };
+            checks.push(check(
+                &format!("relay{suffix}"),
+                outcome,
+                tr!("Doctor", "%1 is connected over the internet, not directly", name),
+                detail,
+                None,
             ));
         }
 
@@ -1107,6 +1138,35 @@ mod tests {
         f.devices[0].link = LinkState::Offline { last_seen: Some(900) };
         f.devices[0].mdns_seen_ago_secs = Some(121);
         assert!(!diagnose(&f, 1_000).iter().any(|c| c.id == "not-answering"));
+    }
+
+    /// At home and slow over a relay, with every check fine (#1592, #1662).
+    #[test]
+    fn a_relayed_phone_says_why_it_may_be_slow() {
+        let mut f = facts();
+        // No failed dials: connecting forgets them.
+        f.devices =
+            vec![device_fact("Galaxy A35", LinkState::Online { path: ConnectionPath::Relay, rtt_ms: 700 })];
+        let find = |f: &Facts| diagnose(f, 0).into_iter().find(|c| c.id == "relay");
+        let away = find(&f).expect("relay check present");
+        assert_eq!(away.outcome, Outcome::Info, "it may well be away");
+        assert_eq!(away.title, "Galaxy A35 is connected over the internet, not directly");
+        assert!(away.detail.contains("same Wi-Fi"), "{}", away.detail);
+
+        f.devices[0].mdns_seen_ago_secs = Some(20);
+        f.devices[0].mdns_addrs = vec!["192.168.1.55:4242".parse().unwrap()];
+        let here = find(&f).unwrap();
+        assert_eq!(here.outcome, Outcome::Warn);
+        assert!(here.detail.contains("VPN") && here.detail.contains("guest"), "{}", here.detail);
+
+        // On its hotspot no router is between them, whatever the dials did.
+        f.devices[0].is_router = true;
+        assert!(diagnose(&f, 0).iter().any(|c| c.id == "hotspot-unreachable"));
+        assert!(find(&f).is_none());
+
+        f.devices[0].is_router = false;
+        f.devices[0].link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        assert!(find(&f).is_none(), "direct: nothing to say");
     }
 
     /// A PC on the phone's own hotspot that can't reach it isn't AP

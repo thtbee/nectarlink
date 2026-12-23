@@ -364,6 +364,9 @@ change things that need a step from you, and its notes say so.
 - **A crash report from Windows says where the PC app ran out of stack,** as it does for other crashes. It
   had no trace of that ([#1604](https://github.com/thtbee/nectarlink/issues/1604),
   [#1614](https://github.com/thtbee/nectarlink/issues/1614)).
+- **The Connection Doctor says when a phone is connected over the internet instead of your Wi-Fi,** and what
+  usually causes it. It said everything was fine ([#1592](https://github.com/thtbee/nectarlink/issues/1592),
+  [#1662](https://github.com/thtbee/nectarlink/issues/1662)).
 - **Reconnect and Stop reconnecting on the PC's Home no longer trade places.** Each took the other's spot
   when clicked, so clicking again undid it and could leave reconnecting off
   ([#1688](https://github.com/thtbee/nectarlink/issues/1688)).
