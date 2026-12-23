@@ -280,6 +280,34 @@ struct TransferCenterTests {
         try await until("cleaned up") { sources.all().isEmpty }
     }
 
+    @Test func aSendCancelledWhileItGetsReadyNeverGoesLater() async throws {
+        let center = makeCenter()
+        for number in 0..<20 {
+            let job = center.send(files: [try file("\(number).txt")], to: PreviewModel.studio)
+            await Task.yield()
+            center.cancel(job)
+            await job.work?.value
+        }
+        #expect(sources.all().filter { $0.transfer == nil }.isEmpty)
+        #expect(sources.sweep(active: []).isEmpty)
+    }
+
+    @Test func filesOfAFailedSendStayForAnotherTryAndGoWhenItsCleared() async throws {
+        let center = makeCenter()
+        let job = center.send(files: [try file("a.txt")], to: PreviewModel.studio)
+        try await until("handed over") { job.transfer == "t1" }
+        node.queue.withLock { $0 = [FileNode.item("t1", .failed(error: "x"))] }
+        let failed = transfer("t1", .failed(reason: "noSpace"))
+        model.apply([.transfer(transfer: failed)])
+        center.apply(failed)
+        center.queueChanged()
+        try await Task.sleep(for: .seconds(2.5))
+        #expect(sources.batch(job.id) != nil)
+        node.queue.withLock { $0 = [] }
+        center.queueChanged()
+        try await until("cleaned up") { sources.all().isEmpty }
+    }
+
     // MARK: After the app was stopped
 
     @Test func whatMovedWhenTheAppWasStoppedIsPaused() async throws {

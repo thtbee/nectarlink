@@ -301,6 +301,8 @@ final class TransferCenter {
                 try await hand(batch, job)
             } catch is CancellationError {
                 over(job, .cancelled)
+                // What was made after the cancel would be sent on the next start.
+                sources.remove(job.id)
             } catch let error as AppModel.NotRunning where error.status != .failed {
                 // It's kept, and goes when the core runs.
                 ledger.end(id)
@@ -441,7 +443,14 @@ final class TransferCenter {
     }
 
     private func sweep(_ active: Set<String>) async {
-        let busy = Set(jobs.filter { !$0.isOver && $0.phase != .waiting }.map(\.id)).union(undecided.map(\.id))
+        // The list was read a moment ago: what was handed over since isn't in it.
+        let busy = Set(jobs.filter { job in
+            switch job.phase {
+            case .gathering: true
+            case .handedOver(let id): model?.transfers.first { $0.id == id }?.isOver != true
+            case .waiting, .failed, .cancelled: false
+            }
+        }.map(\.id)).union(undecided.map(\.id))
         let untaken = await Task.detached { [sources] in sources.sweep(active: active, keeping: busy) }.value
         for batch in untaken where !undecided.contains(where: { $0.id == batch.id }) {
             await deliver(batch)
@@ -603,8 +612,9 @@ final class TransferCenter {
             if ledger.isEmpty { ledger.reset() }
             return
         }
-        guard !ledger.isEmpty, !wanted.isEmpty else {
-            // Everything it was asked for is done.
+        let isMoving = ledger.pieces.values.contains { if case .moving = $0.step { true } else { false } }
+        guard !ledger.isEmpty, isMoving || !wanted.isEmpty else {
+            // Everything it was asked for is done, and nothing else is on its way.
             stopRun(success: true)
             return
         }
