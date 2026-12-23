@@ -752,8 +752,8 @@
     <string name="webcam_status_ready">آماده پخش برای %1$s</string>
     <string name="webcam_start">شروع وب‌کم</string>
     <string name="webcam_stop">توقف وب‌کم</string>
-    <string name="webcam_direction_phone_to_pc">گوشی → کامپیوتر</string>
-    <string name="webcam_direction_pc_to_phone">کامپیوتر → گوشی</string>
+    <string name="webcam_direction_phone_to_pc">گوشی ← کامپیوتر</string>
+    <string name="webcam_direction_pc_to_phone">کامپیوتر ← گوشی</string>
     <string name="webcam_pc_camera_ready">دیدن وب‌کم %1$s</string>
     <string name="webcam_pc_camera_hint">بار اول، روی %1$s اجازه بدهید.</string>
     <string name="webcam_pc_camera_start">دیدن وب‌کم کامپیوتر</string>
