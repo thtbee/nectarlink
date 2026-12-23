@@ -167,12 +167,14 @@ class PhoneClipboardTest {
     @Test
     fun `the confirmation shows the shared text, cut short when long`() {
         assertEquals("https://example.com/a", SendActivity.sharePreview("  https://example.com/a \n"))
-        val shown = SendActivity.sharePreview("a".repeat(1000))
-        assertEquals(301, shown.length)
+        assertEquals("a".repeat(1000), SendActivity.sharePreview("a".repeat(1000)))
+        val most = SendActivity.PREVIEW_CHARS
+        val shown = SendActivity.sharePreview("a".repeat(most + 1))
+        assertEquals(most + 1, shown.length)
         assertTrue(shown.endsWith("…"))
         // A character outside the basic plane is never split in two.
-        val cut = SendActivity.sharePreview("a".repeat(299) + "😀" + "b".repeat(10))
-        assertEquals("a".repeat(299) + "…", cut)
+        val cut = SendActivity.sharePreview("a".repeat(most - 1) + "😀" + "b".repeat(10))
+        assertEquals("a".repeat(most - 1) + "…", cut)
     }
 
     @Test

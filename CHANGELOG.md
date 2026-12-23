@@ -434,6 +434,10 @@ change things that need a step from you, and its notes say so.
 - **With the screen off, your phone looks less often for a PC that's off,** and right away when you
   turn the screen on.
 - **Files you get from your PC show their progress and can be cancelled.**
+- **Text shared to a PC is the text the phone showed you.** Apps can share a formatted version beside the
+  plain text, and it was sent without a look at it, even when it said something else. It now goes along
+  only when it reads the same, so bold, links and lists still arrive. A long text can be scrolled
+  through before you send it, where only its first 300 characters showed.
 - **Files another app shares through NectarLink are saved on the PC** without replacing its clipboard
   or opening by themselves.
 - **Widget buttons are easier to tap,** and say when NectarLink is off.

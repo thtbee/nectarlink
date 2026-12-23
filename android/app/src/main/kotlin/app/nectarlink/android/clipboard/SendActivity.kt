@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.text.Html
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -205,7 +206,7 @@ class SendActivity : ComponentActivity() {
                 validStreams.isNotEmpty() -> SharePayload.Files(uris = validStreams)
                 stream != null -> null
                 !text.isNullOrBlank() && link != null -> SharePayload.Link(url = link, text = text)
-                !text.isNullOrBlank() -> SharePayload.Text(text = text, html = html)
+                !text.isNullOrBlank() -> SharePayload.Text(text = text, html = html?.takeIf { readsAs(it, text) })
                 else -> null
             }
         }
@@ -487,8 +488,8 @@ class SendActivity : ComponentActivity() {
          */
         private const val OPEN_WAIT_MS = 10_000L
 
-        /** The most of a shared text or link the confirmation shows. */
-        private const val PREVIEW_CHARS = 300
+        /** The most of a shared text or link the confirmation shows: a few pages, which it scrolls. */
+        internal const val PREVIEW_CHARS = 10_000
 
         /** What the confirmation shows of [text]: trimmed, and cut short when long. */
         internal fun sharePreview(text: String): String {
@@ -498,6 +499,20 @@ class SendActivity : ComponentActivity() {
             // Never between the two halves of a surrogate pair.
             if (Character.isHighSurrogate(trimmed[end - 1])) end--
             return trimmed.substring(0, end).trimEnd() + "…"
+        }
+
+        /** What a list's items start with, in text made from one. */
+        private val BULLETS = Regex("(?m)^\\s*[•◦▪‣*-]\\s+")
+        private val SPACES = Regex("[\\s\\u00a0]+")
+
+        /**
+         * Whether [html] says what [text] does, apart from its formatting. The confirmation
+         * only shows the text, while a rich text editor on the PC pastes the HTML: one that
+         * says something else, or holds a picture, isn't what the user agreed to send.
+         */
+        internal fun readsAs(html: String, text: String): Boolean {
+            fun words(s: String) = s.replace(BULLETS, "").replace(SPACES, " ").trim()
+            return words(Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()) == words(text)
         }
 
         /** The text as a web link, if it's one (apps often share "Title https://…"). */
