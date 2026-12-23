@@ -200,7 +200,7 @@ Windows shares some memory among all programs and drivers. When it runs out, Win
 NectarLink loses the connection to your phones for good. NectarLink then saves your settings, finishes recordings and opens itself
 again, in the tray or with its window, wherever it was. A notification says so, and your phones reconnect on their own.
 
-If it happens again within 30 minutes, NectarLink stays open and says **NectarLink stopped**. Click **Reopen** when you're ready.
+If it happens again within 30 minutes, or Windows still has nothing to give when it opens again, NectarLink stays open and says **NectarLink stopped**. Click **Reopen** when you're ready.
 
 When it keeps happening, something on the PC uses that memory up, often a VPN, firewall, antivirus or network driver:
 

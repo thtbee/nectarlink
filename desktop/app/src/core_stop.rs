@@ -10,7 +10,8 @@
 //! until this one has saved and ended, and opens where this one was, in the tray
 //! or with its window. When it stopped less than [`REOPEN_AGAIN_AFTER`] ago, or
 //! the new copy doesn't start, this one stays open and says so, with a button
-//! that opens it again.
+//! that opens it again. The new copy says the same when its core can't start
+//! either; it says that it reopened only once the core is ready.
 
 use std::{
     ffi::OsString,
@@ -48,7 +49,7 @@ pub const ACTION_REOPEN: &str = "reopen";
 const REOPEN_AGAIN_AFTER: Duration = Duration::from_secs(30 * 60);
 /// When it last stopped, in the diagnostics folder.
 const NOTE_FILE: &str = "core-stop.json";
-/// Written by the new copy once it runs and waits, in the diagnostics folder.
+/// Written by the new copy once it knows it can run, and waits, in the diagnostics folder.
 const READY_FILE: &str = "reopen-ready";
 /// How long the new copy may take to get that far.
 const READY_WITHIN: Duration = Duration::from_secs(15);
@@ -63,8 +64,9 @@ const QUIT_WITHIN: Duration = Duration::from_secs(15);
 /// How long the new copy waits for this one to end: longer than all of the above.
 pub const OLD_COPY_TAKES: Duration = Duration::from_secs(45);
 /// How often, and how far apart, the new copy tries to start its core: Windows
-/// may need a moment to have something to give again.
-pub const START_TRIES: u32 = 20;
+/// may need a moment to have something to give again. Not for long, as nothing is
+/// on screen until then: after that it opens to say that NectarLink stopped.
+pub const START_TRIES: u32 = 5;
 pub const START_EVERY: Duration = Duration::from_secs(3);
 
 static STOPPED: AtomicBool = AtomicBool::new(false);
@@ -76,6 +78,8 @@ static ASKED: AtomicBool = AtomicBool::new(false);
 static QUITTING: AtomicBool = AtomicBool::new(false);
 /// The thread that acts on the above.
 static WATCHER: OnceLock<Thread> = OnceLock::new();
+/// The window or the tray icon is up, in a copy opened by the one before it.
+static INTERFACE_UP: AtomicBool = AtomicBool::new(false);
 /// Whether the main window is on screen, not minimized or closed to the tray.
 static WINDOW_SHOWN: AtomicBool = AtomicBool::new(false);
 
@@ -118,7 +122,8 @@ impl Why {
     }
 }
 
-/// Whether the core has stopped: nothing may wait for its runtime any more.
+/// Whether the core has stopped, or never started in a reopened copy: nothing may
+/// wait for its runtime any more.
 pub fn stopped() -> bool {
     STOPPED.load(Ordering::Acquire)
 }
@@ -168,18 +173,47 @@ fn wake() {
     }
 }
 
-/// Starts waiting for the core to stop. Call before the core starts.
-pub fn watch(data_dir: PathBuf, started: Started) {
+/// Starts waiting for the core to stop. Call before the core starts. `reopened`:
+/// why the copy before opened this one, which then hears how its core starts.
+pub fn watch(data_dir: PathBuf, started: Started, reopened: Option<Why>) {
     WINDOW_SHOWN.store(!started.minimized, Ordering::Relaxed);
     crash::on_io_driver_panic(on_driver_panic);
     let spawned = std::thread::Builder::new()
         .name("core-watch".into())
-        .spawn(move || Watch { diag: data_dir.join("diag"), started }.run());
+        .spawn(move || Watch { diag: data_dir.join("diag"), started, resources: false }.run(reopened));
     match spawned {
         Ok(thread) => {
             let _ = WATCHER.set(thread.thread().clone());
         }
         Err(e) => tracing::warn!(error = %e, "NectarLink can't reopen itself if its core stops"),
+    }
+}
+
+/// The interface of a reopened copy is up: from now on it can say how its core
+/// started, on the thread that's there already.
+pub fn interface_up() {
+    INTERFACE_UP.store(true, Ordering::Release);
+    core_host::host().hub.subscribe(Changes::STATUS, || {
+        wake();
+        true
+    });
+}
+
+/// How a reopened copy's core started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Opened {
+    Ready,
+    /// It won't start any more, and why.
+    Failed(String),
+}
+
+/// How it started, once that's known: it may try for a while.
+fn opened(status: Option<&CoreStatus>) -> Option<Opened> {
+    match status? {
+        CoreStatus::Ready { .. } => Some(Opened::Ready),
+        CoreStatus::Failed(error) => Some(Opened::Failed(error.clone())),
+        // Its page asks what to do about the key; the core goes on after that.
+        CoreStatus::Starting | CoreStatus::KeyLocked(_) | CoreStatus::Stopped { .. } => None,
     }
 }
 
@@ -222,29 +256,67 @@ fn next(stopped: bool, quitting: bool, asked: bool) -> Next {
     }
 }
 
+/// Waits until the core has stopped. In a copy opened by the one before, says
+/// that it reopened once its core is ready, and gives why it was opened and the
+/// error when the core won't start.
+fn wait_for_end(mut reopened: Option<Why>) -> Option<(Why, String)> {
+    loop {
+        if stopped() {
+            return None;
+        }
+        let known = reopened.filter(|_| INTERFACE_UP.load(Ordering::Acquire)).and_then(|why| {
+            let how = core_host::try_host()?.hub.read(|s| opened(s.status.as_ref()))?;
+            Some((why, how))
+        });
+        match known {
+            Some((why, Opened::Ready)) => {
+                reopened = None;
+                if !quitting_now() {
+                    announce(why);
+                }
+            }
+            Some((why, Opened::Failed(error))) => {
+                // The same from here on as a core that stopped.
+                STOPPED.store(true, Ordering::Release);
+                return Some((why, error));
+            }
+            None => std::thread::park(),
+        }
+    }
+}
+
+/// Whether a reopened copy's core didn't start for want of resources: they were
+/// gone when it was opened, or its error says so.
+fn still_out_of_resources(why: Why, error: &str) -> bool {
+    why == Why::Resources || crash::os_error_code(error).is_some_and(out_of_resources)
+}
+
 struct Watch {
     /// The diagnostics folder.
     diag: PathBuf,
     started: Started,
+    /// Windows had no resources left when the core stopped.
+    resources: bool,
 }
 
 impl Watch {
-    fn run(self) {
-        while !stopped() {
-            std::thread::park();
-        }
+    fn run(mut self, reopened: Option<Why>) {
+        let failed = wait_for_end(reopened);
         if !quitting_now() {
-            self.on_stop();
+            match failed {
+                Some((why, error)) => self.on_failed_start(why, &error),
+                None => self.on_stop(),
+            }
         }
         loop {
             match next(stopped(), quitting_now(), ASKED.swap(false, Ordering::AcqRel)) {
                 Next::Wait => std::thread::park(),
                 Next::End => end_after(QUIT_WITHIN),
                 Next::Reopen => {
-                    say(true);
+                    say(self.resources, true);
                     if let Err(e) = self.reopen(Why::Asked) {
                         tracing::error!(error = %e, "couldn't open NectarLink again");
-                        say(false);
+                        say(self.resources, false);
                         crate::bridge::app::show_message(tr!(
                             "CoreStop",
                             "NectarLink couldn't reopen. Quit it, then open it again."
@@ -256,8 +328,8 @@ impl Watch {
     }
 
     /// The core has just stopped: opens NectarLink again, or says it stopped.
-    fn on_stop(&self) {
-        let resources = out_of_resources(CODE.load(Ordering::Acquire));
+    fn on_stop(&mut self) {
+        self.resources = out_of_resources(CODE.load(Ordering::Acquire));
         let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let first = by_itself(last_stop(&self.diag, now), now);
         // Unless this one is on disk, the next couldn't tell it isn't the first.
@@ -274,17 +346,31 @@ impl Watch {
             reopen,
             "the core stopped and can't go on"
         );
-        say(reopen);
+        say(self.resources, reopen);
         if reopen {
-            let why = if resources { Why::Resources } else { Why::Other };
+            let why = if self.resources { Why::Resources } else { Why::Other };
             match self.reopen(why) {
                 Ok(()) => return,
                 Err(e) => tracing::error!(error = %e, "couldn't open NectarLink again; staying open"),
             }
-            say(false);
         }
+        self.say_stopped();
+    }
+
+    /// This copy was opened again, and its core doesn't start. It stays open to say
+    /// so, and only the user opens another: by itself that could go on all day.
+    fn on_failed_start(&mut self, why: Why, error: &str) {
+        self.resources = still_out_of_resources(why, error);
+        tracing::error!(error, resources = self.resources, "the core of the reopened copy didn't start");
+        self.say_stopped();
+    }
+
+    /// Says that NectarLink stopped and offers Reopen: in the window, and with a
+    /// notification while that's closed.
+    fn say_stopped(&self) {
+        say(self.resources, false);
         if !WINDOW_SHOWN.load(Ordering::Relaxed) {
-            toast::show(stopped_toast(resources));
+            toast::show(stopped_toast(self.resources));
         }
     }
 
@@ -374,7 +460,7 @@ fn wait_until_ready(ready: &Path, mut ended: impl FnMut() -> bool, within: Durat
     }
 }
 
-/// The new copy runs, and waits for the old one to end.
+/// The new copy can run here, and waits for the old one to end.
 pub fn say_ready(data_dir: &Path) {
     let diag = data_dir.join("diag");
     let written = std::fs::create_dir_all(&diag).and_then(|()| std::fs::write(diag.join(READY_FILE), b""));
@@ -446,9 +532,8 @@ fn by_itself(last: Option<u64>, now: u64) -> bool {
 
 /// Shows in the app that the core stopped, and whether it's being opened again.
 /// No device is connected any more, whatever was last heard.
-fn say(reopening: bool) {
+fn say(resources: bool, reopening: bool) {
     let Some(host) = core_host::try_host() else { return };
-    let resources = out_of_resources(CODE.load(Ordering::Acquire));
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     host.hub.update(|s| {
         s.status = Some(CoreStatus::Stopped { resources, reopening });
@@ -605,6 +690,42 @@ mod tests {
     }
 
     #[test]
+    fn it_reopened_only_once_the_core_is_ready() {
+        let hub = crate::state::Hub::new();
+        let set = |status| {
+            hub.update(|s| {
+                s.status = Some(status);
+                Changes::STATUS
+            });
+            hub.read(|s| opened(s.status.as_ref()))
+        };
+        assert_eq!(hub.read(|s| opened(s.status.as_ref())), None, "before the core");
+        // However long it tries, and while the user decides about a key.
+        assert_eq!(set(CoreStatus::Starting), None);
+        assert_eq!(set(CoreStatus::KeyLocked("no".into())), None);
+        assert_eq!(set(CoreStatus::Starting), None);
+        let device_id = nectarlink_core::DeviceId([1; 32]);
+        assert_eq!(set(CoreStatus::Ready { device_id, name: "PC".into() }), Some(Opened::Ready));
+    }
+
+    #[test]
+    fn a_reopened_copy_whose_core_fails_says_that_it_stopped() {
+        let error = "network: no buffer space (os error 10055)";
+        assert_eq!(opened(Some(&CoreStatus::Failed(error.into()))), Some(Opened::Failed(error.into())));
+        assert_eq!(opened(Some(&CoreStatus::Stopped { resources: true, reopening: false })), None, "said");
+        // The same words as when it stopped.
+        assert!(still_out_of_resources(Why::Resources, "database is locked"));
+        assert_eq!(still_out_of_resources(Why::Asked, error), cfg!(windows));
+        assert!(!still_out_of_resources(Why::Asked, "address in use (os error 10048)"));
+        assert!(!still_out_of_resources(Why::Other, "database is locked"));
+        let toast = stopped_toast(true);
+        assert_eq!(toast.title, "NectarLink stopped");
+        assert_eq!(toast.actions[0].0, ACTION_REOPEN);
+        // From there only the user's Reopen opens another.
+        assert_eq!(next(true, false, false), Next::Wait);
+    }
+
+    #[test]
     fn only_running_out_is_called_that() {
         for code in [1450, 10055, 1455] {
             assert_eq!(out_of_resources(code), cfg!(windows), "{code}");
@@ -619,5 +740,7 @@ mod tests {
     fn the_new_copy_outwaits_the_old_one() {
         assert!(READY_WITHIN + UI_WITHIN + RECORDINGS_WITHIN + QUIT_WITHIN < OLD_COPY_TAKES);
         assert!(UI_WITHIN + RECORDINGS_WITHIN < QUIT_WITHIN);
+        // And makes up its mind while this one still waits to hear it.
+        assert!(crate::bootstrap::ANSWER_WITHIN * 2 < READY_WITHIN);
     }
 }

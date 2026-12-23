@@ -152,7 +152,7 @@ pub async fn wait_for_node() -> Option<Node> {
         if let Some(node) = node() {
             return Some(node);
         }
-        if host.hub.read(|s| matches!(s.status, Some(CoreStatus::Failed(_)))) {
+        if host.hub.read(|s| matches!(s.status, Some(CoreStatus::Failed(_) | CoreStatus::Stopped { .. }))) {
             return None;
         }
         started.await;
@@ -180,28 +180,49 @@ pub fn spawn(fut: impl Future<Output = ()> + Send + 'static) {
 
 /// Creates the runtime and starts the node in the background.
 pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<&'static CoreHost> {
-    let runtime = tokio::runtime::Builder::new_multi_thread()
+    let runtime = core_runtime()?;
+    let host = set_host(runtime, data_dir.clone(), CoreStatus::Starting);
+    host.runtime.spawn(run(data_dir, platform));
+    Ok(host)
+}
+
+fn core_runtime() -> std::io::Result<Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
         .worker_threads(WORKER_THREADS)
         .thread_name("nectarlink-core")
         .enable_all()
-        .build()?;
-    let host = CoreHost {
-        runtime,
-        node: OnceLock::new(),
-        started: Notify::new(),
-        hub: Hub::new(),
-        data_dir: data_dir.clone(),
-    };
+        .build()
+}
+
+/// Whether the system has what the core's runtime takes: makes one and lets go of
+/// it. No socket is tried: the copy that's quitting may be what's in the way of one.
+pub fn check_runtime() -> std::io::Result<()> {
+    core_runtime()?.shutdown_background();
+    Ok(())
+}
+
+/// The host for an app whose core can't start, so it still opens and says so:
+/// [`spawn`] takes what it's given and nothing of it ever runs.
+pub fn start_without_core(data_dir: PathBuf, error: String) -> std::io::Result<&'static CoreHost> {
+    Ok(set_host(idle_runtime()?, data_dir, CoreStatus::Failed(error)))
+}
+
+/// A runtime that takes nothing from the system: no threads, and no I/O driver.
+fn idle_runtime() -> std::io::Result<Runtime> {
+    tokio::runtime::Builder::new_current_thread().build()
+}
+
+fn set_host(runtime: Runtime, data_dir: PathBuf, status: CoreStatus) -> &'static CoreHost {
+    let host = CoreHost { runtime, node: OnceLock::new(), started: Notify::new(), hub: Hub::new(), data_dir };
     if HOST.set(host).is_err() {
         panic!("core host started twice");
     }
     let host = self::host();
     host.hub.update(|s| {
-        s.status = Some(CoreStatus::Starting);
+        s.status = Some(status);
         Changes::STATUS
     });
-    host.runtime.spawn(run(data_dir, platform));
-    Ok(host)
+    host
 }
 
 // The capabilities below offer the phone's sound as Opus (#1043): the core
@@ -1264,6 +1285,22 @@ pub fn shutdown() {
         if done.is_err() {
             tracing::warn!("core shutdown timed out");
         }
+    }
+}
+
+#[cfg(test)]
+mod idle_runtime_tests {
+    #[test]
+    fn the_core_s_runtime_can_be_tried_first() {
+        super::check_runtime().unwrap();
+    }
+
+    #[test]
+    fn what_an_idle_runtime_is_given_waits_and_never_runs() {
+        let runtime = super::idle_runtime().unwrap();
+        let task = runtime.spawn(async { tokio::time::sleep(std::time::Duration::from_secs(1)).await });
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert!(!task.is_finished(), "no timer, so running it would have failed");
     }
 }
 

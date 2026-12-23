@@ -480,46 +480,52 @@ fn main() -> ExitCode {
     } else {
         Request::Show
     };
-    // Before waiting for the copy that opened this one: it quits only now.
-    if options.reopened.is_some() {
-        core_stop::say_ready(&data_dir);
-    }
-    let instance = match single_instance::acquire(&data_dir) {
-        // Nothing running to quit.
-        Ok(Instance::Primary(_)) if request == Request::Quit => return ExitCode::SUCCESS,
-        Ok(Instance::Primary(primary)) => Some(&*Box::leak(Box::new(primary))),
-        // Opened by a copy whose core stopped, which ends by itself.
-        Ok(Instance::Secondary) if options.reopened.is_some() => {
-            let Some(primary) = take_over(&data_dir, core_stop::OLD_COPY_TAKES, || false) else {
+    let instance = if options.reopened.is_some() {
+        // Opened by a copy whose core stopped. That one ends once this one says it
+        // can run here, and otherwise stays open to say what happened.
+        let ready = || core_stop::say_ready(&data_dir);
+        match replace(&data_dir, core_host::check_runtime, ready, core_stop::OLD_COPY_TAKES) {
+            Place::Ours(primary) => Some(&*Box::leak(Box::new(primary))),
+            Place::Unlocked => None,
+            Place::Taken => {
                 tracing::warn!("the copy that opened this one still runs; leaving it to that");
                 return ExitCode::SUCCESS;
-            };
-            Some(&*Box::leak(Box::new(primary)))
+            }
+            Place::Unable(error) => {
+                tracing::error!(error, "can't run here now; leaving it to the copy that opened this one");
+                return ExitCode::FAILURE;
+            }
         }
-        // A second start at login (two of the ways to start then, such as
-        // the autostart entry and a compositor's config, in one session):
-        // nothing to ask of the copy already running, and waking it would
-        // show its window.
-        Ok(Instance::Secondary) if quiet_second_start(options.minimized, &request) => {
-            // Opened again after an update, the old copy may still be quitting.
-            let place = options.updated.then(|| take_over(&data_dir, QUITTING_TAKES, || false)).flatten();
-            let Some(primary) = place else {
-                tracing::info!("already running; started at login again, nothing to do");
-                return ExitCode::SUCCESS;
-            };
-            Some(&*Box::leak(Box::new(primary)))
-        }
-        Ok(Instance::Secondary) => {
-            let Some(primary) = pass_on(&data_dir, &request, QUITTING_TAKES) else {
-                tracing::info!("already running; passed the request on");
-                return ExitCode::SUCCESS;
-            };
-            tracing::info!("the copy that was running quit; carrying on in its place");
-            Some(&*Box::leak(Box::new(primary)))
-        }
-        Err(e) => {
-            tracing::warn!(error = %e, "single-instance check failed; continuing");
-            None
+    } else {
+        match single_instance::acquire(&data_dir) {
+            // Nothing running to quit.
+            Ok(Instance::Primary(_)) if request == Request::Quit => return ExitCode::SUCCESS,
+            Ok(Instance::Primary(primary)) => Some(&*Box::leak(Box::new(primary))),
+            // A second start at login (two of the ways to start then, such as
+            // the autostart entry and a compositor's config, in one session):
+            // nothing to ask of the copy already running, and waking it would
+            // show its window.
+            Ok(Instance::Secondary) if quiet_second_start(options.minimized, &request) => {
+                // Opened again after an update, the old copy may still be quitting.
+                let place = options.updated.then(|| take_over(&data_dir, QUITTING_TAKES, || false)).flatten();
+                let Some(primary) = place else {
+                    tracing::info!("already running; started at login again, nothing to do");
+                    return ExitCode::SUCCESS;
+                };
+                Some(&*Box::leak(Box::new(primary)))
+            }
+            Ok(Instance::Secondary) => {
+                let Some(primary) = pass_on(&data_dir, &request, QUITTING_TAKES) else {
+                    tracing::info!("already running; passed the request on");
+                    return ExitCode::SUCCESS;
+                };
+                tracing::info!("the copy that was running quit; carrying on in its place");
+                Some(&*Box::leak(Box::new(primary)))
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "single-instance check failed; continuing");
+                None
+            }
         }
     };
 
@@ -542,7 +548,7 @@ fn main() -> ExitCode {
     platform::session_end::watch();
     // Takes a moment and nothing waits for it: the window icon is only
     // needed once Qt is up.
-    let icons = std::thread::spawn(app_icons);
+    let icons = nectarlink_core::threads::spawn("app-icons", app_icons);
     // Before the core looks for adb: one downloaded for phones on a cable is used too.
     phone_install::init(&data_dir);
     // Before the core starts: USB debugging is read once, and any leftover
@@ -568,6 +574,7 @@ fn main() -> ExitCode {
                 #[cfg(debug_assertions)]
                 qml_from: options.qml_from.clone(),
             },
+            options.reopened,
         );
     }
     let mut started = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform));
@@ -579,16 +586,25 @@ fn main() -> ExitCode {
         std::thread::sleep(core_stop::START_EVERY);
         started = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform));
     }
+    #[cfg(target_os = "linux")]
+    let has_core = started.is_ok();
     if let Err(e) = started {
         tracing::error!(error = %e, "can't start the core runtime");
-        return ExitCode::FAILURE;
+        if options.reopened.is_none() {
+            return ExitCode::FAILURE;
+        }
+        // NectarLink ran a moment ago: it stays, to say that it stopped.
+        if let Err(e) = core_host::start_without_core(data_dir.clone(), e.to_string()) {
+            tracing::error!(error = %e, "can't open without the core either");
+            return ExitCode::FAILURE;
+        }
     }
     #[cfg(debug_assertions)]
     if let Some(seconds) = options.stop_core_after {
         core_stop::stop_core_after(Duration::from_secs(seconds));
     }
     #[cfg(target_os = "linux")]
-    if options.linux_phone_unlock || platform::phone_unlock::configured() {
+    if has_core && (options.linux_phone_unlock || platform::phone_unlock::configured()) {
         match platform::phone_unlock::start() {
             Ok(()) => core_host::spawn(async {
                 if core_host::wait_for_node().await.is_some() {
@@ -618,7 +634,7 @@ fn main() -> ExitCode {
         }
     });
     notification_store::start(data_dir.clone());
-    std::thread::spawn(notifications::prune_images);
+    nectarlink_core::threads::spawn("prune-images", notifications::prune_images);
     watch_network();
     start_toasts();
     // The Share sheet and notification buttons, after an update (#84).
@@ -775,7 +791,9 @@ fn main() -> ExitCode {
     // In the app's language, so after it's installed. It takes a moment and
     // nothing waits for it: the Jump List is the shell's.
     let jump_list_data_dir = options.data_dir.clone();
-    std::thread::spawn(move || platform::jumplist::register(jump_list_data_dir.as_deref()));
+    nectarlink_core::threads::spawn("jump-list", move || {
+        platform::jumplist::register(jump_list_data_dir.as_deref())
+    });
     bridge::native::ffi::keep_running_without_windows();
     bridge::native::ffi::watch_app_quit();
     bridge::native::ffi::guard_closing_clicks();
@@ -788,7 +806,7 @@ fn main() -> ExitCode {
     if fonts < BUNDLED_FONTS {
         tracing::warn!(loaded = fonts, expected = BUNDLED_FONTS, "some bundled fonts didn't load");
     }
-    for (size, rgba) in icons.join().unwrap_or_else(|_| app_icons()) {
+    for (size, rgba) in icons.and_then(|icons| icons.join().ok()).unwrap_or_else(app_icons) {
         bridge::native::ffi::add_app_icon_image(size, &rgba);
     }
     bridge::native::ffi::apply_app_icon();
@@ -801,12 +819,8 @@ fn main() -> ExitCode {
         dev_qml::install(engine.as_mut(), &data_dir.join("devqml"));
         engine.load(&QUrl::from("qrc:/qt/qml/app/nectarlink/qml/App.qml"));
     }
-    if let Some(why) = options.reopened {
-        std::thread::spawn(move || {
-            // Once the window or the tray icon is there.
-            std::thread::sleep(Duration::from_millis(1500));
-            core_stop::announce(why);
-        });
+    if options.reopened.is_some() {
+        core_stop::interface_up();
     }
     // Requests left while no instance was running, then this launch's own.
     for waiting in launch::drain(&data_dir) {

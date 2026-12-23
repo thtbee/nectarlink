@@ -373,8 +373,9 @@ fn os_error_digits(text: &str) -> Option<&str> {
         .or_else(|| text.rfind("(os error ").and_then(|i| digits(&text[i + "(os error ".len()..])))
 }
 
-/// The OS error's number in a formatted panic message.
-fn os_error_code(text: &str) -> Option<i32> {
+/// The OS error's number in a formatted panic message, or any text that ends an
+/// error with it as `std` does.
+pub fn os_error_code(text: &str) -> Option<i32> {
     os_error_digits(text)?.parse().ok()
 }
 
