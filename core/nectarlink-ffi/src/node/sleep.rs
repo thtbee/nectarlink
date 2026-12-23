@@ -35,9 +35,9 @@ impl NectarlinkNode {
     }
 
     /// What Bonjour should announce for this device now, or none: ask again with each
-    /// `Event::LanAnnouncementChanged`. There's something only while the app shows its
-    /// pairing screen (`set_discovery_fast`, or a code), so PCs can list it by name and
-    /// start pairing. Register exactly this, on every interface, and take it back when
+    /// `Event::LanAnnouncementChanged`. There's something only while this device takes a
+    /// pairing (from `pairing_start_qr` until it's done, cancelled or five minutes old), so
+    /// PCs can list it by name and start. Register exactly this, on every interface, and take it back when
     /// it's none or something else.
     pub fn bonjour_announcement(&self) -> Option<BonjourAnnouncement> {
         self.node.system_announcement().map(|a| BonjourAnnouncement {
