@@ -91,7 +91,7 @@ for xml in "${layer_xml}" "${activation_xml}"; do
 done
 
 includes=("-I${gen}" "-I${src}" "-I${qt_headers}")
-for module in QtCore QtGui QtWaylandClient; do
+for module in QtCore QtGui QtWaylandGlobal QtWaylandClient; do
     includes+=("-I${qt_headers}/${module}" "-I${qt_headers}/${module}/${qt_version}"
         "-I${qt_headers}/${module}/${qt_version}/${module}")
 done
@@ -99,7 +99,9 @@ read -ra system_flags <<< "$(pkg-config --cflags wayland-client xkbcommon)"
 read -ra system_libs <<< "$(pkg-config --libs wayland-client xkbcommon)"
 cxx="${CXX:-c++}"
 common=(-O2 -fPIC -fvisibility=hidden "${system_flags[@]}")
-cxx_flags=(-std=c++20 -fvisibility-inlines-hidden -DQT_NO_DEBUG "${common[@]}" "${includes[@]}")
+# The headers made above leave out Wayland's own (--include-core-only): Qt has them.
+cxx_flags=(-std=c++20 -fvisibility-inlines-hidden -DQT_NO_DEBUG "${common[@]}" "${includes[@]}"
+    -include QtWaylandClient/private/wayland-wayland-client-protocol.h)
 
 # Qt's moc reads the headers as this compiler does.
 "${cxx}" -std=c++20 -dM -E -x c++ /dev/null > "${gen}/moc_predefs.h"
