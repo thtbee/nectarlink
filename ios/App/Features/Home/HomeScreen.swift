@@ -9,12 +9,15 @@ import UIKit
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @Environment(\.reportService) private var reports
     @State private var message: NLMessage?
+    @State private var queue: [FfiQueueItem] = []
+    @State private var crash = CrashOffer()
 
     var body: some View {
         NLScreen(String(localized: "home.title", defaultValue: "Home"), large: true) {
             HomeNotices()
-            CrashCardSection { message = $0 }
+            if crash.card != nil { CrashCardView(crash: crash) { message = $0 } }
             if let pc = model.pc {
                 PCCard(pc: pc)
                 SendCard(pc: pc) { message = NLMessage($0) }
@@ -23,7 +26,7 @@ struct HomeScreen: View {
                     NLSectionTitle(String(localized: "home.playing", defaultValue: "Playing on your PC"))
                     NowPlaying(pc: pc, isCompact: true)
                 }
-                ActivitySection()
+                ActivitySection(queue: queue)
                 RecentSection()
             } else if model.status != .starting {
                 NoPCHome()
@@ -33,6 +36,11 @@ struct HomeScreen: View {
         .refreshable { await model.perform { await $0.refresh() } }
         .nlToast($message)
         .onAppear { ChatOutbox.shared.attach(model) }
+        .task { await crash.look(reports) }
+        .task(id: model.queueRevision) {
+            guard let items = try? await model.attempt({ try $0.sendQueue(peerId: nil) }), !Task.isCancelled else { return }
+            queue = items
+        }
     }
 }
 
@@ -111,7 +119,7 @@ private struct PCCard: View {
                         NLText(pc.name, .title, isName: true)
                         NLText(pc.systemName, .callout, isName: true).foregroundStyle(ink.secondary)
                         HStack(spacing: NLSpace.sm) {
-                            NLStateLine(state, detail: pc.route?.isRelayed == true ? String(localized: "pc.over_internet", defaultValue: "over the internet") : nil)
+                            NLStateLine(state, detail: pc.route?.relayed == true ? String(localized: "pc.over_internet", defaultValue: "over the internet") : nil)
                             if pc.isConnected, let battery = pc.battery { NLBattery(level: Int(battery.level), charging: battery.charging) }
                         }
                         .padding(.top, 2)
@@ -192,10 +200,6 @@ extension PC {
     var route: Route? {
         if case let .connected(route) = connection { route } else { nil }
     }
-}
-
-extension PC.Route {
-    var isRelayed: Bool { relayed }
 }
 
 /// Sending: what was copied, files, photos.
@@ -312,7 +316,6 @@ struct WhatItCanDo: View {
 /// Pages of ours outside the app.
 enum WebPages {
     static let home = URL(string: "https://nectarlink.org")!
-    static let guide = URL(string: "https://nectarlink.org/docs/guide")!
     static let privacy = URL(string: "https://nectarlink.org/privacy")!
 }
 
@@ -320,8 +323,8 @@ enum WebPages {
 
 /// Transfers under way and what waits to be sent.
 private struct ActivitySection: View {
+    let queue: [FfiQueueItem]
     @Environment(AppModel.self) private var model
-    @State private var queue: [FfiQueueItem] = []
     @State private var showsAll = false
 
     private static let shownAtFirst = 4
@@ -340,10 +343,6 @@ private struct ActivitySection: View {
             }
         }
         .nlAnimation(.standard, value: list.map(\.id))
-        .task(id: model.queueRevision) {
-            guard let items = try? await model.attempt({ try $0.sendQueue(peerId: nil) }), !Task.isCancelled else { return }
-            queue = items
-        }
     }
 }
 
