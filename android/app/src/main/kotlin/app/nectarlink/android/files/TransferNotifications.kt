@@ -411,6 +411,8 @@ internal object TransferNotifications {
             "unreachable" -> context.getString(R.string.transfer_unreachable, pcName)
             "noSpace" -> context.getString(R.string.transfer_no_space)
             "integrity" -> context.getString(R.string.transfer_failed_integrity)
+            "shareAgain" -> context.getString(R.string.transfer_share_again)
+            "noSpaceToWait" -> context.getString(R.string.transfer_no_space_to_wait)
             else -> context.getString(R.string.transfer_failed)
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_RECEIVED)

@@ -222,6 +222,8 @@
     <string name="transfer_no_space">儲存空間不足。</string>
     <string name="transfer_failed_integrity">檔案送達時已損毀。請重新傳送。</string>
     <string name="transfer_failed">傳輸未完成。</string>
+    <string name="transfer_share_again">NectarLink 在傳送完成前已關閉。請重新分享。</string>
+    <string name="transfer_no_space_to_wait">連線已中斷，而這支手機沒有足夠空間保存副本以便稍後傳送。請重新分享。</string>
     <string name="transfer_nothing">這些檔案無法開啟。</string>
     <string name="transfer_off_for">已對 %1$s 關閉檔案傳輸。</string>
     <string name="transfer_pick_pc">傳送到哪台電腦？</string>

@@ -338,6 +338,11 @@ change things that need a step from you, and its notes say so.
   screen now turns with the phone, upright too, and a rotate button turns it the other way. A
   zoom in full screen can fill the black beside the picture. **Screen** opens a list of the PC's
   screens to pick one. Thanks to [@lsgrrd](https://github.com/lsgrrd).
+- **Files shared from another app on the phone are no longer copied first,** which took their size in
+  free space again. That's now only done when they have to wait, for the PC or for other files. If the
+  app is closed halfway, it says that the file has to be shared again. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1674](https://github.com/thtbee/nectarlink/issues/1674),
+  [#1701](https://github.com/thtbee/nectarlink/pull/1701)).
 
 ### Fixed
 

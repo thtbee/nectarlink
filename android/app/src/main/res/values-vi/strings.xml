@@ -225,6 +225,8 @@
 <string name="transfer_no_space">Không đủ dung lượng.</string>
     <string name="transfer_failed_integrity">Tệp bị hỏng khi đến nơi. Hãy gửi lại.</string>
 <string name="transfer_failed">Chuyển tệp không thành công.</string>
+<string name="transfer_share_again">NectarLink đã đóng trước khi gửi xong. Hãy chia sẻ lại.</string>
+<string name="transfer_no_space_to_wait">Mất kết nối và điện thoại này không đủ chỗ để giữ bản sao gửi sau. Hãy chia sẻ lại.</string>
 <string name="transfer_nothing">Các tệp đó không thể mở được.</string>
 <string name="transfer_off_for">Tệp đã tắt cho %1$s.</string>
 <string name="transfer_pick_pc">Gửi tới PC nào?</string>

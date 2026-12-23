@@ -1669,6 +1669,8 @@
     <string name="transfer_no_space">Ruang penyimpanan tidak cukup.</string>
     <string name="transfer_failed_integrity">Berkas tiba dalam keadaan rusak. Kirim lagi.</string>
     <string name="transfer_failed">Transfer gagal diselesaikan.</string>
+    <string name="transfer_share_again">NectarLink ditutup sebelum ini selesai dikirim. Bagikan lagi.</string>
+    <string name="transfer_no_space_to_wait">Koneksi terputus, dan ponsel ini tidak punya ruang untuk menyimpan salinan. Bagikan lagi.</string>
     <string name="transfer_nothing">File tersebut tidak dapat dibuka.</string>
     <string name="transfer_off_for">Transfer file dinonaktifkan untuk %1$s.</string>
     <string name="transfer_pick_pc">Kirim ke PC mana?</string>

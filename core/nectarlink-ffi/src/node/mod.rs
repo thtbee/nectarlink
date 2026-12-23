@@ -235,6 +235,9 @@ impl NectarlinkNode {
         let (delivery, _thread) = spawn_event_delivery(listener).map_err(|e| NectarlinkError::Internal {
             reason: format!("can't start the event thread: {e}"),
         })?;
+        if let Err(e) = node.fail_lost_sends() {
+            tracing::warn!(error = %e, "can't look for shared files that are gone");
+        }
         runtime.spawn(async move {
             // What the app was given, so after a lag it gets only what it missed.
             let mut given = core::Resync::new();

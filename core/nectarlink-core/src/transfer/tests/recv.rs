@@ -134,21 +134,22 @@ fn hash_queued_cancellable_stops_immediately_when_cancelled() {
     let cancel = CancellationToken::new();
     let shutdown = CancellationToken::new();
     let stop = HashStop { cancel: cancel.clone(), shutdown: shutdown.clone(), read: Arc::default() };
-    let ok = hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop)).unwrap();
+    let ok =
+        hash_queued_cancellable(std::slice::from_ref(&spec), &[], &crate::NoopPlatform, Some(&stop)).unwrap();
     assert_eq!(ok, vec![(bytes.len() as u64, blake3::hash(&bytes).to_hex().to_string())]);
 
     let read = stop.read.load(std::sync::atomic::Ordering::Relaxed);
     assert_eq!(read, bytes.len() as u64, "what the sender shows while it reads");
 
     cancel.cancel();
-    let err = hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop));
+    let err = hash_queued_cancellable(std::slice::from_ref(&spec), &[], &crate::NoopPlatform, Some(&stop));
     assert!(err.is_err(), "pre-cancelled hash must stop immediately");
 
     let stop_shutdown =
         HashStop { cancel: CancellationToken::new(), shutdown: shutdown.clone(), read: Arc::default() };
     shutdown.cancel();
     let err_shutdown =
-        hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop_shutdown));
+        hash_queued_cancellable(std::slice::from_ref(&spec), &[], &crate::NoopPlatform, Some(&stop_shutdown));
     assert!(err_shutdown.is_err(), "shutdown token must also stop hashing immediately");
 }
 

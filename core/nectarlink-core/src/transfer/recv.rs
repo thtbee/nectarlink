@@ -281,15 +281,18 @@ pub(super) fn hash_queued(
     specs: &[crate::QueuedFileSpec],
     platform: &dyn crate::Platform,
 ) -> std::result::Result<Vec<(u64, String)>, String> {
-    hash_queued_cancellable(specs, platform, None)
+    hash_queued_cancellable(specs, &[], platform, None)
 }
 
+/// `open`: the specs' files that are read from what's open, by index.
 pub(super) fn hash_queued_cancellable(
     specs: &[crate::QueuedFileSpec],
+    open: &[OpenSource],
     platform: &dyn crate::Platform,
     stop: Option<&HashStop>,
 ) -> std::result::Result<Vec<(u64, String)>, String> {
-    let one = |spec: &crate::QueuedFileSpec, threads: usize| -> std::result::Result<(u64, String), String> {
+    let one = |i: usize, threads: usize| -> std::result::Result<(u64, String), String> {
+        let spec = &specs[i];
         if stop.is_some_and(HashStop::is_stopped) {
             return Err("Transfer cancelled".into());
         }
@@ -300,6 +303,10 @@ pub(super) fn hash_queued_cancellable(
                 stop.note_read(spec.size);
             }
             return Ok((spec.size, digest.clone()));
+        }
+        if let Some(Some(file)) = open.get(i) {
+            return hash_file_with_stop(file, None, threads, stop)
+                .map_err(|_| format!("Cannot read source file: {}", spec.name));
         }
         if let Some(uri) = spec.uri.as_deref() {
             let file = platform
@@ -315,7 +322,7 @@ pub(super) fn hash_queued_cancellable(
     };
     let threads = hash_threads();
     if specs.len() <= 1 || threads < 2 {
-        return specs.iter().map(|spec| one(spec, threads)).collect();
+        return (0..specs.len()).map(|i| one(i, threads)).collect();
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
     type Hashed = std::result::Result<(u64, String), String>;
@@ -329,8 +336,8 @@ pub(super) fn hash_queued_cancellable(
                         break;
                     }
                     let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let Some(spec) = specs.get(i) else { break };
-                    *results[i].lock().unwrap_or_else(|e| e.into_inner()) = Some(one(spec, 1));
+                    let Some(result) = results.get(i) else { break };
+                    *result.lock().unwrap_or_else(|e| e.into_inner()) = Some(one(i, 1));
                 }
             });
         }
@@ -854,7 +861,7 @@ pub(super) fn read_ahead(
 /// Fills `block` from `at`, whatever the file's position is. Handles from
 /// `try_clone` share one position, and a reader from an attempt that just ended
 /// can still be going: moving it under the next one would send the wrong bytes.
-fn read_exact_at(file: &std::fs::File, block: &mut [u8], at: u64) -> std::io::Result<()> {
+pub(super) fn read_exact_at(file: &std::fs::File, block: &mut [u8], at: u64) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         std::os::unix::fs::FileExt::read_exact_at(file, block, at)

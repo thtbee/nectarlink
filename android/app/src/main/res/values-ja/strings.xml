@@ -227,6 +227,8 @@
     <string name="transfer_no_space">スペースが足りません。</string>
     <string name="transfer_failed_integrity">ファイルが破損した状態で届きました。もう一度送信してください。</string>
     <string name="transfer_failed">転送がうまくいきませんでした。</string>
+    <string name="transfer_share_again">送信が終わる前に NectarLink が終了しました。もう一度共有してください。</string>
+    <string name="transfer_no_space_to_wait">接続が切れましたが、後で送るためのコピーを保存する空き容量がこのスマートフォンにありません。もう一度共有してください。</string>
     <string name="transfer_nothing">それらのファイルは開けません。</string>
     <string name="transfer_off_for">%1$s のファイルは無効になっています。</string>
     <string name="transfer_pick_pc">どのPCに送信しますか？</string>
