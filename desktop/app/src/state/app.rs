@@ -231,8 +231,10 @@ impl AppState {
                 self.pairing_ask = None;
                 return Changes::PAIRING;
             }
-            // The end of an ask this user turned down.
-            PairingEvent::Failed(PairingFailure::Declined) if hosting => return Changes::NONE,
+            // The end of an ask this user turned down, or the other one took back.
+            PairingEvent::Failed(PairingFailure::Declined | PairingFailure::Cancelled) if hosting => {
+                return Changes::NONE;
+            }
             PairingEvent::Failed(failure) => {
                 // The core reports failures of attempts the UI isn't showing
                 // (e.g. a stranger's wrong code while idle); keep idle then.

@@ -69,6 +69,9 @@ pub enum Error {
     Denied,
     #[error("declined on this device")]
     Declined,
+    /// Pairing was cancelled on the other device.
+    #[error("cancelled on the other device")]
+    Cancelled,
     /// The phone refused because it's away from this PC ("Mirroring and
     /// control only while I'm near", #862).
     #[error("the phone is away from this PC")]
@@ -130,6 +133,7 @@ impl From<ProtocolError> for Error {
         match err {
             ProtocolError::Remote { code, msg } => match code {
                 ErrorCode::Busy if msg == NO_SPACE => Error::NoSpace,
+                ErrorCode::Denied if msg == crate::pairing::CANCELLED => Error::Cancelled,
                 ErrorCode::Denied | ErrorCode::Busy => Error::Denied,
                 ErrorCode::Unpaired => Error::NotPaired,
                 ErrorCode::Unsupported if msg == crate::mirror::ASKS_FIRST => Error::AsksFirst,

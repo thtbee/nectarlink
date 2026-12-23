@@ -37,6 +37,7 @@
     <string name="pair_failed_title">페어링하지 못했습니다</string>
     <string name="pair_failed_rejected">코드가 일치하지 않아 페어링되지 않았습니다.</string>
     <string name="pair_failed_declined">기기 중 하나에서 페어링을 거부했습니다.</string>
+    <string name="pair_failed_cancelled">상대 기기에서 페어링을 취소했습니다.</string>
     <string name="pair_failed_expired">코드가 만료되었습니다. PC에서 새 코드를 표시하세요.</string>
     <string name="pair_failed_unreachable">PC에 연결할 수 없습니다. 두 기기가 같은 네트워크에 있는지 확인하세요. PC에 이 휴대폰이 나타나지 않으면 PC의 NectarLink에서 연결 진단을 여세요.</string>
     <string name="pair_still_trying">계속 시도하고 있습니다. 이 휴대폰과 PC가 같은 Wi-Fi 또는 라우터에 연결되어 있는지 확인하세요.</string>

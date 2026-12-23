@@ -31,6 +31,7 @@
     <string name="pair_failed_title">Связать не удалось</string>
     <string name="pair_failed_rejected">Коды не совпали, поэтому ничего не связано.</string>
     <string name="pair_failed_declined">Связывание отклонено на одном из устройств.</string>
+    <string name="pair_failed_cancelled">Связывание отменено на другом устройстве.</string>
     <string name="pair_failed_expired">Срок действия кода истёк. Покажите новый на ПК.</string>
     <string name="pair_failed_unreachable">Не удалось связаться с ПК. Убедитесь, что оба устройства в одной сети. Если ПК так и не показывает этот телефон, откройте «Диагностику подключения» в NectarLink на ПК.</string>
     <string name="pair_still_trying">Попытки продолжаются. Проверьте, что этот телефон и ПК подключены к одному Wi-Fi или роутеру.</string>

@@ -1469,6 +1469,7 @@
     <string name="pair_failed_title">Pemasangan gagal</string>
     <string name="pair_failed_rejected">Kode tidak cocok, jadi tidak ada perangkat yang dipasangkan.</string>
     <string name="pair_failed_declined">Pemasangan ditolak di salah satu perangkat.</string>
+    <string name="pair_failed_cancelled">Pemasangan dibatalkan di perangkat lain.</string>
     <string name="pair_failed_expired">Kode sudah kedaluwarsa. Tampilkan kode baru di PC Anda.</string>
     <string name="pair_failed_unreachable">Tidak dapat menjangkau PC. Pastikan keduanya berada di jaringan yang sama. Jika PC tidak pernah menampilkan ponsel ini, buka Connection Doctor di NectarLink pada PC.</string>
     <string name="pair_still_trying">Masih mencoba. Pastikan ponsel ini dan PC berada di Wi-Fi atau router yang sama.</string>

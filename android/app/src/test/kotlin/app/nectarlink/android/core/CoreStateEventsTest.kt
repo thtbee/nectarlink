@@ -368,6 +368,7 @@ class CoreStateEventsTest {
         state = state.copy(pairing = PairingState.Connecting("n")).reduce(Event.PairingCode("n", "123456", DeviceInfo("Nearby", DeviceKind.DESKTOP, "windows", "1", null, null), false))
         assertEquals(PairingState.Comparing("n", "123456", "Nearby", DeviceKind.DESKTOP), state.pairing)
         assertEquals(PairingState.Failed(PairingFailure.Declined), state.reduce(Event.PairingFailed(PairingFailure.Declined)).pairing)
+        assertEquals(PairingState.Failed(PairingFailure.Cancelled), state.reduce(Event.PairingFailed(PairingFailure.Cancelled)).pairing)
         state = state.reduce(Event.Paired(paired("n", "Nearby", DeviceKind.DESKTOP, 40)))
         assertEquals(PairingState.Paired("Nearby", DeviceKind.DESKTOP), state.pairing)
     }

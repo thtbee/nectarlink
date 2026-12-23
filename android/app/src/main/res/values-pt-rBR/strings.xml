@@ -33,6 +33,7 @@
     <string name="pair_failed_title">Não foi possível parear</string>
     <string name="pair_failed_rejected">Os códigos não conferiram, então nada foi pareado.</string>
     <string name="pair_failed_declined">Um dos dispositivos recusou o pareamento.</string>
+    <string name="pair_failed_cancelled">O pareamento foi cancelado no outro dispositivo.</string>
     <string name="pair_failed_expired">O código expirou. Gere outro no PC.</string>
     <string name="pair_failed_unreachable">Não foi possível acessar o PC. Confira se os dois estão na mesma rede. Se o PC nunca mostrar este celular, abra o Diagnóstico de conexão no NectarLink do PC.</string>
     <string name="pair_still_trying">Ainda tentando. Confira se este celular e o PC estão no mesmo Wi-Fi ou roteador.</string>

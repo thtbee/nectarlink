@@ -448,7 +448,7 @@ impl From<core::Error> for NectarlinkError {
             core::Error::NotPaired => NectarlinkError::NotPaired,
             core::Error::Offline => NectarlinkError::Offline,
             core::Error::Denied | core::Error::PhoneAway => NectarlinkError::Denied,
-            core::Error::Declined => NectarlinkError::Declined,
+            core::Error::Declined | core::Error::Cancelled => NectarlinkError::Declined,
             core::Error::Timeout => NectarlinkError::Timeout,
             core::Error::VersionTooOld { side } => {
                 NectarlinkError::VersionTooOld { this_device: side == core::Side::Local }

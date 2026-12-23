@@ -52,6 +52,12 @@ impl Node {
         self.shared.pairing.answer(peer, code, codes_match)
     }
 
+    /// Turns down the comparison of `code` with `peer` without looking at the
+    /// codes: `peer` learns it was cancelled, not that they differ.
+    pub fn pairing_ignore(&self, peer: &DeviceId, code: &str) {
+        self.shared.pairing.ignore(peer, code);
+    }
+
     /// Tests only (`test-support`): sends `peer` a request as it is, without
     /// what this node checks before it asks, and gives its refusal.
     #[cfg(feature = "test-support")]

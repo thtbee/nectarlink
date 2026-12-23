@@ -33,6 +33,7 @@
     <string name="pair_failed_title">Kopplung fehlgeschlagen</string>
     <string name="pair_failed_rejected">Die Codes stimmten nicht überein, daher wurde nichts gekoppelt.</string>
     <string name="pair_failed_declined">Die Kopplung wurde auf einem der Geräte abgelehnt.</string>
+    <string name="pair_failed_cancelled">Die Kopplung wurde auf dem anderen Gerät abgebrochen.</string>
     <string name="pair_failed_expired">Der Code ist abgelaufen. Lass dir auf deinem PC einen neuen anzeigen.</string>
     <string name="pair_failed_unreachable">Der PC konnte nicht erreicht werden. Stelle sicher, dass beide Geräte im selben Netzwerk sind. Wenn der PC dieses Telefon nie anzeigt, öffne auf dem PC in NectarLink den Verbindungs-Doktor.</string>
     <string name="pair_still_trying">Es wird weiter versucht. Prüfe, ob dieses Telefon und der PC mit demselben WLAN oder Router verbunden sind.</string>

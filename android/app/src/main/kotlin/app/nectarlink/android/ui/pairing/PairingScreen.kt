@@ -973,6 +973,7 @@ internal fun CoreState.comparedName(comparing: PairingState.Comparing): String? 
 internal fun failureText(failure: PairingFailure): String = when (failure) {
     PairingFailure.Rejected -> stringResource(R.string.pair_failed_rejected)
     PairingFailure.Declined -> stringResource(R.string.pair_failed_declined)
+    PairingFailure.Cancelled -> stringResource(R.string.pair_failed_cancelled)
     PairingFailure.Expired -> stringResource(R.string.pair_failed_expired)
     PairingFailure.Unreachable -> stringResource(R.string.pair_failed_unreachable)
     PairingFailure.NotPairing -> stringResource(R.string.pair_failed_not_pairing)

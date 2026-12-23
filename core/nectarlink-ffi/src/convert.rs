@@ -234,6 +234,7 @@ impl From<core::PairingFailure> for PairingFailure {
         match f {
             core::PairingFailure::Rejected => PairingFailure::Rejected,
             core::PairingFailure::Declined => PairingFailure::Declined,
+            core::PairingFailure::Cancelled => PairingFailure::Cancelled,
             core::PairingFailure::Expired => PairingFailure::Expired,
             core::PairingFailure::Unreachable => PairingFailure::Unreachable,
             core::PairingFailure::NotPairing => PairingFailure::NotPairing,

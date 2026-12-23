@@ -265,6 +265,7 @@ impl qobject::Pairing {
                 let failure = match failure {
                     PairingFailure::Rejected => "rejected",
                     PairingFailure::Declined => "declined",
+                    PairingFailure::Cancelled => "cancelled",
                     PairingFailure::Expired => "expired",
                     PairingFailure::Unreachable => "unreachable",
                     PairingFailure::NotPairing => "not_pairing",
@@ -353,10 +354,8 @@ impl qobject::Pairing {
             ask = s.take_pairing_ask();
             if ask.is_some() { Changes::PAIRING } else { Changes::NONE }
         });
-        if let (Some(ask), Some(node)) = (ask, core_host::node())
-            && let Err(e) = node.pairing_answer(&ask.peer, &ask.code, false)
-        {
-            tracing::debug!(error = %e, "the device that asked to pair is gone already");
+        if let (Some(ask), Some(node)) = (ask, core_host::node()) {
+            node.pairing_ignore(&ask.peer, &ask.code);
         }
     }
 

@@ -34,6 +34,7 @@
     <string name="pair_failed_title">لم ينجح الإقران</string>
     <string name="pair_failed_rejected">لم تكن الرموز متطابقة، لذلك لم يتم إقران أي شيء.</string>
     <string name="pair_failed_declined">تم رفض الإقران على أحد الجهازين.</string>
+    <string name="pair_failed_cancelled">تم إلغاء الإقران على الجهاز الآخر.</string>
     <string name="pair_failed_expired">انتهت صلاحية الرمز. اعرض رمزًا جديدًا على الكمبيوتر.</string>
     <string name="pair_failed_unreachable">تعذّر الوصول إلى الكمبيوتر. تأكد من أن الجهازين على الشبكة نفسها. إذا لم يظهر هذا الهاتف على الكمبيوتر أبدًا، فافتح تشخيص الاتصال في NectarLink على الكمبيوتر.</string>
     <string name="pair_still_trying">ما زالت المحاولة جارية. تأكد من أن هذا الهاتف والكمبيوتر على شبكة Wi-Fi نفسها أو جهاز التوجيه نفسه.</string>

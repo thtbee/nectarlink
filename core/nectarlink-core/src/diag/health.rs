@@ -208,7 +208,7 @@ fn path_code(path: ConnectionPath) -> Code {
 fn pairing_code(why: &PairingFailure) -> Code {
     match why {
         PairingFailure::Rejected => Code::Rejected,
-        PairingFailure::Declined => Code::Declined,
+        PairingFailure::Declined | PairingFailure::Cancelled => Code::Declined,
         PairingFailure::Expired => Code::Expired,
         PairingFailure::Unreachable => Code::Unreachable,
         PairingFailure::NotPairing => Code::Denied,

@@ -33,6 +33,7 @@
     <string name="pair_failed_title">Eşleştirme başarısız oldu</string>
     <string name="pair_failed_rejected">Kodlar eşleşmedi, bu yüzden hiçbir şey eşleştirilmedi.</string>
     <string name="pair_failed_declined">Eşleştirme cihazlardan birinde reddedildi.</string>
+    <string name="pair_failed_cancelled">Eşleştirme diğer cihazda iptal edildi.</string>
     <string name="pair_failed_expired">Kodun süresi doldu. Bilgisayarınızda yeni bir kod gösterin.</string>
     <string name="pair_failed_unreachable">Bilgisayara ulaşılamadı. İkisinin de aynı ağda olduğundan emin olun. Bilgisayar bu telefonu hiç göstermiyorsa bilgisayardaki NectarLink\'te Bağlantı Doktoru\'nu açın.</string>
     <string name="pair_still_trying">Hâlâ deneniyor. Bu telefonun ve bilgisayarın aynı Wi-Fi ağında veya yönlendiricide olduğunu kontrol edin.</string>

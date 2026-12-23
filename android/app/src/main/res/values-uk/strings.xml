@@ -33,6 +33,7 @@
     <string name="pair_failed_title">Спарювання не вдалося</string>
     <string name="pair_failed_rejected">Коди не збіглися, тому нічого не спарено.</string>
     <string name="pair_failed_declined">Спарювання відхилено на одному з пристроїв.</string>
+    <string name="pair_failed_cancelled">Спарювання скасовано на іншому пристрої.</string>
     <string name="pair_failed_expired">Термін дії коду минув. Покажіть новий на ПК.</string>
     <string name="pair_failed_unreachable">Не вдалося зв\'язатися з ПК. Переконайтеся, що обидва пристрої в одній мережі. Якщо ПК так і не показує цей телефон, відкрийте «Діагностику з\'єднання» в NectarLink на ПК.</string>
     <string name="pair_still_trying">Спроби тривають. Перевірте, що цей телефон і ПК під\'єднані до одного Wi-Fi або роутера.</string>

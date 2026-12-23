@@ -323,6 +323,12 @@ impl PairingState {
         Ok(())
     }
 
+    /// Drops the comparison of `code` with `peer` unanswered: the other device
+    /// is told it was cancelled.
+    pub(crate) fn ignore(&self, peer: &DeviceId, code: &str) {
+        drop(lock(&self.sas_decision).take_if(|(p, c, _)| p == peer && c == code));
+    }
+
     /// Answers whichever comparison is open.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn decide(&self, matches: bool) -> Result<()> {
@@ -571,7 +577,7 @@ async fn settle_initiator(
     }
 }
 
-/// `err`, or [`Error::Declined`] when it only says the other device ended the
+/// `err`, or [`Error::Cancelled`] when it only says the other device ended the
 /// ceremony (Cancel, or its screen closed): it was reached, so the network
 /// isn't to blame.
 fn ended_there(conn: &Connection, err: Error) -> Error {
@@ -582,8 +588,8 @@ fn ended_there(conn: &Connection, err: Error) -> Error {
     );
     match err {
         // It finished its side in the middle of the ceremony.
-        Error::Offline => Error::Declined,
-        Error::Network(_) | Error::Protocol(_) if closed => Error::Declined,
+        Error::Offline => Error::Cancelled,
+        Error::Network(_) | Error::Protocol(_) if closed => Error::Cancelled,
         err => err,
     }
 }
@@ -596,6 +602,11 @@ fn refused_not_pairing(conn: &Connection) -> bool {
             if close.error_code == VarInt::from_u32(ErrorCode::Denied.close_code()) && close.reason.as_ref() == NOT_PAIRING
     )
 }
+
+/// What the other device is told, with `DENIED`, when the user here cancels
+/// while comparing codes, or doesn't answer in time. An older one takes every
+/// `DENIED` for codes that didn't match.
+pub(crate) const CANCELLED: &str = "pairing cancelled";
 
 /// The reason a host gives when it refuses pairing outside pairing mode.
 const NOT_PAIRING: &[u8] = b"not pairing";
@@ -861,7 +872,8 @@ async fn exchange_decisions(
             outcome = &mut decision, if !local_ok => {
                 if !matches!(outcome, Ok(Ok(true))) {
                     shared.pairing.clear_decision();
-                    send_env(send, Envelope::error(ErrorCode::Denied, "codes did not match")).await?;
+                    let why = if matches!(outcome, Ok(Ok(false))) { "codes did not match" } else { CANCELLED };
+                    send_env(send, Envelope::error(ErrorCode::Denied, why)).await?;
                     return Err(Error::Declined);
                 }
                 local_ok = true;
@@ -1041,6 +1053,7 @@ fn fail(shared: &Shared, err: Error) -> Error {
     let failure = match &err {
         Error::Denied => PairingFailure::Rejected,
         Error::Declined => PairingFailure::Declined,
+        Error::Cancelled => PairingFailure::Cancelled,
         Error::Timeout | Error::Offline | Error::Network(_) => PairingFailure::Unreachable,
         other => PairingFailure::Other(other.to_string()),
     };

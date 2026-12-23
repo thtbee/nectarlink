@@ -354,6 +354,8 @@ change things that need a step from you, and its notes say so.
   scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow
   NectarLink ([#1204](https://github.com/thtbee/nectarlink/issues/1204),
   [#1088](https://github.com/thtbee/nectarlink/issues/1088)).
+- **Cancelling on one device while comparing codes says so on the other,** instead of "The codes didn't
+  match".
 - **The pairing code always has your PC's Wi-Fi or Ethernet address,** also with a VPN and virtual
   machines on it.
 - **Cancelling a pairing no longer says the other device couldn't be reached.**

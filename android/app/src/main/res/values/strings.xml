@@ -37,6 +37,7 @@
     <string name="pair_failed_title">Pairing didn\'t work</string>
     <string name="pair_failed_rejected">The codes didn\'t match, so nothing was paired.</string>
     <string name="pair_failed_declined">Pairing was declined on one of the devices.</string>
+    <string name="pair_failed_cancelled">Pairing was cancelled on the other device.</string>
     <string name="pair_failed_expired">The code expired. Show a new one on your PC.</string>
     <string name="pair_failed_unreachable">Couldn\'t reach the PC. Make sure both are on the same network. If the PC never shows this phone, open Connection Doctor in NectarLink on the PC.</string>
     <string name="pair_still_trying">Still trying. Check that this phone and the PC are on the same Wi-Fi or router.</string>

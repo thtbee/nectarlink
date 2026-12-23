@@ -76,6 +76,8 @@ pub enum PairingFailure {
     Rejected,
     /// The user (on either device) declined.
     Declined,
+    /// It was cancelled on the other device, or its pairing screen closed.
+    Cancelled,
     /// Pairing mode expired before anyone connected.
     Expired,
     /// The other device couldn't be reached.

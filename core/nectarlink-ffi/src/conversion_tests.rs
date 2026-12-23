@@ -445,6 +445,7 @@ fn queue_statuses_and_pairing_failures_keep_their_reasons() {
     use nectarlink_core::PairingFailure as F;
     assert_eq!(PairingFailure::from(F::Rejected), PairingFailure::Rejected);
     assert_eq!(PairingFailure::from(F::Declined), PairingFailure::Declined);
+    assert_eq!(PairingFailure::from(F::Cancelled), PairingFailure::Cancelled);
     assert_eq!(PairingFailure::from(F::Expired), PairingFailure::Expired);
     assert_eq!(PairingFailure::from(F::Unreachable), PairingFailure::Unreachable);
     assert_eq!(PairingFailure::from(F::NotPairing), PairingFailure::NotPairing);
@@ -598,6 +599,7 @@ fn every_core_error_maps_to_the_variant_the_app_acts_on() {
         // The phone being away reads as a denial to the app.
         (E::PhoneAway, N::Denied),
         (E::Declined, N::Declined),
+        (E::Cancelled, N::Declined),
         (E::Timeout, N::Timeout),
         (E::VersionTooOld { side: core::Side::Local }, N::VersionTooOld { this_device: true }),
         (E::VersionTooOld { side: core::Side::Remote }, N::VersionTooOld { this_device: false }),

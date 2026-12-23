@@ -519,9 +519,10 @@ Item {
                             : Pairing.peerKind === "phone" ? qsTr("%1 is paired with this PC, as a phone or tablet.").arg(Pairing.peerName)
                             : qsTr("%1 is paired with this PC.").arg(Pairing.peerName)
                     switch (Pairing.failure) {
-                    // The other device's "They don't match" and Cancel look the same from here.
+                    // From a device before 0.1.8, "They don't match" and Cancel look the same.
                     case "rejected": return qsTr("Pairing was cancelled or the codes didn't match, so nothing was paired. Try again.")
                     case "declined": return qsTr("Pairing was declined on one of the devices.")
+                    case "cancelled": return qsTr("Pairing was cancelled on the other device.")
                     case "unreachable": return qsTr("Couldn't reach the phone. Make sure both devices are on the same network.")
                     case "not_pairing": return qsTr("The other device isn't ready to pair. Open its pairing screen, then try again.")
                     case "expired": return qsTr("The code expired.")

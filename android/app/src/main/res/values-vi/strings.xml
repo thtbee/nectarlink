@@ -32,6 +32,7 @@
 <string name="pair_failed_title">Ghép nối không thành công</string>
 <string name="pair_failed_rejected">Các mã không khớp nên không có gì được ghép nối.</string>
 <string name="pair_failed_declined">Một trong hai thiết bị đã từ chối ghép nối.</string>
+<string name="pair_failed_cancelled">Việc ghép nối đã bị hủy trên thiết bị kia.</string>
 <string name="pair_failed_expired">Mã đã hết hạn. Hãy hiển thị mã mới trên PC của bạn.</string>
     <string name="pair_failed_unreachable">Không thể kết nối tới PC. Hãy đảm bảo cả hai thiết bị đang ở cùng mạng. Nếu PC không bao giờ hiện điện thoại này, hãy mở Chẩn đoán kết nối trong NectarLink trên PC.</string>
     <string name="pair_still_trying">Vẫn đang thử. Hãy kiểm tra điện thoại này và PC có dùng cùng Wi-Fi hoặc router không.</string>

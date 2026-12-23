@@ -31,6 +31,7 @@
     <string name="pair_failed_title">配对失败</string>
     <string name="pair_failed_rejected">配对码不一致，未完成配对。</string>
     <string name="pair_failed_declined">其中一台设备拒绝了配对。</string>
+    <string name="pair_failed_cancelled">另一台设备取消了配对。</string>
     <string name="pair_failed_expired">配对码已过期，请在电脑上显示新的配对码。</string>
     <string name="pair_failed_unreachable">无法连接到电脑，请确认两者在同一网络。如果电脑一直没有显示这台手机，请在电脑上的 NectarLink 中打开连接诊断。</string>
     <string name="pair_still_trying">仍在尝试。请确认这台手机和电脑连接的是同一 Wi-Fi 或路由器。</string>

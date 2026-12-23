@@ -34,6 +34,7 @@
     <string name="pair_failed_title">Échec de l\'association</string>
     <string name="pair_failed_rejected">Les codes ne correspondaient pas, rien n\'a été associé.</string>
     <string name="pair_failed_declined">L\'association a été refusée sur l\'un des appareils.</string>
+    <string name="pair_failed_cancelled">L\'association a été annulée sur l\'autre appareil.</string>
     <string name="pair_failed_expired">Le code a expiré. Affichez-en un nouveau sur votre PC.</string>
     <string name="pair_failed_unreachable">Impossible de joindre le PC. Vérifiez que les deux appareils sont sur le même réseau. Si le PC n\'affiche jamais ce téléphone, ouvrez le Diagnostic de connexion dans NectarLink sur le PC.</string>
     <string name="pair_still_trying">Nouvelles tentatives en cours. Vérifiez que ce téléphone et le PC sont sur le même Wi-Fi ou le même routeur.</string>

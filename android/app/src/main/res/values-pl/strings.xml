@@ -33,6 +33,7 @@
     <string name="pair_failed_title">Nie udało się sparować</string>
     <string name="pair_failed_rejected">Kody się nie zgadzały, więc urządzenia nie zostały sparowane.</string>
     <string name="pair_failed_declined">Parowanie zostało odrzucone na jednym z urządzeń.</string>
+    <string name="pair_failed_cancelled">Parowanie zostało anulowane na drugim urządzeniu.</string>
     <string name="pair_failed_expired">Kod wygasł. Wyświetl nowy kod na komputerze.</string>
     <string name="pair_failed_unreachable">Nie udało się połączyć z komputerem. Upewnij się, że oba urządzenia są w tej samej sieci. Jeśli komputer nigdy nie pokazuje tego telefonu, otwórz Diagnostykę połączenia w NectarLink na komputerze.</string>
     <string name="pair_still_trying">Trwają kolejne próby. Sprawdź, czy ten telefon i komputer są połączone z tą samą siecią Wi-Fi lub tym samym routerem.</string>

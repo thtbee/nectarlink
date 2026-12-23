@@ -171,6 +171,8 @@ pub struct LocalSendPeer {
 pub enum PairingFailure {
     Rejected,
     Declined,
+    /// Cancelled on the other device, or its pairing screen closed.
+    Cancelled,
     Expired,
     Unreachable,
     /// Reached, but not on its pairing screen.
