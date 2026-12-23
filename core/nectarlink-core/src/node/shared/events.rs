@@ -34,6 +34,11 @@ impl Shared {
         if lock(&self.lan_discovery).is_none() || !self.open_to_nearby_pairing() {
             return None;
         }
+        self.announced_name()
+    }
+
+    /// This device's name as an announcement can carry it.
+    pub(in crate::node) fn announced_name(&self) -> Option<UserData> {
         lan_name(&self.local.read().unwrap_or_else(|e| e.into_inner()).device.name)
     }
 
@@ -49,6 +54,7 @@ impl Shared {
         }
         let _switch = lock(&self.mdns_switch);
         self.endpoint.set_user_data_for_address_lookup(self.lan_announcement());
+        self.system_announcement_changed();
     }
 
     /// A device not paired with this one was seen on the LAN, with the name

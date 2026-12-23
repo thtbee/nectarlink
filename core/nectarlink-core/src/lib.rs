@@ -227,7 +227,7 @@ pub use nectarlink_protocol::{
     },
     pairing::PairingUri,
 };
-pub use node::{DataRetentionCounts, Node, PeerDiagnostics, PeerPermissions};
+pub use node::{DataRetentionCounts, LanAnnouncement, Node, PeerDiagnostics, PeerPermissions};
 pub use notifications::{
     CHAT_ID as NOTIFY_CHAT_ID, NotificationError, SAME_PICTURES as NOTIFY_SAME_PICTURES, SHOW as NOTIFY_SHOW,
 };

@@ -356,6 +356,9 @@ pub enum NodeEvent {
         device: DeviceId,
         too_old: bool,
     },
+    /// What the system should announce for this device changed
+    /// ([`Node::system_announcement`](crate::Node::system_announcement)).
+    LanAnnouncementChanged,
     /// After [`Node::resume`](crate::Node::resume): the new sockets take nothing. The app
     /// shuts the node down and starts it again.
     NetworkStuck,

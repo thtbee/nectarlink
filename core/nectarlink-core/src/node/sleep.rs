@@ -62,6 +62,8 @@ pub(crate) struct State {
     /// The devices the system's own search has on this network now
     /// ([`Node::lan_peer_seen`]).
     listed: Mutex<std::collections::HashSet<DeviceId>>,
+    /// What the app was last told to have the system announce.
+    announced: Mutex<Option<LanAnnouncement>>,
     /// Tests only: new sockets fail, as if the system gave none.
     #[cfg(feature = "test-support")]
     no_new_sockets: std::sync::atomic::AtomicBool,
@@ -470,6 +472,26 @@ fn usable_addrs(addresses: &[String], port: u16) -> Vec<SocketAddr> {
         .collect()
 }
 
+/// The DNS-SD service NectarLink devices are found under.
+const DNS_SD_SERVICE: &str = "_nectarlink._udp";
+
+/// An entry for the system's DNS-SD service ([`Node::system_announcement`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LanAnnouncement {
+    /// The service type, `_nectarlink._udp`.
+    pub service: String,
+    /// The entry's name: this device's public key in lowercase base32.
+    pub instance: String,
+    pub port: u16,
+    /// The TXT record's `key=value` strings.
+    pub txt: Vec<String>,
+}
+
+/// The name `key` is announced under ([`instance_device`]).
+fn instance_name(key: &iroh::PublicKey) -> String {
+    data_encoding::BASE32_NOPAD.encode(key.as_bytes()).to_ascii_lowercase()
+}
+
 /// The device a DNS-SD instance name of `_nectarlink._udp` stands for: its public
 /// key in the lowercase base32 our mDNS announces it in (not the z-base-32 of a
 /// device ID, whose alphabet has the same letters).
@@ -538,6 +560,7 @@ impl Node {
             sessions.len()
         };
         stop_lan_discovery(shared);
+        shared.system_announcement_changed();
         shared.localsend.stop(shared);
         if sessions > 0 {
             tokio::time::sleep_until(until.min(tokio::time::Instant::now() + LAST_PACKET)).await;
@@ -593,6 +616,7 @@ impl Node {
         }
         shared.restart_dials(true);
         shared.queue_notify.notify_waiters();
+        shared.system_announcement_changed();
         shared.runtime.spawn(shared.clone().check_new_sockets(turn));
         tracing::info!(was_suspended, turn, "resumed");
     }
@@ -661,6 +685,17 @@ impl Node {
         shared.lan_device_seen(id, None);
     }
 
+    /// What the system's DNS-SD service should announce for this device now (Bonjour on
+    /// an iPhone), or `None` for nothing. For apps that may not send to the whole
+    /// network themselves; `None` always while this node announces itself
+    /// ([`NodeConfig::lan_discovery`]). An app announces it only while it's open to
+    /// nearby pairing, when it's asked for by name: at other times it connects to its
+    /// PCs by itself, and a busy network needs no more answers.
+    /// [`NodeEvent::LanAnnouncementChanged`] says when to look again.
+    pub fn system_announcement(&self) -> Option<LanAnnouncement> {
+        self.shared.system_announcement()
+    }
+
     /// Tests only (`test-support`): from now on this node says what 0.1.7 does, in
     /// pairing and in its greeting, or what it is again: an app that went back to an
     /// old version, or was updated.
@@ -683,6 +718,44 @@ impl Node {
 }
 
 impl Shared {
+    /// Whether the system announces this device and not this node.
+    fn system_announces(&self) -> bool {
+        self.sleeps_here() && !self.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    fn system_announcement(&self) -> Option<LanAnnouncement> {
+        let stopped = self.takes_no_sessions() || self.usb_only();
+        if stopped || !self.system_announces() || !self.open_to_nearby_pairing() {
+            return None;
+        }
+        let name = self.announced_name()?;
+        // The IPv4 socket's port: it's the one a PC tries first, and both are the same
+        // unless something else has it.
+        let sockets = self.endpoint.bound_sockets();
+        let port = sockets.iter().find(|a| a.is_ipv4()).or(sockets.first())?.port();
+        Some(LanAnnouncement {
+            service: DNS_SD_SERVICE.into(),
+            instance: instance_name(&self.endpoint.id()),
+            port,
+            txt: vec![format!("user-data={name}")],
+        })
+    }
+
+    /// Tells the app when what the system should announce isn't what it was. Call after
+    /// anything [`Self::system_announcement`] reads changes.
+    pub(super) fn system_announcement_changed(&self) {
+        if !self.system_announces() {
+            return;
+        }
+        let now = self.system_announcement();
+        let mut last = lock(&self.sleep.announced);
+        if *last != now {
+            last.clone_from(&now);
+            drop(last);
+            self.emit(NodeEvent::LanAnnouncementChanged);
+        }
+    }
+
     /// New UDP sockets in place of the endpoint's.
     async fn replace_sockets(self: &Arc<Self>) {
         #[cfg(feature = "test-support")]
@@ -744,7 +817,8 @@ mod tests {
     #[test]
     fn an_entrys_name_is_the_key_in_base32_and_nothing_else() {
         let key = iroh::SecretKey::from_bytes(&[7; 32]).public();
-        let name = data_encoding::BASE32_NOPAD.encode(key.as_bytes()).to_lowercase();
+        let name = instance_name(&key);
+        assert_eq!(name.len(), 52, "a DNS label holds up to 63");
         assert_eq!(instance_device(&name), Some(crate::device_id(&key)));
         for other in ["", "Studio PC", "abc", &name[1..]] {
             assert_eq!(instance_device(other), None, "{other:?}");

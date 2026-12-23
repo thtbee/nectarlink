@@ -58,6 +58,7 @@ use dial::*;
 use endpoint::*;
 use lan::*;
 pub(crate) use queue::*;
+pub use sleep::LanAnnouncement;
 pub(crate) use sleep::peer_sleeps;
 use sleep::*;
 

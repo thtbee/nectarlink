@@ -150,6 +150,7 @@ class CoreStateEventsTest {
         Event.ProximityAsked(PC),
         Event.TooOldChanged(PC, true),
         Event.NetworkStuck,
+        Event.LanAnnouncementChanged,
         // Test calls of a PC's audio: Core plays and ends them; the state is left alone.
         Event.CallAudioTestUplink(PC, ByteArray(4)),
         Event.CallAudioTestEnded(PC),
