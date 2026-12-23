@@ -13,17 +13,37 @@ pub(super) const MAX_OPEN_SOURCES: usize = 100;
 /// Files another app opened for this one (an Android share with an address that's only
 /// good for now), kept open while they're sent: by transfer, each at its index there.
 #[derive(Default)]
-pub(crate) struct OpenSources(std::sync::Mutex<HashMap<String, Vec<OpenSource>>>);
+pub(crate) struct OpenSources(std::sync::Mutex<HashMap<String, Held>>);
+
+struct Held {
+    files: Vec<OpenSource>,
+    /// Whether the transfer is being worked on, by a task that copies them itself
+    /// when it has to wait. Gone with the files.
+    sending: tokio::sync::watch::Sender<bool>,
+    /// Held while they're copied: one copy at a time.
+    copying: Arc<tokio::sync::Mutex<()>>,
+}
+
+/// Says that a transfer is being worked on, until it's dropped.
+pub(super) struct Sending<'a>(&'a OpenSources, &'a str);
+
+impl Drop for Sending<'_> {
+    fn drop(&mut self) {
+        self.0.set_sending(self.1, false);
+    }
+}
 
 impl OpenSources {
-    fn map(&self) -> std::sync::MutexGuard<'_, HashMap<String, Vec<OpenSource>>> {
+    fn map(&self) -> std::sync::MutexGuard<'_, HashMap<String, Held>> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Keeps the files of transfer `id` open, if it has any.
     pub(super) fn keep(&self, id: &str, files: Vec<OpenSource>) {
         if files.iter().any(Option::is_some) {
-            self.map().insert(id.to_owned(), files);
+            let held =
+                Held { files, sending: tokio::sync::watch::Sender::new(false), copying: Arc::default() };
+            self.map().insert(id.to_owned(), held);
         }
     }
 
@@ -33,7 +53,27 @@ impl OpenSources {
 
     /// The open files of transfer `id`; empty when it has none (any more).
     pub(super) fn of(&self, id: &str) -> Vec<OpenSource> {
-        self.map().get(id).cloned().unwrap_or_default()
+        self.map().get(id).map(|held| held.files.clone()).unwrap_or_default()
+    }
+
+    pub(super) fn sending<'a>(&'a self, id: &'a str) -> Sending<'a> {
+        self.set_sending(id, true);
+        Sending(self, id)
+    }
+
+    fn set_sending(&self, id: &str, sending: bool) {
+        if let Some(held) = self.map().get(id) {
+            held.sending.send_replace(sending);
+        }
+    }
+
+    /// Whether transfer `id` is being worked on, as that changes.
+    pub(super) fn watch(&self, id: &str) -> Option<tokio::sync::watch::Receiver<bool>> {
+        self.map().get(id).map(|held| held.sending.subscribe())
+    }
+
+    pub(super) fn copying(&self, id: &str) -> Option<Arc<tokio::sync::Mutex<()>>> {
+        self.map().get(id).map(|held| held.copying.clone())
     }
 
     pub(super) fn close(&self, id: &str) {

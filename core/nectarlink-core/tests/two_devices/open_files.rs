@@ -93,6 +93,41 @@ async fn an_open_file_is_copied_when_the_connection_drops() {
 
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
+async fn of_two_open_files_shared_at_once_the_one_that_waits_is_copied() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+
+    // Neither is in the queue yet when the other looks whether anything is ahead of it.
+    let contents = [data(64 * 1024 * 1024, 10), data(64 * 1024 * 1024, 11)];
+    let (a, b) = tokio::join!(
+        phone.node.send_files(pc_id, vec![only_open("a.bin", &contents[0])]),
+        phone.node.send_files(pc_id, vec![only_open("b.bin", &contents[1])]),
+    );
+    let ids = [a.unwrap(), b.unwrap()];
+    let first = phone.node.send_queue(Some(pc_id)).unwrap()[0].id.clone();
+    let (first, second) = if ids[0] == first { (0, 1) } else { (1, 0) };
+    wait_transfer(&mut phone, &ids[first], "running", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    phone.node.pause_transfer(&ids[first]);
+    eventually("the copy of the one that waits", || {
+        copies(&phone, &ids[second]) == std::slice::from_ref(&contents[second])
+    })
+    .await;
+
+    phone.node.resume_transfer(&ids[first]);
+    for i in [first, second] {
+        let received = wait_transfer(&mut pc, &ids[i], "received", saved).await;
+        assert!(std::fs::read(&received[0]).unwrap() == contents[i]);
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
 async fn a_pipe_is_copied_first() {
     use std::io::Write;
     let mut pc = device("Desktop", DeviceKind::Desktop).await;

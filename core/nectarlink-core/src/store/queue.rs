@@ -790,16 +790,18 @@ impl Store {
         })
     }
 
-    /// Whether files wait or are on their way to `peer`.
-    pub(crate) fn has_active_files_for_peer(&self, peer: &DeviceId) -> Result<bool> {
+    /// Whether files wait or are on their way to `peer`; with `before`, only those
+    /// that go before that item.
+    pub(crate) fn has_active_files_for_peer(&self, peer: &DeviceId, before: Option<&str>) -> Result<bool> {
         let peer_str = peer.to_string();
         self.with(|c| {
             c.query_row(
                 &format!(
-                    "SELECT EXISTS (SELECT 1 FROM send_queue WHERE peer_id = ?1 AND status IN ('waiting', 'sending') AND {})",
+                    "SELECT EXISTS (SELECT 1 FROM send_queue WHERE peer_id = ?1 AND status IN ('waiting', 'sending') AND {}
+                     AND (?2 IS NULL OR seq < (SELECT seq FROM send_queue WHERE id = ?2)))",
                     QueueLane::Files.kind_sql()
                 ),
-                [&peer_str],
+                params![&peer_str, before],
                 |r| r.get(0),
             )
         })

@@ -459,12 +459,12 @@ async fn enqueue_outgoing(
         })
         .fold(0u64, u64::saturating_add);
     let remaining_budget = shared.store.check_queue_capacity(queue_kind, estimated_staged_bytes)?;
-    // Sent at once, an open file needs no copy. One that has to wait does: the
-    // app that opened it, or Android, may have closed this one by then.
+    // Sent at once, an open file needs no copy. One that has to wait does: this app may
+    // have ended by then. That can still turn out differently ([`copy_unless_sent`]).
     let open_files = files.iter().filter(|f| matches!(f.source, FileSource::File(_))).count();
     let send_open = (1..=MAX_OPEN_SOURCES).contains(&open_files)
         && shared.has_network_session(&peer)
-        && !shared.store.has_active_files_for_peer(&peer)?;
+        && !shared.store.has_active_files_for_peer(&peer, None)?;
     // One blocking task for the whole list: a hop per file added up for a
     // folder of thousands.
     let stage_dir = shared.queue_staging_dir().join(&id);
@@ -550,7 +550,7 @@ async fn enqueue_outgoing(
     }
 
     let cancel = CancellationToken::new();
-    let _ = shared.register_transfer_control(&id, peer, Direction::Outgoing, cancel);
+    let _ = shared.register_transfer_control(&id, peer, Direction::Outgoing, cancel.clone());
 
     let transfer = Transfer {
         id: id.clone(),
@@ -567,6 +567,16 @@ async fn enqueue_outgoing(
         open_on_arrival,
         share_on_arrival,
     };
+    if let Some(sending) = shared.open_sources.watch(&id) {
+        let (shared, transfer, specs) = (shared.clone(), transfer.clone(), payload.files_vec());
+        tokio::spawn(async move {
+            let stopped = shared.cancel.clone();
+            tokio::select! {
+                () = stopped.cancelled() => {}
+                () = copy_unless_sent(&shared, &transfer, &specs, &cancel, sending) => {}
+            }
+        });
+    }
     shared.emit(NodeEvent::QueueChanged);
     shared.emit(NodeEvent::Transfer(transfer));
     shared.queue_notify.notify_waiters();
@@ -749,6 +759,7 @@ pub(crate) async fn deliver_queued_files(
         _ => return,
     };
     let share_on_arrival = payload.share_on_arrival();
+    let _sending = shared.open_sources.sending(&item.id);
 
     let peer = item.peer;
     let prelim_entries: Vec<FileEntry> = specs
@@ -1424,6 +1435,8 @@ async fn copy_open_sources(
     cancel: &CancellationToken,
     until: impl Future<Output = ()>,
 ) -> Kept {
+    let Some(one_at_a_time) = shared.open_sources.copying(id) else { return Kept::Open };
+    let _copying = one_at_a_time.lock().await;
     let open = shared.open_sources.of(id);
     if open.iter().all(Option::is_none) {
         return Kept::Open;
@@ -1508,6 +1521,67 @@ async fn keep_for_later(
         // Cancelled or cleared meanwhile: there's nothing left to fail.
         () = tokio::time::sleep(WAIT_WITHOUT_COPY) => {
             if shared.open_sources.has(id) { kept } else { Kept::Open }
+        }
+    }
+}
+
+/// How soon the queue takes an item that nothing goes before.
+const TAKEN_WITHIN: Duration = Duration::from_secs(2);
+
+/// Sees to it that `transfer`, which reads what another app opened, gets a copy of that
+/// whenever it isn't the one being sent: another went into the queue just before it, the
+/// connection dropped before its turn, or it's tried again later. The one being sent
+/// does that itself ([`deliver_queued_files`]). Ends when nothing is open any more.
+async fn copy_unless_sent(
+    shared: &Arc<Shared>,
+    transfer: &Transfer,
+    specs: &[crate::QueuedFileSpec],
+    cancel: &CancellationToken,
+    mut sending: tokio::sync::watch::Receiver<bool>,
+) {
+    let (id, peer) = (transfer.id.as_str(), &transfer.device);
+    let mut other = sending.clone();
+    while sending.wait_for(|sending| !sending).await.is_ok() {
+        let changed = shared.queue_notify.notified();
+        tokio::pin!(changed);
+        changed.as_mut().enable();
+        let waits = shared.store.get_queue_item(id).is_ok_and(|row| {
+            row.is_some_and(|(item, ..)| {
+                matches!(item.status, crate::QueueStatus::Waiting | crate::QueueStatus::Sending)
+            })
+        });
+        if !waits {
+            // Failed, until it's tried again.
+            tokio::select! {
+                () = changed => {}
+                sent = sending.changed() => if sent.is_err() { return },
+            }
+            continue;
+        }
+        let its_turn = shared.has_network_session(peer)
+            && !shared.store.has_active_files_for_peer(peer, Some(id)).unwrap_or(true);
+        if its_turn && tokio::time::timeout(TAKEN_WITHIN, sending.wait_for(|sending| *sending)).await.is_ok()
+        {
+            continue;
+        }
+        let taken = async {
+            if other.wait_for(|sending| *sending).await.is_err() {
+                std::future::pending::<()>().await;
+            }
+        };
+        let Kept::Lost(failure) = copy_open_sources(shared, id, specs, cancel, taken).await else {
+            continue;
+        };
+        // No copy: it can still go while this app runs, if there's a connection.
+        let connected = shared.has_network_session(peer);
+        tokio::select! {
+            sent = sending.wait_for(|sending| *sending) => if sent.is_err() { return },
+            () = network_back(shared, peer), if !connected => {}
+            () = tokio::time::sleep(WAIT_WITHOUT_COPY) => {
+                if !connected && shared.open_sources.has(id) {
+                    fail_waiting(shared, transfer.clone(), failure);
+                }
+            }
         }
     }
 }
