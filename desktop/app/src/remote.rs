@@ -534,29 +534,50 @@ fn press_position(peer: DeviceId, at: u16, mods: &[nectarlink_core::KeyMod], alt
     }
     // Taken out rather than held locked while a key is pressed.
     let known = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()).take();
-    let mut there = known.filter(|(from, _)| *from == peer).map(|(_, there)| there).unwrap_or_default();
+    let mut there = match known {
+        Some((from, there)) if from == peer => there,
+        Some((_, others)) => {
+            put_caps_back(&others);
+            Default::default()
+        }
+        None => Default::default(),
+    };
     let press = || input::press_position(at, mods, altgr);
     if at == key_positions::CAPS_LOCK {
-        if there.pressed(caps, input::caps_lock_on, press) {
-            input::press_caps_lock();
-        }
+        there.pressed(caps, input::caps_lock_on, press, input::press_caps_lock);
     } else {
-        if there.before(caps, input::caps_lock_on) {
-            input::press_caps_lock();
-        }
+        there.before(caps, input::caps_lock_on, input::press_caps_lock);
         press();
     }
     *CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()) = Some((peer, there));
 }
 
-/// The mouse of `peer` comes or goes: its keyboard's Caps Lock is asked anew.
+/// Turns this PC's Caps Lock back to how it was, if another PC's keys changed
+/// it and nobody has since.
+#[cfg(any(windows, target_os = "linux"))]
+fn put_caps_back(there: &crate::pointer_flow::CapsThere) {
+    if there.to_put_back(platform::input::caps_lock_on) {
+        platform::input::press_caps_lock();
+    }
+}
+
+/// The mouse of `peer` comes or goes: this PC's Caps Lock is as it was again,
+/// and that keyboard's is asked anew.
 pub(crate) fn forget_caps(peer: DeviceId) {
     #[cfg(any(windows, target_os = "linux"))]
     {
-        let mut there = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner());
-        if there.as_ref().is_some_and(|(from, _)| *from == peer) {
-            *there = None;
+        let theirs = {
+            let mut there = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner());
+            there.take_if(|(from, _)| *from == peer)
+        };
+        let Some((_, there)) = theirs else { return };
+        // The lock screen takes no key from here: kept for when its mouse comes again.
+        #[cfg(windows)]
+        if !platform::input::desktop_ready() {
+            *CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()) = Some((peer, there));
+            return;
         }
+        put_caps_back(&there);
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     let _ = peer;

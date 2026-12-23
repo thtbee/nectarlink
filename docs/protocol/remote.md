@@ -243,7 +243,8 @@ sender goes as `text`.
 - **`caps`** says that Caps Lock is on, on the sender's keyboard; for Caps Lock
   itself, that it is after this press. The receiver turns its own over to
   match when that keyboard first types there and when it changes, once each
-  time.
+  time, and back to how it was once the mouse leaves (`pointer.leave`, or the
+  session ends), unless someone changed it there since.
 - A modifier as `at` is one pressed with nothing else. With one other in
   `mods` it's Alt+Shift or Ctrl+Shift, which switch the language. On its own
   it's Shift, Ctrl or the right Alt, for an input method: the receiver leaves

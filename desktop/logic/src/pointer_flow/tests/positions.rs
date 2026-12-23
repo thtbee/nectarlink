@@ -133,13 +133,15 @@ impl Here {
 
     /// Typed there with Caps Lock `on`.
     fn types(&self, caps: &mut CapsThere, on: bool) {
-        if caps.before(on, || Some(self.on.get())) {
-            self.press();
-        }
+        caps.before(on, || Some(self.on.get()), || self.press());
     }
 
     fn caps_lock(&self, caps: &mut CapsThere, on: bool) {
-        if caps.pressed(on, || Some(self.on.get()), || self.press()) {
+        caps.pressed(on, || Some(self.on.get()), || self.press(), || self.press());
+    }
+
+    fn leaves(&self, caps: &CapsThere) {
+        if caps.to_put_back(|| Some(self.on.get())) {
             self.press();
         }
     }
@@ -185,8 +187,58 @@ fn a_caps_lock_that_is_not_ours_to_set_is_pressed_once() {
     assert!(here.on.get());
     // It can't be known: Caps Lock itself still goes over, and nothing else is pressed.
     let mut caps = CapsThere::default();
-    assert!(!caps.before(true, || None));
+    caps.before(true, || None, || panic!("nothing says it's off"));
     let pressed = Cell::new(false);
-    assert!(!caps.pressed(false, || None, || pressed.set(true)));
+    caps.pressed(false, || None, || pressed.set(true), || panic!("once is all there is to go by"));
     assert!(pressed.get());
+    assert!(!caps.to_put_back(|| None));
+}
+
+#[test]
+fn caps_lock_goes_back_to_how_it_was_when_the_mouse_leaves() {
+    for before in [false, true] {
+        for there in [false, true] {
+            // By a letter, by Caps Lock itself, and by both, more than once.
+            for presses in 0..4 {
+                let (here, mut caps) = (Here::new(before, true), CapsThere::default());
+                let mut on = there;
+                here.types(&mut caps, on);
+                for _ in 0..presses {
+                    on = !on;
+                    here.caps_lock(&mut caps, on);
+                    here.types(&mut caps, on);
+                }
+                here.leaves(&caps);
+                assert_eq!(here.on.get(), before, "{there}, {presses}");
+            }
+        }
+    }
+    // Nothing was typed.
+    let here = Here::new(true, true);
+    here.leaves(&CapsThere::default());
+    assert_eq!((here.on.get(), *here.presses.borrow()), (true, 0));
+}
+
+#[test]
+fn caps_lock_changed_by_someone_here_stays_as_they_put_it() {
+    // Turned on by a key from there, and off again by hand here.
+    let (here, mut caps) = (Here::new(false, true), CapsThere::default());
+    here.types(&mut caps, true);
+    here.on.set(false);
+    here.leaves(&caps);
+    assert!(!here.on.get());
+    // Turned on by hand in between: from then on, that's how it was.
+    let (here, mut caps) = (Here::new(true, true), CapsThere::default());
+    here.types(&mut caps, false);
+    here.on.set(true);
+    here.caps_lock(&mut caps, true);
+    here.caps_lock(&mut caps, false);
+    assert!(!here.on.get());
+    here.leaves(&caps);
+    assert!(here.on.get());
+    // An input method took the key: there's nothing to put back.
+    let (here, mut caps) = (Here::new(false, false), CapsThere::default());
+    here.caps_lock(&mut caps, true);
+    here.leaves(&caps);
+    assert_eq!(*here.presses.borrow(), 1);
 }

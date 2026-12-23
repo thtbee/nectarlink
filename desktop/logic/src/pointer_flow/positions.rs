@@ -127,24 +127,61 @@ fn key_mod(position: u16) -> Option<KeyMod> {
 /// changes there, and no more than that: it may not be ours to set (an input
 /// method that takes the key for its own, a keyboard set up without it), and
 /// pressing it for every letter would be worse than a wrong one.
+///
+/// Once the mouse leaves it goes back to how it was, or the next one to type
+/// here, a password maybe, would have that keyboard's.
 #[derive(Debug, Default)]
 pub struct CapsThere {
     told: Option<bool>,
+    /// How it was here before a key from there changed it, and how that left it.
+    changed: Option<(bool, bool)>,
 }
 
 impl CapsThere {
     /// A key comes with Caps Lock `on` there. `is_on` says how it is here, if
-    /// that can be known. Whether to press it here first.
-    pub fn before(&mut self, on: bool, is_on: impl FnOnce() -> Option<bool>) -> bool {
-        self.told.replace(on) != Some(on) && is_on().is_some_and(|here| here != on)
+    /// that can be known, and `turn_over` changes it, if it has to be first.
+    pub fn before(&mut self, on: bool, is_on: impl Fn() -> Option<bool>, turn_over: impl FnOnce()) {
+        if self.told.replace(on) == Some(on) {
+            return;
+        }
+        let was = is_on();
+        if was == Some(!on) {
+            turn_over();
+            self.note(was, is_on());
+        }
     }
 
     /// Caps Lock itself was pressed there, and is `on` now: `press` does so
-    /// here. Whether it takes another press, as the two weren't alike before.
-    pub fn pressed(&mut self, on: bool, is_on: impl Fn() -> Option<bool>, press: impl FnOnce()) -> bool {
+    /// here, and `turn_over` once more if the two weren't alike before.
+    pub fn pressed(
+        &mut self,
+        on: bool,
+        is_on: impl Fn() -> Option<bool>,
+        press: impl FnOnce(),
+        turn_over: impl FnOnce(),
+    ) {
         self.told = Some(on);
-        let alike = is_on() == Some(!on);
+        let was = is_on();
         press();
-        !alike && is_on() == Some(!on)
+        if was != Some(!on) && is_on() == Some(!on) {
+            turn_over();
+        }
+        self.note(was, is_on());
+    }
+
+    /// It went from `was` to `now` for a key from there.
+    fn note(&mut self, was: Option<bool>, now: Option<bool>) {
+        let (Some(was), Some(now)) = (was, now) else { return };
+        if was != now {
+            // Changed here since the last time: then that's how it was.
+            let before = self.changed.filter(|&(_, left)| left == was).map_or(was, |(before, _)| before);
+            self.changed = Some((before, now));
+        }
+    }
+
+    /// Whether to turn it over as the mouse leaves: keys from there changed
+    /// it, and nobody has since.
+    pub fn to_put_back(&self, is_on: impl FnOnce() -> Option<bool>) -> bool {
+        self.changed.is_some_and(|(before, left)| before != left && is_on() == Some(left))
     }
 }
