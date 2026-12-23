@@ -127,6 +127,12 @@ pub(super) struct RecordingPlatform {
     pub(super) unlock_initiator: Mutex<Option<nectarlink_core::DeviceId>>,
     /// Why the PC refuses an unlock a phone asks for, whichever phone asks.
     pub(super) unlock_from_phone_refusal: Mutex<Option<nectarlink_core::unlock::FromPhoneRefusal>>,
+    /// Holds the next use of the phone's key until the test lets it go.
+    pub(super) unlock_pause: Mutex<Option<LinuxUnlockPause>>,
+    /// How often the phone was asked to sign for a Linux PC.
+    pub(super) linux_sign_asks: std::sync::atomic::AtomicUsize,
+    /// A signature the phone answers with instead of a new one.
+    pub(super) linux_old_signature: Mutex<Option<Vec<u8>>>,
     pub(super) linux_unlock_asks: Mutex<Vec<nectarlink_core::linux_unlock::Ask>>,
     pub(super) linux_unlock_keys: Mutex<std::collections::HashMap<(nectarlink_core::DeviceId, u32), Vec<u8>>>,
     pub(super) linux_enrollment_pause: Mutex<Option<LinuxUnlockPause>>,
@@ -1049,6 +1055,12 @@ impl Platform for RecordingPlatform {
             Err(nectarlink_core::unlock::FromPhoneRefusal::NotEnrolled)
         }
     }
+    fn linux_unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
+        self.unlock_from_phone(phone)
+    }
     fn unlock_wrap(
         &self,
         _pc: &nectarlink_core::DeviceId,
@@ -1069,6 +1081,7 @@ impl Platform for RecordingPlatform {
         wrapped: &[u8],
     ) -> Result<Vec<u8>, nectarlink_core::unlock::KeyRefusal> {
         self.unlock_asks.lock().unwrap().push(ask.clone());
+        wait_for_linux_biometric(&self.unlock_pause, &nectarlink_core::linux_unlock::Attempt::new())?;
         let key: Vec<u8> = wrapped.iter().skip(1).map(|b| b ^ FAKE_KEYSTORE_KEY).collect();
         match *self.unlock_answer.lock().unwrap() {
             FakeKeystore::Works => Ok(key),
@@ -1105,9 +1118,14 @@ impl Platform for RecordingPlatform {
         use nectarlink_core::unlock::KeyRefusal;
         use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
 
+        self.linux_sign_asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if let Some(old) = self.linux_old_signature.lock().unwrap().take() {
+            return Ok(old);
+        }
         match *self.unlock_answer.lock().unwrap() {
             FakeKeystore::Declines => return Err(KeyRefusal::Declined),
             FakeKeystore::Dismissed => return Err(KeyRefusal::Dismissed),
+            FakeKeystore::KeyGone => return Err(KeyRefusal::KeyGone),
             _ => {}
         }
         let keys = self.linux_unlock_keys.lock().unwrap();

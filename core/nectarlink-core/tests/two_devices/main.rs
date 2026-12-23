@@ -48,6 +48,7 @@ mod sleep;
 mod status;
 mod storage;
 mod unlock;
+mod unlock_iphone;
 mod usb;
 
 use harness::*;

@@ -310,6 +310,16 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::unlock::FromPhoneRefusal::NotReady)
     }
 
+    /// A paired phone asks this Linux PC to start an unlock: tells the lock screen
+    /// that waits for it to begin an ordinary attempt. Unlocks nothing itself.
+    /// `Err` says why there is none, for the phone to show. It must not block.
+    fn linux_unlock_from_phone(
+        &self,
+        _phone: crate::DeviceId,
+    ) -> Result<(), crate::unlock::FromPhoneRefusal> {
+        Err(crate::unlock::FromPhoneRefusal::NotReady)
+    }
+
     /// Lock or sleep this PC (a paired phone asked). A lock runs before the
     /// phone gets its answer, which says whether it worked; the others run
     /// after it. `Err` holds a reason for logs.

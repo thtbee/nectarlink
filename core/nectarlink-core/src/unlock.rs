@@ -459,7 +459,7 @@ fn not_allowed_because(shared: &Shared, session: &Session) -> Option<PcUnlockRef
 /// Phone side: what the PC's error answer to `unlock.from-phone` means here.
 /// `DENIED` with one of our messages says why; any other `DENIED` (a PC before
 /// 0.1.7) stays [`Error::Denied`].
-fn from_phone_refusal(error: ProtocolError) -> Error {
+pub(crate) fn from_phone_refusal(error: ProtocolError) -> Error {
     if let ProtocolError::Remote { code: ErrorCode::Denied, msg } = &error
         && let Some(refusal) = PcUnlockRefusal::from_wire(msg)
     {

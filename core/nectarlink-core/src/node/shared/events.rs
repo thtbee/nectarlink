@@ -10,6 +10,11 @@ impl Shared {
         let _ = self.events.send(event);
     }
 
+    /// What happens from now on, for code that waits for something.
+    pub(crate) fn subscribe(&self) -> tokio::sync::broadcast::Receiver<NodeEvent> {
+        self.events.subscribe()
+    }
+
     pub(crate) fn desired_mdns_cadence(&self) -> (bool, Duration) {
         use std::sync::atomic::Ordering::Relaxed;
         let fast = self.discovery_fast.load(Relaxed);
