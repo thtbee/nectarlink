@@ -141,7 +141,7 @@ struct SnapshotTests {
         let file = try temporaryFolder().appending(path: "snapshot.json")
         let changes = NodeLifecycleTests.Counter()
         let writer = SnapshotWriter(file: file) { changes.up() }
-        let pc = await PreviewModel.pc()
+        let pc = PreviewModel.pc()
         let snapshot = Snapshot(pcs: [.init(pc)], selected: pc.id, connectedOnce: true, at: Date(timeIntervalSince1970: 5))
         await writer.write(snapshot)
         #expect(Snapshot.read(from: file) == snapshot)
