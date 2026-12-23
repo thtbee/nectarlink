@@ -34,3 +34,8 @@ enum PreviewPicture {
     static let windows: [PcWindow] = []
     static func events(pc: String, display: UInt32?, isWindow: Bool) -> [Event] { [] }
 }
+struct CGVector: Equatable, Sendable {
+    var dx: Double
+    var dy: Double
+    static let zero = CGVector(dx: 0, dy: 0)
+}
