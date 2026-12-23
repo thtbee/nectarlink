@@ -40,13 +40,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Make the project
-        working-directory: ios/Packages/NectarlinkDesign/Gallery
-        run: |
-          xcodebuild -version
-          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
-          xcodegen
-      - name: Pick the phone
+      # A simulator's first start takes minutes here, so it starts while the rest is built.
+      - name: Start the phone
         env:
           IOS: ${{ matrix.ios }}
           PHONE: ${{ matrix.phone }}
@@ -58,8 +53,21 @@ jobs:
           [ -n "$udid" ] || { xcrun simctl list devices available; echo "no $PHONE with iOS $IOS"; exit 1; }
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid"
-          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+      - name: The icon in every appearance
+        run: |
+          mkdir -p shots
+          tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+          [ -x "$tool" ] || { echo "no ictool"; exit 0; }
+          for look in Default Dark TintedLight TintedDark ClearLight ClearDark; do
+            "$tool" ios/Resources/AppIcon.icon --export-image --output-file "shots/icon-$look.png" \
+              --platform iOS --rendition "$look" --width 512 --height 512 --scale 1 || "$tool" --help || true
+          done
+      - name: Make the project
+        working-directory: ios/Packages/NectarlinkDesign/Gallery
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
+          xcodegen
       - name: Build
         working-directory: ios/Packages/NectarlinkDesign/Gallery
         run: |
@@ -71,6 +79,8 @@ jobs:
         working-directory: ios/Packages/NectarlinkDesign/Gallery
         run: |
           set -o pipefail
+          xcrun simctl bootstatus "$UDID"
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcodebuild test-without-building -project Gallery.xcodeproj -scheme Gallery -destination "id=$UDID" \
             -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/shots.xcresult" \
             -skip-testing:Shots/ShotsTests/testAccessibilitySettings | tee "$RUNNER_TEMP/test.log" \
