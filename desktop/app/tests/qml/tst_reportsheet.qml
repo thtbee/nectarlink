@@ -58,6 +58,19 @@ Item {
             compare(Report.lastPrepare.parts, 31)
         }
 
+        // Reports with nothing written could seldom be answered (#1556, #1602). Still
+        // possible to send: the log may be enough.
+        function test_says_when_nothing_was_written() {
+            const note = findChild(sheet, "reportNothingWritten")
+            verify(note)
+            sheet.step = 1
+            sheet.makeReport()
+            tryVerify(() => note.visible)
+            verify(findChild(sheet, "reportSend").enabled)
+            findChild(sheet, "reportDescription").text = "The picture froze"
+            tryVerify(() => !note.visible)
+        }
+
         function test_send_files_it_once() {
             sheet.step = 1
             sheet.makeReport()

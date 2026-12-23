@@ -242,6 +242,17 @@ Sheet {
                 role: "body"
                 text: qsTr("This is everything in the report. It will be public on GitHub. It has no names, messages, files, numbers or addresses from NectarLink, only what you wrote above.")
             }
+            // A log alone rarely says what the person saw: reports with nothing
+            // written mostly end without an answer.
+            Txt {
+                objectName: "reportNothingWritten"
+                width: parent.width
+                visible: description.text.trim().length === 0
+                wrapMode: Text.WordWrap
+                role: "bodySmall"
+                color: Theme.warning
+                text: qsTr("You haven't written what happened. Go back and add a line if you can: without it, the cause often can't be found.")
+            }
             Txt {
                 width: parent.width
                 visible: sheet.contactWarning

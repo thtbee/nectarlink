@@ -219,6 +219,8 @@ missing.
   手机通过互联网而不是 Wi-Fi 连接时，连接诊断会说明
 - Mirroring and file transfers go on when the network changes for a moment
   网络短暂变化时，投屏和文件传输不再中断
+- Report a problem on the PC says when you haven't written what happened
+  在电脑上报告问题时，如果没有写明情况，发送前会提示
 - Reconnect and Stop reconnecting on the PC's Home no longer trade places
   电脑首页的“重新连接”和“停止自动重连”按钮不再互换位置
 - Settings changed just before Windows shuts down or restarts are kept
