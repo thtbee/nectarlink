@@ -76,3 +76,4 @@ ios/Generated/
 ios/Packages/*/.build/
 ios/Packages/*/.swiftpm/
 DerivedData/
+ios/build/
