@@ -240,7 +240,9 @@ impl NectarlinkNode {
         config.usb_only = options.usb_only;
         config.downloads_dir = Some(PathBuf::from(options.downloads_dir));
         config.usb_port = options.usb_port;
-        config.pair_other_devices_only = true;
+        // Except in Apple's simulator, a build of its own that no phone runs: there the
+        // "PC" the tests pair with is on the same Mac, at the same address.
+        config.pair_other_devices_only = !cfg!(all(target_os = "ios", target_abi = "sim"));
         config.key_protector = Some(Arc::new(KeyProtectorAdapter(key_protector)));
         config.lan_discovery = options.lan_discovery;
         if cfg!(target_os = "ios") {
