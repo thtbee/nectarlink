@@ -12,7 +12,7 @@ Item {
     width: 1100
     height: 900
 
-    SettingsLogic { id: logic }
+    SettingsLogic { id: settingsLogic }
 
     Component { id: homeComponent; HomePage { width: root.width; height: root.height; active: true } }
     Component { id: photosComponent; PhotosPage { width: root.width; height: root.height; active: true; deviceId: "iphone"; deviceName: "Anna's iPhone" } }
@@ -23,7 +23,7 @@ Item {
         id: cardsComponent
         FeatureDeviceCards {
             width: 600
-            logic: logic
+            logic: settingsLogic
             rows: [
                 { toggle: "notifications", feature: "notifications.mirror", title: "Notifications", kinds: ["phone"] },
                 { toggle: "toggles", feature: "toggles.volume", title: "Phone controls", kinds: ["phone"] },
@@ -32,7 +32,7 @@ Item {
             ]
         }
     }
-    Component { id: permissionsComponent; PermissionsSection { width: 600; logic: logic } }
+    Component { id: permissionsComponent; PermissionsSection { width: 600; logic: settingsLogic } }
     Component { id: queueComponent; PendingQueuePanel {} }
     Component { id: chipComponent; LockChip { maxWidth: 400 } }
     Component { id: frontComponent; PhoneFront {} }
@@ -45,7 +45,7 @@ Item {
                 function formatTrigger(t) { return t }
                 function formatAction(a) { return a }
             }
-            devices: logic.devices
+            devices: settingsLogic.devices
         }
     }
 
@@ -288,8 +288,8 @@ Item {
 
         function test_settings_say_why_and_offer_no_switch() {
             add()
-            tryVerify(() => logic.devices.length === 1)
-            compare(logic.devices[0].role, "phone")
+            tryVerify(() => settingsLogic.devices.length === 1)
+            compare(settingsLogic.devices[0].role, "phone")
             const section = make(cardsComponent)
             const controls = find(section, "row:toggles")
             compare(controls.reason, "iPhone doesn't allow this. Only you can change these settings, on the iPhone.")
@@ -307,7 +307,7 @@ Item {
 
         function test_permissions_are_an_iphones_own() {
             add()
-            tryVerify(() => logic.devices.length === 1)
+            tryVerify(() => settingsLogic.devices.length === 1)
             const section = make(permissionsComponent)
             compare(find(section, "ask:power") === null || !find(section, "ask:power").visible, true)
             verify(find(section, "off:clipboard_receive"))
@@ -318,7 +318,7 @@ Item {
 
         function test_a_rule_says_it_doesnt_run_for_an_iphone() {
             add()
-            tryVerify(() => logic.devices.length === 1)
+            tryVerify(() => settingsLogic.devices.length === 1)
             const editor = make(editorComponent)
             const words = "An iPhone disconnects whenever NectarLink isn't open on it, so this rule doesn't run for it."
             compare(editor.sleepNote("phone_disconnected", ""), words)
@@ -424,7 +424,10 @@ Item {
             tryVerify(() => waiting.visible)
             compare(waiting.text, "Open NectarLink on Anna's iPhone to go on.")
             const stop = find(page, "cancelWaitingSave")
-            tryVerify(() => stop.width > 0)
+            // The card grows to fit its new row first; a click before that misses.
+            const card = find(page, "photoTransferCard")
+            waitForRendering(card, 500)
+            tryVerify(() => stop.width > 0 && stop.mapToItem(card, 0, stop.height).y <= card.height)
             mouseClick(stop)
             compare(Photos.waitingSavesCancelled, 1)
         }

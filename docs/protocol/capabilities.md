@@ -43,6 +43,7 @@ rest on a server.
 | `notify.posted.same_pictures` | Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its updates, so they needn't be sent again ([notifications](notifications.md)) | app update (0.1.7) |
 | `mirror.volume` | Keeps the phone's sound on the PC at its own volume and shares it both ways: the PC's slider, and the phone's volume keys while its sound plays on the PC (`mirror.volume`, [mirroring](mirror.md)) | phone: Android 10+ or Elevated · desktop: app update |
 | `mirror.pointer` | Phone: takes the PC's mouse over the edge of the PC's screen, with a pointer of its own. PC: takes another PC's mouse the same way (`pointer.*`, [mirroring](mirror.md)) | phone: Elevated · desktop: app update (Windows, Linux) |
+| `presence.knows-sleep` | Knows devices with `presence.sleeps`: while one isn't connected, no rule runs, nobody is alerted and nothing dials it ([protocol §5.1](v0.md#51-devices-that-sleep)) | app update (0.1.8) |
 | `proximity` | Sends (phone) or follows (PC) whether the phone is near the PC ([proximity](proximity.md)) | app update |
 | `mirror.app_profiles` | Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`, [mirroring](mirror.md)) | app update (phone also needs Elevated `mirror.virtual_display`) |
 | `camera.screen` | Offered by PCs: feeds a phone's screen mirroring stream into the PC's virtual webcam ([webcam](webcam.md) §4). Phones don't offer it | PC app update (the phone needs only `mirror.capture`) |
@@ -57,6 +58,7 @@ rest on a server.
 
 | ID | Meaning | Unlocked by |
 |---|---|---|
+| `presence.sleeps` | iPhone: its system stops the app whenever it isn't open, so it isn't connected most of the time and connects by itself when it's opened ([protocol §5.1](v0.md#51-devices-that-sleep)) | always offered by an iPhone, never by Android |
 | `notify.mirror` | Forwards notifications ([notifications service](notifications.md)) | notification access |
 | `notify.chat_id` | Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply or button meant for another chat than its notification shows now ([notifications](notifications.md)) | app update (0.1.8) |
 | `notify.live` | Includes live progress, timer, and Android 16 Live Update metadata on mirrored notifications ([notifications service](notifications.md)) | notification access |
