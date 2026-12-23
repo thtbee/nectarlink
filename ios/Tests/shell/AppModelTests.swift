@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 import NectarlinkCore
+import Synchronization
 import Testing
 @testable import NectarLink
 
@@ -209,5 +210,17 @@ func eventually(_ condition: @MainActor () -> Bool, sourceLocation: SourceLocati
             return
         }
         try await Task.sleep(for: .milliseconds(5))
+    }
+}
+
+/// A value the test and the code under test both reach.
+final class Box<Value: Sendable>: Sendable {
+    private let state: Mutex<Value>
+
+    init(_ value: Value) { state = Mutex(value) }
+
+    var value: Value {
+        get { state.withLock { $0 } }
+        set { state.withLock { $0 = newValue } }
     }
 }

@@ -2,15 +2,10 @@
 
 This is [netwatch](https://crates.io/crates/netwatch) 0.19.3 by the n0 team (MIT OR
 Apache-2.0, see `LICENSE-MIT` and `LICENSE-APACHE`), the crate iroh's UDP sockets come
-from, with two small changes, each marked "NectarLink patch". Its tests and what only
-they need are left out.
+from, with three changes, each marked "NectarLink patch". Its tests and what only they
+need are left out.
 
 ## The changes
-
-from, with two changes, marked "NectarLink patch" in `src/udp.rs`. Its tests and what
-only they need are left out.
-
-## Packets that were dropped
 
 **It compiles for iOS.** libc leaves the routing socket's constants (`net/route.h`) out on
 iOS since 0.2.190, because Apple's iOS SDK has no such header. The kernel's interface is the

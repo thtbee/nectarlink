@@ -100,7 +100,7 @@ final class AppServices {
                 records: UnlockRecords(file: folders.data.appending(path: "unlock-keys.json", directoryHint: .notDirectory)),
                 prompter: UnlockPrompter(desk: desk)
             ),
-            openFile: { _ in nil },
+            openFile: { OutgoingSources.shared.open($0) },
             facts: { PhoneReport.make(notes.value.withLock { $0 }) }
         )
 
