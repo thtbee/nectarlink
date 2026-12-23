@@ -356,6 +356,10 @@ change things that need a step from you, and its notes say so.
   too, so going for a window's X doesn't take the mouse to the phone. On Android 13 and older it also comes
   back sooner after moving slowly. Thanks to [@hichamb1](https://github.com/hichamb1) for the report and
   the videos ([#1411](https://github.com/thtbee/nectarlink/issues/1411)).
+- **Dragging from the Files app to the screen's edge brings out the pill.** Files and other newer Windows
+  apps start a drag in a way NectarLink didn't notice, so nothing came out at the **Drop edge**. Thanks to
+  [@zknld](https://github.com/zknld) for the report
+  ([#1703](https://github.com/thtbee/nectarlink/issues/1703)).
 - **Pair with the phone's camera before setup is done.** After scanning the PC's code, the phone stayed on
   setup's first page and never showed the code to compare. It goes to pairing now, and on to what's left
   of setup after it. Opening the same code again asks again.

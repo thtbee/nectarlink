@@ -4,6 +4,11 @@
 //! One OLE drop target follows a system drag. At the edge facing the phone
 //! it accepts a share and pointer handoff. At the standalone settings edge it
 //! opens the send pill, which also supports Shift-drop to open the file.
+//!
+//! Before that, something has to say that another app is dragging: a window
+//! of the system's own takes the mouse for as long as a drag goes on
+//! ([`is_drag_capture`]). Whether it's files that are dragged, only the drop
+//! target learns, so the strip waits unseen until then.
 
 #![allow(unsafe_code)]
 
@@ -376,7 +381,7 @@ fn pump_drag_messages(hwnd: HWND, strip: &Mutex<Option<Strip>>, cancelled: &Atom
                 if msg.message == WM_APP_DRAG_STARTED {
                     source_thread = msg.wParam.0 as u32;
                 }
-                let dragging = ole_drag_in_progress(source_thread);
+                let dragging = drag_in_progress(source_thread);
                 if !dragging {
                     leave_pill();
                     update_strip(hwnd, strip, None);
@@ -393,7 +398,7 @@ fn pump_drag_messages(hwnd: HWND, strip: &Mutex<Option<Strip>>, cancelled: &Atom
                         update_strip(hwnd, strip, strip_for_drag());
                     }
                 }
-                // Poll only during an OLE drag, or as a fallback if the hook failed.
+                // Poll only during a drag, or as a fallback if the hook failed.
                 let want_poll = dragging || hook.is_invalid();
                 if want_poll && !polling {
                     // SAFETY: hwnd belongs to this thread.
@@ -436,7 +441,7 @@ unsafe extern "system" fn capture_started(
     _: u32,
 ) {
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if is_ole_capture(hwnd) {
+        if captured_by_drag(hwnd) {
             // SAFETY: the out-of-context callback runs on the worker's message queue.
             let _ = unsafe {
                 PostThreadMessageW(
@@ -450,20 +455,39 @@ unsafe extern "system" fn capture_started(
     }));
 }
 
-fn ole_drag_in_progress(source_thread: u32) -> bool {
+fn drag_in_progress(source_thread: u32) -> bool {
     let mut gui = GUITHREADINFO { cbSize: std::mem::size_of::<GUITHREADINFO>() as u32, ..Default::default() };
-    // SAFETY: Win32 fills the sized record for the OLE source (or the foreground thread when zero).
-    unsafe { GetGUIThreadInfo(source_thread, &mut gui) }.is_ok() && is_ole_capture(gui.hwndCapture)
+    // SAFETY: Win32 fills the sized record for the thread the drag runs on (or the foreground thread when
+    // zero). The system's drag host attaches its input to the app that drags, so either one tells.
+    unsafe { GetGUIThreadInfo(source_thread, &mut gui) }.is_ok() && captured_by_drag(gui.hwndCapture)
 }
 
-fn is_ole_capture(hwnd: HWND) -> bool {
+fn captured_by_drag(hwnd: HWND) -> bool {
     if hwnd.is_invalid() {
         return false;
     }
     let mut class = [0; 32];
-    // SAFETY: the buffer is writable. OLE's DoDragDrop takes capture on this system window.
-    let n = unsafe { GetClassNameW(hwnd, &mut class) };
-    n > 0 && "CLIPBRDWNDCLASS".encode_utf16().eq(class[..n as usize].iter().copied())
+    // SAFETY: the buffer is writable.
+    let n = unsafe { GetClassNameW(hwnd, &mut class) }.max(0) as usize;
+    is_drag_capture(&String::from_utf16_lossy(&class[..n]), || super::clipboard::window_process_path(hwnd))
+}
+
+/// Whether the window that took the mouse, of this `class` and `program`,
+/// belongs to a drag and drop. Moving a window, a slider or a selection takes
+/// the mouse for a window of the app's own instead.
+///
+/// `DoDragDrop` takes it for OLE's own window, in the app that drags. WinUI
+/// and other WinRT apps (the Files app, #1703) start theirs with
+/// `CoreDragOperation`, which has the system's drag host take it. That
+/// window's class could be any app's, so its program counts too.
+fn is_drag_capture(class: &str, program: impl FnOnce() -> Option<String>) -> bool {
+    match class {
+        "CLIPBRDWNDCLASS" => true,
+        "DragWindow" => program().is_some_and(|path| {
+            path.rsplit('\\').next().is_some_and(|name| name.eq_ignore_ascii_case("DataExchangeHost.exe"))
+        }),
+        _ => false,
+    }
 }
 
 fn exposed_edge_span(side: Side, mon: RECT, work: RECT, y: i32, monitors: &[RECT]) -> Option<(i32, i32)> {
@@ -1288,6 +1312,25 @@ mod tests {
         assert!(readable_len(MAX_PATH_LEN));
         assert!(!readable_len(MAX_PATH_LEN + 1));
         assert!(!readable_len(u32::MAX));
+    }
+
+    #[test]
+    fn a_drag_is_told_by_the_systems_window_that_takes_the_mouse() {
+        let never = || -> Option<String> { panic!("only the drag host's class needs its program") };
+        let host = || Some(r"C:\Windows\System32\DataExchangeHost.exe".to_owned());
+        // Explorer, Firefox: OLE's own window, in the app that drags.
+        assert!(is_drag_capture("CLIPBRDWNDCLASS", never));
+        // WinUI and other WinRT apps, the Files app among them (#1703).
+        assert!(is_drag_capture("DragWindow", host));
+        assert!(is_drag_capture("DragWindow", || Some(r"c:\windows\system32\dataexchangehost.EXE".into())));
+        // An app's own window with that name, or one that can't be asked.
+        assert!(!is_drag_capture("DragWindow", || Some(r"C:\Apps\Dock\dock.exe".into())));
+        assert!(!is_drag_capture("DragWindow", || Some(r"C:\Apps\NotDataExchangeHost.exe".into())));
+        assert!(!is_drag_capture("DragWindow", || None));
+        // The picture that follows the pointer, a moved window, a slider, selected text.
+        for class in ["DragVisualWindow", "CabinetWClass", "msctls_trackbar32", "Edit", ""] {
+            assert!(!is_drag_capture(class, never), "{class}");
+        }
     }
 
     #[test]
