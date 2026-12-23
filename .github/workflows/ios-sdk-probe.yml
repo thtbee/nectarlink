@@ -1,0 +1,50 @@
+name: iOS SDK probe
+on:
+  push:
+    branches: [ios/files]
+    paths: [.github/probe/**, .github/workflows/ios-sdk-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Start the simulator
+        run: |
+          dev=$(xcrun simctl list devices available | grep -A8 -- "-- iOS 27.0 --" | grep "iPhone 17 " | grep -oE "[0-9A-F-]{36}")
+          echo "DEV=$dev" >> "$GITHUB_ENV"
+          nohup bash -c "xcrun simctl boot $dev; xcrun simctl bootstatus $dev -b" > "$RUNNER_TEMP/boot.txt" 2>&1 &
+      - name: The SDK's headers and interfaces
+        shell: bash
+        run: |
+          set +e
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path); fw="$sdk/System/Library/Frameworks"
+          mkdir -p sdk
+          for f in BackgroundTasks AppIntents WidgetKit VisionKit PhotosUI Photos QuickLook QuickLookThumbnailing UniformTypeIdentifiers UserNotifications ActivityKit CoreText UIKit Foundation SwiftUI SwiftUICore Observation AVFoundation; do
+            mkdir -p "sdk/$f"
+            [ -d "$fw/$f.framework/Headers" ] && cp -RL "$fw/$f.framework/Headers" "sdk/$f/"
+            find -L "$fw/$f.framework/Modules" "$sdk/usr/lib/swift/$f.swiftmodule" -name "arm64-apple-ios.swiftinterface" 2>/dev/null | head -1 | xargs -I{} cp {} "sdk/$f/$f.swiftinterface"
+          done
+          find "$sdk/System/Library" "$sdk/System/Cryptexes" -path "*/_*_*.framework/*" -name "arm64-apple-ios.swiftinterface" 2>/dev/null | grep -E "_(PhotosUI|AppIntents|QuickLook|VisionKit)_|_SwiftUI" | while read -r p; do
+            cp "$p" "sdk/$(echo "$p" | grep -oE "_[A-Za-z]+_[A-Za-z]+\.framework" | head -1).swiftinterface"
+          done
+          tar czf sdk.tgz sdk; ls -la sdk.tgz sdk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-sdk
+          path: sdk.tgz
+          retention-days: 7
+      - name: Background tasks in the simulator
+        run: |
+          xcrun simctl bootstatus "$DEV"
+          bash .github/probe/run.sh out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ios-sdk-probe
+          path: out
+          retention-days: 7
