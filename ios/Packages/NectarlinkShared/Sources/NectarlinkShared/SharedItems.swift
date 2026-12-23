@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
-import NectarlinkShared
 import Synchronization
 import UniformTypeIdentifiers
 
@@ -10,9 +9,9 @@ import UniformTypeIdentifiers
 /// A provider isn't for several threads, so it's asked on the main one. Its answers come on
 /// others, and files are moved or copied there.
 @MainActor
-enum SharedItems {
+public enum SharedItems {
     /// Adds what `provider` has to `draft`. Throws when it can't be read.
-    static func add(_ provider: NSItemProvider, to draft: inout Outbox.Draft) async throws {
+    public static func add(_ provider: NSItemProvider, to draft: inout Outbox.Draft) async throws {
         switch ItemTypes.kind(of: provider.registeredContentTypes) {
         case .file(let type): try await addFile(provider, type, to: &draft)
         case .folder: try await addFolder(provider, to: &draft)
