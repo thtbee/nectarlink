@@ -734,12 +734,11 @@
         <translation>Dodaj folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Remove %1</source>
-        <translation>Usuń %1</translation>
+        <translation type="vanished">Usuń %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="562"/>
+        <location filename="../qml/components/AgentsSection.qml" line="563"/>
         <source>Show more</source>
         <translation>Pokaż więcej</translation>
     </message>
@@ -890,7 +889,6 @@
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="403"/>
-        <location filename="../qml/components/AgentsSection.qml" line="505"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
@@ -917,22 +915,22 @@
         <translation>Odczyt i działania</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="522"/>
+        <location filename="../qml/components/AgentsSection.qml" line="523"/>
         <source>Activity</source>
         <translation>Aktywność</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="528"/>
+        <location filename="../qml/components/AgentsSection.qml" line="529"/>
         <source>Clear</source>
         <translation>Wyczyść</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="534"/>
+        <location filename="../qml/components/AgentsSection.qml" line="535"/>
         <source>All agents</source>
         <translation>Wszyscy agenci</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="542"/>
+        <location filename="../qml/components/AgentsSection.qml" line="543"/>
         <source>Nothing yet.</source>
         <translation>Jeszcze nic.</translation>
     </message>
@@ -22279,7 +22277,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="280"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="375"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="379"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
@@ -26304,6 +26302,7 @@ Wymagania
         <translation>Wyczyść wszystko</translation>
     </message>
     <message>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2908"/>
         <source>Remove from list</source>
         <translation>Usuń z listy</translation>
@@ -26778,7 +26777,7 @@ Wymagania
         <translation>Skrót „Obok tego komputera: u góry”</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="367"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="371"/>
         <source>This desktop environment doesn&apos;t report whether someone is using the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect instead.</source>
         <translation>To środowisko graficzne nie informuje, czy ktoś korzysta z komputera, więc ta reguła nie może go zablokować. Zamiast niej użyj opcji „Blokuj komputer po rozłączeniu”.</translation>
     </message>

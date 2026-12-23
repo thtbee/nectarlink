@@ -710,12 +710,11 @@
         <translation>폴더 추가</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Remove %1</source>
-        <translation>%1 삭제</translation>
+        <translation type="vanished">%1 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="562"/>
+        <location filename="../qml/components/AgentsSection.qml" line="563"/>
         <source>Show more</source>
         <translation>더 보기</translation>
     </message>
@@ -822,7 +821,6 @@
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="403"/>
-        <location filename="../qml/components/AgentsSection.qml" line="505"/>
         <source>Remove</source>
         <translation>삭제</translation>
     </message>
@@ -849,22 +847,22 @@
         <translation>읽기 및 작업</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="522"/>
+        <location filename="../qml/components/AgentsSection.qml" line="523"/>
         <source>Activity</source>
         <translation>활동</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="528"/>
+        <location filename="../qml/components/AgentsSection.qml" line="529"/>
         <source>Clear</source>
         <translation>지우기</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="534"/>
+        <location filename="../qml/components/AgentsSection.qml" line="535"/>
         <source>All agents</source>
         <translation>모든 에이전트</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="542"/>
+        <location filename="../qml/components/AgentsSection.qml" line="543"/>
         <source>Nothing yet.</source>
         <translation>아직 없습니다.</translation>
     </message>
@@ -21658,7 +21656,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="280"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="375"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="379"/>
         <source>Remove</source>
         <translation>삭제</translation>
     </message>
@@ -24702,6 +24700,7 @@ What it needs
         <translation>로컬 연결은 다시 시작한 후 전환됩니다. 인터페이스를 선택한 상태로 앱을 시작했다면 릴레이는 바로 전환됩니다.</translation>
     </message>
     <message>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2908"/>
         <source>Remove from list</source>
         <translation>목록에서 삭제</translation>
@@ -26032,7 +26031,7 @@ What it needs
         <translation>“이 PC 옆에: 위쪽” 단축키</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="367"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="371"/>
         <source>This desktop environment doesn&apos;t report whether someone is using the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect instead.</source>
         <translation>이 데스크톱 환경은 누군가 PC를 사용 중인지 알려 주지 않으므로 이 규칙으로는 PC를 잠글 수 없습니다. 대신 ‘연결이 끊기면 PC 잠금’을 사용하세요.</translation>
     </message>

@@ -734,12 +734,11 @@
         <translation>Thêm thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Remove %1</source>
-        <translation>Xóa %1</translation>
+        <translation type="vanished">Xóa %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="562"/>
+        <location filename="../qml/components/AgentsSection.qml" line="563"/>
         <source>Show more</source>
         <translation>Hiện thêm</translation>
     </message>
@@ -890,7 +889,6 @@
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="403"/>
-        <location filename="../qml/components/AgentsSection.qml" line="505"/>
         <source>Remove</source>
         <translation>Xóa</translation>
     </message>
@@ -917,22 +915,22 @@
         <translation>Đọc và thao tác</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="522"/>
+        <location filename="../qml/components/AgentsSection.qml" line="523"/>
         <source>Activity</source>
         <translation>Hoạt động</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="528"/>
+        <location filename="../qml/components/AgentsSection.qml" line="529"/>
         <source>Clear</source>
         <translation>Xóa hết</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="534"/>
+        <location filename="../qml/components/AgentsSection.qml" line="535"/>
         <source>All agents</source>
         <translation>Mọi tác nhân</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="542"/>
+        <location filename="../qml/components/AgentsSection.qml" line="543"/>
         <source>Nothing yet.</source>
         <translation>Chưa có gì.</translation>
     </message>
@@ -22143,7 +22141,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="280"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="375"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="379"/>
         <source>Remove</source>
         <translation>Gỡ</translation>
     </message>
@@ -25691,6 +25689,7 @@ Nó cần gì
         <translation>Xóa toàn bộ lịch sử và bộ nhớ đệm cục bộ?</translation>
     </message>
     <message>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2908"/>
         <source>Remove from list</source>
         <translation>Gỡ khỏi danh sách</translation>
@@ -26496,7 +26495,7 @@ Nó cần gì
         <translation>Phím tắt “Bên cạnh PC này: bên trên”</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="367"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="371"/>
         <source>This desktop environment doesn&apos;t report whether someone is using the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect instead.</source>
         <translation>Môi trường desktop này không cho biết có ai đang dùng PC hay không, nên quy tắc này không thể khóa PC. Hãy dùng Khóa PC khi ngắt kết nối thay thế.</translation>
     </message>

@@ -710,12 +710,11 @@
         <translation>Додати папку</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Remove %1</source>
-        <translation>Вилучити %1</translation>
+        <translation type="vanished">Вилучити %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="562"/>
+        <location filename="../qml/components/AgentsSection.qml" line="563"/>
         <source>Show more</source>
         <translation>Показати більше</translation>
     </message>
@@ -822,7 +821,6 @@
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="403"/>
-        <location filename="../qml/components/AgentsSection.qml" line="505"/>
         <source>Remove</source>
         <translation>Вилучити</translation>
     </message>
@@ -849,22 +847,22 @@
         <translation>Читання й дії</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="522"/>
+        <location filename="../qml/components/AgentsSection.qml" line="523"/>
         <source>Activity</source>
         <translation>Активність</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="528"/>
+        <location filename="../qml/components/AgentsSection.qml" line="529"/>
         <source>Clear</source>
         <translation>Очистити</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="534"/>
+        <location filename="../qml/components/AgentsSection.qml" line="535"/>
         <source>All agents</source>
         <translation>Усі агенти</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="542"/>
+        <location filename="../qml/components/AgentsSection.qml" line="543"/>
         <source>Nothing yet.</source>
         <translation>Поки нічого.</translation>
     </message>
@@ -22156,7 +22154,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="280"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="375"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="379"/>
         <source>Remove</source>
         <translation>Вилучити</translation>
     </message>
@@ -25269,6 +25267,7 @@ What it needs
         <translation>Локальні з&apos;єднання перемикаються після перезапуску. Ретранслятори перемикаються одразу, якщо застосунок запущено з вибраним інтерфейсом.</translation>
     </message>
     <message>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2908"/>
         <source>Remove from list</source>
         <translation>Вилучити зі списку</translation>
@@ -26610,7 +26609,7 @@ What it needs
         <translation>Комбінація для «Поруч із цим ПК: угорі»</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="367"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="371"/>
         <source>This desktop environment doesn&apos;t report whether someone is using the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect instead.</source>
         <translation>Це середовище робочого столу не повідомляє, чи хтось користується ПК, тому це правило не може його заблокувати. Натомість використовуйте «Блокувати ПК після від&apos;єднання».</translation>
     </message>

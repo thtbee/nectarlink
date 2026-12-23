@@ -734,12 +734,11 @@
         <translation>添加文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Remove %1</source>
-        <translation>移除 %1</translation>
+        <translation type="vanished">移除 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="562"/>
+        <location filename="../qml/components/AgentsSection.qml" line="563"/>
         <source>Show more</source>
         <translation>显示更多</translation>
     </message>
@@ -890,7 +889,6 @@
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="403"/>
-        <location filename="../qml/components/AgentsSection.qml" line="505"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
@@ -917,22 +915,22 @@
         <translation>读取和操作</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="522"/>
+        <location filename="../qml/components/AgentsSection.qml" line="523"/>
         <source>Activity</source>
         <translation>活动</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="528"/>
+        <location filename="../qml/components/AgentsSection.qml" line="529"/>
         <source>Clear</source>
         <translation>清除</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="534"/>
+        <location filename="../qml/components/AgentsSection.qml" line="535"/>
         <source>All agents</source>
         <translation>所有智能体</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="542"/>
+        <location filename="../qml/components/AgentsSection.qml" line="543"/>
         <source>Nothing yet.</source>
         <translation>暂无记录。</translation>
     </message>
@@ -22122,7 +22120,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="280"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="375"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="379"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
@@ -25901,6 +25899,7 @@ What it needs
         <translation>清除所有本地历史记录和缓存？</translation>
     </message>
     <message>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2908"/>
         <source>Remove from list</source>
         <translation>从列表中移除</translation>
@@ -26602,7 +26601,7 @@ What it needs
         <translation>“位于此电脑旁：顶部”快捷键</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="367"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="371"/>
         <source>This desktop environment doesn&apos;t report whether someone is using the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect instead.</source>
         <translation>此桌面环境不会告知是否有人正在使用电脑，因此该规则无法锁定电脑。请改用“断开时锁定电脑”。</translation>
     </message>
