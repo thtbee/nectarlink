@@ -98,5 +98,5 @@ jobs:
           phones 1; echo "--- one iPhone"; look 5 | tee "$W/one"; grep -q 'iPhone 1' "$W/one"
           sudo pkill -x dns-sd; sleep 1
           for i in $(seq 12); do sudo ip netns exec phone "$NL" --data-dir "$W/peer$i" pair >/dev/null 2>&1 & done; sleep 6
-          measure() { for w in 2 3 5; do n=""; for r in 1 2 3 4 5; do n="$n $(look $w | grep -vc 'iPhone\|Looking\|No devices')"; done; echo "$1: of 12 other PCs after $w s:$n"; done; }
+          measure() { for w in 2 3 5; do n=""; for r in 1 2 3 4 5; do n="$n $(look $w | grep -vc 'iPhone\|Looking\|No devices' || true)"; done; echo "$1: of 12 other PCs after $w s:$n"; done; }
           measure "no iPhone"; phones 30; look 5 | grep -c iPhone; measure "30 iPhones"
