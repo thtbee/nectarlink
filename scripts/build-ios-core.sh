@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds the Rust core for the iPhone app: the static library, as an XCFramework,
-# and the Swift generated from it, both into ios/Packages/NectarlinkCore.
+# and the Swift generated from it, both into ios/Packages/NectarlinkCore. Also the
+# notices of the third-party code in it (ios/Resources/ThirdPartyNotices.txt).
 #
 #   scripts/build-ios-core.sh               for iPhones and the simulator, as released
 #   scripts/build-ios-core.sh --device      only for iPhones
@@ -22,7 +23,7 @@ for arg in "$@"; do
         --simulator) simulator=true ;;
         --fast) profile=(--config 'profile.ios.lto="off"' --config profile.ios.codegen-units=16) ;;
         *)
-            sed -n '3,11s/^# \{0,1\}//p' "$0" >&2
+            sed -n '3,12s/^# \{0,1\}//p' "$0" >&2
             exit 2
             ;;
     esac
@@ -67,5 +68,8 @@ xcodebuild -create-xcframework "${libraries[@]}" -output "$package/NectarlinkCor
 mkdir -p "$package/Sources/NectarlinkCore/Generated"
 mv "$work/swift/NectarlinkCore.swift" "$package/Sources/NectarlinkCore/Generated/"
 rm -rf "$work"
+
+# What About shows: the license of every crate in the library, and of the fonts.
+cargo run --quiet --locked -p xtask -- notices ios/Resources/ThirdPartyNotices.txt --target aarch64-apple-ios
 
 du -sh "$package/NectarlinkCoreFFI.xcframework"/*/

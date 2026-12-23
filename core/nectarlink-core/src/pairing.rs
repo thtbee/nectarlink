@@ -863,6 +863,7 @@ async fn exchange_decisions(
     role: Role,
 ) -> Result<PairConfirmed> {
     let Comparison { peer, code, device, asked } = shown;
+    let device = DeviceInfo { app: None, ..device };
     let decision = shared.pairing.await_decision(peer, &code)?;
     shared.emit(NodeEvent::Pairing(PairingEvent::SasCode { peer, code, device, asked }));
 

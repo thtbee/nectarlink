@@ -25,6 +25,8 @@ final class Router {
         case files
         case shortcuts
         case help
+        /// What PCs may see of this iPhone: photos, contacts.
+        case onPC(PCAccess.Thing)
         case doctor
         case report
         case yourReports

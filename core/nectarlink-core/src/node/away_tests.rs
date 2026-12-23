@@ -316,6 +316,7 @@ async fn node_with_offline_peer(dir: &tempfile::TempDir) -> Option<(Node, Device
             wake: wake.clone(),
             own_change: Default::default(),
             reconnect_on: Default::default(),
+            give_up_dial: Default::default(),
             cancel,
         },
     );

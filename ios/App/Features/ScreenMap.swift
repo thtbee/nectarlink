@@ -22,9 +22,11 @@ enum ScreenMap {
         case .pcControls(let pc): PcControlsScreen(pcID: pc)
         case .deck(let pc): DeckScreen(pcID: pc)
         case .pc(let pc): PCPage(pcID: pc)
+        case .received: ReceivedScreen()
         case .appearance: AppearanceScreen()
         case .connection: ConnectionScreen()
         case .files: FilesSettingsScreen()
+        case .onPC(let thing): OnPCScreen(thing: thing)
         case .shortcuts: ShortcutsScreen()
         case .help: HelpScreen()
         case .doctor: DoctorScreen()
@@ -32,7 +34,6 @@ enum ScreenMap {
         case .yourReports: YourReportsScreen()
         case .about: AboutScreen()
         case .licences: LicencesScreen()
-        case .received: Text(verbatim: String(describing: destination))
         }
     }
 
@@ -42,7 +43,10 @@ enum ScreenMap {
         case .pair: PairScreen()
         case .pairFromLink(let link): PairScreen(link: link)
         case .pcPicker: PCPicker()
-        case .sendFiles, .sendPhotos, .scan, .sendWaiting: Text(verbatim: String(describing: sheet))
+        case .sendFiles: SendFilesSheet()
+        case .sendPhotos: SendPhotosSheet()
+        case .sendWaiting: SendWaitingSheet()
+        case .scan: ScanSheet()
         }
     }
 }

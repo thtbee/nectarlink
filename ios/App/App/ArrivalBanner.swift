@@ -7,6 +7,7 @@ import UIKit
 struct ArrivalBanner: View {
     let arrival: Arrival
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -25,6 +26,20 @@ struct ArrivalBanner: View {
                 )
             case .task:
                 NLNotice(arrival.text, button: String(localized: "action.ok", defaultValue: "OK"), action: dismiss)
+            case .accessRequest(let thing):
+                NLNotice(
+                    arrival.text,
+                    button: String(localized: "action.allow", defaultValue: "Allow"),
+                    secondButton: String(localized: "action.not_now", defaultValue: "Not now"),
+                    action: {
+                        dismiss()
+                        Task {
+                            // Refused earlier, only Settings can change it: that page says so.
+                            if await !model.access.turnOn(thing) { router.jump(to: .settings, .onPC(thing)) }
+                        }
+                    },
+                    second: dismiss
+                )
             case .logRequest:
                 NLNotice(
                     arrival.text,
@@ -48,6 +63,23 @@ struct ArrivalBanner: View {
         dismiss()
         let pc = arrival.pc
         Task { await model.perform(pc: pc) { try await $0.reportLogAnswer(id: pc, share: share) } }
+    }
+}
+
+/// While a PC looks at the photos. The screen stays on meanwhile, or it would stop.
+struct PhotosInUseBanner: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        NLNotice(text, button: String(localized: "ringing.stop", defaultValue: "Stop")) { model.access.turnOff(.photos) }
+            .padding(.horizontal, NLSpace.page)
+            .accessibilityIdentifier("photos_in_use")
+    }
+
+    private var text: String {
+        let connected = model.pcs.filter(\.isConnected)
+        let name = connected.count == 1 ? connected[0].name : String(localized: "problem.your_pc", defaultValue: "Your PC")
+        return String(localized: "photos.in_use", defaultValue: "\(name) is looking at your photos.")
     }
 }
 

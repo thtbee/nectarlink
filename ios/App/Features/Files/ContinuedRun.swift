@@ -7,11 +7,18 @@ import os
 /// progress and a way to stop it, and may take it back at any moment.
 @MainActor
 protocol ContinuedRun: AnyObject {
-    /// Asks for the time. `ended` is called once if iOS takes it back or the user stops it
-    /// there: iOS doesn't say which. False when iOS won't give any.
-    func start(title: String, subtitle: String, ended: @escaping @MainActor () -> Void) -> Bool
+    /// Asks for the time. `ended` is called at most once, when iOS won't give it or takes it
+    /// back. False when it can't even be asked for.
+    func start(title: String, subtitle: String, ended: @escaping @MainActor (ContinuedRunEnd) -> Void) -> Bool
     func show(title: String, subtitle: String, completed: Int64, of total: Int64)
     func finish(success: Bool)
+}
+
+enum ContinuedRunEnd: Equatable, Sendable {
+    /// iOS didn't give any time.
+    case refused
+    /// iOS took it back, or the user stopped it in iOS's own view: it doesn't say which.
+    case stopped
 }
 
 /// `BGContinuedProcessingTask`. It has to be asked for while the app is on screen, after a tap.
@@ -22,12 +29,12 @@ final class SystemContinuedRun: ContinuedRun {
 
     private let identifier = prefix + UUID().uuidString
     private var task: BGContinuedProcessingTask?
-    private var ended: (@MainActor () -> Void)?
+    private var ended: (@MainActor (ContinuedRunEnd) -> Void)?
     private var isOver = false
     private var latest: (title: String, subtitle: String, completed: Int64, total: Int64)?
     private static let log = Logger(subsystem: "app.nectarlink", category: "background")
 
-    func start(title: String, subtitle: String, ended: @escaping @MainActor () -> Void) -> Bool {
+    func start(title: String, subtitle: String, ended: @escaping @MainActor (ContinuedRunEnd) -> Void) -> Bool {
         self.ended = ended
         // Each run has a name of its own and is registered right before it's asked for,
         // which iOS allows for this kind of task only.
@@ -41,17 +48,33 @@ final class SystemContinuedRun: ContinuedRun {
             }
         }
         guard registered else { return false }
+        let identifier = identifier
+        Task { [weak self] in
+            do {
+                try await Self.submit(identifier, title: title, subtitle: subtitle)
+            } catch {
+                self?.refused(error)
+            }
+        }
+        return true
+    }
+
+    /// Off the main thread: iOS may take its time to answer.
+    private nonisolated static func submit(_ identifier: String, title: String, subtitle: String) async throws {
         let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: title, subtitle: subtitle)
         request.strategy = .queue
-        do {
+        if #available(iOS 27, *) {
+            try await BGTaskScheduler.shared.submitTaskRequest(request)
+        } else {
             try BGTaskScheduler.shared.submit(request)
-            return true
-        } catch {
-            let code = (error as NSError).code
-            Self.log.notice("no time in the background: code \(code, privacy: .public)")
-            isOver = true
-            return false
         }
+    }
+
+    private func refused(_ error: any Error) {
+        guard !isOver else { return }
+        Self.log.notice("no time in the background: code \((error as NSError).code, privacy: .public)")
+        isOver = true
+        ended?(.refused)
     }
 
     private func began(_ task: BGContinuedProcessingTask) {
@@ -74,7 +97,7 @@ final class SystemContinuedRun: ContinuedRun {
         guard !isOver else { return }
         Self.log.notice("iOS ended the time in the background")
         finish(success: false)
-        ended?()
+        ended?(.stopped)
     }
 
     func show(title: String, subtitle: String, completed: Int64, of total: Int64) {
