@@ -48,7 +48,7 @@ final class PCSound: Sendable {
     private final class Output {
         var unplugged: () -> Void = {}
         private var engine: AVAudioEngine?
-        private var watch: Task<Void, Never>?
+        private var watch: (any NSObjectProtocol)?
 
         func start(sampleRate: Double, channels: Int, read: @escaping @Sendable (Int, [UnsafeMutableBufferPointer<Float>]) -> Void) {
             stop()
@@ -63,10 +63,9 @@ final class PCSound: Sendable {
             engine.connect(source, to: engine.mainMixerNode, format: format)
             do { try engine.start() } catch { return }
             self.engine = engine
-            watch = Task { [weak self] in
-                for await note in NotificationCenter.default.notifications(named: AVAudioSession.routeChangeNotification).map({ $0.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt }) {
-                    if note == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue { self?.unplugged() }
-                }
+            watch = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+                guard note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+                MainActor.assumeIsolated { self?.unplugged() }
             }
         }
 
@@ -82,7 +81,7 @@ final class PCSound: Sendable {
         }
 
         func stop() {
-            watch?.cancel()
+            if let watch { NotificationCenter.default.removeObserver(watch) }
             watch = nil
             guard let engine else { return }
             engine.stop()

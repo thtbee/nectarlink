@@ -42,3 +42,6 @@ struct CGVector: Equatable, Sendable {
 @MainActor final class DeskReminders: DeskReminding {
     func schedule(_ tasks: [DeskTask]) {}
 }
+enum FilesPreview {
+    static func transfer(of files: [FileToSend], for pc: String) -> Transfer { fatalError("not here") }
+}
