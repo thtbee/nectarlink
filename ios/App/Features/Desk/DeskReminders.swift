@@ -4,7 +4,7 @@ import AlarmKit
 import Foundation
 import NectarlinkDesign
 import SwiftUI
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Reminders for the to-do list: a notification with its answers, or for one that rings an alarm
 /// of iOS, which also sounds while the iPhone is silent, until it's stopped.
