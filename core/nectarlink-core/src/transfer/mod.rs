@@ -52,7 +52,8 @@ const QUEUE_PROGRESS_EVERY: Duration = Duration::from_millis(1000);
 const READING_EVERY: Duration = Duration::from_millis(400);
 /// Partly received files are kept this long for resuming: as long as their sender's
 /// queue keeps the send ([`crate::QueueKind::ttl_ms`]). When the drive has no room for
-/// another transfer, the oldest go first ([`make_room`]).
+/// another transfer, its sender's own go first, the oldest before the rest
+/// ([`make_room`]).
 const KEEP_PARTIAL: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// What a nearby device, a guest or a write to this phone's storage left half done:
 /// nobody goes on with those later.

@@ -588,20 +588,20 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         let (dir, save, on_dest) = (dir.clone(), save_to.clone(), staging.on_destination);
         let shared = shared.clone();
         tokio::task::spawn_blocking(move || {
-            let has_room = || {
+            let has_room = |more: u64| {
                 let s_free = free_space(&dir);
                 let d_free = if on_dest { s_free } else { free_space(&save) };
-                has_space_for_incoming(s_free, d_free, on_dest, to_come)
+                has_space_once_freed(s_free, d_free, on_dest, to_come, more)
             };
-            if !has_room()
+            if !has_room(0)
                 && let Some(root) = dir.parent().and_then(Path::parent)
             {
                 let in_use = |peer: &str, id: &str| {
                     peer.parse::<DeviceId>().is_ok_and(|peer| shared.is_receiving(&peer, id))
                 };
-                make_room(root, in_use, has_room);
+                make_room(root, &peer, in_use, has_room);
             }
-            has_room()
+            has_room(0)
         })
         .await
         .unwrap_or(true)

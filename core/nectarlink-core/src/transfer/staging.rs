@@ -992,6 +992,20 @@ pub(crate) fn has_space_for_incoming(
     if on_destination { fits(staging_free) } else { fits(staging_free) && fits(dest_free) }
 }
 
+/// [`has_space_for_incoming`] once `more` bytes are freed where transfers are staged.
+/// Drives with exactly as much free are taken as one, which gains for both.
+pub(crate) fn has_space_once_freed(
+    staging_free: Option<u64>,
+    dest_free: Option<u64>,
+    on_destination: bool,
+    to_come: u64,
+    more: u64,
+) -> bool {
+    let staging = staging_free.map(|f| f.saturating_add(more));
+    let dest = if dest_free == staging_free { staging } else { dest_free };
+    has_space_for_incoming(staging, dest, on_destination, to_come)
+}
+
 /// Extra room for an app that copies each received file on to its final place
 /// before it deletes the first copy, as the Android app does from its cache to
 /// Downloads: as much as the largest file.
@@ -1080,10 +1094,17 @@ fn copy_over(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::remove_file(from)
 }
 
-/// Makes room in the staging folder `root` by removing transfers nobody goes on with
-/// right now, the ones untouched for longest first, until `enough` says so. `in_use`
-/// tells the device's and the transfer's ID that stay.
-pub(crate) fn make_room(root: &Path, in_use: impl Fn(&str, &str) -> bool, enough: impl Fn() -> bool) {
+/// Makes room in the staging folder `root` for a transfer from `sender` by removing
+/// ones nobody goes on with right now: `sender`'s own first, then other devices', each
+/// time the ones untouched for longest first, until it fits. `fits` says whether it
+/// does with that many more bytes free. If it wouldn't with all of them gone, none
+/// goes. `in_use` tells the device's and the transfer's ID that stay.
+pub(crate) fn make_room(
+    root: &Path,
+    sender: &DeviceId,
+    in_use: impl Fn(&str, &str) -> bool,
+    fits: impl Fn(u64) -> bool,
+) {
     let root_lock = staging_lock_for(root);
     let _guard = root_lock.lock().unwrap_or_else(|e| e.into_inner());
     if !is_real_dir(root) {
@@ -1098,27 +1119,29 @@ pub(crate) fn make_room(root: &Path, in_use: impl Fn(&str, &str) -> bool, enough
             .filter(|(path, _)| is_real_dir(path))
             .collect()
     };
-    let mut left: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+    let mut left: Vec<(bool, std::time::SystemTime, PathBuf)> = Vec::new();
+    let mut size = 0u64;
     for (peer_dir, peer) in dirs(root) {
-        if peer.parse::<DeviceId>().is_err() {
-            continue;
-        }
+        let Ok(owner) = peer.parse::<DeviceId>() else { continue };
         for (dir, id) in dirs(&peer_dir) {
             if in_use(&peer, &id) {
                 continue;
             }
-            let touched = std::fs::read_dir(&dir)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .filter_map(|e| e.metadata().ok()?.modified().ok())
-                .max();
-            left.push((touched.unwrap_or(std::time::UNIX_EPOCH), dir));
+            let mut touched = std::time::UNIX_EPOCH;
+            let parts = std::fs::read_dir(&dir).into_iter().flatten().flatten();
+            for part in parts.filter_map(|e| e.metadata().ok()) {
+                size = size.saturating_add(part.len());
+                touched = part.modified().map_or(touched, |at| at.max(touched));
+            }
+            left.push((owner != *sender, touched, dir));
         }
     }
+    if !fits(size) {
+        return;
+    }
     left.sort();
-    for (_, dir) in left {
-        if enough() {
+    for (_, _, dir) in left {
+        if fits(0) {
             return;
         }
         tracing::info!("removing an old unfinished transfer to make room for a new one");
