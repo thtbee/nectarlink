@@ -333,15 +333,16 @@ private struct PadDrawing: View {
     @Environment(\.nlTheme) private var theme
 
     var body: some View {
+        // Drawn off the main actor: it gets what it needs, not the view.
+        let (layout, pad, sticks, colors, ink) = (self.layout, self.pad, self.sticks, theme.colors, theme.ink(.card))
         Canvas { context, _ in
-            let ink = theme.ink(.card)
             func fill(_ path: Path, _ isDown: Bool) {
-                context.fill(path, with: .color(isDown ? theme.colors.primary : theme.colors.card))
+                context.fill(path, with: .color(isDown ? colors.primary : colors.card))
                 context.stroke(path, with: .color(ink.line), lineWidth: 1)
             }
             func text(_ text: String, _ at: CGPoint, _ isDown: Bool, _ size: Double) {
                 context.draw(
-                    Text(verbatim: text).font(.system(size: size, weight: .semibold)).foregroundStyle(isDown ? theme.colors.onPrimary : ink.text), at: at
+                    Text(verbatim: text).font(.system(size: size, weight: .semibold)).foregroundStyle(isDown ? colors.onPrimary : ink.text), at: at
                 )
             }
             func round(_ at: CGPoint, _ radius: Double) -> Path {
@@ -364,7 +365,7 @@ private struct PadDrawing: View {
                 let symbol = button == .start ? "line.3.horizontal" : button == .back ? "square.on.square" : "circle.fill"
                 context.draw(
                     Text(Image(systemName: symbol)).font(.system(size: layout.smallRadius * 0.8, weight: .semibold))
-                        .foregroundStyle(isDown ? theme.colors.onPrimary : button == .guide ? theme.colors.primary : ink.text),
+                        .foregroundStyle(isDown ? colors.onPrimary : button == .guide ? colors.primary : ink.text),
                     at: place
                 )
             }
@@ -382,7 +383,7 @@ private struct PadDrawing: View {
                 (.left, CGRect(x: middle.x - arm, y: middle.y - thick / 2, width: arm - thick / 2, height: thick)),
                 (.right, CGRect(x: middle.x + thick / 2, y: middle.y - thick / 2, width: arm - thick / 2, height: thick)),
             ]
-            context.fill(Path(CGRect(x: middle.x - thick / 2, y: middle.y - thick / 2, width: thick, height: thick)), with: .color(theme.colors.card))
+            context.fill(Path(CGRect(x: middle.x - thick / 2, y: middle.y - thick / 2, width: thick, height: thick)), with: .color(colors.card))
             for (button, place) in arms { fill(Path(roundedRect: place, cornerRadius: thick * 0.2), pad.buttons.contains(button)) }
 
             for (isLeft, home) in [(true, layout.leftStick), (false, layout.rightStick)] {
