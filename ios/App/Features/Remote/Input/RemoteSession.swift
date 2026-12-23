@@ -33,6 +33,8 @@ final class RemoteSession {
     private(set) var access = RemoteAccess.checking
     /// Goes up when typed text didn't arrive: what the field shows is no longer what the PC has.
     private(set) var typingLost = 0
+    /// The PC offers its magnifier but said it can't zoom now.
+    private(set) var cannotZoom = false
 
     @ObservationIgnored private let node: NectarlinkNode
     @ObservationIgnored private var queue: RemoteQueue!
@@ -56,7 +58,11 @@ final class RemoteSession {
                     drops.note(reason)
                     Task { @MainActor [weak self] in
                         if input.isTyping { self?.typingLost += 1 }
-                        if !input.isUpdate { self?.answered(Self.access(for: reason)) }
+                        if case .magnify = input, reason == "unsupported" {
+                            self?.cannotZoom = true
+                        } else if !input.isUpdate {
+                            self?.answered(Self.access(for: reason))
+                        }
                     }
                 }
             },
@@ -154,7 +160,21 @@ extension NectarlinkNode {
             try await remoteKey(id: pc, key: key, mods: mods.map(\.rawValue))
         case let .slide(command):
             try await remoteSlide(id: pc, action: command.rawValue)
+        case let .magnify(step):
+            try await remoteMagnify(id: pc, action: step.rawValue)
+        case let .pad(pad, _):
+            try await send(pad, to: pc, reliable: false)
+        case .padOff:
+            try await remotePadOff(id: pc)
         }
+    }
+
+    /// `reliable` plugs the controller in and tells whether the PC could.
+    func send(_ pad: PadState, to pc: String, reliable: Bool) async throws {
+        try await remotePad(
+            id: pc, buttons: pad.buttons.rawValue, lt: pad.leftTrigger, rt: pad.rightTrigger, lx: pad.left.x, ly: pad.left.y,
+            rx: pad.right.x, ry: pad.right.y, reliable: reliable
+        )
     }
 
     /// The protocol refuses a step beyond `limit` (`docs/protocol/remote.md` §3).

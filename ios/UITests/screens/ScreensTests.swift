@@ -218,6 +218,39 @@ final class RemoteScreensTests: ScreenCase {
         app.segmentedControls.buttons["Touchpad"].tap()
     }
 
+    func testAirMouse() {
+        launch(at: "remote")
+        expect("remote.pad")
+        app.segmentedControls.buttons["Air mouse"].tap()
+        expect("remote.air_pad")
+        picture("remote-air")
+    }
+
+    func testMagnifier() {
+        launch("connected", ["no-zoom"], at: "remote")
+        expect("remote.zoom.in").tap()
+        expectText("can't zoom right now")
+        picture("remote-no-zoom")
+    }
+
+    func testGamepad() {
+        launch(at: "remote")
+        expect("remote.gamepad").tap()
+        expect("gamepad.pad")
+        Thread.sleep(forTimeInterval: 1)
+        picture("gamepad")
+        element("gamepad.hide").tap()
+        expect("gamepad.show").tap()
+        expect("gamepad.close").tap()
+        expect("remote.pad")
+        launch("connected", ["gamepad-driver"], at: "remote")
+        expect("remote.gamepad").tap()
+        expectText("needs a controller driver")
+        picture("gamepad-driver")
+        element("gamepad.status_close").tap()
+        expect("remote.pad")
+    }
+
     func testStates() {
         launch("offline", at: "remote")
         expect("reconnect")

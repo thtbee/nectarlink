@@ -7,11 +7,12 @@ import SwiftUI
 /// The iPhone as the PC's touchpad, keyboard and slide remote.
 struct RemoteScreen: View {
     enum Mode: String, CaseIterable {
-        case touchpad, keyboard, slides
+        case touchpad, air, keyboard, slides
 
         var title: String {
             switch self {
             case .touchpad: String(localized: "remote.touchpad", defaultValue: "Touchpad")
+            case .air: String(localized: "remote.air", defaultValue: "Air mouse")
             case .keyboard: String(localized: "remote.keyboard", defaultValue: "Keyboard")
             case .slides: String(localized: "remote.slides", defaultValue: "Slides")
             }
@@ -23,6 +24,8 @@ struct RemoteScreen: View {
     @AppStorage("remote.mode") private var mode = Mode.touchpad
     @State private var session: RemoteSession?
     @State private var timer = SlideTimer()
+    @State private var dictation = Dictation()
+    @State private var showsGamepad = false
 
     var body: some View {
         Group {
@@ -34,7 +37,21 @@ struct RemoteScreen: View {
         }
         .nlPage()
         .nlTitle(String(localized: "remote.title", defaultValue: "Remote"))
-        .toolbar { PCSwitchItem() }
+        .toolbar {
+            PCSwitchItem()
+            ToolbarItem(placement: .topBarTrailing) {
+                if let pc = model.pc, pc.canUse("input.gamepad") {
+                    Button(String(localized: "gamepad.title", defaultValue: "Gamepad"), systemImage: NLIcon.gamepad.systemName) { showsGamepad = true }
+                        .disabled(!pc.isConnected)
+                        .accessibilityIdentifier("remote.gamepad")
+                }
+            }
+        }
+        .environment(\.dictation, dictation)
+        .onDisappear { dictation.stop() }
+        .fullScreenCover(isPresented: $showsGamepad) {
+            if let pc = model.pc { GamepadScreen(pcID: pc.id) }
+        }
     }
 
     private func content(_ pc: PC) -> some View {
@@ -85,6 +102,7 @@ struct RemoteScreen: View {
     private func page(_ pc: PC, session: RemoteSession?) -> some View {
         switch mode {
         case .touchpad: TouchpadPage(pc: pc, session: session)
+        case .air: AirMousePage(pc: pc, session: session)
         case .keyboard: KeyboardPage(pc: pc, session: session) { mode = .touchpad }
         case .slides: SlidesPage(pc: pc, session: session, timer: $timer)
         }
@@ -147,6 +165,9 @@ struct Pad: View {
             onDragging: { isDragging = $0 }
         )
         .background { if isEnabled { shape.fill(theme.colors.card) } }
+        .overlay(alignment: .topTrailing) {
+            if pc.canUse("input.magnifier"), isEnabled { Magnifier(session: session).padding(NLSpace.xs) }
+        }
         .overlay(alignment: .bottom) {
             if showsHint, isEnabled {
                 NLText(String(localized: "remote.pad_hint", defaultValue: "Drag to move, tap to click. Two fingers scroll or right-click. Tap, then hold and drag to move things."), .footnote)
