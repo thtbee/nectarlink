@@ -149,13 +149,15 @@ final class PCActionRunner {
             if let id = job.transfer {
                 guard isConnected else { return .waiting }
                 let transfer = model.transfers.first { $0.id == id }
-                if let transfer, transfer.done + (transfer.reading ?? 0) != lastDone {
+                if let transfer, !transfer.isOver, transfer.done + (transfer.reading ?? 0) != lastDone {
                     lastDone = transfer.done + (transfer.reading ?? 0)
                     lastMove = clock.now
                     if let progress { progress(WorkLedger.Piece(transfer, gathered: false).part) }
                 }
                 switch transfer?.status {
-                case .done: return .done
+                case .done:
+                    progress?(1)
+                    return .done
                 case .failed(let reason):
                     throw PCActionError(TransferWords.failure(reason, incoming: false, pc: model.pc(pc)?.name ?? ""))
                 case .cancelled: throw CancellationError()

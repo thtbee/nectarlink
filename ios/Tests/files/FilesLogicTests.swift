@@ -334,7 +334,7 @@ struct PCActionTests {
         }
         model.apply([.transfer(transfer: PreviewModel.transfer("t", .outgoing, ["a.txt"], total: 4, done: 4, .done(saved: [])))])
         #expect(try await sending.value == .done)
-        #expect(heard == heard.sorted() && heard.count >= 3)
+        #expect(heard == heard.sorted() && heard.count >= 3 && heard.last == 1)
         #expect(!center.holdsNodeAwake)
     }
 
