@@ -15,7 +15,10 @@ enum ScreenMap {
 
     @ViewBuilder
     static func screen(_ destination: Router.Destination) -> some View {
-        Text(verbatim: String(describing: destination))
+        switch destination {
+        case .received: ReceivedScreen()
+        default: Text(verbatim: String(describing: destination))
+        }
     }
 
     @ViewBuilder
@@ -23,6 +26,10 @@ enum ScreenMap {
         switch sheet {
         case .pair: PairScreen()
         case .pairFromLink(let link): PairScreen(link: link)
+        case .sendFiles: SendFilesSheet()
+        case .sendPhotos: SendPhotosSheet()
+        case .sendWaiting: SendWaitingSheet()
+        case .scan: ScanSheet()
         default: Text(verbatim: String(describing: sheet))
         }
     }

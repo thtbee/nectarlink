@@ -59,6 +59,8 @@ final class AppServices {
         // What the made-up core sends, the pairing screen hears too.
         model.observe { [weak self] event in self?.pairing.note(event) }
         PreviewModel.prepare(pairing, router, state)
+        TransferCenter.shared.attach(model, router: router) {}
+        FilesPreview.prepare(model, router)
     }
     #endif
 
@@ -173,6 +175,10 @@ final class AppServices {
     private func startWatching() {
         model.pcsChanged = { [weak self] in self?.writeSnapshot() }
         model.observe { [weak self] event in self?.note(event) }
+        let lifecycle = lifecycle
+        lifecycle.holdsNodeAwake = { TransferCenter.shared.holdsNodeAwake }
+        TransferCenter.shared.attach(model, router: router) { lifecycle.workEnded() }
+        PCActionRunner(model: model).activate()
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
         lifecycle.onAsleep = { [weak self] in self?.discovery?.stop() }
         model.unlockDesk.notify = { [weak self] question in
@@ -254,11 +260,14 @@ final class AppServices {
         Task.detached { node.setLocalNetwork(available: local) }
         reportBattery()
         writeSnapshot()
+        TransferCenter.shared.nodeStarted()
     }
 
     private func note(_ event: Event) {
         pairing.note(event)
         switch event {
+        case .transfer(let transfer): TransferCenter.shared.apply(transfer)
+        case .queueChanged: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):
             let arrival = Arrival(id: "log:\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .logRequest)
             model.arrivals.add(arrival)

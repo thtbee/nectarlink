@@ -13,7 +13,12 @@ import os
 @MainActor
 @Observable
 final class TransferCenter {
-    static let shared = TransferCenter()
+    static let shared: TransferCenter = {
+        #if DEBUG
+        if let made = FilesPreview.center() { return made }
+        #endif
+        return TransferCenter()
+    }()
 
     /// From here on a transfer asks iOS for time in the background. Smaller ones are done
     /// in the seconds the app has anyway.
@@ -662,6 +667,15 @@ final class TransferCenter {
         let count = String(localized: "transfer.count", defaultValue: "\(files) files", comment: "A number of files, 1 or more")
         return (title, "\(count) · \(percent)")
     }
+
+    #if DEBUG
+    /// A send in a state of its own, for previews and UI tests.
+    func preview(_ job: SendJob, undecided batch: OutgoingSources.Batch? = nil, paused id: String? = nil) {
+        jobs.insert(job, at: 0)
+        if let batch { undecided.append(batch) }
+        if let id { paused.insert(id) }
+    }
+    #endif
 
     // MARK: Small things
 

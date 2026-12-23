@@ -15,13 +15,10 @@ final class PCActionRunner {
 
     private let model: AppModel
     private let center: TransferCenter
-    private let ended: @MainActor () -> Void
 
-    /// `ended` lets the core sleep again.
-    init(model: AppModel, center: TransferCenter = .shared, ended: @escaping @MainActor () -> Void) {
+    init(model: AppModel, center: TransferCenter = .shared) {
         self.model = model
         self.center = center
-        self.ended = ended
     }
 
     /// Makes this the one that does the actions. Called as the app starts, before iOS runs
@@ -31,7 +28,8 @@ final class PCActionRunner {
     }
 
     func run(_ action: PCAction, on pc: String) async throws -> PCActionResult {
-        defer { ended() }
+        // Started only for this, the core may sleep again right away.
+        defer { model.outsideEnded() }
         let name = model.pc(pc)?.name ?? Snapshot.read()?.pcs.first { $0.id == pc }?.name
             ?? String(localized: "problem.your_pc", defaultValue: "Your PC")
         do {

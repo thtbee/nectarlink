@@ -87,6 +87,9 @@ struct ScanSheet: View {
 
     private func start() async {
         name = ScanDocument.name()
+        #if DEBUG
+        let scanned = scanned ?? FilesPreview.scan()
+        #endif
         if let scanned {
             step = .review(scanned)
             return
