@@ -3,7 +3,7 @@
 # Puts the logic of the file features into a Swift package that builds on Linux, with small
 # stand-ins for Apple's frameworks, and runs its tests. Temporary, while Macs are busy.
 set -euo pipefail
-gen=$1
+gen=$(cd "$1" && pwd)
 root=$PWD
 here=$root/.github/ios-files-check
 shell=$root/.github/ios-shell-check/stubs
