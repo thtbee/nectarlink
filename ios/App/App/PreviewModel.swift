@@ -294,7 +294,6 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         await MainActor.run { MirrorCenter.shared.requested(MirrorRequest(pc: id)) }
     }
     override func mirrorOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
-    override func mirrorStop(pcId: String, session: UInt32) async throws {}
 
     override func pauseTransfer(transferId: String) {}
     override func resumeTransfer(transferId: String) {}
