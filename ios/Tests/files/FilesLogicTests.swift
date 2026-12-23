@@ -195,7 +195,7 @@ struct PCActionTests {
     }
 
     /// Sets who does the actions, for one test.
-    func running(_ run: (@MainActor (PCAction, String, (@MainActor (Double) -> Void)?) async throws -> PCActionResult)?, _ test: () async throws -> Void) async rethrows {
+    func running(_ run: (@MainActor (PCAction, String, (@MainActor (Double) -> Void)?) async throws -> PCActionResult)?, _ test: () async throws -> Void) async throws {
         let before = PCActionDesk.run
         defer { PCActionDesk.run = before }
         PCActionDesk.run = run
@@ -212,7 +212,7 @@ struct PCActionTests {
     }
 
     @Test func failuresAreHonestAndTheControlSaysThem() async throws {
-        await running({ _, _, _ in throw PCActionError.noAnswer("Studio PC") }) {
+        try await running({ _, _, _ in throw PCActionError.noAnswer("Studio PC") }) {
             await #expect(throws: PCActionError("Studio PC didn't answer.")) {
                 try await PCActionDesk.perform(.wake, on: "a", snapshot: snapshot(), group: group)
             }
@@ -222,8 +222,8 @@ struct PCActionTests {
         #expect(notes.read(control: "wake") == nil)
     }
 
-    @Test func nothingIsClaimedBeforeTheAppWasEverUsed() async {
-        await running({ _, _, _ in .done }) {
+    @Test func nothingIsClaimedBeforeTheAppWasEverUsed() async throws {
+        try await running({ _, _, _ in .done }) {
             await #expect(throws: PCActionError.noPC) { try await PCActionDesk.perform(.lock, on: nil, snapshot: nil, group: group) }
             await #expect(throws: PCActionError.noPC) { try await PCActionDesk.perform(.lock, on: nil, snapshot: snapshot(pcs: []), group: group) }
             await #expect(throws: PCActionError.noPC) { try await PCActionDesk.perform(.lock, on: "unpaired", snapshot: snapshot(), group: group) }
@@ -232,7 +232,7 @@ struct PCActionTests {
             }
         }
         // In the widget extension nobody does them.
-        await running(nil) {
+        try await running(nil) {
             await #expect(throws: PCActionError.openFirst) { try await PCActionDesk.perform(.lock, on: "a", snapshot: snapshot(), group: group) }
         }
     }
