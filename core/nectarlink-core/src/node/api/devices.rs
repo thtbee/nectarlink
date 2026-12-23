@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// How long unpairing waits at most for a connected device to hear of it.
+const REVOKE_WAIT: Duration = Duration::from_secs(2);
+
 impl Node {
     // ---- Pairing ----
 
@@ -303,11 +306,20 @@ impl Node {
         if !self.shared.store.is_paired(&peer)? {
             return Err(Error::NotPaired);
         }
-        if let Some(session) = self.shared.session(&peer) {
-            let _ = session.send(Envelope::empty(types::PAIR_REVOKE)).await;
-            // Let the revoke reach the peer before the connection closes.
-            tokio::time::sleep(Duration::from_millis(150)).await;
-        }
+        // The peer closes the connection once it has forgotten this device: until then the
+        // revoke may still be on its way. One that took another's place meanwhile is told too.
+        let heard = async {
+            let mut told: Option<Arc<Session>> = None;
+            while let Some(session) = self.shared.session(&peer) {
+                if told.as_ref().is_some_and(|told| Arc::ptr_eq(told, &session)) {
+                    break;
+                }
+                let _ = session.send(Envelope::empty(types::PAIR_REVOKE)).await;
+                session.conn.closed().await;
+                told = Some(session);
+            }
+        };
+        let _ = tokio::time::timeout(REVOKE_WAIT, heard).await;
         self.shared.forget_peer(&peer).await
     }
 
