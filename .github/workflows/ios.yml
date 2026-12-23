@@ -125,7 +125,7 @@ jobs:
         run: zstd -dc "$RUNNER_TEMP/deps.tar.zst" | tar -xf -
       # The library for the simulator, below, is the check of the other target.
       - name: Check the core for iPhones
-        run: cargo clippy --locked -p nectarlink-ffi --profile ios --config 'profile.ios.lto="off"' --config profile.ios.codegen-units=16 --target aarch64-apple-ios -- -D warnings
+        run: cargo clippy --locked -p nectarlink-ffi --no-default-features --profile ios --config 'profile.ios.lto="off"' --config profile.ios.codegen-units=16 --target aarch64-apple-ios -- -D warnings
       - name: Build the core for the simulator, and its Swift
         run: scripts/build-ios-core.sh --simulator --fast
       # What the app's tests pair with.

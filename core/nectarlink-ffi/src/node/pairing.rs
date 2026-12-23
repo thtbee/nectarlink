@@ -90,20 +90,6 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.unpair(id).await?) }).await
     }
 
-    /// Asks a PC this phone is plugged into over USB to start this phone's
-    /// Elevated helper (`docs/protocol/elevated-usb.md`); returns its port.
-    pub async fn elevated_usb_start(
-        &self,
-        pc_id: String,
-        apk: String,
-        token: String,
-        grants: Vec<String>,
-    ) -> Result<u16> {
-        let id = parse_id(&pc_id)?;
-        let node = self.node.clone();
-        self.run(async move { Ok(node.elevated_usb_start(id, apk, token, grants).await?) }).await
-    }
-
     /// Asks paired device `id` for its part of the problem report being
     /// made; with `log`, its user is asked to share its recent log too
     /// (a `ReportLogArrived` event follows). `report_prepare` includes what
@@ -292,5 +278,23 @@ impl NectarlinkNode {
     /// back on (dials it right away). Kept across restarts.
     pub fn set_reconnect(&self, id: String, on: bool) -> Result<()> {
         Ok(self.node.set_reconnect(parse_id(&id)?, on)?)
+    }
+}
+
+#[cfg(feature = "elevated")]
+#[uniffi::export]
+impl NectarlinkNode {
+    /// Asks a PC this phone is plugged into over USB to start this phone's
+    /// Elevated helper (`docs/protocol/elevated-usb.md`); returns its port.
+    pub async fn elevated_usb_start(
+        &self,
+        pc_id: String,
+        apk: String,
+        token: String,
+        grants: Vec<String>,
+    ) -> Result<u16> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.elevated_usb_start(id, apk, token, grants).await?) }).await
     }
 }

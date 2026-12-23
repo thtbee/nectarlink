@@ -48,8 +48,9 @@ rustup target add "${targets[@]}"
 
 libraries=()
 for target in "${targets[@]}"; do
-    # Only the static library: the crate's cdylib is Android's.
-    cargo rustc --locked -p nectarlink-ffi --lib --crate-type staticlib \
+    # Only the static library: the crate's cdylib is Android's. And without the
+    # features only Android has a use for.
+    cargo rustc --locked -p nectarlink-ffi --no-default-features --lib --crate-type staticlib \
         --profile ios --target "$target" ${profile[@]+"${profile[@]}"}
     libraries+=(-library "target/$target/ios/libnectarlink_ffi.a" -headers "$work/headers")
 done

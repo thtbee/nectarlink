@@ -19,11 +19,18 @@ path = "src/bin/uniffi-bindgen.rs"
 required-features = ["bindgen"]
 
 [features]
+# What only the Android app has a use for. The iPhone app's build leaves both
+# out (scripts/build-ios-core.sh).
+default = ["elevated", "update-feed"]
+# Being started over a USB cable by a PC with adb.
+elevated = []
+# Reading the app's own signed update feed; the App Store updates an iPhone's.
+update-feed = ["dep:nectarlink-feed-signature"]
 bindgen = ["uniffi/cli"]
 
 [dependencies]
 nectarlink-core.workspace = true
-nectarlink-feed-signature.workspace = true
+nectarlink-feed-signature = { workspace = true, optional = true }
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true

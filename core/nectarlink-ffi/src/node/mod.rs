@@ -34,6 +34,23 @@ pub struct NodeOptions {
     /// Loopback TCP port (`127.0.0.1:<port>`) for the USB tunnel on Android.
     #[uniffi(default = Some(53319))]
     pub usb_port: Option<u16>,
+    /// What this phone offers from the start, on top of the built-in ones; the
+    /// same list `update_power` takes later.
+    #[uniffi(default = [])]
+    pub capabilities: Vec<String>,
+    /// Look for PCs with the core's own mDNS. Off on iOS, where the app looks
+    /// with Bonjour: a socket for multicast needs Apple's permission there.
+    #[uniffi(default = true)]
+    pub lan_discovery: bool,
+}
+
+/// What a phone offers without its app saying so. An iPhone offers only what its
+/// app lists: it can't show its screen or hand over a photo the way Android does.
+fn with_built_in(mut capabilities: Vec<String>) -> Vec<String> {
+    if !cfg!(target_os = "ios") && !capabilities.iter().any(|c| c == core::MIRROR_VIEW) {
+        capabilities.push(core::MIRROR_VIEW.into());
+    }
+    capabilities
 }
 
 #[derive(Debug, uniffi::Enum)]
@@ -223,9 +240,12 @@ impl NectarlinkNode {
         config.usb_port = options.usb_port;
         config.pair_other_devices_only = true;
         config.key_protector = Some(Arc::new(KeyProtectorAdapter(key_protector)));
-        if !config.capabilities.iter().any(|c| c == core::MIRROR_VIEW) {
-            config.capabilities.push(core::MIRROR_VIEW.into());
+        config.lan_discovery = options.lan_discovery;
+        if cfg!(target_os = "ios") {
+            config.capabilities.clear();
         }
+        config.capabilities.extend(options.capabilities);
+        config.capabilities = with_built_in(config.capabilities);
         let node =
             runtime.block_on(Node::start(config, Arc::new(PlatformAdapter(platform, listener.clone()))))?;
 
@@ -322,10 +342,8 @@ impl NectarlinkNode {
 
     /// Updates this phone's power level and the capabilities it offers on
     /// top of the built-in ones (they depend on permissions and power).
-    pub async fn update_power(&self, power: PowerLevel, mut capabilities: Vec<String>) {
-        if !capabilities.iter().any(|c| c == core::MIRROR_VIEW) {
-            capabilities.push(core::MIRROR_VIEW.into());
-        }
+    pub async fn update_power(&self, power: PowerLevel, capabilities: Vec<String>) {
+        let capabilities = with_built_in(capabilities);
         let node = self.node.clone();
         self.run(async move { node.update_power(power.into(), capabilities).await }).await;
     }
@@ -364,14 +382,6 @@ impl NectarlinkNode {
     /// relay or local discovery), or all the others again.
     pub fn set_usb_only(&self, enabled: bool) {
         self.node.set_usb_only(enabled);
-    }
-
-    /// Phone: keeps a nonce the PC `pc` sent through adb, so the tunnel that PC
-    /// opens next may pair without pairing mode, and returns this phone's device
-    /// ID. Call it only for the shell or root (the adb probe provider checks the
-    /// caller's UID). `None` when either isn't one.
-    pub fn allow_usb_pairing(&self, pc: String, nonce: String) -> Option<String> {
-        self.node.allow_usb_pairing(&pc, &nonce)
     }
 
     pub fn relay_snapshot(&self) -> RelaySnapshot {
@@ -446,5 +456,17 @@ impl NectarlinkNode {
     pub async fn network_changed(&self) {
         let node = self.node.clone();
         self.run(async move { node.network_changed().await }).await;
+    }
+}
+
+#[cfg(feature = "elevated")]
+#[uniffi::export]
+impl NectarlinkNode {
+    /// Phone: keeps a nonce the PC `pc` sent through adb, so the tunnel that PC
+    /// opens next may pair without pairing mode, and returns this phone's device
+    /// ID. Call it only for the shell or root (the adb probe provider checks the
+    /// caller's UID). `None` when either isn't one.
+    pub fn allow_usb_pairing(&self, pc: String, nonce: String) -> Option<String> {
+        self.node.allow_usb_pairing(&pc, &nonce)
     }
 }
