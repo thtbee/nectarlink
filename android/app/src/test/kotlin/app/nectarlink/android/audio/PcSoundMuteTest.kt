@@ -59,6 +59,17 @@ class PcSoundMuteTest {
     }
 
     @Test
+    fun `sound opened anew mutes again when headphones go`() {
+        PcSoundMute.onPlaying(app, true)
+        unplug()
+        PcSoundMute.unmute(app)
+        assertFalse(PcSoundMute.muted.value)
+        unplug()
+        assertTrue(PcSoundMute.muted.value)
+        assertEquals(1, told())
+    }
+
+    @Test
     fun `without the pc's sound, unplugging does nothing`() {
         unplug()
         assertFalse(PcSoundMute.muted.value)

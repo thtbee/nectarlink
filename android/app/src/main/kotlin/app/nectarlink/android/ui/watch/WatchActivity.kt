@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.audio.PcSoundMute
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.media.WatchOffers
 import app.nectarlink.android.ui.Preferences
@@ -107,6 +108,8 @@ class WatchActivity : ComponentActivity() {
             return
         }
         targetState.value = initial
+        // Not when Android brings the Activity back by itself.
+        if (savedInstanceState == null) heardAnew(initial)
         WatchOffers.dismiss(this, initial.pcId)
         val core = (application as NectarlinkApplication).core
         val preferences = Preferences(this)
@@ -135,7 +138,13 @@ class WatchActivity : ComponentActivity() {
         setIntent(intent)
         val updated = parseTarget(intent) ?: return
         targetState.value = updated
+        heardAnew(updated)
         WatchOffers.dismiss(this, updated.pcId)
+    }
+
+    /** The user opened a player to hear it: sound muted by unplugging headphones earlier plays again. */
+    private fun heardAnew(target: WatchTarget) {
+        if (target.file == null) PcSoundMute.unmute(this)
     }
 
     private fun parseTarget(intent: Intent?): WatchTarget? {

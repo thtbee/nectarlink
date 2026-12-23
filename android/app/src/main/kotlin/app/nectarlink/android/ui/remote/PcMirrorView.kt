@@ -100,6 +100,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.audio.PcSoundMute
 import app.nectarlink.android.audio.PcSoundMutedChip
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.ui.KeepScreenOn
@@ -217,6 +218,15 @@ internal fun PcMirrorView(
     val soundOffered = PcViewerSound.offered(watching = watch != null || viewOnly != null, pcSends = pcSendsSound)
     var soundOn by remember { mutableStateOf(PcViewerSound.isOn(context)) }
     val withSound = PcViewerSound.asks(soundOn, watching = watch != null || viewOnly != null, pcSends = pcSendsSound)
+    // Opened with sound by the user, it's meant to be heard. Saved, so the view coming back
+    // by itself (a new Activity, a lost connection) leaves sound muted by unplugging muted.
+    var openedWithSound by rememberSaveable(pcId) { mutableStateOf(false) }
+    LaunchedEffect(withSound) {
+        if (withSound && !openedWithSound) {
+            openedWithSound = true
+            PcSoundMute.unmute(context)
+        }
+    }
     val secureScreen = secureScreenState?.takeIf { it.pcId == pcId && controlsEnabled }
     val inlineWindow = viewOnly != null && !isFullScreen
     var showKeyboardBar by rememberSaveable { mutableStateOf(false) }
@@ -427,6 +437,7 @@ internal fun PcMirrorView(
     var reconnectTick by remember { mutableIntStateOf(0) }
     fun setSoundOn(on: Boolean) {
         soundOn = on
+        if (on) PcSoundMute.unmute(context)
         PcViewerSound.setOn(context, on)
         reconnectTick++
     }

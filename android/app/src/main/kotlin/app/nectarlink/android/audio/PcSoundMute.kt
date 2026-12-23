@@ -26,7 +26,8 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Unplugging headphones mutes the PC's sound on this phone: what played for one pair of ears
  * would go on aloud. It stays muted, also over a pause on the PC, until the user taps Play
- * aloud, headphones are back, or the sound is started anew.
+ * aloud, headphones are back, or the user starts the sound anew: Phone as speaker, a player, or
+ * the PC's screen with its sound. A stream that restarts by itself stays muted.
  */
 internal object PcSoundMute {
     private const val TAG = "pc_sound_muted"
