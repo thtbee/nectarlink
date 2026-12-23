@@ -40,6 +40,17 @@ struct ArrivalBanner: View {
                     },
                     second: dismiss
                 )
+            case .watch(let offer):
+                NLNotice(
+                    arrival.text,
+                    button: String(localized: "watch.open", defaultValue: "Watch"),
+                    secondButton: String(localized: "action.not_now", defaultValue: "Not now"),
+                    action: {
+                        dismiss()
+                        router.watch = offer
+                    },
+                    second: dismiss
+                )
             case .logRequest:
                 NLNotice(
                     arrival.text,

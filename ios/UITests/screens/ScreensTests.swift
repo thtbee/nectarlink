@@ -48,10 +48,11 @@ class ScreenCase: XCTestCase {
         return wanted
     }
 
-    func picture(_ name: String) {
+    func picture(_ name: String, sideways: Bool = false) {
         // Whatever moves in has settled.
         Thread.sleep(forTimeInterval: 0.6)
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        // On its side only the whole screen comes out right: the app's own picture is cut off.
+        let shot = XCTAttachment(screenshot: sideways ? XCUIScreen.main.screenshot() : app.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
@@ -238,7 +239,7 @@ final class RemoteScreensTests: ScreenCase {
         expect("remote.gamepad").tap()
         expect("gamepad.pad")
         Thread.sleep(forTimeInterval: 1)
-        picture("gamepad")
+        picture("gamepad", sideways: true)
         element("gamepad.hide").tap()
         expect("gamepad.show").tap()
         expect("gamepad.close").tap()
@@ -246,7 +247,7 @@ final class RemoteScreensTests: ScreenCase {
         launch("connected", ["gamepad-driver"], at: "remote")
         expect("remote.gamepad").tap()
         expectText("needs a controller driver")
-        picture("gamepad-driver")
+        picture("gamepad-driver", sideways: true)
         element("gamepad.status_close").tap()
         expect("remote.pad")
     }
@@ -277,6 +278,165 @@ final class RemoteScreensTests: ScreenCase {
     }
 }
 
+final class PCScreenTests: ScreenCase {
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testLookingAndTouching() {
+        launch()
+        expect("home.tile.screen").tap()
+        let picture = expect("screen.picture")
+        XCTAssertTrue(element("screen.waiting").waitForNonExistence(timeout: 15), "the picture comes")
+        self.picture("screen")
+        picture.tap()
+        element("screen.button.mode").tap()
+        self.picture("screen-pointer")
+        element("screen.button.keyboard").tap()
+        expect("remote.typing")
+        self.picture("screen-keyboard")
+        element("remote.close_keyboard").tap()
+        element("screen.close").tap()
+        expect("home.pc")
+    }
+
+    func testChoosing() {
+        launch(at: "screen")
+        XCTAssertTrue(expect("screen.picture").exists && element("screen.waiting").waitForNonExistence(timeout: 15))
+        element("screen.source").tap()
+        expect("screen.display.2")
+        picture("screen-choose")
+        element("screen.display.2").tap()
+        expectText("Screen 2")
+        picture("screen-second")
+        element("screen.menu").tap()
+        app.buttons["Picture quality"].tap()
+        expect("screen.height.720").tap()
+        picture("screen-quality")
+    }
+
+    func testButtons() {
+        launch(at: "screen")
+        expect("screen.menu").tap()
+        app.buttons["Choose the buttons"].tap()
+        expect("screen.buttons_done")
+        picture("screen-buttons")
+    }
+
+    func testSideways() {
+        launch(at: "screen")
+        expect("screen.picture")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        picture("screen-sideways", sideways: true)
+        element("screen.button.keyboard").tap()
+        expect("remote.typing")
+        picture("screen-sideways-keyboard", sideways: true)
+        app.buttons["Close the keyboard"].firstMatch.tap()
+        element("screen.hide_controls").tap()
+        expect("screen.show_controls")
+        picture("screen-sideways-bare", sideways: true)
+    }
+
+    func testStates() {
+        launch("connected", ["screen-denied"], at: "screen")
+        expect("screen.not_allowed")
+        picture("screen-not-allowed")
+        launch("connected", ["screen-failed"], at: "screen")
+        expect("screen.failed")
+        picture("screen-failed")
+        launch("connected", ["screen-locked"], at: "screen")
+        expect("screen.covered")
+        picture("screen-locked")
+        launch(at: "screen-window")
+        expect("screen.picture")
+        picture("screen-window")
+        launch("offline", at: "screen")
+        expect("reconnect")
+        picture("screen-offline")
+        launch("connected", at: "screen", look: "graphite-dark", textSize: "AccessibilityXL")
+        expect("screen.picture")
+        picture("screen-graphite-large-text")
+    }
+}
+
+final class WatchScreenTests: ScreenCase {
+    func testStream() {
+        launch("connected", ["two-players"], at: "watch")
+        expect("watch.play")
+        expectText("A talk about bees")
+        picture("watch")
+        element("watch.close").tap()
+        expect("home.pc")
+    }
+}
+
+final class DeskScreensTests: ScreenCase {
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testClockAndControls() {
+        launch("connected", ["desk-tasks"])
+        reveal("home.tile.desk").tap()
+        expect("desk.time")
+        expect("desk.tasks")
+        picture("desk")
+        element("desk.time").tap()
+        expect("desk.tray")
+        picture("desk-controls")
+        element("desk.style").tap()
+        expect("desk.dims")
+        picture("desk-customize")
+        app.swipeDown(velocity: .fast)
+        element("desk.time").tap()
+        if !element("desk.leave").waitForExistence(timeout: 3) { element("desk.time").tap() }
+        expect("desk.leave").tap()
+        expect("home.pc")
+    }
+
+    func testTasks() {
+        launch(at: "desk")
+        expect("desk.time").tap()
+        expect("desk.tasks").tap()
+        let field = expect("desk.add")
+        field.tap()
+        field.typeText("Buy milk\n")
+        expectText("Buy milk")
+        picture("desk-tasks")
+        app.buttons["Buy milk"].firstMatch.tap()
+        expect("desk.remind").tap()
+        picture("desk-task")
+        expect("desk.save").tap()
+    }
+
+    func testSidewaysAndNight() {
+        launch("connected", ["desk-tasks"], at: "desk")
+        expect("desk.time")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1.5)
+        picture("desk-sideways", sideways: true)
+        expect("desk.time").tap()
+        expect("desk.tray")
+        picture("desk-sideways-controls", sideways: true)
+        XCUIDevice.shared.orientation = .portrait
+        launch("connected", ["desk-tasks", "desk-night"], at: "desk")
+        expect("desk.time")
+        Thread.sleep(forTimeInterval: 1.5)
+        picture("desk-night")
+        launch("connected", ["desk-due"], at: "desk", look: "graphite-light")
+        expect("desk.reminder")
+        picture("desk-reminder")
+        element("desk.reminder.done").tap()
+        XCTAssertTrue(element("desk.reminder").waitForNonExistence(timeout: 5))
+        launch("offline", at: "desk")
+        expect("desk.time").tap()
+        expect("desk.wake")
+        picture("desk-offline")
+    }
+}
+
 final class DeckScreensTests: ScreenCase {
     override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait
@@ -289,7 +449,7 @@ final class DeckScreensTests: ScreenCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 1)
         XCTAssertGreaterThan(app.frame.width, app.frame.height, "Deck turns with the iPhone")
-        picture("deck-sideways")
+        picture("deck-sideways", sideways: true)
         XCUIDevice.shared.orientation = .portrait
         Thread.sleep(forTimeInterval: 1)
         app.buttons["Work"].firstMatch.tap()
@@ -527,6 +687,27 @@ final class SettingsScreensTests: ScreenCase {
         expectText("couldn't be loaded")
         picture("reports-offline")
     }
+}
+
+/// Every page once at the largest text and once in the other look: nothing cut off, nothing lost.
+final class ScreensLooksTests: ScreenCase {
+    private static let places: [(place: String, state: [String], shows: String)] = [
+        ("timeline", ["history"], "timeline.entry.9"), ("clipboard", ["history"], "clip.c0"), ("chat", ["history"], "chat.note-n3"),
+        ("deck", ["big-deck"], "deck.tile.t0"), ("controls", ["two-players"], "controls.volume"), ("pc", [], "pc_page.path"),
+        ("settings", [], "settings.pc.studio-pc"), ("doctor", [], "doctor.all_fine"), ("report", [], "report.area.files"),
+        ("reports", ["reports"], ""), ("help", [], ""), ("shortcuts", [], ""), ("about", [], "about.version"),
+    ]
+
+    private func pictures(_ name: String, look: String, textSize: String? = nil) {
+        for item in Self.places {
+            launch("connected", item.state, at: item.place, look: look, textSize: textSize)
+            if item.shows.isEmpty { Thread.sleep(forTimeInterval: 1) } else { expect(item.shows) }
+            picture("\(name)-\(item.place)")
+        }
+    }
+
+    func testLargestText() { pictures("largest", look: "bloom-light", textSize: "AccessibilityXXXL") }
+    func testGraphite() { pictures("graphite", look: "graphite-light") }
 }
 
 /// Apple's own check of what VoiceOver gets and how large the targets are.

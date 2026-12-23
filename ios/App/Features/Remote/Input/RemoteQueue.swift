@@ -11,6 +11,10 @@ enum SlideCommand: String, Sendable {
     case next, previous, start, stop, black
 }
 
+enum TouchStep: Sendable {
+    case down, move, up
+}
+
 enum MagnifyStep: String, CaseIterable, Sendable {
     case out, off, `in`
 }
@@ -33,6 +37,12 @@ enum RemoteInput: Equatable, Sendable {
     /// way to a newer one; a button's press and release each go.
     case pad(PadState, isUpdate: Bool)
     case padOff
+    /// A finger on the PC's picture, where it is there.
+    case touch(TouchStep, ScreenPoint)
+    /// The wheel at a place on the PC's picture, in notches.
+    case scrollAt(ScreenPoint, dx: Double, dy: Double)
+    /// A key of the PC's picture (`docs/protocol/mirror.md` §4): "recents" is Task View.
+    case screenKey(String)
 
     /// This input with `later` in it, when the two can go as one: movement adds up, and of the
     /// laser's places only the last counts.
@@ -40,7 +50,8 @@ enum RemoteInput: Equatable, Sendable {
         switch (self, later) {
         case let (.move(ax, ay), .move(bx, by)): .move(dx: ax + bx, dy: ay + by)
         case let (.scroll(ax, ay), .scroll(bx, by)): .scroll(dx: ax + bx, dy: ay + by)
-        case (.laser, .laser), (.pad(_, isUpdate: true), .pad(_, isUpdate: true)): later
+        case (.laser, .laser), (.pad(_, isUpdate: true), .pad(_, isUpdate: true)), (.touch(.move, _), .touch(.move, _)): later
+        case let (.scrollAt(_, ax, ay), .scrollAt(place, bx, by)): .scrollAt(place, dx: ax + bx, dy: ay + by)
         default: nil
         }
     }
@@ -48,8 +59,16 @@ enum RemoteInput: Equatable, Sendable {
     /// Whether more of the same may still go into it while it waits.
     var isUpdate: Bool {
         switch self {
-        case .move, .scroll, .laser, .pad(_, isUpdate: true): true
+        case .move, .scroll, .laser, .pad(_, isUpdate: true), .touch(.move, _), .scrollAt: true
         default: false
+        }
+    }
+
+    /// Goes out without the PC saying whether it took it.
+    var isUnanswered: Bool {
+        switch self {
+        case .touch, .scrollAt, .screenKey: true
+        default: isUpdate
         }
     }
 
@@ -63,7 +82,7 @@ enum RemoteInput: Equatable, Sendable {
     /// Goes even when the PC hung for a while: without it a button or the laser would stay on.
     var goesLate: Bool {
         switch self {
-        case .button(_, .up), .laserOff, .padOff, .gesture(.switcherDone), .said: true
+        case .button(_, .up), .laserOff, .padOff, .gesture(.switcherDone), .said, .touch(.up, _): true
         default: false
         }
     }

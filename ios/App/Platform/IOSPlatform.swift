@@ -2,6 +2,7 @@
 import Foundation
 import NectarlinkCore
 import NectarlinkShared
+import VideoToolbox
 
 /// What the core asks of the iPhone. Whatever isn't here answers "can't", from the defaults
 /// in `Packages/NectarlinkCore`.
@@ -17,6 +18,8 @@ final class IOSPlatform: Platform {
         var task: @MainActor @Sendable (String, TaskNotify) -> Void
         /// A PC asked for photos just now.
         var photosAskedFor: @MainActor @Sendable () -> Void
+        /// A PC offers to play here what plays there: its ID, its player, the title, a file.
+        var watch: @MainActor @Sendable (String, String, String?, WatchFileOffer?) -> Void = { _, _, _, _ in }
     }
 
     private let screens: Screens
@@ -77,6 +80,11 @@ final class IOSPlatform: Platform {
     func openLink(fromId: String, url: String) -> Bool {
         guard let link = URL(string: url), let scheme = link.scheme?.lowercased(), ["http", "https"].contains(scheme) else { return false }
         Task { @MainActor in screens.link(fromId, link) }
+        return true
+    }
+
+    func watchOffered(fromId: String, player: String, title: String?, file: WatchFileOffer?) -> Bool {
+        Task { @MainActor in screens.watch(fromId, player, title, file) }
         return true
     }
 
@@ -176,7 +184,9 @@ final class IOSPlatform: Platform {
 enum IOSCapabilities {
     static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
-        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk]
+        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch]
+        // A PC then sends its screen in half the data.
+        if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
         // iOS asks on the iPhone before a photo is deleted.
         if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }

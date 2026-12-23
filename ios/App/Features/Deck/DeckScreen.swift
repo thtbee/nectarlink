@@ -29,6 +29,8 @@ struct DeckScreen: View {
         .nlPage()
         .nlTitle(String(localized: "deck.title", defaultValue: "Deck"))
         .turnsWithPhone()
+        // On its side the height is for the tiles.
+        .toolbarVisibility(isSideways ? .hidden : .automatic, for: .tabBar)
         .sensoryFeedback(.impact(weight: .medium), trigger: deck.presses)
     }
 

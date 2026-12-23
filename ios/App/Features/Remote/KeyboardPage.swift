@@ -147,7 +147,7 @@ struct KeyboardPage: View {
     }
 }
 
-private struct KeyCap: View {
+struct KeyCap: View {
     let title: String
     var icon: NLIcon?
     var isOn = false

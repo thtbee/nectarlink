@@ -8,6 +8,7 @@ import SwiftUI
 /// What was copied on the devices, pinned first, then newest first.
 struct ClipboardScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.nlTheme) private var theme
     @State private var clips: [ClipboardHistoryEntry]?
     @State private var isOff = false
     @State private var search = ""
@@ -17,13 +18,14 @@ struct ClipboardScreen: View {
 
     var body: some View {
         List {
+            // In a section of its own: a card with all its corners, whatever comes after it.
+            if let pc = model.pc { Section { PasteCard(pc: pc) { message = NLMessage($0) }.listRowInsets(EdgeInsets()).nlListRow() } }
             if isOff {
                 empty(String(localized: "clipboard.off", defaultValue: "Clipboard history is off.")) {
                     NLButton(String(localized: "clipboard.turn_on", defaultValue: "Turn on")) { turnOn() }
                         .accessibilityIdentifier("clipboard.turn_on")
                 }
             } else {
-                if let pc = model.pc { PasteCard(pc: pc) { message = NLMessage($0) }.listRowInsets(EdgeInsets()) .nlListRow() }
                 if let clips {
                     let shown = ClipSearch.matching(clips, search)
                     if shown.isEmpty {
@@ -37,6 +39,7 @@ struct ClipboardScreen: View {
                             ForEach(shown, id: \.id) { clip in row(clip) }
                         } footer: {
                             NLText(String(localized: "clipboard.kept", defaultValue: "Your last 50 clips and any you pin, kept encrypted on this iPhone."), .footnote)
+                                .foregroundStyle(theme.colors.textSecondary)
                         }
                     }
                 }
@@ -220,10 +223,14 @@ struct PasteCard: View {
     let say: (String) -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isSending = false
 
     var body: some View {
-        HStack(spacing: NLSpace.sm) {
+        // At the largest text sizes the button goes under the words.
+        let arrangement = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NLSpace.sm)) : AnyLayout(HStackLayout(spacing: NLSpace.sm))
+        arrangement {
             VStack(alignment: .leading, spacing: 2) {
                 NLText(String(localized: "home.send_clipboard", defaultValue: "Send clipboard"), .headline)
                 NLText(String(localized: "home.send_clipboard_to", defaultValue: "To \(pc.name)"), .footnote, isName: true)

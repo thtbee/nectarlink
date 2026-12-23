@@ -39,7 +39,7 @@ struct SettingsScreen: View {
                 page(String(localized: "settings.connection", defaultValue: "Connection"), .wifi, .connection)
                 page(String(localized: "settings.files", defaultValue: "Files and history"), .files, .files)
                 onPC(String(localized: "on_pc.photos_title", defaultValue: "Photos on the PC"), .photos, .photos)
-                onPC(String(localized: "on_pc.contacts_title", defaultValue: "Contacts on the PC"), .permissions, .contacts)
+                onPC(String(localized: "on_pc.contacts_title", defaultValue: "Contacts on the PC"), .contacts, .contacts)
                 notifications
                 NLRow(
                     String(localized: "settings.language", defaultValue: "Language"), icon: .language,
@@ -90,13 +90,13 @@ struct SettingsScreen: View {
         let title = String(localized: "settings.notifications", defaultValue: "Notifications")
         switch model.notifier.permission {
         case .allowed:
-            NLRow(title, icon: .ring, value: String(localized: "settings.on", defaultValue: "On"), accessory: .external) { PhoneSettings.openNotifications() }
+            NLRow(title, icon: .notifications, value: String(localized: "settings.on", defaultValue: "On"), accessory: .external) { PhoneSettings.openNotifications() }
         case .undecided:
-            NLRow(title, subtitle: String(localized: "settings.notifications_why", defaultValue: "Hear when your PC sends something"), icon: .ring, value: String(localized: "settings.turn_on", defaultValue: "Turn on")) {
+            NLRow(title, subtitle: String(localized: "settings.notifications_why", defaultValue: "Hear when your PC sends something"), icon: .notifications, value: String(localized: "settings.turn_on", defaultValue: "Turn on")) {
                 Task { await model.notifier.ask() }
             }
         case .refused:
-            NLRow(title, subtitle: String(localized: "settings.off_in_ios", defaultValue: "Off in iPhone Settings"), icon: .ring, accessory: .external) { PhoneSettings.openNotifications() }
+            NLRow(title, subtitle: String(localized: "settings.off_in_ios", defaultValue: "Off in iPhone Settings"), icon: .notifications, accessory: .external) { PhoneSettings.openNotifications() }
                 .accessibilityIdentifier("settings.notifications_off")
         }
     }
@@ -144,6 +144,7 @@ struct AppearanceScreen: View {
 struct ConnectionScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @Environment(\.nlTheme) private var theme
     @State private var isSwitching = false
 
     var body: some View {
@@ -173,7 +174,7 @@ struct ConnectionScreen: View {
                 NLRow(String(localized: "doctor.title", defaultValue: "Connection Doctor"), icon: .doctor, accessory: .forward) { router.open(.doctor) }
             }
             NLText(String(localized: "connection.how", defaultValue: "iPhone pauses NectarLink a few seconds after you leave it. It connects again each time you open it, and what your PC sent meanwhile arrives then."), .footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.colors.textSecondary)
                 .padding(.horizontal, NLSpace.md)
         }
     }

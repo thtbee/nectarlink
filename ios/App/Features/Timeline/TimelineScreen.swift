@@ -37,7 +37,8 @@ struct TimelineScreen: View {
                     Section {
                         ForEach(day.entries, id: \.id) { entry in row(entry) }
                     } header: {
-                        NLSectionTitle(day.title)
+                        // Its own inset is enough: the list would add another.
+                        NLSectionTitle(day.title).listRowInsets(.horizontal, 0)
                     }
                 }
                 if list.hasMore {

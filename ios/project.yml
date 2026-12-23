@@ -103,10 +103,13 @@ targets:
         NSContactsUsageDescription: Your PC can show names from your contacts.
         NSFaceIDUsageDescription: NectarLink unlocks your PC with Face ID.
         NSMicrophoneUsageDescription: NectarLink listens while you dictate text to your PC.
+        NSAlarmKitUsageDescription: A task on your desk clock can ring until you stop it.
         NSSpeechRecognitionUsageDescription: NectarLink turns what you say into text for your PC.
         # Received files show up in the Files app.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # What a PC plays here goes on in a small window over other apps.
+        UIBackgroundModes: [audio]
         BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*]
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
         ITSAppUsesNonExemptEncryption: true
