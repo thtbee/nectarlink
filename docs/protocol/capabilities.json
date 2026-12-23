@@ -290,6 +290,11 @@
       "needed_by": ["input.magnifier: desktop"]
     },
     {
+      "id": "input.positions",
+      "doc": "With `input.inject`: types a key by where it is on the keyboard (`press`), so another PC's typing follows this one's own keyboard language",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
       "id": "link.open",
       "doc": "Opens web links sent to it",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],

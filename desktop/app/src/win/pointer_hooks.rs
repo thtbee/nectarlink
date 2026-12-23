@@ -18,8 +18,10 @@
 //! (`pointer_flow::KeyOwners`) and tells the tray's window as Windows would.
 //!
 //! Another PC beside this one (D432) takes the mouse the same way
-//! (`pointer_in` over there), and its keys as remote input (`remote.input`),
-//! with this PC's modifiers and keyboard layout.
+//! (`pointer_in` over there), and its keys as remote input (`remote.input`):
+//! by where they are on the keyboard, so they type in that PC's keyboard
+//! language (#1450), or to one that doesn't take them so (a Mac, an older
+//! NectarLink), as the text they type with this PC's.
 //!
 //! A precision touchpad's scrolling never reaches the low-level mouse hook:
 //! Windows turns the two-finger gesture into scrolling for the window under
@@ -71,17 +73,17 @@ use windows::Win32::{
         WindowsAndMessaging::{
             CURSOR_SHOWING, CURSORINFO, CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow,
             DispatchMessageW, GetClipCursor, GetCursorInfo, GetCursorPos, GetMessageW, GetSystemMetrics,
-            HC_ACTION, HHOOK, HWND_TOPMOST, IDC_ARROW, KBDLLHOOKSTRUCT, KillTimer, LLMHF_INJECTED, LWA_ALPHA,
-            LoadCursorW, MA_NOACTIVATE, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE, PeekMessageW, PostThreadMessageW,
-            RegisterClassExW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
-            SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-            SWP_SHOWWINDOW, SetCursor, SetCursorPos, SetLayeredWindowAttributes, SetTimer, SetWindowPos,
-            SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL, WINDOWPOS, WM_APP,
-            WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
-            WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN,
-            WM_RBUTTONUP, WM_SETCURSOR, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_TIMER, WM_WINDOWPOSCHANGED,
-            WM_XBUTTONDOWN, WM_XBUTTONUP, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-            WS_EX_TOPMOST, WS_POPUP,
+            HC_ACTION, HHOOK, HWND_TOPMOST, IDC_ARROW, KBDLLHOOKSTRUCT, KillTimer, LLKHF_EXTENDED,
+            LLMHF_INJECTED, LWA_ALPHA, LoadCursorW, MA_NOACTIVATE, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE,
+            PeekMessageW, PostThreadMessageW, RegisterClassExW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
+            SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE,
+            SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SetCursor, SetCursorPos,
+            SetLayeredWindowAttributes, SetTimer, SetWindowPos, SetWindowsHookExW, UnhookWindowsHookEx,
+            WH_KEYBOARD_LL, WH_MOUSE_LL, WINDOWPOS, WM_APP, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN,
+            WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE,
+            WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSKEYDOWN, WM_SYSKEYUP,
+            WM_TIMER, WM_WINDOWPOSCHANGED, WM_XBUTTONDOWN, WM_XBUTTONUP, WNDCLASSEXW, WS_EX_LAYERED,
+            WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
         },
     },
 };
@@ -90,8 +92,8 @@ use windows::core::w;
 use super::edge_drop;
 use crate::pointer_flow::{
     self, Accents, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, FacingEdge, Held, KeyAction, KeyEvent,
-    KeyOwners, KeyTo, LagLog, Late, NearEdge, OnPhone, Paging, PcKey, Report, Seen, Shortcut, Side, Stroke,
-    Typed, vk,
+    KeyOwners, KeyTo, LagLog, Late, Lone, NearEdge, OnPhone, Paging, PcKey, Report, Seen, Shortcut, Side,
+    Stroke, Typed, vk,
 };
 
 /// What the hooks saw, and what came back from the phone.
@@ -117,6 +119,8 @@ enum Event {
     Key {
         code: u16,
         scan: u16,
+        /// Its scan code comes after an `E0`.
+        extended: bool,
         down: bool,
     },
     /// The phone's answer to the handoff with this number.
@@ -816,7 +820,10 @@ fn key_for_the_pc(info: &KBDLLHOOKSTRUCT, down: bool) -> bool {
     };
     let to = REMOTE_KEYS.with_borrow_mut(|keys| keys.key(event, &lock(&SHORTCUTS)));
     match to {
-        KeyTo::Phone | KeyTo::Both => queue(Event::Key { code, scan: info.scanCode as u16, down }),
+        KeyTo::Phone | KeyTo::Both => {
+            let extended = info.flags.contains(LLKHF_EXTENDED);
+            queue(Event::Key { code, scan: info.scanCode as u16, extended, down });
+        }
         KeyTo::Shortcut(id) => {
             queue(Event::Fired);
             super::tray::shortcut_pressed(id);
@@ -1068,6 +1075,11 @@ struct Mods {
     win: bool,
     /// Win went down and nothing else since: on its own, it opens Start.
     win_alone: bool,
+    /// The right Alt, AltGr where the language here has one. `alt` is set too,
+    /// and there `ctrl`, which Windows then makes up.
+    altgr: bool,
+    /// Caps Lock is down: it repeats, and turns over only once.
+    caps_down: bool,
     /// Accents that wait for their letter. Dropped with these as the mouse goes over anew.
     accents: Accents,
 }
@@ -1077,8 +1089,18 @@ impl Mods {
         match code {
             vk::SHIFT | vk::LSHIFT | vk::RSHIFT => self.shift = down,
             vk::CONTROL | vk::LCONTROL | vk::RCONTROL => self.ctrl = down,
-            vk::MENU | vk::LMENU | vk::RMENU => self.alt = down,
-            vk::CAPITAL if down => self.caps = !self.caps,
+            vk::MENU | vk::LMENU | vk::RMENU => {
+                self.alt = down;
+                if code == vk::RMENU {
+                    self.altgr = down;
+                }
+            }
+            vk::CAPITAL => {
+                if down && !self.caps_down {
+                    self.caps = !self.caps;
+                }
+                self.caps_down = down;
+            }
             vk::LWIN | vk::RWIN => {
                 self.win = down;
                 if down {
@@ -1100,12 +1122,21 @@ impl Mods {
             win: mods & pointer_flow::MOD_WIN != 0,
             caps,
             win_alone: false,
+            altgr: mods & pointer_flow::MOD_ALT != 0 && held_on_the_pc(vk::RMENU),
+            caps_down: false,
             accents: Accents::default(),
         }
     }
 
     fn held(&self) -> Held {
         Held { ctrl: self.ctrl, alt: self.alt, shift: self.shift, win: self.win }
+    }
+
+    /// What's held besides the right Alt, for a key that goes by its position:
+    /// with that one held, Ctrl and Alt come from it.
+    fn held_with_altgr(&self) -> Held {
+        let own = !self.altgr;
+        Held { ctrl: self.ctrl && own, alt: self.alt && own, shift: self.shift, win: self.win }
     }
 
     /// What the key types on the PC's keyboard layout, with these held: with
@@ -1217,6 +1248,11 @@ struct Flow {
     /// Another PC, not a phone (D432). Asked each time the mouse goes over:
     /// at startup the paired devices aren't loaded yet (#1450).
     to_pc: bool,
+    /// That PC takes keys by where they are on the keyboard (#1450). Asked
+    /// each time too: it may have been updated.
+    by_position: bool,
+    /// Modifiers pressed on their own there.
+    lone: Lone,
     /// Counts the times the mouse went over, so an answer or a failed send
     /// from an earlier time doesn't act on this one.
     handoff: u32,
@@ -1245,6 +1281,11 @@ impl Drop for GiveBackOnPanic {
     }
 }
 
+/// Whether `device` types a key by where it is on the keyboard.
+fn takes_positions(device: DeviceId) -> bool {
+    crate::core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::INPUT_POSITIONS))
+}
+
 /// Whether `device` is a PC (a desktop or laptop) rather than a phone.
 fn is_pc(device: DeviceId) -> bool {
     use nectarlink_core::DeviceKind;
@@ -1265,6 +1306,8 @@ impl Flow {
             mods: Mods::default(),
             events,
             to_pc: false,
+            by_position: false,
+            lone: Lone::default(),
             handoff: 0,
             cant_say_where: false,
             came_from: None,
@@ -1405,6 +1448,8 @@ impl Flow {
                 ON_PHONE.store(true, Ordering::Release);
                 // Asked once the hook sends releases here too, so none is missed.
                 self.mods = Mods::already_held(mods_on_the_pc(), caps);
+                self.lone = Lone::default();
+                self.by_position = self.to_pc && takes_positions(self.device);
                 // A touchpad's scrolling goes to the window under the cursor.
                 catch_scroll(Some((cx, cy)));
                 crate::input_share::enter_remote(self.device);
@@ -1524,6 +1569,7 @@ impl Flow {
             (State::OnPhone { track, out, buttons, drag, paging, .. }, Event::Button(bit, down)) => {
                 if down {
                     paging.stop();
+                    self.lone.spoil();
                 }
                 if bit == 1 && !self.to_pc {
                     if down && *buttons == 0 && crate::settings::beside_drag_to_scroll(&self.device) {
@@ -1541,6 +1587,7 @@ impl Flow {
             }
             (State::OnPhone { out, buttons, paging, .. }, Event::Wheel(notches)) => {
                 paging.stop();
+                self.lone.spoil();
                 let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons: *buttons, wheel: notches }));
             }
             (State::OnPhone { out, .. }, Event::BackButton) => {
@@ -1555,9 +1602,12 @@ impl Flow {
                 };
                 let _ = out.send(back);
             }
-            (State::OnPhone { .. }, Event::Key { code, scan, down }) => self.key(code, scan, down),
+            (State::OnPhone { .. }, Event::Key { code, scan, extended, down }) => {
+                self.key(code, scan, extended, down)
+            }
             (_, Event::Fired) => {
                 self.mods.win_alone = false;
+                self.lone.spoil();
                 self.mods.accents.forget();
             }
             (State::Watching(_), Event::Switch) => self.go_over_from_here(),
@@ -1591,10 +1641,14 @@ impl Flow {
         }
     }
 
-    fn key(&mut self, code: u16, scan: u16, down: bool) {
+    fn key(&mut self, code: u16, scan: u16, extended: bool, down: bool) {
         let win_alone = self.mods.win_alone;
+        let caps_repeats = code == vk::CAPITAL && down && self.mods.caps_down;
         self.mods.key(code, down);
         if self.to_pc {
+            if self.by_position && !caps_repeats && self.press(code, scan, extended, down) {
+                return;
+            }
             return self.pc_key(code, scan, down, win_alone);
         }
         let State::OnPhone { out, paging, .. } = &mut self.state else { return };
@@ -1638,6 +1692,47 @@ impl Flow {
         if let Some(input) = input {
             let _ = out.send(Out::Input(input));
         }
+    }
+
+    /// A key for a PC that takes them by where they are on the keyboard
+    /// (#1450): whether it went there so. Those without a language (Enter, the
+    /// arrows, a shortcut's letter) go by name instead, as ever.
+    fn press(&mut self, code: u16, scan: u16, extended: bool, down: bool) -> bool {
+        use nectarlink_core::key_positions;
+        let position = pointer_flow::key_position(code, scan, extended);
+        let modifier = position.filter(|&at| key_positions::is_modifier(at));
+        if modifier.is_none() && !pointer_flow::is_altgr_ctrl(code, scan) && down {
+            self.lone.spoil();
+        }
+        // The Hangul key is where the right Alt is, and types as any other.
+        if let Some(at) = modifier.filter(|_| vk::is_modifier(code)) {
+            let Some((at, mods)) = self.lone.key(at, down, self.mods.held()) else { return true };
+            return self.send_press(at, mods, false);
+        }
+        let Some(at) = position.filter(|_| down) else { return false };
+        let held = self.mods.held_with_altgr();
+        let by_name = match pointer_flow::pc_key(code, self.mods.held()) {
+            PcKey::Text => false,
+            // Caps Lock, the one modifier here that isn't held.
+            PcKey::Ignore if at == key_positions::CAPS_LOCK => false,
+            PcKey::Key(_) | PcKey::Ignore => !self.mods.altgr || held.win,
+            PcKey::Leave => true,
+        };
+        if by_name {
+            return false;
+        }
+        self.mods.accents.forget();
+        self.send_press(at, held.mods(), self.mods.altgr)
+    }
+
+    /// Sends a press; whether there's a PC to send it to.
+    fn send_press(&self, at: u16, mods: Vec<nectarlink_core::KeyMod>, altgr: bool) -> bool {
+        let State::OnPhone { out, .. } = &self.state else { return false };
+        let press = nectarlink_core::RemoteInput::Press { at, mods, altgr, caps: self.mods.caps };
+        if press.is_valid() {
+            let _ = out.send(Out::Remote(press));
+        }
+        true
     }
 
     /// A key while the mouse is on another PC (D432).
@@ -1948,6 +2043,8 @@ mod tests {
             mods: Mods::default(),
             events,
             to_pc: false,
+            by_position: false,
+            lone: Lone::default(),
             handoff: 1,
             cant_say_where: false,
             came_from: None,
@@ -1993,6 +2090,8 @@ mod tests {
             mods: Mods::default(),
             events,
             to_pc: false,
+            by_position: false,
+            lone: Lone::default(),
             handoff: 1,
             cant_say_where: false,
             came_from: None,
@@ -2032,7 +2131,7 @@ mod tests {
     /// Reels stopped between two and the keys then did nothing (#1633).
     #[test]
     fn page_keys_send_a_page_each_whatever_comes_between() {
-        let key = |code, down| Event::Key { code, scan: 0, down };
+        let key = |code, down| Event::Key { code, scan: 0, extended: false, down };
         let (mut flow, mut sent) = on_phone();
         let mut now = Instant::now();
         flow.handle(key(vk::NEXT, true));
@@ -2074,7 +2173,7 @@ mod tests {
         let (mut flow, mut sent) = on_phone();
         let (events, rx) = mpsc::channel();
         for down in [true, false, true, false] {
-            flow.handle(Event::Key { code: vk::NEXT, scan: 0, down });
+            flow.handle(Event::Key { code: vk::NEXT, scan: 0, extended: false, down });
         }
         assert_eq!(pages(&mut sent), [(true, true)]);
         let ends = std::thread::spawn(move || {
@@ -2200,7 +2299,7 @@ mod tests {
     fn win_let_go_after_a_shortcut_opens_nothing_on_the_other_pc() {
         let (mut flow, mut sent) = on_phone();
         flow.to_pc = true;
-        let win = |down| Event::Key { code: vk::LWIN, scan: 0, down };
+        let win = |down| Event::Key { code: vk::LWIN, scan: 0, extended: false, down };
         flow.handle(win(true));
         flow.handle(Event::Fired);
         flow.handle(win(false));
@@ -2208,6 +2307,112 @@ mod tests {
         flow.handle(win(true));
         flow.handle(win(false));
         assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(_)]), "on its own it opens Start there");
+    }
+
+    /// What reached a PC that takes keys by their position, or doesn't, of
+    /// `keys`: code, scan code, extended, down.
+    fn typed_there(by_position: bool, keys: &[(u16, u16, bool, bool)]) -> Vec<nectarlink_core::RemoteInput> {
+        let (mut flow, mut sent) = on_phone();
+        (flow.to_pc, flow.by_position) = (true, by_position);
+        for &(code, scan, extended, down) in keys {
+            flow.handle(Event::Key { code, scan, extended, down });
+        }
+        let sent = sent_to(&mut sent).into_iter().filter_map(|out| match out {
+            Out::Remote(input) => Some(input),
+            _ => None,
+        });
+        sent.collect()
+    }
+
+    /// The keys a language gives their meaning go by where they are, and the
+    /// rest by name, as to any PC (#1450).
+    #[test]
+    fn typing_on_another_pc_goes_by_the_keys_place() {
+        use nectarlink_core::{KeyMod, RemoteInput};
+        let press =
+            |at, mods: &[KeyMod], altgr, caps| RemoteInput::Press { at, mods: mods.to_vec(), altgr, caps };
+        let key = |key: &str, mods: &[KeyMod]| RemoteInput::Key { key: key.into(), mods: mods.to_vec() };
+        const Q: (u16, u16) = (0x51, 0x10);
+        let tap = |(code, scan): (u16, u16)| [(code, scan, false, true), (code, scan, false, false)];
+        let within = |(code, scan, extended): (u16, u16, bool), inner: &[(u16, u16, bool, bool)]| {
+            [&[(code, scan, extended, true)][..], inner, &[(code, scan, extended, false)]].concat()
+        };
+        const SHIFT: (u16, u16, bool) = (vk::LSHIFT, 0x2A, false);
+        const CTRL: (u16, u16, bool) = (vk::LCONTROL, 0x1D, false);
+        const ALTGR: (u16, u16, bool) = (vk::RMENU, 0x38, true);
+
+        assert_eq!(typed_there(true, &tap(Q)), [press(0x10, &[], false, false)]);
+        assert_eq!(typed_there(true, &within(SHIFT, &tap(Q))), [press(0x10, &[KeyMod::Shift], false, false)]);
+        // Held, it's pressed again each time it repeats.
+        let held = [(0x51, 0x10, false, true); 3];
+        assert_eq!(typed_there(true, &held), vec![press(0x10, &[], false, false); 3]);
+        // A dead key is that PC's to compose.
+        assert_eq!(
+            typed_there(true, &[tap((0xBA, 0x27)), tap((0x49, 0x17))].concat()),
+            [press(0x27, &[], false, false), press(0x17, &[], false, false)]
+        );
+        // AltGr with the Ctrl Windows makes up, and the right Alt without.
+        let made_up = [(vk::LCONTROL, 0x21D, false, true)];
+        let altgr_q = [&made_up[..], &within(ALTGR, &tap(Q))].concat();
+        assert_eq!(typed_there(true, &altgr_q), [press(0x10, &[], true, false)]);
+        assert_eq!(typed_there(true, &within(ALTGR, &tap(Q))), [press(0x10, &[], true, false)]);
+        // Shortcuts by their letter, and what has no language by name.
+        assert_eq!(typed_there(true, &within(CTRL, &tap((0x43, 0x2E)))), [key("c", &[KeyMod::Ctrl])]);
+        assert_eq!(
+            typed_there(true, &[tap((vk::RETURN, 0x1C)), tap((vk::BACK, 0x0E))].concat()),
+            [key("enter", &[]), key("backspace", &[])]
+        );
+        // The number pad with Num Lock on here, and off.
+        assert_eq!(typed_there(true, &tap((0x67, 0x47))), [press(0x47, &[], false, false)]);
+        assert_eq!(typed_there(true, &tap((vk::HOME, 0x47))), [key("home", &[])]);
+        // Win on its own still opens Start there.
+        assert_eq!(typed_there(true, &within((vk::LWIN, 0x5B, true), &[])), [key("win", &[])]);
+        // To a PC from before this, never.
+        let old = typed_there(false, &[tap(Q), tap((vk::RETURN, 0x1C))].concat());
+        assert!(!old.iter().any(|input| matches!(input, RemoteInput::Press { .. })), "{old:?}");
+        assert_eq!(old.last(), Some(&key("enter", &[])));
+    }
+
+    #[test]
+    fn the_language_and_caps_lock_switch_there() {
+        use nectarlink_core::{KeyMod, RemoteInput, key_positions};
+        let alt_shift = [
+            (vk::LMENU, 0x38, false, true),
+            (vk::LSHIFT, 0x2A, false, true),
+            (vk::LSHIFT, 0x2A, false, false),
+            (vk::LMENU, 0x38, false, false),
+        ];
+        let switch = RemoteInput::Press {
+            at: key_positions::LEFT_SHIFT,
+            mods: vec![KeyMod::Alt],
+            altgr: false,
+            caps: false,
+        };
+        assert_eq!(typed_there(true, &alt_shift), [switch]);
+        assert!(typed_there(false, &alt_shift).is_empty(), "as before");
+
+        // Held down it repeats, and turns over once.
+        let caps = [
+            (vk::CAPITAL, 0x3A, false, true),
+            (vk::CAPITAL, 0x3A, false, true),
+            (vk::CAPITAL, 0x3A, false, false),
+            (0x51, 0x10, false, true),
+        ];
+        let press = |at| RemoteInput::Press { at, mods: vec![], altgr: false, caps: true };
+        assert_eq!(typed_there(true, &caps), [press(key_positions::CAPS_LOCK), press(0x10)]);
+
+        // Shift for a click isn't one on its own.
+        let (mut flow, mut sent) = on_phone();
+        (flow.to_pc, flow.by_position) = (true, true);
+        let shift = |down| Event::Key { code: vk::LSHIFT, scan: 0x2A, extended: false, down };
+        flow.handle(shift(true));
+        flow.handle(Event::Button(1, true));
+        flow.handle(Event::Button(1, false));
+        flow.handle(shift(false));
+        assert!(!sent_to(&mut sent).iter().any(|out| matches!(out, Out::Remote(_))));
+        flow.handle(shift(true));
+        flow.handle(shift(false));
+        assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(RemoteInput::Press { .. })]));
     }
 
     /// A layout with the Greek tone, and whether to unload it: one this PC has
@@ -2273,9 +2478,9 @@ mod tests {
                 flow.to_pc = to_pc;
                 flow.mods.accents.key(1, Stroke::default(), |_| Typed::Waits);
                 // Shift on its own is for the next letter.
-                flow.handle(Event::Key { code: vk::LSHIFT, scan: 0x2A, down: true });
+                flow.handle(Event::Key { code: vk::LSHIFT, scan: 0x2A, extended: false, down: true });
                 assert!(flow.mods.accents.any_waiting());
-                flow.handle(Event::Key { code: between, scan: 0, down: true });
+                flow.handle(Event::Key { code: between, scan: 0, extended: false, down: true });
                 assert!(!flow.mods.accents.any_waiting());
             }
             let (mut flow, _sent) = on_phone();

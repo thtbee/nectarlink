@@ -7,8 +7,8 @@
 //!
 //! The cursor is placed where it should be rather than nudged, so this PC's
 //! pointer speed and acceleration don't change the distances the other PC
-//! counts. Its keys come as remote input (`remote.input`), like a phone's
-//! keyboard.
+//! counts. Its keys come as remote input (`remote.input`), by where they are
+//! on the keyboard where this PC takes them so (#1450).
 
 use std::{
     sync::{LazyLock, Mutex},
@@ -121,6 +121,7 @@ fn let_go_when_ready() {
 
 /// The other PC's mouse comes in at `edge`, `y` of the way down.
 pub fn enter(from: &DeviceId, edge: PointerEdge, y: f32) -> Result<PointerScreen, String> {
+    crate::remote::forget_caps(*from);
     enter_with(
         from,
         edge,
@@ -312,6 +313,7 @@ pub fn clear_held_buttons() {
 pub fn leave(from: &DeviceId) {
     leave_with(from, let_go);
     crate::remote::forget_pointer_peer(*from);
+    crate::remote::forget_caps(*from);
     let late = took().finish();
     if let Some(late) = late {
         slow_here(late);

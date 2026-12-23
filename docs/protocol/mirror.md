@@ -370,7 +370,8 @@ t = "pointer.leave"          b = {}
 - A phone takes it while `mirroring` is on for that PC. A PC takes another
   PC's mouse only while `remote_input` is on for it: the first
   `pointer.enter` while it's off is `DENIED` and asks the user once, like
-  `remote.check`. Keys to a PC go as `remote.input` ([remote.md](remote.md));
+  `remote.check`. Keys to a PC go as `remote.input` ([remote.md](remote.md)),
+  by their position where it offers `input.positions` (§3.4 there);
   to a phone, as `mirror.input` `key` and `text`. Page Up and Page Down go to a
   phone as one `mirror.input` `scroll` each, at the pointer, with `page` set
   unless a mouse button is held. The PC leaves 600 ms from one to the next, so

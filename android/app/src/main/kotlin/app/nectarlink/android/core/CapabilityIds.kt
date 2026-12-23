@@ -285,6 +285,12 @@ object CapabilityIds {
     const val INPUT_MAGNIFIER = "input.magnifier"
 
     /**
+     * With `input.inject`: types a key by where it is on the keyboard (`press`), so another PC's
+     * typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
+     */
+    const val INPUT_POSITIONS = "input.positions"
+
+    /**
      * Opens web links sent to it. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
      * device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links: peer.
      */
@@ -886,6 +892,7 @@ object CapabilityIds {
         INPUT_GESTURES,
         INPUT_INJECT,
         INPUT_MAGNIFIER,
+        INPUT_POSITIONS,
         LINK_OPEN,
         MEDIA_CONTROL,
         MEDIA_REMOTE,

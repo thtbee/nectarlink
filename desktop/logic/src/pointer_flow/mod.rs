@@ -19,6 +19,7 @@ mod keys;
 mod lag;
 mod motion;
 mod paging;
+mod positions;
 mod watch;
 mod zone;
 
@@ -27,6 +28,7 @@ pub use keys::*;
 pub use lag::*;
 pub use motion::*;
 pub use paging::*;
+pub use positions::*;
 pub use watch::*;
 pub use zone::*;
 
@@ -84,6 +86,8 @@ pub mod vk {
     pub const RCONTROL: u16 = 0xA3;
     pub const LMENU: u16 = 0xA4;
     pub const RMENU: u16 = 0xA5;
+    /// Not a key: a character a program types.
+    pub const PACKET: u16 = 0xE7;
 
     pub fn is_modifier(code: u16) -> bool {
         matches!(

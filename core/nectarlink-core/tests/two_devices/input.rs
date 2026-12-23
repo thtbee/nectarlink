@@ -692,3 +692,28 @@ async fn the_magnifier_steps_reach_a_pc_that_offers_it_and_one_that_cannot_says_
     assert!(matches!(phone.node.remote_input(pc_id, zoom_in).await, Err(Error::Denied)));
     assert_eq!(pc.platform.remote_inputs.lock().unwrap().len(), 3);
 }
+
+/// Keys by position (#1450) reach a PC that offers it, and one from before it
+/// isn't sent any: typing there goes as text.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_goes_by_its_position_only_to_a_pc_that_offers_it() {
+    use nectarlink_core::{INPUT_INJECT, INPUT_POSITIONS, KeyMod, RemoteInput};
+    let press = RemoteInput::Press { at: 0x1E, mods: vec![KeyMod::Shift], altgr: false, caps: true };
+    for offers in [false, true] {
+        let mut pc = device_with("Laptop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+        let caps: &[&str] = if offers { &[INPUT_INJECT, INPUT_POSITIONS] } else { &[INPUT_INJECT] };
+        let mut other = device_with("Desktop", DeviceKind::Desktop, caps).await;
+        pair_qr(&mut pc, &mut other).await;
+        let other_id = other.node.device_id();
+        other.node.set_device_toggle(pc.node.device_id(), "remote_input", true).unwrap();
+        assert_eq!(pc.node.peer_offers(other_id, INPUT_POSITIONS), offers);
+        let sent = with_timeout("press", pc.node.remote_input(other_id, press.clone())).await;
+        if offers {
+            sent.unwrap();
+            assert_eq!(*other.platform.remote_inputs.lock().unwrap(), [press.clone()]);
+        } else {
+            assert!(matches!(sent, Err(Error::Unsupported)));
+            assert!(other.platform.remote_inputs.lock().unwrap().is_empty());
+        }
+    }
+}

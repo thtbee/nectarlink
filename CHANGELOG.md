@@ -31,6 +31,10 @@ change things that need a step from you, and its notes say so.
   the phone. Thanks to [@hichamb1](https://github.com/hichamb1) for the idea
   ([#1411](https://github.com/thtbee/nectarlink/issues/1411),
   [#1633](https://github.com/thtbee/nectarlink/issues/1633)).
+- **Type on the PC beside yours in its own keyboard language.** Switch the language there and your keys
+  follow, with its accents and input methods. Both PCs need this version; a Mac still gets your own
+  layout. Thanks to [@ildrosos](https://github.com/ildrosos) for the idea
+  ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
 - **The laser dot shows on Hyprland, KDE Plasma, Sway and Niri.** Nectar Island and the Shelf dock at
   the screen's edge there too, clear of your bar, in every Linux download. Window rules you made for
   them no longer apply; `NECTARLINK_DISABLE_LAYER_SHELL=1` brings the regular windows back. Thanks to

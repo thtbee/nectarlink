@@ -155,6 +155,52 @@ mod tests {
     }
 
     #[test]
+    fn a_key_pressed_by_its_position_says_no_more_than_it_has_to() {
+        let text = |s: &str| ciborium::Value::Text(s.into());
+        let q = RemoteInput::Press { at: 0x10, mods: vec![], altgr: false, caps: false };
+        let env = Envelope::new(types::REMOTE_INPUT, &q).unwrap();
+        assert_eq!(
+            env.body_value().unwrap().unwrap(),
+            ciborium::Value::Map(vec![
+                (text("type"), text("press")),
+                (text("at"), ciborium::Value::Integer(0x10.into())),
+            ])
+        );
+        assert_eq!(env.body::<RemoteInput>().unwrap(), q);
+        let all = RemoteInput::Press { at: 0xE038, mods: vec![KeyMod::Shift], altgr: true, caps: true };
+        let env = Envelope::new(types::REMOTE_INPUT, &all).unwrap();
+        assert_eq!(env.body::<RemoteInput>().unwrap(), all);
+        for press in [&q, &all] {
+            assert!(press.is_valid() && press.is_control_allowed() && !press.is_datagram_allowed());
+            // What was typed stays out of the log (v0 §11).
+            assert_eq!(format!("{press:?}"), "Press");
+        }
+    }
+
+    #[test]
+    fn only_keys_a_language_gives_their_meaning_are_pressed_by_position() {
+        let valid = |at, mods: &[KeyMod]| {
+            RemoteInput::Press { at, mods: mods.to_vec(), altgr: false, caps: false }.is_valid()
+        };
+        // Q, the key beside a European left Shift, Space, the number pad, Caps Lock,
+        // Hangul, Yen, and the modifiers.
+        for at in [0x10, 0x56, 0x39, 0x47, 0x53, 0xE035, 0x3A, 0x72, 0xF2, 0x7D, 0x2A, 0xE038] {
+            assert!(valid(at, &[]), "{at:#x}");
+        }
+        // Esc, Enter, Num Lock, F1, the arrows, Win, Sleep: by name, or not at all.
+        for at in [0, 0x01, 0x1C, 0x45, 0x3B, 0xE048, 0xE05B, 0xE05F, 0xE010, 0x80, 0xFFFF] {
+            assert!(!valid(at, &[]), "{at:#x}");
+        }
+        assert!(valid(0x10, &[KeyMod::Ctrl, KeyMod::Alt, KeyMod::Shift]));
+        assert!(!valid(0x10, &[KeyMod::Shift, KeyMod::Shift]));
+
+        let digits: Vec<u8> = (0x47..=0x53).filter_map(key_positions::pad_digit).collect();
+        assert_eq!(digits, [7, 8, 9, 4, 5, 6, 1, 2, 3, 0]);
+        assert_eq!(key_positions::pad_digit(0x4A), None, "minus");
+        assert_eq!(key_positions::pad_digit(0x08), None, "the 7 over the letters");
+    }
+
+    #[test]
     fn a_magnifier_step_is_a_plain_control_input() {
         for (action, name) in
             [(MagnifyAction::In, "in"), (MagnifyAction::Out, "out"), (MagnifyAction::Off, "off")]

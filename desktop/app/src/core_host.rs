@@ -384,6 +384,8 @@ trait SwitchChecks {
     fn input_available(&self) -> bool;
     /// A virtual gamepad can be plugged in.
     fn gamepad_supported(&self) -> bool;
+    /// A key can be pressed by where it is on the keyboard.
+    fn positions_available(&self) -> bool;
     /// The screen magnifier can be driven.
     fn magnifier_available(&self) -> bool;
     /// The phone's stylus can drive a pen tablet here.
@@ -421,6 +423,16 @@ impl SwitchChecks for SystemChecks {
 
     fn gamepad_supported(&self) -> bool {
         crate::gamepad::is_supported()
+    }
+
+    #[cfg(windows)]
+    fn positions_available(&self) -> bool {
+        true
+    }
+
+    #[cfg(target_os = "linux")]
+    fn positions_available(&self) -> bool {
+        crate::platform::input::positions_available()
     }
 
     fn magnifier_available(&self) -> bool {
@@ -473,6 +485,9 @@ fn push_switch_capabilities(
             caps.push(cap::INPUT_GAMEPAD.into());
         }
         caps.push(cap::INPUT_GESTURES.into());
+        if checks.positions_available() {
+            caps.push(cap::INPUT_POSITIONS.into());
+        }
         if checks.magnifier_available() {
             caps.push(cap::INPUT_MAGNIFIER.into());
         }
@@ -1660,6 +1675,7 @@ mod capability_tests {
             (nectarlink_core::INPUT_INJECT, "input.inject"),
             (nectarlink_core::INPUT_GAMEPAD, "input.gamepad"),
             (nectarlink_core::INPUT_GESTURES, "input.gestures"),
+            (nectarlink_core::INPUT_POSITIONS, "input.positions"),
             (nectarlink_core::INPUT_MAGNIFIER, "input.magnifier"),
             (nectarlink_core::MIRROR_PEN, "mirror.pen"),
         ];
@@ -1678,6 +1694,7 @@ mod capability_tests {
         Camera,
         Input,
         Gamepad,
+        Positions,
         Magnifier,
         Pen,
     }
@@ -1692,6 +1709,7 @@ mod capability_tests {
         camera: bool,
         input: bool,
         gamepad: bool,
+        positions: bool,
         magnifier: bool,
         pen: bool,
         asked: std::cell::RefCell<Vec<Asked>>,
@@ -1707,6 +1725,7 @@ mod capability_tests {
                 camera: answer,
                 input: answer,
                 gamepad: answer,
+                positions: answer,
                 magnifier: answer,
                 pen: answer,
                 asked: Default::default(),
@@ -1744,6 +1763,10 @@ mod capability_tests {
 
         fn gamepad_supported(&self) -> bool {
             self.ask(Asked::Gamepad, self.gamepad)
+        }
+
+        fn positions_available(&self) -> bool {
+            self.ask(Asked::Positions, self.positions)
         }
 
         fn magnifier_available(&self) -> bool {
@@ -1814,8 +1837,14 @@ mod capability_tests {
     #[cfg(any(windows, target_os = "linux"))]
     #[test]
     fn the_remote_input_switch_offers_input_where_it_can_be_injected() {
-        let answers =
-            Answers { input: true, gamepad: true, magnifier: true, pen: true, ..Answers::default() };
+        let answers = Answers {
+            input: true,
+            gamepad: true,
+            positions: true,
+            magnifier: true,
+            pen: true,
+            ..Answers::default()
+        };
         assert_eq!(
             switched(false, true, &answers),
             [
@@ -1823,16 +1852,18 @@ mod capability_tests {
                 "input.inject",
                 "input.gamepad",
                 "input.gestures",
+                "input.positions",
                 "input.magnifier",
                 "mirror.pen"
             ]
         );
         assert_eq!(
             answers.asked(),
-            [Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Magnifier, Asked::Pen]
+            [Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Positions, Asked::Magnifier, Asked::Pen]
         );
 
-        // Gestures come with input; the gamepad, magnifier and pen only where they work.
+        // Gestures come with input; the gamepad, keys by position, magnifier and pen
+        // only where they work.
         let answers = Answers { input: true, ..Answers::default() };
         assert_eq!(switched(false, true, &answers), ["mirror.input", "input.inject", "input.gestures"]);
 
@@ -1857,6 +1888,7 @@ mod capability_tests {
             "input.inject",
             "input.gamepad",
             "input.gestures",
+            "input.positions",
             "input.magnifier",
             "mirror.pen",
         ]);
@@ -1864,7 +1896,14 @@ mod capability_tests {
         let mut asked = vec![Asked::Capture];
         #[cfg(target_os = "linux")]
         asked.push(Asked::Wayland);
-        asked.extend([Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Magnifier, Asked::Pen]);
+        asked.extend([
+            Asked::Camera,
+            Asked::Input,
+            Asked::Gamepad,
+            Asked::Positions,
+            Asked::Magnifier,
+            Asked::Pen,
+        ]);
         assert_eq!(answers.asked(), asked);
     }
 
