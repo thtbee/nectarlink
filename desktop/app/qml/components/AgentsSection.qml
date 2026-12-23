@@ -502,8 +502,9 @@ Column {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         variant: "text"
                         size: "sm"
-                        text: qsTr("Remove")
-                        Accessible.name: qsTr("Remove %1").arg(modelData.name)
+                        // "Remove" alone, next to a folder, reads as deleting the folder in some languages.
+                        text: qsTranslate("SettingsPage", "Remove from list")
+                        Accessible.name: text + ": " + modelData.name
                         onClicked: Agents.removeSendFolder(modelData.path)
                     }
                 }

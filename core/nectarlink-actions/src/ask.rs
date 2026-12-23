@@ -18,7 +18,7 @@ use crate::{
     untrusted::{one_line, spelled_out},
 };
 
-type Line = (String, String);
+pub(crate) type Line = (String, String);
 
 /// The lines for one call.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

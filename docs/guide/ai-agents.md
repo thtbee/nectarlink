@@ -36,7 +36,7 @@ The list is empty at first, so NectarLink asks before an agent sends any file fr
 devices.
 
 1. In **Settings › AI agents**, click **Add folder** and pick one. Everything in it counts, also in folders inside it.
-2. **Remove** takes a folder off the list again.
+2. **Remove from list** takes a folder off again. The folder itself stays.
 
 For a file from anywhere else, a window names the file, its folder and the agent that asks:
 

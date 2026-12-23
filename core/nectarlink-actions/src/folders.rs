@@ -13,6 +13,7 @@ use std::path::{Component, Path, PathBuf, Prefix};
 use serde_json::Value;
 
 use crate::{
+    ask::Line,
     error::ActionError,
     paths,
     store::{Store, StoreError},
@@ -90,7 +91,7 @@ impl Sending {
     /// The window's lines about the files: which ones, and the folder they're in.
     /// First what's always in view, then the rest. The same ones whether or not
     /// the folder is chosen by now.
-    pub fn lines(&self) -> (Vec<(String, String)>, Vec<(String, String)>) {
+    pub fn lines(&self) -> (Vec<Line>, Vec<Line>) {
         let line = |label: &str, value: String| (label.to_owned(), value);
         let mut target = Vec::new();
         let mut rest = Vec::new();

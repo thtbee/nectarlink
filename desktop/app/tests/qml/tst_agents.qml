@@ -128,7 +128,7 @@ Item {
             Agents.sendFolders = JSON.stringify([{ path: "\\\\?\\C:\\Work", name: "C:\\Work" }])
             tryVerify(() => root.find(section, i => i.text === "C:\\Work") !== null)
             verify(row.description.indexOf("None yet") < 0)
-            root.find(section, i => i.text === "Remove" && i.clicked !== undefined).clicked()
+            root.find(section, i => i.text === "Remove from list" && i.clicked !== undefined).clicked()
             compare(Agents.calls[Agents.calls.length - 1], ["removeSendFolder", "\\\\?\\C:\\Work"])
         }
 

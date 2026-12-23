@@ -226,7 +226,7 @@ impl OnPhone {
     }
 
     /// How far (`x`, `y`) is from the edge facing the PC, in the phone's pixels.
-    fn from_exit(&self, x: f32, y: f32) -> f32 {
+    fn distance_to_exit(&self, x: f32, y: f32) -> f32 {
         let (max_x, max_y) = last_pixel(&self.screen);
         match self.edge {
             PointerEdge::Left => x,
@@ -269,7 +269,7 @@ impl OnPhone {
         let speed = self.speed.moved(ms, (dx as f32).hypot(dy as f32));
         let towards = self.towards(counts_x as i32, counts_y as i32);
         let pushing = self.towards(dx, dy) > 0;
-        let counted_at_edge = self.from_exit(self.x, self.y) <= 0.0;
+        let counted_at_edge = self.distance_to_exit(self.x, self.y) <= 0.0;
         if !counted_at_edge {
             self.at_exit_since = None;
         } else if pushing {
@@ -294,7 +294,7 @@ impl OnPhone {
 
     /// Whether the phone's pointer, really at `at`, is at the edge facing the PC.
     pub fn at_exit(&self, at: PointerAt) -> bool {
-        self.from_exit(at.x, at.y) <= 1.0
+        self.distance_to_exit(at.x, at.y) <= 1.0
     }
 
     /// What the phone's answer to "where is your pointer?" means for the mouse.
@@ -359,7 +359,7 @@ impl OnPhone {
         let (max_x, max_y) = last_pixel(&self.screen);
         self.x = at.x.clamp(0.0, max_x);
         self.y = at.y.clamp(0.0, max_y);
-        self.reach = self.from_exit(self.x, self.y);
+        self.reach = self.distance_to_exit(self.x, self.y);
     }
 
     /// How long, at `now` (the hook's clock), the mouse has been pushing on at
