@@ -4,6 +4,7 @@ import NectarlinkCore
 import NectarlinkShared
 import Observation
 import UIKit
+import UserNotifications
 import os
 
 /// Files on their way, in both directions: gets them ready, hands them to the core, takes
@@ -29,6 +30,8 @@ final class TransferCenter {
     private(set) var undecided: [OutgoingSources.Batch] = []
     /// The app has iOS's leave to go on in the background.
     private(set) var isContinuing = false
+    /// iOS said no the last time it was asked, so a large file needs the app to stay open.
+    private(set) var isRefused = false
 
     /// Whether the core has to keep running although the app isn't on screen.
     var holdsNodeAwake: Bool { isContinuing }
@@ -167,7 +170,7 @@ final class TransferCenter {
     func send(photos providers: [NSItemProvider], liveVideos: Bool, to pc: String) -> SendJob {
         // The picker doesn't say how large they are: a video counts as a large file, a photo as 5 MB.
         let guess = providers.reduce(Int64(0)) { sum, provider in
-            sum + (PhotoExport.isVideo(provider.registeredContentTypes) ? WorkLedger.unknownSize : WorkLedger.unknownSize / 10)
+            sum + (ItemTypes.isVideo(provider.registeredContentTypes) ? WorkLedger.unknownSize : WorkLedger.unknownSize / 10)
         }
         return begin(SendJob(pc: pc, picked: providers.count), expects: guess) { [sources] job in
             try sources.prepareFolder(job.id)
@@ -464,6 +467,10 @@ final class TransferCenter {
                 return batch
             }
             outbox.report(.init(.taken), for: entry.id)
+            // "Tap to send" was the way here, or isn't needed any more.
+            let center = UNUserNotificationCenter.current()
+            center.removeDeliveredNotifications(withIdentifiers: [ShareNotice.identifier(entry.id)])
+            center.removePendingNotificationRequests(withIdentifiers: [ShareNotice.identifier(entry.id)])
             await deliver(batch)
         } catch {
             let why = TransferWords.failure(preparing: error) { model?.message(for: $0) ?? "" }
@@ -561,9 +568,10 @@ final class TransferCenter {
         guard run == nil, isOnScreen(), !ledger.isEmpty else { return false }
         let run = makeRun()
         let (title, subtitle) = headline()
-        guard run.start(title: title, subtitle: subtitle, ended: { [weak self] in self?.runEnded() }) else { return false }
+        guard run.start(title: title, subtitle: subtitle, ended: { [weak self] in self?.runEnded($0) }) else { return false }
         self.run = run
         isContinuing = true
+        isRefused = false
         ledger.touch()
         tick()
         update()
@@ -616,9 +624,10 @@ final class TransferCenter {
 
     /// iOS took the time back, or the user stopped it in iOS's own view. The transfer isn't
     /// cancelled: it goes on when the app is opened, where it can be.
-    private func runEnded() {
+    private func runEnded(_ end: ContinuedRunEnd) {
         guard run != nil else { return }
-        sayPaused()
+        isRefused = end == .refused
+        if end == .stopped { sayPaused() }
         wanted = []
         wantedIDs = []
         run = nil
