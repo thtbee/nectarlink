@@ -653,6 +653,8 @@ class MirrorService : Service() {
         noPrompt = false
         elevatedStarting = false
         _session.value = MirrorSession()
+        // A PC that has to ask had its mouse here only for as long as this lasted.
+        stoppedPc?.let { if (!PcInput.mayControl(this, it)) PcInput.takeMouseBack(this, it) }
         StreamPower.set(this, StreamPower.SCREEN, streaming = false)
         StreamPower.set(this, aheadPower, streaming = false)
         elevatedDisplayListener?.let {

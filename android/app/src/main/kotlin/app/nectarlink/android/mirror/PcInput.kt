@@ -11,6 +11,8 @@ import android.os.SystemClock
 import android.view.Display
 import android.widget.Toast
 import app.nectarlink.android.R
+import app.nectarlink.android.banking.AssistOnDemand
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 
@@ -67,6 +69,15 @@ internal object PcInput {
         if (pointerFrom != pcId) return false
         pointerFrom = null
         return true
+    }
+
+    /** Ends [pcId]'s mouse here, if it is here: what it holds is let go. The PC gets it back at its screen's edge. */
+    fun takeMouseBack(context: Context, pcId: String) {
+        if (!pointerLeft(pcId)) return
+        Elevated.liftFingers(null)
+        SoftKeyboardHider.onSessionEnded(pcId)
+        AssistOnDemand.pointer(context, pcId, false)
+        Elevated.pointerStop()
     }
 
     /** Whether [input] from [pcId] goes to the phone's screen now; [typing]: "Typing from" that PC shows. */
