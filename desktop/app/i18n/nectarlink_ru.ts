@@ -1373,7 +1373,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="278"/>
         <source>Hide the same apps on all phones</source>
-        <translation>Скрывать одни и те же на всех телефонах</translation>
+        <translation>Скрывать на всех телефонах</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>

@@ -1301,7 +1301,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="278"/>
         <source>Hide the same apps on all phones</source>
-        <translation>Masquer les mêmes sur tous les téléphones</translation>
+        <translation>Masquer sur tous les téléphones</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
