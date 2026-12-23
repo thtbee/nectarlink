@@ -27,8 +27,6 @@ struct NoPCYet: View {
 /// "Studio PC is offline." with what helps: connecting again, or waking it.
 struct PCOfflineNotice: View {
     let pc: PC
-    /// Said after the first sentence, where a screen has more to say.
-    var more: String?
 
     @Environment(AppModel.self) private var model
     @State private var isTrying = false
@@ -37,7 +35,7 @@ struct PCOfflineNotice: View {
         let isConnecting = pc.connection == .connecting
         VStack(alignment: .leading, spacing: NLSpace.sm) {
             NLStateLine(isConnecting ? .connecting : .offline)
-            NLText(isConnecting ? String(localized: "pc.connecting", defaultValue: "Connecting to \(pc.name).") : offline, .callout)
+            NLText(isConnecting ? String(localized: "pc.connecting", defaultValue: "Connecting to \(pc.name).") : String(localized: "pc.offline", defaultValue: "\(pc.name) is offline."), .callout)
             HStack(spacing: NLSpace.xs) {
                 if !isConnecting {
                     NLButton(String(localized: "pc.reconnect", defaultValue: "Reconnect"), kind: .secondary, size: .compact, isLoading: isTrying) {
@@ -58,11 +56,6 @@ struct PCOfflineNotice: View {
         .nlCardBackground()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pc.offline")
-    }
-
-    private var offline: String {
-        let text = String(localized: "pc.offline", defaultValue: "\(pc.name) is offline.")
-        return more.map { "\(text) \($0)" } ?? text
     }
 
     private func run(_ work: @escaping @MainActor () async -> Void) {

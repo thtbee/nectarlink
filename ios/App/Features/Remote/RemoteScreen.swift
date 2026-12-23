@@ -20,7 +20,6 @@ struct RemoteScreen: View {
     }
 
     @Environment(AppModel.self) private var model
-    @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var phase
     @AppStorage("remote.mode") private var mode = Mode.touchpad
     @State private var session: RemoteSession?

@@ -112,9 +112,9 @@ struct AirMousePage: View {
             .disabled(!air.isAvailable)
             HStack(spacing: NLSpace.xs) {
                 MouseButtons(session: session, hasMiddle: false)
-                DictateButton(session: session, pc: pc)
+                DictateButton(session: session)
             }
-            DictationLine(session: session, pc: pc)
+            DictationLine(pc: pc)
         }
         .keepsScreenOn(session != nil && air.isAiming)
         .onAppear { connect() }
