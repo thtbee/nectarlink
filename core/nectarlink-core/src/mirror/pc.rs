@@ -501,10 +501,13 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
             },
             Ok(Some(p)) => sink.packet(p.kind == PacketKind::Keyframe, p.time_us, p.data),
             Ok(None) => break ShowEnd::SenderEnded,
-            Err(e) => break ShowEnd::Failed(e.to_string()),
+            Err(e) => break ShowEnd::failed(&e),
         }
-        if reports && send.write_all(&[1]).await.is_err() {
-            break ShowEnd::ReportFailed;
+        if reports && let Err(e) = send.write_all(&[1]).await {
+            break match e {
+                iroh::endpoint::WriteError::ConnectionLost(e) => ShowEnd::ConnectionLost(e.to_string()),
+                _ => ShowEnd::ReportFailed,
+            };
         }
     };
     // Which side ended it and why (#1113).
@@ -516,6 +519,10 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     }
     if shared.clear_mirror_stop(&peer, mirroring, mirror::OP_VIDEO, &stopped) {
         sink.ended();
+        if matches!(end, ShowEnd::ConnectionLost(_)) {
+            let code = CONNECTION_LOST.to_owned();
+            shared.emit(NodeEvent::MirrorNotice { device: peer, session: mirroring, code });
+        }
         shared.emit(NodeEvent::Mirroring { device: peer, session: mirroring, on: false });
     }
 }
@@ -577,7 +584,7 @@ pub(crate) async fn receive_audio(
                 }
             },
             Ok(None) => break ShowEnd::SenderEnded,
-            Err(e) => break ShowEnd::Failed(e.to_string()),
+            Err(e) => break ShowEnd::failed(&e),
         }
     };
     end.log(&peer, mirror::SCREEN, "sound", started_at);

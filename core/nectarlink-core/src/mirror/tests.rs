@@ -484,3 +484,12 @@ fn mirror_input_says_why_it_was_not_applied() {
     assert_eq!(input_refusal(false, false, true, true, true), Some("mirroring_off"));
     assert_eq!(input_refusal(false, true, false, true, true), Some("not_near"));
 }
+
+/// The viewer says the connection went only when it did, not when the sender stopped.
+#[test]
+fn a_lost_connection_isnt_the_sender_stopping() {
+    use iroh::endpoint::{ConnectionError, ReadError};
+    let failed = |e: ReadError| ShowEnd::failed(&std::io::Error::other(e).into()).describe().0;
+    assert_eq!(failed(ReadError::ConnectionLost(ConnectionError::TimedOut)), "connection_lost");
+    assert_eq!(failed(ReadError::Reset(VarInt::from_u32(mirror::STOPPED))), "stream_failed");
+}

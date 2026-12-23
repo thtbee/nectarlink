@@ -131,8 +131,8 @@ pub use loopback::stay_on_loopback;
 pub use media::{MediaAction, MediaError};
 pub use mic::{MicSink, TOGGLE as MIC_TOGGLE};
 pub use mirror::{
-    ASKS_FIRST, AppManageError, AppManageRefusal, MirrorEndReason, MirrorSend, MirrorSink, MirrorStream,
-    PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE,
+    ASKS_FIRST, AppManageError, AppManageRefusal, CONNECTION_LOST as MIRROR_CONNECTION_LOST, MirrorEndReason,
+    MirrorSend, MirrorSink, MirrorStream, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE,
 };
 pub use nectarlink_adb::{
     configured_server as configured_adb_server, locate_adb, server_answers as adb_server_answers,

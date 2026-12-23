@@ -125,9 +125,12 @@ fn only_the_screen_lit_notices_turn_the_screen_on() {
     {
         assert!(screen_lit_notice(code).is_some_and(|t| !t.is_empty()), "{code}");
     }
-    for code in
-        [nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED, nectarlink_core::proximity::NOTICE_PHONE_AWAY, "x"]
-    {
+    for code in [
+        nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED,
+        nectarlink_core::MIRROR_CONNECTION_LOST,
+        nectarlink_core::proximity::NOTICE_PHONE_AWAY,
+        "x",
+    ] {
         assert!(screen_lit_notice(code).is_none(), "{code}");
     }
     assert_ne!(kept_off_notice(true), kept_off_notice(false));

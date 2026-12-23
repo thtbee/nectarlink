@@ -773,6 +773,13 @@ pub fn on_event(event: &NodeEvent) {
                 let window = Window { device: *device, session: *session };
                 let reason = tr!("Mirror", "Mirroring stopped because %1 moved away.", phone_name(*device));
                 state(|s| s.end_reasons.insert(window, reason));
+            } else if code == nectarlink_core::MIRROR_CONNECTION_LOST {
+                let window = Window { device: *device, session: *session };
+                let reason = tr!("Mirror", "The connection to %1 was lost.", phone_name(*device));
+                // What the phone said before that stands.
+                state(|s| {
+                    s.end_reasons.entry(window).or_insert(reason);
+                });
             } else if code == nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED {
                 let window = Window { device: *device, session: *session };
                 set_notice_for(

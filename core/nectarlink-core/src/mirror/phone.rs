@@ -743,7 +743,9 @@ pub(super) enum ShowEnd {
     Here,
     /// The sender finished its stream.
     SenderEnded,
-    /// The stream failed (the connection went, or it reset).
+    /// The connection it came over is gone.
+    ConnectionLost(String),
+    /// The stream failed otherwise (the sender reset it).
     Failed(String),
     /// The sender changed to a format this side can't use.
     BadFormat,
@@ -752,11 +754,20 @@ pub(super) enum ShowEnd {
 }
 
 impl ShowEnd {
+    /// How a stream that can't be read any more ended.
+    pub(super) fn failed(error: &nectarlink_protocol::ProtocolError) -> Self {
+        let lost = matches!(error, nectarlink_protocol::ProtocolError::Io(io)
+            if io.get_ref().and_then(|inner| inner.downcast_ref::<iroh::endpoint::ReadError>())
+                .is_some_and(|e| matches!(e, iroh::endpoint::ReadError::ConnectionLost(_))));
+        if lost { Self::ConnectionLost(error.to_string()) } else { Self::Failed(error.to_string()) }
+    }
+
     /// The log's reason code and the error, if any.
     pub(super) fn describe(&self) -> (&'static str, Option<&str>) {
         match self {
             Self::Here => ("stopped_here", None),
             Self::SenderEnded => ("sender_ended", None),
+            Self::ConnectionLost(error) => ("connection_lost", Some(error.as_str())),
             Self::Failed(error) => ("stream_failed", Some(error.as_str())),
             Self::BadFormat => ("bad_format", None),
             Self::ReportFailed => ("report_failed", None),

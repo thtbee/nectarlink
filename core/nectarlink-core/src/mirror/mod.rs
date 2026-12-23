@@ -45,6 +45,10 @@ pub const PC_MIRROR_TOGGLE: &str = "pc_mirror";
 /// default), apart from its screen: it allows viewing only, no control.
 pub const PC_CAMERA_TOGGLE: &str = "pc_camera";
 
+/// The [`NodeEvent::MirrorNotice`] code this side gives itself, never sent: the
+/// connection went, so the mirroring ends without anyone having stopped it.
+pub const CONNECTION_LOST: &str = "connection_lost";
+
 /// Why a phone's platform refuses a PC's mouse (and the phone answers, as
 /// `unsupported`): it asks before it shares its screen, and doesn't share it
 /// with that PC now.
