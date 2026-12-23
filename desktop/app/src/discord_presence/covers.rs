@@ -586,7 +586,7 @@ mod tests {
         let cover = format!("https://coverartarchive.org/release-group/{ALBUM}/front-500");
         let (found, asked) = looked_up(vec![body(), Ok((307, Vec::new()))], 9);
         assert_eq!(found, Ok(Some(cover.clone())));
-        assert_eq!(asked[1..], [cover.clone()]);
+        assert_eq!(asked[1..], [cover.as_str()]);
         assert!(shareable(&cover).is_some());
         // No cover there, or no such song.
         assert_eq!(looked_up(vec![body(), Ok((404, Vec::new()))], 9).0, Ok(None));
