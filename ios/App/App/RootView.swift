@@ -13,9 +13,15 @@ struct RootView: View {
             if model.welcomeSeen { Tabs() } else { WelcomeScreen(finish: finish) }
         }
         .safeAreaInset(edge: .top) {
-            if let arrival = model.arrivals.first { ArrivalBanner(arrival: arrival) }
+            if let arrival = model.arrivals.first {
+                ArrivalBanner(arrival: arrival)
+            } else if model.access.photosInUse {
+                PhotosInUseBanner()
+            }
         }
         .nlAnimation(.standard, value: model.arrivals.first)
+        .nlAnimation(.standard, value: model.access.photosInUse)
+        .onChange(of: model.access.photosInUse) { _, inUse in UIApplication.shared.isIdleTimerDisabled = inUse }
         .modifier(RootSheets())
         .overlay {
             if let pc = model.ringing { RingingScreen(pc: pc) }

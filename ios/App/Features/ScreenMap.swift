@@ -15,7 +15,10 @@ enum ScreenMap {
 
     @ViewBuilder
     static func screen(_ destination: Router.Destination) -> some View {
-        Text(verbatim: String(describing: destination))
+        switch destination {
+        case .onPC(let thing): OnPCScreen(thing: thing)
+        default: Text(verbatim: String(describing: destination))
+        }
     }
 
     @ViewBuilder

@@ -15,6 +15,8 @@ final class IOSPlatform: Platform {
         /// Shows a link from a PC, by its ID.
         var link: @MainActor @Sendable (String, URL) -> Void
         var task: @MainActor @Sendable (String, TaskNotify) -> Void
+        /// A PC asked for photos just now.
+        var photosAskedFor: @MainActor @Sendable () -> Void
     }
 
     private let screens: Screens
@@ -23,15 +25,25 @@ final class IOSPlatform: Platform {
     /// Opens a file the send queue kept by name. The core closes the descriptor.
     private let openFile: @Sendable (String) -> Int32?
     private let facts: @Sendable () -> ReportDevice?
+    private let photos: PhotoLibrary
+    private let book: ContactBook
+    /// Whether PCs may see this now. Asked for each call: the user can turn it off any time.
+    private let isShared: @Sendable (PCAccess.Thing) -> Bool
 
     init(
         screens: Screens,
         unlock: UnlockKeys,
+        photos: PhotoLibrary,
+        book: ContactBook,
+        isShared: @escaping @Sendable (PCAccess.Thing) -> Bool,
         openFile: @escaping @Sendable (String) -> Int32?,
         facts: @escaping @Sendable () -> ReportDevice?
     ) {
         self.screens = screens
         self.unlock = unlock
+        self.photos = photos
+        self.book = book
+        self.isShared = isShared
         self.openFile = openFile
         self.facts = facts
     }
@@ -77,6 +89,50 @@ final class IOSPlatform: Platform {
 
     func diagFacts() -> ReportDevice? { facts() }
 
+    // MARK: Photos
+
+    func photoAlbums() throws -> [PhotoAlbum] {
+        try lookAtPhotos()
+        return photos.albums()
+    }
+
+    func photoList(album: String?, before: Int64?, beforeId: String, limit: UInt32) throws -> [PhotoItem] {
+        try lookAtPhotos()
+        return try photos.list(album: album, before: before, beforeID: beforeId, limit: Int(limit))
+    }
+
+    func photoThumbs(ids: [String]) -> [PhotoThumb] {
+        (try? lookAtPhotos()) == nil ? [] : photos.thumbs(ids)
+    }
+
+    func openPhoto(id: String, shows: [String]) -> FileToSend? {
+        (try? lookAtPhotos()) == nil ? nil : photos.open(id, shows: shows)
+    }
+
+    /// None is gone yet: iOS asks first, and the PC hears of it as a change.
+    func photoDelete(ids: [String]) -> UInt32 {
+        if (try? lookAtPhotos()) != nil { photos.askToDelete(ids) }
+        return 0
+    }
+
+    private func lookAtPhotos() throws {
+        guard isShared(.photos) else { throw ReadFailure.Failed(reason: "photos are off") }
+        Task { @MainActor in screens.photosAskedFor() }
+    }
+
+    // MARK: Contacts
+
+    func contacts(query: String?, offset: UInt32, limit: UInt32) -> [Contact] {
+        isShared(.contacts) ? book.list(query: query, offset: Int(offset), limit: Int(limit)) : []
+    }
+
+    func backupContacts(after: Int64, limit: UInt32, seen: String?) -> BackupContactsPage? {
+        guard isShared(.contacts) else {
+            return BackupContactsPage(readable: false, same: false, cards: [], next: nil, mark: nil, leftOut: 0)
+        }
+        return book.backup(after: after, limit: Int(limit), seen: seen)
+    }
+
     // MARK: Unlocking PCs
 
     func unlockWrap(pc: String, pcName: String, userName: String, user: String, key: Data) throws -> Data {
@@ -111,10 +167,13 @@ final class IOSPlatform: Platform {
 
 /// The capabilities an iPhone has beyond those every device has. The core adds nothing to them.
 enum IOSCapabilities {
-    static func now(canUnlock: Bool) -> [String] {
-        // Takes a PC's clipboard; sends its own at a tap.
-        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare]
+    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false) -> [String] {
+        // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
+        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk]
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
+        // iOS asks on the iPhone before a photo is deleted.
+        if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }
+        if contacts { ids += [CapabilityID.contactsRead, CapabilityID.backupContacts] }
         return ids
     }
 }
