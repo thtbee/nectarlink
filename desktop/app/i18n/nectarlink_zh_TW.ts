@@ -1447,7 +1447,7 @@
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="560"/>
-        <location filename="../qml/ShelfWindow.qml" line="1736"/>
+        <location filename="../qml/ShelfWindow.qml" line="1737"/>
         <source>Recent</source>
         <translation>最近</translation>
     </message>
@@ -5959,17 +5959,36 @@
 <context>
     <name>DiscordPresenceRow</name>
     <message>
-        <location filename="../qml/components/DiscordPresenceRow.qml" line="27"/>
+        <location filename="../qml/components/DiscordPresenceRow.qml" line="28"/>
         <source>Show what&apos;s playing in Discord</source>
         <translation>在 Discord 中顯示正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/components/DiscordPresenceRow.qml" line="28"/>
-        <source>Discord shows the title and artist to people who can see your status.</source>
-        <translation>Discord 會向能看到你狀態的人顯示標題和藝人。</translation>
+        <location filename="../qml/components/DiscordPresenceRow.qml" line="29"/>
+        <source>Discord shows the title, the artist and the player to people who can see your status.</source>
+        <translation>Discord 會向能看到你狀態的人顯示標題、藝人和播放器。</translation>
     </message>
     <message>
-        <location filename="../qml/components/DiscordPresenceRow.qml" line="29"/>
+        <location filename="../qml/components/DiscordPresenceRow.qml" line="52"/>
+        <source>Show the song&apos;s cover</source>
+        <translation>顯示歌曲封面</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/DiscordPresenceRow.qml" line="53"/>
+        <source>To find it, NectarLink sends the title and artist to MusicBrainz, a public music database.</source>
+        <translation>為了找到封面，NectarLink 會將標題和藝人傳送給公開的音樂資料庫 MusicBrainz。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/DiscordPresenceRow.qml" line="54"/>
+        <source>Discord album art</source>
+        <translation>Discord 專輯封面</translation>
+    </message>
+    <message>
+        <source>Discord shows the title and artist to people who can see your status.</source>
+        <translation type="vanished">Discord 會向能看到你狀態的人顯示標題和藝人。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/DiscordPresenceRow.qml" line="30"/>
         <source>Discord status Rich Presence</source>
         <translation>Discord 狀態 Rich Presence</translation>
     </message>
@@ -11576,7 +11595,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="41"/>
-        <location filename="../qml/ShelfWindow.qml" line="1804"/>
+        <location filename="../qml/ShelfWindow.qml" line="1805"/>
         <source>No shared clips yet.</source>
         <translation>還沒有分享的剪貼內容。</translation>
     </message>
@@ -11614,14 +11633,14 @@ What it needs
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="127"/>
         <location filename="../qml/ShelfWindow.qml" line="329"/>
-        <location filename="../qml/ShelfWindow.qml" line="1473"/>
+        <location filename="../qml/ShelfWindow.qml" line="1474"/>
         <source>Image</source>
         <translation>圖片</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="178"/>
-        <location filename="../qml/ShelfWindow.qml" line="1610"/>
-        <location filename="../qml/ShelfWindow.qml" line="1659"/>
+        <location filename="../qml/ShelfWindow.qml" line="1611"/>
+        <location filename="../qml/ShelfWindow.qml" line="1660"/>
         <source>Pinned</source>
         <translation>已釘選</translation>
     </message>
@@ -11642,19 +11661,19 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1572"/>
+        <location filename="../qml/ShelfWindow.qml" line="1573"/>
         <source>Unpin</source>
         <translation>取消釘選</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1573"/>
+        <location filename="../qml/ShelfWindow.qml" line="1574"/>
         <source>Pin</source>
         <translation>釘選</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="251"/>
-        <location filename="../qml/ShelfWindow.qml" line="1583"/>
+        <location filename="../qml/ShelfWindow.qml" line="1584"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
@@ -19652,13 +19671,13 @@ What it needs
     <name>RailDeviceStack</name>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="191"/>
-        <location filename="../qml/ShelfWindow.qml" line="1577"/>
+        <location filename="../qml/ShelfWindow.qml" line="1578"/>
         <source>Move up</source>
         <translation>上移</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="193"/>
-        <location filename="../qml/ShelfWindow.qml" line="1578"/>
+        <location filename="../qml/ShelfWindow.qml" line="1579"/>
         <source>Move down</source>
         <translation>下移</translation>
     </message>
@@ -25041,7 +25060,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="139"/>
-        <location filename="../qml/ShelfWindow.qml" line="1035"/>
+        <location filename="../qml/ShelfWindow.qml" line="1036"/>
         <source>Text</source>
         <translation>文字顯示</translation>
     </message>
@@ -26853,7 +26872,7 @@ What it needs
         <translation type="vanished">%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="941"/>
+        <location filename="../qml/ShelfWindow.qml" line="942"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
@@ -26863,13 +26882,13 @@ What it needs
         <translation>未連線手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="952"/>
+        <location filename="../qml/ShelfWindow.qml" line="953"/>
         <source>Refresh Shelf</source>
         <translation>重新整理 Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="527"/>
-        <location filename="../qml/ShelfWindow.qml" line="2171"/>
+        <location filename="../qml/ShelfWindow.qml" line="2172"/>
         <source>Offline</source>
         <translation>離線</translation>
     </message>
@@ -26890,7 +26909,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="531"/>
-        <location filename="../qml/ShelfWindow.qml" line="2062"/>
+        <location filename="../qml/ShelfWindow.qml" line="2063"/>
         <source>All devices</source>
         <translation>所有裝置</translation>
     </message>
@@ -26900,12 +26919,12 @@ What it needs
         <translation>所有裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="963"/>
+        <location filename="../qml/ShelfWindow.qml" line="964"/>
         <source>Incognito mode</source>
         <translation>無痕模式</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="990"/>
+        <location filename="../qml/ShelfWindow.qml" line="991"/>
         <source>Close Shelf</source>
         <translation>關閉 Shelf</translation>
     </message>
@@ -26914,52 +26933,52 @@ What it needs
         <translation type="vanished">無痕模式將在 %1 分鐘後結束。新內容不會儲存。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1015"/>
+        <location filename="../qml/ShelfWindow.qml" line="1016"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation>無痕模式已開啟。新內容不會儲存。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1547"/>
+        <location filename="../qml/ShelfWindow.qml" line="1548"/>
         <source>Send clip</source>
         <translation>傳送剪貼項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1999"/>
+        <location filename="../qml/ShelfWindow.qml" line="2000"/>
         <source>Drag a card out to use it, or drop files here to send them.</source>
         <translation>將卡片拖出即可使用，或將檔案拖放到這裡傳送。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2011"/>
+        <location filename="../qml/ShelfWindow.qml" line="2012"/>
         <source>Clear history</source>
         <translation>清除歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2013"/>
+        <location filename="../qml/ShelfWindow.qml" line="2014"/>
         <source>Last 15 minutes</source>
         <translation>過去 15 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2014"/>
+        <location filename="../qml/ShelfWindow.qml" line="2015"/>
         <source>Last hour</source>
         <translation>過去 1 小時</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2015"/>
+        <location filename="../qml/ShelfWindow.qml" line="2016"/>
         <source>Last 8 hours</source>
         <translation>過去 8 小時</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2016"/>
+        <location filename="../qml/ShelfWindow.qml" line="2017"/>
         <source>Last 24 hours</source>
         <translation>過去 24 小時</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2018"/>
+        <location filename="../qml/ShelfWindow.qml" line="2019"/>
         <source>Clear all history</source>
         <translation>清除全部歷史紀錄</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/ShelfWindow.qml" line="2170"/>
+        <location filename="../qml/ShelfWindow.qml" line="2171"/>
         <source>%n devices</source>
         <translation>
             <numerusform>%n 部裝置</numerusform>
@@ -26970,7 +26989,7 @@ What it needs
         <translation type="vanished">%1 部裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2171"/>
+        <location filename="../qml/ShelfWindow.qml" line="2172"/>
         <source>Online</source>
         <translation>線上</translation>
     </message>
@@ -27049,32 +27068,32 @@ What it needs
         <translation>同時移除已釘選的紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1104"/>
+        <location filename="../qml/ShelfWindow.qml" line="1105"/>
         <source>Latest photo</source>
         <translation>最新照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1105"/>
+        <location filename="../qml/ShelfWindow.qml" line="1106"/>
         <source>No recent photo</source>
         <translation>目前沒有近期照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1111"/>
+        <location filename="../qml/ShelfWindow.qml" line="1112"/>
         <source>Latest screenshot</source>
         <translation>最新截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1112"/>
+        <location filename="../qml/ShelfWindow.qml" line="1113"/>
         <source>No recent screenshot</source>
         <translation>目前沒有近期截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1274"/>
+        <location filename="../qml/ShelfWindow.qml" line="1275"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1286"/>
+        <location filename="../qml/ShelfWindow.qml" line="1287"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
@@ -27105,7 +27124,7 @@ What it needs
         <translation type="vanished">剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1528"/>
+        <location filename="../qml/ShelfWindow.qml" line="1529"/>
         <source>Copy clip</source>
         <translation>複製剪貼內容</translation>
     </message>
@@ -27118,41 +27137,41 @@ What it needs
         <translation type="vanished">目前剪貼內容：%1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1849"/>
+        <location filename="../qml/ShelfWindow.qml" line="1850"/>
         <source>Recent received files</source>
         <translation>最近接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1864"/>
+        <location filename="../qml/ShelfWindow.qml" line="1865"/>
         <source>No received files yet</source>
         <translation>目前沒有接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1265"/>
-        <location filename="../qml/ShelfWindow.qml" line="1965"/>
+        <location filename="../qml/ShelfWindow.qml" line="1266"/>
+        <location filename="../qml/ShelfWindow.qml" line="1966"/>
         <source>Send to %1</source>
         <translation>傳送到 %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/ShelfWindow.qml" line="1014"/>
+        <location filename="../qml/ShelfWindow.qml" line="1015"/>
         <source>Incognito ends in %n min. New clips aren&apos;t saved.</source>
         <translation>
             <numerusform>無痕模式將在 %n 分鐘後結束。不會儲存新的剪貼內容。</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1266"/>
-        <location filename="../qml/ShelfWindow.qml" line="1966"/>
+        <location filename="../qml/ShelfWindow.qml" line="1267"/>
+        <location filename="../qml/ShelfWindow.qml" line="1967"/>
         <source>Send to phone</source>
         <translation>傳送到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1974"/>
+        <location filename="../qml/ShelfWindow.qml" line="1975"/>
         <source>Open file</source>
         <translation>開啟檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1982"/>
+        <location filename="../qml/ShelfWindow.qml" line="1983"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
@@ -27165,17 +27184,17 @@ What it needs
         <translation type="vanished">向上輕掃任意卡片即可傳送到手機，拖出即可使用，也可將檔案拖入</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1789"/>
+        <location filename="../qml/ShelfWindow.qml" line="1790"/>
         <source>Current clipboard</source>
         <translation>目前的剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="981"/>
+        <location filename="../qml/ShelfWindow.qml" line="982"/>
         <source>Unpin Shelf</source>
         <translation>取消固定 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="981"/>
+        <location filename="../qml/ShelfWindow.qml" line="982"/>
         <source>Keep Shelf open</source>
         <translation>讓 Shelf 保持開啟</translation>
     </message>
@@ -27186,28 +27205,28 @@ What it needs
         <translation>搜尋 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1037"/>
+        <location filename="../qml/ShelfWindow.qml" line="1038"/>
         <source>Images</source>
         <translation>圖片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1562"/>
+        <location filename="../qml/ShelfWindow.qml" line="1563"/>
         <source>Clip actions</source>
         <translation>剪貼簿項目操作</translation>
     </message>
     <message>
         <location filename="../qml/components/ShelfEditSheet.qml" line="15"/>
-        <location filename="../qml/ShelfWindow.qml" line="1575"/>
+        <location filename="../qml/ShelfWindow.qml" line="1576"/>
         <source>Edit clip</source>
         <translation>編輯剪貼簿項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1805"/>
+        <location filename="../qml/ShelfWindow.qml" line="1806"/>
         <source>No matching clips</source>
         <translation>沒有相符的剪貼簿項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1864"/>
+        <location filename="../qml/ShelfWindow.qml" line="1865"/>
         <source>No matching files</source>
         <translation>沒有相符的檔案</translation>
     </message>
@@ -27229,12 +27248,12 @@ What it needs
         <translation type="vanished">從這部電腦移除未固定的剪貼簿項目。已固定的項目和收到的檔案仍會保留在 Shelf。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1612"/>
+        <location filename="../qml/ShelfWindow.qml" line="1613"/>
         <source>Show pinned clips</source>
         <translation>顯示已釘選的紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1612"/>
+        <location filename="../qml/ShelfWindow.qml" line="1613"/>
         <source>Hide pinned clips</source>
         <translation>隱藏已釘選的紀錄</translation>
     </message>
@@ -27735,13 +27754,13 @@ What it needs
     <name>TimelinePage</name>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="30"/>
-        <location filename="../qml/ShelfWindow.qml" line="1034"/>
+        <location filename="../qml/ShelfWindow.qml" line="1035"/>
         <source>All</source>
         <translation>全部</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="31"/>
-        <location filename="../qml/ShelfWindow.qml" line="1038"/>
+        <location filename="../qml/ShelfWindow.qml" line="1039"/>
         <source>Files</source>
         <translation>檔案</translation>
     </message>
@@ -27752,7 +27771,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="33"/>
-        <location filename="../qml/ShelfWindow.qml" line="1036"/>
+        <location filename="../qml/ShelfWindow.qml" line="1037"/>
         <source>Links</source>
         <translation>連結</translation>
     </message>
