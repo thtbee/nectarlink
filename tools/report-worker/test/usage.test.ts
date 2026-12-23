@@ -6,8 +6,8 @@ import { type GitHub } from "../src/github";
 import { type Env, handle, sweep } from "../src/index";
 import { hex, sha256, solve } from "../src/pow";
 import healthSource from "../../../core/nectarlink-core/src/diag/health.rs?raw";
-import { type Count, type Devices, compareVersions, crashesByRelease, failed, gotWorse, shiftDay, trend, versionRates } from "../src/glance";
-import { CODES, FEATURES, featureCounts, installHash, pairingPeople, parsePing, senderNetwork } from "../src/usage";
+import { type Count, type Devices, compareVersions, crashesByRelease, failed, gotWorse, makerRates, shiftDay, trend, versionRates } from "../src/glance";
+import { CODES, FEATURES, featureCounts, installHash, makerOf, pairingPeople, parsePing, senderNetwork, sweepUsage } from "../src/usage";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -61,7 +61,7 @@ async function stats(key: string | null, now = NOW): Promise<Response> {
 }
 
 beforeEach(async () => {
-  for (const t of ["usage", "feature_day", "feature_counts", "version_counts", "day_senders", "day_installs", "pingers", "salts", "installs"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
+  for (const t of ["usage", "feature_day", "feature_counts", "version_counts", "maker_counts", "day_senders", "day_installs", "pingers", "salts", "installs"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
 });
 
 describe("the daily count", () => {
@@ -251,10 +251,57 @@ describe("the daily count", () => {
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM day_senders").first<{ n: number }>())?.n).toBe(0);
   });
 
-  it("counts at most 20 a day from one address", async () => {
-    for (let i = 0; i < 25; i++) await send(ping());
+  it("adds up phones by maker, never by model, and PCs not at all", async () => {
+    const features = { background_kill: { ok: 2 }, drop: { cut: 1 } };
+    await send(ping({ hardware: "Xiaomi 24129PN74C", features }));
+    await send(ping({ hardware: "XIAOMI Redmi Note 9", features }), "203.0.113.8");
+    await send(ping({ hardware: "Xiaomi 14", features: {} }), "203.0.113.9");
+    await send(ping({ hardware: "Homemade One", features }), "203.0.113.10");
+    await send(ping({ platform: "windows", os: "Windows 11", hardware: "", features }), "203.0.113.11");
+    const rows = (await env.DB.prepare("SELECT maker, devices, counts FROM maker_counts ORDER BY maker").all<{ maker: string; devices: number; counts: string }>()).results;
+    expect(rows.map((r) => [r.maker, r.devices, JSON.parse(r.counts)])).toEqual([
+      ["other", 1, { "background_kill/ok": 2, "drop/cut": 1 }],
+      ["xiaomi", 3, { "background_kill/ok": 4, "drop/cut": 2 }],
+    ]);
+    expect([makerOf("TECNO MOBILE LIMITED TECNO CG6j"), makerOf(""), makerOf("constructor x")]).toEqual(["tecno", "other", "other"]);
+  });
+
+  it("forgets makers' counts with the other totals", async () => {
+    await send(ping());
+    await env.DB.batch(sweepUsage(env, NOW + 401 * DAY));
+    expect(await env.DB.prepare("SELECT 1 FROM maker_counts").first()).toBeNull();
+  });
+
+  it("shows a maker only for days with 50 or more of its devices", async () => {
+    const day = (offset: number) => new Date((NOW - offset * DAY) * 1000).toISOString().slice(0, 10);
+    const row = (d: string, maker: string, devices: number, counts: Record<string, number>) =>
+      env.DB.prepare("INSERT INTO maker_counts (day, maker, devices, counts) VALUES (?1, ?2, ?3, ?4)").bind(d, maker, devices, JSON.stringify(counts));
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO usage (day, platform, app, channel, os, hardware, count) VALUES (?1, 'android', '0.1.7', 'stable', 'Android 16', 'x', 200)").bind(day(1)),
+      row(day(1), "xiaomi", 100, { "background_kill/ok": 25 }),
+      row(day(1), "fairphone", 49, { "background_kill/ok": 49 }),
+      row(day(1), "google", 60, {}),
+    ]);
+    const html = await (await stats("test-stats-key")).text();
+    expect(html).toContain("<td>xiaomi</td><td>100</td><td>250.0</td>");
+    expect(html).toContain("<td>google</td><td>60</td><td>0.0</td>");
+    expect(html).not.toContain("fairphone");
+  });
+
+  it("averages a maker over its days", () => {
+    const none = { cuts: 0, relayed: 0, crashes: 0 };
+    const days = [
+      { day: "2026-12-01", maker: "vivo", devices: 100, kills: 10, ...none },
+      { day: "2026-12-02", maker: "vivo", devices: 300, kills: 30, ...none },
+      { day: "2026-12-02", maker: "oppo", devices: 250, kills: 0, ...none },
+    ];
+    expect(makerRates(days).map((r) => [r.maker, r.devices, r.days, r.kills])).toEqual([["oppo", 250, 1, 0], ["vivo", 400, 2, 40]]);
+  });
+
+  it("counts at most 50 a day from one address", async () => {
+    for (let i = 0; i < 55; i++) await send(ping());
     const row = await env.DB.prepare("SELECT count FROM usage").first<{ count: number }>();
-    expect(row?.count).toBe(20);
+    expect(row?.count).toBe(50);
   });
 
   it("forgets senders the next day", async () => {

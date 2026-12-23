@@ -62,6 +62,39 @@ export interface VersionRates {
   cuts: number;
 }
 
+/** What happened on one maker's phones on one day. */
+export interface MakerDay {
+  day: string;
+  maker: string;
+  devices: number;
+  kills: number;
+  cuts: number;
+  relayed: number;
+  crashes: number;
+}
+
+export type MakerRates = Omit<MakerDay, "day"> & { days: number };
+
+/**
+ * How each maker's phones did, the most devices first. As with versions, only
+ * days with MIN_DEVICES or more of them count.
+ */
+export function makerRates(days: MakerDay[]): MakerRates[] {
+  const rates = new Map<string, MakerRates>();
+  for (const d of days) {
+    if (d.devices < MIN_DEVICES) continue;
+    const sum = rates.get(d.maker) ?? { maker: d.maker, devices: 0, days: 0, kills: 0, cuts: 0, relayed: 0, crashes: 0 };
+    sum.days += 1;
+    sum.devices += d.devices;
+    sum.kills += d.kills;
+    sum.cuts += d.cuts;
+    sum.relayed += d.relayed;
+    sum.crashes += d.crashes;
+    rates.set(d.maker, sum);
+  }
+  return [...rates.values()].sort((a, b) => b.devices / b.days - a.devices / a.days);
+}
+
 export function shiftDay(day: string, by: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 }

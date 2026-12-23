@@ -20,7 +20,7 @@ Once a UTC day each app sends its version and channel, platform, OS
 version, phone model (or nothing on a PC), and how many times each feature
 worked or failed the day before: `{ v, app, channel, platform, os,
 hardware, features, id }`, at most 8 KB, with a 16-bit proof of work. The
-service adds it to totals per day and throws the report away; at most 20 a
+service adds it to totals per day and throws the report away; at most 50 a
 day count from one address (for IPv6, one /64 network). Totals are kept 400
 days.
 
@@ -33,6 +33,12 @@ How features did is added up per day, platform and app version
 also adds one to the day's devices that couldn't reach another to pair, that
 paired, and that did both, so the page can say how many people, not how many
 tries. Pairing codes that ran out aren't counted.
+
+A phone's counts are also added up per day and maker (`maker_counts`, one more
+row written per phone's report), as some makers close apps in the background or
+cut connections far more than others. Makers come from a fixed list and the rest
+are "other"; the model isn't in it. `/stats` shows a maker only for days with 50
+or more of its devices.
 
 `id` (0.1.7 and later; older apps send none) is 128 random bits, as 32
 lowercase hex, that the install made only for this count: it isn't derived

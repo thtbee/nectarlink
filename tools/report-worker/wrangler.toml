@@ -21,6 +21,11 @@ database_name = "nectarlink-reports"
 database_id = "d6989e74-8119-42cf-892e-915d0ae23742"
 migrations_dir = "migrations"
 
+# Far more than any request or sweep takes (a few milliseconds): it only stops one
+# that's stuck. Needs the Workers Paid plan.
+[limits]
+cpu_ms = 5000
+
 [triggers]
 crons = ["*/15 * * * *"]
 
