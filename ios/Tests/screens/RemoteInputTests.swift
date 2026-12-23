@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Foundation
+import Synchronization
+import Testing
+
+@testable import NectarLink
+
+@Suite("Remote input")
+struct RemoteInputTests {
+    /// A PC that answers when it's told to.
+    private final class SlowPC: Sendable {
+        struct State {
+            var got: [RemoteInput] = []
+            var time: TimeInterval = 10
+            var outcomes: [RemoteQueue.Outcome] = []
+            var holding: CheckedContinuation<Void, Never>?
+            var holds = true
+        }
+
+        struct Refused: Error {}
+
+        let state = Mutex(State())
+
+        func queue(refuses: Bool = false) -> RemoteQueue {
+            RemoteQueue(
+                now: { self.state.withLock { $0.time } },
+                reason: { _ in "denied" },
+                report: { outcome in self.state.withLock { $0.outcomes.append(outcome) } },
+                send: { input in
+                    await withCheckedContinuation { (answer: CheckedContinuation<Void, Never>) in
+                        let now = self.state.withLock { state in
+                            state.got.append(input)
+                            if state.holds { state.holding = answer }
+                            return !state.holds
+                        }
+                        if now { answer.resume() }
+                    }
+                    if refuses { throw Refused() }
+                }
+            )
+        }
+
+        func waitUntil(_ done: @Sendable (borrowing State) -> Bool) async throws {
+            for _ in 0..<500 {
+                if state.withLock({ done($0) }) { return }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            Issue.record("the queue never got there")
+        }
+
+        /// Answers what's held after `wait` seconds, and everything after it at once.
+        func answer(after wait: TimeInterval = 0) {
+            let held = state.withLock { state in
+                state.time += wait
+                state.holds = false
+                defer { state.holding = nil }
+                return state.holding
+            }
+            held?.resume()
+        }
+    }
+
+    @Test("movement adds up while the PC is busy, and clicks keep their place")
+    func coalesces() async throws {
+        let pc = SlowPC()
+        let queue = pc.queue()
+        queue.add(.move(dx: 1, dy: 1))
+        try await pc.waitUntil { $0.got.count == 1 }
+        queue.add(.move(dx: 2, dy: 0))
+        queue.add(.scroll(dx: 0, dy: 1))
+        queue.add(.move(dx: 3, dy: 4))
+        queue.add(.button(.left, .click))
+        queue.add(.move(dx: 5, dy: 0))
+        queue.add(.move(dx: 6, dy: 0))
+        #expect(queue.count == 4)
+        pc.answer()
+        try await pc.waitUntil { $0.outcomes.count == 5 }
+        #expect(pc.state.withLock { $0.got } == [
+            .move(dx: 1, dy: 1), .move(dx: 5, dy: 4), .scroll(dx: 0, dy: 1),
+            .button(.left, .click), .move(dx: 11, dy: 0),
+        ])
+    }
+
+    @Test("of the laser's places only the last goes, and it goes out after them")
+    func laser() async throws {
+        let pc = SlowPC()
+        let queue = pc.queue()
+        queue.add(.laser(x: 0.1, y: 0.1))
+        try await pc.waitUntil { $0.got.count == 1 }
+        queue.add(.laser(x: 0.2, y: 0.2))
+        queue.add(.laser(x: 0.3, y: 0.3))
+        queue.add(.laserOff)
+        pc.answer()
+        try await pc.waitUntil { $0.outcomes.count == 3 }
+        #expect(pc.state.withLock { $0.got } == [.laser(x: 0.1, y: 0.1), .laser(x: 0.3, y: 0.3), .laserOff])
+    }
+
+    @Test("keys that waited behind a stuck PC aren't sent, but a held button is let go")
+    func late() async throws {
+        let pc = SlowPC()
+        let queue = pc.queue()
+        queue.add(.button(.left, .down))
+        try await pc.waitUntil { $0.got.count == 1 }
+        queue.add(.key("delete", []))
+        queue.add(.button(.left, .up))
+        pc.answer(after: 2)
+        try await pc.waitUntil { $0.outcomes.count == 3 }
+        #expect(pc.state.withLock { $0.got } == [.button(.left, .down), .button(.left, .up)])
+        #expect(pc.state.withLock { $0.outcomes[1] } == .late(.key("delete", [])))
+        // What's pressed after that is on time again.
+        queue.add(.key("delete", []))
+        try await pc.waitUntil { $0.got.count == 3 }
+    }
+
+    @Test("a refusal is told, and the next input still goes")
+    func refused() async throws {
+        let pc = SlowPC()
+        pc.state.withLock { $0.holds = false }
+        let queue = pc.queue(refuses: true)
+        queue.add([.text("a"), .text("b")])
+        try await pc.waitUntil { $0.outcomes.count == 2 }
+        #expect(pc.state.withLock { $0.outcomes } == [
+            .failed(.text("a"), reason: "denied"), .failed(.text("b"), reason: "denied"),
+        ])
+    }
+
+    @Test("a long queue the PC answers steadily is never late")
+    func steady() {
+        var backlog = InputBacklog()
+        for second in 0..<20 {
+            backlog.sending(at: Double(second))
+            backlog.answered(at: Double(second) + 1)
+        }
+        #expect(!backlog.isLate(0))
+        backlog.sending(at: 20)
+        backlog.answered(at: 21.5)
+        #expect(backlog.isLate(21))
+        #expect(!backlog.isLate(21.5))
+    }
+
+    @Test("the log gets one line at once, then the count every ten seconds")
+    func dropLines() {
+        var limiter = InputDropLimiter()
+        #expect(limiter.note("late", at: 0) == 1)
+        #expect(limiter.note("late", at: 1) == nil)
+        #expect(limiter.note("denied", at: 1) == 1)
+        #expect(limiter.note("late", at: 9) == nil)
+        #expect(limiter.note("late", at: 10) == 3)
+        #expect(limiter.note("late", at: 11) == nil)
+    }
+}
+
+@Suite("Typing")
+struct TypingTests {
+    @Test("a corrected word comes out as backspaces and the new word", arguments: [
+        ("", "a", 0, "a"),
+        ("teh", "the ", 2, "he "),
+        ("abc", "ab", 1, ""),
+        ("abc", "abc", 0, ""),
+        ("hey \u{1F600}", "hey \u{1F602}", 1, "\u{1F602}"),
+        ("hey \u{1F600}", "hey ", 1, ""),
+        ("abc", "axc", 2, "xc"),
+    ])
+    func diff(old: String, new: String, backspaces: Int, added: String) {
+        #expect(TypingDiff(from: old, to: new) == TypingDiff(backspaces: backspaces, added: added))
+    }
+
+    @Test("long text is cut between characters into pieces the PC takes")
+    func pieces() {
+        let text = String(repeating: "é\u{1F600}x", count: 100)
+        let pieces = RemoteText.inputs(for: text).map { input in
+            if case let .text(piece) = input { piece } else { "" }
+        }
+        #expect(pieces.count == 3)
+        #expect(pieces.allSatisfy { $0.utf8.count <= RemoteText.maxBytes && !$0.isEmpty })
+        #expect(pieces.joined() == text)
+    }
+
+    @Test("line breaks and tabs are keys, other control characters go")
+    func controls() {
+        #expect(RemoteText.inputs(for: "a\nb\tc\u{7}") == [
+            .text("a"), .key("enter", []), .text("b"), .key("tab", []), .text("c"),
+        ])
+        #expect(RemoteText.inputs(for: "\u{1}").isEmpty)
+    }
+}
+
+@Suite("Slides")
+struct SlidesTests {
+    @Test("a still phone keeps the dot under the finger")
+    func still() {
+        var aim = LaserAim()
+        aim.press(x: 0.2, y: 0.8)
+        #expect(!aim.tilt(yaw: 1, pitch: 0.4))
+        #expect(!aim.tilt(yaw: 1, pitch: 0.4))
+        #expect(aim.x == 0.2 && aim.y == 0.8)
+    }
+
+    @Test("tilting moves it from there, also across the angle where the sensor starts over")
+    func tilt() {
+        var aim = LaserAim()
+        aim.press(x: 0.5, y: 0.5)
+        _ = aim.tilt(yaw: .pi - 0.05, pitch: 0)
+        #expect(aim.tilt(yaw: -.pi + 0.05, pitch: 0.1))
+        #expect(abs(aim.x - (0.5 + 0.1 / 0.65)) < 0.0001)
+        #expect(abs(aim.y - 0.7) < 0.0001)
+        #expect(aim.tilt(yaw: 0, pitch: 9))
+        #expect(aim.y == 1)
+    }
+
+    @Test("a finger that drags it leads until it lifts")
+    func drag() {
+        var aim = LaserAim()
+        aim.press(x: 0.5, y: 0.5)
+        _ = aim.tilt(yaw: 0, pitch: 0)
+        aim.drag(x: 0.9, y: 1.4)
+        #expect(aim.x == 0.9 && aim.y == 1)
+        #expect(!aim.tilt(yaw: 0.3, pitch: 0.3))
+        aim.press(x: 0.1, y: 0.1)
+        _ = aim.tilt(yaw: 0, pitch: 0)
+        #expect(aim.tilt(yaw: 0.1, pitch: 0))
+    }
+
+    @Test("the timer counts over pauses and starts over")
+    func timer() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var timer = SlideTimer()
+        #expect(!timer.isUsed)
+        timer.start(at: start)
+        timer.pause(at: start.addingTimeInterval(60))
+        #expect(timer.elapsed(at: start.addingTimeInterval(500)) == 60)
+        timer.start(at: start.addingTimeInterval(500))
+        #expect(timer.elapsed(at: start.addingTimeInterval(530)) == 90)
+        #expect(SlideTimer.text(247).hasSuffix("4:07"))
+        #expect(SlideTimer.text(3729).hasSuffix("1:02:09"))
+        timer.reset()
+        #expect(timer.elapsed(at: start) == 0 && !timer.isUsed)
+    }
+}
