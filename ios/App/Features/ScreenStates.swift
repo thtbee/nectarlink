@@ -37,6 +37,10 @@ enum ScreenStates {
         /// The PC lacks the driver for a controller, or can't zoom.
         case gamepadDriver = "gamepad-driver"
         case noZoom = "no-zoom"
+        /// The PC doesn't let this iPhone see its screen yet, or can't show it, or is locked.
+        case screenDenied = "screen-denied"
+        case screenFailed = "screen-failed"
+        case screenLocked = "screen-locked"
     }
 
     nonisolated static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-nl-ui-test") }
@@ -54,7 +58,10 @@ enum ScreenStates {
 
     static func prepare(_ model: AppModel, _ router: Router) {
         // What an earlier test chose on a screen isn't this one's business.
-        for key in ["remote.mode", "gamepad.hides_by_itself", RemoteSettings.speedKey] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in [
+            "remote.mode", "gamepad.hides_by_itself", RemoteSettings.speedKey, "screen.height", "screen.rate", "screen.sound", "screen.knows_pointer",
+            "screen.knows_swipe", "screen.setup.\(PreviewModel.studio)",
+        ] { UserDefaults.standard.removeObject(forKey: key) }
         for state in asked { apply(state, model) }
         if let place = value(after: "-nl-ui-open") { open(place, router) }
         if let look = value(after: "-nl-ui-look")?.split(separator: "-"), look.count == 2 {
@@ -83,6 +90,8 @@ enum ScreenStates {
         case "reports": router.jump(to: .settings, .yourReports)
         case "about": router.jump(to: .settings, .about)
         case "licences": router.jump(to: .settings, .licences)
+        case "screen": router.viewer = ScreenRequest(pc: pc)
+        case "screen-window": router.viewer = ScreenRequest(pc: pc, source: .window(id: "w1", title: "Holiday plans"))
         case "picker": router.sheet = .pcPicker
         default: break
         }
@@ -132,6 +141,12 @@ enum ScreenStates {
             node.screens.withLock { $0.errors["plug"] = .Unsupported }
         case .noZoom:
             node.screens.withLock { $0.errors["magnify"] = .Unsupported }
+        case .screenDenied:
+            node.screens.withLock { $0.errors["screen"] = .Denied }
+        case .screenFailed:
+            node.screens.withLock { $0.errors["screen"] = .NotFound }
+        case .screenLocked:
+            node.screens.withLock { $0.isCovered = true }
         case .crash, .reports, .reportsOffline: break
         }
     }
@@ -157,6 +172,8 @@ struct PreviewScreens: Sendable {
     /// What each call was, for tests that look at them.
     var calls: [String] = []
     var errors: [String: NectarlinkError] = [:]
+    /// The PC's screen shows its lock screen.
+    var isCovered = false
 
     mutating func fill() {
         let now = Date.now

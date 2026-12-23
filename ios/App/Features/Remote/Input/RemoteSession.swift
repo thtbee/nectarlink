@@ -49,7 +49,7 @@ final class RemoteSession {
                 switch outcome {
                 case let .sent(input):
                     // Movement comes many times a second and says nothing new.
-                    guard !input.isUpdate else { return }
+                    guard !input.isUnanswered else { return }
                     Task { @MainActor [weak self] in self?.answered(.allowed) }
                 case let .late(input):
                     drops.note("late")
@@ -169,6 +169,17 @@ extension NectarlinkNode {
             try await send(pad, to: pc, reliable: false)
         case .padOff:
             try await remotePadOff(id: pc)
+        case let .touch(step, place):
+            let action: TouchPhase = switch step {
+            case .down: .down
+            case .move: .move
+            case .up: .up
+            }
+            try await sendPcMirrorInput(pcId: pc, input: .touch(action: action, x: Float(place.x), y: Float(place.y)))
+        case let .scrollAt(place, dx, dy):
+            try await sendPcMirrorInput(pcId: pc, input: .scroll(x: Float(place.x), y: Float(place.y), dx: Float(dx), dy: Float(dy)))
+        case let .screenKey(key):
+            try await sendPcMirrorInput(pcId: pc, input: .key(key: key))
         }
     }
 

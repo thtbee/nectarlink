@@ -20,6 +20,7 @@ struct RemoteScreen: View {
     }
 
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var phase
     @AppStorage("remote.mode") private var mode = Mode.touchpad
     @State private var session: RemoteSession?
@@ -39,6 +40,13 @@ struct RemoteScreen: View {
         .nlTitle(String(localized: "remote.title", defaultValue: "Remote"))
         .toolbar {
             PCSwitchItem()
+            ToolbarItem(placement: .topBarTrailing) {
+                if let pc = model.pc, pc.showsItsScreen {
+                    Button(ScreenWords.title, systemImage: NLIcon.pcScreen.systemName) { router.viewer = ScreenRequest(pc: pc.id) }
+                        .disabled(!pc.isConnected)
+                        .accessibilityIdentifier("remote.screen")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 if let pc = model.pc, pc.canUse("input.gamepad") {
                     Button(String(localized: "gamepad.title", defaultValue: "Gamepad"), systemImage: NLIcon.gamepad.systemName) { showsGamepad = true }

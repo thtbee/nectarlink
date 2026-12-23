@@ -278,6 +278,89 @@ final class RemoteScreensTests: ScreenCase {
     }
 }
 
+final class PCScreenTests: ScreenCase {
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testLookingAndTouching() {
+        launch()
+        expect("home.tile.screen").tap()
+        let picture = expect("screen.picture")
+        XCTAssertTrue(element("screen.waiting").waitForNonExistence(timeout: 15), "the picture comes")
+        self.picture("screen")
+        picture.tap()
+        element("screen.button.mode").tap()
+        self.picture("screen-pointer")
+        element("screen.button.keyboard").tap()
+        expect("remote.typing")
+        self.picture("screen-keyboard")
+        element("remote.close_keyboard").tap()
+        element("screen.close").tap()
+        expect("home.pc")
+    }
+
+    func testChoosing() {
+        launch(at: "screen")
+        XCTAssertTrue(expect("screen.picture").exists && element("screen.waiting").waitForNonExistence(timeout: 15))
+        element("screen.source").tap()
+        expect("screen.display.2")
+        picture("screen-choose")
+        element("screen.display.2").tap()
+        expectText("Screen 2")
+        picture("screen-second")
+        element("screen.menu").tap()
+        app.buttons["Picture quality"].tap()
+        expect("screen.height.720").tap()
+        picture("screen-quality")
+    }
+
+    func testButtons() {
+        launch(at: "screen")
+        expect("screen.menu").tap()
+        app.buttons["Choose the buttons"].tap()
+        expect("screen.buttons_done")
+        picture("screen-buttons")
+    }
+
+    func testSideways() {
+        launch(at: "screen")
+        expect("screen.picture")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        picture("screen-sideways", sideways: true)
+        element("screen.button.keyboard").tap()
+        expect("remote.typing")
+        picture("screen-sideways-keyboard", sideways: true)
+        app.buttons["Close the keyboard"].firstMatch.tap()
+        element("screen.hide_controls").tap()
+        expect("screen.show_controls")
+        picture("screen-sideways-bare", sideways: true)
+    }
+
+    func testStates() {
+        launch("connected", ["screen-denied"], at: "screen")
+        expect("screen.not_allowed")
+        picture("screen-not-allowed")
+        launch("connected", ["screen-failed"], at: "screen")
+        expect("screen.failed")
+        picture("screen-failed")
+        launch("connected", ["screen-locked"], at: "screen")
+        expect("screen.covered")
+        picture("screen-locked")
+        launch(at: "screen-window")
+        expect("screen.picture")
+        picture("screen-window")
+        launch("offline", at: "screen")
+        expect("reconnect")
+        picture("screen-offline")
+        launch("connected", at: "screen", look: "graphite-dark", textSize: "AccessibilityXL")
+        expect("screen.picture")
+        picture("screen-graphite-large-text")
+    }
+}
+
 final class DeckScreensTests: ScreenCase {
     override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait

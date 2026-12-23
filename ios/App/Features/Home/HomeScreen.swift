@@ -195,6 +195,9 @@ private struct PCCard: View {
 }
 
 extension PC {
+    /// It streams its screen to a phone (Windows and Linux).
+    var showsItsScreen: Bool { offers("mirror.capture") }
+
     var route: Route? {
         if case let .connected(route) = connection { route } else { nil }
     }
@@ -243,6 +246,9 @@ private struct HomeTiles: View {
                     .accessibilityIdentifier("home.tile.lock")
             }
             tile("chat", String(localized: "chat.title", defaultValue: "Chat"), .chat) { router.open(.chat(pc.id)) }
+            if pc.showsItsScreen {
+                tile("screen", ScreenWords.title, .pcScreen, needsPC: true) { router.viewer = ScreenRequest(pc: pc.id) }
+            }
             tile("controls", String(localized: "home.controls", defaultValue: "Controls"), .volume, needsPC: true) { router.open(.pcControls(pc.id)) }
         }
         .sensoryFeedback(.success, trigger: isLocking) { was, isNow in was && !isNow && !lockFailed }

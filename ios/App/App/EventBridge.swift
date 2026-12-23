@@ -23,7 +23,26 @@ final class EventBridge: EventListener {
         self.deliver = deliver
     }
 
+    /// A PC's picture and sound, dozens of times a second: they go straight to who shows and plays
+    /// them, on the core's thread, never through the main actor. Without one they're dropped.
+    private let stream = Mutex<(@Sendable (Event) -> Void)?>(nil)
+
+    func setStream(_ take: (@Sendable (Event) -> Void)?) {
+        stream.withLock { $0 = take }
+    }
+
+    private static func isStream(_ event: Event) -> Bool {
+        switch event {
+        case .pcMirrorConfig, .pcMirrorFrame, .pcMirrorEnded, .pcMirrorCaptureFailed, .pcMirrorSecureScreen, .pcAudioFrame: true
+        default: false
+        }
+    }
+
     func onEvent(event: Event) {
+        if Self.isStream(event) {
+            stream.withLock { $0 }?(event)
+            return
+        }
         let (listeners, start) = state.withLock { state in
             Self.add(event, to: &state.waiting)
             let start = !state.draining && !state.held

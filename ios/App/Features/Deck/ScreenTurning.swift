@@ -14,6 +14,13 @@ enum ScreenTurning {
         }
     }
 
+    /// Turns the picture the other way, on a screen that may turn, also with the iPhone's rotation locked.
+    static func turn(sideways: Bool) {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: sideways ? .landscape : .portrait))
+        }
+    }
+
     static func allow(_ orientations: UIInterfaceOrientationMask) {
         guard orientations != AppDelegate.allowedOrientations else { return }
         AppDelegate.allowedOrientations = orientations

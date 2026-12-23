@@ -125,6 +125,15 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case hideKeyboard = "keyboard.chevron.compact.down"
     case click = "cursorarrow.click"
     case rightClick = "contextualmenu.and.cursorarrow"
+    case pcScreen = "play.display"
+    case pointer = "cursorarrow"
+    case touch = "hand.tap"
+    case taskView = "rectangle.3.group"
+    case turn = "rotate.right"
+    case tune = "slider.horizontal.3"
+    case webcam = "web.camera"
+    case undo = "arrow.uturn.backward"
+    case escape = "escape"
 
     // States
     case warning = "exclamationmark.triangle"

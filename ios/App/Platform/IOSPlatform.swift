@@ -2,6 +2,7 @@
 import Foundation
 import NectarlinkCore
 import NectarlinkShared
+import VideoToolbox
 
 /// What the core asks of the iPhone. Whatever isn't here answers "can't", from the defaults
 /// in `Packages/NectarlinkCore`.
@@ -176,7 +177,9 @@ final class IOSPlatform: Platform {
 enum IOSCapabilities {
     static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
-        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk]
+        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView]
+        // A PC then sends its screen in half the data.
+        if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
         // iOS asks on the iPhone before a photo is deleted.
         if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }

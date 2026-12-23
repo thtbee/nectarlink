@@ -146,6 +146,7 @@ enum PreviewModel {
             "device.find_phone", "device.battery", "device.pc_actions", "device.pc_hibernate", "device.pc_shutdown",
             "device.pc_restart", "device.pc_screen_off", "device.links_to_pc", "device.links_to_phone", "clipboard.pc_to_phone",
             "files.send", "media.pc_control", "media.pc_audio", "input.remote", "input.gestures", "input.deck", "input.gamepad", "input.magnifier",
+            "mirror.windows", "mirror.camera",
         ].map { Feature(id: $0, status: .available) }
         if pc.isConnected {
             pc.battery = Battery(level: 82, charging: true, plugged: "ac")
@@ -372,6 +373,22 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func remotePadOff(id: String) async throws { try note("padOff") }
     override func remoteSlide(id: String, action: String) async throws { try note("slide \(action)") }
 
+    /// Takes what a real core would send of a PC's screen.
+    nonisolated(unsafe) var stream: (@Sendable ([Event]) -> Void)?
+
+    override func startPcMirror(
+        pcId: String, maxSize: UInt32, fps: UInt32, bitrate: UInt32, watch: String?, display: UInt32?, sound: Bool, window: String?, camera: Bool
+    ) async throws {
+        try note("screen")
+        stream?(PreviewPicture.events(pc: pcId, display: display, isWindow: window != nil))
+        if screens.withLock({ $0.isCovered }) { stream?([.pcMirrorSecureScreen(id: pcId, on: true, locked: true)]) }
+    }
+    override func mirrorStop(pcId: String, session: UInt32) async throws { try note("screen stop") }
+    override func requestPcMirrorKeyframe(pcId: String) async throws { try note("whole picture") }
+    override func pcDisplays(pcId: String, wantPreviews: Bool) async throws -> [PcDisplay] { PreviewPicture.displays }
+    override func pcWindows(pcId: String) async throws -> [PcWindow] { PreviewPicture.windows }
+    override func sendPcMirrorInput(pcId: String, input: MirrorInputEvent) async throws { try note("input \(input)") }
+
     override func deviceToggles(id: String) throws -> [DeviceToggle] {
         ["clipboard_receive", "files", "links"].map { DeviceToggle(name: $0, enabled: true) } + [DeviceToggle(name: "unlock", enabled: false)]
     }
@@ -383,6 +400,8 @@ extension AppModel {
     /// Puts made-up PCs in, connected to a core that does nothing.
     func preview(_ node: NectarlinkNode, pcs: [PC]) {
         (node as? PreviewNode)?.send = { [weak self] events in self?.apply(events) }
+        let bridge = bridge
+        (node as? PreviewNode)?.stream = { events in events.forEach { bridge.onEvent(event: $0) } }
         setPreviewNode(node)
         show(CoreSnapshot(pcs: pcs))
         setStatus(.running)
