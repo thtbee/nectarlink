@@ -11,3 +11,9 @@ extension URL {
     static var applicationSupportDirectory: URL { FileManager.default.temporaryDirectory.appending(path: "support") }
     static var documentsDirectory: URL { FileManager.default.temporaryDirectory.appending(path: "documents") }
 }
+
+/// Only pairing uses it, and shell's own check tests that.
+struct LinkInbox: Sendable {
+    init(defaults: UserDefaults) {}
+    func finish(_ link: PairingLink) {}
+}
