@@ -51,6 +51,12 @@ class PairingLinks(context: Context) {
         return true
     }
 
+    /** Lets [link] be used once more. */
+    fun forget(link: String) {
+        val used = prefs.getString(KEY, "").orEmpty().split(',').filter { it.isNotEmpty() }
+        prefs.edit { putString(KEY, (used - hash(link)).joinToString(",")) }
+    }
+
     private fun hash(link: String): String =
         MessageDigest.getInstance("SHA-256").digest(link.toByteArray())
             .joinToString("") { "%02x".format(it) }

@@ -30,9 +30,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -87,6 +89,25 @@ fun WalkthroughScreen(
 
     BackHandler(enabled = step.previous != null) {
         step.previous?.let(onStepChange)
+    }
+
+    // A PC's code scanned with the camera pairs from whatever step setup is at: the code to
+    // compare is on the pairing step. What that passed over comes after it.
+    var passedOver by rememberSaveable { mutableStateOf(false) }
+    val pairing = pairsNow(state.pairing)
+    LaunchedEffect(pairing) {
+        if (pairing && step < WalkthroughStep.Pair) {
+            passedOver = true
+            onStepChange(WalkthroughStep.Pair)
+        }
+    }
+    val goOn: () -> Unit = {
+        if (step == WalkthroughStep.Pair && passedOver) {
+            passedOver = false
+            onStepChange(WalkthroughStep.Permissions)
+        } else {
+            step.next?.let(onStepChange)
+        }
     }
 
     fun checkPostNotifGranted(): Boolean =
@@ -220,7 +241,7 @@ fun WalkthroughScreen(
                                 PairStepContent(
                                     state = state,
                                     actions = pairingActions,
-                                    onContinue = { onStepChange(WalkthroughStep.PowerLevel) },
+                                    onContinue = goOn,
                                 )
                             }
                             WalkthroughStep.PowerLevel -> PowerLevelStepContent(
@@ -253,9 +274,7 @@ fun WalkthroughScreen(
                 step = step,
                 hasPairedPc = hasPairedPc,
                 onBack = step.previous?.let { prev -> { onStepChange(prev) } },
-                onNext = {
-                    step.next?.let(onStepChange)
-                },
+                onNext = goOn,
                 onOpenFeaturesGuide = onOpenFeaturesGuide,
                 onFinish = onFinishToHome,
             )

@@ -11,12 +11,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.ui.pairing.PairingActions
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +66,40 @@ class WalkthroughTurnTest {
             compose.waitForIdle()
             compose.onNodeWithContentDescription("Calls, Not allowed").assertIsSelected()
         }
+    }
+
+    /** The PC's code scanned with the camera right after installing: setup is still at its first page. */
+    @Test
+    fun aPairingFromOutsideShowsItsCodeAndThenWhatItPassedOver() {
+        var state by mutableStateOf(CoreState())
+        var step by mutableStateOf(WalkthroughStep.Welcome)
+        compose.setContent {
+            MaterialTheme {
+                WalkthroughScreen(
+                    state = state,
+                    step = step,
+                    pairingActions = PAIRING,
+                    onStepChange = { step = it },
+                    onSkip = {},
+                    onFinishToHome = {},
+                    onOpenFeaturesGuide = {},
+                    onAccessChanged = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(WalkthroughStep.Welcome, step)
+
+        state = state.copy(pairing = PairingState.Joining)
+        compose.waitForIdle()
+        assertEquals(WalkthroughStep.Pair, step)
+
+        state = state.copy(pairing = PairingState.Paired("Bee"))
+        compose.waitForIdle()
+        assertEquals("it says so first", WalkthroughStep.Pair, step)
+        compose.onAllNodesWithText("Continue").onFirst().performClick()
+        compose.waitForIdle()
+        assertEquals(WalkthroughStep.Permissions, step)
     }
 }
 

@@ -276,7 +276,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handlePairingLink(intent)
+        handlePairingLink(intent, again = true)
         handleScreenIntent(intent)
         handleReportsIntent(intent)
         handleChatIntent(intent)
@@ -396,13 +396,16 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
      * A PC's pairing QR code opened from another app (e.g. the camera).
      * Each link holds a one-time secret, so a link is used once: Android
      * re-delivers the original intent when the task is restored or reopened
-     * from Recents, and that must not start a stale pairing.
+     * from Recents, and that must not start a stale pairing. Opened [again]
+     * while the app runs, it's the user scanning the code once more: it asks
+     * again, as the PC shows the same code until pairing worked.
      */
-    private fun handlePairingLink(intent: Intent?) {
+    private fun handlePairingLink(intent: Intent?, again: Boolean = false) {
         val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
         if (!link.startsWith("nectarlink://pair?")) return
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        if (PairingLinks(this).isUsed(link)) return
+        val links = PairingLinks(this)
+        if (again) links.forget(link) else if (links.isUsed(link)) return
         pendingPairingLink = link
     }
 

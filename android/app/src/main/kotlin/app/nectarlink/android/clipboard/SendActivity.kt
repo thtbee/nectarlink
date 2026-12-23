@@ -450,6 +450,15 @@ class SendActivity : ComponentActivity() {
         finishOverlay()
     }
 
+    /**
+     * Left without an answer: it closes, and nothing is sent. Kept, Android would bring this
+     * one back for the next text shared straight to it, and Send would send the old text.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (asking != null && !isChangingConfigurations) closeActivity()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()

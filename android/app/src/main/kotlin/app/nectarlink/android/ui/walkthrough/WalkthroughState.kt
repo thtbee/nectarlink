@@ -3,6 +3,7 @@ package app.nectarlink.android.ui.walkthrough
 
 import androidx.annotation.StringRes
 import app.nectarlink.android.R
+import app.nectarlink.android.core.PairingState
 
 /**
  * The 5 steps of the first-run setup walkthrough.
@@ -25,6 +26,12 @@ enum class WalkthroughStep(val index: Int, @StringRes val titleRes: Int) {
         fun fromIndex(index: Int): WalkthroughStep =
             entries.firstOrNull { it.index == index.coerceIn(0, entries.lastIndex) } ?: Welcome
     }
+}
+
+/** Whether a pairing goes on that the pairing step has something to show for. */
+internal fun pairsNow(pairing: PairingState): Boolean = when (pairing) {
+    PairingState.Joining, is PairingState.Connecting, is PairingState.Comparing, is PairingState.Confirmed -> true
+    PairingState.Idle, is PairingState.Paired, is PairingState.Failed -> false
 }
 
 /**

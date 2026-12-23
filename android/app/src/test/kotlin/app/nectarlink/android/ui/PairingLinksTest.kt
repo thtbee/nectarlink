@@ -4,7 +4,9 @@ package app.nectarlink.android.ui
 import android.app.Application
 import android.net.Uri
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,6 +25,18 @@ class PairingLinksTest {
     fun anOrdinaryNameIsShownAsItIs() {
         assertEquals("Bee's PC", pairingLinkName(link(" Bee's PC ")))
         assertEquals("工作电脑 🐝", pairingLinkName(link("工作电脑 🐝")))
+    }
+
+    @Test
+    fun aLinkIsUsedOnceUntilItIsOpenedAgain() {
+        val links = PairingLinks(org.robolectric.RuntimeEnvironment.getApplication())
+        assertTrue(links.consume("a"))
+        assertTrue(links.consume("b"))
+        assertFalse(links.consume("a"))
+        links.forget("a")
+        assertFalse(links.isUsed("a"))
+        assertTrue("others stay used", links.isUsed("b"))
+        assertTrue(links.consume("a"))
     }
 
     @Test
