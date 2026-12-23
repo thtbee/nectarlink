@@ -11,8 +11,15 @@ import Testing
 final class FakeChip: UnlockChip {
     let faces = Mutex<Data?>(Data([1]))
 
+    let keysMade = Box(0)
+    /// The key no longer works, or iOS closes its question while it's used.
+    let broken = Box(false), closes = Box(false)
+
     func biometry() -> Data? { faces.withLock { $0 } }
-    func newWrappingKey() throws -> Data { P256.KeyAgreement.PrivateKey().rawRepresentation }
+    func newWrappingKey() throws -> Data {
+        keysMade.value += 1
+        return P256.KeyAgreement.PrivateKey().rawRepresentation
+    }
 
     func wrap(_ secret: Data, for account: Data, with key: Data) throws -> Data {
         let key = try P256.KeyAgreement.PrivateKey(rawRepresentation: key)
@@ -29,10 +36,15 @@ final class FakeChip: UnlockChip {
         return try recipient.open(Data(wrapped.dropFirst(66)))
     }
 
-    func newSigningKey() throws -> Data { P256.Signing.PrivateKey().rawRepresentation }
+    func newSigningKey() throws -> Data {
+        keysMade.value += 1
+        return P256.Signing.PrivateKey().rawRepresentation
+    }
     func publicKey(of key: Data) throws -> Data { try P256.Signing.PrivateKey(rawRepresentation: key).publicKey.x963Representation }
     func sign(_ message: Data, with key: Data, _ approval: UnlockApproval) throws -> Data {
-        try P256.Signing.PrivateKey(rawRepresentation: key).signature(for: message).derRepresentation
+        if closes.value { throw LAError(.systemCancel) }
+        if broken.value { throw CocoaError(.coderInvalidValue) }
+        return try P256.Signing.PrivateKey(rawRepresentation: key).signature(for: message).derRepresentation
     }
 }
 
@@ -43,14 +55,25 @@ struct UnlockTests {
     let file: URL
     let keys: UnlockKeys
     let secret = Data(repeating: 7, count: 32)
+    /// Each time Face ID was asked, and what it answers when that isn't a yes.
+    let faceAsked = Box(0)
+    let faceFails = Box<LAError.Code?>(nil)
+    /// What the user was told about lost keys.
+    let told = Box<[UnlockDesk.Loss]>([])
 
     init() async throws {
         let desk = await UnlockDesk()
         self.desk = desk
         file = try temporaryFolder().appending(path: "keys.json")
         var prompter = UnlockPrompter(desk: desk)
-        prompter.evaluate = { _ in UnlockApproval(context: LAContext()) }
+        let faceAsked = faceAsked, faceFails = faceFails, told = told
+        prompter.evaluate = { _ in
+            faceAsked.value += 1
+            if let code = faceFails.value { throw LAError(code) }
+            return UnlockApproval(context: LAContext())
+        }
         keys = UnlockKeys(chip: chip, records: UnlockRecords(file: file), prompter: prompter)
+        await MainActor.run { desk.keyGone = { _, loss in told.value.append(loss) } }
     }
 
     /// Runs `work` as the core does, on a thread of its own, while the owner answers.
@@ -114,6 +137,118 @@ struct UnlockTests {
         #expect(throws: UnlockRefusal.Unsupported) {
             try keys.wrap(pc: "pc", pcName: "Studio PC", account: "S-1", accountName: "Alex", secret: secret)
         }
+    }
+
+    private func enrollLinux() async throws -> Data {
+        let keys = keys
+        return try await answering(.yes) {
+            try keys.enrollLinux(pc: "pc", pcName: "Laptop", uid: 1000, accountName: "alex", within: .seconds(60), isCancelled: { false })
+        }
+    }
+
+    /// Runs `work` as the core does, with nobody answering a question.
+    private func alone<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { continuation in
+            Thread.detachNewThread { continuation.resume(with: Result { try work() }) }
+        }
+    }
+
+    /// The lead's rule: gone is gone. No new key, no question, no Face ID, and the user hears it.
+    @Test func afterFaceIDChangedBothSystemsHearThatTheKeyIsGone() async throws {
+        let wrapped = try await enroll()
+        _ = try await enrollLinux()
+        #expect(chip.keysMade.value == 2)
+        faceAsked.value = 0
+        chip.faces.withLock { $0 = Data([2]) }
+        let keys = keys
+        await #expect(throws: UnlockRefusal.KeyGone) {
+            try await alone { try keys.unwrap(pc: "pc", pcName: "Studio PC", account: "S-1", accountName: "Alex", wrapped: wrapped) }
+        }
+        await #expect(throws: UnlockRefusal.KeyGone) {
+            try await alone { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
+        }
+        #expect(chip.keysMade.value == 2)
+        #expect(faceAsked.value == 0)
+        #expect(keys.records.all.isEmpty)
+        try await eventually { told.value == [.changed, .changed] }
+        // Asked once more it's still gone: nothing was made on the quiet.
+        await #expect(throws: UnlockRefusal.KeyGone) {
+            try await alone { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
+        }
+        #expect(chip.keysMade.value == 2)
+    }
+
+    /// Tapped here, the PC's request goes straight to Face ID, once. Cancelling it is a no.
+    @Test func anUnlockStartedHereAsksFaceIDOnceAndCancellingRefuses() async throws {
+        _ = try await enrollLinux()
+        let keys = keys, challenge = Data("challenge".utf8)
+        faceAsked.value = 0
+        faceFails.value = .userCancel
+        await desk.expect("pc")
+        await #expect(throws: UnlockRefusal.Declined) {
+            try await alone { try keys.signLinux(pc: "pc", uid: 1000, transcript: challenge, isCancelled: { false }) }
+        }
+        #expect(faceAsked.value == 1)
+        #expect(await desk.question == nil)
+        #expect(told.value.isEmpty)
+
+        // The tap is used up: the PC's next request has to ask first.
+        faceFails.value = nil
+        let signature = try await answering(.yes) {
+            try keys.signLinux(pc: "pc", uid: 1000, transcript: challenge, isCancelled: { false })
+        }
+        #expect(!signature.isEmpty)
+        #expect(faceAsked.value == 2)
+    }
+
+    @Test func aTapThePCRefusedStandsForNothing() async throws {
+        _ = try await enrollLinux()
+        await desk.expect("pc")
+        await desk.expectNothing("pc")
+        faceAsked.value = 0
+        let keys = keys
+        await #expect(throws: UnlockRefusal.Declined) {
+            try await answering(.no) { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
+        }
+        #expect(faceAsked.value == 0)
+    }
+
+    /// A key that fails although the owner said yes is thrown away, so setting up again makes a good one.
+    @Test func aBrokenKeyIsNeverUsedAgain() async throws {
+        let first = try await enrollLinux()
+        chip.broken.value = true
+        let keys = keys
+        await #expect(throws: UnlockRefusal.KeyGone) {
+            try await answering(.yes) { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
+        }
+        chip.broken.value = false
+        try await eventually { told.value == [.missing] }
+        #expect(try await enrollLinux() != first)
+    }
+
+    /// iOS closing its own question while the key is used says nothing about the key.
+    @Test func aClosedQuestionNeverCostsTheKey() async throws {
+        _ = try await enrollLinux()
+        chip.closes.value = true
+        let keys = keys
+        await #expect(throws: UnlockRefusal.Dismissed) {
+            try await answering(.yes) { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
+        }
+        #expect(keys.records.all.count == 1)
+    }
+
+    /// Only Face ID or Touch ID: the iPhone's code never opens a PC.
+    @Test func withoutBiometricsNothingIsMade() async throws {
+        chip.faces.withLock { $0 = nil }
+        let keys = keys, secret = secret
+        await #expect(throws: UnlockRefusal.Unsupported) {
+            try await alone { try keys.wrap(pc: "pc", pcName: "Studio PC", account: "S-1", accountName: "Alex", secret: secret) }
+        }
+        await #expect(throws: UnlockRefusal.Unsupported) {
+            try await alone { try keys.enrollLinux(pc: "pc", pcName: "Laptop", uid: 1, accountName: "alex", within: .seconds(5), isCancelled: { false }) }
+        }
+        #expect(chip.keysMade.value == 0)
+        #expect(faceAsked.value == 0)
     }
 
     @Test func aChangedCopyOnThePCDoesNotOpen() async throws {

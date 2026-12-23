@@ -29,6 +29,7 @@ final class AppServices {
     private let sightings = DispatchQueue(label: "app.nectarlink.sightings")
     private let notes = NotesBox()
     private var discovery: Discovery?
+    private let announcer = Announcer()
     private var networkWatch: NetworkWatch?
     private var networks = NetworkWatch.Networks(local: true, interfaces: [])
     private var networkRefused = false
@@ -206,7 +207,19 @@ final class AppServices {
         PCActionRunner(model: model).activate()
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
-        lifecycle.onAsleep = { [weak self] in self?.discovery?.stop() }
+        lifecycle.onAsleep = { [weak self] in
+            self?.discovery?.stop()
+            self?.announcer.announce(nil)
+        }
+        model.unlockDesk.keyGone = { [weak self] pcName, loss in
+            let text = switch loss {
+            case .changed:
+                String(localized: "unlock.key_changed", defaultValue: "Face ID or Touch ID changed. Turn on Unlock again on \(pcName).")
+            case .missing:
+                String(localized: "unlock.key_missing", defaultValue: "This iPhone can't unlock \(pcName) any more. Turn on Unlock again there.")
+            }
+            self?.model.lastError = Problem(text)
+        }
         model.unlockDesk.notify = { [weak self] question in
             self?.model.notifier.post(
                 id: "unlock:\(question.pc)",
@@ -288,6 +301,7 @@ final class AppServices {
 
     private func awake(_ node: NectarlinkNode) {
         discovery?.start()
+        announce()
         let local = networks.local
         Task.detached { node.setLocalNetwork(available: local) }
         reportBattery()
@@ -295,9 +309,19 @@ final class AppServices {
         TransferCenter.shared.nodeStarted()
     }
 
+    /// Asks the core what to show of this iPhone on the network now. There's something only
+    /// while the pairing screen lets PCs in.
+    private func announce() {
+        guard let node = model.node else { return }
+        let announcer = announcer
+        // In line with the other calls about Bonjour, so an old answer never comes last.
+        sightings.async { announcer.announce(node.bonjourAnnouncement()) }
+    }
+
     private func note(_ event: Event) {
         pairing.note(event)
         switch event {
+        case .lanAnnouncementChanged: announce()
         case .transfer(let transfer): TransferCenter.shared.apply(transfer)
         case .queueChanged, .queueDroppedOnUnpair: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):
