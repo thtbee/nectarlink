@@ -437,8 +437,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "%1 doesn't have this PC in its list of devices any more, so this PC stopped connecting to it. Pair them again, or remove %1 on this PC too."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 hours ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is connected"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 is connected over the internet, not directly"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is on this Wi-Fi at an address outside the usual home ranges"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is on this Wi-Fi, but the router blocks direct connections (AP isolation)"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 is on this network but stopped answering"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 is on this network, but the two only reach each other over the internet, which is slower. A VPN on either one, or a router that keeps devices apart (such as a guest Wi-Fi), causes this."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is set as a public network"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is this PC's router, so no router setting is keeping them apart. Another network on this PC can get in the way, such as a hotspot this PC shares. Turn it off, or connect with a USB cable."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is turning this PC away"), // desktop/app/src/doctor.rs
@@ -506,6 +509,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "Speed not tested: the connection goes over the internet, which can use mobile data"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Speed not tested: the connection goes through a relay, which can use mobile data"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Testing the speed needs a newer NectarLink on %1"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "That's normal while it's away. If it's here with you, it's slower than it needs to be: connect it to the same Wi-Fi as this PC, not a guest network, and turn off any VPN on both."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "The firewall blocks NectarLink"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "The firewall blocks files from LocalSend devices"), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "The firewall is off for this network"), // desktop/app/src/doctor.rs
@@ -515,6 +519,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "The test couldn't run. Try again."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "The touchpad and keyboard on your phone need the desktop portal (xdg-desktop-portal) or access to /dev/uinput."), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "This PC can see %1 announce itself on the network, but the router is blocking devices from talking directly to each other (often called AP Isolation, Client Isolation, or Guest Wi-Fi). Move both devices off any Guest Wi-Fi network, turn off AP / Client Isolation in your router's Wi-Fi settings, or connect with a USB cable."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "This PC has connected to %1 on this network before, so the phone has most likely put NectarLink to sleep. Open NectarLink on the phone. If that brings it back, allow NectarLink to run in the background in the phone's battery settings."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "This PC is on %1's hotspot but can't reach it"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "This PC isn't on a network"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "This PC reaches %1, but reconnecting to this PC is off on it. On the phone, open NectarLink and tap Reconnect for this PC."), // desktop/app/src/doctor.rs
