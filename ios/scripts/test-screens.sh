@@ -29,8 +29,7 @@ simulator_start
 simulator_wait
 
 status=0
-# One simulator: copies of it would each start from nothing.
 xcode ui-tests test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
-    -parallel-testing-enabled NO "${tests[@]}" -resultBundlePath "$out/ui.xcresult" || status=1
+    "${test_options[@]}" "${tests[@]}" -resultBundlePath "$out/ui.xcresult" || status=1
 export_pictures ui
 exit $status

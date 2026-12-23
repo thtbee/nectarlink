@@ -249,6 +249,8 @@ jobs:
         run: zstd -dc "$RUNNER_TEMP/core.tar.zst" | tar -xf -
       - name: Build the app and run its tests
         id: tests
+        # Before the job's own limit, which would throw the results away.
+        timeout-minutes: 45
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test.sh --without-screens out/nectarlink
@@ -337,6 +339,7 @@ jobs:
           name: ios-test-products
           path: ${{ runner.temp }}
       - name: Test the screens
+        timeout-minutes: 35
         env:
           OUT: ${{ runner.temp }}/ios
         run: |

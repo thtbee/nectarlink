@@ -106,7 +106,7 @@ from_phone="from the iPhone $RANDOM$RANDOM"
 status=0
 # xcodebuild hands variables that start with TEST_RUNNER_ to the tests, without it.
 TEST_RUNNER_NL_FILES_PC=$files_pc TEST_RUNNER_NL_PC_LINK=$link TEST_RUNNER_NL_PC_TEXT=$from_pc TEST_RUNNER_NL_PHONE_TEXT=$from_phone \
-    xcode unit-tests test-without-building "${common[@]}" -parallel-testing-enabled NO -only-testing:NectarLinkTests \
+    xcode unit-tests test-without-building "${common[@]}" "${test_options[@]}" -only-testing:NectarLinkTests \
     -resultBundlePath "$out/unit.xcresult" || status=1
 if ! grep -qF "$from_phone" "$pc/files/clipboard.txt" 2>/dev/null; then
     echo "The PC never got the iPhone's text." >&2
