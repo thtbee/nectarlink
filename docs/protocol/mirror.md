@@ -311,7 +311,9 @@ A phone takes `mirror.input` for `session` 0 only:
   above holds.
 
 With **Ask before sharing my screen** on for that PC, the second and third
-count only while the first holds: the phone refuses `pointer.enter`, and answers
+count only while the first holds: the phone refuses `pointer.enter` with
+`UNSUPPORTED` and `msg` "asks before sharing its screen", which a PC tells its
+user (an older one reads it as any other `UNSUPPORTED`), and answers
 `keyboard_on` with `mirror.stop`.
 
 While one of NectarLink's own screens is in front on the phone, only `back`,

@@ -395,6 +395,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             reason,
                         )
                     }
+                    // `unsupported` with its own words: a PC from before them reads it as before.
+                    Err(reason) if reason == super::ASKS_FIRST => {
+                        tracing::info!(reason, "the PC's mouse can't come over");
+                        Envelope::error(ErrorCode::Unsupported, reason)
+                    }
                     Err(reason) => {
                         tracing::info!(reason, "the PC's mouse can't come over");
                         Envelope::error(ErrorCode::Unsupported, "the phone can't show a pointer right now")

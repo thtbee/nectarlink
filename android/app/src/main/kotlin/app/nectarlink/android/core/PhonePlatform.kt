@@ -58,6 +58,7 @@ import app.nectarlink.core.PhotoItem
 import app.nectarlink.core.PhotoThumb
 import app.nectarlink.core.NotificationFailure
 import app.nectarlink.core.Platform
+import app.nectarlink.core.PointerEntry
 import app.nectarlink.core.PointerPosition
 import app.nectarlink.core.PointerScreen
 import app.nectarlink.core.StorageEntry
@@ -386,16 +387,16 @@ internal class PhonePlatform(
 
     // The PC's mouse over the edge of its screen (#107): a pointer of the
     // phone's own, moved by a virtual mouse the Elevated helper adds.
-    override fun pointerEnter(pcId: String, edge: String, y: Float): PointerScreen? {
-        if (edge != "left" && edge != "right") return null
+    override fun pointerEnter(pcId: String, edge: String, y: Float): PointerEntry {
+        if (edge != "left" && edge != "right") return PointerEntry.Unable
         // Asked each time for the screen, the phone doesn't hand it over to a mouse unasked.
-        if (!PcInput.mayControl(context, pcId)) return null
-        val info = Elevated.pointerStart(edge, y) ?: return null
+        if (!PcInput.mayControl(context, pcId)) return PointerEntry.AsksFirst
+        val info = Elevated.pointerStart(edge, y) ?: return PointerEntry.Unable
         PcInput.pointerEntered(pcId)
         // Its keys type on the phone now: with Assist on demand, Assist comes
         // on for them, to hide the phone's keyboard as they type (#892, #921).
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, true)
-        return PointerScreen(info.width.toUInt(), info.height.toUInt(), info.scale)
+        return PointerEntry.Entered(PointerScreen(info.width.toUInt(), info.height.toUInt(), info.scale))
     }
 
     override fun pointerMove(pcId: String, dx: Int, dy: Int, buttons: UByte, wheel: Byte) {

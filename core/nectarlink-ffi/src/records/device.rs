@@ -442,6 +442,18 @@ pub struct PointerScreen {
     pub scale: f32,
 }
 
+/// The answer to `pointer_enter`.
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Enum)]
+pub enum PointerEntry {
+    Entered {
+        screen: PointerScreen,
+    },
+    /// The phone asks before it shares its screen, and doesn't share it with that PC now.
+    AsksFirst,
+    /// No pointer can be shown now (no Elevated).
+    Unable,
+}
+
 /// Where the pointer the PC's mouse moves is, in pixels.
 #[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
 pub struct PointerPosition {

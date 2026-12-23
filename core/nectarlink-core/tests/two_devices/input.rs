@@ -243,6 +243,12 @@ async fn the_pcs_mouse_goes_over_to_a_phone_that_takes_it() {
         }
     };
     assert_eq!((screen.width, screen.height, screen.scale), (1080, 2400, 2.0));
+    // A phone that asks before it shares its screen says so.
+    *phone.platform.pointer_enter_error.lock().unwrap() = Some(nectarlink_core::ASKS_FIRST.into());
+    assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.5).await, Err(Error::AsksFirst)));
+    *phone.platform.pointer_enter_error.lock().unwrap() = Some("no Elevated".into());
+    assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.5).await, Err(Error::Unsupported)));
+    *phone.platform.pointer_enter_error.lock().unwrap() = None;
     assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 2.0).await, Err(Error::Protocol(_))));
 
     pc.node.pointer_move(phone_id, PointerMove { dx: 10, dy: -4, buttons: 0, wheel: 0 }).await.unwrap();

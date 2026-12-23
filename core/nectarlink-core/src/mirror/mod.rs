@@ -45,6 +45,11 @@ pub const PC_MIRROR_TOGGLE: &str = "pc_mirror";
 /// default), apart from its screen: it allows viewing only, no control.
 pub const PC_CAMERA_TOGGLE: &str = "pc_camera";
 
+/// Why a phone's platform refuses a PC's mouse (and the phone answers, as
+/// `unsupported`): it asks before it shares its screen, and doesn't share it
+/// with that PC now.
+pub const ASKS_FIRST: &str = "asks before sharing its screen";
+
 fn is_local_desktop(shared: &Shared) -> bool {
     let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
     matches!(crate::features::role_of(&local.device), Some(crate::features::Role::Desktop))

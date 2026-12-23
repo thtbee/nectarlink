@@ -115,6 +115,8 @@ With the phone on a stand beside your monitor, the PC's mouse can go over the ed
 3. Push the mouse past that edge of the screen. Use **Edge delay** on the same card to set how long you push against the edge before it moves over, from **Instant** (a deliberate move into the edge) up to **2.0 s** (default: **0.2 s**). The phone shows a pointer where it came in, and the mouse and keyboard work there: click, scroll (with the wheel or a laptop's touchpad, or turn on **Drag with left button to scroll** to hold the left button and drag like a finger swipe), type, Ctrl+C, Ctrl+X, Ctrl+A, and Ctrl+V types what's on the PC's clipboard. Esc is Back, the Windows key is Home, and a mouse's back button is Back. **Page Up** and **Page Down** scroll what's under the pointer by about a page.
 4. Move the pointer back past the phone's edge facing the PC to return. The PC's cursor comes back on its own edge, at the same height. **Ctrl+Alt+Esc** brings the mouse back from anywhere, and it comes back by itself if the phone disconnects.
 
+With **Ask before sharing my screen** on for this PC on the phone, the mouse goes over only while the phone's screen is mirrored; otherwise a notification on the PC says so.
+
 **Shortcuts.** In **Settings › Shortcuts and rules** you can give these keys of your own, for the keyboard or a Stream Deck. They're empty until you do, and they work while the mouse is on the phone too:
 
 - **Mouse to the phone and back** takes the mouse straight to the phone from anywhere on the PC. Press it again and it's back where it was.

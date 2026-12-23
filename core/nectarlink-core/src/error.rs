@@ -73,6 +73,10 @@ pub enum Error {
     /// control only while I'm near", #862).
     #[error("the phone is away from this PC")]
     PhoneAway,
+    /// The phone asks before it shares its screen, and doesn't share it with
+    /// this PC now, so it doesn't take its mouse either.
+    #[error("the phone asks before it shares its screen")]
+    AsksFirst,
     /// The PC won't start an unlock this phone asked for, or this phone
     /// didn't ask: the reason says which check failed (#981).
     #[error("can't unlock the PC: {0}")]
@@ -128,6 +132,7 @@ impl From<ProtocolError> for Error {
                 ErrorCode::Busy if msg == NO_SPACE => Error::NoSpace,
                 ErrorCode::Denied | ErrorCode::Busy => Error::Denied,
                 ErrorCode::Unpaired => Error::NotPaired,
+                ErrorCode::Unsupported if msg == crate::mirror::ASKS_FIRST => Error::AsksFirst,
                 ErrorCode::Unsupported => Error::Unsupported,
                 ErrorCode::NotFound => Error::NotFound,
                 ErrorCode::VersionTooOld => Error::VersionTooOld { side: Side::Local },

@@ -241,11 +241,13 @@ impl core::Platform for PlatformAdapter {
             core::PointerEdge::Left => "left",
             core::PointerEdge::Right => "right",
         };
-        let PointerScreen { width, height, scale } = self
-            .0
-            .pointer_enter(peer.to_string(), edge.to_owned(), y)
-            .ok_or_else(|| "the phone can't show a pointer".to_owned())?;
-        Ok(core::PointerScreen { width, height, scale })
+        match self.0.pointer_enter(peer.to_string(), edge.to_owned(), y) {
+            PointerEntry::Entered { screen: PointerScreen { width, height, scale } } => {
+                Ok(core::PointerScreen { width, height, scale })
+            }
+            PointerEntry::AsksFirst => Err(core::ASKS_FIRST.into()),
+            PointerEntry::Unable => Err("the phone can't show a pointer".into()),
+        }
     }
     fn pointer_move(&self, peer: &DeviceId, moved: core::PointerMove) {
         self.0.pointer_move(peer.to_string(), moved.dx, moved.dy, moved.buttons, moved.wheel);

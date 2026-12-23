@@ -409,7 +409,7 @@ change things that need a step from you, and its notes say so.
   first.
 - **"Ask before sharing my screen" covers the PC's keyboard and mouse too.** With Elevated on, a PC could
   still type on the phone and move its mouse onto it without your tap. It now can only while you share
-  your screen with it. Thanks to
+  your screen with it, and the PC says so when the mouse can't go over. Thanks to
   [@Iaotle](https://github.com/Iaotle) ([#1669](https://github.com/thtbee/nectarlink/pull/1669)).
 - **The volume buttons change the phone's loudness while it's the PC's speaker**
   ([#1641](https://github.com/thtbee/nectarlink/issues/1641)).

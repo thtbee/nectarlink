@@ -790,6 +790,15 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Opened { device, .. } if device == crate::disconnect_alerts::TOAST_GROUP => {
             return crate::bridge::app::request_activation();
         }
+        // The mouse couldn't go over to a phone: only to read.
+        ToastEvent::Dismissed { device, .. } | ToastEvent::Action { device, .. }
+            if device == crate::beside_shortcuts::TOAST_GROUP =>
+        {
+            return;
+        }
+        ToastEvent::Opened { device, .. } if device == crate::beside_shortcuts::TOAST_GROUP => {
+            return crate::bridge::app::request_activation();
+        }
         // Photo backup's notice: opening it opens the app, as below.
         ToastEvent::Dismissed { device, .. } | ToastEvent::Action { device, .. }
             if device == crate::photo_backup::TOAST_GROUP =>

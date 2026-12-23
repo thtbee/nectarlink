@@ -602,6 +602,7 @@ fn every_core_error_maps_to_the_variant_the_app_acts_on() {
         (E::VersionTooOld { side: core::Side::Local }, N::VersionTooOld { this_device: true }),
         (E::VersionTooOld { side: core::Side::Remote }, N::VersionTooOld { this_device: false }),
         (E::Unsupported, N::Unsupported),
+        (E::AsksFirst, N::Unsupported),
         (E::NotFound, N::NotFound),
         (E::TooLarge, N::TooLarge),
         (

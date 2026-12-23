@@ -453,7 +453,7 @@ impl From<core::Error> for NectarlinkError {
             core::Error::VersionTooOld { side } => {
                 NectarlinkError::VersionTooOld { this_device: side == core::Side::Local }
             }
-            core::Error::Unsupported => NectarlinkError::Unsupported,
+            core::Error::Unsupported | core::Error::AsksFirst => NectarlinkError::Unsupported,
             core::Error::NotFound => NectarlinkError::NotFound,
             core::Error::Unencrypted => NectarlinkError::Unencrypted,
             core::Error::TooLarge => NectarlinkError::TooLarge,

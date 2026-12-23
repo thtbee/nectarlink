@@ -172,6 +172,39 @@ pub fn say_cant_go_over(error: &Error) {
     });
 }
 
+/// The toast group of [`tell_asks_first`].
+pub const TOAST_GROUP: &str = "beside";
+
+/// The phone keeps this PC's mouse out while it isn't mirrored: "Ask before
+/// sharing my screen" is on for this PC. A system notification, as the
+/// NectarLink window is seldom open when the mouse is at the edge.
+pub fn tell_asks_first(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
+    crate::platform::toast::show(asks_first_toast(device, name));
+}
+
+fn asks_first_toast(device: DeviceId, name: Option<String>) -> crate::platform::toast::Toast {
+    let name = name.unwrap_or_else(|| tr!("App", "Your phone"));
+    crate::platform::toast::Toast {
+        device: TOAST_GROUP.into(),
+        key: device.to_string(),
+        title: tr!("Shortcuts", "The mouse can't go over to %1 yet", name),
+        body: tr!(
+            "Shortcuts",
+            "The phone asks before it shares its screen. Mirror it first, then try again."
+        ),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    }
+}
+
 fn say(message: String) {
     crate::bridge::app::show_message(message);
 }

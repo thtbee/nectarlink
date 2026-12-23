@@ -11,6 +11,9 @@ pub(crate) fn describe(error: &Error) -> String {
         Error::Timeout => tr!("Errors", "The device didn't answer in time."),
         Error::Denied | Error::Declined => tr!("Errors", "The device declined."),
         Error::PhoneAway => tr!("Errors", "The phone is away from this PC. Bring it closer and try again."),
+        Error::AsksFirst => {
+            tr!("Errors", "The phone asks before it shares its screen. Mirror it first, then try again.")
+        }
         Error::Unsupported => tr!("Errors", "The device's app doesn't support that yet."),
         Error::QueueFull(q) => describe_queue_full(q),
         Error::NoSpace => tr!("Errors", "There isn't enough free space on the device."),

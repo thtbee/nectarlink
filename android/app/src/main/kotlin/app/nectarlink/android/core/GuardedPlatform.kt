@@ -20,8 +20,8 @@ import app.nectarlink.core.Platform
 import app.nectarlink.core.PhotoAlbum
 import app.nectarlink.core.PhotoItem
 import app.nectarlink.core.PhotoThumb
+import app.nectarlink.core.PointerEntry
 import app.nectarlink.core.PointerPosition
-import app.nectarlink.core.PointerScreen
 import app.nectarlink.core.ReadFailure
 import app.nectarlink.core.ReportDevice
 import app.nectarlink.core.SmsAttachment
@@ -221,7 +221,7 @@ internal class GuardedPlatform internal constructor(
 
     override fun mirrorInput(pcId: String, session: UInt, input: MirrorInputEvent) = guard("mirrorInput", Unit) { inner.mirrorInput(pcId, session, input) }
 
-    override fun pointerEnter(pcId: String, edge: String, y: Float): PointerScreen? = guard("pointerEnter", null) { inner.pointerEnter(pcId, edge, y) }
+    override fun pointerEnter(pcId: String, edge: String, y: Float): PointerEntry = guard("pointerEnter", PointerEntry.Unable) { inner.pointerEnter(pcId, edge, y) }
 
     override fun pointerMove(pcId: String, dx: Int, dy: Int, buttons: UByte, wheel: Byte) = guard("pointerMove", Unit) { inner.pointerMove(pcId, dx, dy, buttons, wheel) }
     override fun deviceInput(peer: String, input: app.nectarlink.core.DeviceInput): Boolean = guard("deviceInput", false) { inner.deviceInput(peer, input) }

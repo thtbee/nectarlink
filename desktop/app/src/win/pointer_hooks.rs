@@ -1536,8 +1536,14 @@ impl Flow {
                 return;
             };
             let result = node.pointer_enter(device, edge, fraction).await;
-            if let (Err(e), Some(_)) = (&result, came_from) {
-                crate::beside_shortcuts::say_cant_go_over(e);
+            match (&result, came_from) {
+                // At the edge too: the user's own setting keeps the mouse here, so say which.
+                // Once a visit: after a refusal the mouse has to leave the edge to try again.
+                (Err(nectarlink_core::Error::AsksFirst), _) => {
+                    crate::beside_shortcuts::tell_asks_first(device)
+                }
+                (Err(e), Some(_)) => crate::beside_shortcuts::say_cant_go_over(e),
+                _ => {}
             }
             let result = result.map_err(|e| e.to_string());
             let entered = result.is_ok();
