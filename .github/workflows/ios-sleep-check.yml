@@ -20,33 +20,7 @@ env:
   CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p nectarlink-desktop-logic -p xtask
 
 jobs:
-  flake:
-    name: ${{ matrix.what }} ${{ matrix.n }}
-    runs-on: windows-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        what: [with, without]
-        n: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ matrix.what == 'without' && 'a1bbe308a042baf221d1e811b03879d7665fe2eb' || '' }}
-          fetch-depth: ${{ matrix.what == 'without' && 0 || 1 }}
-      - run: rustup show active-toolchain || rustup toolchain install
-      - name: The two-device tests, four times
-        shell: bash
-        run: |
-          cargo test --locked -p nectarlink-core --test two_devices --no-run
-          failed=0
-          for i in 1 2 3 4; do
-            cargo test --locked -p nectarlink-core --test two_devices 2>&1 | grep -E '\.\.\. FAILED|panicked at|timed out|test result' || true
-            [ "${PIPESTATUS[0]}" = 0 ] || failed=1
-          done
-          exit $failed
   clippy:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -59,7 +33,6 @@ jobs:
       - if: ${{ !cancelled() }}
         run: python3 core/nectarlink-ffi/check-bindings.py
   tests:
-    if: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -78,7 +51,6 @@ jobs:
         run: |
           cargo test --locked -p nectarlink-core --test two_devices -- --nocapture sleep:: 2>&1 | grep -E 'ms after|^test |test result|panicked' || true
   old:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -102,7 +74,6 @@ jobs:
           done
           exit $failed
   restart:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
