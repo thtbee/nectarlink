@@ -190,7 +190,7 @@ private final class Phone {
             dataDir: folder.appending(path: "data").path(percentEncoded: false),
             device: DeviceInfo(name: "Files iPhone", kind: .phone, os: "ios", osVersion: "26.0", model: nil, accent: nil),
             appVersion: "0.1.7", power: .notApplicable, awayMode: false,
-            downloadsDir: downloads.path(percentEncoded: false), usbPort: nil, lanDiscovery: false
+            downloadsDir: downloads.path(percentEncoded: false), copiedOnFrom: "", usbPort: nil, lanDiscovery: false
         )
         let bridge = model.bridge, protector = Protector(key: key)
         bridge.hold()

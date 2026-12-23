@@ -77,6 +77,7 @@ private struct RootSheets: ViewModifier {
             .sheet(item: $router.sheet) { ScreenMap.sheet($0) }
             .fullScreenCover(item: $router.viewer) { PCScreenView(request: $0) }
             .fullScreenCover(isPresented: $router.showsDesk) { DeskScreen() }
+            .fullScreenCover(item: $router.watch) { WatchScreen(offer: $0) }
             .background {
                 Color.clear
                     .sheet(item: question) { UnlockQuestionSheet(question: $0) }
@@ -91,6 +92,7 @@ private struct RootSheets: ViewModifier {
                 router.sheet = nil
                 router.viewer = nil
                 router.showsDesk = false
+                router.watch = nil
             }
             .nlToast($message)
             .onChange(of: model.lastError?.id, initial: true) {

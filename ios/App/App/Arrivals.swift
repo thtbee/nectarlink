@@ -12,6 +12,8 @@ struct Arrival: Identifiable, Equatable, Sendable {
         case logRequest
         /// The PC would like to show this iPhone's photos or contacts.
         case accessRequest(PCAccess.Thing)
+        /// The PC offers to play here what plays there.
+        case watch(WatchOffer)
     }
 
     let id: String
@@ -34,6 +36,8 @@ struct Arrival: Identifiable, Equatable, Sendable {
             String(localized: "arrival.photos_request", defaultValue: "\(pcName) would like to show this iPhone's photos.")
         case .accessRequest(.contacts):
             String(localized: "arrival.contacts_request", defaultValue: "\(pcName) would like to show this iPhone's contacts.")
+        case .watch(let offer):
+            String(localized: "arrival.watch", defaultValue: "Watch \(offer.shownTitle) from \(pcName)")
         case .logRequest:
             String(localized: "arrival.log_request", defaultValue: "\(pcName) is making a problem report. Share this iPhone's NectarLink log with it?")
         }

@@ -108,6 +108,8 @@ targets:
         # Received files show up in the Files app.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # What a PC plays here goes on in a small window over other apps.
+        UIBackgroundModes: [audio]
         BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*]
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
         ITSAppUsesNonExemptEncryption: true

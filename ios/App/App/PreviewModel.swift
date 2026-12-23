@@ -278,6 +278,17 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         }, [.queueChanged])
         return true
     }
+    override func sendFiles(id: String, files: [FileToSend]) async throws -> String { await take(files, for: id) }
+    override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { await take(files, for: id) }
+    override func sendClipboard(id: String, text: String) async throws { try note("clipboard") }
+
+    /// Files are on their way, or there already, as `FilesPreview` says.
+    private func take(_ files: [FileToSend], for pc: String) async -> String {
+        let transfer = FilesPreview.transfer(of: files, for: pc)
+        await send?([.transfer(transfer: transfer)])
+        return transfer.id
+    }
+
     override func pauseTransfer(transferId: String) {}
     override func resumeTransfer(transferId: String) {}
     override func cancelTransfer(transferId: String) {}
@@ -387,6 +398,12 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func requestPcMirrorKeyframe(pcId: String) async throws { try note("whole picture") }
     override func pcDisplays(pcId: String, wantPreviews: Bool) async throws -> [PcDisplay] { PreviewPicture.displays }
     override func pcWindows(pcId: String) async throws -> [PcWindow] { PreviewPicture.windows }
+    override func watchFileRead(peer: String, offset: UInt64, length: UInt64) throws -> WatchFileChunk {
+        try note("file")
+        let file = screens.withLock { $0.movie }
+        let start = min(Int(offset), file.count)
+        return WatchFileChunk(size: UInt64(file.count), data: file.subdata(in: start..<min(start + Int(length), file.count)))
+    }
     override func sendPcMirrorInput(pcId: String, input: MirrorInputEvent) async throws { try note("input \(input)") }
 
     override func deviceToggles(id: String) throws -> [DeviceToggle] {

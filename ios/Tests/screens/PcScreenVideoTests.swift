@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import AVFoundation
 import CoreMedia
 import Foundation
 import NectarlinkCore
@@ -41,6 +42,21 @@ struct PcScreenVideoTests {
         #expect(ScreenVideo.sample(Data([1, 2, 3]), isWhole: true, codec: .h264, format: &format) == nil)
         #expect(ScreenVideo.sample(Data([0, 0, 0, 1, 0x65, 1, 2, 3]), isWhole: true, codec: .h264, format: &format) == nil, "no parameters yet")
         #expect(format == nil)
+    }
+
+    @Test("a video file on the PC plays through Apple's player, read from there in pieces")
+    func file() async throws {
+        let movie = try await PreviewPicture.movie(CGSize(width: 320, height: 240))
+        let node = PreviewNode()
+        node.screens.withLock { $0.movie = movie }
+        let loader = PCFileLoader(WatchFileOffer(name: "Bees.mp4", size: UInt64(movie.count), positionMs: 0), node: node, pc: PreviewModel.studio)
+        defer { loader.close() }
+        let asset = loader.asset()
+        #expect(try await asset.load(.isPlayable))
+        #expect(try await asset.load(.duration).seconds > 0.8)
+        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        #expect(try await track.load(.naturalSize) == CGSize(width: 320, height: 240))
+        #expect(node.screens.withLock { $0.calls.contains("file") })
     }
 
     private func eventually(_ done: () -> Bool) async {
