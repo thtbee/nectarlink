@@ -622,6 +622,7 @@ impl Node {
     /// Stops all sessions and networking. Connected devices are told: that this one quit,
     /// or, for a device that sleeps, that it's asleep ([`Node::suspend`]).
     pub async fn shutdown(&self) {
+        self.shared.say_asleep_before_stopping().await;
         self.shared.cancel.cancel();
         // No new sessions from here on: a handshake started before is closed, and
         // later ones are refused (`Shared::begin_handshake`, `register_session`).

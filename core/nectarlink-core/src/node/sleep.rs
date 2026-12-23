@@ -160,6 +160,23 @@ impl Shared {
         }
     }
 
+    /// On a device that sleeps, before this node shuts down: closes the sessions as
+    /// asleep while everything still runs. Shutting down ends them in ways that can
+    /// overtake the reason or take its place, and leaves the other device to guess.
+    pub(super) async fn say_asleep_before_stopping(&self) {
+        if !self.sleeps_here() || self.takes_no_sessions() {
+            return;
+        }
+        self.sleep.suspended.store(true, std::sync::atomic::Ordering::Release);
+        let sessions = self.live_sessions();
+        for session in &sessions {
+            session.close(CLOSE_NORMAL, SLEEPING);
+        }
+        if !sessions.is_empty() {
+            tokio::time::sleep(LAST_PACKET).await;
+        }
+    }
+
     /// Whether something is still on its way out, or about to go.
     fn is_sending(&self) -> bool {
         if lock(&self.transfers).values().any(|t| t.running && !*t.paused.borrow()) {

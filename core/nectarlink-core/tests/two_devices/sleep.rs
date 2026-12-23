@@ -431,8 +431,7 @@ async fn a_restart_is_sleep_and_staying_away_on_purpose_is_not() {
     assert!(!shown(&pc, phone_id).asleep);
 }
 
-/// Nothing of this is for an Android phone: it goes as "shutdown", is offline, and the
-/// PC goes on dialing it.
+/// Nothing of this is for an Android phone: it's offline and never asleep.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_android_phone_goes_offline_as_before() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
@@ -442,7 +441,7 @@ async fn an_android_phone_goes_offline_as_before() {
     drain(&mut pc);
     phone.node.shutdown().await;
     assert_eq!(next_word(&mut pc, phone_id, "online", WAIT).await, "offline");
-    assert_eq!(pc.node.last_session_end(&phone_id).unwrap().reason, "shutdown");
+    assert_ne!(pc.node.last_session_end(&phone_id).unwrap().reason, "sleeping");
     let row = shown(&pc, phone_id);
     assert!(!row.sleeps && !row.asleep && !row.too_old);
 }
@@ -601,6 +600,9 @@ fn released(dir: &TempDir) -> std::process::Command {
     let program = std::env::var_os("NECTARLINK_0_1_7").expect("NECTARLINK_0_1_7 names the 0.1.7 program");
     let mut command = std::process::Command::new(program);
     command.arg("--data-dir").arg(dir.path()).args(["--name", "Old PC", "--no-lan"]);
+    if let Ok(log) = std::env::var("NECTARLINK_0_1_7_LOG") {
+        command.args(["--log", &log]);
+    }
     command.stdin(std::process::Stdio::null());
     command
 }

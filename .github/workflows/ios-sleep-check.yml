@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# For this branch while it's being written: the core's own checks from ci.yml on Linux and
+# Windows, without the Mac jobs a full run brings along. Removed before it's merged.
+name: Sleep check
+
+on:
+  push:
+    branches: [ios/sleep]
+    paths: ["core/**", "third_party/netwatch/**", "Cargo.*", ".github/workflows/ios-sleep-check.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sleep-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p nectarlink-desktop-logic -p xtask
+
+jobs:
+  clippy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked $CORE_CRATES --all-targets -- -D warnings
+      - if: ${{ !cancelled() }}
+        run: cargo xtask capabilities --check
+      - if: ${{ !cancelled() }}
+        run: python3 core/nectarlink-ffi/check-bindings.py
+  tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Tests
+        shell: bash
+        run: cargo test --locked --no-fail-fast $CORE_CRATES
+      - name: How long waking took
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          cargo test --locked -p nectarlink-core --test two_devices -- --nocapture sleep:: 2>&1 | grep -E 'ms after|^test |test result|panicked' || true
+  old:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Tests against 0.1.7, eight times
+        env:
+          NECTARLINK_LOOPBACK_ONLY: "0"
+          NECTARLINK_0_1_7_LOG: nectarlink_core=debug
+          RUST_LOG: nectarlink_core=debug
+        run: |
+          mkdir "$RUNNER_TEMP/0.1.7"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/a.tar.xz" https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64-cli.tar.xz
+          echo "3789c5e95715d74416f23033d7dbad883ea63f9e89742df0e9c2be3c823ac843  $RUNNER_TEMP/a.tar.xz" | sha256sum --check
+          tar -xJf "$RUNNER_TEMP/a.tar.xz" -C "$RUNNER_TEMP/0.1.7"
+          export NECTARLINK_0_1_7="$RUNNER_TEMP/0.1.7/nectarlink"
+          failed=0
+          for i in 1 2 3 4 5 6 7 8; do
+            echo "##### round $i"
+            cargo test --locked -p nectarlink-core --test two_devices -- --ignored --exact --nocapture sleep::the_released_0_1_7_is_too_old_for_an_iphone_and_not_for_an_android_phone || failed=1
+          done
+          exit $failed
+  restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: The sleep tests, ten times
+        run: |
+          cargo test --locked -p nectarlink-core --test two_devices --no-run
+          failed=0
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            cargo test --locked -p nectarlink-core --test two_devices -- sleep:: || failed=1
+          done
+          exit $failed
