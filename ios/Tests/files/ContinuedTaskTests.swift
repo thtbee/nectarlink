@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import BackgroundTasks
+import Foundation
+import Testing
+@testable import NectarLink
+
+/// What iOS says when the app asks for time in the background, with the Info.plist the app
+/// really has: the identifier, and no background mode.
+@MainActor
+@Suite("Continued task", .serialized)
+struct ContinuedTaskTests {
+    @Test func theIdentifierIsPermittedAndNoModeIsDeclared() {
+        let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
+        #expect(permitted?.contains(SystemContinuedRun.prefix + "*") == true)
+    }
+
+    /// The simulator has no background tasks, so "unavailable" is a right answer there. "Not
+    /// permitted" is not: it would mean that a mode is missing.
+    @Test(.timeLimit(.minutes(1))) func iOSNeverSaysNotPermitted() async throws {
+        let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] ?? []
+        let identifier = SystemContinuedRun.prefix + UUID().uuidString
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { $0.setTaskCompleted(success: true) }
+        #expect(registered)
+        let answer = await Self.submit(identifier)
+        print("NL-MEASURED continued_task_answer \(answer) (background modes: \(modes))")
+        #expect(answer != BGTaskScheduler.Error.Code.notPermitted.rawValue)
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
+    }
+
+    /// 0 when it was taken, or the error's code.
+    private nonisolated static func submit(_ identifier: String) async -> Int {
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Test", subtitle: "Test")
+        do {
+            if #available(iOS 27, *) {
+                try await BGTaskScheduler.shared.submitTaskRequest(request)
+            } else {
+                try BGTaskScheduler.shared.submit(request)
+            }
+            return 0
+        } catch {
+            return (error as NSError).code
+        }
+    }
+
+    /// Whatever iOS answers, the app hears of it: a refusal must never look like a promise.
+    @Test(.timeLimit(.minutes(1))) func aRefusalReachesTheApp() async throws {
+        let answer = await Self.submit(SystemContinuedRun.prefix + "unregistered")
+        let run = SystemContinuedRun()
+        var ends: [ContinuedRunEnd] = []
+        #expect(run.start(title: "Test", subtitle: "Test") { ends.append($0) })
+        try await Task.sleep(for: .seconds(2))
+        if answer == BGTaskScheduler.Error.Code.unavailable.rawValue { #expect(ends == [.refused]) }
+        run.finish(success: true)
+        #expect(ends.count <= 1)
+    }
+}

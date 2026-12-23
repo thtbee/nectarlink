@@ -1,0 +1,497 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import XCTest
+
+/// Every screen in every state it has, looked at and photographed. The states are made up
+/// (`PreviewModel`, `ScreenStates`): there's no PC here, only what the screens do with one.
+@MainActor
+class ScreenCase: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    /// Opens the app in a state, at a place.
+    @discardableResult
+    func launch(
+        _ state: String = "connected", _ more: [String] = [], at place: String? = nil, look: String = "bloom-light", language: String = "en",
+        textSize: String? = nil
+    ) -> XCUIApplication {
+        app = XCUIApplication()
+        app.launchArguments = ["-nl-ui-test", state, "-nl-ui-look", look, "-AppleLanguages", "(\(language))"]
+        if !more.isEmpty { app.launchArguments += ["-nl-ui-state", more.joined(separator: ",")] }
+        if let place { app.launchArguments += ["-nl-ui-open", place] }
+        if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"] }
+        app.launch()
+        return app
+    }
+
+    func element(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+
+    @discardableResult
+    func expect(_ id: String, _ why: String = "", file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let found = element(id)
+        XCTAssertTrue(found.waitForExistence(timeout: 15), "\(id) isn't there. \(why)", file: file, line: line)
+        return found
+    }
+
+    func expectText(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let found = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 15), "nothing says “\(text)”", file: file, line: line)
+    }
+
+    /// Pulls the page up until `id` can be tapped.
+    func reveal(_ id: String) -> XCUIElement {
+        let wanted = element(id)
+        for _ in 0..<8 where !(wanted.exists && wanted.isHittable) { app.swipeUp(velocity: .slow) }
+        return wanted
+    }
+
+    func picture(_ name: String) {
+        // Whatever moves in has settled.
+        Thread.sleep(forTimeInterval: 0.6)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
+final class HomeScreensTests: ScreenCase {
+    func testConnected() {
+        launch("connected", ["history"])
+        expect("home.pc")
+        expect("home.paste")
+        for tile in ["remote", "deck", "scan", "lock", "chat", "controls"] { XCTAssertTrue(expect("home.tile.\(tile)").isEnabled) }
+        picture("home-connected")
+        app.swipeUp()
+        expect("home.timeline")
+        picture("home-connected-below")
+        element("home.tile.lock").tap()
+    }
+
+    func testDark() {
+        launch("connected", ["history"], look: "bloom-dark")
+        expect("home.pc")
+        picture("home-dark")
+    }
+
+    func testGraphite() {
+        launch("connected", ["history"], look: "graphite-light")
+        expect("home.pc")
+        picture("home-graphite")
+        launch("connected", ["history"], look: "graphite-dark")
+        expect("home.pc")
+        picture("home-graphite-dark")
+    }
+
+    func testNoPC() {
+        launch("no-pc")
+        expect("home.pair")
+        picture("home-no-pc")
+        element("home.what_it_does").tap()
+        expectText("Control your PC")
+        picture("home-what-it-can-do")
+    }
+
+    func testOffline() {
+        launch("offline")
+        expect("home.offline")
+        expect("home.wake")
+        XCTAssertFalse(element("home.tile.remote").isEnabled)
+        picture("home-offline")
+        element("home.fix").tap()
+        expect("doctor.wifi")
+    }
+
+    func testConnecting() {
+        launch("connecting")
+        expectText("Connecting")
+        picture("home-connecting")
+    }
+
+    func testBusy() {
+        launch("connected", ["busy"])
+        app.swipeUp()
+        expectText("Holiday.mov")
+        expectText("Not enough space on your PC.")
+        picture("home-busy")
+    }
+
+    func testTroubles() {
+        launch("network-refused")
+        expect("home.network_refused")
+        picture("home-network-refused")
+        launch("offline", ["no-wifi"])
+        expect("home.no_wifi")
+        picture("home-no-wifi")
+        launch("pc-too-old")
+        expect("home.too_old")
+        picture("home-pc-too-old")
+        launch("needs-pairing-again")
+        expect("home.pair_again")
+        picture("home-pair-again")
+        launch("start-failed")
+        expect("home.start_failed")
+        picture("home-start-failed")
+        launch("offline", ["removed"])
+        expectText("removed this iPhone")
+        picture("home-removed")
+    }
+
+    func testCrashCard() {
+        launch("connected", ["crash"])
+        expect("home.crash.send")
+        picture("home-crash")
+        element("home.crash.send").tap()
+        expectText("Thanks, the report is sent.")
+    }
+
+    func testLockedPC() {
+        launch("connected", ["locked"])
+        expect("home.tile.unlock")
+        picture("home-locked")
+    }
+
+    func testChoosingAPC() {
+        launch("two-pcs")
+        expect("home.pc").tap()
+        expect("picker.laptop")
+        picture("pc-picker")
+        element("picker.laptop").tap()
+        expectText("Laptop is offline")
+        picture("home-second-pc")
+    }
+
+    func testLargestText() {
+        launch("connected", ["history", "busy"], textSize: "AccessibilityXXXL")
+        expect("home.pc")
+        picture("home-largest-text")
+        app.swipeUp()
+        picture("home-largest-text-below")
+    }
+
+    func testRightToLeft() {
+        launch("connected", ["history"], language: "ar")
+        expect("home.pc")
+        picture("home-arabic")
+    }
+}
+
+final class RemoteScreensTests: ScreenCase {
+    func testTouchpad() {
+        launch(at: "remote")
+        let pad = expect("remote.pad")
+        for button in ["left", "middle", "right"] { expect("remote.button.\(button)") }
+        picture("remote-touchpad")
+        // A drag across it moves the PC's pointer, never this screen.
+        pad.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.3)).press(
+            forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.7)))
+        pad.tap()
+        pad.twoFingerTap()
+        XCTAssertTrue(element("remote.pad").exists)
+    }
+
+    func testKeyboard() {
+        launch(at: "remote")
+        expect("remote.pad")
+        app.segmentedControls.buttons["Keyboard"].tap()
+        let field = expect("remote.typing")
+        expect("remote.close_keyboard")
+        field.typeText("teh")
+        picture("remote-keyboard")
+        element("remote.key.escape").tap()
+        element("remote.close_keyboard").tap()
+        expect("remote.button.left", "closing the keyboard goes back to the touchpad")
+    }
+
+    func testSlides() {
+        launch(at: "remote")
+        expect("remote.pad")
+        app.segmentedControls.buttons["Slides"].tap()
+        expect("remote.slide.next").tap()
+        picture("remote-slides")
+        app.buttons["Start"].firstMatch.tap()
+        expectText("Pause the timer")
+        picture("remote-slides-running")
+        app.segmentedControls.buttons["Touchpad"].tap()
+    }
+
+    func testStates() {
+        launch("offline", at: "remote")
+        expect("reconnect")
+        XCTAssertFalse(element("remote.button.left").isEnabled)
+        picture("remote-offline")
+        launch("connected", ["remote-denied"], at: "remote")
+        expectText("Allow this iPhone on Studio PC")
+        picture("remote-denied")
+        launch("connected", ["remote-too-old"], at: "remote")
+        expectText("is too old")
+        picture("remote-too-old")
+        launch("no-pc", at: "remote")
+        expect("pair")
+        picture("remote-no-pc")
+    }
+
+    func testLooks() {
+        launch(at: "remote", look: "graphite-dark")
+        expect("remote.pad")
+        picture("remote-graphite-dark")
+        launch(at: "remote", textSize: "AccessibilityXL")
+        expect("remote.pad")
+        picture("remote-large-text")
+    }
+}
+
+final class DeckScreensTests: ScreenCase {
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testUprightAndSideways() {
+        launch("connected", ["big-deck"], at: "deck")
+        expect("deck.tile.t0").tap()
+        picture("deck")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertGreaterThan(app.frame.width, app.frame.height, "Deck turns with the iPhone")
+        picture("deck-sideways")
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["Work"].firstMatch.tap()
+        expect("deck.tile.w1")
+        picture("deck-second-page")
+    }
+
+    func testShutDownAsks() {
+        launch("connected", ["big-deck"], at: "deck")
+        expect("deck.tile.t0")
+        reveal("deck.tile.t12").tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        picture("deck-shut-down")
+        app.alerts.buttons["Cancel"].tap()
+    }
+
+    func testStates() {
+        launch("connected", ["no-deck"], at: "deck")
+        expectText("Set up your Deck on the PC.")
+        picture("deck-empty")
+        launch("offline", ["big-deck"], at: "deck")
+        XCTAssertFalse(expect("deck.tile.t0").isEnabled)
+        picture("deck-offline")
+        launch("connected", ["big-deck", "commands-off"], at: "deck")
+        expect("deck.tile.t0")
+        reveal("deck.tile.t11").tap()
+        expect("deck.commands_off")
+        picture("deck-commands-off")
+        launch("connected", ["remote-denied"], at: "deck")
+        expectText("Allow this iPhone on Studio PC")
+        picture("deck-denied")
+    }
+
+    func testDark() {
+        launch("connected", ["big-deck"], at: "deck", look: "bloom-dark")
+        expect("deck.tile.t0")
+        picture("deck-dark")
+    }
+}
+
+final class PcScreensTests: ScreenCase {
+    func testControls() {
+        launch("connected", ["two-players"], at: "controls")
+        expect("controls.volume")
+        picture("controls")
+        reveal("controls.shutDown").tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        picture("controls-shut-down")
+        app.alerts.buttons["Cancel"].tap()
+        picture("controls-below")
+    }
+
+    func testControlsOffline() {
+        launch("offline", at: "controls")
+        expect("reconnect")
+        picture("controls-offline")
+    }
+
+    func testControlsMutedAndNone() {
+        launch("connected", ["muted"], at: "controls")
+        expect("controls.mute")
+        picture("controls-muted")
+        launch("connected", ["nothing-offered"], at: "controls")
+        expectText("offers nothing to control yet")
+        picture("controls-none")
+    }
+
+    func testPage() {
+        launch(at: "pc")
+        expect("pc_page.path")
+        expect("pc_page.toggle.files")
+        picture("pc-page")
+        reveal("pc_page.unpair").tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        picture("pc-page-unpair")
+        launch("offline", at: "pc")
+        expect("pc_page.seen")
+        picture("pc-page-offline")
+        launch("pc-too-old", at: "pc")
+        expect("pc_page.too_old")
+        picture("pc-page-too-old")
+    }
+}
+
+final class HistoryScreensTests: ScreenCase {
+    func testTimeline() {
+        launch("connected", ["history"], at: "timeline")
+        expectText("Meeting moved to 15:30")
+        XCTAssertFalse(app.staticTexts["Passw0rd!2026"].exists, "a password is hidden until it's tapped")
+        picture("timeline")
+        element("timeline.entry.8").tap()
+        expectText("Passw0rd!2026")
+        element("timeline.kind.links").tap()
+        expectText("nectarlink.org")
+        XCTAssertTrue(element("timeline.entry.9").waitForNonExistence(timeout: 5))
+        picture("timeline-links")
+    }
+
+    func testTimelineEmpty() {
+        launch(at: "timeline")
+        expect("timeline.empty")
+        picture("timeline-empty")
+    }
+
+    func testClipboard() {
+        launch("connected", ["history"], at: "clipboard")
+        expect("clip.c0")
+        XCTAssertFalse(app.staticTexts["Passw0rd!2026"].exists)
+        picture("clipboard")
+        element("clip.c1").tap()
+        expectText("Copied")
+    }
+
+    func testClipboardEmptyAndOff() {
+        launch(at: "clipboard")
+        expectText("Copied text from your PC shows here.")
+        picture("clipboard-empty")
+        launch("connected", ["history-off"], at: "clipboard")
+        expect("clipboard.turn_on")
+        picture("clipboard-off")
+        element("clipboard.turn_on").tap()
+        expectText("Copied text from your PC shows here.")
+    }
+
+    func testChat() {
+        launch("connected", ["history"], at: "chat")
+        expect("chat.note-n3")
+        picture("chat")
+        let field = expect("chat.field")
+        field.tap()
+        field.typeText("See you at six")
+        element("chat.send").tap()
+        expectText("See you at six")
+        picture("chat-written")
+    }
+
+    func testChatEmptyAndOffline() {
+        launch(at: "chat")
+        expect("chat.empty")
+        picture("chat-empty")
+        launch("offline", ["history"], at: "chat")
+        expect("chat.offline")
+        let field = expect("chat.field")
+        field.tap()
+        field.typeText("For later")
+        element("chat.send").tap()
+        expect("chat.waiting")
+        picture("chat-offline")
+    }
+
+    func testRightToLeft() {
+        launch("connected", ["history"], at: "chat", language: "ar")
+        expect("chat.note-n3")
+        picture("chat-arabic")
+        launch("connected", ["history"], at: "timeline", language: "ar")
+        expect("timeline.entry.9")
+        picture("timeline-arabic")
+    }
+}
+
+final class SettingsScreensTests: ScreenCase {
+    func testSettings() {
+        launch(at: "settings")
+        expect("settings.pc.studio-pc")
+        picture("settings")
+        app.swipeUp()
+        picture("settings-below")
+        launch(at: "settings", look: "graphite-light")
+        expect("settings.pc.studio-pc")
+        picture("settings-graphite")
+    }
+
+    func testPages() {
+        for (place, id) in [
+            ("connection", "connection.mobile"), ("files", "files.clear"), ("shortcuts", "shortcuts.link"), ("about", "about.source"),
+        ] {
+            launch(at: place)
+            _ = reveal(id)
+            XCTAssertTrue(element(id).exists, "\(place) has no \(id)")
+            app.swipeDown()
+            picture("settings-\(place)")
+        }
+        launch(at: "appearance")
+        expectText("Graphite")
+        picture("settings-appearance")
+        launch(at: "help")
+        expectText("asleep")
+        picture("settings-help")
+        launch(at: "licences")
+        expectText("GNU General Public License")
+        picture("settings-licences")
+    }
+
+    func testDoctor() {
+        launch(at: "doctor")
+        expect("doctor.all_fine")
+        picture("doctor-fine")
+        launch("network-refused", at: "doctor")
+        expectText("Open Settings")
+        picture("doctor-refused")
+        launch("offline", at: "doctor")
+        expect("doctor.found")
+        picture("doctor-looking")
+        expectText("isn't on this network")
+        picture("doctor-not-found")
+        launch("pc-too-old", at: "doctor")
+        expectText("Update NectarLink on Studio PC")
+        picture("doctor-too-old")
+        launch("no-pc", at: "doctor")
+        expectText("No PC is paired yet.")
+        picture("doctor-no-pc")
+    }
+
+    func testReport() {
+        launch(at: "report")
+        expect("report.area.files").tap()
+        picture("report-write")
+        reveal("report.next").tap()
+        expect("report.preview")
+        picture("report-read")
+        reveal("report.send").tap()
+        expect("report.done")
+        expectText("1234")
+        picture("report-sent")
+    }
+
+    func testYourReports() {
+        launch(at: "reports")
+        expect("reports.empty")
+        picture("reports-empty")
+        launch("connected", ["reports"], at: "reports")
+        expectText("Does it also happen over a cable?")
+        picture("reports")
+        launch("connected", ["reports-offline"], at: "reports")
+        expectText("couldn't be loaded")
+        picture("reports-offline")
+    }
+}

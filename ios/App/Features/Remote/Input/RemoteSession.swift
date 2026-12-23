@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Foundation
+import NectarlinkCore
+import Observation
+import Synchronization
+
+/// Whether a PC takes input from this phone.
+enum RemoteAccess: Equatable, Sendable {
+    /// Not known yet: shown as if allowed, so nothing flickers on a quick answer.
+    case checking
+    case allowed
+    /// Off for this phone on the PC, which is asking its user now.
+    case denied
+    /// NectarLink on the PC is too old for it.
+    case unsupported
+    case offline
+
+    init(_ error: any Error) {
+        self = switch error {
+        case NectarlinkError.Denied: .denied
+        case NectarlinkError.Unsupported: .unsupported
+        default: .offline
+        }
+    }
+}
+
+/// This phone as one PC's touchpad, keyboard and slide remote.
+@MainActor
+@Observable
+final class RemoteSession {
+    let pcID: String
+    private(set) var access = RemoteAccess.checking
+    /// Goes up when typed text didn't arrive: what the field shows is no longer what the PC has.
+    private(set) var typingLost = 0
+
+    @ObservationIgnored private let node: NectarlinkNode
+    @ObservationIgnored private var queue: RemoteQueue!
+
+    init(pcID: String, node: NectarlinkNode) {
+        self.pcID = pcID
+        self.node = node
+        let drops = InputDrops(pcID: pcID)
+        queue = RemoteQueue(
+            reason: { Self.word(for: $0) },
+            report: { [weak self] outcome in
+                switch outcome {
+                case let .sent(input):
+                    // Movement comes many times a second and says nothing new.
+                    guard !input.isUpdate else { return }
+                    Task { @MainActor [weak self] in self?.answered(.allowed) }
+                case let .late(input):
+                    drops.note("late")
+                    if input.isTyping { Task { @MainActor [weak self] in self?.typingLost += 1 } }
+                case let .failed(input, reason):
+                    drops.note(reason)
+                    Task { @MainActor [weak self] in
+                        if input.isTyping { self?.typingLost += 1 }
+                        if !input.isUpdate { self?.answered(Self.access(for: reason)) }
+                    }
+                }
+            },
+            send: { try await node.send($0, to: pcID) }
+        )
+    }
+
+    func send(_ input: RemoteInput) { queue.add(input) }
+    func send(_ inputs: [RemoteInput]) { queue.add(inputs) }
+
+    func type(_ text: String) { queue.add(RemoteText.inputs(for: text)) }
+
+    /// Asks the PC whether it takes input from this phone, again every moment while it says no,
+    /// so the notice goes as soon as someone allows it there. Runs until cancelled or answered.
+    func watchAccess() async {
+        while !Task.isCancelled {
+            do {
+                try await node.remoteCheck(id: pcID)
+                access = .allowed
+                return
+            } catch {
+                guard !Task.isCancelled else { return }
+                access = RemoteAccess(error)
+            }
+            guard access == .denied else { return }
+            try? await Task.sleep(for: .milliseconds(1500))
+        }
+    }
+
+    func wentOffline() { access = .offline }
+
+    private func answered(_ next: RemoteAccess) {
+        if access != next { access = next }
+    }
+
+    /// Fixed words, never text from the PC or the user: they go into the activity log.
+    nonisolated private static func word(for error: any Error) -> String {
+        switch error {
+        case NectarlinkError.Denied: "denied"
+        case NectarlinkError.Unsupported: "unsupported"
+        case NectarlinkError.Offline: "pc_offline"
+        case NectarlinkError.NotPaired: "not_paired"
+        case NectarlinkError.Timeout: "timeout"
+        case NectarlinkError.Network: "network"
+        case is NectarlinkError: "error"
+        default: "app_error"
+        }
+    }
+
+    nonisolated private static func access(for word: String) -> RemoteAccess {
+        switch word {
+        case "denied": .denied
+        case "unsupported": .unsupported
+        default: .offline
+        }
+    }
+}
+
+/// Input for a PC that this phone didn't send, and why, in the activity log a problem report
+/// carries.
+private final class InputDrops: Sendable {
+    private let pcID: String
+    private let limiter = Mutex(InputDropLimiter())
+
+    init(pcID: String) { self.pcID = pcID }
+
+    func note(_ reason: String) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let count = limiter.withLock({ $0.note(reason, at: now) }) else { return }
+        logInputNotSent(pcId: pcID, kind: "control", reason: reason, count: count)
+    }
+}
+
+extension NectarlinkNode {
+    /// Sends one input and waits for the PC's answer; movement goes without one.
+    func send(_ input: RemoteInput, to pc: String) async throws {
+        switch input {
+        case let .move(dx, dy):
+            try await remoteMove(id: pc, dx: Self.within(dx, 4000), dy: Self.within(dy, 4000))
+        case let .scroll(dx, dy):
+            try await remoteScroll(id: pc, dx: Self.within(dx, 200), dy: Self.within(dy, 200), fast: true)
+        case let .laser(x, y):
+            try await remoteLaser(id: pc, on: true, x: Float(x), y: Float(y))
+        case .laserOff:
+            try await remoteLaser(id: pc, on: false, x: 0.5, y: 0.5)
+        case let .button(button, action):
+            try await remoteButton(id: pc, button: button.rawValue, action: action.rawValue)
+        case let .gesture(gesture):
+            try await remoteGesture(id: pc, gesture: gesture.rawValue)
+        case let .text(text):
+            try await remoteText(id: pc, text: text)
+        case let .key(key, mods):
+            try await remoteKey(id: pc, key: key, mods: mods.map(\.rawValue))
+        case let .slide(command):
+            try await remoteSlide(id: pc, action: command.rawValue)
+        }
+    }
+
+    /// The protocol refuses a step beyond `limit` (`docs/protocol/remote.md` §3).
+    private static func within(_ value: Double, _ limit: Double) -> Float {
+        value.isFinite ? Float(min(max(value, -limit), limit)) : 0
+    }
+}

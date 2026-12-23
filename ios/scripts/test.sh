@@ -21,6 +21,7 @@ fi
 folder=$(cd "$(dirname "$client")" && pwd)
 client=$folder/$(basename "$client")
 cd "$ios"
+source scripts/files-pc.sh
 device=${DEVICE:-iPhone 17}
 system=${SYSTEM:-27.2}
 out=${OUT:-build}
@@ -77,6 +78,7 @@ finish() {
     [ -z "$daemon" ] || kill "$daemon" 2>/dev/null || true
     cp "$pc"/*.log "$out/" 2>/dev/null || true
     rm -rf "${pc:?}"
+    [ -z "${files_pc:-}" ] || files_pc_stop "$out"
 }
 trap finish EXIT
 cat >"$pc/node.toml" <<TOML
@@ -90,6 +92,7 @@ receive = "file"
 TOML
 "$client" --log info daemon --config "$pc/node.toml" >"$pc/pc.log" 2>&1 &
 daemon=$!
+files_pc_start "$client"
 
 pc_do() { "$client" --data-dir "$pc/data" "$@"; }
 wait_for() {
@@ -121,7 +124,7 @@ from_phone="from the iPhone $RANDOM$RANDOM"
 
 status=0
 # xcodebuild hands variables that start with TEST_RUNNER_ to the tests, without it.
-TEST_RUNNER_NL_PC_LINK=$link TEST_RUNNER_NL_PC_TEXT=$from_pc TEST_RUNNER_NL_PHONE_TEXT=$from_phone \
+TEST_RUNNER_NL_FILES_PC=$files_pc TEST_RUNNER_NL_PC_LINK=$link TEST_RUNNER_NL_PC_TEXT=$from_pc TEST_RUNNER_NL_PHONE_TEXT=$from_phone \
     xcode unit-tests test-without-building "${common[@]}" -parallel-testing-enabled NO -only-testing:NectarLinkTests \
     -resultBundlePath "$out/unit.xcresult" || status=1
 if ! grep -qF "$from_phone" "$pc/files/clipboard.txt" 2>/dev/null; then

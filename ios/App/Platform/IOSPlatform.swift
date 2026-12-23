@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import NectarlinkCore
+import NectarlinkShared
+
+/// What the core asks of the iPhone. Whatever isn't here answers "can't", from the defaults
+/// in `Packages/NectarlinkCore`.
+///
+/// The calls come on the core's own threads. They may take a moment there, but never wait
+/// for the main thread's work, except the unlock ones, which wait for the owner.
+final class IOSPlatform: Platform {
+    /// Where a call goes that ends on a screen.
+    struct Screens: Sendable {
+        var ring: @MainActor @Sendable (Bool) -> Void
+        /// Shows a link from a PC, by its ID.
+        var link: @MainActor @Sendable (String, URL) -> Void
+        var task: @MainActor @Sendable (String, TaskNotify) -> Void
+        /// A PC asked for photos just now.
+        var photosAskedFor: @MainActor @Sendable () -> Void
+    }
+
+    private let screens: Screens
+    private let pasteboard = Pasteboard()
+    private let unlock: UnlockKeys
+    /// Opens a file the send queue kept by name. The core closes the descriptor.
+    private let openFile: @Sendable (String) -> Int32?
+    private let facts: @Sendable () -> ReportDevice?
+    private let photos: PhotoLibrary
+    private let book: ContactBook
+    /// Whether PCs may see this now. Asked for each call: the user can turn it off any time.
+    private let isShared: @Sendable (PCAccess.Thing) -> Bool
+
+    init(
+        screens: Screens,
+        unlock: UnlockKeys,
+        photos: PhotoLibrary,
+        book: ContactBook,
+        isShared: @escaping @Sendable (PCAccess.Thing) -> Bool,
+        openFile: @escaping @Sendable (String) -> Int32?,
+        facts: @escaping @Sendable () -> ReportDevice?
+    ) {
+        self.screens = screens
+        self.unlock = unlock
+        self.photos = photos
+        self.book = book
+        self.isShared = isShared
+        self.openFile = openFile
+        self.facts = facts
+    }
+
+    // MARK: Find my iPhone
+
+    func startRinging() {
+        Task { @MainActor in screens.ring(true) }
+    }
+
+    func stopRinging() {
+        Task { @MainActor in screens.ring(false) }
+    }
+
+    // MARK: Clipboard
+
+    func setClipboard(text: String) -> Bool { pasteboard.write(text) }
+
+    func setClipboardRich(text: String, html: String?, rtf: String?) -> Bool {
+        pasteboard.write(text, html: html, rtf: rtf)
+    }
+
+    func setClipboardPrivate(text: String) -> Bool { pasteboard.writePrivate(text) }
+
+    func clearClipboardPrivate(text: String) { pasteboard.clearPrivate() }
+
+    func setClipboardImage(mime: String, bytes: Data) -> Bool { pasteboard.writeImage(bytes, mime: mime) }
+
+    // MARK: From a PC
+
+    func openLink(fromId: String, url: String) -> Bool {
+        guard let link = URL(string: url), let scheme = link.scheme?.lowercased(), ["http", "https"].contains(scheme) else { return false }
+        Task { @MainActor in screens.link(fromId, link) }
+        return true
+    }
+
+    func taskNotify(fromId: String, task: TaskNotify) -> Bool {
+        Task { @MainActor in screens.task(fromId, task) }
+        return true
+    }
+
+    func openUri(uri: String) -> Int32? { openFile(uri) }
+
+    func diagFacts() -> ReportDevice? { facts() }
+
+    // MARK: Photos
+
+    func photoAlbums() throws -> [PhotoAlbum] {
+        try lookAtPhotos()
+        return photos.albums()
+    }
+
+    func photoList(album: String?, before: Int64?, beforeId: String, limit: UInt32) throws -> [PhotoItem] {
+        try lookAtPhotos()
+        return try photos.list(album: album, before: before, beforeID: beforeId, limit: Int(limit))
+    }
+
+    func photoThumbs(ids: [String]) -> [PhotoThumb] {
+        (try? lookAtPhotos()) == nil ? [] : photos.thumbs(ids)
+    }
+
+    func openPhoto(id: String, shows: [String]) -> FileToSend? {
+        (try? lookAtPhotos()) == nil ? nil : photos.open(id, shows: shows)
+    }
+
+    /// None is gone yet: iOS asks first, and the PC hears of it as a change.
+    func photoDelete(ids: [String]) -> UInt32 {
+        if (try? lookAtPhotos()) != nil { photos.askToDelete(ids) }
+        return 0
+    }
+
+    private func lookAtPhotos() throws {
+        guard isShared(.photos) else { throw ReadFailure.Failed(reason: "photos are off") }
+        Task { @MainActor in screens.photosAskedFor() }
+    }
+
+    // MARK: Contacts
+
+    func contacts(query: String?, offset: UInt32, limit: UInt32) -> [Contact] {
+        isShared(.contacts) ? book.list(query: query, offset: Int(offset), limit: Int(limit)) : []
+    }
+
+    func backupContacts(after: Int64, limit: UInt32, seen: String?) -> BackupContactsPage? {
+        guard isShared(.contacts) else {
+            return BackupContactsPage(readable: false, same: false, cards: [], next: nil, mark: nil, leftOut: 0)
+        }
+        return book.backup(after: after, limit: Int(limit), seen: seen)
+    }
+
+    // MARK: Unlocking PCs
+
+    func unlockWrap(pc: String, pcName: String, userName: String, user: String, key: Data) throws -> Data {
+        try unlock.wrap(pc: pc, pcName: pcName, account: user, accountName: userName, secret: key)
+    }
+
+    func unlockUnwrap(pc: String, pcName: String, userName: String, user: String, wrapped: Data) throws -> Data {
+        try unlock.unwrap(pc: pc, pcName: pcName, account: user, accountName: userName, wrapped: wrapped)
+    }
+
+    func unlockForget(pc: String, user: String?) {
+        unlock.forget(.windows, pc: pc, account: user)
+    }
+
+    func linuxUnlockEnroll(
+        pc: String, pcName: String, userName: String, uid: UInt32, timeoutMs: UInt64, attempt: LinuxUnlockAttempt
+    ) throws -> Data {
+        try unlock.enrollLinux(
+            pc: pc, pcName: pcName, uid: uid, accountName: userName,
+            within: .milliseconds(Int64(clamping: timeoutMs)), isCancelled: { attempt.isCancelled() }
+        )
+    }
+
+    func linuxUnlockSign(pc: String, uid: UInt32, transcript: Data, attempt: LinuxUnlockAttempt) throws -> Data {
+        try unlock.signLinux(pc: pc, uid: uid, transcript: transcript, isCancelled: { attempt.isCancelled() })
+    }
+
+    func linuxUnlockForget(pc: String, uid: UInt32?) {
+        unlock.forget(.linux, pc: pc, account: uid.map(String.init))
+    }
+}
+
+/// The capabilities an iPhone has beyond those every device has. The core adds nothing to them.
+enum IOSCapabilities {
+    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false) -> [String] {
+        // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
+        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk]
+        if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
+        // iOS asks on the iPhone before a photo is deleted.
+        if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }
+        if contacts { ids += [CapabilityID.contactsRead, CapabilityID.backupContacts] }
+        return ids
+    }
+}

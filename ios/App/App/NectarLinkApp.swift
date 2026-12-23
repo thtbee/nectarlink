@@ -1,101 +1,80 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import CryptoKit
-import NectarlinkCore
-import Security
+import NectarlinkDesign
+import Observation
 import SwiftUI
+import UIKit
 
-/// Starts the core and says so: the least an app can be with it.
 @main
 struct NectarLinkApp: App {
-    @State private var core = CoreState.starting
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            Text(core.text)
-                .padding()
-                .accessibilityIdentifier("core.state")
-                .task { core = await Task.detached { CoreState.start() }.value }
+            let services = delegate.stage.services
+            RootView()
+                .environment(services.model)
+                .environment(services.router)
+                .environment(services.pairing)
+                .nlTheme(services.model.appearance)
+                .onOpenURL { delegate.stage.open($0) }
+                .id(ObjectIdentifier(services))
+        }
+        .onChange(of: scenePhase, initial: true) {
+            delegate.stage.services.scene(isActive: scenePhase == .active, isBackground: scenePhase == .background)
         }
     }
 }
 
-enum CoreState: Sendable {
-    case starting
-    case running(NectarlinkNode)
-    case failed(String)
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Made before the first screen, and also when iOS starts the app without one, for a
+    /// Shortcut.
+    let stage = Stage()
 
-    var text: String {
-        switch self {
-        case .starting: "Starting"
-        case .running(let node): "Running as \(node.deviceId())"
-        case .failed(let why): "Couldn't start: \(why)"
-        }
+    /// Upright, except while a screen that turns is showing.
+    static var allowedOrientations: UIInterfaceOrientationMask = .portrait
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Self.allowedOrientations
     }
 
-    static func start() -> CoreState {
-        do {
-            let data = URL.applicationSupportDirectory.appending(path: "NectarLink", directoryHint: .isDirectory)
-            let received = URL.documentsDirectory.appending(path: "Received", directoryHint: .isDirectory)
-            let options = NodeOptions(
-                dataDir: data.path(percentEncoded: false),
-                device: DeviceInfo(name: "iPhone", kind: .phone, os: "ios", osVersion: "", model: nil, accent: nil),
-                appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
-                power: .notApplicable,
-                awayMode: false,
-                downloadsDir: received.path(percentEncoded: false),
-                usbPort: nil,
-                lanDiscovery: false
-            )
-            return .running(try NectarlinkNode.start(
-                options: options, platform: NoPlatform(), keyProtector: KeychainKey(), listener: NoListener()
-            ))
-        } catch {
-            return .failed(String(describing: error))
-        }
+    func application(
+        _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        stage.services.model.notifier.activate()
+        return true
     }
 }
 
-final class NoPlatform: Platform {}
+/// Holds the one app there is, or in a Debug build a made-up one.
+@MainActor
+@Observable
+final class Stage {
+    private(set) var services: AppServices
 
-final class NoListener: EventListener {
-    func onEvent(event: Event) {}
-}
-
-/// Seals the core's keys with one in the keychain, which stays on this iPhone.
-final class KeychainKey: KeyProtector {
-    func protect(plaintext: Data) throws -> Data {
-        guard let sealed = try AES.GCM.seal(plaintext, using: key()).combined else {
-            throw NectarlinkError.Internal(reason: "nothing sealed")
+    init() {
+        #if DEBUG
+        if let state = PreviewModel.requested() {
+            services = AppServices(preview: state)
+            ScreenStates.prepare(services.model, services.router)
+            return
         }
-        return sealed
+        #endif
+        services = AppServices()
     }
 
-    func unprotect(ciphertext: Data) throws -> Data {
-        try AES.GCM.open(AES.GCM.SealedBox(combined: ciphertext), using: key())
-    }
-
-    private func key() throws -> SymmetricKey {
-        let item: [CFString: Any] = [
-            kSecClass: kSecClassGenericPassword,
-            kSecAttrService: "app.nectarlink.core",
-            kSecAttrAccount: "data-key-v1",
-        ]
-        var found: CFTypeRef?
-        let read = item.merging([kSecReturnData: true]) { $1 } as CFDictionary
-        switch SecItemCopyMatching(read, &found) {
-        case errSecSuccess:
-            guard let data = found as? Data else { throw NectarlinkError.Internal(reason: "keychain: not data") }
-            return SymmetricKey(data: data)
-        case errSecItemNotFound:
-            let key = SymmetricKey(size: .bits256)
-            let status = SecItemAdd(item.merging([
-                kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-                kSecValueData: key.withUnsafeBytes { Data($0) },
-            ]) { $1 } as CFDictionary, nil)
-            guard status == errSecSuccess else { throw NectarlinkError.Internal(reason: "keychain: \(status)") }
-            return key
-        case let status:
-            throw NectarlinkError.Internal(reason: "keychain: \(status)")
+    func open(_ url: URL) {
+        #if DEBUG
+        // `nectarlink://ui-test?state=connected`: for iPhones where nobody can type a command line.
+        if url.host() == "ui-test" {
+            let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "state" }?.value
+            guard let state = name.flatMap(PreviewModel.State.init) else { return }
+            services.lifecycle.disappeared()
+            services = AppServices(preview: state)
+            ScreenStates.prepare(services.model, services.router)
+            return
         }
+        #endif
+        services.opened(url)
     }
 }
