@@ -77,7 +77,7 @@ Item {
         // Once it's there and stays where it is: the card and its rows move
         // when something in them comes or goes.
         function press(item) {
-            tryVerify(() => item.visible && item.width > 0 && item.interactive)
+            tryVerify(() => item.visible && item.width > 0 && item.interactive, 3000, item.objectName + " can be pressed")
             let last = ""
             tryVerify(() => {
                 const at = item.mapToItem(root, 0, 0)
@@ -279,6 +279,14 @@ Item {
             AppController.capsRevision += 1
             verify(page.notificationsAvailable)
             verify(texts(page).indexOf("No notifications yet") >= 0)
+        }
+
+        function test_its_battery_is_current_while_bluetooth_has_it() {
+            verify(!Iphone.onBluetooth("iphone"))
+            change(bridge("connected"))
+            verify(Iphone.onBluetooth("iphone"))
+            change(bridge("away"))
+            verify(!Iphone.onBluetooth("iphone"))
         }
 
         function test_the_settings_row_says_how_it_stands() {

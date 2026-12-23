@@ -244,10 +244,6 @@ impl Log {
         }
     }
 
-    pub fn is_connected(&self) -> bool {
-        self.connected
-    }
-
     /// The state in big letters, and what to do about it.
     pub fn words(&self) -> (&'static str, &'static str) {
         match self.status {

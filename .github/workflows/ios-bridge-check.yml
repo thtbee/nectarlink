@@ -73,11 +73,11 @@ jobs:
           python3 scripts/check-qml-mirroring.py --self-test
           python3 scripts/check-qml-mirroring.py
       - name: Clippy
-        if: needs.changes.outputs.core == 'true'
+        if: ${{ !cancelled() && (needs.changes.outputs.core == 'true') }}
         shell: bash
         run: cargo clippy --locked $CORE_CRATES --all-targets -- -D warnings
       - name: Tests
-        if: needs.changes.outputs.core == 'true'
+        if: ${{ !cancelled() && (needs.changes.outputs.core == 'true') }}
         shell: bash
         run: cargo test --locked $CORE_CRATES
       # Test builds stay on 127.0.0.1; these need mDNS or a default route.
@@ -123,7 +123,7 @@ jobs:
       # The Android app's Kotlin bindings change only when the ffi surface
       # does, on purpose (core/nectarlink-ffi/kotlin-bindings.sha256).
       - name: The ffi's Kotlin bindings are the recorded ones
-        if: matrix.os == 'ubuntu-latest' && needs.changes.outputs.core == 'true'
+        if: ${{ !cancelled() && (matrix.os == 'ubuntu-latest' && needs.changes.outputs.core == 'true') }}
         run: python3 core/nectarlink-ffi/check-bindings.py
       - name: Build and package the Linux ARM64 CLI
         if: matrix.os == 'ubuntu-24.04-arm'
@@ -132,7 +132,7 @@ jobs:
           cargo build --locked --release -p nectarlink-cli
           bash desktop/packaging/linux/build-cli-tarball.sh "$version"
       - name: Generated files are up to date
-        if: matrix.os == 'ubuntu-latest'
+        if: ${{ !cancelled() && (matrix.os == 'ubuntu-latest') }}
         run: |
           cargo xtask tokens --check
           cargo xtask strings --check
@@ -161,11 +161,14 @@ jobs:
           arch: win64_msvc2022_64
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
+        if: ${{ !cancelled() }}
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --all-targets -- -D warnings
       # Together, so the shared crates and the generated C++ compile once.
       - name: Build the tests and the app
+        if: ${{ !cancelled() }}
         run: cargo build --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --bins --tests
       - name: Tests
+        if: ${{ !cancelled() }}
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
       # The release jobs check their builds have none of it; this shows the check finds it.
       - name: The debug build has the dev-only QML loading
@@ -302,8 +305,10 @@ jobs:
           arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
           save: ${{ matrix.arch == 'x64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
+        if: ${{ !cancelled() }}
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-pam-unlock --all-targets -- -D warnings
       - name: Tests
+        if: ${{ !cancelled() }}
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-pam-unlock
       - name: PAM authentication smoke test
         run: |

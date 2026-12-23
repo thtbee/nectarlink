@@ -63,11 +63,19 @@ QtObject {
         if (id)
             IphoneBluetooth.open(id)
     }
+    // What IphoneBluetooth.view says, or null when it isn't set up.
+    function bluetooth(deviceId) {
+        void IphoneBluetooth.revision
+        try { return JSON.parse(IphoneBluetooth.view(deviceId) || "null") } catch (e) { return null }
+    }
+    // Connected that way now, with its app open or not: its battery level is current.
+    function onBluetooth(deviceId) {
+        const b = bluetooth(deviceId)
+        return b !== null && (b.status === "connected" || b.status === "noNotifications")
+    }
     // How it stands, in a few words for a row.
     function bluetoothWords(deviceId) {
-        void IphoneBluetooth.revision
-        let b = null
-        try { b = JSON.parse(IphoneBluetooth.view(deviceId) || "null") } catch (e) { b = null }
+        const b = bluetooth(deviceId)
         if (!b)
             return qsTr("Its notifications, calls and music here, without opening NectarLink on it.")
         switch (b.status) {

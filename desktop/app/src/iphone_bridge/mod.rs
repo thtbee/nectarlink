@@ -248,7 +248,7 @@ fn run(phone: DeviceId) {
 fn open(phone: DeviceId, address: &str) -> std::io::Result<Option<Handle>> {
     let clock = Box::new(clock());
     nectarlink_iphone_bt::runner::start(
-        nectarlink_iphone_radio::SystemRadio::default,
+        nectarlink_iphone_radio::SystemRadio::new,
         address,
         clock,
         None,

@@ -71,7 +71,7 @@ fn look(turn: u64) {
     // Asking the system for its devices takes a moment.
     nectarlink_core::threads::spawn("iphone-bt-look", move || {
         use nectarlink_iphone_bt::radio::{Adapter, Radio};
-        if nectarlink_iphone_radio::SystemRadio::default().adapter() != Adapter::On {
+        if nectarlink_iphone_radio::SystemRadio::new().adapter() != Adapter::On {
             return fail(turn, "bluetooth");
         }
         nectarlink_iphone_radio::paired_phones().into_iter().for_each(|p| found(turn, p));

@@ -60,6 +60,12 @@ fn keep_mta() {
 #[derive(Debug, Default)]
 pub struct SystemRadio;
 
+impl SystemRadio {
+    pub fn new() -> SystemRadio {
+        SystemRadio
+    }
+}
+
 impl Radio for SystemRadio {
     fn adapter(&mut self) -> Adapter {
         keep_mta();

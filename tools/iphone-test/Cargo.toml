@@ -11,9 +11,9 @@ publish = false
 
 [dependencies]
 nectarlink-iphone-bt.workspace = true
-nectarlink-iphone-radio.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+nectarlink-iphone-radio.workspace = true
 windows = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",

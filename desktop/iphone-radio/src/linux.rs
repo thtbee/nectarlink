@@ -74,11 +74,15 @@ impl std::fmt::Debug for SystemRadio {
 
 impl Default for SystemRadio {
     fn default() -> SystemRadio {
-        SystemRadio { bus: Arc::new(Builder::system), conn: None }
+        SystemRadio::new()
     }
 }
 
 impl SystemRadio {
+    pub fn new() -> SystemRadio {
+        SystemRadio { bus: Arc::new(Builder::system), conn: None }
+    }
+
     fn connect(&self) -> zbus::Result<Connection> {
         (self.bus)()?.method_timeout(ANSWER_WITHIN).build()
     }
@@ -153,7 +157,7 @@ impl Radio for SystemRadio {
     }
 
     fn open(&mut self, address: &str, tell: Tell) -> Result<Box<dyn Link>, OpenError> {
-        let failed = |e: zbus::Error| OpenError::Failed(e.to_string());
+        let failed = |e: zbus::Error| OpenError::Failed(kind(&e));
         let objects = self.objects().ok_or_else(|| OpenError::Failed("BlueZ doesn't answer".into()))?;
         let device = objects
             .iter()
@@ -327,7 +331,7 @@ impl LinuxLink {
             &(DEVICE, "Trusted", Value::from(true)),
         );
         if let Err(e) = trusted {
-            tracing::debug!(error = %e, "BlueZ didn't mark the iPhone as trusted");
+            tracing::debug!(error = %kind(&e), "BlueZ didn't mark the iPhone as trusted");
         }
         Ok(link)
     }
@@ -360,7 +364,7 @@ impl LinuxLink {
         );
         match result {
             Ok(_) => self.advertised = OwnedObjectPath::try_from(adapter).ok(),
-            Err(e) => tracing::debug!(error = %e, "this PC can't advertise for the iPhone"),
+            Err(e) => tracing::debug!(error = %kind(&e), "this PC can't advertise for the iPhone"),
         }
     }
 
@@ -509,10 +513,18 @@ impl Drop for LinuxLink {
     }
 }
 
+/// An error by its name alone: its words can have a phone's address in them.
+fn kind(error: &zbus::Error) -> String {
+    match error {
+        zbus::Error::MethodError(name, ..) => name.to_string(),
+        other => other.to_string(),
+    }
+}
+
 /// BlueZ's error as what the iPhone said.
 fn fault(error: zbus::Error) -> Fault {
     let zbus::Error::MethodError(name, words, _) = &error else {
-        tracing::debug!(%error, "a call to BlueZ failed");
+        tracing::debug!(error = %kind(&error), "a call to BlueZ failed");
         return Fault::Failed;
     };
     match name.as_str().strip_prefix("org.bluez.Error.") {
@@ -549,7 +561,7 @@ fn phones(objects: &Objects) -> impl Iterator<Item = (&OwnedObjectPath, Phone)> 
 
 /// The phones this PC is paired with over Bluetooth.
 pub fn paired_phones() -> Vec<Phone> {
-    let Some(objects) = SystemRadio::default().objects() else { return Vec::new() };
+    let Some(objects) = SystemRadio::new().objects() else { return Vec::new() };
     phones(&objects).map(|(_, p)| p).filter(|p| p.paired).collect()
 }
 
@@ -566,7 +578,7 @@ impl Drop for Search {
 /// Looks for phones that can be paired; `found` is told of each once. A phone
 /// only shows while its Bluetooth page is open.
 pub fn search(found: impl Fn(Phone) + Send + Sync + 'static) -> Result<Search, String> {
-    search_on(&SystemRadio::default(), found)
+    search_on(&SystemRadio::new(), found)
 }
 
 fn search_on(radio: &SystemRadio, found: impl Fn(Phone) + Send + Sync + 'static) -> Result<Search, String> {
@@ -656,7 +668,7 @@ impl Agent {
 /// another thread, whether it's the same on both, and may take its time.
 /// Blocks until the phone's user answered too.
 pub fn pair(address: &str, same: impl Fn(&str) -> bool + Send + Sync + 'static) -> Result<(), PairError> {
-    pair_on(&SystemRadio::default(), address, same)
+    pair_on(&SystemRadio::new(), address, same)
 }
 
 fn pair_on(
@@ -664,7 +676,7 @@ fn pair_on(
     address: &str,
     same: impl Fn(&str) -> bool + Send + Sync + 'static,
 ) -> Result<(), PairError> {
-    let failed = |e: zbus::Error| PairError::Failed(e.to_string());
+    let failed = |e: zbus::Error| PairError::Failed(kind(&e));
     let conn = (radio.bus)()
         .map(|b| b.method_timeout(PAIR_WITHIN))
         .and_then(|b| b.serve_at(AGENT_PATH, Agent(Arc::new(same))))
@@ -689,17 +701,15 @@ fn pair_on(
     let result = conn.call_method(Some(BLUEZ), device, Some(DEVICE), "Pair", &());
     match result {
         Ok(_) => Ok(()),
-        Err(zbus::Error::MethodError(name, words, _)) => {
-            match name.as_str().strip_prefix("org.bluez.Error.") {
-                Some("AlreadyExists") => Ok(()),
-                Some("AuthenticationCanceled" | "AuthenticationRejected" | "AuthenticationFailed") => {
-                    Err(PairError::Declined)
-                }
-                Some("AuthenticationTimeout") => Err(PairError::TimedOut),
-                Some("ConnectionAttemptFailed" | "DoesNotExist") => Err(PairError::NotFound),
-                _ => Err(PairError::Failed(words.unwrap_or_else(|| name.to_string()))),
+        Err(zbus::Error::MethodError(name, ..)) => match name.as_str().strip_prefix("org.bluez.Error.") {
+            Some("AlreadyExists") => Ok(()),
+            Some("AuthenticationCanceled" | "AuthenticationRejected" | "AuthenticationFailed") => {
+                Err(PairError::Declined)
             }
-        }
+            Some("AuthenticationTimeout") => Err(PairError::TimedOut),
+            Some("ConnectionAttemptFailed" | "DoesNotExist") => Err(PairError::NotFound),
+            _ => Err(PairError::Failed(name.to_string())),
+        },
         Err(e) => Err(failed(e)),
     }
 }

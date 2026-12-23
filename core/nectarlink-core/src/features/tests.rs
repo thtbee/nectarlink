@@ -9,6 +9,7 @@ fn facts(kind: DeviceKind, os: &str, os_ver: &str, power: PowerLevel, caps: &[&s
         os_ver: os_ver.into(),
         caps: caps.iter().map(|c| (*c).to_owned()).collect(),
         power,
+        bridge: Default::default(),
     }
 }
 

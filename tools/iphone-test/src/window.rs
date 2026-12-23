@@ -9,7 +9,7 @@ use std::{
         Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, AtomicIsize, Ordering},
     },
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 use nectarlink_iphone_bt::{
@@ -441,7 +441,7 @@ impl Ui {
         }
         let shared = self.shared.clone();
         let bridge = runner::start(
-            SystemRadio::default,
+            SystemRadio::new,
             &phone.address,
             clock(),
             Some(self.recording.clone()),
@@ -784,6 +784,5 @@ mod tests {
         let window = ui(|ui| ui.shared.window.load(Ordering::SeqCst)).unwrap();
         // SAFETY: this test's own window.
         unsafe { DestroyWindow(HWND(window as *mut _)) }.unwrap();
-        std::thread::sleep(Duration::from_millis(50));
     }
 }
