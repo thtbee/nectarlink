@@ -203,6 +203,8 @@ missing.
   关闭通过移动数据连接后，不再联系任何中继服务器
 - Allowing NectarLink through Windows Firewall no longer opens it on public networks
   在 Windows 防火墙中允许 NectarLink 时，不再对公用网络开放
+- Unpairing reaches the other device when it is slow to answer too
+  对方设备响应较慢时，取消配对也能送达
 - Settings changed just before Windows shuts down or restarts are kept
   Windows 关机或重启前刚改的设置会保留
 - The phone app says when your phone keeps closing it in the background
