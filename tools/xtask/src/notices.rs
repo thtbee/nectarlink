@@ -483,14 +483,14 @@ fn license_files(dir: &Path) -> Vec<(String, String)> {
 }
 
 /// Gives each crate that ships no license file the text of one it's offered
-/// under, from `LICENSES/`: Apache-2.0 when it can be, which names no one, and
-/// otherwise MIT with the crate's authors in it.
+/// under, from `LICENSES/`: Apache-2.0 when it can be, which names no one,
+/// otherwise MIT with the crate's authors in it, or MPL-2.0 (UniFFI).
 fn add_missing_licenses(crates: &mut [Crate], root: &Path) -> Result<()> {
     let mut missing = Vec::new();
     for c in crates.iter_mut().filter(|c| c.files.is_empty()) {
         // "MIT OR Apache-2.0", or "MIT/Apache-2.0" in older crates.
         let offered: Vec<&str> = c.license.split(" OR ").flat_map(|l| l.split('/')).map(str::trim).collect();
-        let Some(id) = ["Apache-2.0", "MIT"].into_iter().find(|id| offered.contains(id)) else {
+        let Some(id) = ["Apache-2.0", "MIT", "MPL-2.0"].into_iter().find(|id| offered.contains(id)) else {
             missing.push(format!("{} {} ({})", c.name, c.version, c.license));
             continue;
         };
@@ -503,7 +503,7 @@ fn add_missing_licenses(crates: &mut [Crate], root: &Path) -> Result<()> {
     }
     if !missing.is_empty() {
         bail!(
-            "these crates ship no license text, and aren't offered under Apache-2.0 or MIT: {}. Find each \
+            "these crates ship no license text, and aren't offered under Apache-2.0, MIT or MPL-2.0: {}. Find each \
              one's text and add it here",
             missing.join(", ")
         );
@@ -768,6 +768,11 @@ mod tests {
         assert!(crates[1].files[0].1.contains("Version 2.0, January 2004"));
         assert_eq!(crates[2].files[0].0, "used under MIT");
         assert!(crates[2].files[0].1.contains("Copyright (c) Ann Example"));
+
+        let mut mozilla = vec![krate("mozilla", &[])];
+        mozilla[0].license = "MPL-2.0".into();
+        add_missing_licenses(&mut mozilla, &root).unwrap();
+        assert!(mozilla[0].files[0].1.contains("Mozilla Public License Version 2.0"));
 
         let mut other = vec![krate("other", &[])];
         other[0].license = "Unusual-1.0".into();
