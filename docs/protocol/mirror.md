@@ -310,6 +310,10 @@ A phone takes `mirror.input` for `session` 0 only:
   shortcut for it sends it to a phone without that only while one of the
   above holds.
 
+With **Ask before sharing my screen** on for that PC, the second and third
+count only while the first holds: the phone refuses `pointer.enter`, and answers
+`keyboard_on` with `mirror.stop`.
+
 While one of NectarLink's own screens is in front on the phone, only `back`,
 `home`, `recents`, `lock`, `keyboard_on` and `keyboard_off` go through, and
 `pointer.move` moves without its buttons. The phone says so on its screen. An

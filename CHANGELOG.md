@@ -393,6 +393,9 @@ change things that need a step from you, and its notes say so.
 - **Find my PC is heard on a muted PC.**
 - **Recording a mirrored phone goes on in a second file when you turn it,** and quitting saves it
   first.
+- **"Ask before sharing my screen" covers the PC's keyboard and mouse too.** With Elevated on, a PC could
+  still type on the phone and move its mouse onto it without your tap. It now can only while you share
+  your screen with it.
 - **The volume buttons change the phone's loudness while it's the PC's speaker**
   ([#1641](https://github.com/thtbee/nectarlink/issues/1641)).
 - **Copying the same text again sends it again.**

@@ -215,6 +215,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         nameOf = { pc -> _state.value.distinctName(pc) },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
         typingFrom = { pc -> pc in _state.value.keyboardFromPc },
+        onKeyboardRefused = { pc -> stopKeyboardFromPc(pc) },
         onAppWindowRefused = { pc, session ->
             scope.launch(Dispatchers.IO) { runCatching { node?.mirrorStop(pc, session) } }
         },
