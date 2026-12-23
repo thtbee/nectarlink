@@ -57,6 +57,17 @@ const ANSWER: &str = concat!(
     "2e002f8001000011940009c02e00050000800040c099002f8001000000780005c099000140",
 );
 
+/// The same from mDNSResponder 2200.140.11, which also gives the host's own IPv6 address
+/// on that network: without its interface it leads nowhere.
+const ANSWER_NEWER: &str = concat!(
+    "0000840000000001000000070b5f6e65637461726c696e6b045f756470056c6f63616c00000c0001000011940037",
+    "346c6274676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d",
+    "7a74676d7a7461c00cc02e0010800100001194001615757365722d646174613d54657374206950686f6e65c02e00",
+    "21800100001194001400000000c3cb0b546573742d6950686f6e65c01dc09900018001000011940004c0a84d02c0",
+    "99001c8001000011940010fe80000000000000f89095fffe950a04c02e002f8001000011940009c02e0005000080",
+    "0040c099002f8001000011940008c09900044000000800002905a000001194000c000400080000fa9095950a04",
+);
+
 /// When the entry is taken back.
 const GOODBYE: &str = concat!(
     "0000840000000001000000000b5f6e65637461726c696e6b045f756470056c6f63616c00000c0001000000000037",
@@ -76,7 +87,7 @@ fn there() -> Vec<Entry> {
 
 #[test]
 fn an_iphones_answer_is_read() {
-    for packet in [ANNOUNCED, ANSWER] {
+    for packet in [ANNOUNCED, ANSWER, ANSWER_NEWER] {
         let heard = read(packet);
         assert_eq!(entries(&heard), there());
         assert!(heard.swarm.is_empty(), "it takes no part in the swarm's turns");
@@ -114,7 +125,7 @@ fn members_of_the_swarm_are_read_as_before() {
 /// Whatever arrives, reading it ends without a panic.
 #[test]
 fn damaged_packets_are_survived() {
-    for packet in [ANNOUNCED, ANSWER, GOODBYE] {
+    for packet in [ANNOUNCED, ANSWER, ANSWER_NEWER, GOODBYE] {
         let whole = bytes(packet);
         for i in 0..whole.len() {
             let _ = read_response(&whole[..i], SERVICE, PHONE);
@@ -177,7 +188,7 @@ fn an_iphone_is_kept_as_long_as_it_said() {
     let mut said = Vec::new();
     known.heard(read(ANSWER), start, &mut |id, peer| said.push((id.to_owned(), peer.is_expiry())));
     assert_eq!(said, [(ID.to_owned(), false)]);
-    let mut at = |secs, known: &mut Known| {
+    let at = |secs, known: &mut Known| {
         let mut gone = Vec::new();
         known.collect(start + Duration::from_secs(secs), Duration::from_millis(700), 2.5, &mut |id, peer| {
             gone.push((id.to_owned(), peer.is_expiry()))
