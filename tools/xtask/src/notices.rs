@@ -2,7 +2,7 @@
 //! `cargo xtask notices [--cli] <out> [--target <triple>]... [--qt <dir> --shipped <dir>]`:
 //! the third-party notices shipped with the desktop app (or, with `--cli`, the
 //! command-line program alone), for the OS the target triple names (Windows by
-//! default, Linux or macOS). Every crate compiled into
+//! default, Linux or macOS), or with the iPhone app (`aarch64-apple-ios`). Every crate compiled into
 //! the programs a package ships (normal dependencies for that target; not
 //! build or dev ones) with its license and the license files it ships, then
 //! Qt, what else the package bundles, the fonts and the icons.
@@ -47,6 +47,7 @@ enum Os {
     Windows,
     Linux,
     Mac,
+    Ios,
 }
 
 impl Os {
@@ -57,8 +58,10 @@ impl Os {
             Ok(Os::Linux)
         } else if target.contains("-apple-darwin") {
             Ok(Os::Mac)
+        } else if target.contains("-apple-ios") {
+            Ok(Os::Ios)
         } else {
-            bail!("no notices for {target}: the desktop app ships for Windows, Linux and macOS")
+            bail!("no notices for {target}: they're for Windows, Linux, macOS and iOS")
         }
     }
 
@@ -67,6 +70,7 @@ impl Os {
             Os::Windows => "Windows",
             Os::Linux => "Linux",
             Os::Mac => "macOS",
+            Os::Ios => "iPhone",
         }
     }
 
@@ -85,6 +89,7 @@ impl Os {
             ],
             Os::Linux => &["nectarlink-desktop", "nectarlink-mcp", "nectarlink-cli"],
             Os::Mac => &["nectarlink-desktop", "nectarlink-mcp"],
+            Os::Ios => &["nectarlink-ffi"],
         }
     }
 }
@@ -155,7 +160,13 @@ pub fn run(args: &[&str]) -> Result<()> {
             bail!("cargo metadata failed: {}", String::from_utf8_lossy(&output.stderr));
         }
         let metadata: Value = serde_json::from_slice(&output.stdout).context("parsing cargo metadata")?;
-        for c in shipped_crates(&metadata, packages)? {
+        let mut shipped = shipped_crates(&metadata, packages)?;
+        if os == Os::Ios {
+            // The metadata has every feature any part of the project turns on.
+            let built = built_for_iphone(target, &root)?;
+            shipped.retain(|c| built.contains(&(c.name.clone(), c.version.clone())));
+        }
+        for c in shipped {
             by_name.entry((c.name.clone(), c.version.clone())).or_insert(c);
         }
     }
@@ -181,8 +192,15 @@ pub fn run(args: &[&str]) -> Result<()> {
         match os {
             Os::Windows => "LICENSE.txt",
             Os::Linux | Os::Mac => "LICENSE",
+            Os::Ios => "with an additional permission for app stores",
         }
     )?;
+    if os == Os::Ios {
+        // SwiftUI and Apple's own symbols: no Qt, no icon font.
+        write_fonts(&mut text, &root, &["Instrument Serif", "Space Mono"])?;
+        write_crates(&mut text, &crates)?;
+        return write_out(out, &text, crates.len(), os, "");
+    }
     write_qt(&mut text, &root, os)?;
     if let Some(qt_code) = &qt_code {
         write_qt_third_party(&mut text, &root, qt_code)?;
@@ -207,7 +225,7 @@ pub fn run(args: &[&str]) -> Result<()> {
         }
     }
     write_libopus(&mut text)?;
-    write_fonts(&mut text, &root)?;
+    write_fonts(&mut text, &root, &["Figtree", "Instrument Serif", "Space Mono"])?;
     write_icons(&mut text, &root)?;
     if os == Os::Windows {
         // The virtual camera DLL's Windows 10 filter is built on these (#816).
@@ -215,11 +233,6 @@ pub fn run(args: &[&str]) -> Result<()> {
         writeln!(text, "\nMicrosoft DirectShow Base Classes\n\n{}", directshow.trim_end())?;
     }
     write_crates(&mut text, &crates)?;
-    let out = PathBuf::from(out);
-    if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir)?;
-    }
-    fs::write(&out, text).with_context(|| format!("writing {}", out.display()))?;
     let qt_summary = match &qt_code {
         Some(q) => format!(
             ", Qt {}: {} components inside the {} Qt files shipped",
@@ -229,8 +242,42 @@ pub fn run(args: &[&str]) -> Result<()> {
         ),
         None => String::new(),
     };
-    println!("wrote {} ({} crates, {}{qt_summary})", out.display(), crates.len(), os.name());
+    write_out(out, &text, crates.len(), os, &qt_summary)
+}
+
+fn write_out(out: &str, text: &str, crates: usize, os: Os, more: &str) -> Result<()> {
+    let out = PathBuf::from(out);
+    if let Some(dir) = out.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    fs::write(&out, text).with_context(|| format!("writing {}", out.display()))?;
+    println!("wrote {} ({crates} crates, {}{more})", out.display(), os.name());
     Ok(())
+}
+
+/// The crates (name, version) in the core as scripts/build-ios-core.sh builds it: without
+/// the features only the other apps turn on.
+fn built_for_iphone(target: &str, root: &Path) -> Result<BTreeSet<(String, String)>> {
+    let output = Command::new(env_cargo())
+        .args(["tree", "--locked", "-p", "nectarlink-ffi", "--no-default-features", "--target", target])
+        .args(["-e", "normal", "--prefix", "none", "-f", "{p}"])
+        .current_dir(root)
+        .output()
+        .context("running cargo tree")?;
+    if !output.status.success() {
+        bail!("cargo tree failed: {}", String::from_utf8_lossy(&output.stderr));
+    }
+    Ok(tree_crates(&String::from_utf8_lossy(&output.stdout)))
+}
+
+/// `serde v1.0.230 (*)` on each line: the name and the version.
+fn tree_crates(tree: &str) -> BTreeSet<(String, String)> {
+    tree.lines()
+        .filter_map(|line| {
+            let mut words = line.split_whitespace();
+            Some((words.next()?.to_owned(), words.next()?.strip_prefix('v')?.to_owned()))
+        })
+        .collect()
 }
 
 /// The third-party code inside the Qt a package ships.
@@ -436,14 +483,14 @@ fn license_files(dir: &Path) -> Vec<(String, String)> {
 }
 
 /// Gives each crate that ships no license file the text of one it's offered
-/// under, from `LICENSES/`: Apache-2.0 when it can be, which names no one, and
-/// otherwise MIT with the crate's authors in it.
+/// under, from `LICENSES/`: Apache-2.0 when it can be, which names no one,
+/// otherwise MIT with the crate's authors in it, or MPL-2.0 (UniFFI).
 fn add_missing_licenses(crates: &mut [Crate], root: &Path) -> Result<()> {
     let mut missing = Vec::new();
     for c in crates.iter_mut().filter(|c| c.files.is_empty()) {
         // "MIT OR Apache-2.0", or "MIT/Apache-2.0" in older crates.
         let offered: Vec<&str> = c.license.split(" OR ").flat_map(|l| l.split('/')).map(str::trim).collect();
-        let Some(id) = ["Apache-2.0", "MIT"].into_iter().find(|id| offered.contains(id)) else {
+        let Some(id) = ["Apache-2.0", "MIT", "MPL-2.0"].into_iter().find(|id| offered.contains(id)) else {
             missing.push(format!("{} {} ({})", c.name, c.version, c.license));
             continue;
         };
@@ -456,7 +503,7 @@ fn add_missing_licenses(crates: &mut [Crate], root: &Path) -> Result<()> {
     }
     if !missing.is_empty() {
         bail!(
-            "these crates ship no license text, and aren't offered under Apache-2.0 or MIT: {}. Find each \
+            "these crates ship no license text, and aren't offered under Apache-2.0, MIT or MPL-2.0: {}. Find each \
              one's text and add it here",
             missing.join(", ")
         );
@@ -541,6 +588,7 @@ fn write_qt(text: &mut String, root: &Path, os: Os) -> Result<()> {
              (Contents/Frameworks, Contents/PlugIns); you may replace them with your own\n\
              builds of the same version."
         }
+        Os::Ios => bail!("the iPhone app has no Qt"),
     };
     writeln!(
         text,
@@ -652,17 +700,16 @@ fn write_libopus(text: &mut String) -> Result<()> {
     Ok(())
 }
 
-fn write_fonts(text: &mut String, root: &Path) -> Result<()> {
+/// The bundled fonts, by name, each with its license from `assets/fonts`.
+fn write_fonts(text: &mut String, root: &Path, fonts: &[&str]) -> Result<()> {
     writeln!(text, "\nFonts\n-----")?;
-    writeln!(text, "Figtree, Instrument Serif and Space Mono, under the SIL Open Font License 1.1:")?;
-    let mut ofl: Vec<PathBuf> = fs::read_dir(root.join("assets/fonts"))?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("OFL-")))
-        .collect();
-    ofl.sort();
-    for path in ofl {
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        writeln!(text, "\n--- {name} ---\n{}", fs::read_to_string(&path)?.trim_end())?;
+    let (last, others) = fonts.split_last().context("no fonts")?;
+    writeln!(text, "{} and {last}, under the SIL Open Font License 1.1:", others.join(", "))?;
+    for font in fonts {
+        let name = format!("OFL-{}.txt", font.replace(' ', ""));
+        let path = root.join("assets/fonts").join(&name);
+        let ofl = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        writeln!(text, "\n--- {name} ---\n{}", ofl.trim_end())?;
     }
     Ok(())
 }
@@ -722,6 +769,11 @@ mod tests {
         assert_eq!(crates[2].files[0].0, "used under MIT");
         assert!(crates[2].files[0].1.contains("Copyright (c) Ann Example"));
 
+        let mut mozilla = vec![krate("mozilla", &[])];
+        mozilla[0].license = "MPL-2.0".into();
+        add_missing_licenses(&mut mozilla, &root).unwrap();
+        assert!(mozilla[0].files[0].1.contains("Mozilla Public License Version 2.0"));
+
         let mut other = vec![krate("other", &[])];
         other[0].license = "Unusual-1.0".into();
         assert!(add_missing_licenses(&mut other, &root).unwrap_err().to_string().contains("other 1.0.0"));
@@ -738,6 +790,22 @@ mod tests {
         found.sort();
         fs::remove_dir_all(&dir).unwrap();
         assert_eq!(found, ["a", "c"]);
+    }
+
+    #[test]
+    fn the_iphone_apps_crates_come_from_its_own_build() {
+        assert_eq!(Os::from_target("aarch64-apple-ios").unwrap(), Os::Ios);
+        let found = tree_crates("serde v1.0.1 (*)\n\nnetwatch v0.19.3 (/x/third_party/netwatch)\n");
+        let of = |name: &str, version: &str| (name.to_owned(), version.to_owned());
+        assert_eq!(found, BTreeSet::from([of("serde", "1.0.1"), of("netwatch", "0.19.3")]));
+    }
+
+    #[test]
+    fn only_the_fonts_a_package_ships_are_listed() {
+        let mut text = String::new();
+        write_fonts(&mut text, &crate::repo_root(), &["Instrument Serif", "Space Mono"]).unwrap();
+        assert!(text.contains("Instrument Serif and Space Mono, under"));
+        assert!(text.contains("OFL-SpaceMono.txt") && !text.contains("Figtree"));
     }
 
     #[test]

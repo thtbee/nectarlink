@@ -460,6 +460,7 @@ pub(crate) struct Shared {
     pub(crate) usb_poke: Arc<tokio::sync::watch::Sender<u64>>,
     /// The adb forwards the port workers have open, removed when this node stops: adb's
     /// server keeps them otherwise, until the phone is unplugged.
+    #[cfg(feature = "adb")]
     pub(crate) usb_forwards: Mutex<std::collections::HashSet<(SocketAddr, String, u16)>>,
     /// The ports of the tunnel probes that are running ([`Shared::probe_usb_tunnel`]):
     /// besides this node's own port, only they talk to a tunnel.

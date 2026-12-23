@@ -26,6 +26,8 @@ pub mod diag;
 mod diag_ask;
 #[cfg(target_os = "linux")]
 pub mod direct_network;
+// Without the adb feature, what only a PC's side uses is left over.
+#[cfg_attr(not(feature = "adb"), allow(dead_code, unused_imports))]
 pub(crate) mod elevated_usb;
 mod error;
 mod events;
@@ -71,6 +73,7 @@ pub mod toggles;
 mod traffic;
 mod transfer;
 pub mod unlock;
+#[cfg_attr(not(feature = "adb"), allow(dead_code, unused_imports))]
 pub mod usb;
 mod usb_net;
 pub mod wallpaper;
@@ -134,6 +137,7 @@ pub use mirror::{
     ASKS_FIRST, AppManageError, AppManageRefusal, CONNECTION_LOST as MIRROR_CONNECTION_LOST, MirrorEndReason,
     MirrorSend, MirrorSink, MirrorStream, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE,
 };
+#[cfg(feature = "adb")]
 pub use nectarlink_adb::{
     configured_server as configured_adb_server, locate_adb, server_answers as adb_server_answers,
     start_server as start_adb_server,
@@ -273,7 +277,9 @@ pub use transfer::{
     TransferFailure, TransferState, incoming_staging_sub_dir, is_from_app, mark_from_elsewhere,
     outgoing_paths, safe_file_name, save_received, storable_name,
 };
-pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
+#[cfg(feature = "adb")]
+pub use usb::DEFAULT_ADB_ADDR;
+pub use usb::{DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
 

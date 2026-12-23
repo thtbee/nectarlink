@@ -814,12 +814,14 @@ impl core::Platform for PlatformAdapter {
     }
 }
 
-/// Key files written with the Android Keystore protector.
-const ANDROID_KEYSTORE_PROTECTOR: u8 = 2;
+/// Written into the key file, so one phone's file is never taken for another
+/// system's: 2 is the Android Keystore's (and the Mac's Keychain), 3 the
+/// iPhone's Keychain.
+const APP_PROTECTOR: u8 = if cfg!(target_os = "ios") { 3 } else { 2 };
 
 impl core::KeyProtector for KeyProtectorAdapter {
     fn id(&self) -> u8 {
-        ANDROID_KEYSTORE_PROTECTOR
+        APP_PROTECTOR
     }
     fn protect(&self, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
         self.0.protect(plaintext.to_vec()).map_err(std::io::Error::other)

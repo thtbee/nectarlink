@@ -43,6 +43,9 @@ properties="$(dirname "$0")/../../android/app/version.properties"
     echo "versionName=${new}"
     echo "versionCode=${code}"
 } >"${properties}"
+# The iPhone app's (ios/project.yml), where Apple takes only the three numbers.
+sed -i.orig -e "s/^\( *MARKETING_VERSION:\) .*/\1 ${plain%%-*}/" "$(dirname "$0")/../../ios/project.yml"
+rm -f "$(dirname "$0")/../../ios/project.yml.orig"
 # Our own crates' entries in Cargo.lock follow, so `--locked` builds still
 # pass; no dependency changes version.
 (cd "$(dirname "${manifest}")" && { cargo update --workspace --offline 2>/dev/null || cargo update --workspace; })
