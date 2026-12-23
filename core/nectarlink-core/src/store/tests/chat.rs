@@ -450,6 +450,9 @@ fn a_snapshot_without_a_chat_ends_replies_to_it() {
     let anna = chat_at("Anna", "0|com.chat|1|a|10001", "hi", now_ms);
     let ben = chat_at("Ben", "0|com.chat|1|b|10001", "hi", now_ms);
     store.upsert_chat_notifications_batch(&peer, &[(anna.clone(), None), (ben, None)], true).unwrap();
+    // One that may be cut short says nothing of Ben.
+    store.upsert_chat_notifications_batch(&peer, &[(anna.clone(), None)], false).unwrap();
+    assert!(store.chat_threads(&peer).unwrap().iter().all(|t| t.can_reply()));
     store.upsert_chat_notifications_batch(&peer, &[(anna, None)], true).unwrap();
     let can_reply: Vec<(String, bool)> =
         store.chat_threads(&peer).unwrap().into_iter().map(|t| (t.title.clone(), t.can_reply())).collect();

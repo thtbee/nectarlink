@@ -73,6 +73,8 @@ const STATE_FILE: &str = "localsend.enc";
 const APPROVAL_TIMEOUT: Duration = Duration::from_secs(60);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(6);
 const IO_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long the end of a chunked body may take once all of its data is here.
+const BODY_END_WAIT: Duration = Duration::from_secs(1);
 const PROGRESS_EVERY: Duration = Duration::from_millis(150);
 const UPLOAD_CHUNK: usize = 64 * 1024;
 const MAX_HEADER_BYTES: usize = 64 * 1024;

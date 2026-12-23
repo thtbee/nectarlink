@@ -145,6 +145,13 @@ pub(super) async fn read_chunked_vec<S: AsyncRead + Unpin>(
             .map_err(|_| std::io::Error::new(ErrorKind::InvalidData, "invalid chunk size"))?;
         buf.drain(..line_end + 2);
         if chunk_size == 0 {
+            // The empty line that ends the body can come a little later. Left unread, it
+            // looks like the sender hanging up to whoever reads next.
+            if buf.len() < 2 {
+                let mut tmp = [0u8; 2];
+                let rest = 2 - buf.len();
+                let _ = tokio::time::timeout(BODY_END_WAIT, stream.read_exact(&mut tmp[..rest])).await;
+            }
             break;
         }
         if out.len().saturating_add(chunk_size) > max_bytes {

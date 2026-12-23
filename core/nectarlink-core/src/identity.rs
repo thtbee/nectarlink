@@ -112,16 +112,25 @@ fn encode(key: &SecretKey, protector: &dyn KeyProtector) -> Result<Vec<u8>> {
 /// waiting to be sent, and unlocking with a phone. Only while no
 /// [`crate::Node`] runs on `data_dir`.
 pub fn set_device_key_aside(data_dir: &Path) -> Result<()> {
-    let path = data_dir.join(FILE_NAME);
+    // What lost the device key (a reset Windows password) lost the send queue's too, and an
+    // unreadable one is never replaced: nothing could wait for an offline device again.
+    let queue_key = crate::store::QUEUE_KEY_FILE;
+    let taken = |name: &String| fs::symlink_metadata(data_dir.join(name)).is_ok();
     let now = crate::now_unix();
-    let aside = (0..)
-        .map(|n| data_dir.join(format!("identity-{}.old", now + n)))
-        .find(|aside| fs::symlink_metadata(aside).is_err())
+    let (aside, queue_aside) = (0..)
+        .map(|n| (format!("identity-{}.old", now + n), format!("{queue_key}-{}.old", now + n)))
+        .find(|(aside, queue_aside)| !taken(aside) && !taken(queue_aside))
         .ok_or_else(|| Error::Internal("no name left for the old key".into()))?;
-    match fs::rename(&path, &aside) {
+    match fs::rename(data_dir.join(FILE_NAME), data_dir.join(aside)) {
         Ok(()) => tracing::info!("set the device key aside"),
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
         Err(e) => return Err(e.into()),
+    }
+    match fs::rename(data_dir.join(queue_key), data_dir.join(queue_aside)) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => {
+            tracing::warn!(error = %e, "can't set the send queue's key aside");
+        }
+        _ => {}
     }
     if let Err(e) = crate::store::Store::open(data_dir).and_then(|store| store.forget_device_key()) {
         tracing::warn!(error = %e, "can't clear what the old device key sealed");
@@ -815,7 +824,11 @@ mod tests {
         }
         assert_eq!(fs::read(dir.path().join(FILE_NAME)).unwrap(), sealed, "refusing changes nothing");
 
+        // The send queue's key is as lost as this one: the next start makes both anew.
+        let queue = dir.path().join(crate::store::QUEUE_KEY_FILE);
+        fs::write(&queue, b"sealed before").unwrap();
         set_device_key_aside(dir.path()).unwrap();
+        assert!(!queue.exists());
         let new = load_or_create(dir.path(), &TestProtector).unwrap();
         assert_ne!(new.public(), old.public());
         // A second time keeps both old ones.
@@ -826,8 +839,9 @@ mod tests {
             .filter(|e| e.file_name().to_string_lossy().ends_with(".old"))
             .map(|e| fs::read(e.path()).unwrap())
             .collect();
-        assert_eq!(kept.len(), 2);
+        assert_eq!(kept.len(), 3, "both device keys and the queue's");
         assert!(kept.contains(&sealed));
+        assert!(kept.contains(&b"sealed before".to_vec()));
     }
 
     #[test]

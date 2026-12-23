@@ -25,8 +25,11 @@ impl Node {
         };
         #[cfg(target_os = "linux")]
         let proxy = relay_connector.as_ref().map(|route| route.url());
-        let data_key =
-            Arc::new(crate::data_key::DataKey::new(&config.data_dir, "send_queue.key", protector.clone()));
+        let data_key = Arc::new(crate::data_key::DataKey::new(
+            &config.data_dir,
+            crate::store::QUEUE_KEY_FILE,
+            protector.clone(),
+        ));
         if let Err(e) = store.seal_queue_with(data_key) {
             tracing::warn!(error = %e, "can't seal the send queue");
         }

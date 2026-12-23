@@ -175,9 +175,13 @@ pub(super) const SHORT_SESSION: Duration = Duration::from_secs(15);
 
 /// After a session that lasted `lived` ended: `None` to dial again at once
 /// with the backoff back at [`BACKOFF_MIN`], or the wait before dialing
-/// (before jitter) and the backoff after it.
+/// (before jitter) and the backoff after it. The longer waits with the screen
+/// off were for a device that was away: they don't count once it was here.
 pub(super) fn after_session(lived: Duration, backoff: Duration) -> Option<(Duration, Duration)> {
-    if lived >= STABLE_SESSION { None } else { Some((backoff, (backoff * 2).min(BACKOFF_MAX))) }
+    if lived >= STABLE_SESSION {
+        return None;
+    }
+    Some((backoff.min(BACKOFF_MAX), (backoff * 2).min(BACKOFF_MAX)))
 }
 
 /// What the reconnect loop does once a session ends.

@@ -66,15 +66,16 @@ impl Store {
     /// transaction, pruning each touched thread and the thread list once at the
     /// end instead of after every item. Returns the last thread that changed.
     ///
-    /// A snapshot is everything the phone shows, so a thread whose notification isn't
-    /// in it can't be replied to any more, and its name is free for the next one.
+    /// A `whole` snapshot is everything the phone shows, so a thread whose notification
+    /// isn't in it can't be replied to any more, and its name is free for the next one. One
+    /// that may be cut short says nothing of the rest.
     pub fn upsert_chat_notifications_batch(
         &self,
         peer: &DeviceId,
         items: &[(Notification, Option<Vec<u8>>)],
-        is_snapshot: bool,
+        whole: bool,
     ) -> Result<Option<String>> {
-        if !is_snapshot && !items.iter().any(|(n, _)| is_chat_notification(n)) {
+        if !whole && !items.iter().any(|(n, _)| is_chat_notification(n)) {
             return Ok(None);
         }
         let peer_str = peer.to_string();
@@ -82,7 +83,7 @@ impl Store {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
             let mut last_changed = None;
-            if is_snapshot {
+            if whole {
                 let showing: Vec<(String, String)> = tx
                     .prepare_cached(
                         "SELECT thread_id, notification_key FROM chat_threads
@@ -104,7 +105,7 @@ impl Store {
             let mut touched: Vec<String> = Vec::new();
             for (n, icon) in items {
                 if let Some(thread_id) =
-                    upsert_chat_notification_tx(&tx, &key, &peer_str, n, icon.as_deref(), is_snapshot)?
+                    upsert_chat_notification_tx(&tx, &key, &peer_str, n, icon.as_deref(), true)?
                 {
                     if !touched.contains(&thread_id) {
                         touched.push(thread_id.clone());

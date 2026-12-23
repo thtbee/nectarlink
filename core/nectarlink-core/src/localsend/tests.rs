@@ -262,6 +262,14 @@ async fn chunked_upload_must_match_the_offered_size() {
     let mut empty: &[u8] = &[];
     assert!(read_chunked_vec(&mut empty, b"3\r\nhelXX0\r\n\r\n", 64).await.is_err());
     assert!(read_chunked_vec(&mut empty, b"5\r\nhel", 64).await.is_err());
+    // The empty line that ends the body is read with it, however it arrives.
+    for (here, later) in
+        [("2\r\nhi\r\n0\r\n\r\n", ""), ("2\r\nhi\r\n0\r\n\r", "\n"), ("2\r\nhi\r\n0\r\n", "\r\n")]
+    {
+        let mut stream = later.as_bytes();
+        assert_eq!(read_chunked_vec(&mut stream, here.as_bytes(), 64).await.unwrap(), b"hi");
+        assert!(stream.is_empty(), "{later:?} left over");
+    }
     // A size line that never ends is refused once it's too long, not buffered on.
     let mut endless: &[u8] = &[b'a'; 64 * 1024];
     let err = read_chunked_vec(&mut endless, b"", 1 << 20).await.unwrap_err();

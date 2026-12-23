@@ -25,6 +25,9 @@ use crate::{
 
 const FILE_NAME: &str = "nectarlink.db";
 
+/// Holds the key that seals what waits for an offline device.
+pub(crate) const QUEUE_KEY_FILE: &str = "send_queue.key";
+
 mod chat;
 mod peers;
 mod queue;

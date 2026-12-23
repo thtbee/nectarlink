@@ -486,16 +486,9 @@ impl Feed {
         let mut budget = SNAPSHOT_BUDGET;
         let mut out = Vec::new();
         for n in items.into_iter().take(SNAPSHOT_ITEMS) {
-            let mut n = if chat_ids { n.clone() } else { without_chat_id(n.clone()) };
-            // Pictures go while there's room; the rest go without.
-            if n.image.is_some() && approx_size(&n) > budget {
-                n.image = None;
-            }
-            let size = approx_size(&n);
-            if size > budget {
-                break;
-            }
-            budget -= size;
+            let n = if chat_ids { n.clone() } else { without_chat_id(n.clone()) };
+            let Some(mut n) = fitted(n, budget) else { continue };
+            budget -= approx_size(&n);
             if !sent.contains(&n.app)
                 && let Some(icon) = state.icons.get(&n.app)
                 && icon.len() <= budget
@@ -532,6 +525,30 @@ impl Feed {
         }
         n
     }
+}
+
+/// `n` with as many of its pictures as `budget` has room for, or `None` if even its text
+/// is too much. A busy group carries an avatar with every message: it's still worth having
+/// without them, as the PC takes what's missing from a snapshot for gone.
+fn fitted(mut n: Notification, budget: usize) -> Option<Notification> {
+    if approx_size(&n) > budget {
+        n.image = None;
+    }
+    if approx_size(&n) > budget
+        && let Some(chat) = &mut n.conversation
+    {
+        chat.avatar = None;
+        chat.messages.iter_mut().for_each(|m| m.avatar = None);
+    }
+    (approx_size(&n) <= budget).then_some(n)
+}
+
+/// Whether `items`, a phone's snapshot, may leave out some of what it shows: there are as
+/// many as fit, or it's over half of what a phone sends at most. A phone on 0.1.7 stopped at
+/// the first one that didn't fit.
+fn may_be_cut_short(items: &[Notification]) -> bool {
+    let size = |n: &Notification| approx_size(n) + n.icon.as_ref().map_or(0, Vec::len);
+    items.len() >= SNAPSHOT_ITEMS || items.iter().map(size).sum::<usize>() > SNAPSHOT_BUDGET / 2
 }
 
 /// Encoded size, roughly (text plus a little CBOR overhead per field).
@@ -880,6 +897,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::NOTIFY_SNAPSHOT => {
             if shared.notifications_allowed(&peer) && !shared.notifications.is_holding() {
                 let snapshot: NotifySnapshot = env.body()?;
+                let whole = !may_be_cut_short(&snapshot.items);
                 let items: Vec<Notification> = snapshot
                     .items
                     .into_iter()
@@ -897,9 +915,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     }
                 }
                 // Without any too: chats that stopped showing can't be replied to.
-                let changed_thread =
-                    on_store(shared, move |store| store.upsert_chat_notifications_batch(&peer, &chats, true))
-                        .await;
+                let changed_thread = on_store(shared, move |store| {
+                    store.upsert_chat_notifications_batch(&peer, &chats, whole)
+                })
+                .await;
                 if let Some(thread) = changed_thread {
                     shared.emit(NodeEvent::SmsChanged { device: peer, thread: Some(thread) });
                 }
@@ -1238,6 +1257,31 @@ mod tests {
         assert_eq!(feed.lock().kept.len(), SNAPSHOT_ITEMS);
         feed.clear_peer(&phone);
         assert!(feed.lock().kept.is_empty());
+    }
+
+    #[test]
+    fn a_big_chat_goes_without_its_avatars_when_room_is_short() {
+        let mut busy = with_pictures("See you there", 1, 7);
+        busy.conversation.as_mut().unwrap().messages[0].avatar = Some(vec![7; 20_000]);
+        assert_eq!(fitted(busy.clone(), 50_000).as_ref(), Some(&busy), "room for everything");
+
+        let plain = fitted(busy.clone(), 2_000).expect("its text still fits");
+        let chat = plain.conversation.as_ref().unwrap();
+        assert!(plain.image.is_none() && chat.avatar.is_none());
+        assert!(chat.messages.iter().all(|m| m.avatar.is_none()));
+        assert_eq!(chat.messages.last().unwrap().text, "See you there");
+
+        assert!(fitted(busy, 10).is_none());
+    }
+
+    #[test]
+    fn a_full_snapshot_may_have_left_some_out() {
+        let one = notification("On its way", false);
+        assert!(!may_be_cut_short(&[]));
+        assert!(!may_be_cut_short(&vec![one.clone(); SNAPSHOT_ITEMS - 1]));
+        assert!(may_be_cut_short(&vec![one.clone(); SNAPSHOT_ITEMS]));
+        let heavy = Notification { icon: Some(vec![0; SNAPSHOT_BUDGET / 2]), ..one };
+        assert!(may_be_cut_short(&[heavy]));
     }
 
     #[test]

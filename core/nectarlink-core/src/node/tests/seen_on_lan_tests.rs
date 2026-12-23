@@ -205,6 +205,10 @@ fn sessions_that_keep_ending_early_back_off_and_a_stable_one_resets() {
     }
     assert_eq!(waits, [1, 2, 4, 8, 16, 32, 64, 120, 120, 120]);
 
+    // The long wait for a device that was away doesn't outlast its return.
+    let away = BACKOFF_MAX * 8;
+    assert_eq!(after_session(Duration::from_secs(150), away), Some((BACKOFF_MAX, BACKOFF_MAX)));
+
     // A very short one backs off the same way.
     assert_eq!(
         after_session(Duration::from_secs(2), BACKOFF_MIN),
