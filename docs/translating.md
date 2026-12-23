@@ -1,6 +1,6 @@
 # Translating NectarLink
 
-NectarLink's Android and desktop apps can be translated into any language.
+NectarLink's Android, desktop and iPhone apps can be translated into any language.
 Simplified Chinese, Traditional Chinese, German, Spanish, Japanese, Polish, Turkish,
 Brazilian Portuguese, Vietnamese, Russian, Ukrainian, Indonesian, Korean, Arabic and French are complete today.
 
@@ -21,6 +21,11 @@ tools or Git needed.
   `desktop/app/i18n/template/nectarlink.ts` (every string, none translated),
   then fill in the `<translation>` elements with Qt Linguist or a text editor.
   Placeholders are `%1`, `%2` and so on.
+- iPhone app: `ios/Resources/Localizable.xcstrings`, one file with every language, and
+  `ios/Resources/InfoPlist.xcstrings` for the sentences iOS shows when it asks for a permission.
+  Xcode opens both as a table; in a text editor, change the `value` of your language. Placeholders are
+  `%@` (a name) and `%lld` (a number); with two of them, `%1$@` and `%2$@` say which is which. A text
+  with a count has one form for each case your language tells apart (`one`, `few`, `many`, `other`).
 
 A few things that keep translations consistent:
 
@@ -81,7 +86,9 @@ When a language is complete:
    language has every string.
 2. PC app: add it to `i18n::LANGUAGES` with its name in its own language. A
    test checks that every offered catalogue has no unfinished strings.
-3. Add a line to `CHANGELOG.md` crediting the translators.
+3. iPhone app: add it to every text in `ios/Resources/*.xcstrings`, to `LANGUAGES` and `PLURALS` in
+   `ios/scripts/check-strings.py` and to the languages in `ios/project.yml`.
+4. Add a line to `CHANGELOG.md` crediting the translators.
 
 ## For developers: keeping catalogues current
 
@@ -98,6 +105,12 @@ lupdate desktop/app/qml desktop/app/i18n/rust_strings.h -ts desktop/app/i18n/nec
 New strings appear as unfinished in each catalogue, so translators see them.
 Offered languages must have their new strings translated in the same change;
 the test above fails otherwise.
+
+In the iPhone app, a text is written in the code with its key and its English:
+`String(localized: "problem.offline", defaultValue: "\(pc) is offline.")`. Add it to
+`Localizable.xcstrings` in all 16 languages in the same change, with the words the other two apps use
+for the same thing. `python3 ios/scripts/check-strings.py` lists what's missing, left over or wrong,
+and CI runs it.
 
 ## Setting up Weblate (maintainers)
 

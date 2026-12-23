@@ -1,0 +1,915 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink uses the camera to scan the code on your PC, and to scan paper you send to it. Nothing is recorded."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم NectarLink الكاميرا لمسح الرمز الظاهر على الكمبيوتر، ولمسح الأوراق التي ترسلها إليه. لا يُسجَّل أي شيء."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink nutzt die Kamera, um den Code auf deinem PC zu scannen und Papier, das du an ihn sendest. Es wird nichts aufgenommen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink usa la cámara para escanear el código de tu PC y los papeles que le envías. No se graba nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink utilise l'appareil photo pour scanner le code affiché sur votre PC et les papiers que vous lui envoyez. Rien n'est enregistré."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink memakai kamera untuk memindai kode di PC Anda dan kertas yang Anda kirim ke sana. Tidak ada yang direkam."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PCに表示されたコードと、PCに送る書類をスキャンするためにカメラを使います。記録されるものはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC에 표시된 코드와 PC로 보낼 문서를 스캔하는 데 카메라를 사용합니다. 아무것도 녹화되지 않습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink używa aparatu do skanowania kodu na komputerze i dokumentów, które do niego wysyłasz. Nic nie jest nagrywane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NectarLink usa a câmera para ler o código no seu PC e digitalizar papéis que você envia para ele. Nada é gravado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink использует камеру, чтобы сканировать код на ПК и бумаги, которые вы на него отправляете. Ничего не записывается."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink, kamerayı bilgisayarınızdaki kodu ve bilgisayarınıza gönderdiğiniz kâğıtları taramak için kullanır. Hiçbir şey kaydedilmez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink використовує камеру, щоб сканувати код на ПК і папери, які ви на нього надсилаєте. Нічого не записується."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink dùng camera để quét mã trên PC và quét giấy tờ bạn gửi tới PC. Không có gì được ghi lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink使用相机扫描电脑上的配对码，以及你要发送到电脑的纸质文件。不会录制任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink 使用相機掃描電腦上的配對碼，以及你要傳送到電腦的紙本文件。不會錄製任何內容。"
+          }
+        }
+      }
+    },
+    "NSContactsUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your PC can show your contacts while NectarLink is open."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن للكمبيوتر عرض جهات اتصالك ما دام NectarLink مفتوحًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein PC kann deine Kontakte zeigen, solange NectarLink geöffnet ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu PC puede mostrar tus contactos mientras NectarLink esté abierto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre PC peut afficher vos contacts tant que NectarLink est ouvert."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC Anda dapat menampilkan kontak Anda selama NectarLink terbuka."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLinkを開いている間、PCで連絡先を表示できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink가 열려 있는 동안 PC에서 연락처를 볼 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer może pokazywać Twoje kontakty, gdy NectarLink jest otwarty."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu PC pode mostrar seus contatos enquanto o NectarLink estiver aberto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ПК сможет показывать ваши контакты, пока NectarLink открыт."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilgisayarınız, NectarLink açıkken kişilerinizi gösterebilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ПК зможе показувати ваші контакти, поки NectarLink відкрито."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC có thể hiển thị danh bạ của bạn khi NectarLink đang mở."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink打开时，你的电脑可以显示你的通讯录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink 開啟時，你的電腦可以顯示你的聯絡資訊。"
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink unlocks your PC once Face ID has recognized you."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفتح NectarLink قفل الكمبيوتر بعد أن يتعرّف عليك Face ID."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink entsperrt deinen PC, sobald Face ID dich erkannt hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink desbloquea tu PC en cuanto Face ID te reconoce."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink déverrouille votre PC dès que Face ID vous a reconnu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink membuka kunci PC Anda setelah Face ID mengenali Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face IDで本人を確認すると、PCのロックを解除します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID로 본인을 확인하면 PC의 잠금을 해제합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink odblokowuje komputer, gdy Face ID Cię rozpozna."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NectarLink desbloqueia seu PC depois que o Face ID reconhece você."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink разблокирует ПК, как только Face ID вас узнает."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink, Face ID sizi tanıdığında bilgisayarınızın kilidini açar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink розблоковує ПК, щойно Face ID вас упізнає."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink mở khóa PC khi Face ID nhận ra bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面容ID识别出你后，NectarLink会解锁你的电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID 辨識出你後，NectarLink 會解鎖你的電腦。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink finds your PC on your Wi-Fi and connects straight to it. Without this, it can't reach your PC."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعثر NectarLink على الكمبيوتر على شبكة Wi-Fi ويتصل به مباشرةً. من دون ذلك لا يمكنه الوصول إلى الكمبيوتر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink findet deinen PC in deinem WLAN und verbindet sich direkt mit ihm. Ohne das erreicht es deinen PC nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink encuentra tu PC en tu wifi y se conecta directamente a él. Sin esto, no puede llegar a tu PC."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink trouve votre PC sur votre Wi-Fi et s'y connecte directement. Sans cela, il ne peut pas joindre votre PC."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink menemukan PC Anda di Wi-Fi dan terhubung langsung ke sana. Tanpa ini, PC Anda tidak dapat dijangkau."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi上のPCを見つけて直接接続します。許可しないと、PCに接続できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi에서 PC를 찾아 직접 연결합니다. 허용하지 않으면 PC에 연결할 수 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink znajduje komputer w Twojej sieci Wi-Fi i łączy się z nim bezpośrednio. Bez tego nie może się z nim połączyć."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NectarLink encontra seu PC na sua rede Wi-Fi e se conecta diretamente a ele. Sem isso, não consegue acessar seu PC."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink находит ПК в вашей сети Wi-Fi и подключается к нему напрямую. Без этого разрешения связаться с ПК не получится."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink, bilgisayarınızı Wi-Fi ağınızda bulur ve doğrudan ona bağlanır. Bu izin olmadan bilgisayarınıza ulaşamaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink знаходить ПК у вашій мережі Wi-Fi і підключається до нього напряму. Без цього дозволу зв'язатися з ПК не вдасться."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink tìm PC trên Wi-Fi của bạn và kết nối thẳng tới PC. Nếu không cho phép, ứng dụng không thể kết nối tới PC."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink会在你的Wi-Fi中查找电脑并直接连接。如果不允许，就无法连接到电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink 會在你的 Wi-Fi 中尋找電腦並直接連線。如果不允許，就無法連線到電腦。"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink listens while you speak text for your PC."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستمع NectarLink أثناء إملائك نصًا للكمبيوتر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink hört zu, während du deinem PC Text diktierst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink escucha mientras dictas texto para tu PC."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink écoute pendant que vous dictez du texte à votre PC."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink mendengarkan saat Anda mendiktekan teks untuk PC."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PCへの音声入力中に、マイクで声を聞き取ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC에 입력할 텍스트를 말하는 동안 마이크로 듣습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink słucha, gdy dyktujesz tekst na komputer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NectarLink escuta enquanto você dita texto para o seu PC."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink слушает, пока вы диктуете текст для ПК."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink, bilgisayarınıza metin dikte ederken sizi dinler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink слухає, поки ви диктуєте текст для ПК."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink nghe khi bạn đọc văn bản cho PC."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你为电脑口述文字时，NectarLink会使用麦克风聆听。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你為電腦口述文字時，NectarLink 會使用麥克風聆聽。"
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink moves the pointer on your PC when you tilt your iPhone."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحرّك NectarLink المؤشر على الكمبيوتر عندما تميل الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink bewegt den Zeiger auf deinem PC, wenn du dein iPhone neigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink mueve el puntero de tu PC cuando inclinas el iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink déplace le pointeur de votre PC quand vous inclinez votre iPhone."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink menggerakkan penunjuk di PC saat Anda memiringkan iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhoneを傾けると、PCのポインタが動きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone을 기울이면 PC의 포인터가 움직입니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink porusza wskaźnikiem na komputerze, gdy przechylasz iPhone'a."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NectarLink move o ponteiro no seu PC quando você inclina o iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink перемещает указатель на ПК, когда вы наклоняете iPhone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink, iPhone'unuzu eğdiğinizde bilgisayarınızdaki imleci hareket ettirir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink переміщує вказівник на ПК, коли ви нахиляєте iPhone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink di chuyển con trỏ trên PC khi bạn nghiêng iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你倾斜iPhone时，NectarLink会移动电脑上的指针。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你傾斜 iPhone 時，NectarLink 會移動電腦上的指標。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink saves photos and videos from your PC to your library when you ask it to."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ NectarLink الصور ومقاطع الفيديو الواردة من الكمبيوتر في مكتبتك عندما تطلب ذلك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink sichert Fotos und Videos von deinem PC in deiner Mediathek, wenn du es möchtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink guarda en tu fototeca las fotos y los vídeos de tu PC cuando se lo pides."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink enregistre dans votre photothèque les photos et vidéos de votre PC quand vous le demandez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink menyimpan foto dan video dari PC ke perpustakaan Anda saat Anda memintanya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PCから届いた写真や動画を、あなたが選んだときに写真ライブラリに保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청할 때 PC에서 받은 사진과 동영상을 사진 보관함에 저장합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink zapisuje zdjęcia i filmy z komputera w Twojej bibliotece, gdy o to poprosisz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NectarLink salva fotos e vídeos do seu PC na sua fototeca quando você pede."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink сохраняет фото и видео с ПК в вашу медиатеку, когда вы об этом просите."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink, siz istediğinizde bilgisayarınızdan gelen fotoğraf ve videoları arşivinize kaydeder."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink зберігає фото й відео з ПК у вашу фототеку, коли ви про це просите."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink lưu ảnh và video từ PC vào thư viện của bạn khi bạn yêu cầu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你要求时，NectarLink会将电脑传来的照片和视频存储到你的图库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你要求時，NectarLink 會將電腦傳來的照片和影片儲存到你的圖庫。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your PC can show and copy the photos you allow here, while NectarLink is open."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن للكمبيوتر عرض الصور التي تسمح بها هنا ونسخها، ما دام NectarLink مفتوحًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein PC kann die Fotos, die du hier erlaubst, zeigen und kopieren, solange NectarLink geöffnet ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu PC puede mostrar y copiar las fotos que permitas aquí, mientras NectarLink esté abierto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre PC peut afficher et copier les photos que vous autorisez ici, tant que NectarLink est ouvert."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC Anda dapat menampilkan dan menyalin foto yang Anda izinkan di sini, selama NectarLink terbuka."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLinkを開いている間、ここで許可した写真をPCで表示したりコピーしたりできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink가 열려 있는 동안 여기에서 허용한 사진을 PC에서 보고 복사할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer może pokazywać i kopiować zdjęcia, na które tu zezwolisz, gdy NectarLink jest otwarty."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu PC pode mostrar e copiar as fotos que você permitir aqui, enquanto o NectarLink estiver aberto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ПК сможет показывать и копировать фото, к которым вы дадите доступ, пока NectarLink открыт."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilgisayarınız, NectarLink açıkken burada izin verdiğiniz fotoğrafları gösterebilir ve kopyalayabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ПК зможе показувати й копіювати фото, до яких ви надасте доступ, поки NectarLink відкрито."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC có thể hiển thị và sao chép những ảnh bạn cho phép ở đây khi NectarLink đang mở."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink打开时，你的电脑可以显示和复制你在这里允许的照片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink 開啟時，你的電腦可以顯示和拷貝你在這裡允許的照片。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink turns what you say into text and types it on your PC."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحوّل NectarLink ما تقوله إلى نص ويكتبه على الكمبيوتر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink macht aus dem, was du sagst, Text und tippt ihn auf deinem PC."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink convierte lo que dices en texto y lo escribe en tu PC."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink transforme ce que vous dites en texte et le saisit sur votre PC."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink mengubah ucapan Anda menjadi teks dan mengetiknya di PC."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話した内容をテキストに変換して、PCに入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "말한 내용을 텍스트로 바꿔 PC에 입력합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink zamienia to, co mówisz, na tekst i wpisuje go na komputerze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NectarLink transforma o que você diz em texto e digita no seu PC."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink превращает вашу речь в текст и набирает его на ПК."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink, söylediklerinizi metne dönüştürür ve bilgisayarınızda yazar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink перетворює ваше мовлення на текст і вводить його на ПК."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink chuyển lời bạn nói thành văn bản và gõ trên PC."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink会将你说的话转换为文字并输入到电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NectarLink 會將你說的話轉換成文字並輸入到電腦。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

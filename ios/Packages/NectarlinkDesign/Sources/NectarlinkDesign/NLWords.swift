@@ -9,8 +9,6 @@ enum NLWords {
     static var connected: String { String(localized: "state.connected", defaultValue: "Connected") }
     static var connecting: String { String(localized: "state.connecting", defaultValue: "Connecting…") }
     static var offline: String { String(localized: "state.offline", defaultValue: "Offline") }
-    static var on: String { String(localized: "state.on", defaultValue: "On") }
-    static var off: String { String(localized: "state.off", defaultValue: "Off") }
     static var locked: String { String(localized: "state.locked", defaultValue: "Turned off on the PC") }
     static var failed: String { String(localized: "state.failed", defaultValue: "Didn't work") }
     static var charging: String { String(localized: "state.charging", defaultValue: "Charging") }

@@ -40,13 +40,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Make the project
-        working-directory: ios/Packages/NectarlinkDesign/Gallery
-        run: |
-          xcodebuild -version
-          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
-          xcodegen
-      - name: Pick the phone
+      # A simulator's first start takes minutes here, so it starts while the rest is built.
+      - name: Start the phone
         env:
           IOS: ${{ matrix.ios }}
           PHONE: ${{ matrix.phone }}
@@ -58,8 +53,12 @@ jobs:
           [ -n "$udid" ] || { xcrun simctl list devices available; echo "no $PHONE with iOS $IOS"; exit 1; }
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid"
-          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+      - name: Make the project
+        working-directory: ios/Packages/NectarlinkDesign/Gallery
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
+          xcodegen
       - name: Build
         working-directory: ios/Packages/NectarlinkDesign/Gallery
         run: |
@@ -71,6 +70,8 @@ jobs:
         working-directory: ios/Packages/NectarlinkDesign/Gallery
         run: |
           set -o pipefail
+          xcrun simctl bootstatus "$UDID"
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcodebuild test-without-building -project Gallery.xcodeproj -scheme Gallery -destination "id=$UDID" \
             -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/shots.xcresult" \
             -skip-testing:Shots/ShotsTests/testAccessibilitySettings | tee "$RUNNER_TEMP/test.log" \
@@ -88,6 +89,18 @@ jobs:
             -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/settings.xcresult" \
             -only-testing:Shots/ShotsTests/testAccessibilitySettings | tee -a "$RUNNER_TEMP/test.log" \
             | grep -E "AUDIT|error:|✘|passed|failed|TEST"
+      - name: The icon in every appearance
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          mkdir -p shots
+          tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+          [ -x "$tool" ] || { echo "no ictool"; exit 0; }
+          for look in Default Dark TintedLight TintedDark ClearLight ClearDark; do
+            "$tool" ios/Resources/AppIcon.icon --export-image --output-file "shots/icon-$look.png" \
+              --platform iOS --rendition "$look" --width 512 --height 512 --scale 1 </dev/null
+          done
       - name: Collect the pictures
         if: ${{ !cancelled() }}
         run: |
@@ -117,7 +130,7 @@ jobs:
         run: |
           mkdir -p sdk; root=$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks
           for name in SwiftUI SwiftUICore; do
-            cp "$root/$name.framework/Modules/$name.swiftmodule/arm64-apple-ios-simulator.swiftinterface" "sdk/$name.swift"
+            cp "$root/$name.framework/Modules/$name.swiftmodule/arm64-apple-ios-simulator.swiftinterface" "sdk/$name.swift" || find "$root/$name.framework/" -maxdepth 4 | head
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() && matrix.ios == '27' }}

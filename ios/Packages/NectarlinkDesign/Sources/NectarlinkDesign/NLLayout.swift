@@ -22,7 +22,7 @@ public enum NLSpace {
 /// A page: the look's page color, a scroll view, and its cards one under the other. The bars
 /// around it are Apple's own.
 ///
-///     NLScreen(String(localized: "home.title", defaultValue: "Home")) { … }
+///     NLScreen(title) { NLCard { … } }
 public struct NLScreen<Content: View>: View {
     private let title: String
     private let large: Bool
