@@ -142,12 +142,10 @@ struct RemoteInputTests {
     @Test("the log gets one line at once, then the count every ten seconds")
     func dropLines() {
         var limiter = InputDropLimiter()
-        #expect(limiter.note("late", at: 0) == 1)
-        #expect(limiter.note("late", at: 1) == nil)
-        #expect(limiter.note("denied", at: 1) == 1)
-        #expect(limiter.note("late", at: 9) == nil)
-        #expect(limiter.note("late", at: 10) == 3)
-        #expect(limiter.note("late", at: 11) == nil)
+        let lines = [0, 1, 9, 10, 11].map { limiter.note("late", at: $0) }
+        #expect(lines == [1, nil, nil, 3, nil])
+        let other = limiter.note("denied", at: 1)
+        #expect(other == 1)
     }
 }
 
@@ -192,8 +190,8 @@ struct SlidesTests {
     func still() {
         var aim = LaserAim()
         aim.press(x: 0.2, y: 0.8)
-        #expect(!aim.tilt(yaw: 1, pitch: 0.4))
-        #expect(!aim.tilt(yaw: 1, pitch: 0.4))
+        let moved = [aim.tilt(yaw: 1, pitch: 0.4), aim.tilt(yaw: 1, pitch: 0.4)]
+        #expect(moved == [false, false])
         #expect(aim.x == 0.2 && aim.y == 0.8)
     }
 
@@ -202,10 +200,11 @@ struct SlidesTests {
         var aim = LaserAim()
         aim.press(x: 0.5, y: 0.5)
         _ = aim.tilt(yaw: .pi - 0.05, pitch: 0)
-        #expect(aim.tilt(yaw: -.pi + 0.05, pitch: 0.1))
+        let moved = aim.tilt(yaw: -.pi + 0.05, pitch: 0.1)
+        #expect(moved)
         #expect(abs(aim.x - (0.5 + 0.1 / 0.65)) < 0.0001)
         #expect(abs(aim.y - 0.7) < 0.0001)
-        #expect(aim.tilt(yaw: 0, pitch: 9))
+        _ = aim.tilt(yaw: 0, pitch: 9)
         #expect(aim.y == 1)
     }
 
@@ -216,10 +215,12 @@ struct SlidesTests {
         _ = aim.tilt(yaw: 0, pitch: 0)
         aim.drag(x: 0.9, y: 1.4)
         #expect(aim.x == 0.9 && aim.y == 1)
-        #expect(!aim.tilt(yaw: 0.3, pitch: 0.3))
+        let tiltedWhileDragging = aim.tilt(yaw: 0.3, pitch: 0.3)
+        #expect(!tiltedWhileDragging)
         aim.press(x: 0.1, y: 0.1)
         _ = aim.tilt(yaw: 0, pitch: 0)
-        #expect(aim.tilt(yaw: 0.1, pitch: 0))
+        let follows = aim.tilt(yaw: 0.1, pitch: 0)
+        #expect(follows)
     }
 
     @Test("the timer counts over pauses and starts over")

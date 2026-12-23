@@ -16,6 +16,7 @@ enum ClipPayload: Equatable, Sendable {
 
     /// Reads what's on the clipboard: its text with its looks, or else its picture. Nil for
     /// something that's neither.
+    @MainActor
     static func read(_ providers: [NSItemProvider]) async -> ClipPayload? {
         for provider in providers {
             // A link copied in Safari is a URL and its text; a picture copied on a web page has no text.
@@ -27,6 +28,7 @@ enum ClipPayload: Equatable, Sendable {
         return nil
     }
 
+    @MainActor
     private static func text(from provider: NSItemProvider) async -> String? {
         if provider.canLoadObject(ofClass: String.self),
            let text = await object(provider, String.self), !text.isEmpty { return text }
@@ -36,6 +38,7 @@ enum ClipPayload: Equatable, Sendable {
         return nil
     }
 
+    @MainActor
     private static func picture(from provider: NSItemProvider) async -> ClipPayload? {
         for (type, mime) in [(UTType.png, "image/png"), (.jpeg, "image/jpeg")]
         where provider.hasItemConformingToTypeIdentifier(type.identifier) {
@@ -62,6 +65,7 @@ enum ClipPayload: Equatable, Sendable {
         return CGImageDestinationFinalize(target) ? out as Data : nil
     }
 
+    @MainActor
     private static func object<T: _ObjectiveCBridgeable & Sendable>(_ provider: NSItemProvider, _ type: T.Type) async -> T?
     where T._ObjectiveCType: NSItemProviderReading {
         await withCheckedContinuation { done in
@@ -69,11 +73,13 @@ enum ClipPayload: Equatable, Sendable {
         }
     }
 
+    @MainActor
     private static func string(_ provider: NSItemProvider, _ type: UTType) async -> String? {
         guard provider.hasItemConformingToTypeIdentifier(type.identifier), let data = await data(provider, type) else { return nil }
         return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16)
     }
 
+    @MainActor
     private static func data(_ provider: NSItemProvider, _ type: UTType) async -> Data? {
         await withCheckedContinuation { done in
             _ = provider.loadDataRepresentation(for: type) { data, _ in done.resume(returning: data) }

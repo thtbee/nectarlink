@@ -66,7 +66,7 @@ private struct ReportThread: View {
         NLCard {
             VStack(alignment: .leading, spacing: 2) {
                 NLText(title, .headline)
-                NLText(String(localized: "reports.sent_on", defaultValue: "Sent \(Date(timeIntervalSince1970: TimeInterval(report.at)).formatted(date: .abbreviated, time: .omitted))"), .footnote)
+                NLText(String(localized: "reports.sent_on", defaultValue: "Sent \(day)", comment: "Sent, and the day"), .footnote)
                     .foregroundStyle(ink.secondary)
             }
             .accessibilityElement(children: .combine)
@@ -83,6 +83,10 @@ private struct ReportThread: View {
             }
             if report.canReply { composer }
         }
+    }
+
+    private var day: String {
+        Date(timeIntervalSince1970: TimeInterval(report.at)).formatted(date: .abbreviated, time: .omitted)
     }
 
     private var title: String {

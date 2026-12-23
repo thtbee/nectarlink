@@ -94,21 +94,28 @@ struct PCSwitchesTests {
         #expect(PendingSwitches(wifi: true).applied(to: state).wifi == nil)
     }
 
-    @Test("of the volumes a finger passes only the newest goes after the first")
-    func coalesces() async throws {
+    @MainActor
+    private final class SlowPC {
         var sent: [UInt8?] = []
         var release: CheckedContinuation<Void, Never>?
-        let switches = PCSwitches { change in
+
+        func take(_ change: PendingSwitches) async -> Bool {
             sent.append(change.volume)
             if sent.count == 1 { await withCheckedContinuation { release = $0 } }
             return true
         }
+    }
+
+    @Test("of the volumes a finger passes only the newest goes after the first")
+    func coalesces() async throws {
+        let pc = SlowPC()
+        let switches = PCSwitches { await pc.take($0) }
         for volume in 1...9 { switches.set(PendingSwitches(volume: UInt8(volume) * 10)) }
-        for _ in 0..<100 where release == nil { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<100 where pc.release == nil { try await Task.sleep(for: .milliseconds(10)) }
         for volume in 1...5 { switches.set(PendingSwitches(volume: UInt8(volume))) }
-        try #require(release).resume()
-        for _ in 0..<100 where sent.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(sent == [90, 5])
+        try #require(pc.release).resume()
+        for _ in 0..<100 where pc.sent.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(pc.sent == [90, 5])
         #expect(switches.shown(PreviewModel.pc().deckState!).volume == 5)
     }
 
@@ -149,7 +156,7 @@ struct NowPlayingTests {
         var paused = player
         paused.playing = false
         let cards = NowPlaying.unique([paused, player, paused])
-        #expect(cards.map(\.key) == ["player#2", "player", "player#3"])
+        #expect(cards.map(\.id) == ["player#2", "player", "player#3"])
     }
 }
 

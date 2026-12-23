@@ -31,18 +31,23 @@ struct NowPlaying: View {
     /// On Home: no slider for the track.
     var isCompact = false
 
+    struct Card: Identifiable, Equatable {
+        let id: String
+        let player: MediaPlayer
+    }
+
     /// A PC may give two windows of one player the same ID: a repeat gets a number, so each keeps
     /// its own card.
-    static func unique(_ players: [MediaPlayer]) -> [(key: String, player: MediaPlayer)] {
+    static func unique(_ players: [MediaPlayer]) -> [Card] {
         var used: Set<String> = []
-        let named = players.map { player in
+        let named = players.map { player -> Card in
             var key = player.id
             var number = 1
             while !used.insert(key).inserted {
                 number += 1
                 key = "\(player.id)#\(number)"
             }
-            return (key: key, player: player)
+            return Card(id: key, player: player)
         }
         return named.filter(\.player.playing) + named.filter { !$0.player.playing }
     }
@@ -51,7 +56,7 @@ struct NowPlaying: View {
         let players = Self.unique(pc.players)
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: NLSpace.gutter) {
-                ForEach(players, id: \.key) { item in
+                ForEach(players) { item in
                     PlayerCard(pc: pc, player: item.player, isCompact: isCompact)
                         .containerRelativeFrame(.horizontal) { width, _ in players.count > 1 ? width * 0.92 : width }
                 }

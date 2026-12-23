@@ -45,11 +45,5 @@ extension Transfer {
         return min(1, Double(reading ?? done) / Double(total))
     }
 
-    /// "Holiday.mov", or "Holiday.mov and 2 more".
-    var shownName: String { Self.name(names.first ?? "", files: max(Int(files), names.count)) }
-
-    static func name(_ first: String, files: Int) -> String {
-        guard files > 1 else { return first }
-        return String(localized: "transfer.and_more", defaultValue: "\(first) and \(files - 1) more")
-    }
+    var shownName: String { TransferWords.title(names: names, files: max(Int(files), names.count)) }
 }

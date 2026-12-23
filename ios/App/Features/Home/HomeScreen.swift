@@ -9,7 +9,6 @@ import UIKit
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @Environment(\.chatOutbox) private var outbox
     @State private var message: NLMessage?
 
     var body: some View {
@@ -33,7 +32,7 @@ struct HomeScreen: View {
         .toolbar { PCSwitchItem() }
         .refreshable { await model.perform { await $0.refresh() } }
         .nlToast($message)
-        .onAppear { outbox.attach(model) }
+        .onAppear { ChatOutbox.shared.attach(model) }
     }
 }
 
@@ -362,27 +361,36 @@ private struct ActivityRow: View {
 
     private static var cancel: String { String(localized: "transfer.cancel", defaultValue: "Cancel") }
 
+    @ViewBuilder
     private func row(_ transfer: Transfer, _ pc: String) -> some View {
         let id = transfer.id
-        let amount = "\(HistoryText.size(transfer.done)) / \(HistoryText.size(transfer.total))"
+        let center = TransferCenter.shared
+        let amount = TransferWords.progress(done: Int64(clamping: transfer.done), of: Int64(clamping: transfer.total))
         let isPaused = transfer.status == .paused
+        let stoppedByPhone = center.paused.contains(id)
         let detail: String = switch transfer.status {
-        case .running:
-            transfer.direction == .outgoing
-                ? String(localized: "transfer.sending", defaultValue: "To \(pc) · \(amount)")
-                : String(localized: "transfer.receiving", defaultValue: "From \(pc) · \(amount)")
+        case _ where stoppedByPhone: TransferWords.pausedNotice
+        case .running: "\(TransferWords.heading(incoming: transfer.direction == .incoming, pc: pc)) · \(amount)"
         case .paused: String(localized: "transfer.paused", defaultValue: "Paused · \(amount)")
         case .waiting where transfer.reading != nil: String(localized: "transfer.preparing", defaultValue: "Getting ready")
         default: String(localized: "transfer.waiting", defaultValue: "Waiting for \(pc).")
         }
-        return NLProgressRow(
-            transfer.shownName, detail: detail, icon: transfer.direction == .outgoing ? .send : .receive,
-            value: transfer.fraction, state: isPaused ? .paused : .running,
-            button: isPaused
-                ? (.play, String(localized: "transfer.resume", defaultValue: "Go on with \(transfer.shownName)"))
-                : (.pause, String(localized: "transfer.pause", defaultValue: "Pause \(transfer.shownName)"))
-        ) {
-            run { if isPaused { $0.resumeTransfer(transferId: id) } else { $0.pauseTransfer(transferId: id) } }
+        let button: (icon: NLIcon, label: String) = isPaused
+            ? (icon: .play, label: String(localized: "transfer.resume", defaultValue: "Go on with \(transfer.shownName)"))
+            : (icon: .pause, label: String(localized: "transfer.pause", defaultValue: "Pause \(transfer.shownName)"))
+        VStack(alignment: .leading, spacing: 0) {
+            NLProgressRow(
+                transfer.shownName, detail: detail, icon: transfer.direction == .outgoing ? .send : .receive,
+                value: transfer.fraction, state: isPaused || stoppedByPhone ? .paused : .running,
+                button: button
+            ) {
+                run { if isPaused { $0.resumeTransfer(transferId: id) } else { $0.pauseTransfer(transferId: id) } }
+            }
+            if center.canKeepGoing(transfer) {
+                KeepGoing(transfer: transfer, center: center)
+                    .padding(.horizontal, NLSpace.md)
+                    .padding(.bottom, NLSpace.sm)
+            }
         }
         .contextMenu {
             Button(Self.cancel, systemImage: NLIcon.close.systemName, role: .destructive) { run { $0.cancelTransfer(transferId: id) } }
@@ -395,25 +403,25 @@ private struct ActivityRow: View {
         let id = item.id
         let problem: String? = switch item.status {
         case .waiting, .sending: nil
-        case let .failed(error): QueueWords.reason(error)
-        case let .expired(error): QueueWords.reason(error)
+        case let .failed(error): QueueWords.reason(error, pc: pc)
+        case let .expired(error): QueueWords.reason(error, pc: pc)
         }
+        let title = QueueWords.title(item)
+        let dismiss = String(localized: "transfer.dismiss", defaultValue: "Take off the list")
+        let button: (icon: NLIcon, label: String) = problem == nil
+            ? (icon: .close, label: String(localized: "transfer.cancel_named", defaultValue: "Cancel \(title)"))
+            : (icon: .retry, label: String(localized: "transfer.retry", defaultValue: "Try again"))
         NLProgressRow(
-            QueueWords.title(item), detail: problem ?? String(localized: "transfer.waiting", defaultValue: "Waiting for \(pc)."),
+            title, detail: problem ?? String(localized: "transfer.waiting", defaultValue: "Waiting for \(pc)."),
             icon: QueueWords.icon(item.kind), value: 0, state: problem == nil ? .paused : .failed,
-            button: problem == nil
-                ? (.close, String(localized: "transfer.cancel_named", defaultValue: "Cancel \(QueueWords.title(item))"))
-                : (.retry, String(localized: "transfer.retry", defaultValue: "Try again"))
+            button: button
         ) {
             run { if problem == nil { _ = try $0.cancelQueueItem(id: id) } else { _ = try $0.retryQueueItem(id: id) } }
         }
         .contextMenu {
-            Button(
-                problem == nil ? Self.cancel : String(localized: "transfer.dismiss", defaultValue: "Take off the list"),
-                systemImage: NLIcon.close.systemName, role: .destructive
-            ) { run { _ = try $0.cancelQueueItem(id: id) } }
+            Button(problem == nil ? Self.cancel : dismiss, systemImage: NLIcon.close.systemName, role: .destructive) { run { _ = try $0.cancelQueueItem(id: id) } }
         }
-        .accessibilityAction(named: problem == nil ? Self.cancel : String(localized: "transfer.dismiss", defaultValue: "Take off the list")) {
+        .accessibilityAction(named: problem == nil ? Self.cancel : dismiss) {
             run { _ = try $0.cancelQueueItem(id: id) }
         }
     }
@@ -431,8 +439,7 @@ enum QueueWords {
         case .clipboardImage: return String(localized: "queue.picture", defaultValue: "Copied picture")
         case .clipboard where SecretText.looksSecret(item.title): return HistoryText.hidden
         case .files where item.filesTotal > 1:
-            let first = item.files.first?.name ?? item.title
-            return Transfer.name(first, files: Int(item.filesTotal))
+            return TransferWords.title(names: item.files.map(\.name), files: Int(item.filesTotal))
         default:
             return item.title.isEmpty ? String(localized: "queue.something", defaultValue: "Something to send") : item.title
         }
@@ -448,21 +455,22 @@ enum QueueWords {
         }
     }
 
-    /// Why it wasn't sent. The core says it in English; what isn't known here gets plain words of its own.
-    static func reason(_ text: String) -> String {
-        switch text {
-        case "Refused by receiving device": String(localized: "queue.refused", defaultValue: "Your PC doesn't accept files from this iPhone.")
-        case "Device unreachable", "Interrupted by shutdown": String(localized: "queue.unreachable", defaultValue: "Your PC couldn't be reached.")
-        case "Not enough storage space on receiving device": String(localized: "queue.no_space", defaultValue: "Not enough space on your PC.")
-        case "BLAKE3 integrity check failed": String(localized: "queue.damaged", defaultValue: "It arrived damaged. Send it again.")
-        case "File sharing is disabled for this device": String(localized: "queue.files_off", defaultValue: "Files are turned off for this PC.")
-        case "Cannot read source files": String(localized: "queue.unreadable", defaultValue: "The files can't be read any more.")
-        case "Sent, but the device didn't answer": String(localized: "queue.no_answer", defaultValue: "Sent, but your PC didn't answer.")
-        case _ where text.hasPrefix("Expired"): String(localized: "queue.expired", defaultValue: "It waited too long.")
-        case _ where text.hasPrefix("File was deleted") || text.hasPrefix("Cannot read source file"):
-            String(localized: "queue.gone", defaultValue: "The file isn't there any more.")
-        case _ where text.hasPrefix("File was modified"): String(localized: "queue.changed", defaultValue: "The file was changed in the meantime. Send it again.")
-        default: String(localized: "queue.failed", defaultValue: "It couldn't be sent.")
+    /// Why it wasn't sent. The queue keeps that in English, for the log.
+    static func reason(_ text: String, pc: String) -> String {
+        let word = switch text {
+        case "Refused by receiving device": "denied"
+        case "Device unreachable": "unreachable"
+        case "Not enough storage space on receiving device": "noSpace"
+        case "Interrupted by shutdown": "interrupted"
+        case "BLAKE3 integrity check failed": "integrity"
+        case "File sharing is disabled for this device": "off"
+        case "Sent, but the device didn't answer": "silent"
+        default: "other"
+        }
+        return switch word {
+        case "off": String(localized: "transfer.failed_off_here", defaultValue: "Files are turned off for \(pc).")
+        case "silent": String(localized: "queue.no_answer", defaultValue: "Sent, but \(pc) didn't answer.")
+        default: TransferWords.failure(word, detail: text, incoming: false, pc: pc)
         }
     }
 }
