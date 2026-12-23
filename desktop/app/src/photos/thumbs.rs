@@ -188,21 +188,37 @@ fn pump_thumbs(device: DeviceId, generation: u64) {
                 }
                 Err(e) => {
                     tracing::debug!(error = %e, "can't fetch photo thumbnails");
+                    // Gone in the middle of it: wanted still, once it's back.
+                    let gone = matches!(e, Error::Offline | Error::Timeout);
                     gallery_state(|s| {
                         if s.device == Some(device) && s.generation == generation {
-                            for id in &batch {
-                                s.failed_thumbs.insert(id.clone());
-                            }
+                            give_back_thumbs(s, batch, gone);
                         }
                         s.active_thumb_rpcs = s.active_thumb_rpcs.saturating_sub(1);
                         s.in_flight_thumbs = s.in_flight_thumbs.saturating_sub(1);
                     });
-                    spawn_thumb_workers();
+                    if !gone {
+                        spawn_thumb_workers();
+                    }
                     return;
                 }
             }
         }
     });
+}
+
+/// Thumbnails that didn't come: asked for again first when the phone is back,
+/// or not at all when it answered that it can't.
+pub(super) fn give_back_thumbs(s: &mut GalleryState, batch: Vec<String>, gone: bool) {
+    if gone {
+        for id in batch.into_iter().rev() {
+            if !s.wanted_thumbs.contains(&id) {
+                s.wanted_thumbs.push_front(id);
+            }
+        }
+    } else {
+        s.failed_thumbs.extend(batch);
+    }
 }
 
 pub(super) fn should_skip_disk_thumb_write(clear_on_disconnect: bool, is_offline: bool) -> bool {

@@ -441,6 +441,8 @@ fn describe_reason(reason: &UnsupportedReason) -> String {
         UnsupportedReason::NotOnThisDevice => "not available on this phone".into(),
         UnsupportedReason::HarmonyOs => "HarmonyOS doesn't allow it on this phone".into(),
         UnsupportedReason::Headless => "not on a server without a screen".into(),
+        UnsupportedReason::NotOnIphone => "iPhone doesn't allow it".into(),
+        UnsupportedReason::NotYetOnIphone => "not on iPhone yet".into(),
     }
 }
 

@@ -863,6 +863,7 @@ const FOLLOWERS: &[Follower] = &[
     ("send_to", crate::send_to::on_event),
     ("battery", crate::battery::on_event),
     ("disconnect_alerts", crate::disconnect_alerts::on_event),
+    ("sleepers", crate::sleepers::on_event),
     ("update_relay", crate::update_relay::on_event),
     ("storage", crate::storage::on_event),
     ("pc_storage", crate::pc_storage::on_event),
@@ -930,7 +931,9 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     };
     if matches!(
         event,
-        nectarlink_core::NodeEvent::QueueChanged | nectarlink_core::NodeEvent::QueueDroppedOnUnpair { .. }
+        nectarlink_core::NodeEvent::QueueChanged
+            | nectarlink_core::NodeEvent::QueueDropped { .. }
+            | nectarlink_core::NodeEvent::QueueDroppedOnUnpair { .. }
     ) && let Some(node) = self::node()
     {
         let items = node.send_queue(None).unwrap_or_default();

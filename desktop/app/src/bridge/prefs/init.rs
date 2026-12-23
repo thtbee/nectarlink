@@ -283,6 +283,7 @@ impl qobject::Preferences {
         );
         self.as_mut().set_hide_from_screen_capture(settings.hide_from_screen_capture);
         self.as_mut().set_clear_photo_thumbnails_on_disconnect(settings.clear_photo_thumbnails_on_disconnect);
+        self.as_mut().set_iphone_photos_as_jpeg(settings.iphone_photos_as_jpeg);
         crate::platform::tray::update_hotkeys(
             &settings.continuity_photo_hotkey,
             &settings.continuity_scan_hotkey,
@@ -1202,6 +1203,12 @@ impl qobject::Preferences {
                 if p.clear_photo_thumbnails_on_disconnect {
                     crate::photos::clear_offline_devices_cache();
                 }
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_iphone_photos_as_jpeg_changed(|p| {
+                crate::settings::set_iphone_photos_as_jpeg(p.iphone_photos_as_jpeg);
                 p.save();
             })
             .release();

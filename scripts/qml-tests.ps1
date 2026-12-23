@@ -35,7 +35,7 @@ $module = Join-Path $imports 'app\nectarlink'
 if (Test-Path $imports) { Remove-Item -Recurse -Force $imports }
 New-Item -ItemType Directory -Force $module | Out-Null
 
-$singletons = @('Theme', 'Tokens', 'Icons', 'StrokeIcons', 'Links', 'ModalStack', 'Format')
+$singletons = @('Theme', 'Tokens', 'Icons', 'StrokeIcons', 'Links', 'ModalStack', 'Format', 'Iphone')
 foreach ($name in $singletons) { Copy-Item (Join-Path $qml "$name.qml") $module }
 $components = Get-ChildItem (Join-Path $qml 'components') -Filter *.qml
 $components | Copy-Item -Destination $module
@@ -53,6 +53,7 @@ Copy-Item (Join-Path $qml 'CameraWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\SettingsPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\DeckPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\HomePage.qml') $module
+Copy-Item (Join-Path $qml 'pages\CallsPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\ChatPage.qml') $module
 Copy-Item (Join-Path $qml 'EdgeDropWindow.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
@@ -85,6 +86,7 @@ $lines += 'CameraWindow 1.0 CameraWindow.qml'
 $lines += 'SettingsPage 1.0 SettingsPage.qml'
 $lines += 'DeckPage 1.0 DeckPage.qml'
 $lines += 'HomePage 1.0 HomePage.qml'
+$lines += 'CallsPage 1.0 CallsPage.qml'
 $lines += 'ChatPage 1.0 ChatPage.qml'
 $lines += 'EdgeDropWindow 1.0 EdgeDropWindow.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)

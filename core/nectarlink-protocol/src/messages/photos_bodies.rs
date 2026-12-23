@@ -199,6 +199,11 @@ impl std::fmt::Debug for PhotoItem {
 pub struct PhotoItems {
     #[serde(default)]
     pub items: Vec<PhotoItem>,
+    /// The phone's user chose which photos the app may see, so there are more
+    /// on the phone than it lists. Left out when it sees them all, and by
+    /// apps before 0.1.8.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub limited: bool,
 }
 
 /// Body of `photos.thumbs`: ask for small JPEG thumbnails for these IDs.
@@ -254,6 +259,11 @@ pub struct PhotoGet {
     /// from apps before 0.1.6): the files as they are.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shows: Vec<String>,
+    /// Asked to be kept as JPEG: a HEIC or HEIF photo comes as a JPEG of the
+    /// same size with its date and place, where the phone can make one. Left
+    /// out for the files as they are; apps before 0.1.8 send those anyway.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub jpeg: bool,
 }
 
 impl PhotoGet {

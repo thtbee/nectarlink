@@ -61,6 +61,14 @@ fn show_with(action: ToastAction, message: String, action_label: String) {
     }
 }
 
+/// What's said when something was queued for `device`, which isn't connected.
+pub(crate) fn queued_for(device: &DeviceId, name: &str) -> String {
+    match crate::sleepers::asleep(device) {
+        Some(name) => crate::sleepers::sends_when_opened(&name),
+        None => tr!("SendTo", "%1 is offline. Will send when it's back.", name),
+    }
+}
+
 /// When `device` is currently offline, shows `"{device_name} is offline. Will send when it's back."`
 /// with an `"Undo"` button that cancels the queued item, and returns `true`.
 /// Returns `false` if `device` is currently online.
@@ -94,7 +102,7 @@ pub(crate) fn show_offline_queued_toast(device: DeviceId, item_id: Option<String
         })
     });
     set_last_toast_action(ToastAction::UndoQueuedSend { device, item_id: resolved_item_id });
-    let message = tr!("SendTo", "%1 is offline. Will send when it's back.", device_name);
+    let message = queued_for(&device, &device_name);
     let undo = tr!("App", "Undo");
     if let Some(qt) = controller() {
         let _ = qt.queue(move |object| {

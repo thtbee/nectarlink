@@ -386,6 +386,7 @@ fn round_trips_and_defaults() {
         hide_from_screen_capture: true,
         ring_sound: Some(PathBuf::from(r"C:\Sounds\bell.ogg")),
         clear_photo_thumbnails_on_disconnect: true,
+        iphone_photos_as_jpeg: true,
         settings_layout: SETTINGS_LAYOUT_ONE_PAGE.into(),
         settings_layout_offer: false,
         settings_layout_offer_done: true,
@@ -984,6 +985,7 @@ fn a_missing_or_unknown_value_is_the_default_and_a_chosen_one_is_kept() {
         // Left out of the file until one is picked.
         ("ringSound", Value::Null, None, json!("/home/me/bell.ogg")),
         ("clearPhotoThumbnailsOnDisconnect", json!(false), None, json!(true)),
+        ("iphonePhotosAsJpeg", json!(false), None, json!(true)),
         ("smallerCopiedPhotoPng", json!(false), None, json!(true)),
         ("clipboardMoveToTop", json!(true), None, json!(false)),
         ("menuBarStatus", json!(true), None, json!(false)),

@@ -13,20 +13,23 @@ Sheet {
     // Every item the card offers, in the order shown: the chosen ones first.
     property var order: []
     property var chosen: []
+    // Chosen ones this phone can't do (an iPhone): not listed, and kept.
+    property var kept: []
 
     cardWidth: 460
 
     function openFor(ctl, id) {
         controller = ctl
         cardId = id
-        const picked = ctl.itemsOf(id).slice()
-        const all = ctl.spec(id).items || []
+        const picked = ctl.itemsOf(id).filter(i => !ctl.itemAbsent(i))
+        const all = (ctl.spec(id).items || []).filter(i => !ctl.itemAbsent(i))
+        kept = ctl.itemsOf(id).filter(i => ctl.itemAbsent(i))
         order = picked.concat(all.filter(i => picked.indexOf(i) < 0))
         chosen = picked
         open()
     }
     function save() {
-        controller.setItems(cardId, order.filter(i => chosen.indexOf(i) >= 0))
+        controller.setItems(cardId, order.filter(i => chosen.indexOf(i) >= 0).concat(kept))
     }
     function toggle(item) {
         const on = chosen.indexOf(item) >= 0

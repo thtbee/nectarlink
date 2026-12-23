@@ -162,6 +162,8 @@ Item {
     // Why apps don't open in windows now, in a line (#528).
     readonly property string whyNoWindows: {
         const f = feature || {}
+        if (Iphone.out(f))
+            return Iphone.words(f, "mirroring.app_windows")
         if (f.reason === "notOnThisDevice")
             return qsTr("Opening apps in windows isn't supported on this phone.")
         if (String(f.reason || "").startsWith("android:"))
@@ -305,13 +307,14 @@ Item {
         visible: page.deviceId.length === 0 || !page.available
         iconPath: Icons.apps
         title: page.deviceId.length === 0 ? qsTr("Phone apps")
+            : Iphone.out(page.feature) ? qsTr("%1's apps stay on it").arg(page.deviceName)
             : qsTr("Open %1's apps here").arg(page.deviceName)
         body: page.deviceId.length === 0
             ? qsTr("Pair your phone to open its apps in windows on this PC.")
             : page.whyNoWindows
         LockChip {
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: page.deviceId.length > 0 && label.length > 0
+            visible: page.deviceId.length > 0 && label.length > 0 && !Iphone.out(page.feature)
             maxWidth: 360
             feature: page.feature
         }

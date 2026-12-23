@@ -36,10 +36,10 @@ t = "photos.new"                     b = {
 t = "photos.albums"      id = n      b = {}
 t = "photos.albums.list" re = n      b = { albums: [ PhotoAlbum, ... ] }
 t = "photos.list"        id = n      b = { album?: text, before?: int, before_id?: text, limit: uint }
-t = "photos.items"       re = n      b = { items: [ PhotoItem, ... ] }
+t = "photos.items"       re = n      b = { items: [ PhotoItem, ... ], limited?: bool }
 t = "photos.thumbs"      id = n      b = { ids: [ text, ... ] }
 t = "photos.thumbs.list" re = n      b = { thumbs: [ PhotoThumb, ... ] }
-t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ], shows?: [ text, ... ] }
+t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ], shows?: [ text, ... ], jpeg?: bool }
 t = "photos.sending"     re = n      b = { transfer: text }
 t = "photos.changed"                 b = {}
 ```
@@ -93,6 +93,13 @@ older than `before` come. `limit` is capped at 200, and the phone trims the
 page if needed so the frame fits within `MAX_FRAME_LEN`; fewer items than
 `limit` means there are no more.
 
+`limited` (since 0.1.8, left out when false) says the phone's user chose which
+photos the app may see (iOS's "Limit Access", Android 14's "Select photos"), so
+there are more on the phone than it lists. A PC says so instead of looking
+incomplete. Reading a large library, or photos kept in the cloud, can take a
+while: a PC waits up to 60 seconds for the answers to this and the other
+requests here.
+
 ### 2.4 `photos.thumbs`
 
 Fetches small JPEG thumbnails for up to 24 item IDs in one batch. Items
@@ -121,6 +128,12 @@ it, upright, named after it with `.jpg`, where the phone can decode it
 Without `shows`, files always come as they are. A phone from before 0.1.6
 ignores it, so a PC can't count on a JPEG: it tells one by the file name's
 extension.
+
+`jpeg` (since 0.1.8, left out when false) says the PC keeps the photos and wants
+them as JPEG: a HEIC or HEIF photo comes as a JPEG of the same size, with its
+date and place, named after it with `.jpg`. Everything else, and a photo the
+phone can't convert, comes as it is. Android phones and apps before 0.1.8 send
+the files as they are, so here too the PC goes by the file name's extension.
 
 Errors: `NOT_FOUND` when a requested item is gone; `DENIED` when photos or
 files are off for the PC.

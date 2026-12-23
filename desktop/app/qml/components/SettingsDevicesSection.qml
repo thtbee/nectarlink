@@ -105,7 +105,9 @@ SettingsSection {
                                 }
                                 Txt {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: deviceCard.online ? qsTranslate("SettingsPage", "Connected") : qsTranslate("SettingsPage", "Not connected")
+                                    text: deviceCard.online ? qsTranslate("SettingsPage", "Connected")
+                                        : deviceCard.device.asleep ? Iphone.asleepWord + " · " + Iphone.asleepNote(deviceCard.device.role)
+                                        : qsTranslate("SettingsPage", "Not connected")
                                     role: "bodySmall"
                                     muted: true
                                 }
@@ -172,7 +174,8 @@ SettingsSection {
                     ListRow {
                         id: hotspotRow
                         width: parent.width
-                        visible: !deviceCard.isPc
+                        // No app may turn an iPhone's hotspot on.
+                        visible: !deviceCard.isPc && deviceCard.device.os !== Iphone.os
                         property string network: AppController.hotspotNetwork(deviceCard.deviceId)
                         iconPath: StrokeIcons.wifi
                         title: qsTranslate("SettingsPage", "Join this phone's hotspot")

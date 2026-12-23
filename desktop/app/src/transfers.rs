@@ -214,8 +214,14 @@ fn queue_reason(reason: &str) -> String {
         }
         "Expired (waited more than 24 hours)" => tr!("Transfers", "Expired (waited more than 24 hours)"),
         "Expired (waited more than 7 days)" => tr!("Transfers", "Expired (waited more than 7 days)"),
+        "Expired (waited more than 14 days)" => tr!("Transfers", "Expired (waited more than 14 days)"),
         _ => reason.to_owned(),
     }
+}
+
+/// What a queued item is called.
+pub(crate) fn queued_title(item: &nectarlink_core::QueueItem) -> String {
+    queue_labels(item).0
 }
 
 fn queue_labels(item: &nectarlink_core::QueueItem) -> (String, String) {
@@ -330,6 +336,7 @@ fn build_send_queue_snapshot(s: &crate::state::AppState) -> (String, i32, bool) 
             .iter()
             .find(|d| d.id == item.peer)
             .is_some_and(|d| waits_on_bluetooth(item.kind, &d.link));
+        let sleeper = s.devices.iter().find(|d| d.id == item.peer && d.sleeps);
         arr.push(serde_json::json!({
             "id": item.id,
             "deviceId": item.peer.to_string(),
@@ -350,6 +357,8 @@ fn build_send_queue_snapshot(s: &crate::state::AppState) -> (String, i32, bool) 
             "attempts": item.attempts,
             "live": live,
             "overBluetooth": over_bluetooth,
+            // It waits for someone to open the app on that device.
+            "sleeps": sleeper.is_some_and(|d| !matches!(d.link, nectarlink_core::LinkState::Online { .. })),
         }));
     }
 

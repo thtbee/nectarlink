@@ -110,7 +110,7 @@ impl qobject::FolderSync {
         let phones: Vec<_> = core_host::host().hub.read(|s| {
             s.devices
                 .iter()
-                .filter(|d| !d.is_pc())
+                .filter(|d| !d.is_pc() && !s.rules_out(&d.id, "files.storage"))
                 .map(|d| serde_json::json!({ "id": d.id.to_string(), "name": s.name_of(&d.id) }))
                 .collect()
         });

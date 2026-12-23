@@ -32,6 +32,10 @@ Column {
     readonly property string unavailableText: {
         switch (unavailable) {
         case "phone":
+            if (block !== null && block.iphone)
+                return block.text
+            if (Iphone.is(deviceId))
+                return qsTranslate("SettingsPage", "%1 can't unlock this PC: turn on Face ID or Touch ID on it first.").arg(deviceName)
             return qsTranslate("SettingsPage", "%1 can't unlock this PC: it needs Android 11 or later and a fingerprint that Android counts as strong, set up on the phone.").arg(deviceName)
         case "linux_setup":
             return qsTranslate("SettingsPage", "%1 can't unlock this PC yet: the screen-lock part isn't set up here. The Linux phone unlock guide has the steps.").arg(deviceName)

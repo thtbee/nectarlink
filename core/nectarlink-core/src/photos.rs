@@ -17,6 +17,11 @@ use nectarlink_protocol::{
 
 use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session, transfer::safe_file_name};
 
+/// How long a phone may take to answer: reading a library with tens of
+/// thousands of photos, or one whose pictures are in the cloud, takes far
+/// longer than other requests. A connection that ends doesn't wait for it.
+const PHOTOS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// The device toggle that allows photos and gallery access for a device.
 pub(crate) const TOGGLE: &str = "photos";
 
@@ -77,10 +82,8 @@ fn allowed(shared: &Shared, peer: &DeviceId) -> Result<()> {
 pub(crate) async fn albums(shared: &Shared, session: &Session) -> Result<Vec<PhotoAlbum>> {
     allowed(shared, &session.peer)?;
     let env = Envelope::new(types::PHOTOS_ALBUMS, &PhotoAlbumsGet {})?;
-    let PhotoAlbumsList { albums } = session
-        .request(env, crate::session::REQUEST_TIMEOUT)
-        .await?
-        .expect_body(types::PHOTOS_ALBUMS_LIST)?;
+    let PhotoAlbumsList { albums } =
+        session.request(env, PHOTOS_TIMEOUT).await?.expect_body(types::PHOTOS_ALBUMS_LIST)?;
     Ok(sanitize_albums(albums))
 }
 
@@ -91,17 +94,17 @@ pub(crate) async fn list(
     album: Option<String>,
     before: Option<(i64, String)>,
     limit: u32,
-) -> Result<Vec<PhotoItem>> {
+) -> Result<PhotoItems> {
     allowed(shared, &session.peer)?;
     let album = album.map(|a| a.trim().to_owned()).filter(|a| !a.is_empty());
     let (before, before_id) = before.map_or((None, None), |(date, id)| (Some(date), Some(id)));
     let limit = limit.clamp(1, photos::MAX_PAGE);
     let env = Envelope::new(types::PHOTOS_LIST, &PhotoListGet { album, before, before_id, limit })?;
-    let PhotoItems { items } =
-        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::PHOTOS_ITEMS)?;
+    let PhotoItems { items, limited } =
+        session.request(env, PHOTOS_TIMEOUT).await?.expect_body(types::PHOTOS_ITEMS)?;
     let mut items = sanitize_items(items);
     items.truncate(limit as usize);
-    Ok(items)
+    Ok(PhotoItems { items, limited })
 }
 
 /// Moves photos and videos to a phone's trash (`photos.delete`), in as many
@@ -112,10 +115,8 @@ pub(crate) async fn delete(shared: &Shared, session: &Session, mut ids: Vec<Stri
     let mut deleted = 0u32;
     for batch in ids.chunks(photos::MAX_THUMB_BATCH) {
         let env = Envelope::new(types::PHOTOS_DELETE, &PhotoDelete { ids: batch.to_vec() })?;
-        let PhotosDeleted { count } = session
-            .request(env, crate::session::REQUEST_TIMEOUT)
-            .await?
-            .expect_body(types::PHOTOS_DELETED)?;
+        let PhotosDeleted { count } =
+            session.request(env, PHOTOS_TIMEOUT).await?.expect_body(types::PHOTOS_DELETED)?;
         if count as usize > batch.len() {
             return Err(Error::Protocol("invalid photo delete count".into()));
         }
@@ -137,10 +138,8 @@ pub(crate) async fn thumbs(
         return Ok(Vec::new());
     }
     let env = Envelope::new(types::PHOTOS_THUMBS, &PhotoThumbsGet { ids })?;
-    let PhotoThumbsList { thumbs } = session
-        .request(env, crate::session::REQUEST_TIMEOUT)
-        .await?
-        .expect_body(types::PHOTOS_THUMBS_LIST)?;
+    let PhotoThumbsList { thumbs } =
+        session.request(env, PHOTOS_TIMEOUT).await?.expect_body(types::PHOTOS_THUMBS_LIST)?;
     let mut thumbs = sanitize_thumbs(thumbs);
     thumbs.truncate(photos::MAX_THUMB_BATCH);
     Ok(thumbs)
@@ -160,7 +159,14 @@ pub(crate) async fn fetch_to_show(
     id: String,
     shows: Vec<String>,
 ) -> Result<String> {
-    fetch_inner(shared, session, vec![id], shows, false, None).await
+    fetch_inner(
+        shared,
+        session,
+        PhotoGet { ids: vec![id], shows, jpeg: false, id: String::new() },
+        false,
+        None,
+    )
+    .await
 }
 
 /// Asks a phone for one or more photos or videos in a single transfer.
@@ -176,7 +182,18 @@ pub(crate) async fn fetch_many_to(
     ids: Vec<String>,
     save_to: Option<std::path::PathBuf>,
 ) -> Result<String> {
-    fetch_inner(shared, session, ids, Vec::new(), false, save_to).await
+    fetch_inner(shared, session, PhotoGet { ids, ..Default::default() }, false, save_to).await
+}
+
+/// Like [`fetch_many_to`], with HEIC photos made JPEG by a phone that can.
+pub(crate) async fn fetch_many_as_jpeg_to(
+    shared: &Shared,
+    session: &Session,
+    ids: Vec<String>,
+    save_to: std::path::PathBuf,
+) -> Result<String> {
+    fetch_inner(shared, session, PhotoGet { ids, jpeg: true, ..Default::default() }, false, Some(save_to))
+        .await
 }
 
 /// Like [`fetch_many`], but the transfer leaves nothing in the Timeline.
@@ -191,27 +208,26 @@ pub(crate) async fn fetch_quietly_to(
     ids: Vec<String>,
     save_to: Option<std::path::PathBuf>,
 ) -> Result<String> {
-    fetch_inner(shared, session, ids, Vec::new(), true, save_to).await
+    fetch_inner(shared, session, PhotoGet { ids, ..Default::default() }, true, save_to).await
 }
 
 async fn fetch_inner(
     shared: &Shared,
     session: &Session,
-    mut ids: Vec<String>,
-    shows: Vec<String>,
+    mut get: PhotoGet,
     quiet: bool,
     save_to: Option<std::path::PathBuf>,
 ) -> Result<String> {
     allowed(shared, &session.peer)?;
-    ids.retain(|id| is_valid_photo_id(id));
-    ids.truncate(photos::MAX_GET_ITEMS);
-    if ids.is_empty() {
+    get.ids.retain(|id| is_valid_photo_id(id));
+    get.ids.truncate(photos::MAX_GET_ITEMS);
+    if get.ids.is_empty() {
         return Err(Error::Protocol("no photo IDs requested".into()));
     }
-    let id = if ids.len() == 1 { ids[0].clone() } else { String::new() };
+    get.id = if get.ids.len() == 1 { get.ids[0].clone() } else { String::new() };
     let _pending_target = save_to.as_ref().map(|_| shared.begin_pending_photo_fetch(session.peer));
-    let env = Envelope::new(types::PHOTOS_GET, &PhotoGet { id, ids, shows })?;
-    let reply = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
+    let env = Envelope::new(types::PHOTOS_GET, &get)?;
+    let reply = session.request(env, PHOTOS_TIMEOUT).await?;
     let PhotoSending { transfer } = reply.expect_body(types::PHOTOS_SENDING)?;
     if !nectarlink_protocol::messages::is_valid_transfer_id(&transfer) {
         return Err(Error::Protocol("invalid transfer id".into()));
@@ -376,7 +392,10 @@ async fn answer_query(shared: &Arc<Shared>, peer: DeviceId, env: &Envelope) -> R
                     (before, _) => before.map(|date| (date, before_id.as_str())),
                 };
                 let items = sanitize_items(platform.photo_list(album.as_deref(), before, limit)?);
-                crate::sms::fit(items, |items| Envelope::new(types::PHOTOS_ITEMS, &PhotoItems { items }))
+                let limited = platform.photos_limited();
+                crate::sms::fit(items, |items| {
+                    Envelope::new(types::PHOTOS_ITEMS, &PhotoItems { items, limited })
+                })
             })
             .await
             .unwrap_or_else(|e| Err(e.to_string()))
@@ -459,10 +478,13 @@ async fn send_photos(
         return Err(Error::Protocol("no valid photo IDs".into()));
     }
     let platform = shared.platform.clone();
+    let as_jpeg = get.jpeg;
     let files = tokio::task::spawn_blocking(move || -> Result<Vec<crate::OutgoingFile>> {
         let mut out = Vec::with_capacity(ids.len());
         for id in &ids {
-            match platform.open_photo(id, &shows) {
+            let opened =
+                if as_jpeg { platform.open_photo_as_jpeg(id) } else { platform.open_photo(id, &shows) };
+            match opened {
                 Ok(file) => out.push(file),
                 // Gone since it was listed: the others still go, and the PC counts what came.
                 Err(reason) => tracing::info!(reason, "a requested photo can't be opened"),

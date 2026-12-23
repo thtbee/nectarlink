@@ -94,6 +94,10 @@ NativeWindow {
         try { list = JSON.parse(Preferences.hiddenRailPages || "[]") } catch (e) { list = [] }
         return Array.isArray(list) ? list : []
     }
+    // Pages an iPhone has nothing for, while one is shown. They open from the
+    // Command Palette and links as well, and say so.
+    readonly property string emptyRailKey: Iphone.emptyPages(window.currentDeviceId).join("\n")
+    readonly property var emptyRailPages: emptyRailKey.length > 0 ? emptyRailKey.split("\n") : []
     onPageChanged: {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
@@ -791,7 +795,7 @@ NativeWindow {
         anchors.left: parent.left
         height: parent.height
         page: window.page
-        hiddenPages: window.hiddenRailPages
+        hiddenPages: window.hiddenRailPages.concat(window.emptyRailPages)
         notificationsBadge: HomeDiscovery.notificationsBadge
         messagesBadge: HomeDiscovery.unreadMessagesBadge
         callsBadge: HomeDiscovery.missedCallsBadge

@@ -16,8 +16,8 @@ use std::{
 };
 
 use nectarlink_core::{
-    DeviceId, Direction, Error, FeatureState, LinkState, NodeEvent, Photo, PhotoAlbum, PhotoItem, PhotoThumb,
-    Transfer, TransferState,
+    DeviceId, Direction, Error, FeatureState, LinkState, NodeEvent, Photo, PhotoAlbum, PhotoItem, PhotoItems,
+    PhotoThumb, Transfer, TransferState,
 };
 use serde_json::{Value, json};
 
@@ -44,6 +44,7 @@ mod actions;
 mod cache;
 mod deliver;
 mod gallery;
+mod seen;
 mod share;
 mod state;
 mod thumbs;
@@ -54,6 +55,7 @@ pub use actions::*;
 pub use cache::*;
 pub(crate) use deliver::*;
 pub use gallery::*;
+pub(crate) use seen::*;
 pub use share::*;
 pub use state::*;
 pub use thumbs::*;

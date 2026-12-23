@@ -10,7 +10,7 @@ Item {
     id: logic
     visible: false
 
-    // The paired devices, as { id, name, role, online, proximity,
+    // The paired devices, as { id, name, role, online, asleep, os, proximity,
     // awayControl }; role is "phone", "tablet" or "pc"; proximity is what the
     // phone says about being near this PC (#862), or "". A new list when any
     // of it changes, so lists of cards key their delegates by ID (`device()`
@@ -30,7 +30,7 @@ Item {
         if (kind === "phone") return "phone"
         if (kind === "tablet") return "tablet"
         if (kind === "desktop" || kind === "laptop" || kind === "server") return "pc"
-        if (os === "android") return "phone"
+        if (os === "android" || os === "ios") return "phone"
         if (os === "windows" || os === "macos" || os === "linux") return "pc"
         return "phone"
     }
@@ -129,9 +129,10 @@ Item {
         }
         const f = AppController.featureState(deviceId, feature) || {}
         if (f.state === "unsupported")
-            return { kind: "unsupported", text: unsupportedText(f.reason, deviceName), ask: "", blocked: true }
+            return { kind: "unsupported", text: Iphone.out(f) ? Iphone.words(f, feature) : unsupportedText(f.reason, deviceName),
+                     ask: "", blocked: true, iphone: Iphone.out(f) }
         if (f.state === "partial")
-            return { kind: "partial", text: limitText(f.limit, deviceName), ask: "", blocked: false }
+            return { kind: "partial", text: limitText(f.limit, deviceName, Boolean(f.action)), ask: "", blocked: false }
         if (f.state !== "locked")
             return null
         switch (f.action) {
@@ -174,11 +175,17 @@ Item {
         return qsTr("Not on %1").arg(deviceName)
     }
 
-    function limitText(limit, deviceName) {
+    // `more`: something on the phone would lift the limit. An iPhone has no
+    // Elevated to offer.
+    function limitText(limit, deviceName, more) {
         switch (limit) {
         case "clipboard.limit.manual":
+            if (!more)
+                return qsTr("Copies on %1 come over when you share them.").arg(deviceName)
             return qsTr("Copies on %1 come over when you share them. Automatic needs Elevated.").arg(deviceName)
         case "mirroring.limit.audio_some_apps":
+            if (!more)
+                return qsTr("Sound from some apps only.")
             return qsTr("Sound from some apps only. All of it needs Elevated on %1.").arg(deviceName)
         case "toggles.limit.silent":
             return qsTr("Silent mode needs Do Not Disturb access on %1.").arg(deviceName)
@@ -192,7 +199,11 @@ Item {
             && (row.platforms === undefined || row.platforms.indexOf(Qt.platform.os) >= 0)
     }
 
-    function featureFor(row, role) {
+    // A row can name another feature for an iPhone (`iphoneFeature`): one the
+    // others need none for, or the part of the switch an iPhone has.
+    function featureFor(row, role, deviceId) {
+        if (row.iphoneFeature !== undefined && Iphone.is(deviceId))
+            return row.iphoneFeature
         return role === "pc" ? (row.pcFeature || "") : (row.feature || "")
     }
 
@@ -201,7 +212,7 @@ Item {
     // its features does (Talk through this PC: call sound, or an app's voice
     // chat); every other row needs all of them.
     function rowBlocker(row, deviceId, deviceName, role) {
-        return blocker(deviceId, deviceName, featureFor(row, role), Boolean(row.anyFeature))
+        return blocker(deviceId, deviceName, featureFor(row, role, deviceId), Boolean(row.anyFeature))
     }
 
     // The devices for the Rust side, as JSON [{ id, role }].
@@ -333,7 +344,7 @@ Item {
         for (let i = 0; i < seen.count; i++) {
             const o = seen.objectAt(i)
             if (o)
-                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), online: o.online,
+                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), online: o.online, asleep: o.asleep, os: o.os,
                             proximity: o.proximity, awayControl: o.awayControl })
         }
         // Unchanged, the cards and chips that read the list aren't redone.
@@ -355,9 +366,11 @@ Item {
             required property bool online
             required property string proximity
             required property bool awayControl
+            readonly property bool asleep: Iphone.asleep(deviceId)
             onNameChanged: Qt.callLater(logic.rebuild)
             onOnlineChanged: Qt.callLater(logic.rebuild)
             onKindChanged: Qt.callLater(logic.rebuild)
+            onAsleepChanged: Qt.callLater(logic.rebuild)
             onProximityChanged: Qt.callLater(logic.rebuild)
             onAwayControlChanged: Qt.callLater(logic.rebuild)
         }

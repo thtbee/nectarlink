@@ -429,6 +429,7 @@ mod built {
             settings,
             primary: primary_device(&devices, Some(a)),
             devices,
+            ruled_out: Default::default(),
             toggles,
             wake_subtitle: "Ready on Ethernet".into(),
             shelf_open: false,
@@ -441,6 +442,39 @@ mod built {
             recent: Some((clips, entries)),
             clip: "+1 (415) 555-0199".into(),
         }
+    }
+
+    /// With an iPhone as the phone the commands are for, what it can't do is
+    /// left out, and the other phone keeps all of its own.
+    #[test]
+    fn an_iphone_is_offered_only_what_it_does() {
+        let files = Files::new("iphone");
+        let whole = candidates(representative(&files));
+        let mut inputs = representative(&files);
+        let (iphone, tab) = (phone(1), phone(2));
+        inputs.ruled_out = ACTION_FEATURES.iter().map(|(_, feature)| (iphone, *feature)).collect();
+        let ids: Vec<String> = candidates(inputs).into_iter().map(|c| c.id).collect();
+        for kept in ["action:send_clipboard:", "action:ring:", "action:handoff_file:"] {
+            assert!(ids.contains(&format!("{kept}{iphone}")), "{kept}");
+        }
+        // The other phone can: what names no phone stays, and so does its own.
+        for kept in ["action:continuity_photo".to_owned(), format!("action:open_last_photo:{tab}")] {
+            assert!(ids.contains(&kept), "{kept}");
+        }
+        let left: Vec<&PaletteCandidate> = whole.iter().filter(|c| !ids.contains(&c.id)).collect();
+        for start in ["action:mirror_screen:", "action:webcam:", "toggle:", "mirror_app:", "text_contact:"] {
+            assert!(left.iter().any(|c| c.id.starts_with(start)), "{start} is offered");
+        }
+        assert!(left.iter().all(|c| c.id.contains(&iphone.to_string())), "only the iPhone's are left out");
+
+        // The only phone there is: nothing for "the phone" either.
+        let mut inputs = representative(&files);
+        inputs.devices.truncate(1);
+        inputs.device_lists.truncate(1);
+        inputs.ruled_out = ACTION_FEATURES.iter().map(|(_, feature)| (iphone, *feature)).collect();
+        let ids: Vec<String> = candidates(inputs).into_iter().map(|c| c.id).collect();
+        assert!(!ids.iter().any(|id| id.starts_with("action:continuity_")), "{ids:?}");
+        assert!(ids.contains(&"action:toggle_shelf".to_owned()));
     }
 
     fn summary(candidates: &[PaletteCandidate]) -> Vec<String> {
@@ -630,6 +664,7 @@ mod built {
         let inputs = PaletteInputs {
             settings: Settings::default(),
             devices: Vec::new(),
+            ruled_out: Default::default(),
             toggles: HashMap::new(),
             wake_subtitle: "Check Wake-on-LAN status in Settings".into(),
             primary: None,

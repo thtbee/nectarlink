@@ -15,6 +15,8 @@ pub(super) type PaletteDevice = (usize, DeviceId, String, bool);
 pub(super) struct PaletteInputs {
     pub settings: Settings,
     pub devices: Vec<PaletteDevice>,
+    /// What an iPhone among them can't do: its actions aren't offered.
+    pub ruled_out: HashSet<(DeviceId, &'static str)>,
     pub toggles: HashMap<DeviceId, PhoneToggles>,
     pub wake_subtitle: String,
     /// The phone the quick commands are for ([`primary_device`]).
@@ -76,6 +78,14 @@ fn read_inputs() -> PaletteInputs {
         (devs, s.toggles.clone(), wake_sub)
     });
 
+    let ruled_out = core_host::host().hub.read(|s| {
+        let features = ACTION_FEATURES.iter().map(|(_, feature)| *feature);
+        devices
+            .iter()
+            .flat_map(|(_, id, ..)| features.clone().map(move |feature| (*id, feature)))
+            .filter(|(id, feature)| s.rules_out(id, feature))
+            .collect()
+    });
     let preferred = with_state(|s| s.preferred_device);
     let primary = primary_device(&devices, preferred);
     let shelf_open = crate::bridge::clipboard_overlays::is_shelf_open();
@@ -118,6 +128,7 @@ fn read_inputs() -> PaletteInputs {
     PaletteInputs {
         settings,
         devices,
+        ruled_out,
         toggles: toggles_map,
         wake_subtitle,
         primary,
@@ -157,6 +168,7 @@ pub(super) fn candidates(inputs: PaletteInputs) -> Vec<PaletteCandidate> {
     let PaletteInputs {
         settings,
         devices,
+        ruled_out,
         toggles,
         wake_subtitle,
         primary,
@@ -199,15 +211,58 @@ pub(super) fn candidates(inputs: PaletteInputs) -> Vec<PaletteCandidate> {
 
     let from_clipboard = clipboard_number_candidates(&out, &clip);
     out.extend(from_clipboard);
+    out.retain(|c| !is_ruled_out(&c.id, &devices, &ruled_out));
     out
+}
+
+/// The feature each action needs on the phone, by the start of its ID. The
+/// phone's ID follows; without one it's for whichever phone can.
+pub(super) const ACTION_FEATURES: &[(&str, &str)] = &[
+    ("action:open_last_photo:", "files.recent_photos"),
+    ("action:record_voice:", "files.recordings"),
+    ("action:mirror_screen:", "mirroring.view"),
+    ("action:type_on_phone:", "mirroring.control"),
+    ("action:webcam:", "camera.webcam"),
+    ("action:phone_storage:", "files.storage"),
+    ("action:continuity_photo", "camera.continuity"),
+    ("action:continuity_scan", "camera.continuity"),
+    ("action:pause_notifications", "notifications.mirror"),
+    ("toggle:", "toggles.volume"),
+    ("mirror_app:", "mirroring.app_windows"),
+    ("text_thread:", "messages.sms"),
+    ("text_contact:", "messages.sms"),
+    ("call_contact:", "calls.dial"),
+];
+
+/// Whether `id` is an action no phone of its own can do: the one it names, or
+/// all of them when it names none.
+fn is_ruled_out(id: &str, devices: &[PaletteDevice], ruled_out: &HashSet<(DeviceId, &'static str)>) -> bool {
+    let Some((rest, feature)) =
+        ACTION_FEATURES.iter().find_map(|(start, feature)| Some((id.strip_prefix(start)?, *feature)))
+    else {
+        return false;
+    };
+    if rest.is_empty() {
+        return !devices.is_empty() && devices.iter().all(|(_, id, ..)| ruled_out.contains(&(*id, feature)));
+    }
+    let named = rest.split(':').next().and_then(|id| id.parse::<DeviceId>().ok());
+    named.is_some_and(|id| ruled_out.contains(&(id, feature)))
+}
+
+/// The badge of a phone that isn't connected.
+fn away_badge(device: &DeviceId, name: &str) -> String {
+    if crate::sleepers::asleep(device).is_some() {
+        tr!("CommandPalette", "%1 (asleep)", name)
+    } else {
+        tr!("CommandPalette", "%1 (offline)", name)
+    }
 }
 
 /// Step 1: the primary phone's quick commands ("Send clipboard", "Find phone",
 /// "Open last photo", "Record voice").
 fn push_primary_quick_actions(out: &mut Vec<PaletteCandidate>, primary: &PaletteDevice) {
     let &(_, dev_id, ref dev_name, online) = primary;
-    let status_badge =
-        if online { dev_name.clone() } else { tr!("CommandPalette", "%1 (offline)", dev_name) };
+    let status_badge = if online { dev_name.clone() } else { away_badge(&dev_id, dev_name) };
     out.push(PaletteCandidate {
         id: format!("action:send_clipboard:{dev_id}"),
         title: tr!("CommandPalette", "Send clipboard"),
@@ -481,7 +536,7 @@ fn push_other_device_actions(
         if Some(*dev_id) == primary_id {
             continue;
         }
-        let badge = if *online { dev_name.clone() } else { tr!("CommandPalette", "%1 (offline)", dev_name) };
+        let badge = if *online { dev_name.clone() } else { away_badge(dev_id, dev_name) };
         out.push(PaletteCandidate {
             id: format!("action:send_clipboard:{dev_id}"),
             title: tr!("CommandPalette", "Send clipboard to %1", dev_name),

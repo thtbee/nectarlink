@@ -18,6 +18,10 @@ HomeCardFrame {
     // This PC was removed on the phone: only pairing again brings it back.
     readonly property bool removed: !home.online && home.reconnect && home.removedByPeer
     readonly property string linkLine: reconnecting ? qsTranslate("HomePage", "Looking for %1…").arg(home.name) : home.linkText()
+    // An iPhone whose app isn't open: nothing to fix, only a word on when it's back.
+    readonly property bool asleep: home.asleep && !removed && !reconnecting
+    readonly property string asleepLine: Iphone.asleepNote(home.kind)
+    readonly property bool iphone: Iphone.is(home.deviceId)
     readonly property string removedLine: qsTranslate("HomePage", "Removed on %1. Pair again or remove it.").arg(home.name)
 
     Timer { id: tryAgain; interval: 6000 }
@@ -94,6 +98,7 @@ HomeCardFrame {
                     wrapMode: Text.Wrap
                     elide: Text.ElideNone
                     text: deviceFrame.removed ? deviceFrame.removedLine
+                        : deviceFrame.asleep ? deviceFrame.linkLine + " · " + deviceFrame.asleepLine
                         : [deviceFrame.linkLine, home.online ? home.batteryText() : ""].filter(s => s.length > 0).join(" · ")
                 }
             }
@@ -115,7 +120,7 @@ HomeCardFrame {
                 Button {
                     id: rowOffline
                     objectName: "rowOfflineButton"
-                    visible: !home.online
+                    visible: !home.online && !deviceFrame.asleep
                     width: Math.min(implicitWidth, deviceRow.width)
                     variant: "tonal"
                     size: "sm"
@@ -125,7 +130,7 @@ HomeCardFrame {
                 }
                 Chip {
                     id: rowDisconnect
-                    visible: home.reconnect
+                    visible: home.reconnect && !deviceFrame.asleep
                     width: Math.min(implicitWidth, deviceRow.width)
                     interactive: true
                     restColor: Theme.surfaceContainerHigh
@@ -160,7 +165,7 @@ HomeCardFrame {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     slotHeight: deviceFrame.width >= 480 ? 156 : 142
-                    screenData: home.screenData
+                    screenData: deviceFrame.iphone ? Iphone.screen(home.screenData, home.model, home.kind) : home.screenData
                     kind: home.kind
                     online: home.online
                     animate: home.canAnimateHero && visible
@@ -240,7 +245,9 @@ HomeCardFrame {
                         elide: Text.ElideRight
                         visible: text.length > 0
                         // The model is often a code (like "SM-X000"), so only the version.
-                        text: home.osVersion.length > 0 ? qsTranslate("HomePage", "Android %1").arg(home.osVersion) : ""
+                        text: home.osVersion.length === 0 ? ""
+                            : deviceFrame.iphone ? (home.kind === "tablet" ? "iPadOS " : "iOS ") + home.osVersion
+                            : qsTranslate("HomePage", "Android %1").arg(home.osVersion)
                     }
                     Flow {
                         width: parent.width
@@ -274,13 +281,13 @@ HomeCardFrame {
             Txt {
                 objectName: "removedNote"
                 width: parent.width
-                visible: deviceFrame.removed
+                visible: deviceFrame.removed || deviceFrame.asleep
                 role: "body"
                 color: Theme.heroContent
                 opacity: 0.78
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone
-                text: deviceFrame.removedLine
+                text: deviceFrame.removed ? deviceFrame.removedLine : deviceFrame.asleepLine
             }
 
             // Offline: what to do about it, on a row of its own
@@ -292,7 +299,7 @@ HomeCardFrame {
                 objectName: "deviceOfflineActions"
                 width: parent.width
                 spacing: 8
-                visible: !home.online
+                visible: !home.online && !deviceFrame.asleep
                 // First, so it stays where it is when Stop reconnecting comes and goes:
                 // the other way round each took the other's place under the pointer, and
                 // clicking again undid the click before (#1688).
