@@ -7,4 +7,13 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- Screens that show only a sheet, a question or nothing at all over another app. The
+         system's theme is older than see-through bars: without these the status bar turns into
+         a black strip, also for the moment such a screen shows nothing (#1657, #1672). -->
+    <style name="Theme.Nectarlink.Overlay" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

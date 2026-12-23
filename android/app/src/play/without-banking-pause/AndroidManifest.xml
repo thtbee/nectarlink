@@ -70,7 +70,7 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
         <!-- Android's own "Move to trash?" for a photo a PC asked to delete. -->
         <activity
             android:name=".photos.TrashRequestActivity"
@@ -78,6 +78,6 @@
             android:excludeFromRecents="true"
             android:noHistory="false"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
     </application>
 </manifest>

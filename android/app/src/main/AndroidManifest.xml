@@ -236,7 +236,7 @@
             android:label="@string/clip_share_label"
             android:noHistory="false"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            android:theme="@style/Theme.Nectarlink.Overlay">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -268,7 +268,7 @@
             android:label="@string/process_text_send"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            android:theme="@style/Theme.Nectarlink.Overlay">
             <intent-filter>
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -403,7 +403,7 @@
             android:excludeFromRecents="true"
             android:noHistory="false"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
 
         <!-- Pause for banking apps: "Open with banking pause" shortcuts, and
              the paused notification's Turn back on. -->
@@ -413,7 +413,7 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
         <receiver
             android:name=".banking.BankingPause$ResumeReceiver"
             android:exported="false" />
@@ -458,7 +458,7 @@
             android:exported="false"
             android:resizeableActivity="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:theme="@style/Theme.Nectarlink.Overlay"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- A reply to a problem report, typed into its notification. -->
@@ -514,7 +514,7 @@
             android:exported="false"
             android:noHistory="false"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
 
         <!-- Waits for the microphone permission's answer, which an activity without history never gets. -->
         <activity
@@ -522,7 +522,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
 
         <!-- Exported for the Elevated helper; acts only on a request the user allowed (PcAutoStart). -->
         <activity
@@ -531,7 +531,7 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
 
         <!-- The folder picker, for phone storage on the PC where All files access
              isn't offered: the Play build, and Android 10's scoped storage. -->
@@ -540,7 +540,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
 
         <receiver
             android:name=".mic.MicDeclineReceiver"
@@ -697,7 +697,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.Nectarlink.Overlay" />
         <receiver
             android:name=".widget.PcWidgetProvider$ActionReceiver"
             android:exported="false" />
