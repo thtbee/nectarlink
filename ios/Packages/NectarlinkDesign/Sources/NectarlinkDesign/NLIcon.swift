@@ -134,6 +134,8 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case webcam = "web.camera"
     case undo = "arrow.uturn.backward"
     case escape = "escape"
+    case tasks = "checklist"
+    case deskClock = "deskclock"
 
     // States
     case warning = "exclamationmark.triangle"

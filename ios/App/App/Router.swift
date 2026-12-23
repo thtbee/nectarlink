@@ -56,6 +56,8 @@ final class Router {
     var sheet: Sheet?
     /// A PC's screen, over everything.
     var viewer: ScreenRequest?
+    /// The iPhone as a desk clock.
+    var showsDesk = false
 
     /// Opens a screen on the tab that's showing.
     func open(_ destination: Destination) {
@@ -70,6 +72,7 @@ final class Router {
     func jump(to tab: Tab, _ destination: Destination? = nil) {
         sheet = nil
         viewer = nil
+        showsDesk = false
         self.tab = tab
         let path = destination.map { [$0] } ?? []
         switch tab {

@@ -39,3 +39,6 @@ struct CGVector: Equatable, Sendable {
     var dy: Double
     static let zero = CGVector(dx: 0, dy: 0)
 }
+@MainActor final class DeskReminders: DeskReminding {
+    func schedule(_ tasks: [DeskTask]) {}
+}

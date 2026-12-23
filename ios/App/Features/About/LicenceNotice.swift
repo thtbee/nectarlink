@@ -22,7 +22,7 @@ struct LicenceNotice: Identifiable, Equatable, Sendable {
         for (index, line) in lines.enumerated() {
             if isRule(index) { continue }
             // A line between two rules is a licence's own title, not a section here.
-            let isHeading = isRule(index + 1) && !isRule(index - 1)
+            let isHeading = !line.isEmpty && isRule(index + 1) && !isRule(index - 1)
             if line.hasPrefix("--- License text ") {
                 number = line.split(separator: " ").dropFirst(3).first.map(String.init)
             } else if isHeading || line.contains("  ·  ") {
