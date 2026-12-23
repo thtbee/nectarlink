@@ -25,11 +25,11 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      core_os: '["ubuntu-latest", "windows-latest"]'
-      linux_arch: '["x64"]'
+      core_os: '["ubuntu-latest"]'
+      linux_arch: '[]'
       core: "true"
-      desktop: "true"
-      android: "true"
+      desktop: "false"
+      android: "false"
       fast_profile: "true"
       worker: "false"
     steps:
