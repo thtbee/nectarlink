@@ -109,6 +109,10 @@ final class IOSPlatform: Platform {
         (try? lookAtPhotos()) == nil ? nil : photos.open(id, shows: shows)
     }
 
+    func openPhotoAsJpeg(id: String) -> FileToSend? {
+        (try? lookAtPhotos()) == nil ? nil : photos.openAsJPEG(id)
+    }
+
     /// None is gone yet: iOS asks first, and the PC hears of it as a change.
     func photoDelete(ids: [String]) -> UInt32 {
         if (try? lookAtPhotos()) != nil { photos.askToDelete(ids) }
