@@ -352,6 +352,9 @@ change things that need a step from you, and its notes say so.
   pair until it next tried to connect.
 - **The Quick actions, Now playing and Unlock PC widgets load on Android 8 to 11.** They showed "Problem
   loading widget" there ([#1686](https://github.com/thtbee/nectarlink/issues/1686)).
+- **The phone app no longer says a connected PC is offline.** A PC that connected while the app was still
+  loading showed as **Offline** until the connection changed
+  ([#1691](https://github.com/thtbee/nectarlink/issues/1691)).
 - **Settings changed just before Windows shuts down or restarts are kept.**
 - **The phone app says when your phone keeps closing it in the background,** and opens the battery
   setting of its maker that stops it.

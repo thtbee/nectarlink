@@ -591,6 +591,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         _state.update { it.copy(status = CoreStatus.Failed(e.message ?: e.javaClass.simpleName)) }
     }
 
+    /** How long the last start took, for a problem report: until the core was up, and until Home could show. */
+    @Volatile
+    var startTook: String? = null
+        private set
+
     fun start() = startCore(allowForegroundFallback = false)
 
     private fun startCore(allowForegroundFallback: Boolean) {
@@ -606,6 +611,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 val currentRunScope = CoroutineScope(scope.coroutineContext + currentRun)
                 runScope = currentRunScope
                 val job = currentRunScope.launch(Dispatchers.IO) {
+            val startedMs = android.os.SystemClock.elapsedRealtime()
             try {
                 initLogging(
                     if (BuildConfig.DEBUG) "debug,iroh=info,iroh::net_report=error,swarm_discovery=error" else "info,iroh=warn,iroh::net_report=error,swarm_discovery=error",
@@ -661,6 +667,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 startFailed(e)
                 return@launch
             }
+            val coreUpMs = android.os.SystemClock.elapsedRealtime()
             if (!currentRun.isActive || startGuard.isCancelled(token)) {
                 shutdownAndCloseNode(started)
                 return@launch
@@ -679,6 +686,23 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             moveKept(started)
             val devices = runCatching { started.pairedDevices() }.getOrDefault(emptyList())
             val pcToggles = perPcToggles(started, devices.map { it.id })
+            // Before the slower reading below: what the core tells of a device meanwhile needs it here.
+            _state.update {
+                it.withDevices(
+                    devices,
+                    pcToggles.storageAllowed,
+                    pcToggles.micOff,
+                    pcToggles.unlockAllowed,
+                    pcToggles.controlAllowed,
+                    pcToggles.linksOff,
+                    pcToggles.backupAllowed,
+                    pcToggles.contactsBackupAllowed,
+                    pcToggles.accessOff,
+                )
+            }
+            LinkChanges.catchUp(read = { runCatching { started.pairedDevices() }.getOrNull() }) { now ->
+                _state.update { now.fold(it) { state, device -> state.reduce(Event.LinkChanged(device.id, device.link)) } }
+            }
             val pcIds = devices.filterNot { it.toDevice().isAndroid }.map { it.id }
             val proximitySettings = pcIds.associateWith { id ->
                 runCatching { started.proximitySettings(id) }.getOrDefault(app.nectarlink.android.proximity.PROXIMITY_OFF)
@@ -711,20 +735,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             val initialQueue = initialRawQueue?.map { it.toUi() }.orEmpty()
             updateLocalSendMulticast(lsEnabled)
-            timeline.pruneOldTempCaches()
-            transfers.saveLeftovers()
             _state.update {
-                it.withDevices(
-                    devices,
-                    pcToggles.storageAllowed,
-                    pcToggles.micOff,
-                    pcToggles.unlockAllowed,
-                    pcToggles.controlAllowed,
-                    pcToggles.linksOff,
-                    pcToggles.backupAllowed,
-                    pcToggles.contactsBackupAllowed,
-                    pcToggles.accessOff,
-                ).copy(
+                it.copy(
                     sendQueue = initialQueue,
                     clipboardHistoryEnabled = clipHistEnabled,
                     clipboardHistory = clipHist,
@@ -752,6 +764,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             _state.update {
                 it.copy(status = CoreStatus.Ready(started.deviceId()))
             }
+            startTook = "core ${coreUpMs - startedMs} ms, ready ${android.os.SystemClock.elapsedRealtime() - startedMs} ms"
+            timeline.pruneOldTempCaches()
+            transfers.saveLeftovers()
             NotificationListener.instance?.refreshActive()
             startBluetoothLink(started)
             refreshBluetoothLinkStatus()

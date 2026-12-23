@@ -2,6 +2,7 @@
 package app.nectarlink.android.core
 
 import app.nectarlink.core.Link
+import app.nectarlink.core.PairedDevice
 
 /** What a PC's new link means to the work done when it connects. */
 internal object LinkChanges {
@@ -20,4 +21,32 @@ internal object LinkChanges {
         val newSession = sessionBefore != null && sessionNow != null && sessionBefore != sessionNow
         return samePath && !newSession
     }
+
+    /**
+     * Shows the links as the core has them now. One that changed after the devices were read and
+     * before they were shown was told to an app that didn't know the device yet, and the core says
+     * it again only once the round-trip time moves: a PC connected meanwhile stayed "Offline". So
+     * [read] them and [show] them until they're read the same twice. A change after that comes as
+     * its own event, to an app that knows the device.
+     */
+    fun catchUp(read: () -> List<PairedDevice>?, show: (List<PairedDevice>) -> Unit) {
+        var shown: List<Pair<String, Any>>? = null
+        repeat(MAX_LOOKS) {
+            val now = read() ?: return
+            // The round-trip time is no news here.
+            val links = now.map { it.id to way(it.link) }
+            if (links == shown) return
+            show(now)
+            shown = links
+        }
+    }
+
+    private fun way(link: Link): Any = when (link) {
+        is Link.Online -> listOf(link.relayed, link.usb, link.usbNetwork, link.bluetooth)
+        is Link.Offline -> "offline"
+        else -> link
+    }
+
+    /** A link that changes at every look is on its own way: its events are what counts. */
+    private const val MAX_LOOKS = 5
 }

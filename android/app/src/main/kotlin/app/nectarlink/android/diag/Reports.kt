@@ -102,6 +102,8 @@ object Reports {
         val power = context.getSystemService(PowerManager::class.java)
         val checks = buildList {
             add(pair("notification_access", onOff(NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName))))
+            // Off, NectarLink connects only while it's open (#1691).
+            add(pair("run_in_background", onOff(app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(context))))
             add(pair("battery_unrestricted", onOff(power?.isIgnoringBatteryOptimizations(context.packageName) == true)))
             for ((name, permission) in permissionChecks(Build.VERSION.SDK_INT)) {
                 add(pair(name, granted(context, permission)))
@@ -120,6 +122,7 @@ object Reports {
                 app.nectarlink.android.core.HarmonyOs.detected(),
                 Build.MANUFACTURER.orEmpty(),
             )?.let { add(pair("harmonyos", it)) }
+            (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)?.core?.startTook?.let { add(pair("last start", it)) }
             add(pair("battery saver", onOff(power?.isPowerSaveMode == true)))
             // Whether Android lists Assist while it's off (#931, #892); the Play build always does.
             if (!BuildConfig.PLAY) {
