@@ -2,7 +2,11 @@
 package app.nectarlink.android.ui.settings
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -32,9 +36,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.BatteryLimits
+import app.nectarlink.android.notifications.PcBatteryAlerts
+import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.nectarSwitchColors
 
@@ -129,6 +136,68 @@ internal fun BatteryLimitsControls(limits: BatteryLimits, onChange: (BatteryLimi
             }
         }
     }
+}
+
+/**
+ * Settings › Battery and background › Other devices' battery alerts (#1693): whether this phone
+ * says when a paired PC, phone or tablet is low or fully charged. Turning it on asks to post
+ * notifications when Android needs that asked; while Android keeps them off, the row says so,
+ * with a button to allow them.
+ */
+@Composable
+internal fun SettingsCardScope.DeviceBatteryAlertsRow() {
+    val context = LocalContext.current
+    val on by PcBatteryAlerts.enabled(context).collectAsStateWithLifecycle()
+    // Looked at again on the way back from Android's prompt and pages.
+    var looks by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        looks++
+        onPauseOrDispose { }
+    }
+    val allowed = remember(looks) { PcBatteryAlerts.allowedByAndroid(context) }
+    val request = rememberPermissionRequest { looks++ }
+    val allow = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            request.ask(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            openNotificationSettings(context)
+        }
+    }
+    SwitchRow(
+        key = SettingRow.DEVICE_BATTERY.key,
+        title = stringResource(R.string.device_battery_alerts_title),
+        hint = stringResource(R.string.device_battery_alerts_hint),
+        checked = on,
+        onCheckedChange = { checked ->
+            PcBatteryAlerts.setEnabled(context, checked)
+            if (checked && !allowed) allow()
+        },
+        action = if (on && !allowed) RowAction(stringResource(R.string.action_allow), allow) else null,
+        note = if (on && !allowed) {
+            {
+                Text(
+                    stringResource(R.string.device_battery_alerts_blocked),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
+        } else {
+            null
+        },
+    )
+}
+
+/** Android's page for these alerts: their channel's when that is what's off, else NectarLink's notifications. */
+private fun openNotificationSettings(context: Context) {
+    val channelOff = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val intent = Intent(if (channelOff) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (channelOff) intent.putExtra(Settings.EXTRA_CHANNEL_ID, PcBatteryAlerts.CHANNEL)
+    runCatching { context.startActivity(intent) }.onFailure { openAppInfoSettings(context) }
 }
 
 /** One alert's switch: the whole row toggles it, for touch and for TalkBack. */

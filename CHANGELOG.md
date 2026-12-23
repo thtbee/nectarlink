@@ -48,6 +48,10 @@ change things that need a step from you, and its notes say so.
   ([#1699](https://github.com/thtbee/nectarlink/issues/1699)).
 - **Elevated works when Shizuku was started with root.** Its helper still runs as the shell user, with
   nothing of root's.
+- **Turn off other devices' battery alerts on the phone.** **Settings › Battery and background › Other
+  devices' battery alerts** is the switch for "fully charged" and low battery alerts about your PCs and
+  other devices. On by default. Thanks to [@mikiyasmechalo](https://github.com/mikiyasmechalo) for the
+  report ([#1693](https://github.com/thtbee/nectarlink/issues/1693)).
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.

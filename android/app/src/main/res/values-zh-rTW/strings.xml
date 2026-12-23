@@ -1807,6 +1807,9 @@
     <string name="pc_battery_low_text">剩餘 %1$d%%，請盡快充電。</string>
     <string name="device_battery_full_title">%1$s 已充滿電</string>
     <string name="device_battery_full_text">可以拔下充電器了。</string>
+    <string name="device_battery_alerts_title">其他裝置的電量提醒</string>
+    <string name="device_battery_alerts_hint">已配對的電腦、手機或平板電腦電量不足或充滿時，在這支手機上顯示。</string>
+    <string name="device_battery_alerts_blocked">已在 Android 設定中關閉，因此無法顯示。</string>
     <string name="battery_limits_title">電池限制提醒</string>
     <string name="battery_limits_hint">提醒你拔下或插上充電器。Android 不允許應用程式停止充電。</string>
     <string name="battery_limits_upper">拔掉提醒</string>

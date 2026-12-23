@@ -1984,6 +1984,9 @@
     <string name="pc_battery_low_text">%1$d%% left. Charge it soon.</string>
     <string name="device_battery_full_title">%1$s is fully charged</string>
     <string name="device_battery_full_text">You can unplug it.</string>
+    <string name="device_battery_alerts_title">Other devices\' battery alerts</string>
+    <string name="device_battery_alerts_hint">Shows on this phone when a paired PC, phone or tablet is low or fully charged.</string>
+    <string name="device_battery_alerts_blocked">Off in Android\'s settings, so they can\'t show.</string>
     <string name="battery_limits_title">Battery limit alerts</string>
     <string name="battery_limits_hint">Reminds you to unplug or plug in. Android doesn\'t let apps stop charging.</string>
     <string name="battery_limits_upper">Unplug alert</string>

@@ -1950,6 +1950,9 @@
     <string name="pc_battery_low_text">%%%1$d kaldı. Yakında şarj edin.</string>
     <string name="device_battery_full_title">%1$s tamamen şarj oldu</string>
     <string name="device_battery_full_text">Şarj cihazını çıkarabilirsiniz.</string>
+    <string name="device_battery_alerts_title">Diğer cihazların pil uyarıları</string>
+    <string name="device_battery_alerts_hint">Eşleştirilmiş bir bilgisayarın, telefonun veya tabletin pili zayıfladığında ya da tamamen dolduğunda bu telefonda gösterir.</string>
+    <string name="device_battery_alerts_blocked">Android ayarlarında kapalı olduğu için görünemez.</string>
     <string name="battery_limits_title">Pil sınırı uyarıları</string>
     <string name="battery_limits_hint">Şarj aletini çıkarmanızı veya takmanızı hatırlatır. Android, uygulamaların şarjı durdurmasına izin vermez.</string>
     <string name="battery_limits_upper">Fişten çekme uyarısı</string>

@@ -1938,6 +1938,9 @@
     <string name="pc_battery_low_text">残り %1$d%%。早めに充電してください。</string>
     <string name="device_battery_full_title">%1$sはフル充電です</string>
     <string name="device_battery_full_text">取り外しても構いません。</string>
+    <string name="device_battery_alerts_title">他のデバイスのバッテリー通知</string>
+    <string name="device_battery_alerts_hint">ペア設定した PC、スマートフォン、タブレットのバッテリー残量が少ないときやフル充電になったときに、このスマートフォンに表示します。</string>
+    <string name="device_battery_alerts_blocked">Android の設定でオフのため、表示されません。</string>
     <string name="battery_limits_title">バッテリー上限・下限の通知</string>
     <string name="battery_limits_hint">充電器の取り外しや接続をお知らせします。Android ではアプリから充電を止められません。</string>
     <string name="battery_limits_upper">外すタイミングの通知</string>

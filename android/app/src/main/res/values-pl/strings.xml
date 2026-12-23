@@ -1971,6 +1971,9 @@
     <string name="pc_battery_low_text">Pozostało %1$d%%. Wkrótce podłącz ładowarkę.</string>
     <string name="device_battery_full_title">%1$s jest w pełni naładowany</string>
     <string name="device_battery_full_text">Możesz odłączyć ładowarkę.</string>
+    <string name="device_battery_alerts_title">Alerty baterii innych urządzeń</string>
+    <string name="device_battery_alerts_hint">Pokazuje na tym telefonie, gdy sparowany komputer, telefon lub tablet ma słabą albo w pełni naładowaną baterię.</string>
+    <string name="device_battery_alerts_blocked">Wyłączone w ustawieniach Androida, więc się nie pokażą.</string>
     <string name="battery_limits_title">Alerty limitu baterii</string>
     <string name="battery_limits_hint">Przypomina o odłączeniu lub podłączeniu ładowarki. Android nie pozwala aplikacjom zatrzymać ładowania.</string>
     <string name="battery_limits_upper">Alert odłączenia</string>

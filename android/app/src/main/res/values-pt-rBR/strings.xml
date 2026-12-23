@@ -1954,6 +1954,9 @@
     <string name="pc_battery_low_text">Restam %1$d%% de bateria. Carregue em breve.</string>
     <string name="device_battery_full_title">A bateria de %1$s está totalmente carregada</string>
     <string name="device_battery_full_text">Já pode tirar da tomada.</string>
+    <string name="device_battery_alerts_title">Alertas de bateria de outros dispositivos</string>
+    <string name="device_battery_alerts_hint">Mostra neste celular quando um PC, celular ou tablet pareado está com pouca bateria ou totalmente carregado.</string>
+    <string name="device_battery_alerts_blocked">Desativados nas configurações do Android, então não podem aparecer.</string>
     <string name="battery_limits_title">Alertas de limite da bateria</string>
     <string name="battery_limits_hint">Lembra você de desconectar ou conectar o carregador. O Android não deixa apps interromperem a recarga.</string>
     <string name="battery_limits_upper">Alerta para desconectar</string>

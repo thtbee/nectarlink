@@ -1960,6 +1960,9 @@
     <string name="pc_battery_low_text">Залишилося %1$d%%. Скоро зарядіть.</string>
     <string name="device_battery_full_title">%1$s повністю заряджено</string>
     <string name="device_battery_full_text">Можна від\'єднати зарядку.</string>
+    <string name="device_battery_alerts_title">Сповіщення про заряд інших пристроїв</string>
+    <string name="device_battery_alerts_hint">Показує на цьому телефоні, коли в сполученого ПК, телефона чи планшета низький або повний заряд.</string>
+    <string name="device_battery_alerts_blocked">Вимкнено в налаштуваннях Android, тому вони не з’являться.</string>
     <string name="battery_limits_title">Сповіщення про межі заряду</string>
     <string name="battery_limits_hint">Нагадує від\'єднати або під\'єднати зарядний пристрій. Android не дозволяє застосункам зупинити заряджання.</string>
     <string name="battery_limits_upper">Нагадування від’єднати</string>

@@ -1759,6 +1759,9 @@
     <string name="pc_battery_low_text">%1$d%% restants. Rechargez-le bientôt.</string>
     <string name="device_battery_full_title">%1$s est complètement chargé</string>
     <string name="device_battery_full_text">Vous pouvez le débrancher.</string>
+    <string name="device_battery_alerts_title">Alertes de batterie des autres appareils</string>
+    <string name="device_battery_alerts_hint">Indique sur ce téléphone quand un PC, un téléphone ou une tablette associé a une batterie faible ou complètement chargée.</string>
+    <string name="device_battery_alerts_blocked">Désactivées dans les paramètres d\'Android ; elles ne peuvent donc pas s\'afficher.</string>
     <string name="battery_limits_title">Alertes de limite de charge</string>
     <string name="battery_limits_hint">Vous rappelle de débrancher ou de brancher. Android ne laisse pas les applis arrêter la charge.</string>
     <string name="battery_limits_upper">Alerte de débranchement</string>

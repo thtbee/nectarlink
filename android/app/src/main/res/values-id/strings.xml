@@ -714,6 +714,9 @@
     <string name="pc_battery_low_text">Tersisa %1$d%%. Segera isi daya.</string>
     <string name="device_battery_full_title">%1$s terisi penuh</string>
     <string name="device_battery_full_text">Anda dapat mencabut pengisi dayanya.</string>
+    <string name="device_battery_alerts_title">Peringatan baterai perangkat lain</string>
+    <string name="device_battery_alerts_hint">Muncul di ponsel ini saat baterai PC, ponsel, atau tablet yang disandingkan lemah atau terisi penuh.</string>
+    <string name="device_battery_alerts_blocked">Nonaktif di setelan Android, jadi tidak bisa muncul.</string>
     <string name="battery_limits_title">Peringatan batas baterai</string>
     <string name="battery_limits_hint">Mengingatkan Anda untuk mencabut atau mencolokkan pengisi daya. Android tidak mengizinkan aplikasi menghentikan pengisian.</string>
     <string name="battery_limits_upper">Peringatan cabut</string>

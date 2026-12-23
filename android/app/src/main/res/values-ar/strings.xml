@@ -1760,6 +1760,9 @@
     <string name="pc_battery_low_text">تبقّى %1$d%%. اشحنه قريبًا.</string>
     <string name="device_battery_full_title">\u200F%1$s مشحون بالكامل</string>
     <string name="device_battery_full_text">يمكنك فصله.</string>
+    <string name="device_battery_alerts_title">تنبيهات بطارية الأجهزة الأخرى</string>
+    <string name="device_battery_alerts_hint">يظهر على هذا الهاتف عندما تنخفض بطارية كمبيوتر أو هاتف أو جهاز لوحي مقترن أو تكتمل شحنتها.</string>
+    <string name="device_battery_alerts_blocked">متوقفة في إعدادات Android، لذا لا يمكن عرضها.</string>
     <string name="report_reply_title">هناك رد على تقريرك</string>
     <string name="report_closed_title">تم إغلاق تقريرك</string>
     <string name="crash_card_sent">شكرًا، تم إرسال تقرير العطل</string>

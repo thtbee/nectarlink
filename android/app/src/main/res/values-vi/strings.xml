@@ -1874,6 +1874,9 @@
     <string name="pc_battery_low_text">Còn %1$d%% pin. Hãy sạc sớm.</string>
     <string name="device_battery_full_title">%1$s đã sạc đầy</string>
     <string name="device_battery_full_text">Bạn có thể rút sạc.</string>
+    <string name="device_battery_alerts_title">Cảnh báo pin của thiết bị khác</string>
+    <string name="device_battery_alerts_hint">Hiện trên điện thoại này khi PC, điện thoại hoặc máy tính bảng đã ghép nối sắp hết pin hoặc đã sạc đầy.</string>
+    <string name="device_battery_alerts_blocked">Đang tắt trong cài đặt Android nên không thể hiện.</string>
     <string name="battery_limits_title">Cảnh báo giới hạn pin</string>
     <string name="battery_limits_hint">Nhắc bạn rút hoặc cắm sạc. Android không cho phép ứng dụng dừng sạc.</string>
     <string name="battery_limits_upper">Cảnh báo rút sạc</string>

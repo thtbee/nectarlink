@@ -39,6 +39,8 @@ missing.
   手机屏幕损坏时，可在电脑上操作 NectarLink 自身的界面
 - Elevated works when Shizuku was started with root
   以 Root 启动 Shizuku 时，Elevated 也能正常使用
+- Turn off other devices' battery alerts on the phone
+  可在手机上关闭其他设备的电量提醒
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself

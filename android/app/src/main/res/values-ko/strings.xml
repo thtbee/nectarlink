@@ -1942,6 +1942,9 @@
     <string name="pc_battery_low_text">%1$d%% 남았습니다. 곧 충전하세요.</string>
     <string name="device_battery_full_title">%1$s 충전 완료</string>
     <string name="device_battery_full_text">충전기를 분리해도 됩니다.</string>
+    <string name="device_battery_alerts_title">다른 기기의 배터리 알림</string>
+    <string name="device_battery_alerts_hint">페어링한 PC, 휴대폰 또는 태블릿의 배터리가 부족하거나 완전히 충전되면 이 휴대폰에 표시합니다.</string>
+    <string name="device_battery_alerts_blocked">Android 설정에서 꺼져 있어 표시할 수 없습니다.</string>
     <string name="battery_limits_title">배터리 한도 알림</string>
     <string name="battery_limits_hint">충전기를 분리하거나 연결하라고 알려 줍니다. Android에서는 앱이 충전을 중지할 수 없습니다.</string>
     <string name="battery_limits_upper">분리 알림</string>

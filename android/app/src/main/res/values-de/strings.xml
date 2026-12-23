@@ -1951,6 +1951,9 @@
     <string name="pc_battery_low_text">Noch %1$d%% verbleibend. Bitte bald laden.</string>
     <string name="device_battery_full_title">%1$s ist vollständig geladen</string>
     <string name="device_battery_full_text">Du kannst das Ladegerät trennen.</string>
+    <string name="device_battery_alerts_title">Akkuwarnungen anderer Geräte</string>
+    <string name="device_battery_alerts_hint">Zeigt auf diesem Telefon, wenn der Akku eines gekoppelten PCs, Telefons oder Tablets fast leer oder voll geladen ist.</string>
+    <string name="device_battery_alerts_blocked">In den Android-Einstellungen aus, daher können sie nicht erscheinen.</string>
     <string name="battery_limits_title">Akku-Grenzwarnungen</string>
     <string name="battery_limits_hint">Erinnert dich daran, das Ladegerät zu trennen oder anzuschließen. Android lässt Apps das Laden nicht beenden.</string>
     <string name="battery_limits_upper">Ausstecken-Warnung</string>

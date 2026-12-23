@@ -1964,6 +1964,9 @@
     <string name="pc_battery_low_text">Queda %1$d%%. Cárgalo pronto.</string>
     <string name="device_battery_full_title">%1$s está completamente cargado</string>
     <string name="device_battery_full_text">Puedes desconectarlo.</string>
+    <string name="device_battery_alerts_title">Avisos de batería de otros dispositivos</string>
+    <string name="device_battery_alerts_hint">Muestra en este teléfono cuándo un PC, teléfono o tableta vinculado tiene poca batería o está cargado del todo.</string>
+    <string name="device_battery_alerts_blocked">Desactivados en los ajustes de Android, así que no pueden aparecer.</string>
     <string name="battery_limits_title">Avisos de límite de batería</string>
     <string name="battery_limits_hint">Te recuerda que desenchufes o enchufes el teléfono. Android no deja que las aplicaciones detengan la carga.</string>
     <string name="battery_limits_upper">Aviso para desconectar</string>
