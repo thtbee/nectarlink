@@ -2757,6 +2757,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nectarlink-iphone-bt"
+version = "0.1.7"
+dependencies = [
+ "blake3",
+]
+
+[[package]]
 name = "nectarlink-mcp"
 version = "0.1.7"
 dependencies = [

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Temporary: the Bluetooth bridge's own crates, in minutes. Goes before the branch is done.
+name: Bridge check
+
+on:
+  push:
+    branches: [ios/bridge]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bridge-check
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CRATES: -p nectarlink-iphone-bt
+
+jobs:
+  crates:
+    name: Crates (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        if: '!cancelled()'
+        shell: bash
+        run: cargo clippy --locked $CRATES --all-targets -- -D warnings
+      - name: Tests
+        if: '!cancelled()'
+        shell: bash
+        run: cargo test --locked $CRATES
