@@ -315,6 +315,7 @@ pub fn add_ui_check_phone(data_dir: &std::path::Path) -> Result<DeviceId> {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     store::Store::open(data_dir)?.upsert_peer(&id, &info, now_unix())?;
     Ok(id)

@@ -103,6 +103,8 @@ pub(crate) fn wanted(shared: &Shared) -> Vec<(DeviceId, String)> {
     peers
         .into_iter()
         .filter(|p| matches!(p.info.kind, DeviceKind::Phone | DeviceKind::Tablet))
+        // One that sleeps isn't running, and iOS gives apps no such link anyway.
+        .filter(|p| !crate::node::peer_sleeps(p))
         .filter(|p| shared.session(&p.id).is_none() && may_carry(shared, &p.id))
         .map(|p| (p.id, p.info.name))
         .collect()

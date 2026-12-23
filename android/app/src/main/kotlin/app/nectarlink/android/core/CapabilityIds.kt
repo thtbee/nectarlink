@@ -636,6 +636,19 @@ object CapabilityIds {
     const val PHOTOS_TRASH_CHECK = "photos.trash-check"
 
     /**
+     * Knows devices that sleep (`presence.sleeps`): one of them that isn't connected isn't gone,
+     * so nothing alerts, runs a rule or dials it. Sent by phone/android, pc/windows, pc/linux,
+     * pc/macos, server.
+     */
+    const val PRESENCE_KNOWS_SLEEP = "presence.knows-sleep"
+
+    /**
+     * Its system stops the app whenever it isn't open (an iPhone): it isn't connected most of the
+     * time, and connects by itself when it's opened. Sent by nobody yet.
+     */
+    const val PRESENCE_SLEEPS = "presence.sleeps"
+
+    /**
      * Sends (phone) or follows (PC) whether the phone is near the PC. Sent by phone/android,
      * pc/windows, pc/linux, pc/macos.
      */
@@ -938,6 +951,8 @@ object CapabilityIds {
         PHOTOS_SHOW,
         PHOTOS_TRASH,
         PHOTOS_TRASH_CHECK,
+        PRESENCE_KNOWS_SLEEP,
+        PRESENCE_SLEEPS,
         PROXIMITY,
         PROXIMITY_ASK,
         RECORDER,

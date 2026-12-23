@@ -5,42 +5,55 @@ use super::*;
 /// Builds this device's hello from the shared local state.
 pub(crate) fn local_hello(shared: &Shared) -> Hello {
     let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
+    #[allow(unused_mut, reason = "only tests change it")]
+    let mut caps = local.capabilities();
+    #[cfg(feature = "test-support")]
+    if shared.sleep.says_as_0_1_7.load(Ordering::Relaxed) {
+        caps.retain(|c| c != nectarlink_protocol::capabilities::PRESENCE_KNOWS_SLEEP);
+    }
     Hello {
         proto: PROTOCOL_VERSION,
         min: MIN_PROTOCOL_VERSION,
         app: local.app_version.clone(),
         device: local.device.clone(),
-        caps: local.capabilities(),
+        caps,
         power: local.power,
         // Public (LocalSend announces it), and only told to paired devices.
         localsend: Some(shared.localsend.fingerprint().to_owned()),
     }
 }
 
-/// Runs the dialer side of the handshake on a fresh connection.
+/// Runs the dialer side of the handshake on a fresh connection. `takes` looks at the
+/// other device's hello; the session isn't made when it refuses.
 pub(crate) async fn handshake_dialer(
     conn: &Connection,
     hello: &Hello,
+    takes: impl FnOnce(&Hello) -> Result<()>,
 ) -> Result<(SendStream, RecvStream, Hello)> {
     let run = async {
         let (mut send, mut recv) = conn.open_bi().await.map_err(crate::error::net)?;
         write_frame(&mut send, &Envelope::new(types::HELLO, hello)?.to_cbor()).await?;
         let remote = read_hello(&mut recv).await?;
         check_versions(conn, &mut send, hello, &remote).await?;
+        takes(&remote)?;
         Ok((send, recv, remote))
     };
     tokio::time::timeout(HANDSHAKE_TIMEOUT, run).await.map_err(|_| Error::Timeout)?
 }
 
-/// Runs the listener side of the handshake on an accepted connection.
+/// Runs the listener side of the handshake on an accepted connection. When `takes`
+/// refuses the other device's hello, this device doesn't greet back, so that one never
+/// shows it online.
 pub(crate) async fn handshake_listener(
     conn: &Connection,
     hello: &Hello,
+    takes: impl FnOnce(&Hello) -> Result<()>,
 ) -> Result<(SendStream, RecvStream, Hello)> {
     let run = async {
         let (mut send, mut recv) = conn.accept_bi().await.map_err(crate::error::net)?;
         let remote = read_hello(&mut recv).await?;
         check_versions(conn, &mut send, hello, &remote).await?;
+        takes(&remote)?;
         write_frame(&mut send, &Envelope::new(types::HELLO, hello)?.to_cbor()).await?;
         Ok((send, recv, remote))
     };

@@ -198,6 +198,7 @@ mod tests {
                     accent: None,
                     screen: None,
                     install_id: None,
+                    app: None,
                 },
                 paired_at: i64::from(n),
                 link: if online {
@@ -208,6 +209,9 @@ mod tests {
                 can_wake: false,
                 reconnect: true,
                 removed_by_peer: false,
+                sleeps: false,
+                asleep: false,
+                too_old: false,
             })
         };
         let pc = device(1, DeviceKind::Desktop, true);

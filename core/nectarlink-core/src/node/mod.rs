@@ -52,11 +52,14 @@ mod endpoint;
 mod lan;
 mod queue;
 mod shared;
+mod sleep;
 
 use dial::*;
 use endpoint::*;
 use lan::*;
 pub(crate) use queue::*;
+pub(crate) use sleep::peer_sleeps;
+use sleep::*;
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a peer has to confirm it read a transfer's cancel (see
@@ -135,6 +138,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     capabilities::NOTIFY_POSTED_SAME_PICTURES,
     capabilities::NOTIFY_CHAT_ID,
     capabilities::CHAT_MESSAGES,
+    capabilities::PRESENCE_KNOWS_SLEEP,
 ];
 
 /// What a server without a screen (`DeviceKind::Server`, #731) offers of
@@ -146,10 +150,12 @@ const HEADLESS_BASE_CAPABILITIES: &[&str] = &[
     capabilities::FILES_TRANSFER,
     capabilities::UPDATE_HINT,
     capabilities::DIAG_LINK,
+    capabilities::PRESENCE_KNOWS_SLEEP,
 ];
 
-/// Offered by every phone and tablet: proximity awareness (#862), judged by
-/// the PC's beacon in either form.
+/// Offered by every phone and tablet but an iPhone or iPad, whose app doesn't run
+/// while it could tell: proximity awareness (#862), judged by the PC's beacon in
+/// either form.
 const PHONE_PROXIMITY: &[&str] = &[
     capabilities::PROXIMITY,
     capabilities::BEACON_PROXIMITY,
@@ -191,8 +197,13 @@ impl LocalState {
         } else if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
             // Takes a PC's beacon secret (`crate::beacon`).
             caps.push(capabilities::BEACON_ROTATING.to_owned());
-            // Judges nearness by it, in either form (`crate::proximity`).
-            caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
+            if is_iphone(&self.device) {
+                // Its app is stopped whenever it isn't open (`sleep.rs`).
+                caps.push(capabilities::PRESENCE_SLEEPS.to_owned());
+            } else {
+                // Judges nearness by it, in either form (`crate::proximity`).
+                caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
+            }
         } else {
             caps.push(capabilities::CAMERA_CONTINUITY.to_owned());
             caps.push(capabilities::PROXIMITY.to_owned());
@@ -211,10 +222,13 @@ impl LocalState {
     /// Whether this device offers `cap`: `capabilities()` without building the list.
     pub fn offers(&self, cap: &str) -> bool {
         let pc = matches!(self.device.kind, DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Unknown);
+        let phone = matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet);
+        let iphone = is_iphone(&self.device);
         self.base_capabilities().contains(&cap)
             || (cap == capabilities::CAMERA_CONTINUITY && pc)
-            || ((cap == capabilities::BEACON_ROTATING || PHONE_PROXIMITY.contains(&cap))
-                && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || (cap == capabilities::BEACON_ROTATING && phone)
+            || (PHONE_PROXIMITY.contains(&cap) && phone && !iphone)
+            || (cap == capabilities::PRESENCE_SLEEPS && iphone)
             || (cap == capabilities::PROXIMITY && pc)
             || self.extra_capabilities.iter().any(|c| c == cap)
             || (self.adb && cap == capabilities::ELEVATED_USB)
@@ -229,7 +243,26 @@ struct Supervisor {
     /// ([`Shared::wake_supervisor_for_reconnect_on`]): the wait for a redial
     /// ends at once and the backoff starts over.
     reconnect_on: Arc<std::sync::atomic::AtomicBool>,
+    /// Set with a wake when a dial under way can't get through any more: this
+    /// device's sockets are other ones now, or the other device moved.
+    give_up_dial: Arc<std::sync::atomic::AtomicBool>,
     cancel: CancellationToken,
+}
+
+impl Supervisor {
+    /// Has the reconnect loop look again: with `now` it dials at once if there's no
+    /// session, and with `give_up` it leaves the dial under way for that.
+    fn restart(&self, now: bool, give_up: bool) {
+        use std::sync::atomic::Ordering::Relaxed;
+        if now {
+            self.own_change.store(true, Relaxed);
+            self.reconnect_on.store(true, Relaxed);
+        }
+        if give_up {
+            self.give_up_dial.store(true, Relaxed);
+        }
+        self.wake.notify_one();
+    }
 }
 
 /// A PC's reader of a phone's mirroring: the phone, the session, video or sound.
@@ -514,6 +547,11 @@ pub(crate) struct Shared {
     pub(crate) runtime: tokio::runtime::Handle,
     /// One Away mode change at a time.
     away_switch: tokio::sync::Mutex<()>,
+    /// Devices that sleep, this one or others (`sleep.rs`).
+    pub(crate) sleep: sleep::State,
+    /// What ran out of time for a device that sleeps before anyone listened to this
+    /// node's events: told to the first who does ([`Node::events`]).
+    dropped_unheard: Mutex<Vec<crate::store::ExpiredItem>>,
     /// Tests only (`test-support`): lets a test unpin a connection that started
     /// pinned to its initial path.
     #[cfg(feature = "test-support")]
@@ -652,6 +690,9 @@ const USB_ONLY: &[u8] = b"usb only";
 /// word). Longer than a dial takes: one that began before the session came up can greet
 /// late.
 const KEPT_OVER_A_GREETING: Duration = Duration::from_secs(20);
+/// The same for a device that sleeps: someone can open its app, close it and open it again
+/// in less. Only two greetings that cross are settled as between any two devices.
+const KEPT_OVER_A_SLEEPERS_GREETING: Duration = Duration::from_secs(2);
 /// This many dials in a row turned away as unpaired mean the other device removed this
 /// one. Not the first: just after pairing, one device can dial before the other has
 /// stored it.
@@ -659,6 +700,11 @@ const REMOVED_AFTER: u32 = 3;
 /// The reason a device shutting down gives for a connection it turns away:
 /// the same as for the sessions it closes ([`Node::shutdown`]).
 const SHUTTING_DOWN: &[u8] = b"shutdown";
+/// The reason a device gives for closing a session over the internet as connecting
+/// over mobile data is turned off on it.
+const AWAY_OFF: &[u8] = b"away mode disabled";
+/// The reason a device gives to one it isn't paired with, or not any more.
+const UNPAIRED: &[u8] = b"unpaired";
 
 /// A session handshake under way with a peer ([`Shared::begin_handshake`]);
 /// dropped once the session is registered or the handshake failed.
@@ -695,7 +741,7 @@ impl ProtocolHandler for SessionProtocol {
         }
         if !shared.store.is_paired(&peer).unwrap_or(false) {
             tracing::debug!(peer = %peer.short(), "refusing session from unpaired device");
-            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), b"unpaired");
+            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
             return Err(AcceptError::from_err(Error::NotPaired));
         }
         // "Stop reconnecting": refused before the handshake, so the device
@@ -712,7 +758,8 @@ impl ProtocolHandler for SessionProtocol {
             return Err(AcceptError::from_err(Error::Offline));
         }
         let hello = session::local_hello(&shared);
-        match session::handshake_listener(&conn, &hello).await {
+        let takes = |remote: &nectarlink_protocol::messages::Hello| shared.takes_hello(&peer, &conn, remote);
+        match session::handshake_listener(&conn, &hello, takes).await {
             Ok((send, recv, remote)) => {
                 shared.register_session(conn, peer, (send, recv), remote);
                 Ok(())

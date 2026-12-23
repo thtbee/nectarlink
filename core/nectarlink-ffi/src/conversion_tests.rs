@@ -182,6 +182,7 @@ fn device_info_and_battery_round_trip_when_already_clean() {
             accent: Some(0x00FF_8800),
             screen: Some(screen),
             install_id: Some("0123456789abcdef0123456789abcdef".into()),
+            app: None,
         },
         DeviceInfo {
             name: "Desk".into(),
@@ -192,6 +193,7 @@ fn device_info_and_battery_round_trip_when_already_clean() {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
     ]);
     assert_round_trips::<_, core::Battery>([
@@ -252,6 +254,7 @@ fn what_the_app_sends_is_cleaned_on_the_way_in() {
         accent: None,
         screen: Some(ScreenShape { v: 99, aspect: 0.5, corners: None, cutouts: vec![], cutout_path: None }),
         install_id: Some("not-an-install-id".into()),
+        app: None,
     };
     let clean = round_trip::<_, core::DeviceInfo>(info);
     assert_eq!(clean.model, None);
@@ -449,6 +452,7 @@ fn queue_statuses_and_pairing_failures_keep_their_reasons() {
     assert_eq!(PairingFailure::from(F::Expired), PairingFailure::Expired);
     assert_eq!(PairingFailure::from(F::Unreachable), PairingFailure::Unreachable);
     assert_eq!(PairingFailure::from(F::NotPairing), PairingFailure::NotPairing);
+    assert_eq!(PairingFailure::from(F::TooOld), PairingFailure::TooOld);
     assert_eq!(PairingFailure::from(F::Other("x".into())), PairingFailure::Other { message: "x".into() });
     use nectarlink_core::PairingUnreached as U;
     assert_eq!(PairingUnreached::from(U::NoNetwork), PairingUnreached::NoNetwork);
