@@ -4,8 +4,9 @@
 //! It talks to the Discord app on this PC through Discord's local Rich
 //! Presence IPC: a named pipe on Windows (`\\.\pipe\discord-ipc-N`), a Unix
 //! socket elsewhere (`discord-ipc-N` in `$XDG_RUNTIME_DIR`, `$TMPDIR` or
-//! `/tmp`). NectarLink makes no network call of its own here; what's shown
-//! leaves the PC only through Discord's own client.
+//! `/tmp`). What's shown leaves the PC only through Discord's own client.
+//! NectarLink makes no network call of its own here, except to find the
+//! song's cover once the user turns that on ([`covers`]).
 //!
 //! The protocol is small: every frame is a little-endian `u32` opcode, a
 //! little-endian `u32` length and that many bytes of JSON. A handshake
@@ -22,6 +23,13 @@
 //! It shows the player tray actions use (`media::current_player`'s order),
 //! only while it plays, and never one from an app hidden on this PC
 //! (Settings › Notifications), nor anything while the PC is locked.
+//!
+//! The picture is the song's cover, or NectarLink's icon, with the player's
+//! own icon in its corner ([`players`]).
+
+mod covers;
+mod players;
+mod song;
 
 use std::{
     collections::BTreeSet,
@@ -36,6 +44,11 @@ use std::{
 
 use serde_json::{Value, json};
 
+use self::{
+    covers::{Covers, Track},
+    players::Player,
+    song::Song,
+};
 use crate::{i18n::tr, state::PlayerView};
 
 // The NectarLink application on the Discord developer portal.
@@ -43,7 +56,7 @@ pub const DISCORD_APP_ID: &str = "1581099485755473922";
 
 /// The Rich Presence art asset's key for NectarLink's icon, uploaded to the
 /// Discord application (developer portal › Rich Presence › Art Assets).
-const SMALL_IMAGE: &str = "nectarlink";
+const OWN_IMAGE: &str = "nectarlink";
 
 /// How long after a failed connection to Discord it tries again, while
 /// something plays.
@@ -77,6 +90,8 @@ const OP_PONG: u32 = 4;
 
 /// The switch in Settings, and whether the worker runs.
 static ENABLED: AtomicBool = AtomicBool::new(false);
+/// The switch for the song's cover. It does nothing while the status is off.
+static COVERS: AtomicBool = AtomicBool::new(false);
 /// Windows said the session was locked or unlocked.
 static LOCK_CHANGED: AtomicBool = AtomicBool::new(false);
 /// Wakes the worker.
@@ -96,6 +111,13 @@ pub fn set_enabled(on: bool) {
         start();
     }
     if was != on {
+        wake();
+    }
+}
+
+/// Turns the song's cover on or off; it follows at once. Any thread.
+pub fn set_covers_enabled(on: bool) {
+    if COVERS.swap(on, Ordering::AcqRel) != on {
         wake();
     }
 }
@@ -143,13 +165,14 @@ enum Want {
     /// Something plays but the PC is locked: nothing shows, and it looks
     /// again.
     Locked,
-    Show(Activity),
+    /// The status, without its cover, and what to find that by.
+    Show(Activity, Box<Track>),
 }
 
 impl Want {
     fn activity(&self) -> Option<&Activity> {
         match self {
-            Want::Show(activity) => Some(activity),
+            Want::Show(activity, _) => Some(activity),
             _ => None,
         }
     }
@@ -162,10 +185,33 @@ fn want_now(locked: impl FnOnce() -> bool) -> Want {
     let Some(host) = crate::core_host::try_host() else { return Want::Nothing };
     let (phones, hidden) = host.hub.read(|s| (s.media.clone(), s.hidden_apps()));
     let locals = crate::media::local_views();
-    let Some(activity) = pick(&phones, &locals, &hidden).and_then(Activity::from_view) else {
-        return Want::Nothing;
-    };
-    if locked() { Want::Locked } else { Want::Show(activity) }
+    let Some(view) = pick(&phones, &locals, &hidden) else { return Want::Nothing };
+    let Some(activity) = Activity::from_view(view) else { return Want::Nothing };
+    if locked() { Want::Locked } else { Want::Show(activity, Box::new(track_of(view))) }
+}
+
+/// What to find the cover of what `view` plays by.
+fn track_of(view: &PlayerView) -> Track {
+    let player = &view.player;
+    let title = player.title.as_deref().unwrap_or_default();
+    // A phone sends the picture, never its address.
+    let own = (view.device == crate::media::LOCAL_DEVICE)
+        .then(|| crate::platform::media_sessions::cover_url(&player.id, title))
+        .flatten();
+    Track {
+        song: Song::of(title, player.artist.as_deref(), player.album.as_deref()),
+        own_cover: own.and_then(|url| covers::shareable(&url)),
+    }
+}
+
+/// Puts the cover that's known into `want`, or, with the switch off or
+/// nothing to show, has none looked for.
+fn add_cover(want: &mut Want, covers: &mut Covers, on: bool) {
+    match want {
+        _ if !on => covers.clear(),
+        Want::Show(activity, track) => activity.cover = covers.of(track),
+        Want::Nothing | Want::Locked => covers.stop(),
+    }
 }
 
 /// The worker: keeps Discord's status in step with [`want_now`].
@@ -179,12 +225,13 @@ fn run(wake: &mpsc::Receiver<()>) {
     let mut follow_up: Option<Instant> = None;
     // The last look at the lock: when, and whether the PC was locked.
     let mut lock_seen: Option<(Instant, bool)> = None;
+    let mut covers = Covers::default();
     loop {
         if LOCK_CHANGED.swap(false, Ordering::AcqRel) {
             follow_up = Some(Instant::now() + LOCK_FOLLOW_UP);
             lock_seen = None;
         }
-        let want = want_now(|| match lock_seen {
+        let mut want = want_now(|| match lock_seen {
             Some((at, locked)) if at.elapsed() < LOCK_SEEN_FOR => locked,
             _ => {
                 let locked = crate::platform::session_locked();
@@ -192,6 +239,8 @@ fn run(wake: &mpsc::Receiver<()>) {
                 locked
             }
         });
+        let covers_on = COVERS.load(Ordering::Acquire) && ENABLED.load(Ordering::Acquire);
+        add_cover(&mut want, &mut covers, covers_on);
         let mut wait: Option<Duration> = None;
         let mut sooner = |d: Duration| wait = Some(wait.map_or(d, |w: Duration| w.min(d)));
         let target = want.activity();
@@ -221,8 +270,8 @@ fn run(wake: &mpsc::Receiver<()>) {
                     }
                 }
                 if let Some(session) = link.as_mut() {
-                    let small_text = tr!("DiscordPresence", "via NectarLink");
-                    match session.set_activity(target, std::process::id(), &small_text) {
+                    let via = tr!("DiscordPresence", "via NectarLink");
+                    match session.set_activity(target, std::process::id(), &via) {
                         Ok(()) => {
                             shown = target.cloned();
                             last_send = Some(Instant::now());
@@ -244,6 +293,17 @@ fn run(wake: &mpsc::Receiver<()>) {
                     sooner(next_try.map_or(RETRY, |t| t.saturating_duration_since(Instant::now())));
                 }
             }
+        }
+        // The status is out as it can be for now: only then is its cover
+        // looked for, and it follows in an update of its own.
+        if let Want::Show(activity, track) = &want
+            && covers_on
+            && activity.cover.is_none()
+            && link.is_some()
+            && shown.as_ref().is_some_and(|s| activity.same_as(s))
+            && let Some(later) = covers.find(track, self::wake)
+        {
+            sooner(later);
         }
         if !ENABLED.load(Ordering::Acquire) && shown.is_none() && link.is_some() {
             if let Some(session) = link.take() {
@@ -292,8 +352,9 @@ fn phone_app(player_id: &str) -> &str {
     player_id.split('#').next().unwrap_or(player_id)
 }
 
-/// What the status shows: "Listening to" the Discord application's name,
-/// then the title, the artist (or the app), and the time.
+/// What the status shows: "Listening to" the player (the Discord
+/// application's name where Discord doesn't take one), then the title, the
+/// artist (or the app), and the time.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Activity {
     /// The title.
@@ -304,6 +365,10 @@ pub struct Activity {
     /// says where it is.
     pub start_ms: Option<u64>,
     pub end_ms: Option<u64>,
+    /// The player, when it has a name to show.
+    pub player: Option<Player>,
+    /// The cover's address, once it's known.
+    pub cover: Option<String>,
 }
 
 impl Activity {
@@ -327,7 +392,8 @@ impl Activity {
             }
             _ => None,
         };
-        Some(Activity { details, state, start_ms, end_ms })
+        let player = players::player(&player.id, &player.app);
+        Some(Activity { details, state, start_ms, end_ms, player, cover: None })
     }
 
     /// The same status: a player's position report that moved the start by a
@@ -341,18 +407,27 @@ impl Activity {
         };
         self.details == other.details
             && self.state == other.state
+            && self.player == other.player
+            && self.cover == other.cover
             && close(self.start_ms, other.start_ms)
             && close(self.end_ms, other.end_ms)
     }
 
-    /// The activity object Discord takes.
-    fn to_json(&self, small_text: &str) -> Value {
+    /// The activity object Discord takes. `named` puts the player's name
+    /// after "Listening to": Discord's docs don't say its local pipe takes
+    /// one.
+    fn to_json(&self, via: &str, named: bool) -> Value {
         let mut activity = json!({
             // Listening.
             "type": 2,
             "details": self.details,
-            "assets": { "small_image": SMALL_IMAGE, "small_text": fit(small_text) },
+            "assets": self.pictures(via),
         });
+        if named && let Some(player) = &self.player {
+            activity["name"] = json!(fit(&player.name));
+            // The name is what shows after "Listening to" in a member list.
+            activity["status_display_type"] = json!(0);
+        }
         if let Some(state) = &self.state {
             activity["state"] = json!(state);
         }
@@ -367,6 +442,21 @@ impl Activity {
             activity["timestamps"] = Value::Object(timestamps);
         }
         activity
+    }
+
+    /// The picture, with "via NectarLink", and the player in its corner.
+    fn pictures(&self, via: &str) -> Value {
+        let mut pictures = json!({
+            "large_image": self.cover.as_deref().unwrap_or(OWN_IMAGE),
+            "large_text": fit(via),
+        });
+        let icon = self.player.as_ref().and_then(|p| p.icon.as_deref());
+        // For a player without an icon, NectarLink's: once is enough.
+        if icon.is_some() || self.cover.is_some() {
+            pictures["small_image"] = json!(icon.unwrap_or(OWN_IMAGE));
+            pictures["small_text"] = json!(fit(self.player.as_ref().map_or(via, |p| p.name.as_str())));
+        }
+        pictures
     }
 }
 
@@ -432,34 +522,50 @@ fn closed(payload: &Value) -> io::Error {
 struct Session<S: Read + Write> {
     stream: S,
     nonce: u64,
+    /// Discord turned a status with the player's name down: it goes without
+    /// for as long as the connection lasts.
+    nameless: bool,
 }
 
 impl<S: Read + Write> Session<S> {
     /// Says hello for `app_id` and waits for `READY`.
     fn open(mut stream: S, app_id: &str) -> io::Result<Self> {
         write_frame(&mut stream, OP_HANDSHAKE, &json!({ "v": 1, "client_id": app_id }))?;
-        let mut session = Session { stream, nonce: 0 };
+        let mut session = Session { stream, nonce: 0, nameless: false };
         session.answer(|payload| payload.get("evt").and_then(Value::as_str) == Some("READY"))?;
         Ok(session)
     }
 
     /// Sets the status to `activity`, or clears it.
-    fn set_activity(&mut self, activity: Option<&Activity>, pid: u32, small_text: &str) -> io::Result<()> {
+    fn set_activity(&mut self, activity: Option<&Activity>, pid: u32, via: &str) -> io::Result<()> {
+        let named = !self.nameless && activity.is_some_and(|a| a.player.is_some());
+        let mut refusal = self.send_activity(activity.map(|a| a.to_json(via, named)), pid)?;
+        if named && refusal.is_some() {
+            self.nameless = true;
+            refusal = self.send_activity(activity.map(|a| a.to_json(via, false)), pid)?;
+        }
+        if let Some(reason) = refusal {
+            // Discord turned the activity down; the pipe still works.
+            tracing::debug!(reason, "Discord didn't take the status");
+        }
+        Ok(())
+    }
+
+    /// Sends one `SET_ACTIVITY` and returns Discord's reason if it turns it
+    /// down.
+    fn send_activity(&mut self, activity: Option<Value>, pid: u32) -> io::Result<Option<String>> {
         self.nonce += 1;
         let nonce = self.nonce.to_string();
         let mut args = json!({ "pid": pid });
         if let Some(activity) = activity {
-            args["activity"] = activity.to_json(small_text);
+            args["activity"] = activity;
         }
         let command = json!({ "cmd": "SET_ACTIVITY", "args": args, "nonce": nonce });
         write_frame(&mut self.stream, OP_FRAME, &command)?;
         let answer = self.answer(|payload| payload.get("nonce").and_then(Value::as_str) == Some(&nonce))?;
-        if answer.get("evt").and_then(Value::as_str) == Some("ERROR") {
-            // Discord turned the activity down; the pipe still works.
-            let message = answer.pointer("/data/message").and_then(Value::as_str).unwrap_or("");
-            tracing::debug!(reason = message, "Discord didn't take the status");
-        }
-        Ok(())
+        let refused = answer.get("evt").and_then(Value::as_str) == Some("ERROR");
+        let reason = answer.pointer("/data/message").and_then(Value::as_str).unwrap_or_default();
+        Ok(refused.then(|| reason.to_owned()))
     }
 
     /// Reads frames until the one `wanted` picks, answering pings on the way.
@@ -651,14 +757,83 @@ mod tests {
         // Sampled at 1,000 s, 50 s in, 200 s long.
         assert_eq!(activity.start_ms, Some(950_000));
         assert_eq!(activity.end_ms, Some(1_150_000));
-        let json = activity.to_json("via NectarLink");
+        let json = activity.to_json("via NectarLink", true);
         assert_eq!(json["type"], 2);
         assert_eq!(json["details"], "Song");
         assert_eq!(json["state"], "Artist");
         assert_eq!(json["timestamps"]["start"], 950);
         assert_eq!(json["timestamps"]["end"], 1_150);
-        assert_eq!(json["assets"]["small_text"], "via NectarLink");
-        assert_eq!(json["assets"]["small_image"], SMALL_IMAGE);
+        assert_eq!(json["name"], "Spotify");
+        assert_eq!(json["status_display_type"], 0);
+        assert!(json.get("buttons").is_none());
+    }
+
+    #[test]
+    fn the_picture_is_the_cover_or_our_icon_with_the_players_in_its_corner() {
+        let cover = "https://coverartarchive.org/release-group/x/front-500";
+        let known = Activity::from_view(&view(PHONE, player("com.spotify.music", true))).unwrap();
+        let assets = known.to_json("via NectarLink", true)["assets"].clone();
+        assert_eq!(assets["large_image"], OWN_IMAGE);
+        assert_eq!(assets["large_text"], "via NectarLink");
+        assert!(assets["small_image"].as_str().unwrap().ends_with("/spotify.png"));
+        assert_eq!(assets["small_text"], "Spotify");
+        let covered = Activity { cover: Some(cover.into()), ..known.clone() };
+        let assets = covered.to_json("via NectarLink", true)["assets"].clone();
+        assert_eq!(assets["large_image"], cover);
+        assert_eq!(assets["large_text"], "via NectarLink");
+        assert_eq!(assets["small_text"], "Spotify");
+        assert!(!known.same_as(&covered), "the cover goes out in an update of its own");
+
+        // A player without an icon: ours, once.
+        let mut p = player("com.example.tunes", true);
+        p.app = "Tunes".into();
+        let unknown = Activity::from_view(&view(PHONE, p)).unwrap();
+        let json = unknown.to_json("via NectarLink", true);
+        assert_eq!(json["name"], "Tunes");
+        assert_eq!(json["assets"], json!({ "large_image": OWN_IMAGE, "large_text": "via NectarLink" }));
+        let covered = Activity { cover: Some(cover.into()), ..unknown };
+        let assets = covered.to_json("via NectarLink", true)["assets"].clone();
+        assert_eq!(assets["small_image"], OWN_IMAGE);
+        assert_eq!(assets["small_text"], "Tunes");
+
+        // One without a name keeps the Discord application's.
+        let mut p = player("F0DC299D809B9700", true);
+        p.app = "Browser".into();
+        let json = Activity::from_view(&view(PHONE, p)).unwrap().to_json("via NectarLink", true);
+        assert!(json.get("name").is_none() && json.get("status_display_type").is_none());
+    }
+
+    #[test]
+    fn a_cover_is_only_for_a_status_that_shows_with_its_switch_on() {
+        let own = "https://i.scdn.co/image/ab67";
+        let shows = || {
+            let view = view(PHONE, player("app", true));
+            let track = Track { own_cover: Some(own.into()), ..track_of(&view) };
+            Want::Show(Activity::from_view(&view).unwrap(), Box::new(track))
+        };
+        let mut covers = Covers::default();
+        let mut want = shows();
+        add_cover(&mut want, &mut covers, false);
+        assert_eq!(want.activity().unwrap().cover, None, "the switch is off");
+        add_cover(&mut want, &mut covers, true);
+        assert_eq!(want.activity().unwrap().cover.as_deref(), Some(own));
+        // Locked, hidden, paused, or the status is off: nothing to add to.
+        for nothing in [Want::Locked, Want::Nothing] {
+            let mut want = nothing;
+            add_cover(&mut want, &mut covers, true);
+            assert!(want.activity().is_none());
+        }
+    }
+
+    #[test]
+    fn a_phones_track_is_looked_for_by_its_title_and_artist() {
+        let track = track_of(&view(PHONE, player("com.spotify.music", true)));
+        assert_eq!(track.own_cover, None);
+        let song = track.song.expect("a song");
+        assert_eq!((song.title.as_str(), song.artist.as_str(), song.album), ("Song", "Artist", None));
+        let mut p = player("com.spotify.music", true);
+        p.artist = None;
+        assert_eq!(track_of(&view(PHONE, p)).song, None);
     }
 
     #[test]
@@ -669,7 +844,7 @@ mod tests {
         let activity = Activity::from_view(&view(PHONE, p)).expect("shown");
         assert_eq!(activity.state.as_deref(), Some("Spotify"));
         assert_eq!((activity.start_ms, activity.end_ms), (None, None));
-        assert!(activity.to_json("x").get("timestamps").is_none());
+        assert!(activity.to_json("x", true).get("timestamps").is_none());
 
         // No duration, or a position past it: the start only.
         let mut p = player("app", true);
@@ -843,6 +1018,43 @@ mod tests {
         assert_eq!(told[3].1["nonce"], "2");
         assert!(told[3].1["args"].get("activity").is_none(), "clearing sends no activity");
         assert_eq!(told.len(), 4);
+    }
+
+    #[test]
+    fn a_status_turned_down_goes_once_more_without_the_players_name() {
+        let ok = |nonce: &str| (OP_FRAME, json!({ "cmd": "SET_ACTIVITY", "nonce": nonce, "data": {} }));
+        let refused = |nonce: &str| {
+            let data = json!({ "code": 4000, "message": "child \"activity\" fails" });
+            (OP_FRAME, json!({ "cmd": "SET_ACTIVITY", "nonce": nonce, "evt": "ERROR", "data": data }))
+        };
+        let ready = (OP_FRAME, json!({ "cmd": "DISPATCH", "evt": "READY", "data": {} }));
+        let activity = Activity::from_view(&view(PHONE, player("app", true))).unwrap();
+        let named = |told: &(u32, Value)| told.1["args"]["activity"].get("name").is_some();
+
+        let discord = FakeDiscord::saying(&[ready.clone(), refused("1"), ok("2"), ok("3")]);
+        let mut session = Session::open(discord, "123").unwrap();
+        session.set_activity(Some(&activity), 42, "via").unwrap();
+        session.set_activity(Some(&activity), 42, "via").unwrap();
+        let told = session.stream.told();
+        assert_eq!(told.len(), 4);
+        assert!(named(&told[1]) && !named(&told[2]), "tried once more without it");
+        assert_eq!(told[2].1["args"]["activity"]["details"], "Song");
+        assert!(!named(&told[3]), "and not again on this connection");
+
+        // Turned down both times: that's all.
+        let discord = FakeDiscord::saying(&[ready.clone(), refused("1"), refused("2"), refused("3")]);
+        let mut session = Session::open(discord, "123").unwrap();
+        session.set_activity(Some(&activity), 42, "via").unwrap();
+        assert_eq!(session.stream.told().len(), 3);
+        session.set_activity(Some(&activity), 42, "via").unwrap();
+        assert_eq!(session.stream.told().len(), 4);
+
+        // Taken: it keeps the name.
+        let discord = FakeDiscord::saying(&[ready, ok("1"), ok("2")]);
+        let mut session = Session::open(discord, "123").unwrap();
+        session.set_activity(Some(&activity), 42, "via").unwrap();
+        session.set_activity(Some(&activity), 42, "via").unwrap();
+        assert!(session.stream.told()[1..].iter().all(named));
     }
 
     #[test]

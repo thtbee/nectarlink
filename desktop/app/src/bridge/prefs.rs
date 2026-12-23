@@ -127,6 +127,8 @@ pub mod qobject {
         #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
         /// What's playing as the Discord status (#925).
         #[qproperty(bool, discord_presence, cxx_name = "discordPresence")]
+        /// The song's cover in that status, looked up online.
+        #[qproperty(bool, discord_cover, cxx_name = "discordCover")]
         /// Mute this PC while a phone plays its sound (#1082): Stream PC audio
         /// to phone, Play on phone or Sound on phone.
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
@@ -916,6 +918,7 @@ pub struct PreferencesRust {
     call_media_skip_quiet: bool,
     exclusive_playback: bool,
     discord_presence: bool,
+    discord_cover: bool,
     mute_while_watched: bool,
     boost_phone_speaker: bool,
     pc_screen_resolution: i32,
@@ -2335,6 +2338,7 @@ impl qobject::Preferences {
             call_media_skip_quiet: p.call_media_skip_quiet,
             exclusive_playback: p.exclusive_playback,
             discord_presence: p.discord_presence,
+            discord_cover: p.discord_cover,
             mute_while_watched: p.mute_while_watched,
             boost_phone_speaker: p.boost_phone_speaker,
             pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),

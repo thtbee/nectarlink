@@ -5,11 +5,12 @@ import app.nectarlink
 
 // Settings › Sound and media › Show what's playing in Discord (#925): no row
 // at all until the app has a Discord application, then a switch that's off
-// by default and turns the status on and off.
+// by default and turns the status on and off, and with it on, one for the
+// song's cover, off by default too.
 Item {
     id: root
     width: 640
-    height: 240
+    height: 360
 
     DiscordPresenceRow {
         id: row
@@ -29,6 +30,7 @@ Item {
 
         function init() {
             Preferences.discordPresence = false
+            Preferences.discordCover = false
             Preferences.stubDiscordAvailable = false
         }
 
@@ -64,6 +66,32 @@ Item {
             verify(Preferences.discordPresence)
             clickSettled(toggle)
             verify(!Preferences.discordPresence)
+        }
+
+        function test_the_cover_is_a_choice_of_its_own_while_the_status_is_on() {
+            Preferences.stubDiscordAvailable = true
+            tryVerify(() => row.item !== null)
+            const cover = toggleNamed("Show the song's cover")
+            verify(cover !== null)
+            verify(!cover.visible, "nothing to add a cover to")
+            Preferences.discordPresence = true
+            tryVerify(() => cover.visible)
+            verify(!cover.checked, "the status alone looks nothing up")
+            clickSettled(cover)
+            verify(Preferences.discordCover)
+            verify(Preferences.discordPresence)
+            clickSettled(cover)
+            verify(!Preferences.discordCover)
+        }
+
+        function test_the_cover_row_says_what_is_sent_and_where() {
+            Preferences.stubDiscordAvailable = true
+            Preferences.discordPresence = true
+            tryVerify(() => row.item !== null)
+            const cover = findChild(row, "discord-cover")
+            verify(cover !== null)
+            verify(cover.description.includes("title and artist"))
+            verify(cover.description.includes("MusicBrainz"))
         }
     }
 }

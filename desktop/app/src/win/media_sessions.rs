@@ -105,6 +105,11 @@ fn truncate_id_bytes(s: &str, max_bytes: usize) -> &str {
     &s[..end]
 }
 
+/// The address of the cover a player shows, when it says one: Windows only has the picture.
+pub fn cover_url(_player: &str, _title: &str) -> Option<String> {
+    None
+}
+
 /// Strips a multi-window instance suffix (`#2`, `#3`, ...) added by [`SessionIds`].
 pub(crate) fn strip_instance_suffix(player: &str) -> &str {
     let Some((base, suffix)) = player.rsplit_once('#') else {

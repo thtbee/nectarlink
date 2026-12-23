@@ -33,6 +33,11 @@ pub fn playing_now() -> Option<Vec<String>> {
     None
 }
 
+/// The address of the cover a player shows, when it says one: never here.
+pub fn cover_url(_player: &str, _title: &str) -> Option<String> {
+    None
+}
+
 #[allow(dead_code)]
 pub fn says_video(_id: &str) -> bool {
     false

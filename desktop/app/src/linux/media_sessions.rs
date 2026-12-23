@@ -47,6 +47,10 @@ type OnChange = Box<dyn Fn(Vec<MediaPlayer>) + Send + Sync>;
 static STARTED: OnceLock<()> = OnceLock::new();
 static PAUSED_FOR_CALL: Mutex<Option<PausedForCall>> = Mutex::new(None);
 static CALL_MEDIA: Mutex<()> = Mutex::new(());
+/// The `https` covers the players say they show: player, title, address.
+static COVER_URLS: Mutex<Vec<(String, String, String)>> = Mutex::new(Vec::new());
+/// The longest address kept; some players put the whole picture in one.
+const COVER_URL_MAX: usize = 1024;
 
 const PLAYER_PREFIX: &str = "org.mpris.MediaPlayer2.";
 /// How long a player has to answer: one that hangs mustn't hold up the rest,
@@ -92,6 +96,19 @@ impl PausedForCall {
             self.players.retain(|p| p != id);
         }
     }
+}
+
+/// The `https` address of the cover `player` shows with `title`, when it says
+/// one.
+pub fn cover_url(player: &str, title: &str) -> Option<String> {
+    let covers = COVER_URLS.lock().unwrap_or_else(|e| e.into_inner());
+    covers.iter().find(|(p, t, _)| p == player && t == title).map(|(_, _, url)| url.clone())
+}
+
+fn https_cover(player: &RawMprisPlayer) -> Option<(String, String, String)> {
+    let url = player.art_url.as_deref()?;
+    let https = url.get(..8).is_some_and(|start| start.eq_ignore_ascii_case("https://"));
+    (https && url.len() <= COVER_URL_MAX).then(|| (player.id.clone(), player.title.clone(), url.to_owned()))
 }
 
 /// Whether the MPRIS session for `id` corresponds to a video player or browser.
@@ -406,6 +423,8 @@ pub(crate) fn players_meaningfully_changed(
 
 fn snapshot(art_cache: &mut ArtCache) -> Vec<MediaPlayer> {
     let raw_players = query_players();
+    *COVER_URLS.lock().unwrap_or_else(|e| e.into_inner()) =
+        raw_players.iter().filter_map(https_cover).collect();
     let now = Instant::now();
     let mut players = Vec::with_capacity(raw_players.len());
     for raw in raw_players {
@@ -1016,6 +1035,29 @@ mod tests {
         );
         assert!(resolve_art_file_url("https://example.com/cover.jpg").is_none());
         assert!(resolve_art_file_url("").is_none());
+    }
+
+    #[test]
+    fn only_an_https_cover_address_is_kept() {
+        let player = |art_url: Option<&str>| RawMprisPlayer {
+            id: "spotify".into(),
+            app: "Spotify".into(),
+            title: "Song".into(),
+            artist: None,
+            album: None,
+            playing: true,
+            duration: None,
+            position: None,
+            actions: Vec::new(),
+            art_url: art_url.map(str::to_owned),
+        };
+        let url = "https://i.scdn.co/image/ab67";
+        assert_eq!(https_cover(&player(Some(url))), Some(("spotify".into(), "Song".into(), url.into())));
+        let long = format!("https://example.org/{}", "a".repeat(COVER_URL_MAX));
+        for other in [None, Some("file:///tmp/a.jpg"), Some("data:image/png;base64,AA"), Some(long.as_str())]
+        {
+            assert_eq!(https_cover(&player(other)), None);
+        }
     }
 
     #[test]

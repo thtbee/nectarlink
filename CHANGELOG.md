@@ -268,6 +268,11 @@ change things that need a step from you, and its notes say so.
   **Video**. If you've arranged Home, add it in **Customize**. Thanks to
   [@jimbodetritus](https://github.com/jimbodetritus) for the idea
   ([#1658](https://github.com/thtbee/nectarlink/issues/1658)).
+- **The player's icon and the song's cover in your Discord status.** It says "Listening to Firefox", or
+  whichever player it is, with that player's icon in the corner. To have the song's cover as the picture,
+  turn on **Show the song's cover** under **Show what's playing in Discord**. It's off by default,
+  because NectarLink sends the title and artist to MusicBrainz to find the cover. Thanks to the person on
+  Discord who asked.
 
 ### Changed
 

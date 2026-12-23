@@ -492,6 +492,10 @@ pub struct Settings {
     /// on this PC. Off by default.
     #[serde(alias = "discord_presence")]
     pub discord_presence: bool,
+    /// The song's cover in that status, found online by its title and
+    /// artist. Off by default.
+    #[serde(alias = "discord_cover")]
+    pub discord_cover: bool,
     /// The app's language: a locale name from `i18n::LANGUAGES`, or "" for
     /// the system's.
     pub language: String,
@@ -1105,6 +1109,7 @@ impl Default for Settings {
             call_media_skip_quiet: true,
             exclusive_playback: false,
             discord_presence: false,
+            discord_cover: false,
             mute_while_watched: true,
             boost_phone_speaker: false,
             pc_screen_resolution: 0,

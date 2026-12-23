@@ -86,6 +86,8 @@ impl qobject::Preferences {
         self.as_mut().set_exclusive_playback(settings.exclusive_playback);
         crate::media::set_exclusive_playback(settings.exclusive_playback);
         self.as_mut().set_discord_presence(settings.discord_presence);
+        self.as_mut().set_discord_cover(settings.discord_cover);
+        crate::discord_presence::set_covers_enabled(settings.discord_cover);
         crate::discord_presence::set_enabled(settings.discord_presence);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
         self.as_mut().set_boost_phone_speaker(settings.boost_phone_speaker);
@@ -593,6 +595,12 @@ impl qobject::Preferences {
         self.as_mut()
             .on_discord_presence_changed(|p| {
                 crate::discord_presence::set_enabled(p.discord_presence);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_discord_cover_changed(|p| {
+                crate::discord_presence::set_covers_enabled(p.discord_cover);
                 p.save();
             })
             .release();
