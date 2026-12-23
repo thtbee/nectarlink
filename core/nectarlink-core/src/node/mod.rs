@@ -792,6 +792,11 @@ pub struct PeerDiagnostics {
     /// hotspot, so no router in between can be keeping them apart.
     #[serde(default)]
     pub is_router: bool,
+    /// It announces itself at an address this device has had a session with it
+    /// at: the network let the two through before, so a router keeping devices
+    /// apart is unlikely to be why it doesn't answer now.
+    #[serde(default)]
+    pub reached_here_before: bool,
 }
 
 /// Summary of locally stored history and cache counts for the Privacy & Data settings UI.

@@ -57,6 +57,9 @@ pub struct DeviceFact {
     /// It's this PC's router: the PC is on its hotspot, with no router in
     /// between that could keep the two apart.
     pub is_router: bool,
+    /// It announces itself at an address this PC has been connected to it at,
+    /// so the network lets the two through.
+    pub reached_here_before: bool,
 }
 
 /// Whether this PC can reach phones on a USB cable.
@@ -118,6 +121,7 @@ pub fn gather() -> Facts {
                     declined_by_peer: diag.declined_by_peer,
                     removed_by_peer: d.removed_by_peer,
                     is_router: diag.is_router,
+                    reached_here_before: diag.reached_here_before,
                 }
             })
             .collect()
@@ -599,6 +603,23 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 ),
                 Some("reconnect"),
             ));
+        } else if ap_isolated && !online && d.reached_here_before {
+            // The router let the two through at this very address, so it isn't what's
+            // in the way: phones that freeze apps go quiet just like this, often as
+            // soon as the screen turns off (#1555, #1587).
+            checks.push(check(
+                &format!("not-answering{suffix}"),
+                Outcome::Fail,
+                tr!("Doctor", "%1 is on this network but stopped answering", name),
+                tr!(
+                    "Doctor",
+                    "This PC has connected to %1 on this network before, so the phone has most likely \
+                     put NectarLink to sleep. Open NectarLink on the phone. If that brings it back, allow \
+                     NectarLink to run in the background in the phone's battery settings.",
+                    name
+                ),
+                Some("reconnect"),
+            ));
         } else if ap_isolated {
             let ap_id = if i == 0 { "ap-isolation".to_owned() } else { format!("ap-isolation-{i}") };
             let outcome =
@@ -847,6 +868,7 @@ mod tests {
             declined_by_peer: false,
             removed_by_peer: false,
             is_router: false,
+            reached_here_before: false,
         }
     }
 
@@ -955,6 +977,7 @@ mod tests {
             declined_by_peer: false,
             removed_by_peer: false,
             is_router: false,
+            reached_here_before: false,
         }];
         let checks = diagnose(&f, 1_000);
         let ap = checks.iter().find(|c| c.id == "ap-isolation").expect("ap-isolation check present");
@@ -1051,6 +1074,41 @@ mod tests {
         assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "reconnect-off-1"));
     }
 
+    /// A phone that froze NectarLink goes quiet where it was reached before: the
+    /// router was blamed for it (#1555, #1556, #1587).
+    #[test]
+    fn a_phone_reached_here_before_is_asleep_not_kept_apart() {
+        let mut f = facts();
+        let mut phone = device_fact("TECNO LI7", LinkState::Offline { last_seen: Some(900) });
+        phone.mdns_seen_ago_secs = Some(40);
+        phone.mdns_addrs = vec!["192.168.1.55:4242".parse().unwrap()];
+        phone.dial_failures = 2;
+        f.devices = vec![phone];
+        assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "ap-isolation"), "never reached: the router");
+
+        f.devices[0].reached_here_before = true;
+        let checks = diagnose(&f, 1_000);
+        assert!(!checks.iter().any(|c| c.id == "ap-isolation"), "{checks:?}");
+        let quiet = checks.iter().find(|c| c.id == "not-answering").expect("not-answering check present");
+        assert_eq!(quiet.outcome, Outcome::Fail);
+        assert_eq!(quiet.title, "TECNO LI7 is on this network but stopped answering");
+        assert!(quiet.detail.contains("run in the background"), "{}", quiet.detail);
+        assert_eq!(quiet.fix, Some("reconnect"));
+        // What to change on this phone comes with it.
+        assert!(checks.iter().any(|c| c.id == "oem-battery-0"), "{checks:?}");
+
+        // Answering over a relay it isn't asleep: something is between the two.
+        f.devices[0].link = LinkState::Online { path: ConnectionPath::Relay, rtt_ms: 48 };
+        let relay = diagnose(&f, 1_000);
+        assert!(relay.iter().any(|c| c.id == "ap-isolation"), "{relay:?}");
+        assert!(!relay.iter().any(|c| c.id == "not-answering"));
+
+        // A phone nobody has heard for a while may not be on this network at all.
+        f.devices[0].link = LinkState::Offline { last_seen: Some(900) };
+        f.devices[0].mdns_seen_ago_secs = Some(121);
+        assert!(!diagnose(&f, 1_000).iter().any(|c| c.id == "not-answering"));
+    }
+
     /// A PC on the phone's own hotspot that can't reach it isn't AP
     /// isolation: the phone is the router, and nothing sits between them.
     /// Turning on the PC's own Mobile Hotspot showed it as AP isolation (#1418).
@@ -1128,6 +1186,7 @@ mod tests {
                 declined_by_peer: false,
                 removed_by_peer: false,
                 is_router: false,
+                reached_here_before: false,
             }];
             let checks = diagnose(&f, 600);
             let oem_checks: Vec<_> = checks.iter().filter(|c| c.id.starts_with("oem-battery-")).collect();

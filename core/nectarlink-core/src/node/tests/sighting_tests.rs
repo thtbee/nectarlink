@@ -62,6 +62,36 @@ async fn the_doctor_goes_by_when_a_device_was_heard() {
     node.shutdown().await;
 }
 
+/// A frozen phone goes quiet at the address it was reached at; a phone the
+/// router keeps apart was never reached (#1555).
+#[tokio::test]
+async fn the_doctor_knows_an_address_the_device_was_reached_at() {
+    let dir = tempfile::tempdir().unwrap();
+    let node = sighting_node(&dir).await;
+    let peer = DeviceId([7; 32]);
+    let phone = DeviceInfo {
+        name: "Phone".into(),
+        kind: DeviceKind::Phone,
+        os: "android".into(),
+        os_ver: "15".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+    };
+    node.shared.store.upsert_peer(&peer, &phone, 100).unwrap();
+    let at = |addr: &str| -> Vec<SocketAddr> { vec![addr.parse().unwrap()] };
+    node.record_lan_sighting(peer, at("192.168.1.9:4242"));
+    assert!(!node.peer_diagnostics(&peer).reached_here_before, "never connected");
+
+    node.shared.store.record_seen(&peer, 200, &at("192.168.1.9:5353")).unwrap();
+    assert!(node.peer_diagnostics(&peer).reached_here_before, "whatever the port");
+
+    node.record_lan_sighting(peer, at("10.0.0.9:4242"));
+    assert!(!node.peer_diagnostics(&peer).reached_here_before, "another network");
+    node.shutdown().await;
+}
+
 #[tokio::test]
 async fn the_nearby_list_is_bounded() {
     let dir = tempfile::tempdir().unwrap();
