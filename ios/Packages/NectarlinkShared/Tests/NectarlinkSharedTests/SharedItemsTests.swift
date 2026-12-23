@@ -34,13 +34,51 @@ import UniformTypeIdentifiers
 
     @Test func aFileGoesAsAFileAlsoWhenItsAText() async throws {
         let file = try write("milk", to: "Shopping list.txt")
-        let (items, place) = try await share([#require(NSItemProvider(contentsOf: file))])
+        let provider = try #require(NSItemProvider(contentsOf: file))
+        // Files and the share sheet give the name without its ending.
+        provider.suggestedName = "Shopping list"
+        let (items, place) = try await share([provider])
         #expect(items.map(\.kind) == [.file])
         #expect(items[0].name == "Shopping list.txt")
         #expect(items[0].size == 4)
         #expect(try Data(contentsOf: place.appending(path: "items/0")) == Data("milk".utf8))
         // It's the other app's, and stays there.
         #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// An app that forgot the name still gave the file, or its address.
+    @Test func aFileWithoutANameIsCalledWhatItsCalledWhereItLies() async throws {
+        let file = try write("milk", to: "Shopping list.txt")
+        let lent = NSItemProvider()
+        lent.registerFileRepresentation(for: .plainText, visibility: .all, openInPlace: true) { done in
+            done(file, false, nil)
+            return nil
+        }
+        let addressed = NSItemProvider()
+        addressed.registerFileRepresentation(for: .pdf, visibility: .all) { done in
+            done(file, false, nil)
+            return nil
+        }
+        addressed.registerDataRepresentation(for: .fileURL, visibility: .all) { done in
+            done(URL(filePath: "/Documents/Invoice 7.pdf").dataRepresentation, nil)
+            return nil
+        }
+        #expect(await SharedItems.fileName(of: lent) == "Shopping list.txt")
+        #expect(await SharedItems.fileName(of: addressed) == "Invoice 7.pdf")
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// iOS doesn't always tell the name: then the kind of file is still right.
+    @Test func aFileNobodyNamedStillHasItsEnding() async throws {
+        let provider = try #require(NSItemProvider(contentsOf: write("milk", to: "Shopping list.txt")))
+        let types = provider.registeredTypeIdentifiers.joined(separator: ","), lent = provider.registeredTypeIdentifiers(fileOptions: .openInPlace)
+        let address: Int = await withCheckedContinuation { found in
+            _ = provider.loadDataRepresentation(for: .fileURL) { data, _ in found.resume(returning: data?.count ?? -1) }
+        }
+        let (items, _) = try await share([provider])
+        print("NL-MEASURED unnamed_file \(items[0].name) types=\(types) lent=\(lent) address_bytes=\(address)")
+        #expect(items.map(\.kind) == [.file])
+        #expect((items[0].name as NSString).pathExtension == "txt")
     }
 
     @Test func aWebPageIsALinkAndASentenceIsAText() async throws {
