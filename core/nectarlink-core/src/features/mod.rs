@@ -664,6 +664,9 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
 /// power levels and only some of Android's permissions, and no update brings
 /// what its app doesn't do yet. `None` when `unlock` is worth offering.
 fn iphone_lacks(unlock: Unlock, ctx: &Context<'_>) -> Option<UnsupportedReason> {
+    if unlock == Unlock::UpdateApp && iphone::needs_hardware(ctx.feature) {
+        return Some(UnsupportedReason::NotOnThisDevice);
+    }
     let offered = match unlock {
         Unlock::Power(_) => false,
         Unlock::Permission(p) => iphone::has_permission(p),
@@ -707,8 +710,8 @@ pub const PERMISSION_CAPS: &[(Permission, &[&str])] = &[
 /// Each permission the features of a phone running `os` use, and whether the
 /// phone has it, read from what it announces. Empty for a device that
 /// announced nothing (never connected), so nothing is claimed about it. An
-/// iPhone has only the ones iOS knows, and only those it has: one it doesn't
-/// announce may be something its app doesn't do yet.
+/// iPhone has only the ones iOS knows, and of those it doesn't have only the
+/// ones its app asks for: another may be for something it doesn't do yet.
 pub fn phone_permissions(os: &str, caps: &BTreeSet<String>) -> Vec<(Permission, bool)> {
     if caps.is_empty() {
         return Vec::new();
@@ -717,7 +720,7 @@ pub fn phone_permissions(os: &str, caps: &BTreeSet<String>) -> Vec<(Permission, 
     PERMISSION_CAPS
         .iter()
         .map(|(p, ids)| (*p, ids.iter().any(|id| caps.contains(*id))))
-        .filter(|(p, has)| !iphone || (*has && iphone::has_permission(*p)))
+        .filter(|(p, has)| !iphone || iphone::asks_for(*p) || (*has && iphone::has_permission(*p)))
         .collect()
 }
 

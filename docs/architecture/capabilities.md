@@ -191,7 +191,8 @@ Where a requirement is checked for an iPhone, `Power`, `PowerAtLeast`,
 `AndroidAtLeast` and the permissions iOS doesn't have (notification access, Do
 Not Disturb, system settings, SMS, phone, storage) are impossible instead of
 something to unlock, and a feature of the second group never asks for an
-update. `clipboard.auto_phone_to_pc` falls back to its one-tap form by itself.
+update. Photos and contacts it hasn't allowed are asked for like on any phone. An
+iPhone without `unlock.key` has no Face ID or Touch ID: `NotOnThisDevice`. `clipboard.auto_phone_to_pc` falls back to its one-tap form by itself.
 Adding a feature means sorting it for the iPhone too: the test fails until it
 is in one of the groups.
 
@@ -201,8 +202,8 @@ is in one of the groups.
 phone capabilities it unlocks. `phone_permissions(os, caps)` reads from what a
 phone announces whether it has each one (any of its capabilities announced),
 so a PC can list what a phone hasn't allowed (Settings › Power and permissions) without
-a message of its own. For an iPhone it lists only the permissions iOS has, and
-only the ones the phone has allowed. A core test keeps the list in step with
+a message of its own. For an iPhone it lists only the permissions iOS has: the
+ones its app asks for (photos, contacts), and any other it has. A core test keeps the list in step with
 `FEATURES`.
 
 ## Per-device toggles

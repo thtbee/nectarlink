@@ -19,6 +19,13 @@ const IPHONE: &[&str] = &[
     "chat.messages",
     "beacon.rotating",
     "presence.sleeps",
+    "photos.read",
+    "photos.delete.ask",
+    "contacts.read",
+    "backup.contacts",
+    "unlock.key",
+    "unlock.linux.key",
+    "perm.ask",
 ];
 
 /// Every capability a feature asks of a PC, so only the phone can be in the way.
@@ -97,6 +104,11 @@ const WORKS: &[&str] = &[
     "input.remote",
     "input.gestures",
     "input.deck",
+    "files.recent_photos",
+    "contacts.read",
+    "contacts.backup",
+    "device.unlock",
+    "device.unlock_from_phone",
 ];
 
 #[test]
@@ -131,6 +143,43 @@ fn an_iphone_gets_what_works_and_the_reason_for_the_rest() {
     }
 }
 
+/// An iPhone that announces everything but `caps`.
+fn without(caps: &[&str]) -> DeviceFacts {
+    let mut facts = iphone(DeviceKind::Phone, &[]);
+    facts.caps.retain(|cap| !caps.contains(&cap.as_str()));
+    facts
+}
+
+/// What its user hasn't allowed is allowed on the iPhone, as on any phone.
+#[test]
+fn an_iphone_is_asked_for_its_photos_and_contacts() {
+    let m = pair(&windows(), &without(&["photos.read", "contacts.read"]));
+    let action = |id: &str| match m.state(id) {
+        Some(FeatureState::Locked { upgrade }) => Some(upgrade.action),
+        _ => None,
+    };
+    assert_eq!(action("files.recent_photos"), Some(UpgradeAction::GrantPermission(Permission::Photos)));
+    for id in ["contacts.read", "contacts.backup"] {
+        assert_eq!(action(id), Some(UpgradeAction::GrantPermission(Permission::Contacts)), "{id}");
+    }
+}
+
+/// The key is there with Face ID or Touch ID: without either, no update helps.
+#[test]
+fn an_iphone_without_biometrics_cant_unlock() {
+    let phone = without(&["unlock.key", "unlock.linux.key"]);
+    for pc in [windows(), whole_pc("linux", "6.12")] {
+        assert_eq!(
+            pair(&pc, &phone).state("device.unlock"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })
+        );
+    }
+    assert_eq!(
+        pair(&whole_pc("linux", "6.12"), &iphone(DeviceKind::Phone, &[])).state("device.unlock"),
+        Some(FeatureState::Available)
+    );
+}
+
 /// The same answer on the iPhone as on the PC.
 #[test]
 fn an_iphone_and_its_pc_agree() {
@@ -146,6 +195,7 @@ fn an_iphone_is_never_asked_for_what_it_cant_give() {
     let every_cap: Vec<&str> = IPHONE_LATER.iter().flat_map(|(_, caps)| caps.iter().copied()).collect();
     let mut phones = vec![iphone(DeviceKind::Phone, &[]), iphone(DeviceKind::Phone, &every_cap)];
     phones.extend(every_cap.iter().map(|cap| iphone(DeviceKind::Phone, &[cap])));
+    phones.extend(IPHONE.iter().map(|cap| without(&[cap])));
     // One that announced nothing yet, and one claiming to be Elevated.
     phones.push(DeviceFacts { caps: BTreeSet::new(), ..iphone(DeviceKind::Phone, &[]) });
     phones.push(DeviceFacts { power: PowerLevel::Elevated, ..iphone(DeviceKind::Phone, &[]) });
@@ -182,15 +232,14 @@ fn an_iphone_is_never_asked_for_what_it_cant_give() {
 /// the feature is worked out like any other.
 #[test]
 fn a_newer_iphone_app_isnt_held_back() {
-    let m = pair(&windows(), &iphone(DeviceKind::Phone, &["photos.read", "camera.stream", "unlock.key"]));
-    for id in ["files.recent_photos", "camera.webcam", "device.unlock", "device.unlock_from_phone"] {
+    let m = pair(&windows(), &iphone(DeviceKind::Phone, &["camera.stream", "mic.stream"]));
+    for id in ["camera.webcam", "media.phone_mic"] {
         assert_eq!(m.state(id), Some(FeatureState::Available), "{id}");
     }
     assert_eq!(m.state("camera.continuity"), LATER);
-    // Half of what a feature needs isn't something to update either: it
-    // unlocks Linux, and this is Windows.
-    let m = pair(&windows(), &iphone(DeviceKind::Phone, &["unlock.linux.key"]));
-    assert_eq!(m.state("device.unlock"), LATER);
+    // Half of what a feature needs isn't something to allow or update either.
+    let m = pair(&windows(), &iphone(DeviceKind::Phone, &["storage.read"]));
+    assert_eq!(m.state("files.storage"), LATER);
     // What iOS never allows stays that way, whatever is announced.
     let m = pair(&windows(), &iphone(DeviceKind::Phone, &["toggles.dnd", "mirror.input", "notify.reply"]));
     for id in ["toggles.dnd", "mirroring.control", "notifications.reply"] {
@@ -254,15 +303,19 @@ fn a_server_and_an_iphone_share_what_a_server_does() {
     );
 }
 
-/// Only what iOS asks its user for, and only once the iPhone has it.
+/// What the app asks for, and what else iOS has once the iPhone has it.
 #[test]
 fn an_iphones_permissions_are_its_own() {
-    let caps = |more: &[&str]| iphone(DeviceKind::Phone, more).caps;
+    let of = |facts: DeviceFacts| phone_permissions(OS, &facts.caps);
     assert!(phone_permissions(OS, &BTreeSet::new()).is_empty());
-    assert!(phone_permissions(OS, &caps(&[])).is_empty(), "nothing it hasn't allowed is claimed");
     assert_eq!(
-        phone_permissions(OS, &caps(&["photos.read", "contacts.read", "storage.read", "media.control"])),
-        [(Permission::Contacts, true), (Permission::Photos, true)]
+        of(without(&["photos.read", "contacts.read"])),
+        [(Permission::Contacts, false), (Permission::Photos, false)]
+    );
+    // Android's own aren't listed, whatever is announced; the camera is once it's used.
+    assert_eq!(
+        of(iphone(DeviceKind::Phone, &["storage.read", "media.control", "camera.stream"])),
+        [(Permission::Contacts, true), (Permission::Photos, true), (Permission::Camera, true)]
     );
 }
 

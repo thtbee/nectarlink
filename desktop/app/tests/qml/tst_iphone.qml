@@ -16,6 +16,7 @@ Item {
 
     Component { id: homeComponent; HomePage { width: root.width; height: root.height; active: true } }
     Component { id: photosComponent; PhotosPage { width: root.width; height: root.height; active: true; deviceId: "iphone"; deviceName: "Anna's iPhone" } }
+    Component { id: callsComponent; CallsPage { width: root.width; height: root.height; active: true; deviceId: "iphone"; deviceName: "Anna's iPhone" } }
     Component { id: messagesComponent; MessagesPage { width: root.width; height: root.height; active: true; deviceId: "iphone"; deviceName: "Anna's iPhone" } }
     Component { id: notificationsComponent; NotificationsPage { width: root.width; height: root.height; active: true; deviceId: "iphone" } }
     Component { id: appsComponent; AppsPage { width: root.width; height: root.height; active: true; deviceId: "iphone"; deviceName: "Anna's iPhone" } }
@@ -60,13 +61,18 @@ Item {
             "calls.audio_test", "mirroring.control", "mirroring.app_windows", "mirroring.app_uninstall",
             "mirroring.app_manage", "mirroring.app_list_all", "mirroring.key_mapping", "mirroring.sound",
             "mirroring.sound_from_phone"]
-        readonly property var later: ["files.recent_photos", "camera.continuity", "remote.pc_files", "device.unlock",
-            "device.unlock_from_phone", "contacts.read", "contacts.backup", "mirroring.view", "mirroring.audio",
+        readonly property var later: ["camera.continuity", "remote.pc_files", "mirroring.view", "mirroring.audio",
             "camera.webcam_screen", "mirror.windows", "mirror.camera", "camera.webcam", "media.phone_mic",
             "media.play_on_phone", "files.storage", "files.browse_phone", "files.recordings", "notifications.mirror",
             "calls.alerts", "calls.control", "media.phone_control", "messages.sms", "calls.log", "calls.dial", "calls.audio"]
         readonly property var works: ["files.send", "clipboard.pc_to_phone", "device.find_phone", "device.battery",
-            "device.links_to_phone", "media.pc_control"]
+            "device.links_to_phone", "media.pc_control", "files.recent_photos", "contacts.read", "contacts.backup",
+            "device.unlock", "device.unlock_from_phone"]
+        // An app from before it shared photos and contacts.
+        readonly property var older: ({
+            "iphone:files.recent_photos": { state: "unsupported", reason: "iphoneLater" },
+            "iphone:contacts.read": { state: "unsupported", reason: "iphoneLater" }
+        })
 
         function states(changes) {
             const out = {}
@@ -258,10 +264,13 @@ Item {
 
         function test_the_rail_leaves_out_empty_pages() {
             add()
-            compare(Iphone.emptyPages("iphone").sort(), ["apps", "calls", "messages", "notifications", "photos"])
-            // Photos came with a newer app.
-            setStates({ "iphone:files.recent_photos": { state: "available" } })
+            // It has photos, and contacts on the Calls page.
+            compare(Iphone.emptyPages("iphone").sort(), ["apps", "messages", "notifications"])
+            // Not allowed on the iPhone yet: the page stays, to say so.
+            setStates({ "iphone:files.recent_photos": { state: "locked", action: "grantPermission", target: "photos" } })
             verify(Iphone.emptyPages("iphone").indexOf("photos") < 0)
+            setStates(older)
+            compare(Iphone.emptyPages("iphone").sort(), ["apps", "calls", "messages", "notifications", "photos"])
             // Another phone has notifications, so the page stays.
             add({ deviceId: "pixel", os: "android", name: "Pixel" })
             setStates()
@@ -269,8 +278,25 @@ Item {
             compare(Iphone.emptyPages("pixel"), [])
         }
 
+        function test_calls_has_an_iphones_contacts_alone() {
+            add()
+            PhoneCall.contacts = JSON.stringify([{ name: "Alice", numbers: [{ number: "+15550101", label: "Mobile" }], starred: false }])
+            PhoneCall.logStatus = "unsupported"
+            const page = make(callsComponent)
+            verify(find(page, "contactsOnly").visible)
+            verify(!find(page, "dialer").visible, "nothing here can dial")
+            verify(texts(page).indexOf("Alice") >= 0)
+            verify(texts(page).indexOf("Recent") < 0)
+            noAndroid(page)
+            setStates(older)
+            verify(texts(page).indexOf("Not on iPhone yet") >= 0)
+            PhoneCall.contacts = "[]"
+            PhoneCall.logStatus = "ready"
+        }
+
         function test_pages_say_not_on_iphone_yet() {
             add()
+            setStates(older)
             const messages = make(messagesComponent)
             verify(texts(messages).indexOf("Not on iPhone yet") >= 0)
             noAndroid(messages)
@@ -310,8 +336,9 @@ Item {
             tryVerify(() => settingsLogic.devices.length === 1)
             const section = make(permissionsComponent)
             compare(find(section, "ask:power") === null || !find(section, "ask:power").visible, true)
-            verify(find(section, "off:clipboard_receive"))
-            for (const key of ["storage", "mic", "unlock"])
+            for (const key of ["clipboard_receive", "unlock"])
+                verify(find(section, "off:" + key), key)
+            for (const key of ["storage", "mic"])
                 compare(find(section, "off:" + key), null, key)
             noAndroid(section)
         }
@@ -356,11 +383,10 @@ Item {
             verify(front.art.cutoutSvg.length > 0)
         }
 
-        // ---- Photos, once the iPhone app shares them ----
+        // ---- Photos ----
 
         function photosReady() {
             add()
-            setStates({ "iphone:files.recent_photos": { state: "available" } })
             return make(photosComponent)
         }
 

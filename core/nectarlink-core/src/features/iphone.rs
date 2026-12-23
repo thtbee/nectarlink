@@ -43,15 +43,10 @@ pub(super) const IPHONE_NEVER: &[&str] = &[
 /// out like any other, so an app newer than this one isn't held back. With
 /// none, the feature waits until it leaves this list.
 pub(super) const IPHONE_LATER: &[(&str, &[&str])] = &[
-    ("files.recent_photos", &[cap::PHOTOS_READ]),
     ("camera.continuity", &[cap::CAMERA_CAPTURE]),
     ("remote.pc_files", &[]),
     ("input.gamepad", &[]),
     ("input.magnifier", &[]),
-    ("device.unlock", &[cap::UNLOCK_KEY, cap::UNLOCK_LINUX_KEY]),
-    ("device.unlock_from_phone", &[cap::UNLOCK_KEY, cap::UNLOCK_LINUX_KEY]),
-    ("contacts.read", &[cap::CONTACTS_READ]),
-    ("contacts.backup", &[cap::BACKUP_CONTACTS]),
     ("mirroring.view", &[cap::MIRROR_CAPTURE]),
     ("mirroring.audio", &[cap::MIRROR_CAPTURE]),
     ("camera.webcam_screen", &[cap::MIRROR_CAPTURE]),
@@ -101,6 +96,18 @@ pub(super) fn blocks_pair(feature: &str, here: bool, there: bool) -> Option<Unsu
     }
     // An iPhone doesn't show another phone's notifications.
     (here && feature == "pair.notifications").then_some(UnsupportedReason::NotYetOnIphone)
+}
+
+/// Whether the iPhone app asks for this permission, so a phone that doesn't
+/// have it can be told to allow it.
+pub(super) fn asks_for(permission: Permission) -> bool {
+    matches!(permission, Permission::Photos | Permission::Contacts)
+}
+
+/// Whether a missing capability of `feature` means the iPhone itself lacks
+/// something: the app offers its unlock key wherever there's Face ID or Touch ID.
+pub(super) fn needs_hardware(feature: &str) -> bool {
+    matches!(feature, "device.unlock" | "device.unlock_from_phone")
 }
 
 /// Whether iOS asks its user for this permission too. The others are

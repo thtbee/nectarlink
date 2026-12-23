@@ -263,7 +263,10 @@ async fn process(node: &Node, request: Request) -> Result<Value, String> {
                 .paired_devices()
                 .map_err(|e| e.to_string())?
                 .into_iter()
-                .filter(|device| device.info.kind == nectarlink_core::DeviceKind::Phone)
+                .filter(|device| {
+                    use nectarlink_core::DeviceKind::{Phone, Tablet};
+                    matches!(device.info.kind, Phone | Tablet)
+                })
                 .map(|device| json!({ "id": device.id.to_string(), "name": device.info.name }))
                 .collect();
             Ok(json!({ "devices": phones }))

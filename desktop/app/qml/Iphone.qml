@@ -99,10 +99,11 @@ QtObject {
         return ""
     }
 
-    // The app's pages an iPhone has nothing for, by the feature each needs.
+    // The app's pages an iPhone may have nothing for, by the features that give
+    // each something to show.
     readonly property var pageFeatures: ({
-        messages: "messages.sms", calls: "calls.log", photos: "files.recent_photos",
-        apps: "mirroring.app_windows"
+        messages: ["messages.sms"], calls: ["calls.log", "contacts.read"], photos: ["files.recent_photos"],
+        apps: ["mirroring.app_windows"]
     })
     // Those of `deviceId`, and Notifications when no paired phone has any.
     function emptyPages(deviceId) {
@@ -110,7 +111,7 @@ QtObject {
         if (AppController.capsRevision < 0 || DeviceList.revision < 0)
             return list
         for (const page in pageFeatures) {
-            if (is(deviceId) && out(AppController.featureState(deviceId, pageFeatures[page])))
+            if (is(deviceId) && pageFeatures[page].every(f => out(AppController.featureState(deviceId, f))))
                 list.push(page)
         }
         let phones = 0
