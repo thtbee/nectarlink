@@ -102,6 +102,35 @@ jobs:
             echo "deps_run=$(run_with "$deps")"
           } | tee -a "$GITHUB_OUTPUT"
 
+  # Both iPhone targets, on Linux, where there's no wait for a Mac: checking Rust
+  # needs no Apple software once the C code inside some crates is left out
+  # (ios-check-cc.sh). Building it for real is the core and device jobs' part.
+  check:
+    name: Check the core for iPhones
+    needs: changes
+    if: needs.changes.outputs.ios == 'true' && needs.changes.outputs.core_run == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain and the iPhone targets
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: Clippy
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+        run: |
+          mkdir -p "$RUNNER_TEMP/iPhoneOS.sdk" "$RUNNER_TEMP/iPhoneSimulator.sdk"
+          cc="$PWD/.github/scripts/ios-check-cc.sh"
+          export CC_aarch64_apple_ios="$cc" CXX_aarch64_apple_ios="$cc" AR_aarch64_apple_ios=llvm-ar
+          export CC_aarch64_apple_ios_sim="$cc" CXX_aarch64_apple_ios_sim="$cc" AR_aarch64_apple_ios_sim=llvm-ar
+          command -v llvm-ar || sudo ln -s "$(ls /usr/bin/llvm-ar-* | tail -1)" /usr/local/bin/llvm-ar
+          SDKROOT="$RUNNER_TEMP/iPhoneOS.sdk" cargo clippy --locked --keep-going \
+            -p nectarlink-ffi --no-default-features --target aarch64-apple-ios -- -D warnings
+          SDKROOT="$RUNNER_TEMP/iPhoneSimulator.sdk" cargo clippy --locked --keep-going \
+            -p nectarlink-ffi --no-default-features --target aarch64-apple-ios-sim -- -D warnings
+
   core:
     name: Core for iPhone
     needs: changes
@@ -132,9 +161,6 @@ jobs:
       - name: Unpack them
         if: needs.changes.outputs.deps_run != ''
         run: zstd -dc "$RUNNER_TEMP/deps.tar.zst" | tar -xf -
-      # The library for the simulator, below, is the check of the other target.
-      - name: Check the core for iPhones
-        run: cargo clippy --locked -p nectarlink-ffi --no-default-features --profile ios --config 'profile.ios.lto="off"' --config profile.ios.codegen-units=16 --target aarch64-apple-ios -- -D warnings
       - name: Build the core for the simulator, and its Swift
         run: scripts/build-ios-core.sh --simulator --fast
       # What the app's tests pair with.

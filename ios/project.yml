@@ -102,6 +102,8 @@ targets:
         NSPhotoLibraryAddUsageDescription: NectarLink saves photos and videos from your PC to your library.
         NSContactsUsageDescription: Your PC can show names from your contacts.
         NSFaceIDUsageDescription: NectarLink unlocks your PC with Face ID.
+        NSMicrophoneUsageDescription: NectarLink listens while you dictate text to your PC.
+        NSSpeechRecognitionUsageDescription: NectarLink turns what you say into text for your PC.
         # Received files show up in the Files app.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
