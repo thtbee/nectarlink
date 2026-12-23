@@ -87,6 +87,9 @@ for path in glob.glob(f"{root}/{app}/*.swift") + glob.glob(f"{root}/{shared}/*.s
     # Linux lists a folder with whole paths, whatever it's asked for.
     t = t.replace("url.relativePath", "String(url.path.dropFirst(root.path.count + 1))")
     t = t.replace("Darwin.open(", "Glibc.open(").replace("import Darwin", "import Glibc")
+    # Only for the names this script put in: a file that needs the import itself must have it.
+    if re.search(r"\bStub(Key|Values)\b|stubValues|stubBookmark|SecurityScopedResource|NSFileCoordinator", t) and "import UniformTypeIdentifiers" not in t:
+        t = "import enum UniformTypeIdentifiers.StubKey\nimport struct UniformTypeIdentifiers.StubValues\nimport class UniformTypeIdentifiers.NSFileCoordinator\n" + t
     if "Glibc.open(" in t: t = "import Glibc\n" + t
     t = t.replace(".formatted(.byteCount(style: .file))", ".description")
     open(path, "w", encoding="utf-8").write(t)

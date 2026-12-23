@@ -1,5 +1,5 @@
 import Foundation
-@_exported import UniformTypeIdentifiers
+import UniformTypeIdentifiers
 @MainActor public final class UIApplication {
     public enum State { case active, inactive, background }
     public static let shared = UIApplication()

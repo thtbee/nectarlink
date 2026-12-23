@@ -1,5 +1,4 @@
 @_exported import Security
-@_exported import UniformTypeIdentifiers
 import Foundation
 import Synchronization
 public enum FileProtectionType: Sendable { case complete, completeUnlessOpen, completeUntilFirstUserAuthentication }

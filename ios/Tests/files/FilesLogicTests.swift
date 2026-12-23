@@ -5,6 +5,7 @@ import NectarlinkShared
 import PDFKit
 import Testing
 import UIKit
+import UniformTypeIdentifiers
 @testable import NectarLink
 
 @MainActor
