@@ -64,7 +64,7 @@ targets:
       - path: App
       - path: Resources
         optional: true
-        includes: ["Assets.xcassets", "Assets.xcassets/**", "AppIcon.icon", "AppIcon.icon/**"]
+        includes: ["Assets.xcassets", "Assets.xcassets/**", "AppIcon.icon", "AppIcon.icon/**", "ThirdPartyNotices.txt"]
     dependencies:
       - package: NectarlinkCore
       - target: NectarLinkShare
