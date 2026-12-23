@@ -17,6 +17,7 @@ Item {
         height: 640
         property int step: 4
         property bool hasPairedDevice: false
+        property string activeDeviceId: ""
         property var on: ({ calls: true })
         property var changes: []
         function isDeviceToggleOn(name) { return on[name] === true }
@@ -34,6 +35,9 @@ Item {
             Preferences.firstPhoneOff = ""
             AppController.deviceTogglesFor = ({})
             setup.hasPairedDevice = false
+            setup.activeDeviceId = ""
+            AppController.featureStates = ({})
+            AppController.capsRevision += 1
             setup.changes = []
         }
         function cleanup() { init() }
@@ -67,6 +71,23 @@ Item {
             sharing.set("remote_input", false)
             sharing.set("storage", true)
             compare(Preferences.firstPhoneOff, "")
+        }
+
+        function test_an_iphone_has_no_switch_for_what_it_cant_do() {
+            DeviceList.append({ deviceId: "i1", name: "iPhone", kind: "phone", os: "ios" })
+            DeviceList.revision += 1
+            AppController.featureStates = {
+                "i1:notifications.mirror": { state: "unsupported", reason: "iphoneLater" },
+                "i1:messages.sms": { state: "unsupported", reason: "iphoneLater" },
+                "i1:calls.alerts": { state: "unsupported", reason: "iphoneLater" }
+            }
+            AppController.capsRevision += 1
+            setup.activeDeviceId = "i1"
+            setup.hasPairedDevice = true
+            for (const name of ["notifications", "messages", "calls"])
+                compare(findChild(step, "share_" + name), null, name)
+            for (const name of ["clipboard", "files", "remote_input"])
+                verify(toggle(name).enabled, name)
         }
 
         function test_with_a_phone_they_are_its_switches() {
