@@ -733,7 +733,7 @@ async fn a_key_goes_by_its_position_only_to_a_pc_that_offers_it() {
         let sent = with_timeout("press", pc.node.remote_input(other_id, press.clone())).await;
         if offers {
             sent.unwrap();
-            assert_eq!(*other.platform.remote_inputs.lock().unwrap(), [press.clone()]);
+            assert_eq!(*other.platform.remote_inputs.lock().unwrap(), std::slice::from_ref(&press));
         } else {
             assert!(matches!(sent, Err(Error::Unsupported)));
             assert!(other.platform.remote_inputs.lock().unwrap().is_empty());
