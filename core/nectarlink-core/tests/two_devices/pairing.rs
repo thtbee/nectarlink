@@ -368,7 +368,15 @@ async fn qr_pairing_recovers_after_an_offline_unpair() {
     assert_eq!(pc_peers[0].id, phone_id);
     assert_eq!(phone_peers.len(), 1);
     assert_eq!(phone_peers[0].id, pc_id);
-    with_timeout("ring after pairing again", pc.node.ring(phone_id, true)).await.unwrap();
+    // The phone was dialing its old pairing meanwhile: that connection can take the place of
+    // this one while the ring is on its way, and it isn't sent twice by itself.
+    with_timeout("ring after pairing again", async {
+        while let Err(e) = pc.node.ring(phone_id, true).await {
+            assert!(matches!(e, Error::Offline), "{e}");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await;
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
