@@ -9,7 +9,7 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-nectarlink-adb.workspace = true
+nectarlink-adb = { workspace = true, optional = true }
 nectarlink-protocol.workspace = true
 # unstable-custom-transports only opens the API for choosing a path (src/path_choice.rs).
 iroh = { workspace = true, features = ["unstable-custom-transports"] }
@@ -63,6 +63,10 @@ tempfile.workspace = true
 nectarlink-core = { path = ".", features = ["test-support", "opus"] }
 
 [features]
+default = ["adb"]
+# A PC's side of adb: watching for phones on a USB cable, and starting their
+# Elevated helper. Off in the phone apps, which only answer it.
+adb = ["dep:nectarlink-adb"]
 # The scale and transfer benchmarks and the refactor's perf probes
 # (tests/scale_tests.rs, tests/transfer_bench.rs, tests/perf_benches.rs, and the
 # store's lock timing):

@@ -38,7 +38,8 @@ name = "Pollen"
 nectarlink-adb = { path = "core/nectarlink-adb", version = "0.1.7" }
 nectarlink-protocol = { path = "core/nectarlink-protocol", version = "0.1.7" }
 nectarlink-feed-signature = { path = "core/nectarlink-feed-signature", version = "0.1.7" }
-nectarlink-core = { path = "core/nectarlink-core", version = "0.1.7" }
+# Without its "adb" feature: the crates for the PC turn it on, a phone has no use for it.
+nectarlink-core = { path = "core/nectarlink-core", version = "0.1.7", default-features = false }
 nectarlink-actions = { path = "core/nectarlink-actions", version = "0.1.7" }
 nectarlink-mcp = { path = "core/nectarlink-mcp", version = "0.1.7" }
 nectarlink-desktop-logic = { path = "desktop/logic", version = "0.1.7" }
