@@ -19,9 +19,9 @@ struct TouchpadPage: View {
                 Pad(pc: pc, session: session)
                 HStack(spacing: NLSpace.xs) {
                     MouseButtons(session: session)
-                    DictateButton(session: session, pc: pc)
+                    DictateButton(session: session)
                 }
-                DictationLine(session: session, pc: pc)
+                DictationLine(pc: pc)
             }
         }
     }

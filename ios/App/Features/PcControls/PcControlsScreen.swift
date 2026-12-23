@@ -88,8 +88,6 @@ extension DeckState {
 struct VolumeRow: View {
     let pc: PC
     @Environment(AppModel.self) private var model
-    @Environment(\.nlTheme) private var theme
-    @Environment(\.nlSurface) private var surface
     @State private var switches: PCSwitches?
 
     var body: some View {

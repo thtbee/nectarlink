@@ -8,7 +8,6 @@ import UIKit
 /// The PC in use, what to do with it, and what's going on between the two.
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
-    @Environment(Router.self) private var router
     @Environment(\.reportService) private var reports
     @State private var message: NLMessage?
     @State private var queue: [FfiQueueItem] = []

@@ -234,7 +234,6 @@ extension EnvironmentValues {
 
 struct DictateButton: View {
     let session: RemoteSession?
-    let pc: PC
     @Environment(\.dictation) private var dictation
 
     var body: some View {
@@ -257,7 +256,6 @@ struct DictateButton: View {
 
 /// What dictation is doing, under the pads: only there while there's something to say.
 struct DictationLine: View {
-    let session: RemoteSession?
     let pc: PC
     @Environment(\.dictation) private var dictation
     @Environment(\.nlTheme) private var theme

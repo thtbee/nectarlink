@@ -76,10 +76,10 @@ struct KeyboardPage: View {
             Pad(pc: pc, session: session, showsHint: false)
                 .frame(minHeight: 60)
             keys
-            DictationLine(session: session, pc: pc)
+            DictationLine(pc: pc)
             HStack(spacing: NLSpace.xs) {
                 field
-                DictateButton(session: session, pc: pc)
+                DictateButton(session: session)
                 if isTyping {
                     NLIconButton(.hideKeyboard, label: String(localized: "remote.close_keyboard", defaultValue: "Close the keyboard"), kind: .secondary) {
                         isTyping = false
