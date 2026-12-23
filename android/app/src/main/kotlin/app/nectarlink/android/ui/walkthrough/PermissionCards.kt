@@ -29,5 +29,20 @@ internal fun afterAllow(cards: List<PermissionCard>, shown: Int, asked: String?)
     return if (next == null) AfterAllow.Finished else AfterAllow.MoveTo(next)
 }
 
+/** What setup does after Android's notification prompt. */
+internal enum class AfterNotificationPrompt { STAY, OPEN_ACCESS, OPEN_APP_SETTINGS }
+
+/**
+ * After Android's prompt to post notifications: [allowed], its notification access page is next,
+ * unless it's on already ([access]). A no the user just gave is left at that. Where Android
+ * didn't show the prompt any more ([unshown]), the tap still leads to what's missing.
+ */
+internal fun afterNotificationPrompt(allowed: Boolean, unshown: Boolean, access: Boolean): AfterNotificationPrompt = when {
+    !allowed && !unshown -> AfterNotificationPrompt.STAY
+    !access -> AfterNotificationPrompt.OPEN_ACCESS
+    allowed -> AfterNotificationPrompt.STAY
+    else -> AfterNotificationPrompt.OPEN_APP_SETTINGS
+}
+
 /** How long an allowed card shows its check before the next one comes. */
 internal const val ALLOWED_SHOWN_MS = 700L

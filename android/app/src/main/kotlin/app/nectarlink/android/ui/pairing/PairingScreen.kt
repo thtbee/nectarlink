@@ -295,6 +295,7 @@ private fun PortraitPairingLayout(
                 showCode -> ShowCode(showCodeLink)
                 showNearby -> NearbyList(
                     devices = state.discovered,
+                    localNetwork = state.localNetwork,
                     onPair = actions::pairNearby,
                     modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 )
@@ -389,6 +390,7 @@ private fun LandscapePairingLayout(
                 }
                 showNearby -> NearbyDevicesList(
                     devices = state.discovered,
+                    localNetwork = state.localNetwork,
                     onPair = actions::pairNearby,
                     modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 )
@@ -458,7 +460,7 @@ private fun CompactScrollablePairingLayout(
                     val side = fitSquareSideDp(maxWidth.value, boundedHeight, widthFraction = 0.8f).dp
                     QrCodeBox(showCodeLink, side)
                 }
-                showNearby -> NearbyList(state.discovered, actions::pairNearby)
+                showNearby -> NearbyList(state.discovered, state.localNetwork, actions::pairNearby)
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         stringResource(R.string.pair_scan_hint),
@@ -759,6 +761,7 @@ private fun Scan(onLink: (String) -> Unit) {
 @Composable
 private fun NearbyList(
     devices: List<DiscoveredDevice>,
+    localNetwork: Boolean,
     onPair: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -771,25 +774,34 @@ private fun NearbyList(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(6.dp))
-        NearbyDeviceCards(devices, onPair)
+        NearbyDeviceCards(devices, localNetwork, onPair)
     }
 }
 
 @Composable
 private fun NearbyDevicesList(
     devices: List<DiscoveredDevice>,
+    localNetwork: Boolean,
     onPair: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        NearbyDeviceCards(devices, onPair)
+        NearbyDeviceCards(devices, localNetwork, onPair)
     }
 }
 
 @Composable
-private fun NearbyDeviceCards(devices: List<DiscoveredDevice>, onPair: (String) -> Unit) {
+private fun NearbyDeviceCards(devices: List<DiscoveredDevice>, localNetwork: Boolean, onPair: (String) -> Unit) {
     val reducedMotion = LocalReducedMotion.current
-    if (devices.isEmpty()) {
+    if (devices.isEmpty() && !localNetwork) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            LocalNetworkHint(Modifier.padding(20.dp))
+        }
+    } else if (devices.isEmpty()) {
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainer,

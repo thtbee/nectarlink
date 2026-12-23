@@ -405,6 +405,8 @@ change things that need a step from you, and its notes say so.
 - **A paused transfer shows the same percentage and size on both devices.** The sender counted what was
   still on its way, and the phone counted 1000 bytes to a KB where the PC counts 1024.
 - **The mirror window says when the connection was lost.** It said the phone had stopped sharing.
+- **Phone setup says why no PC turns up** when Android's network permission is off, with **Allow** beside
+  it. **Don't allow** for notifications no longer opens another settings page.
 - **Folder sync never overwrites or deletes a file it couldn't check,** and keeps both versions when
   both sides changed.
 - **Synced folders that would mix are refused or paused,** and each row says what needs you.

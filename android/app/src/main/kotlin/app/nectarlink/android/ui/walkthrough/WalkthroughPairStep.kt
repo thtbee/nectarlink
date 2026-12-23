@@ -40,6 +40,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.ui.pairing.KeepUncovered
+import app.nectarlink.android.ui.pairing.LocalNetworkHint
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.PairingAskCard
 import app.nectarlink.android.ui.pairing.PairingStep
@@ -138,7 +139,9 @@ internal fun PairStepContent(
                     text = stringResource(R.string.walkthrough_pair_nearby_heading),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                if (state.discovered.isEmpty()) {
+                if (state.discovered.isEmpty() && !state.localNetwork) {
+                    LocalNetworkHint()
+                } else if (state.discovered.isEmpty()) {
                     Text(
                         text = stringResource(R.string.pair_looking),
                         style = MaterialTheme.typography.bodySmall,

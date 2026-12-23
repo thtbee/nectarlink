@@ -44,4 +44,19 @@ class PermissionCardsTest {
         assertEquals(AfterAllow.Stay, afterAllow(cards("photos"), shown = 4, asked = "photos"))
         assertEquals(AfterAllow.Stay, afterAllow(emptyList(), shown = 0, asked = "photos"))
     }
+
+    @Test
+    fun aNoToNotificationsOpensNothing() {
+        for (access in listOf(false, true)) {
+            assertEquals(AfterNotificationPrompt.STAY, afterNotificationPrompt(allowed = false, unshown = false, access))
+        }
+        assertEquals(AfterNotificationPrompt.OPEN_ACCESS, afterNotificationPrompt(allowed = true, unshown = false, access = false))
+        assertEquals(AfterNotificationPrompt.STAY, afterNotificationPrompt(allowed = true, unshown = false, access = true))
+    }
+
+    @Test
+    fun aTapAndroidNoLongerAsksForStillLeadsSomewhere() {
+        assertEquals(AfterNotificationPrompt.OPEN_ACCESS, afterNotificationPrompt(allowed = false, unshown = true, access = false))
+        assertEquals(AfterNotificationPrompt.OPEN_APP_SETTINGS, afterNotificationPrompt(allowed = false, unshown = true, access = true))
+    }
 }

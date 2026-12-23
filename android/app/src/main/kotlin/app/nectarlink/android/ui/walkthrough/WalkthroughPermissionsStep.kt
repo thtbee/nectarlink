@@ -4,6 +4,7 @@ package app.nectarlink.android.ui.walkthrough
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -41,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -71,9 +73,11 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.PermissionPrompts
 import app.nectarlink.android.ui.askFromCard
 import app.nectarlink.android.ui.kit.buttonShape
 import app.nectarlink.android.ui.noteNotificationsAsked
+import app.nectarlink.android.ui.settings.findActivity
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -122,11 +126,20 @@ internal fun PermissionsStepContent(
         }
     }
     // One Allow for both: Android's prompt, then its notification access page.
+    var notifAskedAt by rememberSaveable { mutableLongStateOf(0L) }
     val notifRuntimeLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) {
+    ) { allowed ->
         onAccessChanged()
-        if (!NotificationListener.hasAccess(context)) openNotificationAccess()
+        val unshown = PermissionPrompts.wasNotShown(
+            mapOf(Manifest.permission.POST_NOTIFICATIONS to allowed),
+            SystemClock.elapsedRealtime() - notifAskedAt,
+        ) { context.findActivity()?.shouldShowRequestPermissionRationale(it) == true }
+        when (afterNotificationPrompt(allowed, unshown, access = NotificationListener.hasAccess(context))) {
+            AfterNotificationPrompt.STAY -> Unit
+            AfterNotificationPrompt.OPEN_ACCESS -> openNotificationAccess()
+            AfterNotificationPrompt.OPEN_APP_SETTINGS -> PermissionPrompts.openSettings(context)
+        }
     }
 
     // The accessibility card leaves where the system won't run the service
@@ -144,6 +157,7 @@ internal fun PermissionsStepContent(
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 ) {
                     noteNotificationsAsked(context)
+                    notifAskedAt = SystemClock.elapsedRealtime()
                     notifRuntimeLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
                     openNotificationAccess()
