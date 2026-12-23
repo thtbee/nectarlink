@@ -561,6 +561,12 @@ final class HistoryScreensTests: ScreenCase {
         picture("clipboard")
         element("clip.c1").tap()
         expectText("Copied")
+        // The Paste button is the system's own: it has to be readable on our dark colors too.
+        for look in ["bloom-dark", "graphite-dark"] {
+            launch("connected", ["history"], at: "clipboard", look: look)
+            expect("clip.c0")
+            picture("clipboard-\(look)")
+        }
     }
 
     func testClipboardEmptyAndOff() {
@@ -620,6 +626,11 @@ final class SettingsScreensTests: ScreenCase {
         launch(at: "settings", look: "graphite-light")
         expect("settings.pc.studio-pc")
         picture("settings-graphite")
+        for look in ["bloom-dark", "graphite-dark"] {
+            launch(at: "settings", look: look)
+            expect("settings.pc.studio-pc")
+            picture("settings-\(look)")
+        }
     }
 
     func testPages() {
