@@ -209,6 +209,8 @@ missing.
   快捷操作、正在播放和解锁电脑小组件可在 Android 8 至 11 上正常加载
 - The phone app no longer says a connected PC is offline
   手机应用不再把已连接的电脑显示为离线
+- Reconnect and Stop reconnecting on the PC's Home no longer trade places
+  电脑首页的“重新连接”和“停止重新连接”按钮不再互换位置
 - Settings changed just before Windows shuts down or restarts are kept
   Windows 关机或重启前刚改的设置会保留
 - The phone app says when your phone keeps closing it in the background

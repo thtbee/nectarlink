@@ -355,6 +355,9 @@ change things that need a step from you, and its notes say so.
 - **The phone app no longer says a connected PC is offline.** A PC that connected while the app was still
   loading showed as **Offline** until the connection changed
   ([#1691](https://github.com/thtbee/nectarlink/issues/1691)).
+- **Reconnect and Stop reconnecting on the PC's Home no longer trade places.** Each took the other's spot
+  when clicked, so clicking again undid it and could leave reconnecting off
+  ([#1688](https://github.com/thtbee/nectarlink/issues/1688)).
 - **Settings changed just before Windows shuts down or restarts are kept.**
 - **The phone app says when your phone keeps closing it in the background,** and opens the battery
   setting of its maker that stops it.

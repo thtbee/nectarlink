@@ -108,15 +108,10 @@ HomeCardFrame {
                 x: deviceRow.at(deviceRow.width - width, width)
                 y: deviceRow.inline ? Math.round((deviceRow.rowHeight - height) / 2) : deviceRow.rowHeight + 8
                 spacing: 6
-                Chip {
-                    id: rowDisconnect
-                    visible: home.reconnect
-                    width: Math.min(implicitWidth, deviceRow.width)
-                    interactive: true
-                    restColor: Theme.surfaceContainerHigh
-                    text: home.online ? qsTranslate("HomePage", "Disconnect") : qsTranslate("HomePage", "Stop reconnecting")
-                    onClicked: deviceFrame.disconnect()
-                }
+                // The offline button goes at the end that stays put as the other one
+                // comes and goes (see deviceOfflineActions): the outer end of the row
+                // beside the name, the start of a row of its own under it.
+                layoutDirection: deviceRow.inline ? Qt.RightToLeft : Qt.LeftToRight
                 Button {
                     id: rowOffline
                     objectName: "rowOfflineButton"
@@ -127,6 +122,15 @@ HomeCardFrame {
                     busy: deviceFrame.reconnecting
                     text: deviceFrame.offlineAction
                     onClicked: deviceFrame.runOfflineAction()
+                }
+                Chip {
+                    id: rowDisconnect
+                    visible: home.reconnect
+                    width: Math.min(implicitWidth, deviceRow.width)
+                    interactive: true
+                    restColor: Theme.surfaceContainerHigh
+                    text: home.online ? qsTranslate("HomePage", "Disconnect") : qsTranslate("HomePage", "Stop reconnecting")
+                    onClicked: deviceFrame.disconnect()
                 }
             }
         }
@@ -289,6 +293,18 @@ HomeCardFrame {
                 width: parent.width
                 spacing: 8
                 visible: !home.online
+                // First, so it stays where it is when Stop reconnecting comes and goes:
+                // the other way round each took the other's place under the pointer, and
+                // clicking again undid the click before (#1688).
+                Button {
+                    objectName: "offlineActionButton"
+                    width: Math.min(implicitWidth, parent.width)
+                    variant: "tonal"
+                    size: "sm"
+                    busy: deviceFrame.reconnecting
+                    text: deviceFrame.offlineAction
+                    onClicked: deviceFrame.runOfflineAction()
+                }
                 // Stays paired, and stays disconnected until Reconnect (GitHub #48).
                 Chip {
                     objectName: "stopReconnectingChip"
@@ -298,15 +314,6 @@ HomeCardFrame {
                     interactive: true
                     text: qsTranslate("HomePage", "Stop reconnecting")
                     onClicked: deviceFrame.disconnect()
-                }
-                Button {
-                    objectName: "offlineActionButton"
-                    width: Math.min(implicitWidth, parent.width)
-                    variant: "tonal"
-                    size: "sm"
-                    busy: deviceFrame.reconnecting
-                    text: deviceFrame.offlineAction
-                    onClicked: deviceFrame.runOfflineAction()
                 }
             }
 

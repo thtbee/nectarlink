@@ -702,7 +702,7 @@ Item {
             const words = rectOf(find(device, "deviceRowText"), page)
             const actions = find(device, "deviceRowActions").children.filter(c => c.visible)
             compare(actions.length, 2)
-            compare(actions.map(c => c.text), ["Stop reconnecting", "Troubleshoot"])
+            compare(actions.map(c => c.text), ["Troubleshoot", "Stop reconnecting"])
             const rects = actions.map(c => rectOf(c, page))
             for (const r of rects) {
                 verify(r.w > 0 && r.x >= card.x && r.x + r.w <= card.x + card.w + 0.5 && r.y + r.h <= card.y + card.h + 0.5,
@@ -735,6 +735,43 @@ Item {
             verify(button.busy)
             compare(button.text, "Reconnect")
             verify(shownTexts(device, []).some(t => t.indexOf("Looking for Pixel 9…") === 0))
+        }
+
+        // Reconnect and Stop reconnecting never take each other's place: clicking one
+        // spot again and again left reconnecting off (#1688).
+        function test_the_offline_actions_never_trade_places_data() {
+            return [{ tag: "medium", size: "m", w: 12, row: "deviceOfflineActions", button: "offlineActionButton" },
+                    { tag: "small, in one row", size: "s", w: 12, row: "deviceRowActions", button: "rowOfflineButton" },
+                    { tag: "small, under the name", size: "s", w: 4, row: "deviceRowActions", button: "rowOfflineButton" }]
+        }
+        function test_the_offline_actions_never_trade_places(data) {
+            addPhone("lan", { online: false, reconnect: true, lastSeen: 1700000000, wifiBars: -1 })
+            const page = make()
+            const device = frames(page, {})["device"]
+            tryVerify(() => device.visible)
+            device.controller.place("device", { index: 0, x: 0, w: data.w, size: data.size })
+            tryCompare(device, "size", data.size)
+            waitForRendering(page, 500)
+            const button = find(device, data.button)
+            const chip = find(device, data.row).children.find(c => c.visible && c.text === "Stop reconnecting")
+            verify(chip)
+            const stop = rectOf(chip, page)
+
+            DeviceList.setProperty(0, "reconnect", false)
+            DeviceList.revision += 1
+            tryVerify(() => !chip.visible)
+            tryCompare(button, "text", "Reconnect")
+            waitForRendering(page, 500)
+            verify(!overlaps(rectOf(button, page), { x: stop.x + stop.w / 2, y: stop.y + stop.h / 2, w: 1, h: 1 }),
+                   "Reconnect isn't where Stop reconnecting was clicked")
+            const again = rectOf(button, page)
+
+            DeviceList.setProperty(0, "reconnect", true)
+            DeviceList.revision += 1
+            tryVerify(() => chip.visible)
+            waitForRendering(page, 500)
+            verify(!overlaps(rectOf(chip, page), { x: again.x + again.w / 2, y: again.y + again.h / 2, w: 1, h: 1 }),
+                   "Stop reconnecting isn't where Reconnect was clicked")
         }
 
         // Removed on the phone, waiting won't bring it back: the card says what will.
