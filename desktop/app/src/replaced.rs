@@ -31,6 +31,7 @@ pub fn move_kept(node: &Node) {
 
 fn move_one(old: DeviceId, new: DeviceId) -> bool {
     let data_dir = &core_host::host().data_dir;
+    crate::webcam::move_device(old, new);
     let mut moved = crate::photo_backup::move_device(old, new);
     moved |= crate::contacts_backup::move_device(old, new);
     moved |= crate::settings::move_device(data_dir, &old.to_string(), &new.to_string());

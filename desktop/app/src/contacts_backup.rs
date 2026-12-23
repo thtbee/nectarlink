@@ -280,13 +280,16 @@ pub fn show(device: DeviceId) {
         let Some(saved) = s.saved.get(&device) else { return };
         (saved.files.last().map(|f| f.path.clone()), saved.folder.clone())
     };
-    if let Some(file) = newest.filter(|path| path.is_file()) {
-        crate::transfers::show_in_folder(&file);
-    } else if let Some(folder) = folder
-        && let Err(error) = crate::platform::shell::open_folder(&folder)
-    {
-        tracing::warn!(%error, "can't open the contacts backup folder");
-    }
+    // Documents can be on a drive that's slow to answer.
+    let _ = std::thread::Builder::new().name("show-contacts".into()).spawn(move || {
+        if let Some(file) = newest.filter(|path| path.is_file()) {
+            crate::transfers::show_in_folder(&file);
+        } else if let Some(folder) = folder
+            && let Err(error) = crate::platform::shell::open_folder(&folder)
+        {
+            tracing::warn!(%error, "can't open the contacts backup folder");
+        }
+    });
 }
 
 /// Goes on with `old`'s files for a phone paired again as `new`.

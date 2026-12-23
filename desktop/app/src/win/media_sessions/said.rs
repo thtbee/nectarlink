@@ -50,6 +50,12 @@ impl Playback {
     }
 }
 
+/// Now, as [`Timeline::updated`] counts it.
+fn now_ticks() -> i64 {
+    let unix = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    (unix + WINDOWS_TO_UNIX_SECS * 1000) * 10_000
+}
+
 /// In Windows' 100 ns ticks; `updated` since 1601.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Timeline {
@@ -93,17 +99,33 @@ impl Heard {
 
     /// The session took a command to play (`play`) or pause; it had said
     /// something `times` times before that. Some players don't say that they
-    /// did it (#1157), so until one speaks up it counts as done.
-    pub(super) fn did(&mut self, times: u64, play: bool) {
+    /// did it (#1157), so until one speaks up it counts as done, at `now` ([`now_ticks`]).
+    pub(super) fn did(&mut self, times: u64, play: bool, now: i64) {
         if self.times != times {
             return;
         }
-        if let Some(playback) = self.said.as_mut().and_then(|said| said.playback.as_mut()) {
-            playback.status = if play {
-                GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing
-            } else {
-                GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused
-            };
+        let Some(said) = self.said.as_mut() else { return };
+        let Some(playback) = said.playback.as_mut() else { return };
+        if playback.is_playing() != play
+            && let Some(timeline) = said.timeline.as_mut()
+        {
+            // It stops where it got to, and goes on from there.
+            if playback.is_playing() {
+                let ms = (now - timeline.updated) / 10_000;
+                let played = i64::try_from(played_since(ms, playback.rate)).unwrap_or(0);
+                timeline.position = timeline
+                    .position
+                    .saturating_add(played.saturating_mul(10_000))
+                    .min(timeline.end.max(timeline.position));
+            }
+            timeline.updated = now;
+        }
+        if play {
+            playback.status = GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+            playback.pause = true;
+        } else {
+            playback.status = GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused;
+            playback.play = true;
         }
     }
 
@@ -214,7 +236,7 @@ impl Watched {
 
     /// See [`Heard::did`].
     pub(super) fn did(&self, times: u64, play: bool) {
-        lock(&self.heard).did(times, play);
+        lock(&self.heard).did(times, play, now_ticks());
     }
 
     /// Whether it's still to be heard or read.

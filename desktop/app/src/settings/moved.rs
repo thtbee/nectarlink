@@ -38,6 +38,10 @@ impl Settings {
             self.shelf_device = Some(new.to_owned());
             moved = true;
         }
+        if self.webcam_phone.as_deref() == Some(old) {
+            self.webcam_phone = Some(new.to_owned());
+            moved = true;
+        }
         if self.phone_beside == old {
             new.clone_into(&mut self.phone_beside);
             moved = true;
@@ -86,6 +90,7 @@ mod tests {
             apps_hide_off: vec!["old".into(), "new".into()],
             rail_devices: vec!["other".into(), "old".into()],
             shelf_device: Some("old".into()),
+            webcam_phone: Some("old".into()),
             phone_beside: "old".into(),
             phone_beside_last: "old".into(),
             folder_sync_rules: vec![rule("a", "old"), rule("b", "other")],
@@ -113,6 +118,7 @@ mod tests {
         assert_eq!(s.rail_devices, ["other", "new"], "in its place");
         assert_eq!((s.shelf_device.as_deref(), s.phone_beside.as_str()), (Some("new"), "new"));
         assert_eq!(s.phone_beside_last, "new");
+        assert_eq!(s.webcam_phone.as_deref(), Some("new"));
         assert_eq!(s.device_nicknames["new"], "Mine");
         assert_eq!(s.pinned_apps["new"], ["b"], "chosen since: it stays");
         assert_eq!(s.hidden_apps["new"], ["c"]);

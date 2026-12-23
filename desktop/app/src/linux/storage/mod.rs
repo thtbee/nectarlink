@@ -102,6 +102,9 @@ impl MountedDevice {
 
 static MOUNTS: OnceLock<Mutex<HashMap<DeviceId, Arc<MountedDevice>>>> = OnceLock::new();
 static LINUX_RECONCILING: Mutex<()> = Mutex::new(());
+/// A sync waits for the one before it. It looks at the devices only once it starts, so it does
+/// for every change until then, and the last one always counts.
+static SYNC_WAITS: AtomicBool = AtomicBool::new(false);
 static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 /// Whether each phone was connected when its link last changed. The link
 /// also changes with every round-trip time update, which isn't worth a sync.
@@ -141,9 +144,21 @@ pub fn start() {
 }
 
 pub fn sync() {
-    if SHUTTING_DOWN.load(Ordering::Acquire) {
+    if SHUTTING_DOWN.load(Ordering::Acquire) || SYNC_WAITS.swap(true, Ordering::AcqRel) {
         return;
     }
+    let spawned = std::thread::Builder::new().name("storage-linux-reconcile".into()).spawn(|| {
+        let _guard = lock(&LINUX_RECONCILING);
+        SYNC_WAITS.store(false, Ordering::Release);
+        sync_now();
+    });
+    if spawned.is_err() {
+        SYNC_WAITS.store(false, Ordering::Release);
+    }
+}
+
+/// Mounts and unmounts what the devices and their switches say now. Under [`LINUX_RECONCILING`].
+fn sync_now() {
     let host = core_host::host();
     let Some(node) = core_host::node() else { return };
     let ready = host.hub.read(|s| matches!(s.status, Some(CoreStatus::Ready { .. })));
@@ -175,10 +190,7 @@ pub fn sync() {
         }
     }
 
-    let _ = std::thread::Builder::new().name("storage-linux-reconcile".into()).spawn(move || {
-        let _guard = lock(&LINUX_RECONCILING);
-        reconcile(&desired, &disabled);
-    });
+    reconcile(&desired, &disabled);
 }
 
 struct DesiredMount {

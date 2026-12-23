@@ -334,6 +334,7 @@ QtObject {
     function showMain() {
         if (ClipboardOverlays.mediaFlyoutOpen)
             ClipboardOverlays.closeMediaFlyout(false)
+        finishClosing()
         AppController.setDockVisible(true)
         trayTrimTimer.stop()
         if (!mainLoader.active || !mainLoader.item) {
@@ -387,12 +388,21 @@ QtObject {
         if (!Preferences.hideTrayIcon)
             AppController.setDockVisible(false)
         // Unload after the close event has finished.
-        Qt.callLater(() => {
-            if (mainLoader.item)
-                mainLoader.item.releaseAndTeardown()
-            mainLoader.active = false
-            trayTrimTimer.restart()
-        })
+        closingMain = true
+        Qt.callLater(finishClosing)
+    }
+
+    // The closed main window is still to be unloaded. Opened again before that, it goes
+    // first: the one that opens is a new one, and stays.
+    property bool closingMain: false
+    function finishClosing() {
+        if (!closingMain)
+            return
+        closingMain = false
+        if (mainLoader.item)
+            mainLoader.item.releaseAndTeardown()
+        mainLoader.active = false
+        trayTrimTimer.restart()
     }
 
     Component.onCompleted: {

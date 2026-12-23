@@ -221,6 +221,15 @@ pub fn selected_phone() -> Option<DeviceId> {
     core_host::host().hub.read(|app| crate::state::phone_to_use(&app.devices, preferred).map(|d| d.id))
 }
 
+/// Goes on with the chosen phone `old`, paired again as `new`.
+pub fn move_device(old: DeviceId, new: DeviceId) {
+    state(|s| {
+        if s.preferred_phone == Some(old) {
+            s.preferred_phone = Some(new);
+        }
+    });
+}
+
 pub fn set_selected_phone(device: DeviceId) {
     state(|s| s.preferred_phone = Some(device));
     save_settings(|s| s.webcam_phone = Some(device.to_string()));

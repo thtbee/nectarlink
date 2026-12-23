@@ -747,6 +747,8 @@ uninstall() {
     step "Closing the firewall"
     if [ "$HAVE_ADMIN" -eq 0 ] && [ "$firewall_opened" -eq 0 ]; then
         say "NectarLink's ports weren't opened."
+    elif [ "$HAVE_ADMIN" -eq 0 ]; then
+        note "Without administrator rights, NectarLink's ports stay open."
     else
         case "$(firewall_kind)" in
             ufw)

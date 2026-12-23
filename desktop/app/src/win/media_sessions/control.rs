@@ -229,8 +229,7 @@ fn pause_playing(remember: bool, discard_previous: bool) {
         if !watched.is_playing() {
             continue;
         }
-        let paused = watched.session.TryPauseAsync().and_then(|op| answer(|done| op.when(done)));
-        if paused.unwrap_or(false) && remember {
+        if run_on(&watched, MediaAction::Pause, None).is_ok() && remember {
             tracing::debug!(session = %id, "temporarily paused PC media");
             paused_for_call(|p| p.record_paused(id, Instant::now()));
         }
@@ -249,8 +248,10 @@ pub fn resume_after_call_now() {
         if !ids.contains(&id) {
             continue;
         }
-        if watched.playback().is_some_and(|p| p.is_paused()) {
-            let _ = watched.session.TryPlayAsync().and_then(|op| answer(|done| op.when(done)));
+        // One that doesn't say it paused (#1157) still counts as playing. If it really
+        // plays, being told to play changes nothing.
+        if watched.playback().is_some_and(|p| p.is_paused() || p.is_playing()) {
+            let _ = run_on(&watched, MediaAction::Play, None);
             tracing::debug!(session = %id, "resumed PC media after interruption");
         }
     }

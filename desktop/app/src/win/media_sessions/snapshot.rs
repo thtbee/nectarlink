@@ -100,8 +100,9 @@ pub(super) fn player(
     let playing = playback.is_playing();
     let mut actions = Vec::new();
     for (on, action) in [
-        (playback.play, "play"),
-        (playback.pause, "pause"),
+        // The toggle does either (#1157).
+        (playback.play || playback.toggle, "play"),
+        (playback.pause || playback.toggle, "pause"),
         (playback.next, "next"),
         (playback.previous, "previous"),
         (playback.seek, "seek"),

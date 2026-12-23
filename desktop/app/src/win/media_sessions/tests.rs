@@ -384,26 +384,51 @@ fn a_player_that_says_nothing_after_a_command_counts_as_having_done_it() {
     use GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status;
     let start = Instant::now();
     let mut heard = Heard::new(None, start);
-    heard.did(0, false);
+    heard.did(0, false, 0);
     assert_eq!(heard.said(), None, "nothing known about it yet");
     heard.say(said(Status::Playing, 10));
 
     // Told to pause, and silent about it: the next press plays.
     let times = heard.times();
-    heard.did(times, false);
+    heard.did(times, false, 0);
     assert_eq!(heard.said(), Some(said(Status::Paused, 10)));
     assert!(!heard.read_due(start + Duration::from_secs(60)), "nor is it read for that (#1510)");
-    heard.did(times, true);
+    heard.did(times, true, 0);
     assert_eq!(heard.said(), Some(said(Status::Playing, 10)));
 
     // What it says itself counts, before the command is done or after.
     heard.say(said(Status::Playing, 30));
-    heard.did(times, false);
+    heard.did(times, false, 0);
     assert_eq!(heard.said(), Some(said(Status::Playing, 30)));
     let times = heard.times();
-    heard.did(times, false);
+    heard.did(times, false, 0);
     heard.say(said(Status::Playing, 40));
     assert_eq!(heard.said(), Some(said(Status::Playing, 40)));
+}
+
+/// One that offers only Pause while it plays has to offer Play once it counts as paused.
+#[test]
+fn a_quiet_player_can_be_played_again_from_where_it_stopped() {
+    use GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status;
+    const SECOND: i64 = 10_000_000;
+    let mut heard = Heard::new(None, Instant::now());
+    let mut playing = said(Status::Playing, 60 * SECOND);
+    playing.playback.as_mut().unwrap().play = false;
+    heard.say(playing);
+
+    heard.did(1, false, 30 * SECOND);
+    let paused = heard.said().unwrap();
+    assert!(paused.playback.unwrap().is_paused() && paused.playback.unwrap().play);
+    assert_eq!(paused.timeline.unwrap().position, 90 * SECOND);
+    // Told again: it hasn't moved.
+    heard.did(1, false, 50 * SECOND);
+    assert_eq!(heard.said(), Some(paused));
+
+    heard.did(1, true, 200 * SECOND);
+    let again = heard.said().unwrap();
+    assert!(again.playback.unwrap().is_playing());
+    let timeline = again.timeline.unwrap();
+    assert_eq!((timeline.position, timeline.updated), (90 * SECOND, 200 * SECOND), "the pause doesn't count");
 }
 
 #[test]

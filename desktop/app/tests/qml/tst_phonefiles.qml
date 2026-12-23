@@ -59,6 +59,9 @@ Item {
         function init() {
             root.width = 1100
             PhoneFiles.reset()
+            DeviceList.clear()
+            DeviceList.append({ deviceId: "phone", name: "Pixel", kind: "phone", online: true })
+            DeviceList.revision++
             AppController.featureStates = { "files.browse_phone": { state: "available" } }
             AppController.capsRevision++
             pane.confirmDeleteTimeoutMs = 5000
@@ -232,6 +235,17 @@ Item {
             button.clicked()
             tryVerify(() => button.visible, 2000, "it can be asked again later")
             pane.askAgainMs = 60000
+        }
+
+        function test_a_phone_that_isnt_connected_isnt_asked() {
+            AppController.peerPermissionsFor = { phone: { canAsk: true } }
+            DeviceList.setProperty(0, "online", false)
+            DeviceList.revision++
+            lock({ action: "allowOnPhone", target: "storage" })
+            verify(!find(pane, "filesNoticeAction").visible, "it couldn't get the question")
+            DeviceList.setProperty(0, "online", true)
+            DeviceList.revision++
+            verify(find(pane, "filesNoticeAction").visible)
         }
 
         function test_an_older_phone_isnt_asked() {

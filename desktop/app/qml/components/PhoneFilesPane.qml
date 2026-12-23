@@ -31,11 +31,13 @@ Item {
     // What the phone can be asked to allow (`perm.ask`) so its files show,
     // or "" when there's nothing to ask.
     readonly property string wayIn: {
-        if (available || filesFeature.state !== "locked" || !phoneTakesAsks)
+        if (available || filesFeature.state !== "locked" || !online || !phoneTakesAsks)
             return ""
         return filesFeature.action === "allowOnPhone" ? "allow:" + filesFeature.target
             : filesFeature.action === "grantPermission" ? "permission:" + filesFeature.target : ""
     }
+    readonly property bool online: DeviceList.revision >= 0 && deviceId.length > 0
+        && Boolean(DeviceList.roleAt(DeviceList.rowOf(deviceId), "online"))
     readonly property bool phoneTakesAsks: {
         if (AppController.capsRevision < 0 || deviceId.length === 0)
             return false
