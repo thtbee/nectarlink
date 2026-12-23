@@ -102,6 +102,7 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case arrowDown = "arrow.down"
     case timer = "timer"
     case recording = "waveform"
+    case gamepad = "gamecontroller"
     case mic = "mic"
     case micOff = "mic.slash"
     case volumeUp = "speaker.plus"
@@ -119,6 +120,7 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case zoomIn = "plus.magnifyingglass"
     case zoomOut = "minus.magnifyingglass"
     case zoomOff = "1.magnifyingglass"
+    case hideKeyboard = "keyboard.chevron.compact.down"
     case click = "cursorarrow.click"
     case rightClick = "contextualmenu.and.cursorarrow"
 
