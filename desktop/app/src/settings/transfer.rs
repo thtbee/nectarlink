@@ -177,6 +177,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "clearPhotoThumbnailsOnDisconnect",
     "folderSyncIntervalSecs",
     "forwardPcNotificationsToPhone",
+    "iphonePhotosAsJpeg",
     "obsPort",
     "openSharedFiles",
     "recordingsFormat",

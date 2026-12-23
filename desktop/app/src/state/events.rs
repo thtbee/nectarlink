@@ -93,6 +93,11 @@ impl AppState {
             NodeEvent::RemovedByPeer { device, removed } => {
                 self.update_device(device, |d| d.removed_by_peer = *removed)
             }
+            NodeEvent::AsleepChanged { device, asleep } => self.update_device(device, |d| {
+                d.asleep = *asleep;
+                // Only a device that sleeps is ever asleep.
+                d.sleeps |= *asleep;
+            }),
             NodeEvent::LinkChanged { device, link } => {
                 let tier_or_path_changed = self.device(device).is_some_and(|d| {
                     !matches!(
@@ -303,8 +308,6 @@ impl AppState {
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
             | NodeEvent::ProximityAsked { .. }
-            | NodeEvent::AsleepChanged { .. }
-            | NodeEvent::QueueDropped { .. }
             // Only a phone that sleeps gets them.
             | NodeEvent::TooOldChanged { .. }
             | NodeEvent::NetworkStuck
@@ -316,7 +319,7 @@ impl AppState {
             // The note is on the timeline already (TimelineChanged).
             NodeEvent::ChatReceived { .. } => Changes::NONE,
             NodeEvent::LocalSendChanged => Changes::LOCALSEND,
-            NodeEvent::QueueChanged | NodeEvent::QueueDroppedOnUnpair { .. } => {
+            NodeEvent::QueueChanged | NodeEvent::QueueDropped { .. } | NodeEvent::QueueDroppedOnUnpair { .. } => {
                 Changes::QUEUE | Changes::TRANSFERS
             }
             // The gallery's own downloads (for its viewer, or the clipboard)

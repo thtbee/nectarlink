@@ -37,7 +37,7 @@ const MAX_PING = 8 * 1024;
 const PER_SENDER = 50;
 const KEEP_DAYS = 400;
 
-const PLATFORMS = ["windows", "linux", "macos", "android"];
+const PLATFORMS = ["windows", "linux", "macos", "android", "ios"];
 const CHANNELS = ["stable", "nightly", "dev"];
 const CANARY = /^\d{1,3}\.\d{1,3}\.\d{1,4}-nightly\.\d{1,10}\+canary\.[a-f0-9]{7}$/;
 const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,4}(-[0-9A-Za-z.]{1,20})?$/;
@@ -406,7 +406,7 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
     app: r.app,
     devices: Math.round(r.devices / r.days).toLocaleString("en"),
     crashes: one(per1000(r.crashes, r.devices)),
-    unexplained: r.platform === "android" ? "" : one(per1000(r.unexplained, r.devices)),
+    unexplained: r.platform === "android" || r.platform === "ios" ? "" : one(per1000(r.unexplained, r.devices)),
     failures: one(per1000(r.failures, r.devices)),
     // Versions before 0.1.8 don't say.
     cuts: r.cuts === 0 ? "" : one(per1000(r.cuts, r.devices)),

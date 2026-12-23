@@ -97,7 +97,7 @@ impl qobject::PhotoBackup {
         let phones: Vec<_> = core_host::host().hub.read(|s| {
             s.devices
                 .iter()
-                .filter(|d| !d.is_pc())
+                .filter(|d| !d.is_pc() && !s.rules_out(&d.id, "files.recent_photos"))
                 .map(|d| {
                     (
                         d.id,

@@ -289,7 +289,10 @@ fn is_version(v: &str) -> bool {
 
 fn platform(role: &str, os: &str) -> &'static str {
     let os = os.to_ascii_lowercase();
-    if os.contains("android") || role.eq_ignore_ascii_case("phone") {
+    // Before "a phone is an Android": an iPhone is one too.
+    if os.starts_with("ios") || os.starts_with("ipados") {
+        "ios"
+    } else if os.contains("android") || role.eq_ignore_ascii_case("phone") {
         "android"
     } else if os.contains("windows") {
         "windows"
@@ -871,6 +874,22 @@ mod tests {
         let hash = hex(&Sha256::digest(out.body.as_bytes()));
         let (t, n) = out.proof.split_once('.').unwrap();
         assert!(leading_zeros(&Sha256::digest(format!("{hash}|{t}|{n}").as_bytes())) >= PROOF_BITS);
+    }
+
+    #[test]
+    fn an_iphone_is_reported_as_one() {
+        for (role, os, expected) in [
+            ("Phone", "iOS 26.2", "ios"),
+            ("Phone", "ios 26.2", "ios"),
+            ("Tablet", "iPadOS 26.1", "ios"),
+            ("Phone", "Android 16", "android"),
+            ("Phone", "", "android"),
+            ("PC", "macOS 26.1", "macos"),
+            ("PC", "Windows 11 26100", "windows"),
+            ("PC", "Fedora Linux 43", "linux"),
+        ] {
+            assert_eq!(platform(role, os), expected, "{role} {os}");
+        }
     }
 
     #[test]

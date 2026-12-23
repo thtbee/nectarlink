@@ -326,6 +326,7 @@ const QML_SINGLETONS: &[&str] = &[
     "qml/Theme.qml",
     "qml/Format.qml",
     "qml/Icons.qml",
+    "qml/Iphone.qml",
     "qml/StrokeIcons.qml",
     "qml/Links.qml",
     "qml/NotificationList.qml",

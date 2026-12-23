@@ -150,6 +150,43 @@ Item {
         try { return JSON.parse(Photos.itemAt(viewerIndex)) } catch (e) { return null }
     }
 
+    // ---- An iPhone ----
+    readonly property bool iphone: Iphone.is(page.deviceId)
+    readonly property bool asleep: Iphone.asleep(page.deviceId)
+    // Its app doesn't share photos yet.
+    readonly property bool notHere: Iphone.out(photosFeature)
+    // It takes "Ask on phone", to choose more photos there.
+    readonly property bool takesAsks: {
+        if (AppController.capsRevision < 0 || page.deviceId.length === 0)
+            return false
+        try { return Boolean(JSON.parse(AppController.peerPermissions(page.deviceId) || "{}").canAsk) } catch (e) { return false }
+    }
+    // Asked to choose more photos on the phone, until it's worth asking again.
+    property bool askedForMore: false
+    // The first answer takes long: a large library, or photos in iCloud.
+    property int slowAfterMs: 8000
+    property bool slow: false
+    readonly property bool waitingForFirst: Photos.status === "loading" && Photos.count === 0
+    onWaitingForFirstChanged: slow = false
+    Timer {
+        interval: page.slowAfterMs
+        running: page.photosActive && page.waitingForFirst
+        onTriggered: page.slow = true
+    }
+    Timer {
+        interval: 60000
+        running: page.askedForMore
+        onTriggered: page.askedForMore = false
+    }
+    // Whether `ids` has a HEIC photo, which an iPhone can send as JPEG.
+    function hasHeic(ids) {
+        return ids.some(id => {
+            const row = Photos.rowOf(id)
+            if (row < 0) return false
+            try { return /\.hei[cf]$/i.test(JSON.parse(Photos.itemAt(row)).name) } catch (e) { return false }
+        })
+    }
+
     readonly property bool canTransfer: !Photos.saving
         && (Photos.status === "ready" || (Photos.status === "loading" && Photos.count > 0))
     // Not dropped from memory (PageHost) while photos are chosen, one is
@@ -198,6 +235,8 @@ Item {
               enabled: page.menuReady && page.canCopy(page.menuIds), hint: copyShortcut.nativeText },
             { separator: true },
             { key: "save", label: qsTr("Save"), icon: Icons.download, enabled: page.menuConnected },
+            ...(page.iphone && !Preferences.iphonePhotosAsJpeg && page.hasHeic(page.menuIds)
+                ? [{ key: "saveJpeg", label: qsTr("Save as JPEG"), icon: Icons.download, enabled: page.menuConnected }] : []),
             { key: "move", label: qsTr("Move"), icon: Icons.photo, enabled: page.menuConnected },
             { key: "saveToFolder", label: qsTr("Save to folder…"), icon: Icons.folder, enabled: page.menuConnected },
             { key: "share", label: qsTr("Share"), icon: Icons.share, enabled: page.menuConnected && share },
@@ -258,6 +297,7 @@ Item {
         case "rotateRight": stage.stageImage.rotateRight(); break
         case "copy": page.copyPhotoIds(ids); break
         case "save": page.savePhotoIds(ids, ""); break
+        case "saveJpeg": Photos.saveItemsAsJpeg(ids, ""); break
         case "move": moveSheet.ask(ids); break
         case "saveToFolder": saveToFolderPicker.ask(ids); break
         case "share": Photos.shareItems(ids); break
@@ -530,6 +570,7 @@ Item {
     }
     Component.onCompleted: load()
     onDeviceIdChanged: {
+        askedForMore = false
         clearSelection()
         viewerIndex = -1
         load()
@@ -698,7 +739,7 @@ Item {
         page: page
     }
 
-    readonly property bool phoneOffline: page.deviceId.length === 0
+    readonly property bool phoneOffline: page.deviceId.length === 0 || page.notHere
         || (Photos.status === "offline" && Photos.count === 0 && page.albums.length === 0)
 
     // ---- No phone paired, or phone offline with nothing cached ----
@@ -706,11 +747,15 @@ Item {
         visible: page.phoneOffline && !page.showingFiles
         iconPath: Icons.photo
         title: page.deviceId.length === 0 ? qsTr("Photos")
+            : page.notHere ? Iphone.title(page.photosFeature)
+            : page.asleep ? Iphone.asleepTitle(page.deviceName)
             : qsTr("%1 isn't connected").arg(page.deviceName)
         body: page.deviceId.length === 0
             ? qsTr("Pair your phone to browse photos and albums.")
+            : page.notHere ? qsTr("NectarLink can't show an iPhone's photos on this PC yet.")
+            : page.asleep ? qsTr("Open NectarLink on it to see its photos here.")
             : qsTr("Connect %1 to view photos.").arg(page.deviceName)
-        offline: page.deviceId.length > 0
+        offline: page.deviceId.length > 0 && !page.notHere && !page.asleep
     }
 
     // ---- Left pane: Albums list ----
@@ -1011,16 +1056,75 @@ Item {
             Divider { anchors.bottom: parent.bottom; width: parent.width }
         }
 
+        // What's different about these photos: more once the phone is awake,
+        // or only the ones its user chose.
+        Rectangle {
+            id: iphoneNote
+            objectName: "photosNote"
+            readonly property bool asleep: page.asleep && Photos.count > 0
+            readonly property bool chosen: !asleep && Photos.limited && Photos.status !== "offline"
+            readonly property bool canAskMore: chosen && page.takesAsks && !page.askedForMore
+            anchors.top: toolbar.bottom
+            width: parent.width
+            height: visible ? Math.max(40, noteText.implicitHeight + 16) : 0
+            visible: asleep || chosen
+            color: Theme.pageFill(Theme.surfaceContainerLow)
+            Txt {
+                id: noteText
+                objectName: "photosNoteText"
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.right: askMore.visible ? askMore.left : parent.right
+                anchors.rightMargin: askMore.visible ? 8 : 20
+                anchors.verticalCenter: parent.verticalCenter
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: iphoneNote.asleep ? qsTr("%1 is asleep. Open NectarLink on it to load more.").arg(page.deviceName)
+                    : page.askedForMore ? qsTr("Sent. Choose more photos on %1.").arg(page.deviceName)
+                    : qsTr("%1 shares only the photos you chose.").arg(page.deviceName)
+                Accessible.role: Accessible.StaticText
+            }
+            Button {
+                id: askMore
+                objectName: "photosAskMore"
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                visible: iphoneNote.canAskMore
+                variant: "text"
+                size: "sm"
+                text: qsTr("Choose more")
+                onClicked: {
+                    AppController.askPeer(page.deviceId, "permission:photos")
+                    page.askedForMore = true
+                }
+            }
+        }
+
         // Content area below toolbar.
         Item {
             id: gridContainer
-            anchors.top: toolbar.bottom
+            anchors.top: iphoneNote.bottom
             anchors.bottom: parent.bottom
             width: parent.width
 
             Spinner {
                 anchors.centerIn: parent
-                visible: Photos.status === "loading" && Photos.count === 0
+                visible: page.waitingForFirst
+            }
+            Txt {
+                objectName: "photosSlow"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.round(parent.height / 2) + 34
+                width: Math.min(360, parent.width - 40)
+                visible: page.waitingForFirst && page.slow
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                role: "bodySmall"
+                muted: true
+                text: page.iphone ? qsTr("Still loading. Keep NectarLink open on %1.").arg(page.deviceName)
+                                  : qsTr("Still loading. A large library takes a while.")
             }
 
             // Permission / toggle / error state.
@@ -1029,16 +1133,18 @@ Item {
                 iconPath: Icons.photo
                 title: Photos.status === "off" ? qsTr("Photos are off for %1").arg(page.deviceName)
                     : Photos.status === "unsupported" ? qsTr("Allow photos on %1").arg(page.deviceName)
-                    : Photos.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+                    : Photos.status === "offline" ? (page.asleep ? Iphone.asleepTitle(page.deviceName)
+                        : qsTr("%1 isn't connected").arg(page.deviceName))
                     : qsTr("Couldn't load photos")
                 body: Photos.status === "off"
                     ? qsTr("Turn on Photos in Settings.")
                     : Photos.status === "unsupported"
                       ? qsTr("Allow photos on %1.").arg(page.deviceName)
                       : Photos.status === "offline"
-                        ? qsTr("Connect %1 to view photos.").arg(page.deviceName)
+                        ? (page.asleep ? qsTr("Open NectarLink on it to see its photos here.")
+                            : qsTr("Connect %1 to view photos.").arg(page.deviceName))
                         : qsTr("Couldn't load photos.")
-                offline: Photos.status === "offline"
+                offline: Photos.status === "offline" && !page.asleep
                 actionText: Photos.status === "failed" ? qsTr("Try again") : ""
                 onAction: Photos.refresh()
                 LockChip {

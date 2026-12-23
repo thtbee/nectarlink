@@ -155,7 +155,7 @@ impl qobject::TextsBackup {
             let phones: Vec<_> = s
                 .devices
                 .iter()
-                .filter(|d| !d.is_pc())
+                .filter(|d| !d.is_pc() && !s.rules_out(&d.id, "messages.backup"))
                 .map(|d| {
                     (
                         d.id,

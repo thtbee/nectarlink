@@ -550,7 +550,7 @@ fn send(device: String, paths: Vec<PathBuf>) {
         match node.send_files(id, outgoing).await {
             Ok(transfer_id) => {
                 let _ = crate::bridge::app::show_offline_queued_toast(id, Some(transfer_id.clone()));
-                track(transfer_id, name);
+                track(transfer_id, id, name);
             }
             Err(Error::Denied) => failed(
                 &tr!("SendTo", "Couldn't send to %1", name),
@@ -579,7 +579,7 @@ fn failed(title: &str, body: &str) {
     });
 }
 
-fn track(id: String, device_name: String) {
+fn track(id: String, device: DeviceId, device_name: String) {
     let mut tracked = lock(&TRACKED);
     let map = tracked.get_or_insert_default();
     map.insert(id.clone(), Tracked { device_name: device_name.clone(), shown: None });
@@ -596,7 +596,7 @@ fn track(id: String, device_name: String) {
             device: TOAST_GROUP.into(),
             key: id,
             title,
-            body: tr!("SendTo", "%1 is offline. Will send when it's back.", device_name),
+            body: crate::bridge::app::queued_for(&device, &device_name),
             attribution: "NectarLink".into(),
             icon: None,
             image: None,
@@ -648,9 +648,7 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
                 status: match transfer.state {
                     TransferState::Paused => tr!("SendTo", "Paused"),
                     TransferState::Waiting if transfer.reading.is_some() => tr!("SendTo", "Preparing…"),
-                    TransferState::Waiting => {
-                        tr!("SendTo", "%1 is offline. Will send when it's back.", device)
-                    }
+                    TransferState::Waiting => crate::bridge::app::queued_for(&transfer.device, &device),
                     TransferState::Requested => tr!("SendTo", "Waiting for %1…", device),
                     _ => tr!("SendTo", "Sending to %1…", device),
                 },

@@ -169,6 +169,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Clipboard", "Update NectarLink on %1 to send it images."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "What you copied came from an excluded app, so it wasn't sent."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "What you copied is marked private by its app, so it wasn't sent."), // desktop/app/src/clipboard.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "%1 (asleep)"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "%1 (offline)"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "%1 · Clone"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "%1 · Work"), // desktop/app/src/command_palette/candidates.rs
@@ -431,11 +432,13 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("DisconnectAlerts", "Your phone"), // desktop/app/src/disconnect_alerts.rs
     QT_TRANSLATE_NOOP("DiscordPresence", "via NectarLink"), // desktop/app/src/discord_presence.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 Mbit/s up, %2 Mbit/s down"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 Open NectarLink on it and keep both on the same network."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 Open NectarLink on the phone and keep both on the same network. If the phone asks to run in the background, allow it."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 announces itself at %2, which isn't in a private range such as 192.168.x.x. NectarLink connects on such a network once both apps are up to date. Until then, turn on Connect over mobile data on both, or connect with a USB cable."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 days ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 doesn't have this PC in its list of devices any more, so this PC stopped connecting to it. Pair them again, or remove %1 on this PC too."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 hours ago"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 is asleep, which is normal"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is connected"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is connected over the internet, not directly"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is on this Wi-Fi at an address outside the usual home ranges"), // desktop/app/src/doctor.rs
@@ -469,6 +472,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "Install them from Settings › Install on a phone. Turn on USB debugging on the phone."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Install v4l2loopback-dkms, then restart, so apps can use your phone as a camera."), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "It hasn't connected yet."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "It's only connected while NectarLink is open on it. What you send waits until then."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Keep %1 reachable in the background (%2)"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Last seen %1."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink can't show its icon in the top bar"), // desktop/app/src/linux/doctor.rs
@@ -544,6 +548,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "adb isn't running"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "an hour ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "just now"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Errors", "%1 is asleep. Open NectarLink on it and try again."), // desktop/app/src/sleepers.rs
     QT_TRANSLATE_NOOP("Errors", "%1 items already wait to be sent, and %2 is the most. Wait for them or cancel some before sending more."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "Something went wrong: %1"), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "That device doesn't encrypt what you send. To send to it anyway, use the LocalSend card on Home."), // desktop/app/src/bridge/app/errors.rs
@@ -996,6 +1001,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Photos", "Select at most %1 items at once."), // desktop/app/src/photos/actions.rs
     QT_TRANSLATE_NOOP("Photos", "Select at most %1 items to share at once."), // desktop/app/src/photos/share.rs
     QT_TRANSLATE_NOOP("Photos", "That photo isn't on the phone anymore."), // desktop/app/src/photos/share.rs
+    QT_TRANSLATE_NOOP("Photos", "The iPhone kept them."), // desktop/app/src/photos/actions.rs
     QT_TRANSLATE_NOOP("Photos", "The phone doesn't share photos or files with this PC."), // desktop/app/src/photos/actions.rs
     QT_TRANSLATE_NOOP("Photos", "The phone isn't connected right now."), // desktop/app/src/photos/viewer.rs
     QT_TRANSLATE_NOOP("Photos", "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."), // desktop/app/src/photos/actions.rs
@@ -1047,6 +1053,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("ReportRequests", "Your report was closed"), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 doesn't accept files from this PC."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 files"), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "%1 is asleep. Sends when you open NectarLink on it."), // desktop/app/src/sleepers.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 is offline. Will send when it's back."), // desktop/app/src/bridge/app/toasts.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 is out of space."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 of %2"), // desktop/app/src/send_to.rs
@@ -1188,6 +1195,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "%1 and %2 more"), // desktop/app/src/bridge/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 files"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 items"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "%1 waited two weeks for %2 and was dropped."), // desktop/app/src/sleepers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 wants to send %2"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "1 file"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Accept"), // desktop/app/src/transfers.rs
@@ -1201,6 +1209,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "Device unreachable"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Document handoff"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Expired (camera requests expire after 2 minutes)"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Expired (waited more than 14 days)"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Expired (waited more than 24 hours)"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Expired (waited more than 7 days)"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "File sharing is disabled for this device"), // desktop/app/src/transfers.rs
@@ -1215,9 +1224,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "Nearby device"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Not a paired device. Accept to save to %1."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Not enough space on the other device"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Not sent to %1"), // desktop/app/src/sleepers.rs
     QT_TRANSLATE_NOOP("Transfers", "Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Open"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Scan document with phone"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Send again"), // desktop/app/src/sleepers.rs
     QT_TRANSLATE_NOOP("Transfers", "Show in folder"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Take photo with phone"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Task finished"), // desktop/app/src/transfers.rs

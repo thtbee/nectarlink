@@ -105,7 +105,7 @@ When you send files, folders, clipboard items, links, `Handoff` documents, or `n
    - Photo and scan requests: **2 minutes**
    - Links, clipboard items, and task alerts: **24 hours**
    - Files and folders: **7 days**
-   - For an iPhone, which connects only when you open NectarLink on it: files, folders and links **14 days**. The PC tells you when one was dropped.
+   - For an iPhone, which connects only while NectarLink is open on it: files, folders, recordings, documents and links **14 days**. The PC tells you when one runs out of time, with **Send again**.
 6. **Cancelling**: Click **Cancel** next to any single item or **Cancel all**. Cancelling a transfer that is already in progress stops it on both sides and deletes any `.part` staging file on the receiver.
 7. As soon as the target device reconnects, queued items go automatically in the order they were queued. Files and folders go one after another, while clipboard items, links and alerts go alongside them in their own order, so a large file never holds up a copied text. Links never repeat: a link sent while the device is offline waits in the queue and opens once when it reconnects, while one that already went out before a connection dropped is not sent a second time. A waiting link that went out but got no answer shows as failed in the queue: send it again if it didn't open.
 

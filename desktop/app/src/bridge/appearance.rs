@@ -377,6 +377,8 @@ mod tests {
             power: nectarlink_core::PowerLevel::Basic,
             reconnect: true,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
             proximity: None,
         };
         // The stale pairing is listed first and has its own (old) color.
@@ -482,6 +484,8 @@ mod tests {
             power: nectarlink_core::PowerLevel::Basic,
             reconnect: true,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
             proximity: None,
         }
     }

@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **The PC app is ready for iPhones.** It offers only what an iPhone can do and says why for the rest, shows
+  one as **Asleep** instead of offline while its app isn't open, and keeps files and links for it for two
+  weeks. The iPhone app itself comes later.
 - **A to-do list on the Desk clock.** Tap the clock, then **Tasks**. Give a task a time and the phone
   reminds you, or rings until you stop it. Tasks stay on your phone. Thanks to
   [@hichamb1](https://github.com/hichamb1) for the idea

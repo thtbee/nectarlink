@@ -130,6 +130,33 @@ Item {
         { key: "faq", label: qsTr("FAQ") }
     ]
 
+    // The device shown is an iPhone: what it needs differs, and so does what
+    // it does without a feature of its own to ask the core about.
+    readonly property bool iphone: Iphone.is(guide.deviceId)
+    readonly property var iphoneFeatures: ({
+        quick_actions: { state: "unsupported", reason: "iphone", feature: "toggles.volume" },
+        speaker: { state: "unsupported", reason: "iphoneLater" },
+        desk_mode: { state: "unsupported", reason: "iphoneLater" }
+    })
+    // Why an iPhone doesn't do a feature of the guide, or null when it does.
+    function iphoneState(item) {
+        if (!guide.iphone || item.localAlways || item.wolCheck)
+            return null
+        const state = iphoneFeatures[item.id] || (item.capKey && AppController.capsRevision >= 0
+            ? AppController.featureState(guide.deviceId, item.capKey) : null)
+        return Iphone.out(state) ? state : null
+    }
+    // What a feature needs: on an iPhone no power level, and never an
+    // Android permission.
+    function needsFor(item) {
+        const state = iphoneState(item)
+        if (state !== null)
+            return Iphone.words(state, item.capKey)
+        if (guide.iphone && item.id === "clipboard")
+            return qsTr("Clipboard on in Settings › Clipboard. What you copy on the iPhone comes over when you send it.")
+        return item.needsLabel
+    }
+
     readonly property var allFeatures: [
         {
             id: "notifications",
@@ -549,6 +576,9 @@ Item {
                 return { label: qsTr("Ready on PC"), tone: "available", visible: true }
             return { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }
+        const iphoneState = guide.iphoneState(item)
+        if (iphoneState !== null)
+            return { label: Iphone.label(iphoneState), tone: "off", visible: guide.hasConnectedPhone || Iphone.asleep(guide.deviceId) }
         if (item.prefKey && item.prefKey !== "") {
             // On a Mac the Island is also on in the menu bar unless the icon is hidden.
             let on = Boolean(Preferences[item.prefKey])
@@ -968,7 +998,7 @@ Item {
 
                             Txt {
                                 Layout.fillWidth: true
-                                text: modelData.needsLabel
+                                text: guide.needsFor(modelData)
                                 role: "caption"
                                 muted: true
                                 elide: Text.ElideRight

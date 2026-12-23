@@ -174,6 +174,7 @@ QtObject {
     property bool hideFromScreenCapture: false
     property bool hideFromScreenCaptureSupported: false
     property bool clearPhotoThumbnailsOnDisconnect: false
+    property bool iphonePhotosAsJpeg: false
     property bool rightClickLongPress: false
     property bool hideMirrorToolbar: false
     property bool mirrorToolbarBottom: false

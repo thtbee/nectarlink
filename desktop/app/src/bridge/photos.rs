@@ -61,6 +61,8 @@ pub mod qobject {
         /// The photo `prepareDrag` was last asked for, once it's here.
         #[qproperty(QString, drag_ready, cxx_name = "dragReady")]
         #[qproperty(QString, save_folder, cxx_name = "saveFolder")]
+        /// The phone's user chose which photos it shares: there are more.
+        #[qproperty(bool, limited)]
         #[qproperty(i32, revision)]
         type Photos = super::PhotosRust;
     }
@@ -155,6 +157,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "saveItems"]
         fn save_items(self: &Photos, ids: &QStringList, folder_url: &QString);
+        /// `saveItems`, with an iPhone's HEIC photos as JPEG this time.
+        #[qinvokable]
+        #[cxx_name = "saveItemsAsJpeg"]
+        fn save_items_as_jpeg(self: &Photos, ids: &QStringList, folder_url: &QString);
         #[qinvokable]
         #[cxx_name = "saveRotated"]
         fn save_rotated(self: &Photos, id: &QString, folder_url: &QString, quarter_turns: i32);
@@ -167,6 +173,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "dismissDownload"]
         fn dismiss_download(self: &Photos);
+        /// Stops a save that waits for its phone to be awake.
+        #[qinvokable]
+        #[cxx_name = "cancelWaitingSave"]
+        fn cancel_waiting_save(self: &Photos);
         #[qinvokable]
         #[cxx_name = "showDownloadedFiles"]
         fn show_downloaded_files(self: &Photos);
@@ -222,6 +232,7 @@ pub struct PhotosRust {
     busy_item: QString,
     drag_ready: QString,
     save_folder: QString,
+    limited: bool,
     revision: i32,
     rows: Vec<ItemRow>,
     last_albums: String,
@@ -322,6 +333,7 @@ impl qobject::Photos {
         self.as_mut().set_download_progress(QString::from(&view.download.to_string()));
         self.as_mut().set_busy_item(QString::from(&view.busy_item));
         self.as_mut().set_save_folder(QString::from(&view.save_folder));
+        self.as_mut().set_limited(view.limited);
         self.as_mut().set_drag_ready(QString::from(&view.drag_ready));
 
         let root = QModelIndex::default();
@@ -507,6 +519,16 @@ impl qobject::Photos {
             QList::<QString>::from(ids).iter().map(String::from).filter(|id| !id.is_empty()).collect();
         let folder = folder_from_url(folder_url);
         photos::save_items(list, folder);
+    }
+
+    pub fn save_items_as_jpeg(&self, ids: &QStringList, folder_url: &QString) {
+        let list: Vec<String> =
+            QList::<QString>::from(ids).iter().map(String::from).filter(|id| !id.is_empty()).collect();
+        photos::save_items_as_jpeg(list, folder_from_url(folder_url));
+    }
+
+    pub fn cancel_waiting_save(&self) {
+        photos::cancel_held_download();
     }
 
     pub fn save_rotated(&self, id: &QString, folder_url: &QString, quarter_turns: i32) {

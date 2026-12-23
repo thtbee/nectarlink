@@ -103,7 +103,9 @@ mod tests {
             album: Some("b1".into()),
         };
         assert!(!format!("{item:?}").contains("secret_photo"));
-        let env = Envelope::new(types::PHOTOS_ITEMS, &PhotoItems { items: vec![item.clone()] }).unwrap();
+        let env =
+            Envelope::new(types::PHOTOS_ITEMS, &PhotoItems { items: vec![item.clone()], limited: false })
+                .unwrap();
         let back: PhotoItems = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back.items, vec![item]);
 
@@ -117,6 +119,25 @@ mod tests {
         assert_eq!(single.requested_ids(), vec!["p1".to_owned()]);
         let multi = PhotoGet { ids: vec!["p1".into(), "p2".into()], ..Default::default() };
         assert_eq!(multi.requested_ids(), vec!["p1".to_owned(), "p2".to_owned()]);
+    }
+
+    #[test]
+    fn a_page_says_when_the_user_chose_the_photos() {
+        #[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
+        struct Before {
+            items: Vec<PhotoItem>,
+        }
+        let limited = PhotoItems { items: Vec::new(), limited: true };
+        let env = Envelope::new(types::PHOTOS_ITEMS, &limited).unwrap();
+        let env = Envelope::from_cbor(&env.to_cbor()).unwrap();
+        assert_eq!(env.body::<PhotoItems>().unwrap(), limited);
+        assert_eq!(env.body::<Before>().unwrap(), Before::default(), "an older PC reads the page");
+
+        // All of them: the same bytes as ever, and an older phone's page reads as all.
+        let all = Envelope::new(types::PHOTOS_ITEMS, &PhotoItems::default()).unwrap();
+        let old = Envelope::new(types::PHOTOS_ITEMS, &Before::default()).unwrap();
+        assert_eq!(all.body_value().unwrap(), old.body_value().unwrap());
+        assert!(!old.body::<PhotoItems>().unwrap().limited);
     }
 
     #[test]
@@ -152,6 +173,14 @@ mod tests {
             Envelope::new(types::PHOTOS_GET, &to_keep).unwrap().body_value().unwrap(),
             Envelope::new(types::PHOTOS_GET, &OldGet { id: "p1".into() }).unwrap().body_value().unwrap()
         );
+
+        // As JPEG, for keeping: a phone that doesn't know the word sends the file as it is.
+        let as_jpeg = PhotoGet { id: "p1".into(), jpeg: true, ..Default::default() };
+        let env = Envelope::new(types::PHOTOS_GET, &as_jpeg).unwrap();
+        let back: PhotoGet = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, as_jpeg);
+        let old: Before = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!((old.id.as_str(), old.ids.len()), ("p1", 0));
 
         let messy = PhotoGet {
             shows: vec![

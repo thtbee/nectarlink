@@ -18,7 +18,7 @@ Item {
     readonly property string name: ChatModel.deviceName.length > 0 ? ChatModel.deviceName : deviceName
     readonly property bool canWrite: ChatModel.online && ChatModel.supported
     // Why nothing can be written now ("" when it can).
-    readonly property string reason: !ChatModel.online ? qsTr("%1 isn't connected").arg(page.name)
+    readonly property string reason: !ChatModel.online ? (Iphone.asleep(page.deviceId) ? Iphone.asleepTitle(page.name) : qsTr("%1 isn't connected").arg(page.name))
         : !ChatModel.supported ? qsTr("Update NectarLink on %1 to chat").arg(page.name)
         : ""
     // The note of this PC's being changed in the box ("" for none).

@@ -424,6 +424,8 @@ pub mod qobject {
         #[qproperty(bool, hide_from_screen_capture)]
         /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects.
         #[qproperty(bool, clear_photo_thumbnails_on_disconnect)]
+        /// Save an iPhone's HEIC photos as JPEG.
+        #[qproperty(bool, iphone_photos_as_jpeg)]
         /// Goes up whenever a phone's Home layout changes (#476).
         #[qproperty(i32, home_layout_revision, cxx_name = "homeLayoutRevision")]
         /// The Home being arranged has a change to undo.
@@ -1083,6 +1085,7 @@ pub struct PreferencesRust {
     hide_from_screen_capture_supported: bool,
     hide_from_screen_capture: bool,
     clear_photo_thumbnails_on_disconnect: bool,
+    iphone_photos_as_jpeg: bool,
     /// What the user chose (`start_with_windows` shows the default until then).
     start_choice: Option<bool>,
     /// A value `start_with_windows` is put back to after the system refused
@@ -2535,6 +2538,7 @@ impl qobject::Preferences {
             hide_from_screen_capture: p.hide_from_screen_capture,
             ring_sound: p.ring_sound.clone(),
             clear_photo_thumbnails_on_disconnect: p.clear_photo_thumbnails_on_disconnect,
+            iphone_photos_as_jpeg: p.iphone_photos_as_jpeg,
         }
     }
 
