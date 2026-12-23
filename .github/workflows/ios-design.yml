@@ -9,7 +9,7 @@ name: iOS design
 on:
   push:
     # Not on every branch of the app: one that merges the package would photograph it again.
-    branches: [feat/ios]
+    branches: [feat/ios, ios/design]
     paths:
       - ios/Packages/NectarlinkDesign/**
       - ios/Resources/**
