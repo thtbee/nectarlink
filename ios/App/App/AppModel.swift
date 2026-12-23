@@ -72,6 +72,8 @@ final class AppModel {
     let notifier = Notifier()
     /// Asks before a PC is unlocked.
     let unlockDesk = UnlockDesk()
+    /// What of this iPhone its PCs may look at.
+    let access: PCAccess
     /// File transfers, newest first: running ones and the latest finished.
     private(set) var transfers: [Transfer] = []
     /// The last thing that didn't work, until it's shown and put away.
@@ -113,6 +115,7 @@ final class AppModel {
         let shared = shared ?? defaults
         self.defaults = defaults
         self.shared = shared
+        access = PCAccess(defaults: defaults)
         selectedID = defaults.string(forKey: Self.selectedKey)
         deviceName = defaults.string(forKey: Self.nameKey) ?? ThisDevice.defaultName
         usesMobileData = defaults.bool(forKey: Self.mobileDataKey)

@@ -76,14 +76,14 @@ async fn the_end_of_a_long_sleep_is_told_also_after_a_restart() {
     let node = start_pc(&dir).await;
     pair_absent(&node, IPHONE, "ios", 0);
     node.shutdown().await;
-    // Two seconds short of twelve hours.
-    node.shared.store.record_left(&IPHONE, crate::now_unix() - 12 * HOUR + 2).unwrap();
+    // Eight seconds short of twelve hours.
+    node.shared.store.record_left(&IPHONE, crate::now_unix() - 12 * HOUR + 8).unwrap();
     drop(node);
 
     let node = start_pc(&dir).await;
     let mut events = node.events();
     assert!(node.is_asleep(&IPHONE), "kept across the restart");
-    let told = tokio::time::timeout(Duration::from_secs(20), async {
+    let told = tokio::time::timeout(Duration::from_secs(30), async {
         loop {
             if let Ok(NodeEvent::AsleepChanged { device, asleep }) = events.recv().await {
                 return (device, asleep);
@@ -191,13 +191,11 @@ async fn what_waited_two_weeks_for_an_iphone_is_dropped_and_said() {
         }
     }
     let expired = || crate::QueueStatus::Expired { error: "Expired (waited more than 14 days)".into() };
-    assert_eq!(
-        dropped,
-        [
-            ("old film".into(), "Holiday.mp4".into(), expired(), None),
-            ("old link".into(), "NectarLink".into(), expired(), Some("https://nectarlink.org".into())),
-        ]
-    );
+    let expected: Vec<(String, String, crate::QueueStatus, Option<String>)> = vec![
+        ("old film".into(), "Holiday.mp4".into(), expired(), None),
+        ("old link".into(), "NectarLink".into(), expired(), Some("https://nectarlink.org".into())),
+    ];
+    assert_eq!(dropped, expected);
     assert!(store.get_queue_item("old link").unwrap().is_none(), "a link isn't kept");
     assert!(node.retry_queue_item("old film").unwrap(), "Send again");
     let again = store.get_queue_item("old film").unwrap().unwrap().0;

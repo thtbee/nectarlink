@@ -91,10 +91,15 @@ struct PlatformTests {
         let shown = Box<[URL]>([])
         let records = UnlockRecords(file: try temporaryFolder().appending(path: "keys"))
         let platform = IOSPlatform(
-            screens: .init(ring: { _ in }, link: { _, url in shown.value.append(url) }, task: { _, _ in }),
+            screens: .init(ring: { _ in }, link: { _, url in shown.value.append(url) }, task: { _, _ in }, photosAskedFor: {}),
             unlock: UnlockKeys(chip: FakeChip(), records: records, prompter: UnlockPrompter(desk: await UnlockDesk())),
+            photos: PhotoLibrary(exports: .temporaryDirectory), book: ContactBook(), isShared: { _ in false },
             openFile: { _ in nil }, facts: { nil }
         )
+        // Turned off, nothing is read, whatever iOS allows.
+        #expect(throws: ReadFailure.self) { try platform.photoAlbums() }
+        #expect(platform.contacts(query: nil, offset: 0, limit: 10).isEmpty)
+        #expect(platform.backupContacts(after: 0, limit: 10, seen: nil)?.readable == false)
         #expect(platform.openLink(fromId: "pc", url: "https://nectarlink.org"))
         #expect(!platform.openLink(fromId: "pc", url: "tel:123"))
         #expect(!platform.openLink(fromId: "pc", url: "javascript:alert(1)"))

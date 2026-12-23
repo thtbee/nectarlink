@@ -586,3 +586,69 @@ async fn a_paired_pc_that_went_back_to_an_old_version_is_left_alone() {
     let row = shown(&phone, pc_id);
     assert!(!row.too_old && row.reconnect, "{row:?}");
 }
+
+/// `nectarlink` 0.1.7 as it was released, stopped when this goes.
+struct Released(std::process::Child);
+
+impl Drop for Released {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn released(dir: &TempDir) -> std::process::Command {
+    let program = std::env::var_os("NECTARLINK_0_1_7").expect("NECTARLINK_0_1_7 names the 0.1.7 program");
+    let mut command = std::process::Command::new(program);
+    command.arg("--data-dir").arg(dir.path()).args(["--name", "Old PC", "--no-lan"]);
+    command.stdin(std::process::Stdio::null());
+    command
+}
+
+/// The real 0.1.7, not this build pretending to be: an iPhone doesn't pair with it and it
+/// keeps nothing, its code stays valid, and an Android phone of this version pairs and
+/// connects with that code. 0.1.7 has never heard of any of this.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the 0.1.7 program in NECTARLINK_0_1_7, and NECTARLINK_LOOPBACK_ONLY=0 as it isn't on loopback"]
+async fn the_released_0_1_7_is_too_old_for_an_iphone_and_not_for_an_android_phone() {
+    use std::io::BufRead;
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut old = Released(released(&dir).arg("pair").stdout(std::process::Stdio::piped()).spawn().unwrap());
+    let mut lines = std::io::BufReader::new(old.0.stdout.take().unwrap()).lines();
+    let link = with_timeout(
+        "0.1.7 shows a link",
+        tokio::task::spawn_blocking(move || {
+            let link = lines.by_ref().map_while(Result::ok).find_map(|line| {
+                let at = line.find("nectarlink://pair")?;
+                Some(line[at..].trim_end_matches('"').to_owned())
+            });
+            // Whatever it says later has to go somewhere.
+            std::thread::spawn(move || lines.for_each(drop));
+            link.expect("a pairing link")
+        }),
+    )
+    .await
+    .unwrap();
+
+    let mut phone = iphone().await;
+    let result = with_timeout("join", phone.node.pairing_join(&link)).await;
+    assert!(
+        matches!(result, Err(Error::VersionTooOld { side: nectarlink_core::Side::Remote })),
+        "{result:?}"
+    );
+    too_old(&mut phone).await;
+    assert!(phone.node.paired_devices().unwrap().is_empty());
+    assert!(old.0.try_wait().unwrap().is_none(), "0.1.7 still waits with the same code");
+
+    let mut android = device("Pixel", DeviceKind::Phone).await;
+    with_timeout("join", android.node.pairing_join(&link)).await.expect("0.1.7 pairs with an Android phone");
+    let pc = android.node.paired_devices().unwrap().pop().expect("paired").id;
+    wait_online_after_start(&mut android, pc).await;
+    eventually("0.1.7 is done", || old.0.try_wait().unwrap().is_some()).await;
+    assert!(old.0.wait().unwrap().success());
+
+    let listed = released(&dir).args(["devices", "--wait", "0"]).output().unwrap();
+    let listed = String::from_utf8_lossy(&listed.stdout).into_owned();
+    assert!(listed.contains("Pixel") && !listed.contains("iPhone"), "what 0.1.7 kept: {listed}");
+}

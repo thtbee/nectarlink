@@ -10,6 +10,8 @@ struct Arrival: Identifiable, Equatable, Sendable {
         case task(TaskNotify)
         /// The PC is making a problem report and asks for this iPhone's activity log.
         case logRequest
+        /// The PC would like to show this iPhone's photos or contacts.
+        case accessRequest(PCAccess.Thing)
     }
 
     let id: String
@@ -17,7 +19,7 @@ struct Arrival: Identifiable, Equatable, Sendable {
     let pcName: String
     let kind: Kind
 
-    /// One line about it. `nil` for a task that still runs: nothing to say yet.
+    /// One line about it.
     var text: String {
         switch kind {
         case .link(let url):
@@ -28,6 +30,10 @@ struct Arrival: Identifiable, Equatable, Sendable {
             } else {
                 String(localized: "arrival.task_done", defaultValue: "\(task.title) is done on \(pcName).")
             }
+        case .accessRequest(.photos):
+            String(localized: "arrival.photos_request", defaultValue: "\(pcName) would like to show this iPhone's photos.")
+        case .accessRequest(.contacts):
+            String(localized: "arrival.contacts_request", defaultValue: "\(pcName) would like to show this iPhone's contacts.")
         case .logRequest:
             String(localized: "arrival.log_request", defaultValue: "\(pcName) is making a problem report. Share this iPhone's NectarLink log with it?")
         }

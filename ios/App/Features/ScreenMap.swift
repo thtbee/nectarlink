@@ -7,17 +7,33 @@ enum ScreenMap {
     @ViewBuilder
     static func root(_ tab: Router.Tab) -> some View {
         switch tab {
-        case .home: Text(verbatim: "Home")
-        case .remote: Text(verbatim: "Remote")
-        case .settings: Text(verbatim: "Settings")
+        case .home: HomeScreen()
+        case .remote: RemoteScreen()
+        case .settings: SettingsScreen()
         }
     }
 
     @ViewBuilder
     static func screen(_ destination: Router.Destination) -> some View {
         switch destination {
+        case .timeline: TimelineScreen()
+        case .clipboard: ClipboardScreen()
+        case .chat(let pc): ChatScreen(pcID: pc)
+        case .pcControls(let pc): PcControlsScreen(pcID: pc)
+        case .deck(let pc): DeckScreen(pcID: pc)
+        case .pc(let pc): PCPage(pcID: pc)
         case .received: ReceivedScreen()
-        default: Text(verbatim: String(describing: destination))
+        case .appearance: AppearanceScreen()
+        case .connection: ConnectionScreen()
+        case .files: FilesSettingsScreen()
+        case .onPC(let thing): OnPCScreen(thing: thing)
+        case .shortcuts: ShortcutsScreen()
+        case .help: HelpScreen()
+        case .doctor: DoctorScreen()
+        case .report: ReportScreen()
+        case .yourReports: YourReportsScreen()
+        case .about: AboutScreen()
+        case .licences: LicencesScreen()
         }
     }
 
@@ -26,11 +42,11 @@ enum ScreenMap {
         switch sheet {
         case .pair: PairScreen()
         case .pairFromLink(let link): PairScreen(link: link)
+        case .pcPicker: PCPicker()
         case .sendFiles: SendFilesSheet()
         case .sendPhotos: SendPhotosSheet()
         case .sendWaiting: SendWaitingSheet()
         case .scan: ScanSheet()
-        default: Text(verbatim: String(describing: sheet))
         }
     }
 }

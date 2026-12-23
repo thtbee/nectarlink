@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import BackgroundTasks
+import Contacts
 import Foundation
 import LocalAuthentication
 import NectarlinkCore
@@ -18,6 +18,12 @@ final class AppServices {
     let pairing: PairingFlow
 
     private let ringer = Ringer()
+    private let photos: PhotoLibrary
+    private let book = ContactBook()
+    private var photoChanges: PhotoChanges?
+    private var catchUp: [PCAccess.Thing: Task<Void, Never>] = [:]
+    /// Photos up to here were offered to the PCs.
+    private var photosSeen = Date.now
     private let snapshots: SnapshotWriter
     /// Calls into the core about what Bonjour finds, in order and off the main thread.
     private let sightings = DispatchQueue(label: "app.nectarlink.sightings")
@@ -59,8 +65,6 @@ final class AppServices {
         // What the made-up core sends, the pairing screen hears too.
         model.observe { [weak self] event in self?.pairing.note(event) }
         PreviewModel.prepare(pairing, router, state)
-        TransferCenter.shared.attach(model, router: router) {}
-        FilesPreview.prepare(model, router)
     }
     #endif
 
@@ -70,7 +74,12 @@ final class AppServices {
         let defaults = model.defaults
         let vault = KeyVault(data: folders.data)
         let desk = model.unlockDesk, arrivals = model.arrivals, notifier = model.notifier
-        let ringer = ringer, notes = notes
+        let access = model.access
+        let ringer = ringer, notes = notes, book = book
+        let photos = PhotoLibrary(exports: .temporaryDirectory.appending(path: "photos", directoryHint: .isDirectory))
+        self.photos = photos
+        // `UserDefaults` may be read on any thread, only its type doesn't say so.
+        nonisolated(unsafe) let sharedDefaults = defaults
 
         let platform = IOSPlatform(
             screens: .init(
@@ -95,13 +104,17 @@ final class AppServices {
                     guard !task.active else { return }
                     arrivals.add(arrival)
                     Self.notify(notifier, arrival, opens: .home)
-                }
+                },
+                photosAskedFor: { access.photosWereAskedFor() }
             ),
             unlock: UnlockKeys(
                 chip: SecureEnclaveChip(),
                 records: UnlockRecords(file: folders.data.appending(path: "unlock-keys.json", directoryHint: .notDirectory)),
                 prompter: UnlockPrompter(desk: desk)
             ),
+            photos: photos,
+            book: book,
+            isShared: { PCAccess.isShared($0, in: sharedDefaults) },
             openFile: { OutgoingSources.shared.open($0) },
             facts: { PhoneReport.make(notes.value.withLock { $0 }) }
         )
@@ -129,7 +142,7 @@ final class AppServices {
                         awayMode: mobileData,
                         downloadsDir: folders.received.path(percentEncoded: false),
                         usbPort: nil,
-                        capabilities: IOSCapabilities.now(canUnlock: Self.hasBiometrics),
+                        capabilities: Self.capabilities(sharedDefaults),
                         lanDiscovery: false
                     ),
                     platform: platform,
@@ -139,18 +152,18 @@ final class AppServices {
             },
             setKeyAside: { try setDeviceKeyAside(dataDir: folders.data.path(percentEncoded: false)) }
         )
-        lifecycle = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
+        let life = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
+        lifecycle = life
         snapshots = SnapshotWriter(file: isPreview ? nil : AppGroup.snapshot) {
             Task { @MainActor in ControlCenter.shared.reloadAllControls() }
         }
-        let lifecycle = lifecycle
         #if DEBUG
         if isPreview {
             pairing = PairingFlow(model: model, mayStart: { model.node != nil }, start: { model.startPreview() })
             return
         }
         #endif
-        pairing = PairingFlow(model: model, mayStart: { lifecycle.mayStart }, start: { try await lifecycle.begin() })
+        pairing = PairingFlow(model: model, mayStart: { life.mayStart }, start: { try await life.begin() })
     }
 
     /// Whether this iPhone has Face ID or Touch ID, set up or not.
@@ -158,6 +171,14 @@ final class AppServices {
         let context = LAContext()
         _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
         return context.biometryType != .none
+    }
+
+    nonisolated private static func capabilities(_ defaults: UserDefaults) -> [String] {
+        IOSCapabilities.now(
+            canUnlock: hasBiometrics,
+            photos: PCAccess.isShared(.photos, in: defaults),
+            contacts: PCAccess.isShared(.contacts, in: defaults)
+        )
     }
 
     private static func name(of pc: String, in model: AppModel) -> String {
@@ -175,10 +196,11 @@ final class AppServices {
     private func startWatching() {
         model.pcsChanged = { [weak self] in self?.writeSnapshot() }
         model.observe { [weak self] event in self?.note(event) }
-        let lifecycle = lifecycle
-        lifecycle.holdsNodeAwake = { TransferCenter.shared.holdsNodeAwake }
-        TransferCenter.shared.attach(model, router: router) { lifecycle.workEnded() }
-        PCActionRunner(model: model).activate()
+        let transfers = TransferCenter.shared, lifecycle = lifecycle
+        transfers.attach(model, router: router) { lifecycle.workEnded() }
+        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake }
+        PCActionRunner(model: model) { lifecycle.outsideEnded() }.activate()
+        model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
         lifecycle.onAsleep = { [weak self] in self?.discovery?.stop() }
         model.unlockDesk.notify = { [weak self] question in
@@ -198,6 +220,8 @@ final class AppServices {
         networkWatch = NetworkWatch { [weak self] networks in
             DispatchQueue.main.async { self?.moved(to: networks) }
         }
+        let photos = photos
+        Task.detached(priority: .background) { photos.clearExports() }
         UIDevice.current.isBatteryMonitoringEnabled = true
         let center = NotificationCenter.default
         for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification, .NSProcessInfoPowerStateDidChange] {
@@ -205,6 +229,9 @@ final class AppServices {
                 MainActor.assumeIsolated { self?.reportBattery() }
             })
         }
+        observers.append(center.addObserver(forName: .CNContactStoreDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.changed(.contacts) }
+        })
         observers.append(center.addObserver(
             forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -225,6 +252,7 @@ final class AppServices {
         Task {
             // Changed in Settings meanwhile, perhaps.
             await model.notifier.refresh()
+            model.access.refresh()
             noteFacts()
         }
         // "Local Network" may have been turned on: only looking again tells.
@@ -267,9 +295,17 @@ final class AppServices {
         pairing.note(event)
         switch event {
         case .transfer(let transfer): TransferCenter.shared.apply(transfer)
-        case .queueChanged: TransferCenter.shared.queueChanged()
+        case .queueChanged, .queueDroppedOnUnpair: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):
             let arrival = Arrival(id: "log:\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .logRequest)
+            model.arrivals.add(arrival)
+            Self.notify(model.notifier, arrival, opens: .home)
+        case .permissionAsked(let pc, let what):
+            guard let thing = PCAccess.Thing.allCases.first(where: { what == "permission:\($0.rawValue)" }),
+                  !model.access.isShared(thing) else { return }
+            let arrival = Arrival(
+                id: "access:\(thing.rawValue):\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .accessRequest(thing)
+            )
             model.arrivals.add(arrival)
             Self.notify(model.notifier, arrival, opens: .home)
         case .chatReceived(let pc, let id, let text):
@@ -277,6 +313,50 @@ final class AppServices {
             model.notifier.post(id: "chat:\(id)", title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))
         default: break
         }
+    }
+
+    // MARK: Photos and contacts for PCs
+
+    /// Turned on or off here, or allowed or not in Settings: the PCs hear what there is now.
+    private func accessChanged() {
+        if model.access.isShared(.photos) {
+            if photoChanges == nil {
+                photosSeen = .now
+                photoChanges = PhotoChanges { [weak self] in Task { @MainActor in self?.changed(.photos) } }
+            }
+        } else {
+            photoChanges = nil
+        }
+        book.forget()
+        guard let node = model.node else { return }
+        nonisolated(unsafe) let defaults = model.defaults
+        // The core sends nothing when the list is the one it had.
+        Task.detached { await node.updatePower(power: .notApplicable, capabilities: Self.capabilities(defaults)) }
+    }
+
+    /// Changes come in bursts: one message to the PCs a moment after the last.
+    private func changed(_ thing: PCAccess.Thing) {
+        if thing == .contacts { book.forget() }
+        catchUp[thing]?.cancel()
+        catchUp[thing] = Task {
+            guard (try? await Task.sleep(for: .seconds(1))) != nil, model.access.isShared(thing), let node = model.node else { return }
+            switch thing {
+            case .contacts: await node.contactsChanged()
+            case .photos:
+                await node.photosChanged()
+                await offerNewPhotos(node)
+            }
+        }
+    }
+
+    /// A PC that's connected offers a photo that was just taken right away.
+    private func offerNewPhotos(_ node: NectarlinkNode) async {
+        guard model.pcs.contains(where: \.isConnected) else { return }
+        let photos = photos, since = photosSeen
+        photosSeen = .now
+        await Task.detached {
+            for photo in photos.new(since: since, limit: 3) { try? await node.photoTaken(photo: photo) }
+        }.value
     }
 
     // MARK: Network

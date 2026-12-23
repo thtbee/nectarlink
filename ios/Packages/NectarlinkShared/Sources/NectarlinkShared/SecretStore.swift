@@ -35,7 +35,7 @@ public struct KeychainStore: SecretStore {
         let status = SecItemCopyMatching(query as CFDictionary, &found)
         switch status {
         case errSecSuccess:
-            guard let secret = found as? Data else { throw .failed(errSecInternalError) }
+            guard let secret = found as? Data else { throw .failed(errSecDecode) }
             return secret
         case errSecItemNotFound: return nil
         default: throw Self.error(status)
