@@ -47,6 +47,7 @@ enum ScreenMap {
         case .sendPhotos: SendPhotosSheet()
         case .sendWaiting: SendWaitingSheet()
         case .scan: ScanSheet()
+        case .showScreen(let pc): ShowScreenSheet(pcID: pc)
         }
     }
 }

@@ -74,6 +74,7 @@ final class AppServices {
         }
         TransferCenter.shared.attach(model, router: router) {}
         FilesPreview.prepare(model, router)
+        MirrorPreview.prepare(model, router)
     }
     #endif
 
@@ -115,6 +116,9 @@ final class AppServices {
                     Self.notify(notifier, arrival, opens: .home)
                 },
                 photosAskedFor: { access.photosWereAskedFor() },
+                mirrorAskedFor: { MirrorCenter.shared.requested($0) },
+                mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0) },
+                wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
                 watch: { [router] pc, player, title, file in
                     let offer = WatchOffer(pc: pc, pcName: Self.name(of: pc, in: model), player: player, title: title, file: file)
                     // Somebody just asked for it at the PC: it opens, unless that would close something here.
@@ -199,7 +203,8 @@ final class AppServices {
         IOSCapabilities.now(
             canUnlock: hasBiometrics,
             photos: PCAccess.isShared(.photos, in: defaults),
-            contacts: PCAccess.isShared(.contacts, in: defaults)
+            contacts: PCAccess.isShared(.contacts, in: defaults),
+            screen: IOSCapabilities.showsScreen
         )
     }
 
@@ -220,7 +225,13 @@ final class AppServices {
         model.observe { [weak self] event in self?.note(event) }
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
-        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || WatchWindow.isOpen }
+        let mirror = MirrorCenter.shared
+        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen }
+        mirror.attach(
+            model, openScreen: { [router] in router.sheet = .showScreen($0) },
+            notify: { [notifier = model.notifier] pc, title, text in notifier.post(id: "mirror:\(pc)", title: title, body: text, opens: .home) },
+            workEnded: { lifecycle.workEnded() }
+        )
         PCActionRunner(model: model).activate()
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
