@@ -81,6 +81,11 @@ struct WorkLedger: Equatable, Sendable {
         settle()
     }
 
+    /// Waiting starts now: the app was just given time.
+    mutating func touch(now: Date = .now) {
+        lastMove = now
+    }
+
     /// Starts counting anew once everything is over.
     mutating func reset(now: Date = .now) {
         self = WorkLedger(now: now)

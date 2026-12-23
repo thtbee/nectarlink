@@ -39,6 +39,12 @@ final class OutgoingSources: Sendable {
         var place: Place
     }
 
+    /// Something shared along with the files that isn't one.
+    enum Words: Codable, Equatable, Sendable {
+        case text(String)
+        case link(String)
+    }
+
     struct Batch: Codable, Equatable, Sendable {
         var version = 1
         var id: UUID
@@ -47,10 +53,33 @@ final class OutgoingSources: Sendable {
         var created: Date
         var bookmarks: [Data] = []
         var items: [Item] = []
+        /// Texts and links that still have to go.
+        var words: [Words] = []
         /// The core's transfer, once it has taken the batch.
         var transfer: String?
         /// Another app handed it over, so the PC leaves its clipboard alone.
         var fromApp = false
+
+        init(id: UUID, pc: String, created: Date) {
+            self.id = id
+            self.pc = pc
+            self.created = created
+        }
+
+        /// What an extension left. Its files are in the batch's folder by now.
+        init(_ manifest: OutboxManifest) {
+            self.init(id: manifest.id, pc: manifest.pc ?? "", created: Date(timeIntervalSince1970: Double(manifest.createdMs) / 1000))
+            fromApp = true
+            for item in manifest.items {
+                switch item.kind {
+                case .file:
+                    guard let file = item.file else { continue }
+                    items.append(.init(name: item.name, folder: item.folder, size: item.size, place: .own(file)))
+                case .text: words.append(.text(item.text ?? ""))
+                case .link: words.append(.link(item.text ?? ""))
+                }
+            }
+        }
 
         var bytes: Int64 { items.reduce(0) { $0 + $1.size } }
     }
@@ -149,11 +178,16 @@ final class OutgoingSources: Sendable {
         var untaken: [Batch] = []
         for id in names.compactMap({ UUID(uuidString: $0) }) where !busy.contains(id) {
             guard let batch = batch(id) else {
-                // What an extension left keeps its manifest until it's a batch.
-                if (try? Outbox.manifest(in: folder(id), id: id).get()) == nil { remove(id) }
+                // Taken from an extension, and the app was stopped before it was a batch.
+                if let manifest = try? Outbox.manifest(in: folder(id), id: id).get() {
+                    let batch = Batch(manifest)
+                    if (try? save(batch)) != nil { untaken.append(batch) }
+                } else {
+                    remove(id)
+                }
                 continue
             }
-            if let transfer = batch.transfer {
+            if let transfer = batch.transfer, batch.words.isEmpty {
                 if !active.contains(transfer) { remove(id) }
             } else {
                 untaken.append(batch)
