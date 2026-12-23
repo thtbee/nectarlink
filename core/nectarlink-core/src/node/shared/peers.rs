@@ -230,7 +230,8 @@ impl Shared {
 
     /// Stores a newly paired device and starts keeping it connected.
     pub async fn complete_pairing(self: &Arc<Self>, peer: DeviceId, info: DeviceInfo) -> Result<()> {
-        let info = info.sanitized();
+        // The version was for the pairing alone; each session says it.
+        let info = DeviceInfo { app: None, ..info.sanitized() };
         let paired_at = crate::now_unix();
         let mut reassigned_queue = false;
         // The same physical device paired again (after a reinstall it has a new identity):

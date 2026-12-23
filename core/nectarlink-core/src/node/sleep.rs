@@ -718,7 +718,10 @@ mod tests {
         let usable = |port| usable_addrs(&given, port).iter().map(ToString::to_string).collect::<Vec<_>>();
         assert_eq!(usable(4000), ["192.168.1.20:4000", "[fd00::5]:4000"]);
         assert!(usable(0).is_empty());
-        assert_eq!(usable_addrs(&["::ffff:10.0.0.7".into()], 1), ["10.0.0.7:1".parse().unwrap()]);
+        assert_eq!(
+            usable_addrs(&["::ffff:10.0.0.7".into()], 1),
+            ["10.0.0.7:1".parse::<SocketAddr>().unwrap()]
+        );
     }
 
     #[test]
