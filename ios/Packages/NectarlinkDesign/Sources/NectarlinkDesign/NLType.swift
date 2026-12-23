@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import CoreText
+import SwiftUI
+import UIKit
+
+/// The type scale. Everything grows with the text size chosen in iOS.
+public enum NLTextStyle: CaseIterable, Sendable {
+    /// A page's own title and the PC's name on Home.
+    case display
+    /// The title of a card or a sheet.
+    case title
+    /// A row's or a tile's name.
+    case headline
+    case body
+    /// The line under a row's name.
+    case callout
+    /// A group's name, a chip. Graphite sets it in mono, a short one in capitals.
+    case label
+    case footnote
+    case caption
+    /// Digits and codes someone compares or types.
+    case code
+
+    var base: Font.TextStyle {
+        switch self {
+        case .display: .largeTitle
+        case .title: .title2
+        case .headline: .headline
+        case .body: .body
+        case .callout: .subheadline
+        case .label, .footnote: .footnote
+        case .caption: .caption
+        case .code: .title3
+        }
+    }
+
+    /// The size at the standard text size, in points (Apple's).
+    var size: CGFloat {
+        switch self {
+        case .display: 34
+        case .title: 22
+        case .headline, .body: 17
+        case .callout: 15
+        case .label, .footnote: 13
+        case .caption: 12
+        case .code: 20
+        }
+    }
+}
+
+/// The bundled faces: Graphite's titles and labels. All other text is San Francisco, which has
+/// every language's letters.
+enum Face: String, CaseIterable {
+    case serif = "InstrumentSerif-Regular"
+    case mono = "SpaceMono-Regular"
+    case monoBold = "SpaceMono-Bold"
+
+    /// The faces iOS took. Registered once, the first time one is asked for.
+    private static let available: [Face: CTFont] = {
+        var found: [Face: CTFont] = [:]
+        for face in Face.allCases {
+            guard let url = Bundle.module.url(forResource: face.rawValue, withExtension: "ttf", subdirectory: "Fonts")
+            else { continue }
+            // Fails when it's registered already, which is as good.
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            if let font = UIFont(name: face.rawValue, size: 17) {
+                found[face] = font as CTFont
+            }
+        }
+        return found
+    }()
+
+    /// Whether the face has every letter of `text`. A title half in one face and half in
+    /// another looks broken, so it's all or nothing.
+    func covers(_ text: String) -> Bool {
+        guard let font = Self.available[self] else { return false }
+        let units = Array(text.utf16.filter { $0 != 0x200E && $0 != 0x200F })
+        guard !units.isEmpty else { return true }
+        var glyphs = [CGGlyph](repeating: 0, count: units.count)
+        return CTFontGetGlyphsForCharacters(font, units, &glyphs, units.count)
+    }
+}
+
+/// How `text` is set: its font, spacing and whether it's in capitals.
+struct Typesetting {
+    var font: Font
+    var tracking: CGFloat = 0
+    var capitals = false
+
+    /// The longest label Graphite sets in capitals, in words: a longer one is a sentence.
+    private static let capitalWords = 3
+    /// Instrument Serif is narrow and small on its body: a title in it takes a fifth more.
+    private static let serifScale: CGFloat = 1.2
+
+    init(_ style: NLTextStyle, _ text: String, look: NLLook, bold: Bool = false, isName: Bool = false) {
+        let size = style.size
+        switch (style, look) {
+        case (.display, .graphite), (.title, .graphite):
+            if bold {
+                // Instrument Serif has one weight. For Bold Text, Apple's serif does it better.
+                font = .system(style.base, design: Face.serif.covers(text) ? .serif : .default, weight: .bold)
+            } else if Face.serif.covers(text) {
+                font = .custom(Face.serif.rawValue, size: size * Self.serifScale, relativeTo: style.base)
+            } else {
+                font = .system(style.base, weight: .semibold)
+            }
+        case (.label, .graphite):
+            let face = bold ? Face.monoBold : .mono
+            guard face.covers(text) else {
+                font = .system(style.base, weight: .medium)
+                return
+            }
+            let short = text.split(whereSeparator: \.isWhitespace).count <= Self.capitalWords
+            capitals = short && !isName
+            font = .custom(face.rawValue, size: capitals ? 12 : 13, relativeTo: style.base)
+            tracking = capitals ? 12 * Tokens.graphiteLabelTracking : 0
+        case (.code, .graphite):
+            font = Face.monoBold.covers(text)
+                ? .custom(Face.monoBold.rawValue, size: size, relativeTo: style.base)
+                : .system(style.base, design: .monospaced, weight: .bold)
+            tracking = size * Tokens.codeTracking
+        case (.code, .bloom):
+            font = .system(style.base, design: .monospaced, weight: .bold)
+            tracking = size * Tokens.codeTracking
+        case (.display, .bloom):
+            font = .system(style.base, weight: .bold)
+            tracking = size * Tokens.displayTracking
+        case (.title, .bloom):
+            font = .system(style.base, weight: .bold)
+            tracking = size * Tokens.titleTracking
+        case (.headline, _):
+            font = .system(style.base, weight: .semibold)
+        case (.label, .bloom):
+            font = .system(style.base, weight: .semibold)
+        case (.body, _), (.callout, _), (.footnote, _):
+            font = .system(style.base)
+        case (.caption, _):
+            font = .system(style.base, weight: .medium)
+        }
+    }
+}
+
+/// Text in the look's type. The string decides the face, which is why it isn't a font to put on
+/// any `Text`: Graphite's serif only sets titles it has every letter of.
+public struct NLText: View {
+    private let text: String
+    private let style: NLTextStyle
+    private let isName: Bool
+    @Environment(\.nlTheme) private var theme
+    @Environment(\.legibilityWeight) private var legibilityWeight
+
+    /// - Parameter isName: Something a person chose, such as a PC's name. It never changes case.
+    public init(_ text: String, _ style: NLTextStyle = .body, isName: Bool = false) {
+        self.text = text
+        self.style = style
+        self.isName = isName
+    }
+
+    public var body: some View {
+        let set = Typesetting(style, text, look: theme.look, bold: legibilityWeight == .bold, isName: isName)
+        Text(verbatim: text)
+            .font(set.font)
+            .tracking(set.tracking)
+            .textCase(set.capitals ? .uppercase : nil)
+            .accessibilityLabel(text)
+    }
+}
