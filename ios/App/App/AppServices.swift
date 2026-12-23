@@ -196,6 +196,9 @@ final class AppServices {
     private func startWatching() {
         model.pcsChanged = { [weak self] in self?.writeSnapshot() }
         model.observe { [weak self] event in self?.note(event) }
+        let transfers = TransferCenter.shared, lifecycle = lifecycle
+        transfers.attach(model, router: router) { lifecycle.workEnded() }
+        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake }
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
         lifecycle.onAsleep = { [weak self] in self?.discovery?.stop() }
@@ -284,11 +287,14 @@ final class AppServices {
         Task.detached { node.setLocalNetwork(available: local) }
         reportBattery()
         writeSnapshot()
+        TransferCenter.shared.nodeStarted()
     }
 
     private func note(_ event: Event) {
         pairing.note(event)
         switch event {
+        case .transfer(let transfer): TransferCenter.shared.apply(transfer)
+        case .queueChanged, .queueDroppedOnUnpair: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):
             let arrival = Arrival(id: "log:\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .logRequest)
             model.arrivals.add(arrival)

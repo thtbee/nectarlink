@@ -31,13 +31,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     /// Shortcut.
     let stage = Stage()
 
-    /// Upright, unless a screen that also works on its side is open.
-    static var allowedOrientations: UIInterfaceOrientationMask = .portrait
-
     func application(
         _ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?
     ) -> UIInterfaceOrientationMask {
-        Self.allowedOrientations
+        ScreenTurning.allowed
     }
 
     func application(
