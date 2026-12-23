@@ -140,7 +140,7 @@
     <string name="elevated_shizuku_waiting">در انتظار Shizuku. آن را در برنامه Shizuku شروع کنید و بعد NectarLink را باز کنید.</string>
     <string name="elevated_shizuku_not_running">‏Shizuku در حال اجرا نیست. آن را در برنامه Shizuku شروع کنید و دوباره امتحان کنید.</string>
     <string name="elevated_shizuku_denied">‏Shizuku به NectarLink اجازه نداد. در Shizuku به آن اجازه بدهید (و اگر Shizuku قدیمی است به‌روزش کنید) و دوباره امتحان کنید.</string>
-    <string name="elevated_shizuku_root">‏Shizuku با روت اجرا شده است و Elevated سرویس کمکی‌اش را فقط با کاربر shell شروع می‌کند. Shizuku را با اشکال‌زدایی بی‌سیم شروع کنید یا از روت استفاده کنید.</string>
+    <string name="elevated_shizuku_root">‏Shizuku با روت اجرا شده است و NectarLink نتوانست سرویس کمکی Elevated را از آنجا با کاربر shell شروع کند؛ این سرویس فقط با همین کاربر اجرا می‌شود. Shizuku را با اشکال‌زدایی بی‌سیم شروع کنید یا از روت استفاده کنید.</string>
     <string name="elevated_open_shizuku">باز کردن Shizuku</string>
     <string name="elevated_turn_off">خاموش کردن</string>
     <string name="elevated_try_again">تلاش دوباره</string>
@@ -184,8 +184,9 @@
     <string name="app_windows_text">روی %1$s نمایش داده می‌شوند. اجرایشان همین‌جاست، کنار چیزی که روی صفحه‌تان است.</string>
     <string name="app_window_ask_title">‏%1$s می‌خواهد %2$s را باز کند</string>
     <string name="app_window_ask_text">بزنید تا در پنجره‌ای روی کامپیوتر نشان داده شود.</string>
-    <string name="pc_input_own_screen">صفحه‌های خود NectarLink را فقط روی گوشی می‌شود لمس کرد. برای خروج، «برگشت» یا «خانه» را بزنید.</string>
-    <string name="pc_input_answer_here">این را روی خود گوشی بزنید.</string>
+    <string name="pc_input_own_screen">اینجا را فقط روی خود گوشی، یا از کامپیوتری که به آن دسترسی اشکال‌زدایی USB دارد، می‌شود لمس کرد. با «برگشت» یا «خانه» خارج شوید.</string>
+    <string name="pc_input_answer_here">این را روی گوشی بزنید، یا از کامپیوتری که به آن دسترسی اشکال‌زدایی USB دارد.</string>
+    <string name="pc_own_screens_note">صفحه‌ها و پرسش‌های خود NectarLink در این گوشی، لمس از این کامپیوتر را فقط وقتی قبول می‌کنند که کامپیوتر با کابل یا اشکال‌زدایی بی‌سیم به گوشی دسترسی اشکال‌زدایی USB داشته باشد. این وقتی صفحه گوشی شکسته باشد به کار می‌آید. برای آن لازم نیست اینجا چیزی بزنید.</string>
     <string name="app_window_locked">گوشی قفل است. قفلش را باز کنید و دوباره برنامه را باز کنید.</string>
     <string name="action_close_all">بستن همه</string>
     <string name="sms_title">پیامک از کامپیوتر</string>
@@ -540,6 +541,10 @@
     <string name="remote_scroll_strip">چرخ اسکرول: برای اسکرول روی کامپیوتر، بالا یا پایین بکشید</string>
     <string name="remote_scroll_up">اسکرول به بالا</string>
     <string name="remote_scroll_down">اسکرول به پایین</string>
+    <string name="remote_pointer_left">حرکت نشانگر به چپ</string>
+    <string name="remote_pointer_right">حرکت نشانگر به راست</string>
+    <string name="remote_pointer_up">حرکت نشانگر به بالا</string>
+    <string name="remote_pointer_down">حرکت نشانگر به پایین</string>
     <string name="remote_left_click">چپ</string>
     <string name="remote_right_click">راست</string>
     <string name="remote_middle_click">وسط</string>
@@ -709,6 +714,7 @@
     <string name="deck_commands_denied_title">اجازه دستورها در %1$s</string>
     <string name="deck_commands_denied_text">برای اجرای دستورهای شل از این گوشی، در %1$s از مسیر NectarLink › تنظیمات › کنترل، «اجرای دستورهای شل Deck» را برای این گوشی روشن کنید.</string>
     <string name="deck_hint">کاشی‌ها را در Deck روی %1$s سفارشی کنید</string>
+    <string name="deck_touchpad_close">بستن تاچ‌پد</string>
     <string name="pc_audio_volume">صدا</string>
     <string name="pc_audio_mute">بی‌صدا کردن</string>
     <string name="pc_audio_unmute">باصدا کردن</string>
@@ -1470,6 +1476,7 @@
     <string name="guide_deck_phone_1">در خانه، زیر «کنترل» روی Deck بزنید و بعد روی هر کاشی تا کارش انجام شود.</string>
     <string name="guide_deck_pc_1">صفحه‌ها و کاشی‌های Deck را در NectarLink کامپیوتر سفارشی کنید.</string>
     <string name="guide_deck_opt_1">تمام‌صفحه: Deck را در کل صفحه گوشی باز می‌کند.</string>
+    <string name="guide_deck_opt_2">کاشی تاچ‌پد: یک تاچ‌پد کوچک روی Deck باز می‌کند، برای حرکت یا کلیک سریع. آن را در Deck روی کامپیوتر اضافه کنید.</string>
     <string name="guide_deck_privacy">چیدمان Deck و آمار سیستم بین گوشی و کامپیوتر جفت‌شده می‌ماند.</string>
     <string name="guide_deck_limits">کاشی‌های دستور شل می‌خواهند «اجرای دستورهای شل Deck» در تنظیمات کامپیوتر › کنترل برای این گوشی روشن باشد.</string>
     <string name="guide_desk_title">حالت رومیزی</string>
@@ -1818,6 +1825,9 @@
     <string name="pc_battery_low_text">%1$d٪ مانده. زودتر شارژش کنید.</string>
     <string name="device_battery_full_title">‏%1$s کامل شارژ شد</string>
     <string name="device_battery_full_text">می‌توانید از شارژ بکشیدش.</string>
+    <string name="device_battery_alerts_title">هشدار باتری دستگاه‌های دیگر</string>
+    <string name="device_battery_alerts_hint">وقتی باتری کامپیوتر، گوشی یا تبلت جفت‌شده‌ای کم یا کاملاً پر شود، روی این گوشی نشان داده می‌شود.</string>
+    <string name="device_battery_alerts_blocked">در تنظیمات اندروید خاموش است، برای همین نمی‌شود نشانشان داد.</string>
     <string name="battery_limits_title">هشدار حد باتری</string>
     <string name="battery_limits_hint">یادآوری می‌کند از شارژ بکشید یا به شارژ بزنید. اندروید نمی‌گذارد برنامه‌ها شارژ را قطع کنند.</string>
     <string name="battery_limits_upper">هشدار کشیدن از شارژ</string>
