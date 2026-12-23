@@ -214,6 +214,41 @@ Item {
             }
         }
 
+        // An iPhone's screen is only watched: no HarmonyOS, no Assist, no HDC,
+        // and nothing that needs control or keeps its screen on.
+        function test_an_iphones_screen_is_only_watched() {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            const hint = find(mirror.contentItem, i => i.objectName === "mirrorHintText")
+            const notify = find(mirror.contentItem, i => i.objectName === "mirrorNotifyPhone")
+            const says = part => find(mirror.contentItem, i => typeof i.text === "string" && i.text.indexOf(part) >= 0)
+            try {
+                info.canControl = false
+                info.inputBlocked = true
+                info.iphone = true
+                info.canStayAwake = false
+                Mirror.windows = JSON.stringify([info])
+                Mirror.controlRequests = []
+                wait(20)
+                verify(hint.parent.visible)
+                compare(hint.text, "You can watch an iPhone's screen here, but not control it.")
+                verify(!notify.visible)
+                verify(!button("Lock phone").shown)
+                verify(!button("Keep phone awake while mirroring").shown)
+                mouseClick(video(), video().width / 2, video().height / 3)
+                compare(Mirror.presses, [])
+                compare(Mirror.controlRequests, [])
+
+                info.phase = "asking"
+                Mirror.windows = JSON.stringify([info])
+                wait(20)
+                verify(says("choose to share the screen."), "where to allow it")
+                verify(!says("Tap the notification"))
+            } finally {
+                Mirror.windows = windows
+            }
+        }
+
         // A HarmonyOS 5+ phone can't take the PC's taps (#541): the banner
         // says why, and nothing asks the phone to turn control on.
         function test_a_phone_that_cant_take_input_says_so() {

@@ -158,6 +158,19 @@ pub struct DiscoveredDevice {
     pub name: Option<String>,
 }
 
+/// An entry for the system to announce with Bonjour
+/// (`NectarlinkNode::bonjour_announcement`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BonjourAnnouncement {
+    /// The service type, `_nectarlink._udp`.
+    pub service: String,
+    /// The entry's name, as it is.
+    pub instance: String,
+    pub port: u16,
+    /// The TXT record: one `key=value` string each.
+    pub txt: Vec<String>,
+}
+
 /// A LocalSend device discovered on the local network (`docs/protocol/v0.md`).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct LocalSendPeer {

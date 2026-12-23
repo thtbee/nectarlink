@@ -120,6 +120,19 @@ impl Node {
         Ok(())
     }
 
+    /// Asks a paired PC to show this phone's screen; only one that offers
+    /// `mirror.view.ask`. The PC then asks for it as usual, with
+    /// [`Platform::mirror_requested`](crate::Platform::mirror_requested) here.
+    pub async fn ask_pc_to_show_screen(&self, pc: DeviceId) -> Result<()> {
+        let session = self.connected(&pc)?;
+        if !self.shared.offers(&pc, nectarlink_protocol::messages::mirror::VIEW_ASK)? {
+            return Err(Error::Unsupported);
+        }
+        let env = Envelope::empty(types::MIRROR_VIEW_ASK);
+        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+        Ok(())
+    }
+
     /// Sends a mirroring status to the viewer, by `code` (`mirror.notice`).
     pub async fn mirror_notice(&self, peer: DeviceId, mirroring: u32, code: &str) -> Result<()> {
         let session = self.connected(&peer)?;

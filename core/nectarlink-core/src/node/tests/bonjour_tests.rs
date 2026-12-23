@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: MPL-2.0
+//! What a PC makes of Bonjour's packets (third_party/swarm-discovery), and that they
+//! leave the pace PCs and Android phones share alone.
+
+use std::{
+    net::{IpAddr, Ipv4Addr},
+    time::{Duration, Instant},
+};
+
+use swarm_discovery::{
+    Peer,
+    heard::{DnsSd, Heard, Known, MAX_DNS_SD},
+    receiver::read_response,
+};
+
+const SERVICE: &str = "_nectarlink._udp.local.";
+const PHONE: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 168, 77, 2));
+
+fn bytes(hex: &str) -> Vec<u8> {
+    data_encoding::HEXLOWER.decode(hex.as_bytes()).expect("hex")
+}
+
+fn read(hex: &str) -> Heard {
+    read_response(&bytes(hex), SERVICE, PHONE).expect("a response")
+}
+
+/// `(id, addresses, name)` of each entry, or its goodbye.
+type Entry = (String, Option<(Vec<(IpAddr, u16)>, Option<String>)>);
+
+fn entries(heard: &Heard) -> Vec<Entry> {
+    let said =
+        |peer: &Peer| (peer.addrs().to_vec(), peer.txt_attribute("user-data").flatten().map(str::to_owned));
+    heard.dns_sd.iter().map(|e| (e.id.clone(), e.entry.as_ref().map(|(peer, _)| said(peer)))).collect()
+}
+
+// Recorded on a network of two machines from mDNSResponder 878.270.2, Bonjour's own daemon,
+// announcing an iPhone's entry (`Node::system_announcement`) from a host "Test-iPhone".
+
+const ID: &str = "lbtgmztgmztgmztgmztgmztgmztgmztgmztgmztgmztgmztgmzta";
+
+/// When the entry is new: its records are the answers.
+const ANNOUNCED: &str = concat!(
+    "000084000000000500000002346c6274676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d",
+    "7a74676d7a74676d7a74676d7a74676d7a74610b5f6e65637461726c696e6b045f756470056c6f63616c00001080",
+    "0100001194001615757365722d646174613d54657374206950686f6e65095f7365727669636573075f646e732d73",
+    "64c04d000c0001000011940002c041c041000c0001000011940002c00cc00c0021800100000078001400000000c3",
+    "cb0b546573742d6950686f6e65c052c0b900018001000000780004c0a84d02c00c002f8001000011940009c00c00",
+    "050000800040c0b9002f8001000000780005c0b9000140",
+);
+
+/// The answer to a PC's question who's there: only the entry's name is among the answers.
+const ANSWER: &str = concat!(
+    "0000840000000001000000050b5f6e65637461726c696e6b045f756470056c6f63616c00000c0001000011940037",
+    "346c6274676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d",
+    "7a74676d7a7461c00cc02e0010800100001194001615757365722d646174613d54657374206950686f6e65c02e00",
+    "21800100000078001400000000c3cb0b546573742d6950686f6e65c01dc09900018001000000780004c0a84d02c0",
+    "2e002f8001000011940009c02e00050000800040c099002f8001000000780005c099000140",
+);
+
+/// The same from mDNSResponder 2200.140.11, which also gives the host's own IPv6 address
+/// on that network: without its interface it leads nowhere.
+const ANSWER_NEWER: &str = concat!(
+    "0000840000000001000000070b5f6e65637461726c696e6b045f756470056c6f63616c00000c0001000011940037",
+    "346c6274676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d",
+    "7a74676d7a7461c00cc02e0010800100001194001615757365722d646174613d54657374206950686f6e65c02e00",
+    "21800100001194001400000000c3cb0b546573742d6950686f6e65c01dc09900018001000011940004c0a84d02c0",
+    "99001c8001000011940010fe80000000000000f89095fffe950a04c02e002f8001000011940009c02e0005000080",
+    "0040c099002f8001000011940008c09900044000000800002905a000001194000c000400080000fa9095950a04",
+);
+
+/// When the entry is taken back.
+const GOODBYE: &str = concat!(
+    "0000840000000001000000000b5f6e65637461726c696e6b045f756470056c6f63616c00000c0001000000000037",
+    "346c6274676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d7a74676d",
+    "7a74676d7a7461c00c",
+);
+
+/// Something else the same daemon says: the name of its address.
+const OTHER: &str = concat!(
+    "0000840000000001000000010132023737033136380331393207696e2d61646472046172706100000c8001000000",
+    "7800130b546573742d6950686f6e65056c6f63616c00c00c002f8001000000780006c00c00020008",
+);
+
+fn there() -> Vec<Entry> {
+    vec![(ID.to_owned(), Some((vec![(PHONE, 50123)], Some("Test iPhone".to_owned()))))]
+}
+
+#[test]
+fn an_iphones_answer_is_read() {
+    for packet in [ANNOUNCED, ANSWER, ANSWER_NEWER] {
+        let heard = read(packet);
+        assert_eq!(entries(&heard), there());
+        assert!(heard.swarm.is_empty(), "it takes no part in the swarm's turns");
+    }
+    assert_eq!(entries(&read(GOODBYE)), [(ID.to_owned(), None)]);
+    let other = read(OTHER);
+    assert!(other.dns_sd.is_empty() && other.swarm.is_empty());
+}
+
+/// Bonjour leaves out a host's address when it sent it a moment ago.
+#[test]
+fn an_answer_without_an_address_is_the_senders() {
+    let address = ANSWER.find("c09900018001").expect("the address record");
+    let without = ANSWER[..address].replacen("0001000000050b", "0001000000020b", 1);
+    assert_eq!(entries(&read(&without)), there());
+}
+
+/// PCs and Android phones never set the bit Bonjour sets, and versions before 0.1.6 send
+/// everything with a lifetime of 0. They stay members of the swarm, which isn't a goodbye.
+#[test]
+fn members_of_the_swarm_are_read_as_before() {
+    let plain = ["0010", "0021", "0001", "002f"]
+        .iter()
+        .fold(ANSWER.to_owned(), |hex, kind| hex.replace(&format!("{kind}8001"), &format!("{kind}0001")));
+    let old = plain.replace("00000078", "00000000").replace("00001194", "00000000");
+    for packet in [plain, old] {
+        let heard = read(&packet);
+        assert!(heard.dns_sd.is_empty());
+        assert_eq!(heard.swarm.keys().collect::<Vec<_>>(), [ID]);
+        assert_eq!(heard.swarm[ID].addrs(), [(PHONE, 50123)]);
+        assert_eq!(heard.swarm[ID].txt_attribute("user-data"), Some(Some("Test iPhone")));
+    }
+}
+
+/// Whatever arrives, reading it ends without a panic.
+#[test]
+fn damaged_packets_are_survived() {
+    for packet in [ANNOUNCED, ANSWER, ANSWER_NEWER, GOODBYE] {
+        let whole = bytes(packet);
+        for i in 0..whole.len() {
+            let _ = read_response(&whole[..i], SERVICE, PHONE);
+            for bit in [0x01, 0x80, 0xff] {
+                let mut damaged = whole.clone();
+                damaged[i] ^= bit;
+                let _ = read_response(&damaged, SERVICE, PHONE);
+            }
+        }
+    }
+}
+
+/// A network with as many iPhones as other devices: the swarm's size, which sets how
+/// often each of them asks and answers, is the same with and without them, and so is
+/// how long each is kept. (The answers of a round are counted from `Heard::swarm`,
+/// which has none of them: see `an_iphones_answer_is_read`.)
+#[test]
+fn iphones_dont_slow_the_others_down() {
+    let start = Instant::now();
+    let (tau, phi) = (Duration::from_millis(700), 2.5);
+    let lifetime = Duration::from_secs(120);
+    // Any peer will do; its addresses say that it's there.
+    let peer = read(ANSWER).dns_sd.remove(0).entry.expect("there").0;
+    let swarm = |n: usize| Heard {
+        swarm: (0..n).map(|i| (format!("pc{i}"), peer.clone())).collect(),
+        dns_sd: Vec::new(),
+    };
+    let phones = |n: usize| Heard {
+        swarm: Default::default(),
+        dns_sd: (0..n)
+            .map(|i| DnsSd { id: format!("phone{i}"), entry: Some((peer.clone(), lifetime)) })
+            .collect(),
+    };
+    let gone_after = |with_phones: bool| {
+        let mut known = Known::default();
+        known.heard(swarm(40), start, &mut |_, _| {});
+        if with_phones {
+            known.heard(phones(40), start, &mut |_, _| {});
+        }
+        assert_eq!(known.swarm_size(), 40);
+        (1..600)
+            .map(|s| start + Duration::from_secs(s))
+            .find(|now| {
+                let mut gone = 0;
+                known.collect(*now, tau, phi, &mut |id, peer| {
+                    gone += usize::from(id.starts_with("pc") && peer.is_expiry());
+                });
+                gone > 0
+            })
+            .map(|at| at - start)
+    };
+    let alone = gone_after(false).expect("silent PCs go");
+    assert_eq!(gone_after(true), Some(alone));
+}
+
+#[test]
+fn an_iphone_is_kept_as_long_as_it_said() {
+    let start = Instant::now();
+    let mut known = Known::default();
+    let mut said = Vec::new();
+    known.heard(read(ANSWER), start, &mut |id, peer| said.push((id.to_owned(), peer.is_expiry())));
+    assert_eq!(said, [(ID.to_owned(), false)]);
+    let at = |secs, known: &mut Known| {
+        let mut gone = Vec::new();
+        known.collect(start + Duration::from_secs(secs), Duration::from_millis(700), 2.5, &mut |id, peer| {
+            gone.push((id.to_owned(), peer.is_expiry()))
+        });
+        gone
+    };
+    assert!(at(119, &mut known).is_empty());
+    assert_eq!(at(121, &mut known), [(ID.to_owned(), true)]);
+    assert!(known.is_empty());
+
+    // Its goodbye ends it at once, and only once.
+    let mut said = Vec::new();
+    known.heard(read(ANSWER), start, &mut |_, _| {});
+    known.heard(read(GOODBYE), start, &mut |id, peer| said.push((id.to_owned(), peer.is_expiry())));
+    known.heard(read(GOODBYE), start, &mut |id, peer| said.push((id.to_owned(), peer.is_expiry())));
+    assert_eq!(said, [(ID.to_owned(), true)]);
+}
+
+/// Anything on the network can announce any number of names.
+#[test]
+fn made_up_names_take_no_more_than_their_room() {
+    let start = Instant::now();
+    let peer = read(ANSWER).dns_sd.remove(0).entry.expect("there").0;
+    let mut known = Known::default();
+    let mut there = std::collections::BTreeSet::new();
+    for i in 0..1000 {
+        let one = Heard {
+            swarm: Default::default(),
+            dns_sd: vec![DnsSd { id: format!("made-up{i}"), entry: Some((peer.clone(), Duration::MAX)) }],
+        };
+        known.heard(one, start + Duration::from_millis(i), &mut |id, peer| {
+            if peer.is_expiry() {
+                there.remove(id)
+            } else {
+                there.insert(id.to_owned())
+            };
+        });
+    }
+    assert_eq!(there.len(), MAX_DNS_SD);
+    assert!(there.contains("made-up999") && !there.contains("made-up0"));
+}

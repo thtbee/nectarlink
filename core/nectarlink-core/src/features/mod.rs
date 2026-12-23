@@ -583,6 +583,11 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
             {
                 return Check::Impossible(reason);
             }
+            // Offered while a lock screen waits for the phone: until then
+            // there's nothing to unlock, and no update would bring it.
+            if id == cap::UNLOCK_LINUX_FROM_PHONE {
+                return Check::Impossible(UnsupportedReason::NotOnThisDevice);
+            }
             match unlock {
                 // Assist is the phone's accessibility service, which the
                 // phone says its system won't run (HarmonyOS 5 and later).
@@ -758,10 +763,12 @@ fn summarize(requires: &[Requirement], ctx: &Context<'_>) -> Summary {
 /// of the feature works even if the rest never will); else Unsupported if
 /// something can't be met on this pair; else Locked with the easiest upgrade.
 fn evaluate(def: &FeatureDef, ctx: &Context<'_>) -> FeatureState {
-    let requires = if def.id == "device.unlock" && ctx.desktop.os == "linux" {
-        LINUX_UNLOCK_REQUIREMENTS
-    } else {
-        def.requires
+    let requires = match def.id {
+        "device.unlock" if ctx.desktop.os == "linux" => LINUX_UNLOCK_REQUIREMENTS,
+        "device.unlock_from_phone" if ctx.desktop.os == "linux" && ctx.phone.iphone() => {
+            LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS
+        }
+        _ => def.requires,
     };
     let full = summarize(requires, ctx);
     if full.met {

@@ -14,7 +14,7 @@ Each page covers one area: what it does, what it needs, how to use it, where you
 
 - [Getting Started](getting-started.md): System requirements, installing on Windows, Linux, macOS and Android, the first-run walkthrough, pairing methods (QR code, 6-digit nearby code, USB auto-pair), and choosing an Android power level (`Standard`, `Assist`, or `Elevated`).
 - [Wake when PC is nearby](wake-when-nearby.md): How Android's Companion Device association wakes NectarLink when your PC's Bluetooth beacon is in range, what it needs, battery and privacy, and how to turn it off.
-- [Linux Phone Unlock](linux-phone-unlock.md) covers biometric enrollment and setup for Linux-PAM screen lockers.
+- [Linux Phone Unlock](linux-phone-unlock.md) covers biometric enrollment and setup for Linux-PAM screen lockers, with an Android phone or an iPhone.
 - [Niri and Noctalia](niri-and-noctalia.md): what works on the Niri compositor and what to set up, and the community plugin for the Noctalia shell.
 - [Two PCs Together](pc-to-pc.md): Pairing two PCs with each other and what they do without a phone: files, the clipboard, links, ringing, Send to and one mouse and keyboard.
 - [NectarLink on a Server](headless.md): Running `nectarlink daemon` on a server or NAS without a screen: pairing it, sending it files and text, its settings file, and systemd units.

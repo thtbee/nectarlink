@@ -34,6 +34,20 @@ impl NectarlinkNode {
         self.node.lan_peer_seen(&id, &addresses, port, name.as_deref());
     }
 
+    /// What Bonjour should announce for this device now, or none: ask again with each
+    /// `Event::LanAnnouncementChanged`. There's something only while this device takes a
+    /// pairing (from `pairing_start_qr` until it's done, cancelled or five minutes old), so
+    /// PCs can list it by name and start. Register exactly this, on every interface, and take it back when
+    /// it's none or something else.
+    pub fn bonjour_announcement(&self) -> Option<BonjourAnnouncement> {
+        self.node.system_announcement().map(|a| BonjourAnnouncement {
+            service: a.service,
+            instance: a.instance,
+            port: a.port,
+            txt: a.txt,
+        })
+    }
+
     /// Bonjour lost the entry with the instance name `id`.
     pub fn lan_peer_lost(&self, id: String) {
         self.node.lan_peer_lost(&id);

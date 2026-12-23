@@ -213,6 +213,9 @@ pub enum Event {
     /// iPhone, after `resume`: the new sockets don't work. Shut the node down and start
     /// it again.
     NetworkStuck,
+    /// What Bonjour should announce for this device changed
+    /// (`NectarlinkNode::bonjour_announcement`).
+    LanAnnouncementChanged,
     /// A paired PC's Deck layout arrived or changed (phones only).
     DeckLayout {
         id: String,

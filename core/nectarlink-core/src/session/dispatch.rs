@@ -204,6 +204,8 @@ pub(super) fn is_background_rpc(t: &str) -> bool {
             | types::LINUX_UNLOCK_ENROLL
             | types::LINUX_UNLOCK_SIGN
             | types::LINUX_UNLOCK_FORGET
+            // Waits a moment for the connection's direct path.
+            | types::LINUX_UNLOCK_FROM_PHONE
     )
 }
 

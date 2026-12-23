@@ -1429,6 +1429,7 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "mirroring.app_manage: phone=mirror.apps.manage",
             "mirroring.app_list_all: phone=mirror.apps.all",
             "mirroring.key_mapping: phone=mirror.capture phone=mirror.touch.multi desktop=mirror.view",
+            "mirroring.view_from_phone: phone=mirror.capture desktop=mirror.view.ask",
             "mirroring.sound_from_phone: phone=mirror.sound desktop=mirror.listen.ask",
             "mirroring.sound: phone=mirror.sound desktop=mirror.listen",
             "media.phone_control: phone=media.control desktop=media.remote",
@@ -1455,6 +1456,16 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
         "LINUX_UNLOCK_REQUIREMENTS",
         &linux_unlock,
         &["device.unlock on linux: phone=unlock.linux.key desktop=unlock.linux.pc"],
+    );
+    // And `device.unlock_from_phone` with a Linux PC and an iPhone these.
+    let linux_from_phone = vec![format!(
+        "device.unlock_from_phone on linux:{}",
+        requirement_caps(LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS)
+    )];
+    assert_lines(
+        "LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS",
+        &linux_from_phone,
+        &["device.unlock_from_phone on linux: phone=unlock.linux.key desktop=unlock.linux.from-phone"],
     );
     assert_lines(
         "ANDROID_PAIR_FEATURES",
@@ -1592,6 +1603,7 @@ fn the_capability_list_matches_the_core() {
         }
     }
     need("device.unlock on linux", LINUX_UNLOCK_REQUIREMENTS);
+    need("device.unlock_from_phone on linux", LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS);
     for (feature, cap) in HEADLESS_FEATURES {
         if let Some(cap) = cap {
             expected.entry((*cap).to_owned()).or_default().insert(format!("{feature}: server"));
@@ -1650,7 +1662,7 @@ fn pinned_states_for_a_peer_that_announced_nothing() {
         "locked RaisePower(Assist): mirroring.control",
         "locked RaisePower(Elevated): toggles.wifi toggles.bluetooth toggles.location notifications.sensitive calls.audio_app clipboard.auto_phone_to_pc mirroring.app_windows mirroring.audio mirroring.app_uninstall mirroring.app_manage mirroring.app_list_all",
         "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.magnifier input.deck input.pen",
-        "locked UpdateApp(Phone): device.find_phone device.battery device.links_to_phone toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone files.send files.recordings mirroring.view mirroring.key_mapping mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
+        "locked UpdateApp(Phone): device.find_phone device.battery device.links_to_phone toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone files.send files.recordings mirroring.view mirroring.key_mapping mirroring.view_from_phone mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
         "unsupported NotOnThisDevice: toggles.flashlight",
     ];
     let silent_phone = facts(DeviceKind::Phone, "android", "", PowerLevel::Basic, &[]);
@@ -1689,7 +1701,7 @@ fn pinned_states_for_a_peer_that_announced_nothing() {
         "locked RaisePower(Assist): mirroring.control",
         "locked RaisePower(Elevated): toggles.wifi toggles.bluetooth toggles.location notifications.sensitive calls.audio_app clipboard.auto_phone_to_pc mirroring.app_windows mirroring.audio mirroring.app_uninstall mirroring.app_manage mirroring.app_list_all",
         "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off device.links_to_pc files.send files.recordings mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.magnifier input.deck input.pen",
-        "locked UpdateApp(Phone): toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone mirroring.view mirroring.key_mapping mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
+        "locked UpdateApp(Phone): toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone mirroring.view mirroring.key_mapping mirroring.view_from_phone mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
         "unsupported NotOnThisDevice: toggles.flashlight",
     ];
     for os in ["windows", "macos", "linux"] {

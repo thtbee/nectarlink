@@ -510,6 +510,16 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
             };
         }
     };
+    // A session's end stops its streams too, and can get here before the stream's own
+    // error does: still the connection's doing, not a stop.
+    let end = match end {
+        ShowEnd::Here
+            if shared.session(&peer).is_none() && shared.store.is_paired(&peer).unwrap_or(false) =>
+        {
+            ShowEnd::ConnectionLost("the session ended".into())
+        }
+        end => end,
+    };
     // Which side ended it and why (#1113).
     end.log(&peer, mirroring, "video", started_at);
     let _ = recv.into_inner().stop(VarInt::from_u32(mirror::STOPPED));
@@ -520,7 +530,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     if shared.clear_mirror_stop(&peer, mirroring, mirror::OP_VIDEO, &stopped) {
         sink.ended();
         if matches!(end, ShowEnd::ConnectionLost(_)) {
-            let code = CONNECTION_LOST.to_owned();
+            let code = if shared.sleeps(&peer) { PHONE_ASLEEP } else { CONNECTION_LOST }.to_owned();
             shared.emit(NodeEvent::MirrorNotice { device: peer, session: mirroring, code });
         }
         shared.emit(NodeEvent::Mirroring { device: peer, session: mirroring, on: false });

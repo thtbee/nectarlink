@@ -1,7 +1,8 @@
 # Linux session unlock v1
 
-A Linux desktop advertises `unlock.linux.pc`, and an Android phone with
-biometric signing support advertises `unlock.linux.key`. Enrollment and signing
+A Linux desktop advertises `unlock.linux.pc`, and a phone with biometric
+signing support (Android, or an iPhone with Face ID or Touch ID) advertises
+`unlock.linux.key`. Enrollment and signing
 require an authenticated paired session, the per-device `unlock` toggle on both
 sides, and a selected direct LAN or USB path. An inactive USB path, an internet
 address, a tailnet, and a relay do not qualify. Peers using the Windows password
@@ -21,6 +22,7 @@ nonzero.
 | `unlock.linux.v1.signed` | phone → PC | `signature` is the DER-encoded ECDSA P-256/SHA-256 signature. |
 | `unlock.linux.v1.cancel` | PC → phone | Unsigned 64-bit request ID of the pending enrollment or signing attempt on this same session. This one-way message has no envelope ID or reply. |
 | `unlock.linux.v1.forget` | PC → phone | `{"user": {"uid": …}}` removes one account key, or the CBOR text `"all"` removes all the authenticated PC's keys. The phone replies with `ok` after the platform processes removal. |
+| `unlock.linux.v1.from-phone` | phone → PC | No body. Asks the PC's lock screen to begin an attempt ([below](#starting-from-the-phone)). The PC replies with the same type and no body. |
 
 Invalid requests, unsupported capabilities, missing keys, and a denied
 biometric return an error. The phone compares both device IDs to the session's
@@ -42,6 +44,52 @@ while the phone isn't connected sends `unlock.linux.v1.forget` at their next
 connection, unless that account enrolls again first or the feature is turned
 back on for that phone. Administrator removal revokes the local PAM enrollment
 even when the phone is offline.
+
+## A phone that's asleep
+
+An iPhone's system stops the app whenever it isn't open
+([v0 §5.1](v0.md#51-devices-that-sleep)). A lock screen can ask its PC to hold a
+request for such a phone: nothing is sent until the phone connects again, and
+then the PC sends an ordinary `unlock.linux.v1.sign`. If the connection ends
+before the answer because the app was stopped again, the PC sends the same
+challenge at the next one. All of it stays within the verifier's 30 seconds. A
+phone that isn't asleep isn't waited for.
+
+The connection may be a moment old by then. An iPhone waits up to 2 seconds for
+its direct path before it checks it, and refuses like any phone without one.
+
+## Starting from the phone
+
+A PC advertises `unlock.linux.from-phone` only while its lock screen waits for
+the phone, so the capability comes with locking and goes with unlocking. The
+phone then may send `unlock.linux.v1.from-phone`, with the toggle on and on a
+direct local path.
+
+The request carries nothing and grants nothing. It makes the waiting lock
+screen begin an ordinary attempt, with a challenge of its own, which the phone
+signs after its biometric. The PC never unlocks because of the request, or
+because a phone is near.
+
+The PC refuses with `DENIED` and one of these texts from
+[unlock §2.4](unlock.md): `from-phone: off`, `from-phone: away`,
+`from-phone: not locked` (no lock screen waits), `from-phone: not enrolled`
+(another phone is enrolled for the account), `from-phone: not ready`,
+`from-phone: busy` (an attempt is already running). A body is `BAD_MESSAGE`. A
+PC takes the request from a phone or tablet only.
+
+### On the PC
+
+The lock screen reaches NectarLink through the socket the PAM module uses,
+`nectarlink-phone-unlock.sock` in the session's runtime directory. A request is
+a 4-byte big-endian length and a JSON object with `"version": 2`.
+
+| Operation | Fields | Answer |
+| --- | --- | --- |
+| `sign` | `challenge`; `wait_asleep` (optional, `true` to hold the request for a sleeping phone) | One JSON object with `signature` |
+| `wait` | `phone`: the enrolled phone's ID | Lines of JSON, each `{"version": 2, "event": …}`: `waiting` at once, `start` each time the phone asks, `replaced` before the line ends because a newer lock screen waits |
+
+The open `wait` line is what says that the screen is locked. It ends when the
+lock screen closes it. Only the session's own user can connect.
 
 ## Signed transcript
 
