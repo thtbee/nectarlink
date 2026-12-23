@@ -69,24 +69,26 @@ final class RemoteSession {
 
     func type(_ text: String) { queue.add(RemoteText.inputs(for: text)) }
 
-    /// Asks the PC whether it takes input from this phone, again every moment while it says no,
-    /// so the notice goes as soon as someone allows it there. Runs until cancelled or answered.
+    /// Asks the PC whether it takes input from this phone, and again every moment while it
+    /// doesn't, so the notice goes as soon as someone allows it there. Runs while the screen shows.
     func watchAccess() async {
         while !Task.isCancelled {
-            do {
-                try await node.remoteCheck(id: pcID)
-                access = .allowed
-                return
-            } catch {
-                guard !Task.isCancelled else { return }
-                access = RemoteAccess(error)
-            }
-            guard access == .denied else { return }
-            try? await Task.sleep(for: .milliseconds(1500))
+            if access != .allowed, access != .unsupported { await ask() }
+            guard (try? await Task.sleep(for: .milliseconds(access == .allowed ? 500 : 1500))) != nil else { return }
         }
     }
 
-    func wentOffline() { access = .offline }
+    private func ask() async {
+        do {
+            try await node.remoteCheck(id: pcID)
+            access = .allowed
+        } catch {
+            if !Task.isCancelled { access = RemoteAccess(error) }
+        }
+    }
+
+    /// The PC refused something that goes another way (a Deck tile).
+    func refused(_ next: RemoteAccess) { answered(next) }
 
     private func answered(_ next: RemoteAccess) {
         if access != next { access = next }

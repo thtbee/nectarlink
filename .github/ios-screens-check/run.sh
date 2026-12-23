@@ -5,8 +5,7 @@
 set -euo pipefail
 gen=$1
 root=$PWD
-here=$root/.github/ios-shell-check
-mine=$root/.github/ios-screens-check
+here=$root/.github/ios-screens-check
 p=$(mktemp -d)
 mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,CryptoKit,Security,NectarLink} "$p/Tests/AppTests"
 cp "$here/Package.swift" "$p/"
@@ -34,7 +33,7 @@ cp $f/Remote/Input/*.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.sw
   $f/Chat/{ChatItems,ChatOutbox}.swift $f/Home/HomeActivity.swift $f/PcControls/{PCSwitches,TrackPosition}.swift \
   $f/Deck/{DeckTiles,DeckModel}.swift $f/Doctor/DoctorChecks.swift $f/About/LicenceNotice.swift $f/Reports/ReportDraft.swift \
   $a/Platform/Folders.swift "$p/Sources/NectarLink/"
-cp "$mine"/stubs/Screens.swift "$p/Sources/NectarLink/"
+cp "$here"/stubs/Screens.swift "$p/Sources/NectarLink/"
 cp ios/Tests/screens/*.swift "$p/Tests/AppTests/"
 # The keychain itself is Apple's.
 python3 - "$p" <<'PY'
@@ -63,5 +62,5 @@ open(f"{root}/Sources/NectarLink/PreviewScreens.swift", "w").write("import Found
 PY
 cd "$p"
 export LD_LIBRARY_PATH=$root/target/debug
-swift build --build-tests -Xlinker -L"$root/target/debug" -Xlinker -lnectarlink_ffi 2>&1 | grep -v "^\[" | tail -150
+swift build --build-tests -Xlinker -L"$root/target/debug" -Xlinker -lnectarlink_ffi 2>&1 | grep -v "^\[" | sed "s#$p#pkg#g" | tail -400
 swift test --skip-build -Xlinker -L"$root/target/debug" -Xlinker -lnectarlink_ffi 2>&1 | tail -150
