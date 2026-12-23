@@ -18,7 +18,9 @@ echo "module $ffi { header \"$header\" export * }" >"$s/$ffi/include/module.modu
 echo "" >"$s/$ffi/empty.c"
 sed "s/FFI_MODULE/$ffi/" "$here/Package.swift" >"$p/Package.swift"
 cp "$gen"/*.swift ios/Packages/NectarlinkCore/Sources/NectarlinkCore/*.swift "$s/NectarlinkCore/"
+# shell's stand-ins
 for stub in os CryptoKit Security NectarlinkDesign; do cp "$shell/$stub.swift" "$s/$stub/"; done
+sed -i "s/public struct OSLogPrivacy {/public struct OSLogPrivacy: Sendable {/" "$s/os/os.swift"
 echo 'public enum NLProgressState: Sendable, Equatable { case running, paused, failed, done }' >>"$s/NectarlinkDesign/NectarlinkDesign.swift"
 for stub in UniformTypeIdentifiers UIKit UserNotifications AppIntents; do cp "$here/stubs/$stub.swift" "$s/$stub/"; done
 echo '' >"$s/Photos/empty.swift"
