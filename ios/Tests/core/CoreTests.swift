@@ -114,6 +114,7 @@ private final class TestPhone {
                 power: .notApplicable,
                 awayMode: false,
                 downloadsDir: folder.appending(path: "received").path(percentEncoded: false),
+                copiedOnFrom: "",
                 usbPort: nil,
                 lanDiscovery: false
             ),

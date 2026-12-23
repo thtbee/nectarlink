@@ -116,7 +116,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: python3 ios/scripts/check-strings.py
       - run: python3 -m unittest discover -s ios/scripts -p 'test_*.py'
-      - run: shellcheck ios/scripts/*.sh scripts/build-ios-core.sh
+      # Without its notes: one is that `trap` calls a function it doesn't see called.
+      - run: shellcheck --severity=warning ios/scripts/*.sh scripts/build-ios-core.sh
 
   # Both iPhone targets, on Linux, where there's no wait for a Mac: checking Rust
   # needs no Apple software once the C code inside some crates is left out

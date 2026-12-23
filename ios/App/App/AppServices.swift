@@ -150,6 +150,8 @@ final class AppServices {
                         power: .notApplicable,
                         awayMode: mobileData,
                         downloadsDir: folders.received.path(percentEncoded: false),
+                        // Files stay where they arrive here, so no room is needed for a second copy.
+                        copiedOnFrom: "",
                         usbPort: nil,
                         capabilities: Self.capabilities(sharedDefaults),
                         lanDiscovery: false
