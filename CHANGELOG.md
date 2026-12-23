@@ -361,6 +361,9 @@ change things that need a step from you, and its notes say so.
   [#1587](https://github.com/thtbee/nectarlink/issues/1587)).
 - **The phone says that unlocking a Linux PC needs a one-time setup first,** under its fingerprint switch. The
   switch was there without it and did nothing ([#1581](https://github.com/thtbee/nectarlink/issues/1581)).
+- **A crash report from Windows says where the PC app ran out of stack,** as it does for other crashes. It
+  had no trace of that ([#1604](https://github.com/thtbee/nectarlink/issues/1604),
+  [#1614](https://github.com/thtbee/nectarlink/issues/1614)).
 - **Reconnect and Stop reconnecting on the PC's Home no longer trade places.** Each took the other's spot
   when clicked, so clicking again undid it and could leave reconnecting off
   ([#1688](https://github.com/thtbee/nectarlink/issues/1688)).

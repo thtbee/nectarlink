@@ -12,6 +12,10 @@
 //! as soon as it has it, so whatever it gets to stays on disk. Then it lets
 //! Windows end the process as before, which writes its own record too. The
 //! next start reads the note (`crash_events::take_note`).
+//!
+//! A stack overflow leaves its thread no room for any of that, so another
+//! thread, started for this and asleep until then, writes the note while the
+//! crashed one waits (#1604).
 
 #![allow(unsafe_code)]
 
@@ -64,6 +68,12 @@ const FAST_FAIL: u32 = 0xC000_0409;
 /// caught in the vectored handler (#1050).
 const FATAL_USER_CALLBACK: u32 = 0xC000_041D;
 
+const INFINITE: u32 = 0xFFFF_FFFF;
+const THREAD_QUERY_LIMITED_INFORMATION: u32 = 0x0800;
+/// The longest a thread that used up its stack waits for its note. The writer
+/// can get stuck on something the crashed thread holds, such as the heap.
+const OVERFLOW_WAIT_MS: u32 = 2_000;
+
 const GENERIC_WRITE: u32 = 0x4000_0000;
 const CREATE_ALWAYS: u32 = 2;
 const FILE_ATTRIBUTE_NORMAL: u32 = 0x80;
@@ -89,6 +99,10 @@ unsafe extern "system" {
     ) -> i32;
     fn CloseHandle(handle: *mut c_void) -> i32;
     fn GetCurrentThread() -> *mut c_void;
+    fn OpenThread(access: u32, inherit: i32, thread: u32) -> *mut c_void;
+    fn CreateEventW(security: *const c_void, manual: i32, initial: i32, name: *const u16) -> *mut c_void;
+    fn SetEvent(event: *mut c_void) -> i32;
+    fn WaitForSingleObject(handle: *mut c_void, ms: u32) -> u32;
     fn GetThreadDescription(thread: *mut c_void, description: *mut *mut u16) -> i32;
     fn LocalFree(memory: *mut c_void) -> *mut c_void;
 }
@@ -105,6 +119,48 @@ static PREVIOUS: AtomicUsize = AtomicUsize::new(0);
 /// Only the first crash is noted: a second thread crashing meanwhile would
 /// write over it.
 static NOTING: AtomicBool = AtomicBool::new(false);
+/// The events between a thread that used up its stack and the one that writes its
+/// note, as addresses: "write it", then "written". Not set without a writer.
+static OVERFLOW_EVENTS: OnceLock<(usize, usize)> = OnceLock::new();
+/// The overflow to note, set before the first event: the address of its
+/// `EXCEPTION_POINTERS`, its thread and that thread's stack.
+static OVERFLOW_INFO: AtomicUsize = AtomicUsize::new(0);
+static OVERFLOW_THREAD: AtomicU32 = AtomicU32::new(0);
+static OVERFLOW_STACK: (AtomicUsize, AtomicUsize) = (AtomicUsize::new(0), AtomicUsize::new(0));
+
+/// The thread that crashed, which needn't be the one writing the note.
+struct Crashed {
+    thread: u32,
+    /// Its stack's lowest and highest address.
+    stack: (usize, usize),
+}
+
+impl Crashed {
+    fn here() -> Crashed {
+        let (mut low, mut high) = (0usize, 0usize);
+        // SAFETY: both point at locals.
+        unsafe { windows::Win32::System::Threading::GetCurrentThreadStackLimits(&mut low, &mut high) };
+        // SAFETY: no preconditions.
+        Crashed { thread: unsafe { GetCurrentThreadId() }, stack: (low, high) }
+    }
+
+    fn on_main(&self) -> bool {
+        self.thread == MAIN_THREAD.load(Ordering::Relaxed)
+    }
+
+    /// A handle to ask Windows for the thread's name with, or null. Never closed:
+    /// the process is ending.
+    fn handle(&self) -> *mut c_void {
+        // SAFETY: no preconditions; a thread that's gone gives null.
+        unsafe {
+            if self.thread == GetCurrentThreadId() {
+                GetCurrentThread()
+            } else {
+                OpenThread(THREAD_QUERY_LIMITED_INFORMATION, 0, self.thread)
+            }
+        }
+    }
+}
 
 /// From now on, a crash outside Rust leaves a note at `path`. Call once, on
 /// the main thread; later calls do nothing.
@@ -115,6 +171,7 @@ pub fn install(path: &Path) {
     }
     // SAFETY: no preconditions.
     MAIN_THREAD.store(unsafe { GetCurrentThreadId() }, Ordering::Relaxed);
+    start_overflow_writer();
     // SAFETY: `filter` lives for the whole program and only reads what it's given.
     let previous = unsafe { SetUnhandledExceptionFilter(Some(filter)) };
     if let Some(previous) = previous {
@@ -126,6 +183,62 @@ pub fn install(path: &Path) {
     let _ = unsafe { AddVectoredExceptionHandler(0, Some(veh_filter)) };
 }
 
+/// Starts the thread that notes a stack overflow. It sleeps until there's one.
+fn start_overflow_writer() {
+    // SAFETY: two events of this process alone, with no name; null when there's none.
+    let [ask, written] =
+        std::array::from_fn(|_| unsafe { CreateEventW(std::ptr::null(), 0, 0, std::ptr::null()) } as usize);
+    if ask == 0 || written == 0 {
+        return;
+    }
+    let writer = std::thread::Builder::new().name("crash-note".into()).spawn(move || {
+        // SAFETY: the events are never closed.
+        if unsafe { WaitForSingleObject(ask as *mut c_void, INFINITE) } != 0 {
+            return;
+        }
+        let crashed = Crashed {
+            thread: OVERFLOW_THREAD.load(Ordering::Acquire),
+            stack: (OVERFLOW_STACK.0.load(Ordering::Acquire), OVERFLOW_STACK.1.load(Ordering::Acquire)),
+        };
+        // SAFETY: the crashed thread waits in `hand_over`, or goes on ending the
+        // process from there, so its records and its stack stay as they are.
+        unsafe {
+            note(OVERFLOW_INFO.load(Ordering::Acquire) as *const EXCEPTION_POINTERS, &crashed);
+            SetEvent(written as *mut c_void);
+        }
+    });
+    if writer.is_ok() {
+        let _ = OVERFLOW_EVENTS.set((ask, written));
+    }
+}
+
+/// Has the writer note the stack overflow `info` describes, on this thread, and
+/// waits for it. Needs next to no stack itself.
+#[inline(never)]
+fn hand_over(info: *const EXCEPTION_POINTERS) {
+    let Some(&(ask, written)) = OVERFLOW_EVENTS.get() else { return };
+    let crashed = Crashed::here();
+    OVERFLOW_INFO.store(info as usize, Ordering::Release);
+    OVERFLOW_THREAD.store(crashed.thread, Ordering::Release);
+    OVERFLOW_STACK.0.store(crashed.stack.0, Ordering::Release);
+    OVERFLOW_STACK.1.store(crashed.stack.1, Ordering::Release);
+    // SAFETY: the events are never closed.
+    unsafe {
+        if SetEvent(ask as *mut c_void) != 0 {
+            WaitForSingleObject(written as *mut c_void, OVERFLOW_WAIT_MS);
+        }
+    }
+}
+
+/// The exception's code.
+///
+/// # Safety
+/// `info` is null or the `EXCEPTION_POINTERS` of a crash.
+unsafe fn code_of(info: *const EXCEPTION_POINTERS) -> Option<u32> {
+    // SAFETY: as the caller promises; Windows fills in the record.
+    unsafe { info.as_ref().and_then(|i| i.ExceptionRecord.as_ref()) }.map(|r| r.ExceptionCode.0 as u32)
+}
+
 /// Fatal non-continuable exception codes that Windows can terminate on without
 /// invoking `SetUnhandledExceptionFilter`.
 fn is_vectored_fatal(code: u32) -> bool {
@@ -134,12 +247,10 @@ fn is_vectored_fatal(code: u32) -> bool {
 
 unsafe extern "system" fn veh_filter(info: *mut EXCEPTION_POINTERS) -> i32 {
     // SAFETY: Windows passes this thread's exception record for this call.
-    let code = unsafe { info.as_ref() }
-        .and_then(|i| unsafe { i.ExceptionRecord.as_ref() })
-        .map(|r| r.ExceptionCode.0 as u32);
+    let code = unsafe { code_of(info.cast_const()) };
     if code.is_some_and(is_vectored_fatal) && !NOTING.swap(true, Ordering::AcqRel) {
         // SAFETY: `info` is this thread's crash record, valid for this call.
-        unsafe { note(info.cast_const()) };
+        unsafe { note(info.cast_const(), &Crashed::here()) };
     }
     EXCEPTION_CONTINUE_SEARCH
 }
@@ -168,21 +279,20 @@ pub fn note_fatal(cause: &str) {
         line.push(b'\n');
         file.write(&mut line);
     }
-    // SAFETY: no preconditions.
-    let on_main = unsafe { GetCurrentThreadId() } == MAIN_THREAD.load(Ordering::Relaxed);
-    if on_main {
+    let here = Crashed::here();
+    if here.on_main() {
         line.push_str("thread main\n");
         file.write(&mut line);
     }
     // SAFETY: walks this thread's live stack from a captured context.
     unsafe {
-        walk_current(|pc, count| {
+        walk_current(here.stack, |pc, count| {
             format_frame(&mut line, pc, count);
             file.write(&mut line);
         });
     }
-    if !on_main {
-        thread_name(&mut line);
+    if !here.on_main() {
+        thread_name(&mut line, here.handle());
         file.write(&mut line);
     }
 }
@@ -190,7 +300,13 @@ pub fn note_fatal(cause: &str) {
 unsafe extern "system" fn filter(info: *const EXCEPTION_POINTERS) -> i32 {
     if !NOTING.swap(true, Ordering::AcqRel) {
         // SAFETY: Windows passes the crash's own records, valid for this call.
-        unsafe { note(info) };
+        unsafe {
+            if code_of(info) == Some(STACK_OVERFLOW) {
+                hand_over(info);
+            } else {
+                note(info, &Crashed::here());
+            }
+        }
     }
     let previous = PREVIOUS.load(Ordering::Acquire);
     if previous != 0 {
@@ -202,22 +318,20 @@ unsafe extern "system" fn filter(info: *const EXCEPTION_POINTERS) -> i32 {
     EXCEPTION_CONTINUE_SEARCH
 }
 
-/// Writes the note for the crash `info` describes.
+/// Writes the note for the crash `info` describes. Never inlined: its buffers would
+/// take the last of a used-up stack in `filter`, before that hands it over.
 ///
 /// # Safety
-/// `info` is null or the `EXCEPTION_POINTERS` of a crash on this thread.
-unsafe fn note(info: *const EXCEPTION_POINTERS) {
+/// `info` is null or the `EXCEPTION_POINTERS` of a crash on the thread `crashed`,
+/// which is this one or one that stays where it is meanwhile.
+#[inline(never)]
+unsafe fn note(info: *const EXCEPTION_POINTERS, crashed: &Crashed) {
     let Some(path) = PATH.get() else { return };
     // SAFETY: as the caller promises.
     let Some(info) = (unsafe { info.as_ref() }) else { return };
     // SAFETY: Windows fills in the record for the crash.
     let Some(record) = (unsafe { info.ExceptionRecord.as_ref() }) else { return };
     let code = record.ExceptionCode.0 as u32;
-    // Its stack is used up: anything more here would crash again before
-    // Windows could note it.
-    if code == STACK_OVERFLOW {
-        return;
-    }
     let Some(file) = NoteFile::create(path) else { return };
     let mut line = Line::new();
     let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
@@ -235,22 +349,21 @@ unsafe fn note(info: *const EXCEPTION_POINTERS) {
         line.push(b'\n');
         file.write(&mut line);
     }
-    // SAFETY: no preconditions.
-    if unsafe { GetCurrentThreadId() } == MAIN_THREAD.load(Ordering::Relaxed) {
+    if crashed.on_main() {
         line.push_str("thread main\n");
         file.write(&mut line);
     }
-    // SAFETY: `info` is this thread's crash, as `note` requires.
+    // SAFETY: `info` is that thread's crash, as `note` requires.
     unsafe {
-        walk(info, |pc, count| {
+        walk(info, crashed.stack, |pc, count| {
             format_frame(&mut line, pc, count);
             file.write(&mut line);
         })
     };
     // Last: Windows allocates the name, and the heap may be what broke.
     // Skip entirely on heap corruption so we never touch the broken heap.
-    if code != HEAP_CORRUPTION && unsafe { GetCurrentThreadId() } != MAIN_THREAD.load(Ordering::Relaxed) {
-        thread_name(&mut line);
+    if code != HEAP_CORRUPTION && !crashed.on_main() {
+        thread_name(&mut line, crashed.handle());
         file.write(&mut line);
     }
 }
@@ -365,11 +478,15 @@ fn module_name(line: &mut Line, module: HMODULE) {
     }
 }
 
-/// `thread <name>`, from the name Rust or Qt gave this thread, or nothing.
-fn thread_name(line: &mut Line) {
+/// `thread <name>`, from the name Rust or Qt gave `thread` (a handle), or nothing.
+fn thread_name(line: &mut Line, thread: *mut c_void) {
+    if thread.is_null() {
+        return;
+    }
     let mut name: *mut u16 = std::ptr::null_mut();
-    // SAFETY: asks for this thread's own description; Windows allocates it.
-    let result = unsafe { GetThreadDescription(GetCurrentThread(), &mut name) };
+    // SAFETY: asks for a thread's description by a handle that's open; Windows
+    // allocates it.
+    let result = unsafe { GetThreadDescription(thread, &mut name) };
     if result < 0 || name.is_null() {
         return;
     }
@@ -464,17 +581,18 @@ impl FrameCollapser {
 /// uses for exceptions, read from the crash's own registers.
 ///
 /// # Safety
-/// `info` is the `EXCEPTION_POINTERS` of a crash on this thread.
+/// `info` is the `EXCEPTION_POINTERS` of a crash on the thread `stack` belongs to,
+/// which is this one or one that stays where it is meanwhile.
 #[cfg(target_arch = "x86_64")]
-unsafe fn walk(info: &EXCEPTION_POINTERS, frame: impl FnMut(usize, usize)) {
+unsafe fn walk(info: &EXCEPTION_POINTERS, stack: (usize, usize), frame: impl FnMut(usize, usize)) {
     // SAFETY: Windows fills in the registers for the crash.
     let Some(start) = (unsafe { info.ContextRecord.as_ref() }) else { return };
-    // SAFETY: `start` is this thread's crash context.
-    unsafe { walk_context(start, frame) };
+    // SAFETY: `start` is that thread's crash context.
+    unsafe { walk_context(start, stack, frame) };
 }
 
 #[cfg(target_arch = "x86_64")]
-unsafe fn walk_current(frame: impl FnMut(usize, usize)) {
+unsafe fn walk_current(stack: (usize, usize), frame: impl FnMut(usize, usize)) {
     use windows::Win32::System::Diagnostics::Debug::{CONTEXT, RtlCaptureContext};
 
     #[repr(C, align(16))]
@@ -484,17 +602,17 @@ unsafe fn walk_current(frame: impl FnMut(usize, usize)) {
     // SAFETY: `context.0` is 16-byte aligned and writable.
     unsafe { RtlCaptureContext(&mut context.0) };
     // SAFETY: `context.0` was just captured on this thread.
-    unsafe { walk_context(&context.0, frame) };
+    unsafe { walk_context(&context.0, stack, frame) };
 }
 
 #[cfg(target_arch = "x86_64")]
 unsafe fn walk_context(
     start: &windows::Win32::System::Diagnostics::Debug::CONTEXT,
+    (low, high): (usize, usize),
     mut frame: impl FnMut(usize, usize),
 ) {
-    use windows::Win32::System::{
-        Diagnostics::Debug::{CONTEXT, RtlLookupFunctionEntry, RtlVirtualUnwind, UNW_FLAG_NHANDLER},
-        Threading::GetCurrentThreadStackLimits,
+    use windows::Win32::System::Diagnostics::Debug::{
+        CONTEXT, RtlLookupFunctionEntry, RtlVirtualUnwind, UNW_FLAG_NHANDLER,
     };
 
     // The unwinder writes whole XMM registers into it.
@@ -502,9 +620,6 @@ unsafe fn walk_context(
     struct Aligned(CONTEXT);
 
     let mut context = Aligned(*start);
-    let (mut low, mut high) = (0usize, 0usize);
-    // SAFETY: both point at locals.
-    unsafe { GetCurrentThreadStackLimits(&mut low, &mut high) };
     let on_stack = |sp: u64| (low as u64..high as u64).contains(&sp);
     let mut collapser = FrameCollapser::new(MAX_FRAMES);
     for depth in 0..MAX_WALK_STEPS {
@@ -531,7 +646,7 @@ unsafe fn walk_context(
             if depth > 0 || !on_stack(sp + 8) {
                 break;
             }
-            // SAFETY: `sp` is inside this thread's stack, checked above.
+            // SAFETY: `sp` is inside the crashed thread's stack, checked above.
             context.0.Rip = unsafe { (sp as *const u64).read_unaligned() };
             context.0.Rsp = sp + 8;
         } else {
@@ -563,9 +678,9 @@ unsafe fn walk_context(
 /// Elsewhere (Windows on Arm), only the frame that crashed.
 ///
 /// # Safety
-/// `info` is the `EXCEPTION_POINTERS` of a crash on this thread.
+/// `info` is the `EXCEPTION_POINTERS` of a crash.
 #[cfg(not(target_arch = "x86_64"))]
-unsafe fn walk(info: &EXCEPTION_POINTERS, mut frame: impl FnMut(usize, usize)) {
+unsafe fn walk(info: &EXCEPTION_POINTERS, _stack: (usize, usize), mut frame: impl FnMut(usize, usize)) {
     // SAFETY: Windows fills in the record for the crash.
     if let Some(record) = unsafe { info.ExceptionRecord.as_ref() } {
         frame(record.ExceptionAddress as usize, 1);
@@ -573,7 +688,7 @@ unsafe fn walk(info: &EXCEPTION_POINTERS, mut frame: impl FnMut(usize, usize)) {
 }
 
 #[cfg(not(target_arch = "x86_64"))]
-unsafe fn walk_current(_frame: impl FnMut(usize, usize)) {}
+unsafe fn walk_current(_stack: (usize, usize), _frame: impl FnMut(usize, usize)) {}
 
 #[cfg(test)]
 mod tests {
@@ -623,6 +738,51 @@ mod tests {
         assert!(!is_vectored_fatal(0xE06D_7363));
         assert!(!is_vectored_fatal(0x406D_1388));
         assert!(!is_vectored_fatal(STACK_OVERFLOW));
+    }
+
+    /// Uses up the stack of the thread it's called on.
+    #[inline(never)]
+    fn overflow(depth: usize) -> usize {
+        let room = std::hint::black_box([depth as u8; 512]);
+        if std::hint::black_box(depth) == usize::MAX {
+            return 0;
+        }
+        overflow(depth + 1) + usize::from(room[depth % room.len()])
+    }
+
+    /// #1604's report had only `ntdll.dll+0x31cf6`: the thread had no stack left to
+    /// note who called it. In a process of its own, as it ends that process.
+    #[test]
+    fn a_stack_overflow_is_noted_with_its_thread_and_stack() {
+        use windows::Win32::System::Diagnostics::Debug::{SEM_NOGPFAULTERRORBOX, SetErrorMode};
+
+        const NOTE: &str = "NECTARLINK_TEST_OVERFLOW_NOTE";
+        if let Some(path) = std::env::var_os(NOTE) {
+            // SAFETY: no error window, which would wait for someone to close it.
+            unsafe { SetErrorMode(SEM_NOGPFAULTERRORBOX) };
+            install(Path::new(&path));
+            let thread = std::thread::Builder::new().name("overflows".into()).spawn(|| overflow(0));
+            let _ = thread.unwrap().join();
+            unreachable!("the process ends with the thread");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("note.txt");
+        let (_, module) = module_path!().split_once("::").unwrap();
+        let test = format!("{module}::a_stack_overflow_is_noted_with_its_thread_and_stack");
+        let run = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", &test])
+            .env(NOTE, &path)
+            .output()
+            .unwrap();
+        assert!(!run.status.success());
+        let note = std::fs::read_to_string(&path).expect("a note was written");
+        assert!(note.contains("\ncode c00000fd\n"), "{note}");
+        #[cfg(target_arch = "x86_64")]
+        assert!(
+            note.lines().any(|l| l.starts_with("frame ") && l.contains(".exe+0x") && l.contains(" x")),
+            "{note}"
+        );
+        assert!(note.contains("\nthread overflows\n"), "{note}");
     }
 
     fn collapse(pcs: &[usize], max_frames: usize) -> Vec<(usize, usize)> {

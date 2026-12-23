@@ -213,6 +213,8 @@ missing.
   手机让 NectarLink 休眠时，连接诊断不再误判为路由器问题
 - The phone says that unlocking a Linux PC needs a one-time setup first
   手机会提示：解锁 Linux 电脑需要先做一次性设置
+- A crash report from Windows says where the PC app ran out of stack
+  Windows 崩溃报告现在会记录电脑应用堆栈溢出的位置
 - Reconnect and Stop reconnecting on the PC's Home no longer trade places
   电脑首页的“重新连接”和“停止自动重连”按钮不再互换位置
 - Settings changed just before Windows shuts down or restarts are kept
