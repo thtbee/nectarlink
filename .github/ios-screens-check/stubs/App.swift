@@ -14,6 +14,7 @@ enum ThisDevice {
 @MainActor @Observable final class Notifier {}
 @MainActor @Observable final class UnlockDesk {
     func expect(_ pc: String) {}
+    func expectNothing(_ pc: String) {}
     func ask(_ question: UnlockQuestion) async -> Bool { true }
 }
 struct UnlockQuestion { enum Kind { case unlock }; init(_ kind: Kind, pc: String, pcName: String, accountName: String) {} }
