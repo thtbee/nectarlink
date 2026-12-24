@@ -128,7 +128,7 @@ Item {
         }
 
         function test_pairing_for_the_doorbell_data() {
-            return [{ tag: "number", code: "482913", size: 125 }, { tag: "no number", code: "", size: 125 }]
+            return [{ tag: "100 %", code: "482913", size: 100 }, { tag: "125 %", code: "482913", size: 125 }]
         }
         function test_pairing_for_the_doorbell(data) {
             Preferences.textSize = data.size
