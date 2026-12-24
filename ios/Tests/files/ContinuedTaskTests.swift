@@ -5,11 +5,11 @@ import Testing
 @testable import NectarLink
 
 /// What iOS says when the app asks for time in the background, with the Info.plist the app
-/// really has: the identifier, and no background mode.
+/// really has: the identifier, and background modes that are there for other things.
 @MainActor
 @Suite("Continued task", .serialized)
 struct ContinuedTaskTests {
-    @Test func theIdentifierIsPermittedAndNoModeIsDeclared() {
+    @Test func theIdentifierIsPermitted() {
         let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
         #expect(permitted?.contains(SystemContinuedRun.prefix + "*") == true)
     }
@@ -18,13 +18,19 @@ struct ContinuedTaskTests {
     /// permitted" is not: it would mean that a mode is missing.
     @Test(.timeLimit(.minutes(1))) func iOSNeverSaysNotPermitted() async throws {
         let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] ?? []
-        let identifier = SystemContinuedRun.prefix + UUID().uuidString
-        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { $0.setTaskCompleted(success: true) }
-        #expect(registered)
-        let answer = await Self.submit(identifier)
+        let answer = try await ask()
         print("NL-MEASURED continued_task_answer \(answer) (background modes: \(modes))")
         #expect(answer != BGTaskScheduler.Error.Code.notPermitted.rawValue)
-        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
+    }
+
+    /// Asks once, with a name of its own. It has to be registered first: iOS ends an app that
+    /// asks for a task it never registered.
+    private func ask() async throws -> Int {
+        let identifier = SystemContinuedRun.prefix + UUID().uuidString
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { $0.setTaskCompleted(success: true) }
+        try #require(registered)
+        defer { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier) }
+        return await Self.submit(identifier)
     }
 
     /// 0 when it was taken, or the error's code.
@@ -44,7 +50,7 @@ struct ContinuedTaskTests {
 
     /// Whatever iOS answers, the app hears of it: a refusal must never look like a promise.
     @Test(.timeLimit(.minutes(1))) func aRefusalReachesTheApp() async throws {
-        let answer = await Self.submit(SystemContinuedRun.prefix + "unregistered")
+        let answer = try await ask()
         let run = SystemContinuedRun()
         var ends: [ContinuedRunEnd] = []
         #expect(run.start(title: "Test", subtitle: "Test") { ends.append($0) })
