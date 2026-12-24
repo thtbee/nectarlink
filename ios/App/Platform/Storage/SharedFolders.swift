@@ -42,6 +42,8 @@ final class SharedFolders: Sendable {
 
     private let own: URL
     private let picked: KeptFile<[Folder]>
+    /// Not shared any more since the app started, whether or not that could be written down.
+    private let stopped = Mutex<Set<UUID>>([])
     /// Told which folder a PC looks at, and where it is, to hear when it changes.
     private let watching = Mutex<(@Sendable (String, URL) -> Void)?>(nil)
     private static let log = Logger(subsystem: "app.nectarlink", category: "folders")
@@ -57,7 +59,10 @@ final class SharedFolders: Sendable {
 
     // MARK: Which folders
 
-    var folders: [Folder] { picked.value ?? [] }
+    var folders: [Folder] {
+        let stopped = stopped.withLock { $0 }
+        return (picked.value ?? []).filter { !stopped.contains($0.id) }
+    }
 
     /// Shares a folder the user just picked.
     @discardableResult
@@ -80,8 +85,17 @@ final class SharedFolders: Sendable {
         }
     }
 
-    func remove(_ id: UUID) {
-        _ = try? picked.change { $0.removeAll { $0.id == id } }
+    /// No PC gets into it from this moment on. Throws when that couldn't be written down, on a
+    /// full iPhone: then it would be shared again after a restart, and the user has to know.
+    func remove(_ id: UUID) throws {
+        stopped.withLock { _ = $0.insert(id) }
+        try settle()
+    }
+
+    /// Writes down what's not shared any more, if that didn't work before.
+    func settle() throws {
+        let gone = stopped.withLock { $0 }
+        try picked.change { $0.removeAll { gone.contains($0.id) } }
     }
 
     static func freeName(_ wanted: String, among taken: [String]) -> String {
