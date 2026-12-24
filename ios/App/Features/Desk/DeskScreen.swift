@@ -412,8 +412,8 @@ private struct DeskTaskLines: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                // A sleepy hand ticks nothing. Not `disabled`, which would dim it once more.
-                .allowsHitTesting(!isNight)
+                // A sleepy hand ticks nothing.
+                .disabled(isNight)
                 .accessibilityAddTraits(task.isDone ? .isSelected : [])
             }
             if open > rows {
@@ -478,20 +478,14 @@ private struct DeskReminder: View {
 
     var body: some View {
         NLCard(.hero) {
-            HStack(alignment: .top, spacing: NLSpace.sm) {
-                VStack(alignment: .leading, spacing: NLSpace.xxs) {
-                    NLText(task.text, .headline, isName: true).lineLimit(3)
-                    if let due = task.shownTime() { NLText(DeskTasks.text(due, at: now), .callout) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                NLIconButton(.close, label: String(localized: "desk.away", defaultValue: "Put it away"), action: away)
-                    .accessibilityIdentifier("desk.reminder.away")
-            }
+            NLText(task.text, .headline, isName: true).lineLimit(3)
+            if let due = task.shownTime() { NLText(DeskTasks.text(due, at: now), .callout) }
             NLWrap {
                 // At night there's no Done, so a sleepy hand can't tick it.
                 if !isNight { NLButton(String(localized: "desk.done", defaultValue: "Done"), size: .compact, action: done).accessibilityIdentifier("desk.reminder.done") }
                 NLButton(String(localized: "desk.snooze", defaultValue: "In 10 minutes"), kind: .secondary, size: .compact, action: snooze)
                     .accessibilityIdentifier("desk.reminder.snooze")
+                NLButton(String(localized: "desk.away", defaultValue: "Put it away"), kind: .plain, size: .compact, action: away)
             }
         }
         .frame(maxWidth: 420)

@@ -9,7 +9,7 @@ here=$root/.github/ios-screens-check
 # Always the same place, so what a run before compiled of the core's Swift is still good.
 p=/tmp/screens-pkg
 rm -rf "$p/Sources" "$p/Tests" "$p/Package.swift"
-mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,NectarLink} "$p/Tests/AppTests"
+mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,AVFoundation,NectarLink} "$p/Tests/AppTests"
 cp "$here/Package.swift" "$p/"
 cp "$gen"/*FFI.h "$p/Sources/NectarlinkCoreFFI/include/"
 header=$(basename "$gen"/*FFI.h)
@@ -24,18 +24,20 @@ cp ios/Packages/NectarlinkShared/Sources/NectarlinkShared/{AppGroup,Snapshot,Cap
 find "$p/Sources" -type f -exec touch -d 2026-01-01T00:00:00Z {} +
 cp "$here"/stubs/os.swift "$p/Sources/os/"
 cp "$here"/stubs/NectarlinkDesign.swift "$p/Sources/NectarlinkDesign/"
+cp "$here"/stubs/AVFoundation.swift "$p/Sources/AVFoundation/"
 cp "$here"/stubs/App.swift "$p/Sources/NectarLink/"
 a=ios/App
 cp $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,Arrivals,SnapshotWriter,PreviewModel}.swift \
   $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift "$p/Sources/NectarLink/"
 f=$a/Features
+cp $f/Webcam/{WebcamChoice,WebcamCamera,WebcamCenter}.swift "$p/Sources/NectarLink/"
 cp $f/Remote/Input/*.swift $f/PcScreen/Input/*.swift $f/PcScreen/{ScreenQuality,PcScreenModel}.swift $f/Desk/{DeskTask,DeskStyle,DeskTaskStore}.swift $f/Watch/{WatchOffer,PieceReader}.swift $f/Bluetooth/PhoneBridge.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.swift $f/Clipboard/ClipSearch.swift \
   $f/Chat/{ChatItems,ChatOutbox}.swift $f/Home/HomeActivity.swift $f/PcControls/{PCSwitches,TrackPosition}.swift \
   $f/Deck/{DeckTiles,DeckModel}.swift $f/Doctor/DoctorChecks.swift $f/About/LicenceNotice.swift $f/Reports/ReportDraft.swift \
   $a/Platform/Folders.swift "$p/Sources/NectarLink/"
 sed -n '/^\/\/\/ The time in its parts/,/^}/p' $f/Desk/DeskScreen.swift | cat <(echo "import Foundation") - >"$p/Sources/NectarLink/DeskTime.swift"
 cp "$here"/stubs/Screens.swift "$p/Sources/NectarLink/"
-cp ios/Tests/screens/*.swift "$p/Tests/AppTests/"
+cp ios/Tests/screens/*.swift ios/Tests/webcam/WebcamTests.swift "$p/Tests/AppTests/"
 rm "$p/Tests/AppTests/PcScreenVideoTests.swift"
 python3 - "$p" <<'PY'
 import re, sys

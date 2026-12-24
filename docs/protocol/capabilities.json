@@ -151,7 +151,7 @@
     {
       "id": "camera.stream",
       "doc": "Streams a camera for webcam use",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["camera.webcam: phone"],
       "permission": "camera"
     },

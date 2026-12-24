@@ -7,14 +7,15 @@ let package = Package(
         .target(name: "FFI_MODULE"),
         .target(name: "NectarlinkCore", dependencies: ["FFI_MODULE"]),
         .target(name: "os"),
+        .target(name: "AVFoundation"),
         .target(name: "NectarlinkShared"),
         .target(name: "NectarlinkDesign"),
         .target(
             name: "NectarLink",
-            dependencies: ["NectarlinkCore", "NectarlinkShared", "NectarlinkDesign", "os"],
+            dependencies: ["NectarlinkCore", "NectarlinkShared", "NectarlinkDesign", "os", "AVFoundation"],
             swiftSettings: [.define("DEBUG")]
         ),
-        .testTarget(name: "AppTests", dependencies: ["NectarLink", "NectarlinkCore", "NectarlinkShared"]),
+        .testTarget(name: "AppTests", dependencies: ["NectarLink", "NectarlinkCore", "NectarlinkShared", "AVFoundation"]),
     ],
     swiftLanguageModes: [.v6]
 )

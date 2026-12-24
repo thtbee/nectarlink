@@ -387,7 +387,6 @@ private struct Bubble: View {
     let pcName: String
     @Binding var preview: URL?
     @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let isMine = !item.incoming
@@ -449,8 +448,7 @@ private struct Bubble: View {
             NLIconView(icon)
             VStack(alignment: .leading, spacing: 2) {
                 NLText(title, .callout, isName: true).lineLimit(2).truncationMode(.middle)
-                // At the largest text sizes the time goes under the rest, so neither is squeezed.
-                (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: NLSpace.xs))) {
+                HStack(spacing: NLSpace.xs) {
                     if let detail { NLText(detail, .caption, isName: true).lineLimit(1).truncationMode(.middle).opacity(0.72) }
                     stamp
                 }
