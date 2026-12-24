@@ -34,7 +34,7 @@ final class SoundCenter {
         stopped: @escaping @MainActor (_ pc: String, _ why: String) -> Void, workEnded: @escaping @MainActor () -> Void
     ) {
         // One of them may end while another goes on.
-        let ended = { [weak self] in if self?.holdsNodeAwake != true { workEnded() } }
+        let ended: @MainActor () -> Void = { [weak self] in if self?.holdsNodeAwake != true { workEnded() } }
         speaker.attach(model, workEnded: ended)
         mic.attach(model, ask: ask, askIsOver: askIsOver, stopped: stopped, workEnded: ended)
         recorder.attach(model, workEnded: ended)

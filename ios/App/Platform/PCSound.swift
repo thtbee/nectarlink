@@ -104,7 +104,10 @@ final class PCSound: Sendable {
             do { try engine.start() } catch { return false }
             self.engine = engine
             watch = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { _ = self?.run() }
+                MainActor.assumeIsolated {
+                    // One that still runs has taken the change by itself.
+                    if self?.engine?.isRunning == false { _ = self?.run() }
+                }
             }
             return true
         }

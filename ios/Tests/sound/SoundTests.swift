@@ -256,13 +256,16 @@ struct PCSpeakerTests {
     }
 
     private func sound(from id: String, _ size: Int = 960) {
-        model.bridge.onEvent(event: .pcAudioFrame(id: id, sampleRate: 48_000, channels: 2, pcm: Data(count: size)))
+        model.bridge.onEvent(event: .pcAudioFrame(device: id, sampleRate: 48_000, channels: 2, pcm: Data(count: size)))
     }
 
     private func state(here: Bool) {
         let outputs = [AudioOutputDevice(id: "speakers", name: "Speakers", isDefault: true)]
             + (here ? [AudioOutputDevice(id: PCSpeaker.outputID, name: "iPhone", isDefault: false)] : [])
-        guard var state = model.pc(pc)?.deckState else { return Issue.record("no state") }
+        guard var state = model.pc(pc)?.deckState else {
+            Issue.record("no state")
+            return
+        }
         state.outputDevices = outputs
         model.apply([.deckState(id: pc, state: state)])
     }

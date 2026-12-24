@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import NectarlinkDesign
 import SwiftUI
+import UIKit
 
 /// Records voice notes for a PC, and keeps them on this iPhone.
 struct RecorderScreen: View {
