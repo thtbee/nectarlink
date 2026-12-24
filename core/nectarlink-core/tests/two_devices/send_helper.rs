@@ -607,3 +607,39 @@ async fn devices_dont_wait_for_each_other() {
     assert!(!slow.is_finished());
     slow.await.unwrap().unwrap();
 }
+
+/// The app's switch goes off, or on again, just as the PC hears of the key: what counts is
+/// what the user did last.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_last_word_about_a_key_counts() {
+    let p = paired().await;
+    let addrs = p.addrs().await;
+    let app = |key: Option<DeviceId>| {
+        let (node, pc) = (p.phone.node.clone(), p.pc_id);
+        tokio::spawn(async move { node.set_share_key(pc, key).await })
+    };
+    // The PC is about to hear of the key when it's taken away.
+    let mut hold = p.phone.node.hold_at("share_key.read");
+    let set = app(Some(p.key.public()));
+    with_timeout("it's about to be said", hold.reached()).await;
+    let clear = app(None);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    drop(hold);
+    set.await.unwrap().unwrap();
+    clear.await.unwrap().unwrap();
+    assert!(turned_away(&p.key, p.pc_id, &addrs).await, "taken away");
+
+    // The PC just dropped the old one when there's a new one.
+    app(Some(p.key.public())).await.unwrap().unwrap();
+    let mut hold = p.phone.node.hold_at("share_key.cleared");
+    let clear = app(None);
+    with_timeout("the PC dropped it", hold.reached()).await;
+    let newer = HelperKey::generate();
+    let set = app(Some(newer.public()));
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    drop(hold);
+    clear.await.unwrap().unwrap();
+    set.await.unwrap().unwrap();
+    assert!(!turned_away(&newer, p.pc_id, &addrs).await, "the new one counts");
+    assert!(turned_away(&p.key, p.pc_id, &addrs).await);
+}

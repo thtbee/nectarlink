@@ -394,8 +394,10 @@ impl Store {
         self.set_meta(&own_send_helper_key(pc), Some(&value))
     }
 
+    /// `pc` heard that there's no key any more. One the app made meanwhile stays.
     pub(crate) fn forget_own_send_helper(&self, pc: &DeviceId) -> Result<()> {
-        self.set_meta(&own_send_helper_key(pc), None)
+        let key = own_send_helper_key(pc);
+        self.with(|c| c.execute("DELETE FROM meta WHERE key = ?1 AND value = 'none'", [key]).map(|_| ()))
     }
 
     fn set_meta(&self, key: &str, value: Option<&str>) -> Result<()> {

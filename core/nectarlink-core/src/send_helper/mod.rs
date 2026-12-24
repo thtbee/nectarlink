@@ -79,6 +79,9 @@ pub(crate) struct State {
     /// The texts and links of each device that carry an ID are taken one after another, so
     /// that the same one from the share sheet and from its app is taken once.
     turns: Mutex<HashMap<DeviceId, Arc<tokio::sync::Mutex<()>>>>,
+    /// On an iPhone: one word at a time to each PC about its key, or an older one could
+    /// arrive last.
+    telling: Mutex<HashMap<DeviceId, Arc<tokio::sync::Mutex<()>>>>,
     /// When each device's last texts and links came from its share sheet.
     notes: Mutex<HashMap<DeviceId, VecDeque<Instant>>>,
 }
@@ -526,6 +529,9 @@ impl Shared {
         if !self.offers(&pc, CAP).unwrap_or(false) {
             return;
         }
+        let telling = lock(&self.send_helpers.telling).entry(pc).or_default().clone();
+        let _turn = telling.lock().await;
+        // Read only now: whatever changed while this waited is what the PC has to hear.
         let env = match self.store.own_send_helper(&pc) {
             Ok(Some(Some(key))) => Envelope::new(types::SEND_HELPER_SET, &SendHelperSet { key: key.0 }),
             Ok(Some(None)) => Ok(Envelope::empty(types::SEND_HELPER_CLEAR)),
@@ -536,6 +542,8 @@ impl Shared {
             }
         };
         let Ok(env) = env else { return };
+        #[cfg(feature = "test-support")]
+        self.holds.pass("share_key.read").await;
         let clears = env.t == types::SEND_HELPER_CLEAR;
         let told = match session.request(env, REQUEST_TIMEOUT).await {
             Ok(reply) => reply.expect(types::OK).map_err(Error::from),
@@ -543,6 +551,8 @@ impl Shared {
         };
         match told {
             Ok(()) if clears => {
+                #[cfg(feature = "test-support")]
+                self.holds.pass("share_key.cleared").await;
                 if let Err(e) = self.store.forget_own_send_helper(&pc) {
                     tracing::debug!(error = %e, "can't note that a PC dropped a key");
                 }
