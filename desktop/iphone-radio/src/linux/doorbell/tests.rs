@@ -120,7 +120,13 @@ impl Advertiser {
     ) -> Result<(), HelloError> {
         let from = header.sender().unwrap().to_string();
         let props = conn
-            .call_method(Some(from.as_str()), &ad, Some(PROPERTIES), "GetAll", &("org.bluez.LEAdvertisement1",))
+            .call_method(
+                Some(from.as_str()),
+                &ad,
+                Some(PROPERTIES),
+                "GetAll",
+                &("org.bluez.LEAdvertisement1",),
+            )
             .await?
             .body()
             .deserialize::<Properties>()?;
