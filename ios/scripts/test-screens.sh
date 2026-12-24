@@ -33,6 +33,17 @@ source scripts/simulator.sh
 simulator_start
 simulator_wait
 
+# Apple's own service for tasks of Apple Intelligence crashes in this simulator, again and again
+# for minutes, and the Mac writes a report each time. While that goes on, an app may neither
+# start nor stop. Nothing here needs it. Without it by this name, everything goes on as before.
+for label in $(xcrun simctl spawn "$simulator" launchctl list 2>/dev/null | awk '/intelligencetasksd/ { print $3 }'); do
+    if xcrun simctl spawn "$simulator" launchctl remove "$label" 2>/dev/null; then
+        echo "Stopped $label in the simulator."
+    else
+        echo "$label in the simulator can't be stopped."
+    fi
+done
+
 # Now and then the first look at a screen never gets an answer, on a page that's fine
 # otherwise. What the app is doing right then tells whether it hangs or the simulator does.
 (
