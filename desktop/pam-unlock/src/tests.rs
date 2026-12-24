@@ -78,6 +78,39 @@ fn only_a_start_from_the_relay_begins_an_attempt() {
     }
 }
 
+/// The app's word that it holds the line comes at once, or it hangs. Only that has a limit:
+/// what follows takes as long as the screen is locked.
+#[test]
+fn a_relay_that_says_nothing_holds_no_line() {
+    let waiting = b"{\"version\":2,\"event\":\"waiting\"}\n";
+    let (_server, client) = UnixStream::pair().unwrap();
+    let mut line = WaitingLine::over(client);
+    let asked = Instant::now();
+    let error = line.is_held().unwrap_err();
+    assert!(matches!(error.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock));
+    let took = asked.elapsed();
+    assert!((Duration::from_secs(1)..Duration::from_secs(5)).contains(&took), "{took:?}");
+
+    let (mut server, client) = UnixStream::pair().unwrap();
+    let mut line = WaitingLine::over(client);
+    server.write_all(waiting).unwrap();
+    line.is_held().unwrap();
+    let phone = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(2500));
+        server.write_all(b"{\"version\":2,\"event\":\"start\"}\n").unwrap();
+    });
+    line.next_start().expect("longer than the word may take");
+    phone.join().unwrap();
+
+    for other in
+        ["{\"version\":2,\"event\":\"replaced\"}\n", "{\"version\":3,\"event\":\"waiting\"}\n", "x\n"]
+    {
+        let (mut server, client) = UnixStream::pair().unwrap();
+        server.write_all(other.as_bytes()).unwrap();
+        assert!(WaitingLine::over(client).is_held().is_err(), "{other:?}");
+    }
+}
+
 #[test]
 fn relay_deadline_counts_time_spent_reading_each_fragment() {
     let (mut server, mut client) = UnixStream::pair().unwrap();

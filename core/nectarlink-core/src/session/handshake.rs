@@ -3,10 +3,10 @@
 use super::*;
 
 /// Builds this device's hello from the shared local state.
-pub(crate) fn local_hello(shared: &Shared) -> Hello {
-    let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
+pub(crate) fn local_hello(shared: &Shared, peer: &DeviceId) -> Hello {
     #[allow(unused_mut, reason = "only tests change it")]
-    let mut caps = local.capabilities();
+    let mut caps = shared.capabilities_for(peer);
+    let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
     #[cfg(feature = "test-support")]
     if shared.sleep.says_as_0_1_7.load(Ordering::Relaxed) {
         caps.retain(|c| c != nectarlink_protocol::capabilities::PRESENCE_KNOWS_SLEEP);

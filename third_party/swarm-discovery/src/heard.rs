@@ -10,6 +10,13 @@ use std::{
 /// Most DNS-SD entries kept. Anything on the network can announce any number of names.
 pub const MAX_DNS_SD: usize = 256;
 
+/// Most DNS-SD entries taken from one packet. A device announces one.
+pub const MAX_DNS_SD_PER_PACKET: usize = 8;
+
+/// Most members of a swarm kept, for the same reason. Those who are known stay, and nobody
+/// new is told of until there's room.
+pub const MAX_SWARM: usize = 4096;
+
 /// The longest a DNS-SD entry is kept without being heard again: what Bonjour gives a
 /// device's own records.
 pub const MAX_LIFETIME: Duration = Duration::from_secs(120);
@@ -54,6 +61,9 @@ impl Known {
     /// Takes in a packet and tells `callback` what it says.
     pub fn heard(&mut self, heard: Heard, now: Instant, callback: &mut dyn FnMut(&str, &Peer)) {
         for (id, peer) in heard.swarm {
+            if !self.swarm.contains_key(&id) && self.swarm.len() >= MAX_SWARM {
+                continue;
+            }
             callback(&id, &peer);
             self.swarm.insert(id, peer);
         }

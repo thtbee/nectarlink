@@ -27,7 +27,7 @@ The module takes these options, each as `name=value` on its `auth` line:
 | Option | What it does |
 | --- | --- |
 | `wait_asleep=yes` | A request also waits, for up to its 30 seconds, for an iPhone whose app is closed. It asks as soon as you open NectarLink there. Without it, such a request fails at once. Android phones aren't affected. |
-| `start=phone` | Nothing is asked until you tap **Unlock** for this PC on the iPhone. See [Start from the iPhone](#start-from-the-iphone). |
+| `start=phone` | Nothing is asked until you tap **Unlock** for this PC on the iPhone. The module then waits for as long as the screen is locked, so use it only in a PAM service of its own that your locker runs beside the password. **Never put it into the password's own service**: the password would have to wait too. See [Start from the iPhone](#start-from-the-iphone). |
 | `allow_service=NAME` | Lets the module run in one more PAM service. See [KDE Plasma](#kde-plasma). |
 | `runtime_dir=PATH`, `enrollment_dir=PATH` | Other directories than the usual ones. |
 
@@ -39,6 +39,8 @@ sudo install -m 0755 target/release/nectarlink-phone-enrollment /usr/local/bin/
 sudo install -d -m 0755 /etc/nectarlink /etc/nectarlink/phone-unlock
 sudo install -m 0644 nectarlink-phone-lock /etc/pam.d/nectarlink-phone-lock
 ```
+
+After you replace an installed module with a newer one, restart NectarLink on the PC. A NectarLink that was started before the update doesn't understand the new module's requests, and every phone unlock fails until then. Your password always works.
 
 On SELinux systems, restore the distribution's default file contexts for the installed module and configuration.
 

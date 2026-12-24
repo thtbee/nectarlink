@@ -50,6 +50,17 @@ impl Shared {
         self.local.read().unwrap_or_else(|e| e.into_inner()).capabilities()
     }
 
+    /// What this device offers `peer` right now. That a lock screen waits for a phone only
+    /// concerns one that may unlock this device: any other would learn from it when its user
+    /// is away.
+    pub(crate) fn capabilities_for(&self, peer: &DeviceId) -> Vec<String> {
+        let mut caps = self.local_capabilities();
+        if !self.toggle_on(peer, crate::unlock::TOGGLE) {
+            caps.retain(|cap| cap != crate::linux_unlock::FROM_PHONE);
+        }
+        caps
+    }
+
     /// Whether this device offers `cap` right now (checked per message, so it
     /// doesn't build the list).
     pub fn we_offer(&self, cap: &str) -> bool {
@@ -230,15 +241,19 @@ impl Shared {
     }
 
     pub(crate) fn is_connection_allowed(&self, conn: &Connection) -> bool {
+        self.is_connection_of_allowed(crate::device_id(&conn.remote_id()), conn)
+    }
+
+    /// The same for a connection of `peer` with a key that isn't its own: its share sheet's.
+    pub(crate) fn is_connection_of_allowed(&self, peer: DeviceId, conn: &Connection) -> bool {
         if self.usb_only() {
-            return self.runs_on_cable(conn);
+            return self.runs_on_cable_of(&peer, conn);
         }
         if self.away_mode() || self.is_usb_connection(conn) {
             return true;
         }
         // Any direct LAN (or USB) path will do: a connection often reports its
         // relay path first while the direct one comes up.
-        let peer = crate::device_id(&conn.remote_id());
         let direct: Vec<SocketAddr> = conn
             .paths()
             .iter()

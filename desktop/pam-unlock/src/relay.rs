@@ -47,6 +47,9 @@ struct Wait<'a> {
     phone: &'a DeviceId,
 }
 
+/// How long the relay has to say that it holds a [`WaitingLine`].
+const WAITING_WITHIN: Duration = Duration::from_secs(2);
+
 /// What the relay says on a [`WaitingLine`].
 #[derive(Deserialize)]
 struct Event {
@@ -99,21 +102,56 @@ impl WaitingLine {
         Self { events: BufReader::with_capacity(MAX_REPLY, stream) }
     }
 
+    /// Waits for the relay to say that it holds the line, which it does at once. The system
+    /// takes a connection and a request for an app that hangs, too, and nobody would ever
+    /// answer then.
+    pub(crate) fn is_held(&mut self) -> io::Result<()> {
+        let deadline = Instant::now() + WAITING_WITHIN;
+        let event = self.next_event(Some(deadline))?;
+        // From here on it takes as long as the screen is locked.
+        self.events.get_ref().set_read_timeout(None)?;
+        if event != "waiting" {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "the relay holds no line"));
+        }
+        Ok(())
+    }
+
+    /// The next event, by `deadline` if there's one.
+    fn next_event(&mut self, deadline: Option<Instant>) -> io::Result<String> {
+        let mut line = Vec::new();
+        loop {
+            if let Some(deadline) = deadline {
+                self.events.get_ref().set_read_timeout(Some(remaining(deadline)?))?;
+            }
+            let read = match self.events.fill_buf() {
+                Ok([]) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                Ok(read) => read,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => return Err(error),
+            };
+            let end = read.iter().position(|byte| *byte == b'\n');
+            line.extend_from_slice(&read[..end.unwrap_or(read.len())]);
+            let taken = end.map_or(read.len(), |end| end + 1);
+            self.events.consume(taken);
+            if line.len() >= MAX_REPLY {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, "relay event too large"));
+            }
+            if end.is_some() {
+                break;
+            }
+        }
+        let event: Event = serde_json::from_slice(&line)?;
+        if event.version != VERSION {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "unsupported relay version"));
+        }
+        Ok(event.event)
+    }
+
     /// Blocks until the phone starts an attempt, for as long as the screen is
     /// locked. An error means that it can't any more.
     pub(crate) fn next_start(&mut self) -> io::Result<()> {
         loop {
-            let mut line = Vec::new();
-            // Interrupted reads are taken up again by `read_until`.
-            (&mut self.events).take(MAX_REPLY as u64).read_until(b'\n', &mut line)?;
-            if line.pop() != Some(b'\n') {
-                return Err(io::ErrorKind::UnexpectedEof.into());
-            }
-            let event: Event = serde_json::from_slice(&line)?;
-            match event.event.as_str() {
-                _ if event.version != VERSION => {
-                    return Err(io::Error::new(io::ErrorKind::InvalidData, "unsupported relay version"));
-                }
+            match self.next_event(None)?.as_str() {
                 "start" => return Ok(()),
                 "replaced" => return Err(io::ErrorKind::ConnectionAborted.into()),
                 _ => {}

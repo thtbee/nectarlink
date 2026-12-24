@@ -412,7 +412,7 @@ impl Shared {
             tracing::debug!(peer = %peer.short(), "not greeting: shutting down, or reconnecting is off for this device");
             return Err(Error::Declined);
         };
-        let hello = session::local_hello(self);
+        let hello = session::local_hello(self, &peer);
         let takes = |remote: &nectarlink_protocol::messages::Hello| self.takes_hello(&peer, conn_ref, remote);
         let (send, recv, remote) = match session::handshake_dialer(conn_ref, &hello, takes).await {
             Ok(parts) => parts,
