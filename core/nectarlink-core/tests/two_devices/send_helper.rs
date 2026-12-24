@@ -658,7 +658,14 @@ async fn a_key_claimed_before_its_device_was_paired_opens_nothing() {
     let addrs = p.addrs().await;
     assert!(!turned_away(&own, p.pc_id, &addrs).await, "nobody's so far, so it's the iPhone's");
     pair_qr(&mut p.pc, &mut later).await;
-    assert!(turned_away(&own, p.pc_id, &addrs).await);
+    let later_id = later.node.device_id();
+    // Not two with one ID at a time: the PC would answer the other one.
+    later.node.shutdown().await;
+    eventually("it's gone", || p.pc.node.session_epoch(&later_id).is_none()).await;
+    let sheet = ShareSender::connect(&own, p.pc_id, &addrs, WITHIN).await.expect("a connection");
+    let answer = sheet.send_text(&note(), "as somebody else").await;
+    assert!(matches!(answer, Err(Error::NotPaired)), "{answer:?}");
+    assert_eq!(p.pc.platform.clipboard.lock().unwrap().len(), 1, "only the one from before");
 }
 
 /// "USB only" and "Stop reconnecting" on the PC end what a share sheet has open, at once.
