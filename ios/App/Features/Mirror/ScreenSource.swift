@@ -69,7 +69,7 @@ final class SystemScreenSource: NSObject, ScreenSource {
     private var filter: SCContentFilter?
     private var stream: SCStream?
     private var receiver: Receiver?
-    private var choosing: CheckedContinuation<SCContentFilter?, any Error>?
+    private var choosing: CheckedContinuation<Bool, any Error>?
     private static let log = Logger(subsystem: "app.nectarlink", category: "mirror")
 
     var isAvailable: Bool { SCContentSharingPicker.shared.isAvailable }
@@ -85,12 +85,13 @@ final class SystemScreenSource: NSObject, ScreenSource {
         picker.add(self)
         picker.isActive = true
         defer { picker.remove(self) }
-        filter = try await withCheckedThrowingContinuation { continuation in
+        filter = nil
+        let isChosen = try await withCheckedThrowingContinuation { continuation in
             choosing = continuation
             picker.present()
         }
-        if filter == nil { picker.isActive = false }
-        return filter != nil
+        if !isChosen { picker.isActive = false }
+        return isChosen
     }
 
     func start(_ request: MirrorRequest, into pipeline: MirrorPipeline, ended: @escaping @MainActor (ScreenEnd) -> Void) async throws {
@@ -218,8 +219,14 @@ extension SystemScreenSource: SCContentSharingPickerObserver {
     }
 
     private func chosen(_ result: Result<SCContentFilter?, any Error>) {
-        choosing?.resume(with: result)
-        choosing = nil
+        guard let choosing else { return }
+        self.choosing = nil
+        switch result {
+        case .success(let chosen):
+            filter = chosen
+            choosing.resume(returning: chosen != nil)
+        case .failure(let error): choosing.resume(throwing: error)
+        }
     }
 }
 #endif
