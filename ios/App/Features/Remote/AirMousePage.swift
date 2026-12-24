@@ -154,7 +154,7 @@ struct AirMousePage: View {
             .foregroundStyle(isEnabled ? ink.text : ink.secondary)
             .padding(NLSpace.md)
             TouchGlass { air.touched($0, $1) }
-            shape.strokeBorder(air.isAiming ? theme.colors.primary : ink.line, lineWidth: air.isAiming ? 2 : 1)
+            shape.strokeBorder(air.isAiming ? theme.colors.primary : ink.outline, lineWidth: air.isAiming ? 2 : 1)
                 .allowsHitTesting(false)
         }
         .clipShape(shape)

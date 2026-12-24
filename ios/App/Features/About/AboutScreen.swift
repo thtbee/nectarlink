@@ -7,11 +7,12 @@ struct AboutScreen: View {
     @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
     @Environment(\.nlTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NLScreen(String(localized: "about.title", defaultValue: "About")) {
             NLCard {
-                HStack(spacing: NLSpace.md) {
+                (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: NLSpace.sm)) : AnyLayout(HStackLayout(spacing: NLSpace.md))) {
                     NLMark(size: 56)
                     VStack(alignment: .leading, spacing: 2) {
                         NLText("NectarLink", .title, isName: true)
