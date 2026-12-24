@@ -345,6 +345,7 @@ fn a_text_sent_from_here_shows_once() {
 #[test]
 fn it_says_why_there_are_none_and_comes_back() {
     let phone = Iphone::default();
+    phone.gets("Anna", "+1555", "Old", "20261224T080000");
     phone.how(|h| h.gives_texts = false);
     let kept = Kept::new(&phone);
     kept.is(State::NotAllowed);
@@ -352,6 +353,7 @@ fn it_says_why_there_are_none_and_comes_back() {
     phone.how(|h| h.gives_texts = true);
     kept.handle.retry();
     kept.is(State::On);
+    assert_eq!(kept.changed(), [], "it was there before");
     phone.how(|h| h.in_reach = false);
     kept.handle.look();
     kept.is(State::Away);

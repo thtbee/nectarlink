@@ -226,6 +226,11 @@ struct Incoming {
     output: IOutputStream,
 }
 
+// SAFETY: a socket of Windows' own and its two streams are agile objects, which
+// any thread may use; the types of the streams just don't say so. One thread
+// has them at a time.
+unsafe impl Send for Incoming {}
+
 impl Incoming {
     fn new(socket: StreamSocket) -> WinResult<Incoming> {
         Ok(Incoming { input: socket.InputStream()?, output: socket.OutputStream()?, socket })
