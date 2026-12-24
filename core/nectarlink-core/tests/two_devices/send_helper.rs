@@ -46,12 +46,17 @@ impl Pair {
     }
 }
 
-/// Something the key may not do any more, or never could: the PC ends the connection.
+/// Whether the PC doesn't know the key (any more). Nothing else counts as that: a connection
+/// that fails for another reason fails the test.
 async fn turned_away(key: &HelperKey, pc: DeviceId, addrs: &[SocketAddr]) -> bool {
-    let Ok(sheet) = ShareSender::connect(key, pc, addrs, WITHIN).await else { return true };
-    let refused = matches!(sheet.send_text(&note(), "hello").await, Err(Error::NotPaired | Error::Offline));
+    let sheet = ShareSender::connect(key, pc, addrs, WITHIN).await.expect("a connection");
+    let answer = sheet.send_text(&note(), "hello").await;
     sheet.close().await;
-    refused
+    match answer {
+        Ok(()) => false,
+        Err(Error::NotPaired) => true,
+        Err(other) => panic!("neither taken nor turned away: {other:?}"),
+    }
 }
 
 fn file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> SharedFile {
@@ -186,7 +191,9 @@ async fn the_iphones_switches_count_for_its_share_sheet() {
     p.pc.node.set_usb_only(true);
     assert!(matches!(sheet.send_link(&note(), "https://example.org/", None).await, Err(Error::Offline)));
     sheet.close().await;
-    assert!(turned_away(&p.key, p.pc_id, &addrs).await);
+    if let Ok(sheet) = ShareSender::connect(&p.key, p.pc_id, &addrs, WITHIN).await {
+        assert!(matches!(sheet.send_text(&note(), "no").await, Err(Error::Offline)));
+    }
 }
 
 /// A lost iPhone or a deleted app: the key ends by itself.
@@ -497,7 +504,13 @@ async fn a_flood_of_strangers_changes_nothing() {
     let mut strangers = tokio::task::JoinSet::new();
     for _ in 0..60 {
         let (addrs, pc) = (addrs.clone(), p.pc_id);
-        strangers.spawn(async move { turned_away(&HelperKey::generate(), pc, &addrs).await });
+        // That many at once may also run out of time.
+        strangers.spawn(async move {
+            match ShareSender::connect(&HelperKey::generate(), pc, &addrs, WITHIN).await {
+                Ok(sheet) => sheet.send_text(&note(), "hello").await.is_err(),
+                Err(_) => true,
+            }
+        });
     }
     let sheet = p.sheet().await;
     with_timeout("a text between them", sheet.send_text(&note(), "still here")).await.unwrap();
@@ -526,7 +539,8 @@ async fn a_sender_that_takes_no_answers_holds_nothing_up() {
         open.push((send, recv));
     }
     tokio::time::sleep(Duration::from_millis(500)).await;
-    p.pc.node.set_usb_only(true);
+    // Only looking the key up again tells: nothing closes the connection by itself.
+    p.pc.node.update_power(PowerLevel::NotApplicable, Vec::new()).await;
     let (mut send, _recv) = conn.open_bi().await.unwrap();
     send.write_all(&[0x80]).await.unwrap();
     tokio::time::timeout(Duration::from_secs(6), conn.closed()).await.expect("the PC looked again");
