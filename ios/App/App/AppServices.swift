@@ -30,6 +30,8 @@ final class AppServices {
     private let notes = NotesBox()
     private var discovery: Discovery?
     private let announcer = Announcer()
+    /// Tells the PCs when something changes in a folder they look at.
+    private let folderWatch = FolderWatch()
     private var networkWatch: NetworkWatch?
     private var networks = NetworkWatch.Networks(local: true, interfaces: [])
     private var networkRefused = false
@@ -76,6 +78,7 @@ final class AppServices {
         TransferCenter.shared.attach(model, router: router) {}
         FilesPreview.prepare(model, router)
         MirrorPreview.prepare(model, router)
+        CapturePreview.prepare(model, router)
     }
     #endif
 
@@ -120,6 +123,8 @@ final class AppServices {
                 mirrorAskedFor: { MirrorCenter.shared.requested($0) },
                 mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0) },
                 wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
+                captureAskedFor: { CaptureCenter.shared.asked($0) },
+                captureCancelled: { CaptureCenter.shared.cancelled(by: $0, id: $1) },
                 watch: { [router] pc, player, title, file in
                     let offer = WatchOffer(pc: pc, pcName: Self.name(of: pc, in: model), player: player, title: title, file: file)
                     // Somebody just asked for it at the PC: it opens, unless that would close something here.
@@ -140,7 +145,7 @@ final class AppServices {
             photos: photos,
             book: book,
             isShared: { PCAccess.isShared($0, in: sharedDefaults) },
-            openFile: { OutgoingSources.shared.open($0) },
+            openFile: { $0.hasPrefix(SharedFolders.scheme) ? SharedFolders.shared.open($0) : OutgoingSources.shared.open($0) },
             facts: { PhoneReport.make(notes.value.withLock { $0 }) }
         )
 
@@ -205,7 +210,8 @@ final class AppServices {
             canUnlock: hasBiometrics,
             photos: PCAccess.isShared(.photos, in: defaults),
             contacts: PCAccess.isShared(.contacts, in: defaults),
-            screen: IOSCapabilities.showsScreen
+            screen: IOSCapabilities.showsScreen,
+            camera: CameraAccess.hasCamera
         )
     }
 
@@ -233,12 +239,22 @@ final class AppServices {
             notify: { [notifier = model.notifier] pc, title, text in notifier.post(id: "mirror:\(pc)", title: title, body: text, opens: .home) },
             workEnded: { lifecycle.workEnded() }
         )
+        CaptureCenter.shared.attach(
+            model, transfers: transfers,
+            openScreen: { [router] in
+                guard router.isClear || router.sheet == .capture else { return false }
+                router.sheet = .capture
+                return true
+            },
+            announce: { [weak self] request, isNew in self?.announce(request, isNew: isNew) }
+        )
         PCActionRunner(model: model).activate()
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
         lifecycle.onAsleep = { [weak self] in
             self?.discovery?.stop()
             self?.announcer.announce(nil)
+            self?.folderWatch.stop()
         }
         model.unlockDesk.keyGone = { [weak self] pcName, loss in
             let text = switch loss {
@@ -324,8 +340,25 @@ final class AppServices {
             UIApplication.shared.open(url)
         case .chat(let pc): router.jump(to: .home, .chat(pc))
         case .received: router.jump(to: .home, .received)
+        case .capture:
+            guard case .asked = CaptureCenter.shared.phase else { return router.jump(to: .home) }
+            router.sheet = .capture
+            CaptureCenter.shared.open()
         case .home: router.jump(to: .home)
         }
+    }
+
+    /// A PC asked for a photo while something else was open here, or the app wasn't on screen.
+    private func announce(_ request: CaptureRequest, isNew: Bool) {
+        let id = "capture:\(request.pc)"
+        guard isNew else {
+            model.arrivals.dismiss(id)
+            model.notifier.withdraw(id: id)
+            return
+        }
+        let arrival = Arrival(id: id, pc: request.pc, pcName: Self.name(of: request.pc, in: model), kind: .capture(request))
+        model.arrivals.add(arrival)
+        Self.notify(model.notifier, arrival, opens: .capture)
     }
 
     private func awake(_ node: NectarlinkNode) {
@@ -336,6 +369,7 @@ final class AppServices {
         reportBattery()
         writeSnapshot()
         TransferCenter.shared.nodeStarted()
+        folderWatch.start(node)
     }
 
     /// Asks the core what to show of this iPhone on the network now. There's something only
@@ -355,6 +389,10 @@ final class AppServices {
         case .queueChanged, .queueDroppedOnUnpair: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):
             let arrival = Arrival(id: "log:\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .logRequest)
+            model.arrivals.add(arrival)
+            Self.notify(model.notifier, arrival, opens: .home)
+        case .storageRequested(let pc):
+            let arrival = Arrival(id: "folders:\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .foldersRequest)
             model.arrivals.add(arrival)
             Self.notify(model.notifier, arrival, opens: .home)
         case .permissionAsked(let pc, let what):

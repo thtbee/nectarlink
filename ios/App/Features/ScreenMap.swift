@@ -24,6 +24,7 @@ enum ScreenMap {
         case .pc(let pc): PCPage(pcID: pc)
         case .bluetooth(let pc): BluetoothScreen(pcID: pc)
         case .received: ReceivedScreen()
+        case .pcFiles(let pc, let path): PCFilesScreen(pcID: pc, path: path)
         case .appearance: AppearanceScreen()
         case .connection: ConnectionScreen()
         case .files: FilesSettingsScreen()
@@ -48,6 +49,7 @@ enum ScreenMap {
         case .sendPhotos: SendPhotosSheet()
         case .sendWaiting: SendWaitingSheet()
         case .scan: ScanSheet()
+        case .capture: CaptureSheet()
         case .showScreen(let pc): ShowScreenSheet(pcID: pc)
         }
     }

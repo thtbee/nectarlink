@@ -26,6 +26,9 @@ final class IOSPlatform: Platform {
         var mirrorStopped: @MainActor @Sendable (String) async -> Void = { _ in }
         /// The PC missed something and needs a whole picture.
         var wholePictureAskedFor: @Sendable (String) -> Void = { _ in }
+        /// A PC would like a photo or a scan, or doesn't any more: its ID, and its name for the request.
+        var captureAskedFor: @MainActor @Sendable (CaptureRequest) -> Void = { _ in }
+        var captureCancelled: @MainActor @Sendable (String, String) -> Void = { _, _ in }
         /// A PC offers to play here what plays there: its ID, its player, the title, a file.
         var watch: @MainActor @Sendable (String, String, String?, WatchFileOffer?) -> Void = { _, _, _, _ in }
     }
@@ -40,6 +43,7 @@ final class IOSPlatform: Platform {
     private let book: ContactBook
     /// Whether PCs may see this now. Asked for each call: the user can turn it off any time.
     private let isShared: @Sendable (PCAccess.Thing) -> Bool
+    private let folders: SharedFolders
 
     init(
         screens: Screens,
@@ -47,6 +51,7 @@ final class IOSPlatform: Platform {
         photos: PhotoLibrary,
         book: ContactBook,
         isShared: @escaping @Sendable (PCAccess.Thing) -> Bool,
+        folders: SharedFolders = .shared,
         openFile: @escaping @Sendable (String) -> Int32?,
         facts: @escaping @Sendable () -> ReportDevice?
     ) {
@@ -55,6 +60,7 @@ final class IOSPlatform: Platform {
         self.photos = photos
         self.book = book
         self.isShared = isShared
+        self.folders = folders
         self.openFile = openFile
         self.facts = facts
     }
@@ -77,6 +83,33 @@ final class IOSPlatform: Platform {
     func mirrorKeyframeRequested(pcId: String, session: UInt32) {
         guard session == 0 else { return }
         screens.wholePictureAskedFor(pcId)
+    }
+
+    // MARK: Folders
+
+    func storageList(path: String) throws -> [StorageEntry] { try folders.list(path) }
+    func storageOpenRead(path: String) throws -> StorageReadFile { try folders.read(path) }
+    func storageWrite(path: String, stagedPath: String, modified: Int64?) throws -> StorageWriteDone {
+        try folders.write(path, staged: stagedPath, modified: modified)
+    }
+    func storageMkdir(path: String) throws { try folders.makeFolder(path) }
+    func storageRename(from: String, to: String, replace: Bool) throws { try folders.rename(from, to: to, replace: replace) }
+    func storageDelete(path: String, confirmed: Bool) throws { try folders.delete(path, confirmed: confirmed) }
+    func storageRemoveEmptyFolder(path: String) throws { try folders.removeEmptyFolder(path) }
+    func storageThumb(path: String) throws -> Data { try FolderPictures.thumbnail(of: path, in: folders) }
+
+    // MARK: The camera
+
+    /// True at once: the PC waits two seconds for an answer, and what the user says comes later.
+    func cameraCaptureRequested(pcId: String, requestId: String, mode: String) -> Bool {
+        guard CameraAccess.hasCamera else { return false }
+        let request = CaptureRequest(pc: pcId, id: requestId, isScan: mode == "scan")
+        Task { @MainActor in screens.captureAskedFor(request) }
+        return true
+    }
+
+    func cameraCaptureCancelled(pcId: String, requestId: String) {
+        Task { @MainActor in screens.captureCancelled(pcId, requestId) }
     }
 
     // MARK: Find my iPhone
@@ -218,15 +251,18 @@ enum IOSCapabilities {
         return false
     }
 
-    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false) -> [String] {
+    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false, camera: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
         var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch]
+        // NectarLink's own folder is always there. Which PC may look is a switch of each PC.
+        ids += [CapabilityID.storageRead, CapabilityID.storageWrite, CapabilityID.storageThumb]
         // A PC then sends its screen in half the data.
         if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
         // iOS asks on the iPhone before a photo is deleted.
         if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }
         if screen { ids += [CapabilityID.mirrorCapture, CapabilityID.mirrorAudioPlayback] }
+        if camera { ids.append(CapabilityID.cameraCapture) }
         if contacts { ids += [CapabilityID.contactsRead, CapabilityID.backupContacts] }
         return ids
     }
