@@ -96,13 +96,10 @@ final class SystemScreenSource: NSObject, ScreenSource {
         let pixels = MirrorShape.Size(
             width: Int((filter.contentRect.width * scale).rounded()), height: Int((filter.contentRect.height * scale).rounded())
         )
-        let size = MirrorShape.fit(pixels, limit: request.maxSize)
-        let receiver = Receiver(pipeline: pipeline, size: size) { [weak self] size in
-            Task { @MainActor in await self?.reshape(to: size, for: request) }
-        } ended: { end in
+        let receiver = Receiver(pipeline: pipeline) { end in
             Task { @MainActor in ended(end) }
         }
-        let stream = SCStream(filter: filter, configuration: Self.configuration(size, for: request), delegate: receiver)
+        let stream = SCStream(filter: filter, configuration: Self.configuration(pixels, for: request), delegate: receiver)
         try stream.addStreamOutput(receiver, type: .screen, sampleHandlerQueue: pipeline.queue)
         if request.sound { try stream.addStreamOutput(receiver, type: .audio, sampleHandlerQueue: pipeline.queue) }
         self.receiver = receiver
@@ -131,27 +128,14 @@ final class SystemScreenSource: NSObject, ScreenSource {
         SCContentSharingPicker.shared.isActive = false
     }
 
-    /// The iPhone was turned, so the picture gets the other shape.
-    private func reshape(to size: MirrorShape.Size, for request: MirrorRequest) async {
-        do {
-            try await stream?.updateConfiguration(Self.configuration(size, for: request))
-        } catch {
-            // It goes on in the old shape, between two dark bars.
-            Self.log.notice("the picture kept its shape: \((error as NSError).code, privacy: .public)")
-        }
-    }
-
-    private static func configuration(_ size: MirrorShape.Size, for request: MirrorRequest) -> SCStreamConfiguration {
+    /// On iOS a capture has no frame rate, format or scaling to choose, and can't be changed while
+    /// it runs. So it's taken as it is on the screen, and `MirrorPipeline` makes what the PC wants.
+    private static func configuration(_ pixels: MirrorShape.Size, for request: MirrorRequest) -> SCStreamConfiguration {
         let configuration = SCStreamConfiguration()
-        configuration.width = size.width
-        configuration.height = size.height
-        configuration.scalesToFit = true
-        configuration.preservesAspectRatio = true
-        configuration.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(request.fps))
-        configuration.queueDepth = 4
-        // What the encoder and the protocol want: BT.709, limited range.
-        configuration.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
-        configuration.colorMatrix = kCVImageBufferYCbCrMatrix_ITU_R_709_2
+        if pixels.isValid {
+            configuration.width = pixels.width
+            configuration.height = pixels.height
+        }
         configuration.capturesAudio = request.sound
         if request.sound {
             configuration.sampleRate = 48_000
@@ -165,9 +149,6 @@ final class SystemScreenSource: NSObject, ScreenSource {
     /// Takes iOS's pictures on the pipeline's queue.
     private final class Receiver: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
         private let pipeline: MirrorPipeline
-        /// Only on the pipeline's queue.
-        private var size: MirrorShape.Size
-        private let turned: @Sendable (MirrorShape.Size) -> Void
         private let ended: @Sendable (ScreenEnd) -> Void
         private let done = OSAllocatedUnfairLock(initialState: false)
 
@@ -177,13 +158,8 @@ final class SystemScreenSource: NSObject, ScreenSource {
             set { done.withLock { $0 = newValue } }
         }
 
-        init(
-            pipeline: MirrorPipeline, size: MirrorShape.Size, turned: @escaping @Sendable (MirrorShape.Size) -> Void,
-            ended: @escaping @Sendable (ScreenEnd) -> Void
-        ) {
+        init(pipeline: MirrorPipeline, ended: @escaping @Sendable (ScreenEnd) -> Void) {
             self.pipeline = pipeline
-            self.size = size
-            self.turned = turned
             self.ended = ended
         }
 
@@ -201,13 +177,14 @@ final class SystemScreenSource: NSObject, ScreenSource {
             // While nothing moves, or the screen is off, there's no picture in it.
             if let raw = about[.status] as? Int, let status = SCFrameStatus(rawValue: raw), status != .complete, status != .started { return }
             guard let picture = CMSampleBufferGetImageBuffer(sample) else { return }
-            if let place = (about[.contentRect] as? NSDictionary).flatMap({ CGRect(dictionaryRepresentation: $0 as CFDictionary) }),
-               MirrorShape.isTurned(content: place, in: size) {
-                size = size.turned
-                turned(size)
-            }
-            let orientation = (about[.videoOrientation] as? UInt32).flatMap(CGImagePropertyOrientation.init(rawValue:)) ?? .up
-            pipeline.show(picture, at: CMSampleBufferGetPresentationTimeStamp(sample), orientation: orientation)
+            let content = (about[.contentRect] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0 as CFDictionary) }
+            let scale = (about[.scaleFactor] as? NSNumber)?.doubleValue ?? 1
+            let orientation = (about[.videoOrientation] as? NSNumber).map(\.uint32Value).flatMap(CGImagePropertyOrientation.init(rawValue:)) ?? .up
+            let size = MirrorShape.Size(width: CVPixelBufferGetWidth(picture), height: CVPixelBufferGetHeight(picture))
+            pipeline.show(
+                picture, at: CMSampleBufferGetPresentationTimeStamp(sample), orientation: orientation,
+                content: content.flatMap { MirrorShape.content($0, scale: scale, in: size) }
+            )
         }
 
         func stream(_ stream: SCStream, didStopWithError error: any Error) {

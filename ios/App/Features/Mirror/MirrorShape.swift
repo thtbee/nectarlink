@@ -9,7 +9,6 @@ enum MirrorShape {
         var width: Int
         var height: Int
 
-        var turned: Size { Size(width: height, height: width) }
         var isValid: Bool { width > 0 && height > 0 }
     }
 
@@ -28,14 +27,22 @@ enum MirrorShape {
         return Size(width: side(pixels.width), height: side(pixels.height))
     }
 
-    /// Whether what's shown lies the other way than the picture it's in: the iPhone was
-    /// turned, and iOS put it between two dark bars. `content` is the part with something in it.
-    static func isTurned(content: CGRect, in picture: Size) -> Bool {
-        guard content.width > 1, content.height > 1, picture.isValid else { return false }
-        let shown = content.width / content.height
-        let frame = CGFloat(picture.width) / CGFloat(picture.height)
-        // A square is never turned, and neither is one that's only a little off.
-        return (shown > 1.1 && frame < 0.95) || (shown < 0.9 && frame > 1.05)
+    /// The part of a captured picture with something in it, in pixels, when there are dark bars
+    /// around it: the iPhone was turned while it went on. Nothing when it fills the picture.
+    ///
+    /// iOS says where it is in points for some captures and in pixels for others. What is shown
+    /// always reaches from one edge to the other in one direction, and only one of the two does.
+    static func content(_ rect: CGRect, scale: Double, in picture: Size) -> CGRect? {
+        guard picture.isValid, scale > 0, rect.width > 1, rect.height > 1 else { return nil }
+        let width = CGFloat(picture.width), height = CGFloat(picture.height)
+        func fits(_ place: CGRect) -> Bool {
+            let inside = place.minX > -2 && place.minY > -2 && place.maxX < width + 2 && place.maxY < height + 2
+            return inside && (place.width > width * 0.98 || place.height > height * 0.98)
+        }
+        let pixels = rect.applying(CGAffineTransform(scaleX: scale, y: scale))
+        guard let place = [pixels, rect].first(where: fits) else { return nil }
+        if place.width > width * 0.98, place.height > height * 0.98 { return nil }
+        return place.intersection(CGRect(x: 0, y: 0, width: width, height: height))
     }
 
     /// How far a picture has to be turned to stand upright, clockwise in degrees, for the

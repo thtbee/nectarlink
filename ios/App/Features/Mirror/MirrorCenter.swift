@@ -204,7 +204,9 @@ final class MirrorCenter {
                 if let sound { streams.append(sound) }
             }
             guard round == self.round, case .starting = phase else { return await finish(.stoppedHere) }
-            let pipeline = MirrorPipeline(video: video, sound: sound, fps: request.fps, bitrate: request.bitrate) { [weak self] reason in
+            let pipeline = MirrorPipeline(
+                video: video, sound: sound, maxSize: request.maxSize, fps: request.fps, bitrate: request.bitrate
+            ) { [weak self] reason in
                 Task { @MainActor in await self?.broke(reason, round) }
             }
             self.pipeline = pipeline
