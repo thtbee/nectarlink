@@ -14,6 +14,7 @@ use crate::linux::tests::TestBus;
 
 const ADAPTER_PATH: &str = "/org/bluez/hci0";
 const DEVICE_PATH: &str = "/org/bluez/hci0/dev_A4_83_E7_12_34_56";
+const HEADSET_PATH: &str = "/org/bluez/hci0/dev_11_22_33_44_55_66";
 const WITHIN: Duration = Duration::from_secs(10);
 const IDS: Ids = Ids {
     service: "897a1ec5-cd77-489f-bd2e-103751a0e779",
@@ -35,6 +36,8 @@ struct Given {
     flags: Vec<String>,
     /// The advertisement: discoverable, and the service's data.
     ad: Option<(bool, bool)>,
+    /// The service's ID is in it.
+    names_itself: bool,
     agent: Option<String>,
     asks_ours: bool,
 }
@@ -132,7 +135,7 @@ impl Advertiser {
             .deserialize::<Properties>()?;
         assert_eq!(super::super::string(&props, "Type"), "peripheral");
         let ids = Vec::<String>::try_from(props["ServiceUUIDs"].try_clone().unwrap()).unwrap();
-        assert_eq!(ids, [IDS.service]);
+        assert!(ids.is_empty() || ids == [IDS.service]);
         let data =
             HashMap::<String, OwnedValue>::try_from(props["ServiceData"].try_clone().unwrap()).unwrap();
         if let Some(value) = data.get(IDS.service) {
@@ -144,6 +147,7 @@ impl Advertiser {
             return Err(HelloError::Failed("Advertising data too long".into()));
         }
         given.ad = Some((flag(&props, "Discoverable").unwrap(), !data.is_empty()));
+        given.names_itself = !ids.is_empty();
         Ok(())
     }
 
@@ -173,6 +177,17 @@ impl Agents {
     }
 }
 
+/// Paired with this PC long ago.
+struct Headset;
+
+#[zbus::interface(name = "org.bluez.Device1")]
+impl Headset {
+    #[zbus(property)]
+    fn paired(&self) -> bool {
+        true
+    }
+}
+
 fn bluez(bus: &TestBus, given: Given) -> (Connection, Core) {
     let core: Core = Arc::new(Mutex::new(given));
     let conn = Builder::address(bus.address.as_str())
@@ -181,6 +196,7 @@ fn bluez(bus: &TestBus, given: Given) -> (Connection, Core) {
         .and_then(|b| b.serve_at(ADAPTER_PATH, Adapter(core.clone())))
         .and_then(|b| b.serve_at(ADAPTER_PATH, Gatt(core.clone())))
         .and_then(|b| b.serve_at(ADAPTER_PATH, Advertiser(core.clone())))
+        .and_then(|b| b.serve_at(HEADSET_PATH, Headset))
         .and_then(|b| b.name(BLUEZ))
         .and_then(|b| b.build())
         .unwrap();
@@ -259,7 +275,8 @@ fn an_iphone_says_who_it_is_and_is_rung() {
         given(&core).flags,
         [format!("{} encrypt-write", IDS.hello), format!("{} encrypt-notify", IDS.ring)]
     );
-    assert_eq!(given(&core).ad, Some((false, true)), "only those that know it connect");
+    assert_eq!(given(&core).ad, Some((false, false)), "only those that know it connect");
+    assert!(!given(&core).names_itself, "a stranger can't tell that NectarLink is here");
 
     assert_eq!(write(&conn, &core, b"it's me"), Ok(()));
     assert_eq!(said.recv_timeout(WITHIN), Ok(Said::Hello(DEVICE_PATH.into(), b"it's me".to_vec())));
@@ -303,6 +320,7 @@ fn it_can_be_found_and_paired_with_only_during_setup() {
     {
         let given = given(&core);
         assert!(given.ad == Some((true, true)) && given.pairable && given.asks_ours);
+        assert!(given.names_itself, "the iPhone finds it by that");
     }
     let app = given(&core).app.clone().unwrap();
     let device = ObjectPath::from_static_str_unchecked(DEVICE_PATH);
@@ -319,20 +337,25 @@ fn it_can_be_found_and_paired_with_only_during_setup() {
     assert!(asks(42).is_ok());
     assert_eq!(said.recv_timeout(WITHIN), Ok(Said::Asked("000042".into())));
     assert!(asks(7).is_err());
-    // It's no headset or keyboard: nothing else comes with the pairing.
-    let service = (&device, "00001124-0000-1000-8000-00805f9b34fb");
-    let other = conn.call_method(
-        Some(app.as_str()),
-        AGENT_PATH,
-        Some("org.bluez.Agent1"),
-        "AuthorizeService",
-        &service,
-    );
-    assert!(other.is_err());
+    // It shows no number: it's refused, and the user never hears of it.
+    let agent = Some("org.bluez.Agent1");
+    let without =
+        conn.call_method(Some(app.as_str()), AGENT_PATH, agent, "RequestAuthorization", &(&device,));
+    assert!(without.is_err());
+    assert!(said.recv_timeout(Duration::from_millis(200)).is_err(), "nobody was asked");
+    // Nothing else comes with a new pairing, and a headset from before goes on.
+    let headset = ObjectPath::from_static_str_unchecked(HEADSET_PATH);
+    let service = |device: &ObjectPath<'_>| {
+        let body = (device, "0000110b-0000-1000-8000-00805f9b34fb");
+        conn.call_method(Some(app.as_str()), AGENT_PATH, agent, "AuthorizeService", &body)
+    };
+    assert!(service(&device).is_err());
+    assert!(service(&headset).is_ok());
 
     bell.show(false);
     let given = given(&core);
-    assert!(given.ad == Some((false, true)) && !given.pairable && !given.asks_ours);
+    assert!(given.ad == Some((false, false)) && !given.pairable && !given.asks_ours);
+    assert!(!given.names_itself);
 }
 
 #[test]
@@ -344,6 +367,8 @@ fn an_older_bluez_and_a_small_adapter_do_too() {
     assert!(given(&core).flags.contains(&format!("{} notify", IDS.ring)));
     assert_eq!(given(&core).ad, Some((false, false)));
     bell.show(true);
+    assert_eq!(given(&core).ad, Some((true, false)), "no room for more than the ID");
+    assert!(given(&core).names_itself);
     bell.show(false);
     assert!(given(&core).pairable, "it was before");
 }

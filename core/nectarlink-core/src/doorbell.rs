@@ -44,6 +44,9 @@ const HELLO: &[u8] = b"nectarlink-doorbell-hello-v1";
 const RING_GAP: Duration = Duration::from_secs(30);
 /// Asked for by the user, sooner; still not faster than a tap can bounce.
 const WAKE_GAP: Duration = Duration::from_secs(2);
+/// How long after a new key was first heard the PC answers each hello with a
+/// ring: that's how the iPhone knows, while it's set up, that this is the PC.
+const PROVES_FOR: Duration = Duration::from_secs(3 * 60);
 /// After a ring nobody came for, the next ones while something still waits.
 const RING_AGAIN: [Duration; 4] = [
     Duration::from_secs(60),
@@ -134,6 +137,8 @@ struct Pace {
     last: Option<Instant>,
     /// Rings by itself since then.
     tries: usize,
+    /// When a new key was first heard.
+    new_since: Option<Instant>,
     /// When the newest thing that waited then was queued.
     newest: i64,
     /// It has a session.
@@ -193,6 +198,11 @@ impl Pace {
         if !self.left_over {
             self.last = None;
         }
+    }
+
+    /// Whether the phone still has to see that this is the PC it chose.
+    fn proves(&self, now: Instant) -> bool {
+        self.new_since.is_some_and(|since| now.duration_since(since) < PROVES_FOR)
     }
 }
 
@@ -402,11 +412,31 @@ impl Shared {
             Some((peer.id, heard.ok()??))
         })?;
         if heard == Heard::NewKey {
+            lock(&self.doorbell.paces).entry(phone).or_default().new_since = Some(Instant::now());
             self.emit(NodeEvent::DoorbellChanged { device: phone, set: true });
         }
-        lock(&self.doorbell.paces).entry(phone).or_default().in_reach();
-        self.doorbell.look.notify_one();
         Some(phone)
+    }
+
+    /// The app can ring `phone` from now on: it said hello. While its doorbell
+    /// is new it gets a ring for that, which only this PC can make.
+    pub(crate) fn doorbell_ready(&self, phone: &DeviceId) {
+        let proves = {
+            let now = Instant::now();
+            let mut paces = lock(&self.doorbell.paces);
+            let pace = paces.entry(*phone).or_default();
+            pace.in_reach();
+            let proves = pace.proves(now);
+            if proves {
+                // What waits rings a while after this one.
+                pace.last = Some(now);
+            }
+            proves
+        };
+        if proves && !self.ring_once(phone) {
+            tracing::info!(phone = %phone.short(), "a new doorbell got no first ring");
+        }
+        self.doorbell.look.notify_one();
     }
 
     /// `phone` came by for what waits for it, without a session: it was woken.
@@ -588,5 +618,15 @@ mod tests {
         pace.in_reach();
         assert_eq!(pace.due(Some(7), start), Some(start + hour), "Bluetooth came back");
         assert_eq!(pace.due(Some(8), start), Some(start + RING_GAP), "something new");
+    }
+
+    #[test]
+    fn a_new_doorbell_proves_itself_for_three_minutes() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        assert!(!pace.proves(start));
+        pace.new_since = Some(start);
+        assert!(pace.proves(start) && pace.proves(start + PROVES_FOR - Duration::from_secs(1)));
+        assert!(!pace.proves(start + PROVES_FOR));
     }
 }
