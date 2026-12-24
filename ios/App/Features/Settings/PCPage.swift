@@ -28,6 +28,7 @@ struct PCPage: View {
         [
             Access(id: "clipboard_receive", title: String(localized: "pc_page.clipboard", defaultValue: "Copied text and pictures"), subtitle: String(localized: "pc_page.clipboard_why", defaultValue: "What's copied there lands on this iPhone's clipboard"), icon: .clipboard),
             Access(id: "files", title: String(localized: "pc_page.files", defaultValue: "Files"), subtitle: String(localized: "pc_page.files_why", defaultValue: "It can send files to this iPhone"), icon: .files),
+            Access(id: "storage", title: String(localized: "pc_page.folders", defaultValue: "Folders on this iPhone"), subtitle: String(localized: "pc_page.folders_why", defaultValue: "It can open, change and delete what's in them. Which ones: Settings, Files and history"), icon: .folder),
             Access(id: "links", title: String(localized: "pc_page.links", defaultValue: "Links"), subtitle: String(localized: "pc_page.links_why", defaultValue: "It can send web links to open here"), icon: .link),
         ]
     }

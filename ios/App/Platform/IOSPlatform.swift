@@ -43,6 +43,7 @@ final class IOSPlatform: Platform {
     private let book: ContactBook
     /// Whether PCs may see this now. Asked for each call: the user can turn it off any time.
     private let isShared: @Sendable (PCAccess.Thing) -> Bool
+    private let folders: SharedFolders
 
     init(
         screens: Screens,
@@ -50,6 +51,7 @@ final class IOSPlatform: Platform {
         photos: PhotoLibrary,
         book: ContactBook,
         isShared: @escaping @Sendable (PCAccess.Thing) -> Bool,
+        folders: SharedFolders = .shared,
         openFile: @escaping @Sendable (String) -> Int32?,
         facts: @escaping @Sendable () -> ReportDevice?
     ) {
@@ -58,6 +60,7 @@ final class IOSPlatform: Platform {
         self.photos = photos
         self.book = book
         self.isShared = isShared
+        self.folders = folders
         self.openFile = openFile
         self.facts = facts
     }
@@ -81,6 +84,19 @@ final class IOSPlatform: Platform {
         guard session == 0 else { return }
         screens.wholePictureAskedFor(pcId)
     }
+
+    // MARK: Folders
+
+    func storageList(path: String) throws -> [StorageEntry] { try folders.list(path) }
+    func storageOpenRead(path: String) throws -> StorageReadFile { try folders.read(path) }
+    func storageWrite(path: String, stagedPath: String, modified: Int64?) throws -> StorageWriteDone {
+        try folders.write(path, staged: stagedPath, modified: modified)
+    }
+    func storageMkdir(path: String) throws { try folders.makeFolder(path) }
+    func storageRename(from: String, to: String, replace: Bool) throws { try folders.rename(from, to: to, replace: replace) }
+    func storageDelete(path: String, confirmed: Bool) throws { try folders.delete(path, confirmed: confirmed) }
+    func storageRemoveEmptyFolder(path: String) throws { try folders.removeEmptyFolder(path) }
+    func storageThumb(path: String) throws -> Data { try FolderPictures.thumbnail(of: path, in: folders) }
 
     // MARK: The camera
 
@@ -238,6 +254,8 @@ enum IOSCapabilities {
     static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false, camera: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
         var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch]
+        // NectarLink's own folder is always there. Which PC may look is a switch of each PC.
+        ids += [CapabilityID.storageRead, CapabilityID.storageWrite, CapabilityID.storageThumb]
         // A PC then sends its screen in half the data.
         if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }

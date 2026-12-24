@@ -51,6 +51,20 @@ struct ArrivalBanner: View {
                     },
                     second: dismiss
                 )
+            case .foldersRequest:
+                NLNotice(
+                    arrival.text,
+                    button: String(localized: "action.allow", defaultValue: "Allow"),
+                    secondButton: String(localized: "action.not_now", defaultValue: "Not now"),
+                    action: {
+                        dismiss()
+                        let pc = arrival.pc
+                        Task { await model.perform(pc: pc) { try $0.setDeviceToggle(id: pc, name: "storage", enabled: true) } }
+                        // What it may open now, and a way to share more.
+                        router.jump(to: .settings, .files)
+                    },
+                    second: dismiss
+                )
             case .capture:
                 NLNotice(
                     arrival.text,

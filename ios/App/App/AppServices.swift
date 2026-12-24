@@ -30,6 +30,8 @@ final class AppServices {
     private let notes = NotesBox()
     private var discovery: Discovery?
     private let announcer = Announcer()
+    /// Tells the PCs when something changes in a folder they look at.
+    private let folderWatch = FolderWatch()
     private var networkWatch: NetworkWatch?
     private var networks = NetworkWatch.Networks(local: true, interfaces: [])
     private var networkRefused = false
@@ -143,7 +145,7 @@ final class AppServices {
             photos: photos,
             book: book,
             isShared: { PCAccess.isShared($0, in: sharedDefaults) },
-            openFile: { OutgoingSources.shared.open($0) },
+            openFile: { $0.hasPrefix(SharedFolders.scheme) ? SharedFolders.shared.open($0) : OutgoingSources.shared.open($0) },
             facts: { PhoneReport.make(notes.value.withLock { $0 }) }
         )
 
@@ -252,6 +254,7 @@ final class AppServices {
         lifecycle.onAsleep = { [weak self] in
             self?.discovery?.stop()
             self?.announcer.announce(nil)
+            self?.folderWatch.stop()
         }
         model.unlockDesk.keyGone = { [weak self] pcName, loss in
             let text = switch loss {
@@ -366,6 +369,7 @@ final class AppServices {
         reportBattery()
         writeSnapshot()
         TransferCenter.shared.nodeStarted()
+        folderWatch.start(node)
     }
 
     /// Asks the core what to show of this iPhone on the network now. There's something only
@@ -385,6 +389,10 @@ final class AppServices {
         case .queueChanged, .queueDroppedOnUnpair: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):
             let arrival = Arrival(id: "log:\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .logRequest)
+            model.arrivals.add(arrival)
+            Self.notify(model.notifier, arrival, opens: .home)
+        case .storageRequested(let pc):
+            let arrival = Arrival(id: "folders:\(pc)", pc: pc, pcName: Self.name(of: pc, in: model), kind: .foldersRequest)
             model.arrivals.add(arrival)
             Self.notify(model.notifier, arrival, opens: .home)
         case .permissionAsked(let pc, let what):
