@@ -698,6 +698,7 @@ pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChall
                         _ => Instant::now(),
                     };
                     not_ready = Some((id, since));
+                    tracing::info!(peer = %phone.short(), "a phone that just woke can't sign yet");
                     if !ended_within(&session, ASK_AGAIN).await {
                         if since.elapsed() >= READY_WITHIN {
                             return Err(error);

@@ -25,6 +25,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: false
+      - if: matrix.os == 'ubuntu-latest'
+        run: cargo fmt --all --check && python3 .github/scripts/check_log_privacy.py
+      - run: cargo clippy --locked -p nectarlink-core --all-targets -- -D warnings
+      - run: cargo test --locked -p nectarlink-core
       - name: Build
         shell: bash
         run: |
@@ -37,4 +41,14 @@ jobs:
           cat exe.txt
       - name: Again and again, on a busy machine
         shell: bash
-        run: python3 .github/scripts/repeat_race.py "$(cat exe.txt)"
+        run: python3 .github/scripts/repeat_race.py "$(cat exe.txt)" 3
+      # The new tests against the core from before: they have to fail there.
+      - name: The old code turns it down
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          cp .github/scripts/linux_unlock_before.rs core/nectarlink-core/src/linux_unlock.rs
+          if cargo test --locked -p nectarlink-core --test two_devices -- unlock_iphone 2>&1 | tee old.log; then
+            echo "::error::the old code passes too"; exit 1
+          fi
+          grep -E "^test .*(FAILED|ok)$|panicked|Err\(" old.log
