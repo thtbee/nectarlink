@@ -3,11 +3,11 @@ name: Mutants
 # Temporary, never merged.
 on:
   push:
-    branches: [ios/review-mutants]
+    branches: [ios/review-mutants2]
 permissions:
   contents: read
 concurrency:
-  group: mutants
+  group: mutants2
   cancel-in-progress: true
 env:
   CARGO_TERM_COLOR: never
