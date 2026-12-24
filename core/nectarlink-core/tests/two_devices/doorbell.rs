@@ -246,6 +246,18 @@ async fn it_ends_on_both_sides() {
     assert!(pc.node.doorbell_is_set(&phone_id));
 }
 
+/// Unpaired on the PC while the iPhone slept: once it hears of that, its app ends the
+/// doorbell too, which only it knows of.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_ends_on_the_iphone_when_the_pc_unpaired_it() {
+    let (pc, mut phone, bluetooth, pc_id, phone_id) = paired().await;
+    set_up(&pc, &phone, &bluetooth).await;
+    sleeps(&pc, &phone).await;
+    pc.node.unpair(phone_id).await.unwrap();
+    phone.node.resume().await;
+    assert!(!doorbell_word(&mut phone, pc_id).await);
+}
+
 /// It outlives a restart of the PC's app and goes with the pairing.
 #[tokio::test(flavor = "multi_thread")]
 async fn it_is_kept_until_the_iphone_is_unpaired() {
