@@ -11,17 +11,21 @@ struct NectarLinkApp: App {
 
     var body: some Scene {
         WindowGroup {
-            let services = delegate.stage.services
-            root(services)
-                .environment(services.model)
-                .environment(services.router)
-                .environment(services.pairing)
-                .nlTheme(services.model.appearance)
-                .onOpenURL { delegate.stage.open($0) }
-                .id(ObjectIdentifier(services))
+            Group {
+                // Without them nobody sees this: the iPhone is still locked.
+                if let services = delegate.stage.services {
+                    root(services)
+                        .environment(services.model)
+                        .environment(services.router)
+                        .environment(services.pairing)
+                        .nlTheme(services.model.appearance)
+                        .id(ObjectIdentifier(services))
+                }
+            }
+            .onOpenURL { delegate.stage.open($0) }
         }
         .onChange(of: scenePhase, initial: true) {
-            delegate.stage.services.scene(isActive: scenePhase == .active, isBackground: scenePhase == .background)
+            delegate.stage.scene(isActive: scenePhase == .active, isBackground: scenePhase == .background)
         }
     }
 
@@ -49,27 +53,86 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        stage.services.model.notifier.activate()
-        BackupTask.register { [stage] in stage.services.backUp($0) }
+        BackupTask.register { [stage] task in
+            guard let services = stage.services else { return task.setTaskCompleted(success: false) }
+            services.backUp(task)
+        }
         return true
     }
 }
 
 /// Holds the one app there is, or in a Debug build a made-up one.
+///
+/// iOS can start the app after a restart, before the iPhone was unlocked once. Its settings then
+/// look empty and its files can't be read, so nothing is built until they can.
 @MainActor
 @Observable
 final class Stage {
-    private(set) var services: AppServices
+    /// Nil until the iPhone was unlocked once since it restarted.
+    private(set) var services: AppServices?
+    @ObservationIgnored private var unlocking: (any NSObjectProtocol)?
+    /// Where the app's window is. Nil when there was none so far.
+    @ObservationIgnored private var phase: (isActive: Bool, isBackground: Bool)?
+    @ObservationIgnored private let firstUnlock: FirstUnlock
+    /// A link that came too early.
+    @ObservationIgnored private var link: URL?
 
-    init() {
+    init(firstUnlock: FirstUnlock = .standard) {
+        self.firstUnlock = firstUnlock
         #if DEBUG
         if let state = PreviewModel.requested() {
-            services = AppServices(preview: state)
-            ScreenStates.prepare(services.model, services.router)
+            perform(state)
             return
         }
         #endif
-        services = AppServices()
+        start()
+    }
+
+    /// Builds the app, now or as soon as its files can be read.
+    private func start() {
+        guard services == nil else { return }
+        guard firstUnlock.hasHappened else {
+            guard unlocking == nil else { return }
+            unlocking = NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.start() }
+            }
+            return
+        }
+        if let unlocking { NotificationCenter.default.removeObserver(unlocking) }
+        unlocking = nil
+        let services = AppServices()
+        self.services = services
+        begin(services)
+        if let phase { services.scene(isActive: phase.isActive, isBackground: phase.isBackground) }
+        if let link { open(link) }
+        link = nil
+    }
+
+    /// What has to run as the app starts, whether there's a screen or not.
+    private func begin(_ services: AppServices) {
+        services.model.notifier.activate()
+    }
+
+    #if DEBUG
+    private func perform(_ state: PreviewModel.State) {
+        services?.lifecycle.disappeared()
+        let made = AppServices(preview: state)
+        services = made
+        begin(made)
+        ScreenStates.prepare(made.model, made.router)
+    }
+    #endif
+
+    func scene(isActive: Bool, isBackground: Bool) {
+        phase = (isActive, isBackground)
+        // On screen, it's unlocked: should iOS's word have been missed.
+        if services == nil, isActive {
+            start()
+            return
+        }
+        services?.scene(isActive: isActive, isBackground: isBackground)
     }
 
     func open(_ url: URL) {
@@ -78,12 +141,14 @@ final class Stage {
         if url.host() == "ui-test" {
             let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "state" }?.value
             guard let state = name.flatMap(PreviewModel.State.init) else { return }
-            services.lifecycle.disappeared()
-            services = AppServices(preview: state)
-            ScreenStates.prepare(services.model, services.router)
+            perform(state)
             return
         }
         #endif
+        guard let services else {
+            link = url
+            return
+        }
         services.opened(url)
     }
 }

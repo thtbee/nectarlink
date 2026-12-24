@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import LocalAuthentication
 import NectarlinkCore
+import NectarlinkShared
 import os
 import Security
 
@@ -25,6 +26,8 @@ struct UnlockKeys: Sendable {
     func wrap(pc: String, pcName: String, account: String, accountName: String, secret: Data) throws -> Data {
         try refusing {
             guard let biometry = chip.biometry() else { throw UnlockRefusal.Unsupported }
+            // Before the owner is asked: a new key can only be kept beside the others.
+            _ = try records.find(.windows, pc: pc, account: account)
             let key = try chip.newWrappingKey()
             let approval = try prompter.approve(
                 .init(.enroll, pc: pc, pcName: pcName, accountName: accountName), within: Self.enrollLimit
@@ -62,7 +65,7 @@ struct UnlockKeys: Sendable {
     ) throws -> Data {
         try refusing {
             guard let biometry = chip.biometry() else { throw UnlockRefusal.Unsupported }
-            let before = records.find(.linux, pc: pc, account: String(uid))
+            let before = try records.find(.linux, pc: pc, account: String(uid))
             // Set up again with the same face: the PC gets the key it had.
             let kept = before.flatMap { $0.biometry == biometry ? $0 : nil }
             let key = try kept?.key ?? chip.newSigningKey()
@@ -115,7 +118,7 @@ struct UnlockKeys: Sendable {
     private func usable(
         _ system: UnlockRecords.Record.System, pc: String, pcName: String?, account: String
     ) throws -> UnlockRecords.Record {
-        guard let record = records.find(system, pc: pc, account: account) else {
+        guard let record = try records.find(system, pc: pc, account: account) else {
             if let pcName { say(gone: pcName, .missing) }
             throw UnlockRefusal.KeyGone
         }
@@ -139,10 +142,10 @@ struct UnlockKeys: Sendable {
         }
     }
 
-    /// Whether `error` is about the moment and not about the key: iOS closed its question, or the
-    /// iPhone was locked right after it.
+    /// Whether `error` is about the moment and not about the key: iOS closed its question, the
+    /// iPhone was locked right after it, or the list of keys can't be read yet.
     static func passes(_ error: any Error) -> Bool {
-        if error is LAError { return true }
+        if error is LAError || error is KeptFileUnreadable { return true }
         // `errSecAuthFailed` isn't here: a key that's gone may answer with it.
         let moments = [errSecInteractionNotAllowed, errSecUserCanceled].map { Int($0) }
         var next: NSError? = error as NSError
