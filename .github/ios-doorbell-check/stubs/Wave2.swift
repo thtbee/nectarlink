@@ -18,3 +18,6 @@ enum PCFilesPreview {
     static func list(_ path: String) throws -> [RemoteStorageEntry] { [] }
     static func save(_ path: String, in folder: String) throws -> Transfer { throw NectarlinkError.NotFound }
 }
+enum CaptureWords {
+    static func question(_ request: CaptureRequest, pc: String) -> String { pc }
+}
