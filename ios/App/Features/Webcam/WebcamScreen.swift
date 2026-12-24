@@ -14,6 +14,7 @@ struct WebcamScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var height
     @Environment(\.openURL) private var openURL
 
     /// Untouched for so long, the screen goes dark.
@@ -38,15 +39,24 @@ struct WebcamScreen: View {
     var body: some View {
         NLScreen(Self.title) {
             question
-            WebcamPicture(center: center, isOn: isOn, isHidden: isResting || scenePhase == .background, status: status)
-            state
-            if !isAsked { button }
-            NLText(
-                String(localized: "webcam.keep_open", defaultValue: "Keep NectarLink open. The screen dims by itself, and iOS turns the camera off when you leave the app or lock your iPhone."), .callout
-            )
-            .accessibilityIdentifier("webcam.keep_open")
-            WebcamControls(center: center, isOn: isOn)
+            if height == .compact {
+                // How most people hold it for this: the picture on one side, the rest beside it.
+                HStack(alignment: .top, spacing: NLSpace.md) {
+                    VStack(spacing: NLSpace.sm) {
+                        picture
+                        if !isAsked { button }
+                    }
+                    VStack(alignment: .leading, spacing: NLSpace.md) { beside }
+                }
+            } else {
+                picture
+                state
+                if !isAsked { button }
+                hint
+                WebcamControls(center: center, isOn: isOn)
+            }
         }
+        .turnsWithPhone()
         .simultaneousGesture(TapGesture().onEnded { touched = .now })
         .onChange(of: center.zoom) { touched = .now }
         .onChange(of: center.phase) { touched = .now }
@@ -55,6 +65,23 @@ struct WebcamScreen: View {
             WebcamRest(name: name, isLive: isLive) { isResting = false }
         }
         .onChange(of: isOn) { if !isOn { isResting = false } }
+    }
+
+    private var picture: some View {
+        WebcamPicture(center: center, isOn: isOn, isHidden: isResting || scenePhase == .background, status: status)
+    }
+
+    private var hint: some View {
+        NLText(
+            String(localized: "webcam.keep_open", defaultValue: "Keep NectarLink open. The screen dims by itself, and iOS turns the camera off when you leave the app or lock your iPhone."), .callout
+        )
+        .accessibilityIdentifier("webcam.keep_open")
+    }
+
+    @ViewBuilder private var beside: some View {
+        state
+        WebcamControls(center: center, isOn: isOn)
+        hint
     }
 
     private struct Rest: Hashable {
