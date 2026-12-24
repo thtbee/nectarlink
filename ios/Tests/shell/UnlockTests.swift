@@ -112,7 +112,7 @@ struct UnlockTests {
         }
         #expect(opened == secret)
         // Kept across a restart of the app.
-        #expect(UnlockRecords(file: file).find(.windows, pc: "pc", account: "S-1") != nil)
+        #expect(try UnlockRecords(file: file).find(.windows, pc: "pc", account: "S-1") != nil)
     }
 
     @Test func aNoKeepsWhatWasThere() async throws {
@@ -407,6 +407,53 @@ struct UnlockTests {
             (.appCancel, .Dismissed), (.biometryNotEnrolled, .Unsupported),
         ]
         for (code, refusal) in codes { #expect(UnlockPrompter.refusal(LAError(code)) == refusal) }
+    }
+
+    /// Before the first unlock after a restart, or with a damaged file. A folder in the file's place
+    /// is one that's there and can't be read.
+    private func shut(_ keys: URL) throws -> URL {
+        let away = keys.deletingLastPathComponent().appending(path: "away.json")
+        try FileManager.default.moveItem(at: keys, to: away)
+        try FileManager.default.createDirectory(at: keys, withIntermediateDirectories: false)
+        return away
+    }
+
+    private func fresh() -> UnlockKeys { UnlockKeys(chip: chip, records: UnlockRecords(file: file), prompter: keys.prompter) }
+
+    @Test func keysThatCantBeReadYetArentMissingAndNeverWrittenOver() async throws {
+        let wrapped = try await enroll(), secret = secret
+        let away = try shut(file)
+        faceAsked.value = 0
+        let keys = fresh()
+        await #expect(throws: UnlockRefusal.Dismissed) {
+            try await alone { try keys.unwrap(pc: "pc", pcName: "Studio PC", account: "S-1", accountName: "Alex", wrapped: wrapped) }
+        }
+        await #expect(throws: UnlockRefusal.Dismissed) {
+            try await alone { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
+        }
+        // Setting up another PC would have written a list with only that one.
+        await #expect(throws: UnlockRefusal.Dismissed) {
+            try await alone { try keys.wrap(pc: "new", pcName: "New PC", account: "S-9", accountName: "Alex", secret: secret) }
+        }
+        await #expect(throws: UnlockRefusal.Dismissed) {
+            try await alone {
+                try keys.enrollLinux(pc: "new", pcName: "New PC", uid: 1, accountName: "alex", within: .seconds(5), isCancelled: { false })
+            }
+        }
+        keys.forget(.windows, pc: "other", account: nil)
+        #expect(faceAsked.value == 0 && told.value.isEmpty && keys.records.all.isEmpty)
+
+        // Unlocked: the same process finds what was there.
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.moveItem(at: away, to: file)
+        let opened = try await answering(.yes) {
+            try keys.unwrap(pc: "pc", pcName: "Studio PC", account: "S-1", accountName: "Alex", wrapped: wrapped)
+        }
+        #expect(opened == secret)
+        _ = try await answering(.yes) {
+            try keys.wrap(pc: "new", pcName: "New PC", account: "S-9", accountName: "Alex", secret: secret)
+        }
+        #expect(Set(UnlockRecords(file: file).all.map(\.pc)) == ["pc", "new"])
     }
 
     @Test func aFingerprintIsWrittenInGroups() {

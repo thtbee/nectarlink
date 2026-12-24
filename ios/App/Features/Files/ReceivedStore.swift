@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 import NectarlinkCore
+import NectarlinkShared
 import Observation
 import Photos
 import UniformTypeIdentifiers
@@ -52,26 +53,22 @@ final class ReceivedStore {
     }
 
     @ObservationIgnored private let root: URL
-    @ObservationIgnored private let notesFile: URL
-    @ObservationIgnored private var notes: [String: Note]
+    @ObservationIgnored private let kept: KeptFile<[String: Note]>
 
     init(root: URL, notes: URL) {
         self.root = root
-        notesFile = notes
-        self.notes = (try? Data(contentsOf: notes)).flatMap { try? JSONDecoder().decode([String: Note].self, from: $0) } ?? [:]
+        kept = KeptFile(notes, empty: [:])
     }
 
     /// Reads the folder again.
     func reload() async {
-        let root = root, notes = notes
-        let items = await Task.detached { Self.list(root, notes: notes) }.value
+        let root = root, notes = kept.value ?? [:]
+        // Nothing when the folder can't be read now: that doesn't mean that it's empty.
+        guard let items = await Task.detached(operation: { Self.list(root, notes: notes) }).value else { return }
         if items != self.items { self.items = items }
         // Notes of files that are gone, deleted in the Files app perhaps.
         let names = Set(items.map(\.name))
-        if self.notes.keys.contains(where: { !names.contains($0) }) {
-            self.notes = self.notes.filter { names.contains($0.key) }
-            saveNotes()
-        }
+        _ = try? kept.change { notes in notes = notes.filter { names.contains($0.key) } }
     }
 
     /// Keeps the list as the folder is, until the task that calls this ends.
@@ -98,10 +95,10 @@ final class ReceivedStore {
 
     /// The core saved a transfer's files.
     func arrived(_ saved: [String], from transfer: Transfer, pc: String) {
-        for path in saved {
-            notes[(path as NSString).lastPathComponent] = Note(pc: pc, date: .now)
+        let now = Date.now
+        _ = try? kept.change { notes in
+            for path in saved { notes[(path as NSString).lastPathComponent] = Note(pc: pc, date: now) }
         }
-        saveNotes()
         Task { await reload() }
     }
 
@@ -164,16 +161,16 @@ final class ReceivedStore {
 
     // MARK: Inside
 
-    private func saveNotes() {
-        guard let data = try? JSONEncoder().encode(notes) else { return }
-        try? FileManager.default.createDirectory(at: notesFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: notesFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-    }
-
-    nonisolated static func list(_ root: URL, notes: [String: Note]) -> [ReceivedItem] {
+    /// Nil when the folder is there and can't be read.
+    nonisolated static func list(_ root: URL, notes: [String: Note]) -> [ReceivedItem]? {
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .addedToDirectoryDateKey, .creationDateKey, .contentTypeKey]
         // Without hidden ones: the core keeps what's still coming in a folder with a dot.
-        let found = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles])) ?? []
+        let found: [URL]
+        do {
+            found = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles])
+        } catch {
+            return FileManager.default.fileExists(atPath: root.path) ? nil : []
+        }
         return found.compactMap { url in
             guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
             let name = url.lastPathComponent
