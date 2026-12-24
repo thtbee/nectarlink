@@ -76,6 +76,7 @@ final class AppServices {
         TransferCenter.shared.attach(model, router: router) {}
         FilesPreview.prepare(model, router)
         MirrorPreview.prepare(model, router)
+        WebcamPreview.prepare(model, router)
     }
     #endif
 
@@ -120,6 +121,9 @@ final class AppServices {
                 mirrorAskedFor: { MirrorCenter.shared.requested($0) },
                 mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0) },
                 wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
+                webcamAskedFor: { WebcamCenter.shared.requested($0) },
+                webcamStopped: { await WebcamCenter.shared.stopRequested(by: $0) },
+                webcamPictureAskedFor: { WebcamCenter.shared.wholePictureRequested(by: $0) },
                 watch: { [router] pc, player, title, file in
                     let offer = WatchOffer(pc: pc, pcName: Self.name(of: pc, in: model), player: player, title: title, file: file)
                     // Somebody just asked for it at the PC: it opens, unless that would close something here.
@@ -227,10 +231,18 @@ final class AppServices {
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
         let mirror = MirrorCenter.shared
-        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen }
+        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WebcamCenter.shared.holdsNodeAwake || WatchWindow.isOpen }
         mirror.attach(
             model, openScreen: { [router] in router.sheet = .showScreen($0) },
             notify: { [notifier = model.notifier] pc, title, text in notifier.post(id: "mirror:\(pc)", title: title, body: text, opens: .home) },
+            workEnded: { lifecycle.workEnded() }
+        )
+        WebcamCenter.shared.attach(
+            model, ask: { [weak self] in self?.webcamAsked($0) },
+            askIsOver: { [model] pc in
+                model.arrivals.dismiss("webcam:\(pc)")
+                model.notifier.withdraw(id: "webcam:\(pc)")
+            },
             workEnded: { lifecycle.workEnded() }
         )
         PCActionRunner(model: model).activate()
@@ -289,9 +301,11 @@ final class AppServices {
     func scene(isActive: Bool, isBackground: Bool) {
         guard !isPreview else { return }
         if isBackground {
+            WebcamCenter.shared.left()
             lifecycle.disappeared()
             return
         }
+        WebcamCenter.shared.cameBack()
         lifecycle.appeared()
         guard isActive else { return }
         wasActive = true
@@ -323,9 +337,24 @@ final class AppServices {
             model.arrivals.items.filter { $0.kind == .link(url) }.forEach { model.arrivals.dismiss($0.id) }
             UIApplication.shared.open(url)
         case .chat(let pc): router.jump(to: .home, .chat(pc))
+        case .webcam(let pc): router.jump(to: .home, .webcam(pc))
         case .received: router.jump(to: .home, .received)
         case .home: router.jump(to: .home)
         }
+    }
+
+    /// A PC would like to have the camera: its page opens with the question, unless that would
+    /// close something here.
+    private func webcamAsked(_ request: WebcamRequest) {
+        let name = Self.name(of: request.pc, in: model)
+        let page = Router.Destination.webcam(request.pc)
+        if UIApplication.shared.applicationState == .active, router.isClear {
+            if router.path.last != page { router.open(page) }
+            return
+        }
+        let arrival = Arrival(id: "webcam:\(request.pc)", pc: request.pc, pcName: name, kind: .webcamRequest)
+        model.arrivals.add(arrival)
+        Self.notify(model.notifier, arrival, opens: .webcam(request.pc))
     }
 
     private func awake(_ node: NectarlinkNode) {
