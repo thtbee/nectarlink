@@ -119,8 +119,8 @@ final class SystemMic: MicSource {
 private final class Resampler: Sendable {
     private let queue = DispatchQueue(label: "app.nectarlink.mic", qos: .userInteractive)
     private let take: @Sendable ([Float]) -> Void
-    nonisolated(unsafe) private let converter: AVAudioConverter?
-    nonisolated(unsafe) private let formats: (from: AVAudioFormat, to: AVAudioFormat)?
+    private let converter: AVAudioConverter?
+    private let formats: (from: AVAudioFormat, to: AVAudioFormat)?
 
     init(from rate: Double, _ take: @escaping @Sendable ([Float]) -> Void) {
         self.take = take

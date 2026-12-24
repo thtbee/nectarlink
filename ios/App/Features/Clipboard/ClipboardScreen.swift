@@ -47,7 +47,8 @@ struct ClipboardScreen: View {
         }
         .nlList()
         .nlTitle(String(localized: "clipboard.title", defaultValue: "Clipboard history"))
-        .searches($search, if: clips?.isEmpty == false && !isOff)
+        // There from the start: coming in late, it would push the page under the bar.
+        .searches($search, if: clips?.isEmpty != true && !isOff)
         .toolbar {
             if clips?.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {
