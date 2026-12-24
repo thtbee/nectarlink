@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- Mirroring no longer crashes on a phone without Android's own screen sharing prompt
+  手机缺少系统屏幕共享提示时，投屏不再崩溃
 - Assistive apps that press a switch change the setting too
   辅助应用按下开关时，设置现在也会保存
 - Persian texts put names and numbers where they belong

@@ -175,6 +175,7 @@
     <string name="mirror_sharing">Udostępnianie ekranu urządzeniu %1$s</string>
     <string name="mirror_sharing_sound">Udostępnianie dźwięku z telefonu urządzeniu %1$s</string>
     <string name="mirror_start_failed">Nie udało się rozpocząć udostępniania ekranu. Spróbuj ponownie.</string>
+    <string name="mirror_no_prompt">Ten telefon nie ma własnej funkcji udostępniania ekranu lub jest ona wyłączona, więc komputer nie może pokazać jego ekranu.</string>
     <string name="action_stop">Zatrzymaj</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d aplikacja jest otwarta w oknie na komputerze</item>

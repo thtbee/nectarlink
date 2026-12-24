@@ -169,6 +169,7 @@
     <string name="mirror_sharing">正在與 %1$s 分享螢幕</string>
     <string name="mirror_sharing_sound">正在與 %1$s 分享手機聲音</string>
     <string name="mirror_start_failed">無法開始螢幕分享。請重試。</string>
+    <string name="mirror_no_prompt">這支手機沒有系統內建的螢幕分享功能，或該功能已停用，因此電腦無法顯示它的螢幕。</string>
     <string name="action_stop">停止</string>
     <plurals name="app_windows_title">
         <item quantity="one">有 %1$d 個應用程式在電腦上的視窗中開啟</item>

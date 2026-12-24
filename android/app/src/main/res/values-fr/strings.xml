@@ -172,6 +172,7 @@
     <string name="mirror_sharing">Partage de votre écran avec %1$s</string>
     <string name="mirror_sharing_sound">Partage du son de votre téléphone avec %1$s</string>
     <string name="mirror_start_failed">Impossible de démarrer le partage d\'écran. Réessayez.</string>
+    <string name="mirror_no_prompt">Le partage d\'écran de ce téléphone est absent ou désactivé : un PC ne peut donc pas afficher son écran.</string>
     <string name="action_stop">Arrêter</string>
     <string name="app_windows_text">Affichées sur %1$s. Elles tournent ici, à côté de ce qui est sur votre écran.</string>
     <string name="app_window_ask_title">%1$s souhaite ouvrir %2$s</string>

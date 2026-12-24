@@ -8,6 +8,7 @@ import android.app.AppOpsManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,6 +16,8 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -359,6 +362,17 @@ class MirrorConsentActivity : ComponentActivity() {
     }
 
     private fun askForScreen() {
-        prompt.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+        try {
+            prompt.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+        } catch (e: ActivityNotFoundException) {
+            // Some phones come without Android's prompt, or have it turned off (#1711).
+            Log.w(TAG, "this phone has no screen capture prompt", e)
+            Toast.makeText(applicationContext, R.string.mirror_no_prompt, Toast.LENGTH_LONG).show()
+            finishOverlay()
+        }
+    }
+
+    private companion object {
+        const val TAG = "MirrorConsent"
     }
 }
