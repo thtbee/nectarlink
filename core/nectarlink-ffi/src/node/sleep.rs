@@ -34,7 +34,7 @@ impl NectarlinkNode {
         let pc = parse_id(&id)?;
         let node = self.node.clone();
         let within = Duration::from_millis(u64::from(within_ms));
-        let found = self.run(async move { Ok(node.visit(pc, within).await?) }).await?;
+        let found = self.run(async move { node.visit(pc, within).await }).await?;
         Ok(Visit {
             received: found.received,
             files: found.files,
