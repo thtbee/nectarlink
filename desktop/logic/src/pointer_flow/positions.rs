@@ -120,6 +120,21 @@ fn key_mod(position: u16) -> Option<KeyMod> {
     })
 }
 
+/// How Caps Lock is once a press of it has had its time to show: looked at
+/// again until it's no longer as it `was`, or `wait` says that time is over.
+pub fn settled(
+    was: Option<bool>,
+    is_on: impl Fn() -> Option<bool>,
+    mut wait: impl FnMut() -> bool,
+) -> Option<bool> {
+    loop {
+        let now = is_on();
+        if now != was || !wait() {
+            return now;
+        }
+    }
+}
+
 /// How Caps Lock is on the keyboard another PC's typing comes from, held
 /// against this PC's own.
 ///

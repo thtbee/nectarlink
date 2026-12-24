@@ -805,7 +805,11 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
 pub fn press_position(at: u16, mods: &[KeyMod], altgr: bool) {
     let inputs = position_inputs(at, mods, altgr, speaks(foreground_layout(), KOREAN));
     wait_for_last_keystroke(BETWEEN_CHARACTERS);
+    let was_on = caps_lock_on();
     send_inputs(&inputs);
+    if at == key_positions::CAPS_LOCK {
+        let _ = caps_lock_after(was_on);
+    }
 }
 
 /// Presses a modifier with nothing else, or with one other (`mods`), which
@@ -823,17 +827,33 @@ pub fn caps_lock_on() -> Option<bool> {
     Some(unsafe { GetKeyState(i32::from(VK_CAPITAL.0)) } & 1 != 0)
 }
 
+/// How Caps Lock is after a press of it, which can take a moment to show here.
+/// It blocks for that moment, so it's for the thread that types.
+fn caps_lock_after(was_on: Option<bool>) -> Option<bool> {
+    const LONGEST: Duration = Duration::from_millis(40);
+    const EVERY: Duration = Duration::from_millis(4);
+    let pressed = Instant::now();
+    crate::pointer_flow::settled(was_on, caps_lock_on, || {
+        let more = pressed.elapsed() < LONGEST;
+        if more {
+            std::thread::sleep(EVERY);
+        }
+        more
+    })
+}
+
 /// Turns Caps Lock over, whatever the language makes of its key.
 pub fn press_caps_lock() {
-    let was_on = caps_lock_on() == Some(true);
     wait_for_last_keystroke(BETWEEN_CHARACTERS);
+    let was_on = caps_lock_on();
     let tap = |vk: VIRTUAL_KEY, scan: u16| {
         send_inputs(&[layout_key_input(vk, scan, false), layout_key_input(vk, scan, true)]);
     };
     tap(VK_CAPITAL, key_positions::CAPS_LOCK);
     // "Press the Shift key" is what turns it off, for who chose that.
-    if was_on && caps_lock_on() == Some(true) {
+    if caps_lock_after(was_on) == Some(true) && was_on == Some(true) {
         tap(VK_SHIFT, key_positions::LEFT_SHIFT);
+        let _ = caps_lock_after(was_on);
     }
 }
 

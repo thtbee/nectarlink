@@ -242,3 +242,59 @@ fn caps_lock_changed_by_someone_here_stays_as_they_put_it() {
     here.leaves(&caps);
     assert_eq!(*here.presses.borrow(), 1);
 }
+
+#[test]
+fn a_press_of_caps_lock_gets_its_time_to_show_and_no_more() {
+    // How it shows after `late` looks, and how often it was waited for, 8 times at most.
+    let look = |was: bool, late: Option<u32>| {
+        let (looks, waits) = (Cell::new(0), Cell::new(0));
+        let is_on = || {
+            looks.set(looks.get() + 1);
+            Some(if late.is_some_and(|late| looks.get() > late) { !was } else { was })
+        };
+        let now = settled(Some(was), is_on, || {
+            let more = waits.get() < 8;
+            waits.set(waits.get() + u32::from(more));
+            more
+        });
+        (now, waits.get())
+    };
+    for was in [false, true] {
+        assert_eq!(look(was, Some(0)), (Some(!was), 0), "there already: no wait");
+        assert_eq!(look(was, Some(3)), (Some(!was), 3), "no longer than it takes");
+        assert_eq!(look(was, Some(8)), (Some(!was), 8), "looked at once more at the end");
+        assert_eq!(look(was, None), (Some(was), 8), "an input method took it");
+    }
+    assert_eq!(settled(None, || None, || false), None);
+}
+
+/// A state that shows late isn't taken for a press that did nothing: the PC
+/// would press again, or the two would stay the wrong way round.
+#[test]
+fn a_late_caps_lock_is_pressed_as_often_as_one_that_shows_at_once() {
+    for before in [false, true] {
+        for on in [false, true] {
+            let (shown, real) = (Cell::new(before), Cell::new(before));
+            let presses = Cell::new(0);
+            let press = || {
+                presses.set(presses.get() + 1);
+                let was = Some(shown.get());
+                real.set(!real.get());
+                // It shows on the second look after this.
+                let looks = Cell::new(0);
+                let is_on = || {
+                    looks.set(looks.get() + 1);
+                    if looks.get() > 2 {
+                        shown.set(real.get());
+                    }
+                    Some(shown.get())
+                };
+                settled(was, is_on, || looks.get() < 8);
+            };
+            let mut caps = CapsThere::default();
+            caps.pressed(on, || Some(shown.get()), press, press);
+            assert_eq!(real.get(), on, "{before} {on}");
+            assert_eq!(presses.get(), if before == on { 2 } else { 1 });
+        }
+    }
+}
