@@ -12433,143 +12433,143 @@ O que precisa
         <translation>Clique aqui em Encontrar o iPhone e escolha-o.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="186"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="190"/>
         <source>Looking for phones near this PC</source>
         <translation>Procurando celulares perto deste PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="193"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="198"/>
         <source>Keep Settings › Bluetooth open on the iPhone.</source>
         <translation>Mantenha Ajustes › Bluetooth aberto no iPhone.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="208"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="213"/>
         <source>Paired with this PC already</source>
         <translation>Já pareado com este PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="213"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="218"/>
         <source>Choose</source>
         <translation>Escolher</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="214"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="219"/>
         <source>Choose %1</source>
         <translation>Escolher %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="229"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="234"/>
         <source>Pairing. Tap Pair on the iPhone when it asks.</source>
         <translation>Pareando. Toque em Emparelhar no iPhone quando ele perguntar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="240"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="245"/>
         <source>Does the iPhone show this number?</source>
         <translation>O iPhone mostra este número?</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="240"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="245"/>
         <source>Pair with this iPhone?</source>
         <translation>Parear com este iPhone?</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="286"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="291"/>
         <source>Notifications and calls</source>
         <translation>Notificações e chamadas</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="287"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="292"/>
         <source>Music</source>
         <translation>Música</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="290"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="295"/>
         <source>Battery %1%</source>
         <translation>Bateria %1%</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="290"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="295"/>
         <source>Battery</source>
         <translation>Bateria</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="299"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="304"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Share System Notifications. If it isn&apos;t there, wait a minute.</source>
         <translation>No iPhone, em Ajustes › Bluetooth, toque em ⓘ ao lado deste PC e ative “Compartilhar notificações do sistema”. Se não aparecer, espere um minuto.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="300"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="305"/>
         <source>In Settings › Notifications, set Show Previews to Always. Otherwise a locked iPhone keeps the words to itself.</source>
         <translation>Em Ajustes › Notificações, defina “Mostrar Pré-visualizações” como “Sempre”. Senão, um iPhone bloqueado não envia o texto.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="301"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="306"/>
         <source>Test it: have someone send you a message. It shows here within seconds.</source>
         <translation>Teste: peça a alguém que lhe envie uma mensagem. Ela aparece aqui em segundos.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="312"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="317"/>
         <source>Bluetooth settings</source>
         <translation>Configurações de Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="337"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <source>Phone Link is running and may interrupt the connection. You can close it and turn off its start with Windows.</source>
         <translation>O Vincular ao Celular está em execução e pode interromper a conexão. Você pode fechá-lo e desativar o início dele com o Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="343"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="348"/>
         <source>Open its startup setting</source>
         <translation>Abrir a configuração de inicialização</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="358"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="363"/>
         <source>Turn off</source>
         <translation>Desativar</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="368"/>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="391"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="373"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="396"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="368"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="373"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="377"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="382"/>
         <source>Try now</source>
         <translation>Tentar agora</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Find the iPhone</source>
         <translation>Encontrar o iPhone</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Pair again</source>
         <translation>Parear de novo</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="391"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="396"/>
         <source>It&apos;s another number</source>
         <translation>É outro número</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="399"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="404"/>
         <source>Same number</source>
         <translation>Mesmo número</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="399"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="404"/>
         <source>Pair</source>
         <translation>Parear</translation>
     </message>
@@ -22077,8 +22077,8 @@ O que precisa
         <translation>Salvar gravações em</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="233"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="239"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="244"/>
         <source>Pair a new device</source>
         <translation>Parear um novo dispositivo</translation>
     </message>
@@ -22399,48 +22399,48 @@ O que precisa
         <translation type="vanished">Parear um celular</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="108"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="113"/>
         <source>Connected</source>
         <translation>Conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="110"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="115"/>
         <source>Not connected</source>
         <translation>Não conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="122"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="127"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2818"/>
         <source>Unpair</source>
         <translation>Desparear</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="205"/>
         <source>Join this phone&apos;s hotspot</source>
         <translation>Conectar ao hotspot deste celular</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="204"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="209"/>
         <source>When Instant Hotspot turns it on, this PC joins %1.</source>
         <translation>Quando o Hotspot instantâneo ativar a rede, este PC se conecta a %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="206"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="211"/>
         <source>Join the phone&apos;s hotspot once from your system Wi-Fi list, then choose it here.</source>
         <translation>Conecte-se uma vez ao hotspot do celular pela lista de redes Wi-Fi do sistema e escolha-o aqui.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="212"/>
         <source>Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list, then choose it here.</source>
         <translation>Conecte-se uma vez ao hotspot do celular pela lista de redes Wi-Fi do Windows e escolha-o aqui.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="218"/>
         <source>Choose network</source>
         <translation>Escolher rede</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="193"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="46"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="59"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="72"/>
@@ -22570,7 +22570,7 @@ O que precisa
         <translation>Compartilhe textos e imagens copiados com o celular e os PCs pareados.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="202"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="207"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="46"/>
         <location filename="../qml/pages/SettingsPage.qml" line="84"/>
         <source>Not on macOS yet.</source>
@@ -22704,7 +22704,7 @@ O que precisa
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="73"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="193"/>
         <location filename="../qml/components/UnlockExtra.qml" line="212"/>
         <source>Set up</source>
         <translation>Configurar</translation>
@@ -24769,13 +24769,13 @@ O que precisa
         <translation>Um celular pareado com este PC nas configurações de Bluetooth continua conectado sem Wi-Fi ou dados, para notificações, mensagens, chamadas e a área de transferência. Ative também nas configurações do celular.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="247"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="252"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="273"/>
         <source>This PC&apos;s name</source>
         <translation>Nome deste PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="249"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="254"/>
         <source>How this PC shows on your phones and other PCs. Leave it empty to use the computer&apos;s name, %1.</source>
         <translation>Como este PC aparece nos seus celulares e outros PCs. Deixe em branco para usar o nome do computador, %1.</translation>
     </message>
@@ -25326,17 +25326,17 @@ O que precisa
         <translation>Parear um dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="123"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="128"/>
         <source>Unpair %1</source>
         <translation>Desparear %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="147"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="152"/>
         <source>Pin to the sidebar</source>
         <translation>Fixar na barra lateral</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="149"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="154"/>
         <source>Up to %n devices can be pinned.</source>
         <translation>
             <numerusform>É possível fixar até %n dispositivo.</numerusform>
@@ -25344,29 +25344,29 @@ O que precisa
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="155"/>
         <source>Keeps it in the sidebar, for switching in one click.</source>
         <translation>Mantém o dispositivo na barra lateral, para trocar com um clique.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="152"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="157"/>
         <source>Pin %1 to the sidebar</source>
         <comment>%1 is a device name</comment>
         <translation>Fixar %1 na barra lateral</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="180"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="185"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="194"/>
         <source>iPhone over Bluetooth (Preview)</source>
         <translation>iPhone por Bluetooth (prévia)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="239"/>
         <source>A phone, a tablet or another PC.</source>
         <translation>Um celular, um tablet ou outro PC.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="243"/>
         <source>Pair</source>
         <translation>Parear</translation>
     </message>
@@ -27096,18 +27096,18 @@ O que precisa
         <translation>Quando o celular voltar</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="169"/>
         <source>Mirroring and control: only while near</source>
         <translation>Espelhamento e controle: só quando perto</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="165"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="170"/>
         <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
         <translation>Definido em %1. Espelhamento, janelas de apps, controle por este PC e navegação de arquivos precisam dele por perto.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="341"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="170"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="175"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="148"/>
         <source>Ask on phone</source>
         <translation>Perguntar no celular</translation>

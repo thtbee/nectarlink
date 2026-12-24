@@ -12428,143 +12428,143 @@ What it needs
         <translation>在此點擊「尋找 iPhone」，然後選擇它。</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="186"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="190"/>
         <source>Looking for phones near this PC</source>
         <translation>正在尋找這台電腦附近的手機</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="193"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="198"/>
         <source>Keep Settings › Bluetooth open on the iPhone.</source>
         <translation>請保持 iPhone 上的「設定 › 藍牙」開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="208"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="213"/>
         <source>Paired with this PC already</source>
         <translation>已與這台電腦配對</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="213"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="218"/>
         <source>Choose</source>
         <translation>選擇</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="214"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="219"/>
         <source>Choose %1</source>
         <translation>選擇 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="229"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="234"/>
         <source>Pairing. Tap Pair on the iPhone when it asks.</source>
         <translation>正在配對。iPhone 詢問時，請點一下「配對」。</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="240"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="245"/>
         <source>Does the iPhone show this number?</source>
         <translation>iPhone 是否顯示此數字？</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="240"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="245"/>
         <source>Pair with this iPhone?</source>
         <translation>與這部 iPhone 配對？</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="286"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="291"/>
         <source>Notifications and calls</source>
         <translation>通知和來電</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="287"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="292"/>
         <source>Music</source>
         <translation>音樂</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="290"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="295"/>
         <source>Battery %1%</source>
         <translation>電量 %1%</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="290"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="295"/>
         <source>Battery</source>
         <translation>電量</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="299"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="304"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Share System Notifications. If it isn&apos;t there, wait a minute.</source>
         <translation>在 iPhone 的「設定 › 藍牙」中，點一下這台電腦旁的 ⓘ，然後開啟「分享系統通知」。如果沒有該選項，請稍等一分鐘。</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="300"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="305"/>
         <source>In Settings › Notifications, set Show Previews to Always. Otherwise a locked iPhone keeps the words to itself.</source>
         <translation>在「設定 › 通知」中，將「顯示預覽」設為「總是」。否則鎖定的 iPhone 不會傳送通知內容。</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="301"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="306"/>
         <source>Test it: have someone send you a message. It shows here within seconds.</source>
         <translation>測試一下：請人傳一則訊息給你。它會在幾秒內顯示在這裡。</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="312"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="317"/>
         <source>Bluetooth settings</source>
         <translation>藍牙設定</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="337"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <source>Phone Link is running and may interrupt the connection. You can close it and turn off its start with Windows.</source>
         <translation>「手機連結」正在執行，可能會中斷連線。你可以將其關閉，並停止隨 Windows 啟動。</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="343"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="348"/>
         <source>Open its startup setting</source>
         <translation>開啟其啟動設定</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="358"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="363"/>
         <source>Turn off</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="368"/>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="391"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="373"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="396"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="368"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="373"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="377"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="382"/>
         <source>Try now</source>
         <translation>立即嘗試</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Find the iPhone</source>
         <translation>尋找 iPhone</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Pair again</source>
         <translation>重新配對</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="391"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="396"/>
         <source>It&apos;s another number</source>
         <translation>數字不同</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="399"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="404"/>
         <source>Same number</source>
         <translation>數字相同</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="399"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="404"/>
         <source>Pair</source>
         <translation>配對</translation>
     </message>
@@ -22015,8 +22015,8 @@ What it needs
         <translation>錄音儲存位置</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="233"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="239"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="244"/>
         <source>Pair a new device</source>
         <translation>配對新裝置</translation>
     </message>
@@ -22346,43 +22346,43 @@ What it needs
         <translation type="vanished">配對手機</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="108"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="113"/>
         <source>Connected</source>
         <translation>已連線</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="110"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="115"/>
         <source>Not connected</source>
         <translation>未連線</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="122"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="127"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2818"/>
         <source>Unpair</source>
         <translation>取消配對</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="205"/>
         <source>Join this phone&apos;s hotspot</source>
         <translation>連線此手機的熱點</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="204"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="209"/>
         <source>When Instant Hotspot turns it on, this PC joins %1.</source>
         <translation>即時熱點開啟後，此電腦會連線到 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="206"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="211"/>
         <source>Join the phone&apos;s hotspot once from your system Wi-Fi list, then choose it here.</source>
         <translation>請先在系統的 Wi-Fi 清單中連線一次手機熱點，然後在這裡選擇它。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="212"/>
         <source>Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list, then choose it here.</source>
         <translation>請先在 Windows 的 Wi-Fi 清單中連線一次手機熱點，然後在這裡選擇它。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="218"/>
         <source>Choose network</source>
         <translation>選擇網路</translation>
     </message>
@@ -22398,7 +22398,7 @@ What it needs
         <translation>鏡射和應用程式視窗啟動時保持這部手機的螢幕關閉。需要 Elevated。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="193"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="46"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="59"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="72"/>
@@ -22496,7 +22496,7 @@ What it needs
         <translation>與手機和已配對的電腦分享複製的文字和圖片。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="202"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="207"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="46"/>
         <location filename="../qml/pages/SettingsPage.qml" line="84"/>
         <source>Not on macOS yet.</source>
@@ -22619,7 +22619,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="73"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="193"/>
         <location filename="../qml/components/UnlockExtra.qml" line="212"/>
         <source>Set up</source>
         <translation>設定</translation>
@@ -24840,46 +24840,46 @@ What it needs
         <translation>配對裝置</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="123"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="128"/>
         <source>Unpair %1</source>
         <translation>取消與 %1 的配對</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="147"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="152"/>
         <source>Pin to the sidebar</source>
         <translation>釘選到側邊欄</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="149"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="154"/>
         <source>Up to %n devices can be pinned.</source>
         <translation>
             <numerusform>最多可釘選 %n 台裝置。</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="155"/>
         <source>Keeps it in the sidebar, for switching in one click.</source>
         <translation>將其保留在側邊欄，一鍵即可切換。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="152"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="157"/>
         <source>Pin %1 to the sidebar</source>
         <comment>%1 is a device name</comment>
         <translation>將 %1 釘選到側邊欄</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="180"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="185"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="194"/>
         <source>iPhone over Bluetooth (Preview)</source>
         <translation>透過藍牙連接 iPhone（預覽版）</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="239"/>
         <source>A phone, a tablet or another PC.</source>
         <translation>手機、平板或另一台電腦。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="243"/>
         <source>Pair</source>
         <translation>配對</translation>
     </message>
@@ -26657,13 +26657,13 @@ What it needs
         <translation>在藍牙設定中與此電腦配對的手機，在沒有 Wi-Fi 或行動數據時仍保持連線，用於通知、簡訊、通話和剪貼簿。也請在手機的設定中開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="247"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="252"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="273"/>
         <source>This PC&apos;s name</source>
         <translation>此電腦的名稱</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="249"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="254"/>
         <source>How this PC shows on your phones and other PCs. Leave it empty to use the computer&apos;s name, %1.</source>
         <translation>此電腦在你的手機和其他電腦上顯示的名稱。留空則使用電腦名 %1。</translation>
     </message>
@@ -27098,18 +27098,18 @@ What it needs
         <translation>手機回來時</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="169"/>
         <source>Mirroring and control: only while near</source>
         <translation>鏡射和控制：僅在附近時</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="165"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="170"/>
         <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
         <translation>在 %1 上設定。鏡射、應用程式視窗、從這台電腦控制和瀏覽檔案都需要手機在附近。</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="341"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="170"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="175"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="148"/>
         <source>Ask on phone</source>
         <translation>在手機上詢問</translation>

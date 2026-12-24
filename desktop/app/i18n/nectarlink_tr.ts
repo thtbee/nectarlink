@@ -12428,143 +12428,143 @@ Neler gerekir
         <translation>Burada iPhone&apos;u bul&apos;a basın ve onu seçin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="186"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="190"/>
         <source>Looking for phones near this PC</source>
         <translation>Bu bilgisayarın yakınındaki telefonlar aranıyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="193"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="198"/>
         <source>Keep Settings › Bluetooth open on the iPhone.</source>
         <translation>iPhone&apos;da Ayarlar › Bluetooth&apos;u açık tutun.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="208"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="213"/>
         <source>Paired with this PC already</source>
         <translation>Bu bilgisayarla zaten eşleştirilmiş</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="213"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="218"/>
         <source>Choose</source>
         <translation>Seç</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="214"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="219"/>
         <source>Choose %1</source>
         <translation>%1 seç</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="229"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="234"/>
         <source>Pairing. Tap Pair on the iPhone when it asks.</source>
         <translation>Eşleştiriliyor. iPhone sorduğunda Eşle&apos;ye dokunun.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="240"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="245"/>
         <source>Does the iPhone show this number?</source>
         <translation>iPhone bu sayıyı gösteriyor mu?</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="240"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="245"/>
         <source>Pair with this iPhone?</source>
         <translation>Bu iPhone ile eşleştirilsin mi?</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="286"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="291"/>
         <source>Notifications and calls</source>
         <translation>Bildirimler ve aramalar</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="287"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="292"/>
         <source>Music</source>
         <translation>Müzik</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="290"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="295"/>
         <source>Battery %1%</source>
         <translation>Pil %1%</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="290"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="295"/>
         <source>Battery</source>
         <translation>Pil</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="299"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="304"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Share System Notifications. If it isn&apos;t there, wait a minute.</source>
         <translation>iPhone&apos;da Ayarlar › Bluetooth&apos;ta bu bilgisayarın yanındaki ⓘ simgesine dokunup Sistem Bildirimlerini Paylaş&apos;ı açın. Görünmüyorsa bir dakika bekleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="300"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="305"/>
         <source>In Settings › Notifications, set Show Previews to Always. Otherwise a locked iPhone keeps the words to itself.</source>
         <translation>Ayarlar › Bildirimler&apos;de Önizlemeleri Göster&apos;i Her Zaman yapın. Yoksa kilitli bir iPhone metni göndermez.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="301"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="306"/>
         <source>Test it: have someone send you a message. It shows here within seconds.</source>
         <translation>Deneyin: birinden size mesaj göndermesini isteyin. Birkaç saniye içinde burada görünür.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="312"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="317"/>
         <source>Bluetooth settings</source>
         <translation>Bluetooth ayarları</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="337"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <source>Phone Link is running and may interrupt the connection. You can close it and turn off its start with Windows.</source>
         <translation>Telefon Bağlantısı çalışıyor ve bağlantıyı kesebilir. Kapatıp Windows ile başlamasını devre dışı bırakabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="343"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="348"/>
         <source>Open its startup setting</source>
         <translation>Başlangıç ayarını aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="358"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="363"/>
         <source>Turn off</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="368"/>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="391"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="373"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="396"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="368"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="373"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="377"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="382"/>
         <source>Try now</source>
         <translation>Şimdi dene</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Try again</source>
         <translation>Tekrar dene</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Find the iPhone</source>
         <translation>iPhone&apos;u bul</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="384"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Pair again</source>
         <translation>Yeniden eşleştir</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="391"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="396"/>
         <source>It&apos;s another number</source>
         <translation>Başka bir sayı</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="399"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="404"/>
         <source>Same number</source>
         <translation>Aynı sayı</translation>
     </message>
     <message>
-        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="399"/>
+        <location filename="../qml/components/IphoneBluetoothSheet.qml" line="404"/>
         <source>Pair</source>
         <translation>Eşleştir</translation>
     </message>
@@ -22011,8 +22011,8 @@ Neler gerekir
         <translation>Kayıtları şuraya kaydet</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="233"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="239"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="244"/>
         <source>Pair a new device</source>
         <translation>Yeni cihaz eşleştir</translation>
     </message>
@@ -22347,43 +22347,43 @@ Neler gerekir
         <translation type="vanished">Telefon eşleştir</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="108"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="113"/>
         <source>Connected</source>
         <translation>Bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="110"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="115"/>
         <source>Not connected</source>
         <translation>Bağlı değil</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="122"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="127"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2818"/>
         <source>Unpair</source>
         <translation>Eşleştirmeyi kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="205"/>
         <source>Join this phone&apos;s hotspot</source>
         <translation>Bu telefonun hotspot&apos;una katıl</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="204"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="209"/>
         <source>When Instant Hotspot turns it on, this PC joins %1.</source>
         <translation>Anında Hotspot onu açtığında bu bilgisayar %1 ağına katılır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="206"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="211"/>
         <source>Join the phone&apos;s hotspot once from your system Wi-Fi list, then choose it here.</source>
         <translation>Telefonun hotspot&apos;una bir kez sisteminizin Wi-Fi listesinden katılın, ardından burada seçin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="212"/>
         <source>Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list, then choose it here.</source>
         <translation>Telefonun hotspot&apos;una bir kez Windows&apos;un Wi-Fi listesinden katılın, ardından burada seçin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="218"/>
         <source>Choose network</source>
         <translation>Ağ seç</translation>
     </message>
@@ -22399,7 +22399,7 @@ Neler gerekir
         <translation>Yansıtma ve uygulama pencereleri bu telefonun ekranı kapalıyken başlar. Elevated gerekir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="193"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="46"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="59"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="72"/>
@@ -22497,7 +22497,7 @@ Neler gerekir
         <translation>Kopyalanan metin ve görselleri telefonun ve eşleştirilmiş bilgisayarlarla paylaş.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="202"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="207"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="46"/>
         <location filename="../qml/pages/SettingsPage.qml" line="84"/>
         <source>Not on macOS yet.</source>
@@ -22620,7 +22620,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="73"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="193"/>
         <location filename="../qml/components/UnlockExtra.qml" line="212"/>
         <source>Set up</source>
         <translation>Kur</translation>
@@ -24959,46 +24959,46 @@ Neler gerekir
         <translation>Cihaz eşleştir</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="123"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="128"/>
         <source>Unpair %1</source>
         <translation>%1 eşleştirmesini kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="147"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="152"/>
         <source>Pin to the sidebar</source>
         <translation>Kenar çubuğuna sabitle</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="149"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="154"/>
         <source>Up to %n devices can be pinned.</source>
         <translation>
             <numerusform>En fazla %n cihaz sabitlenebilir.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="155"/>
         <source>Keeps it in the sidebar, for switching in one click.</source>
         <translation>Tek tıklamayla geçiş için cihazı kenar çubuğunda tutar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="152"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="157"/>
         <source>Pin %1 to the sidebar</source>
         <comment>%1 is a device name</comment>
         <translation>%1 cihazını kenar çubuğuna sabitle</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="180"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="185"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="194"/>
         <source>iPhone over Bluetooth (Preview)</source>
         <translation>Bluetooth ile iPhone (Önizleme)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="239"/>
         <source>A phone, a tablet or another PC.</source>
         <translation>Bir telefon, bir tablet veya başka bir bilgisayar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="243"/>
         <source>Pair</source>
         <translation>Eşleştir</translation>
     </message>
@@ -26653,13 +26653,13 @@ Neler gerekir
         <translation>Bluetooth ayarlarında bu bilgisayarla eşleştirilmiş bir telefon, Wi-Fi veya veri olmadan bildirimler, mesajlar, aramalar ve pano için bağlı kalır. Bunu telefonun ayarlarında da açın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="247"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="252"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="273"/>
         <source>This PC&apos;s name</source>
         <translation>Bu bilgisayarın adı</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="249"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="254"/>
         <source>How this PC shows on your phones and other PCs. Leave it empty to use the computer&apos;s name, %1.</source>
         <translation>Bu bilgisayarın telefonlarınızda ve diğer bilgisayarlarda nasıl görüneceği. Bilgisayar adını (%1) kullanmak için boş bırakın.</translation>
     </message>
@@ -27094,18 +27094,18 @@ Neler gerekir
         <translation>Telefon geri geldiğinde</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="169"/>
         <source>Mirroring and control: only while near</source>
         <translation>Yansıtma ve kontrol: yalnızca yakındayken</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="165"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="170"/>
         <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
         <translation>%1 üzerinde ayarlandı. Yansıtma, uygulama pencereleri, bu bilgisayardan kontrol ve dosyalara göz atma için yakında olması gerekir.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="341"/>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="170"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="175"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="148"/>
         <source>Ask on phone</source>
         <translation>Telefonda sor</translation>

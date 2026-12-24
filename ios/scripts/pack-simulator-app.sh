@@ -20,10 +20,10 @@ for bundle in "$app" "$app"/PlugIns/NectarLinkShare.appex "$app"/PlugIns/NectarL
     [ -s "$bundle/Info.plist" ] || missing+=("$name: Info.plist")
     if [ ! -x "$bundle/$name" ]; then
         missing+=("$name: its program")
-    elif ! lipo -archs "$bundle/$name" | grep -qw arm64; then
+    elif [[ " $(lipo -archs "$bundle/$name") " != *" arm64 "* ]]; then
         missing+=("$name: a program for Apple silicon, where hosted iPhones run")
     # Xcode keeps a debug build's code in a library beside a small starter.
-    elif otool -L "$bundle/$name" | grep -q "$name.debug.dylib" && [ ! -s "$bundle/$name.debug.dylib" ]; then
+    elif [[ $(otool -L "$bundle/$name") == *"$name.debug.dylib"* ]] && [ ! -s "$bundle/$name.debug.dylib" ]; then
         missing+=("$name: its code ($name.debug.dylib)")
     fi
 done

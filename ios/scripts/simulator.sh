@@ -3,6 +3,8 @@
 # The simulator the tests run in. Sourced by test.sh and test-screens.sh, which have gone
 # to ios/ and set `out`. DEVICE and SYSTEM pick another one (default: iPhone 17, iOS 27.2).
 
+: "${out:?the folder for the results}"
+
 simulator=$(xcrun simctl list devices available --json | python3 -c '
 import json, sys
 name, system = sys.argv[1:]
