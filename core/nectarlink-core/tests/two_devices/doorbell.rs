@@ -42,7 +42,7 @@ impl Doorbell for Bluetooth {
 }
 
 impl Bluetooth {
-    fn rings(&self) -> Vec<[u8; LEN]> {
+    pub(super) fn rings(&self) -> Vec<[u8; LEN]> {
         self.rings.lock().unwrap().clone()
     }
 

@@ -3,7 +3,10 @@
 //! by for what waits, without being connected.
 
 use iroh::endpoint::{Connection, presets};
-use nectarlink_core::{Visit, doorbell::Wants};
+use nectarlink_core::{
+    Visit,
+    doorbell::{Wants, hello, next_counter},
+};
 use nectarlink_protocol::{
     ALPN_VISIT, Envelope,
     messages::{StreamHeader, types},
@@ -24,15 +27,17 @@ struct Rung {
     bluetooth: Arc<Bluetooth>,
     pc_id: DeviceId,
     phone_id: DeviceId,
+    /// The doorbell's.
+    key: [u8; 32],
 }
 
 /// A PC and an iPhone that's asleep and has its doorbell set up.
 async fn asleep() -> Rung {
     let (pc, phone, bluetooth, pc_id, phone_id) = paired().await;
     phone.node.set_downloads_dir(phone.dir.path().join("downloads"));
-    set_up(&pc, &phone, &bluetooth).await;
+    let key = set_up(&pc, &phone, &bluetooth).await;
     sleeps(&pc, &phone).await;
-    Rung { pc, phone, bluetooth, pc_id, phone_id }
+    Rung { pc, phone, bluetooth, pc_id, phone_id, key }
 }
 
 impl Rung {
@@ -388,4 +393,36 @@ async fn too_much_for_a_visit_waits_for_the_app() {
     assert!(matches!(left[0].status, nectarlink_core::QueueStatus::Waiting), "{:?}", left[0].status);
     r.phone.node.resume().await;
     eventually("it came", || r.arrived("grew.txt").is_some()).await;
+}
+
+/// Cut off in the middle, a visit is as good as none: the iPhone is rung as soon as
+/// Bluetooth has it back, and not in an hour as for what's too big for one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_visit_that_was_cut_off_is_rung_for_again() {
+    let Rung { pc, phone, bluetooth, pc_id, phone_id, key } = asleep().await;
+    pc.node.send_clipboard(phone_id, "copied".into()).await.unwrap();
+    // Started again, the PC has nothing left to prove to the iPhone: it rings only for
+    // what waits. Nobody hears it for now.
+    bluetooth.reaches(false);
+    pc.node.shutdown().await;
+    let TestDevice { node, dir, .. } = pc;
+    drop(node);
+    let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    pc.node.set_doorbell(bluetooth.clone());
+    let r = Rung { pc, phone, bluetooth, pc_id, phone_id, key };
+
+    let (_endpoint, conn, _send) = asked(&r).await;
+    conn.close(0u32.into(), b"out of reach");
+    let waits = || {
+        let queue = r.pc.node.send_queue(Some(r.phone_id)).unwrap();
+        matches!(queue[0].status, nectarlink_core::QueueStatus::Waiting)
+    };
+    eventually("the text waits again", waits).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let before = r.bluetooth.rings().len();
+    r.bluetooth.reaches(true);
+    let again = hello(&r.key, next_counter(0) + 1);
+    assert_eq!(r.pc.node.doorbell_hello(&again), Some(r.phone_id));
+    r.pc.node.doorbell_ready(&r.phone_id);
+    eventually("a ring for the text", || r.bluetooth.rings().len() > before).await;
 }

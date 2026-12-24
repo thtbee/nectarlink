@@ -197,6 +197,12 @@ impl Pace {
         self.left_over = true;
     }
 
+    /// The visit ended in the middle: what still waits isn't too big for one.
+    fn broke_off(&mut self) {
+        self.tries = 1;
+        self.left_over = false;
+    }
+
     /// Bluetooth has it back: a ring that found nobody is worth another try at
     /// once. One that reached it isn't: at the edge of reach it comes back all
     /// the time.
@@ -460,6 +466,15 @@ impl Shared {
         self.emit(NodeEvent::Visited { device: *phone });
     }
 
+    /// The visit of `phone` was cut off before everything that fits it was
+    /// handed over: it's rung for again soon, not in an hour.
+    pub(crate) fn visit_broke_off(&self, phone: &DeviceId) {
+        if let Some(pace) = lock(&self.doorbell.paces).get_mut(phone) {
+            pace.broke_off();
+        }
+        self.doorbell.look.notify_one();
+    }
+
     /// What `phone` was woken for, while the user still waits for it.
     #[allow(dead_code)]
     pub(crate) fn doorbell_wants(&self, phone: &DeviceId) -> Wants {
@@ -644,6 +659,17 @@ mod tests {
             pace.in_reach();
             assert_eq!(pace.due(Some(1), start), Some(start + RING_GAP));
         }
+    }
+
+    #[test]
+    fn a_visit_that_was_cut_off_doesnt_wait_an_hour() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        pace.came_by(Some(7), start);
+        pace.broke_off();
+        assert_eq!(pace.due(Some(7), start), Some(start + RING_AGAIN[0]));
+        pace.in_reach();
+        assert_eq!(pace.due(Some(7), start), Some(start), "or until Bluetooth has it back");
     }
 
     #[test]
