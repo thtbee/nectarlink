@@ -81,9 +81,9 @@ impl Gatt {
         #[zbus(header)] header: zbus::message::Header<'_>,
         #[zbus(connection)] conn: &zbus::Connection,
     ) -> Result<(), HelloError> {
-        let from = header.sender().unwrap().to_owned();
+        let from = header.sender().unwrap().to_string();
         let objects = conn
-            .call_method(Some(&from), &app, Some(super::super::OBJECTS), "GetManagedObjects", &())
+            .call_method(Some(from.as_str()), &app, Some(super::super::OBJECTS), "GetManagedObjects", &())
             .await?
             .body()
             .deserialize::<Objects>()?;
@@ -102,7 +102,7 @@ impl Gatt {
         if given.old && flags.iter().any(|f| f.contains("encrypt-notify")) {
             return Err(HelloError::Failed("Failed to parse the flags".into()));
         }
-        (given.app, given.flags) = (Some(from.to_string()), flags);
+        (given.app, given.flags) = (Some(from), flags);
         Ok(())
     }
 }
@@ -118,9 +118,9 @@ impl Advertiser {
         #[zbus(header)] header: zbus::message::Header<'_>,
         #[zbus(connection)] conn: &zbus::Connection,
     ) -> Result<(), HelloError> {
-        let from = header.sender().unwrap().to_owned();
+        let from = header.sender().unwrap().to_string();
         let props = conn
-            .call_method(Some(&from), &ad, Some(PROPERTIES), "GetAll", &("org.bluez.LEAdvertisement1",))
+            .call_method(Some(from.as_str()), &ad, Some(PROPERTIES), "GetAll", &("org.bluez.LEAdvertisement1",))
             .await?
             .body()
             .deserialize::<Properties>()?;
