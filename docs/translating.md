@@ -114,7 +114,7 @@ the test above fails otherwise.
 
 In the iPhone app, a text is written in the code with its key and its English:
 `String(localized: "problem.offline", defaultValue: "\(pc) is offline.")`. Add it to
-`Localizable.xcstrings` in all 16 languages in the same change, with the words the other two apps use
+`Localizable.xcstrings` in all 17 languages in the same change, with the words the other two apps use
 for the same thing. `python3 ios/scripts/check-strings.py` lists what's missing, left over or wrong,
 and CI runs it.
 
