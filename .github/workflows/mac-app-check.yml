@@ -6,7 +6,6 @@ name: Mac app check
 on:
   push:
     branches: [ios/w72-calls]
-    paths: ["desktop/**/mac*", "desktop/app/src/mac/**", ".github/workflows/mac-app-check.yml"]
 
 permissions:
   contents: read
