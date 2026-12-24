@@ -131,7 +131,7 @@ impl Shared {
     }
 
     /// `peer`'s app gives its share sheet `key`.
-    fn set_send_helper(&self, peer: DeviceId, key: DeviceId) -> std::result::Result<(), Envelope> {
+    pub(crate) fn set_send_helper(&self, peer: DeviceId, key: DeviceId) -> std::result::Result<(), Envelope> {
         let refuse = |why| Err(Envelope::error(ErrorCode::Denied, why));
         // Another device's own key would let that device in here as this one.
         if key == self.id || crate::public_key(&key).is_err() || self.store.is_paired(&key).unwrap_or(true) {
@@ -140,6 +140,9 @@ impl Shared {
         let now = crate::now_unix();
         let replaced = {
             let mut grants = lock(&self.send_helpers.grants);
+            // One that isn't paired any more has no claim: it can be this same device from
+            // before it was installed again.
+            grants.retain(|_, grant| self.store.is_paired(&grant.peer).unwrap_or(true));
             if grants.get(&key).is_some_and(|grant| grant.peer != peer) {
                 return refuse("not a key for this");
             }

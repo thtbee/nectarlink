@@ -26,6 +26,9 @@ mod asleep_tests;
 #[cfg(test)]
 mod wake_tests;
 
+#[cfg(test)]
+mod send_helper_tests;
+
 /// An incoming transfer whose receive attempt has ended still ends its row
 /// on Cancel, whatever the sender knows of it (#1055).
 #[cfg(test)]
