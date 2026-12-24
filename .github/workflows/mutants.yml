@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [bell, round2]
+        set: [bell, bell2, round2]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

@@ -13,7 +13,13 @@ PAM = ["-p", "nectarlink-pam-unlock", "--"]
 FFI = ["-p", "nectarlink-ffi", "--lib", "--"]
 BELL = "core/nectarlink-core/src/doorbell.rs"
 SETS = {
-    "bell": ("8c5bc0c90", [
+    "bell2": ("168d551e6", [
+        ("neon D-3", [("core/nectarlink-core/src/node/shared/sessions.rs", "self.sleeps_here() || self.doorbell_is_set(&peer)", "self.doorbell_is_set(&peer)")], TWO, "it_ends_on_the_iphone_when_the_pc_unpaired_it"),
+        ("neon D-5", [("core/nectarlink-core/src/node/visit.rs", "let _ = tokio::time::timeout_at(until, visit.conn.closed()).await;", "tokio::time::timeout_at(until, visit.conn.closed()).await.map_err(|_| Error::Timeout)?;")], TWO, "what_the_pc_said_counts_when_time_is_up"),
+        ("neon D-2", "cb656c30f", TWO, "a_flood_of_setups_takes_only_so_much"),
+        ("neon D-10", "caa3e0402", TWO, "it_isnt_rung_for_an_unlock_thats_switched_off"),
+    ]),
+    "bell": ("168d551e6", [
         ("D2, the PC", [(BELL, "if proves && !self.ring_once(phone)", "if false && proves && !self.ring_once(phone)")], TWO, "a_new_doorbell_proves_which_pc_it_is"),
         ("D4", [("core/nectarlink-core/src/node/visit.rs", "if (ended || !visit.is_alive()) &&", "if false && (ended || !visit.is_alive()) &&")], TWO, "a_visit_that_was_cut_off_is_rung_for_again"),
         ("D8", [("core/nectarlink-core/src/transfer/send.rs", "        Reply::Envelope(env) if is_for_later(&env) => return Attempt::Later,\n", "")], TWO, "too_much_for_a_visit_waits_for_the_app"),
