@@ -255,17 +255,21 @@ async fn pc_to_phone_creates_a_missing_phone_folder_on_first_sync() {
         pc_folder: pc.to_string_lossy().into_owned(),
         ..rule(MODE_PC_TO_PHONE, false)
     };
-    let pass_ref = pass(&two.pc, &rule, &rule.phone_folder, &pc);
+    let mut pass_ref = pass(&two.pc, &rule, &rule.phone_folder, &pc);
+    pass_ref.first_pass = true;
     let (report, baseline, _) = sync_rule_pass(&pass_ref, Baseline::new(), |_| GoOn::Yes, |_, _, _| {}).await;
     assert_eq!((report.copied, report.failed, report.unreadable), (1, 0, 0));
     assert!(report.listing > Duration::ZERO);
     assert_eq!(text(&phone, "doc.txt").as_deref(), Some("from pc"));
-    let baseline = baseline.expect("first pass completes");
+    assert!(baseline.is_some(), "first pass completes");
 
-    // Once files have synced before, a vanished phone folder is reported
-    // unreadable rather than silently recreated (e.g. an unmounted SD card).
+    // Once a rule has completed its initial pass, a vanished phone folder is
+    // reported unreadable rather than silently recreated (e.g. an unmounted SD
+    // card), even if its saved baseline is currently empty.
+    pass_ref.first_pass = false;
     std::fs::remove_dir_all(&phone).unwrap();
-    let (report, baseline2, notes) = sync_rule_pass(&pass_ref, baseline, |_| GoOn::Yes, |_, _, _| {}).await;
+    let (report, baseline2, notes) =
+        sync_rule_pass(&pass_ref, Baseline::new(), |_| GoOn::Yes, |_, _, _| {}).await;
     assert_eq!((report.copied, report.unreadable), (0, 1));
     assert!(baseline2.is_none());
     assert!(notes.is_some());
