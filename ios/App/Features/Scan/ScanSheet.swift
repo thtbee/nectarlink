@@ -132,7 +132,8 @@ struct ScanSheet: View {
                 .frame(height: 380)
                 .clipShape(.rect(cornerRadius: 16, style: .continuous))
                 .accessibilityIdentifier("scan.pages")
-            NLField(String(localized: "scan.name_label", defaultValue: "Name"), text: $name)
+            NLField(String(localized: "scan.name_label", defaultValue: "Name"), text: $name, lines: 1...3)
+                .padding(.bottom, NLSpace.sm)
             if model.pcs.count > 1 {
                 NLSection(String(localized: "scan.to", defaultValue: "To")) {
                     ForEach(model.pcs) { pc in
