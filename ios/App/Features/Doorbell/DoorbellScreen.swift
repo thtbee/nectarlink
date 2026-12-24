@@ -31,7 +31,7 @@ struct DoorbellScreen: View {
                     )
                     NLRow(
                         String(localized: "doorbell.limits_range", defaultValue: "Bluetooth on, and the PC near"),
-                        subtitle: String(localized: "doorbell.limits_range_why", defaultValue: "It reaches about a room or two. Turn Bluetooth off in Settings and it stops; the button in Control Center doesn't stop it."), icon: .bluetooth
+                        subtitle: String(localized: "doorbell.limits_range_why", defaultValue: "It reaches about a room or two. While Bluetooth is off on either of them, things wait as before."), icon: .bluetooth
                     )
                     NLRow(
                         String(localized: "doorbell.limits_private", defaultValue: "Nothing you send goes over Bluetooth"),
