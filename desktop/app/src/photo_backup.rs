@@ -1656,8 +1656,11 @@ mod tests {
             enabled: true,
             videos: true,
             done: [("media:1".to_owned(), done(1)), ("media:2".to_owned(), done(2))].into(),
-            pending: [("t".to_owned(), Pending { id: "x".into(), name: "x".into(), size: 1, date: 1 })]
-                .into(),
+            pending: [(
+                "t".to_owned(),
+                Pending { id: "x".into(), name: "x".into(), size: 1, date: 1, edited: None, live: false },
+            )]
+            .into(),
             full_scan_ms: 42,
             ..Default::default()
         };
@@ -1791,7 +1794,8 @@ mod tests {
         std::fs::create_dir_all(&staging).unwrap();
         // 2024-03-15 12:00 UTC: March in every time zone.
         let date = 1_710_504_000_000;
-        let pending = Pending { id: "1".into(), name: "IMG_1.jpg".into(), size: 5, date };
+        let pending =
+            Pending { id: "1".into(), name: "IMG_1.jpg".into(), size: 5, date, edited: None, live: false };
 
         let staged = staging.join("IMG_1.jpg");
         std::fs::write(&staged, b"first").unwrap();
@@ -1814,14 +1818,16 @@ mod tests {
         std::fs::remove_file(folder.join("2024").join("03").join("IMG_1 (2).jpg")).unwrap();
 
         // A different file with that name: both kept.
-        let other = Pending { id: "2".into(), name: "IMG_1.jpg".into(), size: 6, date };
+        let other =
+            Pending { id: "2".into(), name: "IMG_1.jpg".into(), size: 6, date, edited: None, live: false };
         std::fs::write(&staged, b"second").unwrap();
         place(&staged, &folder, &other).unwrap();
         assert_eq!(std::fs::read(folder.join("2024").join("03").join("IMG_1 (2).jpg")).unwrap(), b"second");
 
         // The phone's list gave another size (edited since it was indexed):
         // what the finished transfer brought is kept, at its own size.
-        let stale = Pending { id: "3".into(), name: "IMG_3.jpg".into(), size: 100, date };
+        let stale =
+            Pending { id: "3".into(), name: "IMG_3.jpg".into(), size: 100, date, edited: None, live: false };
         let edited = staging.join("IMG_3.jpg");
         std::fs::write(&edited, b"edited").unwrap();
         assert_eq!(place(&edited, &folder, &stale).unwrap(), 6);

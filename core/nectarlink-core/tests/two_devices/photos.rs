@@ -787,6 +787,15 @@ async fn asked_for_photos_are_read_after_the_answer_and_go_to_the_chosen_folder(
     wait_transfer(&mut pc, &id, "ended", |t| (t.state == TransferState::Cancelled).then_some(())).await;
 }
 
+async fn back_up(
+    pc: &TestDevice,
+    phone: nectarlink_core::DeviceId,
+    id: &str,
+    to: &std::path::Path,
+) -> nectarlink_core::Result<String> {
+    pc.node.fetch_photo_for_backup(phone, id.to_owned(), true, to.to_owned()).await
+}
+
 /// What a photo backup and the phone it's of tell each other: the phone asks, the PC
 /// says how it goes, and what's on its way isn't among the phone's transfers.
 #[tokio::test(flavor = "multi_thread")]
@@ -831,8 +840,8 @@ async fn a_phone_that_shows_its_backup_hears_how_it_goes() {
     let barrier = Arc::new(std::sync::Barrier::new(2));
     *phone.platform.photo_barrier.lock().unwrap() = Some(barrier.clone());
     let to = pc.dir.path().join("Backup");
-    let ask = |id: &str| pc.node.fetch_photo_for_backup(phone_id, id.to_owned(), true, to.clone());
-    let id = with_timeout("the answer, while it's opened", ask("media:1")).await.unwrap();
+    let id =
+        with_timeout("the answer, while it's opened", back_up(&pc, phone_id, "media:1", &to)).await.unwrap();
     let opening = barrier.clone();
     tokio::task::spawn_blocking(move || {
         opening.wait();
@@ -866,13 +875,13 @@ async fn a_phone_that_shows_its_backup_hears_how_it_goes() {
     let video = phone.dir.path().join("IMG_1.MOV");
     std::fs::write(&video, data(5_000, 6)).unwrap();
     phone.platform.live_videos.lock().unwrap().insert("media:1".into(), video);
-    let id = with_timeout("a Live Photo", ask("media:1")).await.unwrap();
+    let id = with_timeout("a Live Photo", back_up(&pc, phone_id, "media:1", &to)).await.unwrap();
     let files = wait_transfer(&mut pc, &id, "both files", saved).await;
     let sizes: Vec<u64> = files.iter().map(|f| std::fs::metadata(f).unwrap().len()).collect();
     assert_eq!(sizes, [300_000, 5_000]);
 
     // Gone meanwhile: the PC was told it comes, and hears that it doesn't.
-    let id = with_timeout("answer", ask("media:gone")).await.unwrap();
+    let id = with_timeout("answer", back_up(&pc, phone_id, "media:gone", &to)).await.unwrap();
     wait_transfer(&mut pc, &id, "ended", |t| (t.state == TransferState::Cancelled).then_some(())).await;
 }
 
