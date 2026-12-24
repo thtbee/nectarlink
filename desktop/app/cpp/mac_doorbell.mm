@@ -56,8 +56,12 @@ extern "C" void nectarlink_doorbell_gone(const char *from);
     self.ringId = [CBUUID UUIDWithString:ring];
     self.helloId = [CBUUID UUIDWithString:hello];
     self.state = DoorbellStarting;
-    // Can ask the user for Bluetooth access.
-    self.manager = [[CBPeripheralManager alloc] initWithDelegate:self queue:self.queue options:nil];
+    // Can ask the user for Bluetooth access. Not to turn Bluetooth on: this is
+    // tried again for as long as it's off.
+    self.manager =
+        [[CBPeripheralManager alloc] initWithDelegate:self
+                                                queue:self.queue
+                                              options:@{CBPeripheralManagerOptionShowPowerAlertKey : @NO}];
 }
 
 // On the queue.
