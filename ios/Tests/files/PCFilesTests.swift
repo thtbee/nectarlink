@@ -194,11 +194,13 @@ struct PCFilesTests {
         #expect(await fetcher.keep(item, on: "pc", model, center: center))
         #expect(node.saves.withLock { $0.first?.folder.contains("/Received") } == true)
         #expect(fetcher.transfer(of: item, on: "pc", in: model) == nil)
+        // It begins to move: the core tells both.
         model.apply([.transfer(transfer: transfer("t1", .running))])
+        center.apply(transfer("t1", .running))
         #expect(fetcher.transfer(of: item, on: "pc", in: model)?.id == "t1")
         #expect(fetcher.transfer(of: item, on: "other", in: model) == nil)
         // Asked for by a tap, so a large one may go on when the app is left.
-        #expect(center.wantedIDs.contains("t1"))
+        #expect(center.wantedIDs.contains("t1") && center.isContinuing)
 
         node.refusal.withLock { $0 = .Offline }
         let kept = await fetcher.keep(Self.file("b.pdf"), on: "pc", model, center: center)
