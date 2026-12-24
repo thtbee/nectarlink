@@ -51,20 +51,6 @@ struct ArrivalBanner: View {
                     },
                     second: dismiss
                 )
-            case .webcamRequest:
-                NLNotice(
-                    arrival.text,
-                    button: String(localized: "action.open", defaultValue: "Open"),
-                    secondButton: String(localized: "action.not_now", defaultValue: "Not now"),
-                    action: {
-                        dismiss()
-                        router.jump(to: .home, .webcam(arrival.pc))
-                    },
-                    second: {
-                        dismiss()
-                        Task { await WebcamCenter.shared.decline(arrival.pc) }
-                    }
-                )
             case .logRequest:
                 NLNotice(
                     arrival.text,

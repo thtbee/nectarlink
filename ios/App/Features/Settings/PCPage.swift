@@ -32,10 +32,6 @@ struct PCPage: View {
         ]
     }
 
-    private static var webcam: Access {
-        Access(id: "webcam", title: WebcamScreen.title, subtitle: String(localized: "pc_page.webcam_why", defaultValue: "It can ask for this iPhone's camera"), icon: .webcam)
-    }
-
     private static var unlock: Access {
         Access(id: "unlock", title: String(localized: "pc_page.unlock", defaultValue: "Unlock it with Face ID"), subtitle: String(localized: "pc_page.unlock_why", defaultValue: "Turn it on in NectarLink on the PC too. The key stays on this iPhone"), icon: .unlock)
     }
@@ -52,7 +48,6 @@ struct PCPage: View {
         NLScreen(model.pc(pcID)?.name ?? "") {
             if let pc = model.pc(pcID) {
                 MirrorNotice()
-                WebcamNotice()
                 state(pc)
                 shows(pc)
                 NLSection(
@@ -60,7 +55,6 @@ struct PCPage: View {
                     footer: String(localized: "pc_page.may_use_why", defaultValue: "What this iPhone may do there is set in NectarLink on the PC.")
                 ) {
                     ForEach(Self.access) { item in toggle(item) }
-                    if pc.offers("camera.virtual") { toggle(Self.webcam) }
                     if Self.offersUnlock(pc) { toggle(Self.unlock) }
                 }
                 .disabled(toggles.isEmpty)

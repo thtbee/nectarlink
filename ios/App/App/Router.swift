@@ -21,8 +21,6 @@ final class Router {
         case received
         case pc(String)
         case bluetooth(String)
-        /// This iPhone as the PC's webcam.
-        case webcam(String)
         case appearance
         case connection
         case files
@@ -69,15 +67,6 @@ final class Router {
     /// Nothing lies over the tabs.
     var isClear: Bool { sheet == nil && viewer == nil && watch == nil && !showsDesk }
 
-    /// What's opened on the tab that's showing.
-    var path: [Destination] {
-        switch tab {
-        case .home: homePath
-        case .remote: remotePath
-        case .settings: settingsPath
-        }
-    }
-
     /// Opens a screen on the tab that's showing.
     func open(_ destination: Destination) {
         switch tab {
@@ -108,7 +97,7 @@ final class Router {
         if watch?.pc == id { watch = nil }
         let isAbout: (Destination) -> Bool = { destination in
             switch destination {
-            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc), .webcam(let pc): pc == id
+            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc): pc == id
             default: false
             }
         }

@@ -26,10 +26,6 @@ final class IOSPlatform: Platform {
         var mirrorStopped: @MainActor @Sendable (String) async -> Void = { _ in }
         /// The PC missed something and needs a whole picture.
         var wholePictureAskedFor: @Sendable (String) -> Void = { _ in }
-        /// A PC would like to have this iPhone's camera, or doesn't any more.
-        var webcamAskedFor: @MainActor @Sendable (WebcamRequest) -> Void = { _ in }
-        var webcamStopped: @MainActor @Sendable (String) async -> Void = { _ in }
-        var webcamPictureAskedFor: @MainActor @Sendable (String) -> Void = { _ in }
         /// A PC offers to play here what plays there: its ID, its player, the title, a file.
         var watch: @MainActor @Sendable (String, String, String?, WatchFileOffer?) -> Void = { _, _, _, _ in }
     }
@@ -81,23 +77,6 @@ final class IOSPlatform: Platform {
     func mirrorKeyframeRequested(pcId: String, session: UInt32) {
         guard session == 0 else { return }
         screens.wholePictureAskedFor(pcId)
-    }
-
-    // MARK: This iPhone's camera
-
-    /// True once the user can be asked. What they say comes later, as a picture or a no.
-    func webcamRequested(pcId: String, options: WebcamOptions) -> Bool {
-        let request = WebcamRequest(pc: pcId, options)
-        Task { @MainActor in screens.webcamAskedFor(request) }
-        return true
-    }
-
-    func webcamStopRequested(pcId: String) {
-        Task { @MainActor in await screens.webcamStopped(pcId) }
-    }
-
-    func webcamKeyframeRequested(pcId: String) {
-        Task { @MainActor in screens.webcamPictureAskedFor(pcId) }
     }
 
     // MARK: Find my iPhone
@@ -241,7 +220,7 @@ enum IOSCapabilities {
 
     static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
-        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch, CapabilityID.cameraStream]
+        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch]
         // A PC then sends its screen in half the data.
         if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }

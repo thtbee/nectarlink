@@ -30,6 +30,7 @@ struct ChatScreen: View {
     @State private var asksClear = false
     @State private var preview: URL?
     @FocusState private var isWriting: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let step = 100
     private let outbox = ChatOutbox.shared
@@ -215,7 +216,9 @@ struct ChatScreen: View {
     private func field(_ pc: PC) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.shape.tile, style: .continuous)
         let prompt = String(localized: "chat.prompt", defaultValue: "Note to \(pc.name)")
-        return TextField(text: $draft.text, prompt: Text(verbatim: prompt).foregroundStyle(theme.colors.textSecondary), axis: .vertical) {
+        // A prompt never wraps. At the largest sizes the PC's name would be cut, and it's in the title.
+        let shownPrompt = typeSize.isAccessibilitySize ? String(localized: "chat.prompt_short", defaultValue: "Note") : prompt
+        return TextField(text: $draft.text, prompt: Text(verbatim: shownPrompt).foregroundStyle(theme.colors.textSecondary), axis: .vertical) {
             Text(verbatim: prompt)
         }
         .lineLimit(1...6)
@@ -387,6 +390,7 @@ private struct Bubble: View {
     let pcName: String
     @Binding var preview: URL?
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let isMine = !item.incoming
@@ -447,9 +451,10 @@ private struct Bubble: View {
         HStack(alignment: .top, spacing: NLSpace.xs) {
             NLIconView(icon)
             VStack(alignment: .leading, spacing: 2) {
-                NLText(title, .callout, isName: true).lineLimit(2).truncationMode(.middle)
-                HStack(spacing: NLSpace.xs) {
-                    if let detail { NLText(detail, .caption, isName: true).lineLimit(1).truncationMode(.middle).opacity(0.72) }
+                NLText(title, .callout, isName: true).lineLimit(typeSize.isAccessibilitySize ? 6 : 2).truncationMode(.middle)
+                // At the largest text sizes the time goes under the rest, so neither is squeezed.
+                (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: NLSpace.xs))) {
+                    if let detail { NLText(detail, .caption, isName: true).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.middle).opacity(0.72) }
                     stamp
                 }
             }

@@ -30,14 +30,15 @@ a=ios/App
 cp $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,Arrivals,SnapshotWriter,PreviewModel}.swift \
   $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift "$p/Sources/NectarLink/"
 f=$a/Features
-cp $f/Webcam/{WebcamChoice,WebcamCamera,WebcamCenter}.swift "$p/Sources/NectarLink/"
+if [ -d $f/Webcam ]; then cp $f/Webcam/{WebcamChoice,WebcamCamera,WebcamCenter}.swift "$here"/stubs/Webcam.swift "$p/Sources/NectarLink/"; fi
 cp $f/Remote/Input/*.swift $f/PcScreen/Input/*.swift $f/PcScreen/{ScreenQuality,PcScreenModel}.swift $f/Desk/{DeskTask,DeskStyle,DeskTaskStore}.swift $f/Watch/{WatchOffer,PieceReader}.swift $f/Bluetooth/PhoneBridge.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.swift $f/Clipboard/ClipSearch.swift \
   $f/Chat/{ChatItems,ChatOutbox}.swift $f/Home/HomeActivity.swift $f/PcControls/{PCSwitches,TrackPosition}.swift \
   $f/Deck/{DeckTiles,DeckModel}.swift $f/Doctor/DoctorChecks.swift $f/About/LicenceNotice.swift $f/Reports/ReportDraft.swift \
   $a/Platform/Folders.swift "$p/Sources/NectarLink/"
 sed -n '/^\/\/\/ The time in its parts/,/^}/p' $f/Desk/DeskScreen.swift | cat <(echo "import Foundation") - >"$p/Sources/NectarLink/DeskTime.swift"
 cp "$here"/stubs/Screens.swift "$p/Sources/NectarLink/"
-cp ios/Tests/screens/*.swift ios/Tests/webcam/WebcamTests.swift "$p/Tests/AppTests/"
+cp ios/Tests/screens/*.swift "$p/Tests/AppTests/"
+if [ -d ios/Tests/webcam ]; then cp ios/Tests/webcam/WebcamTests.swift "$p/Tests/AppTests/"; fi
 rm "$p/Tests/AppTests/PcScreenVideoTests.swift"
 python3 - "$p" <<'PY'
 import re, sys

@@ -97,7 +97,7 @@ targets:
         # How the app finds PCs.
         NSBonjourServices: [_nectarlink._udp]
         NSLocalNetworkUsageDescription: NectarLink finds and connects to your PC on your network.
-        NSCameraUsageDescription: NectarLink scans the code on your PC and pages you send to it, and can be your PC's webcam.
+        NSCameraUsageDescription: NectarLink scans the code on your PC, and pages you want to send to it.
         NSPhotoLibraryUsageDescription: Your PC can show the photos you allow here.
         NSPhotoLibraryAddUsageDescription: NectarLink saves photos and videos from your PC to your library.
         NSContactsUsageDescription: Your PC can show names from your contacts.

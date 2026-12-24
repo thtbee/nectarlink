@@ -16,20 +16,23 @@ struct HomeScreen: View {
     var body: some View {
         NLScreen(String(localized: "home.title", defaultValue: "Home"), large: true) {
             MirrorNotice()
-            WebcamNotice()
             HomeNotices()
             if crash.card != nil { CrashCardView(crash: crash) { message = $0 } }
             if let pc = model.pc {
                 PCCard(pc: pc)
-                SendCard(pc: pc) { message = NLMessage($0) }
-                HomeTiles(pc: pc)
+                // A PC that removed this iPhone takes nothing from it: only pairing again helps.
+                if !pc.removedByPeer {
+                    SendCard(pc: pc) { message = NLMessage($0) }
+                    HomeTiles(pc: pc)
+                }
                 if pc.isConnected, !pc.players.isEmpty {
                     NLSectionTitle(String(localized: "home.playing", defaultValue: "Playing on your PC"))
                     NowPlaying(pc: pc, isCompact: true)
                 }
                 ActivitySection(queue: queue)
                 RecentSection()
-            } else if model.status != .starting {
+            } else if [.idle, .running].contains(model.status) {
+                // In every other state the notice above says what to do first.
                 NoPCHome()
             }
         }
@@ -173,7 +176,8 @@ private struct PCCard: View {
     }
 
     @ViewBuilder private var offlineButtons: some View {
-        if pc.canWake {
+        // Without the network nothing reaches it.
+        if pc.canWake, model.localNetwork == .ok {
             NLButton(String(localized: "pc.wake", defaultValue: "Wake"), icon: .wake, kind: .secondary, size: .compact, isLoading: isWaking) {
                 isWaking = true
                 Task {
@@ -252,9 +256,6 @@ private struct HomeTiles: View {
                 tile("screen", ScreenWords.title, .pcScreen, needsPC: true) { router.viewer = ScreenRequest(pc: pc.id) }
             }
             tile("controls", String(localized: "home.controls", defaultValue: "Controls"), .volume, needsPC: true) { router.open(.pcControls(pc.id)) }
-            if pc.offers("camera.virtual") {
-                tile("webcam", WebcamScreen.title, .webcam, needsPC: true) { router.open(.webcam(pc.id)) }
-            }
             tile("desk", String(localized: "desk.title", defaultValue: "Desk clock"), .deskClock) { router.showsDesk = true }
         }
         .sensoryFeedback(.success, trigger: isLocking) { was, isNow in was && !isNow && !lockFailed }
