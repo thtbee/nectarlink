@@ -307,6 +307,12 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         await send?([.transfer(transfer: transfer)])
         return transfer.id
     }
+    override func sendCameraCaptureResult(
+        pcId: String, requestId: String, mode: String, fileName: String, mime: String, width: UInt32, height: UInt32, data: Data
+    ) async throws {
+        try note("capture")
+    }
+    override func cancelCameraCapture(peerId: String, requestId: String, reason: String?) async throws {}
 
     override func pauseTransfer(transferId: String) {}
     override func resumeTransfer(transferId: String) {}

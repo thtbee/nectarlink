@@ -46,6 +46,8 @@ final class Router {
         case sendFiles
         case sendPhotos
         case scan
+        /// The camera for a PC that asked for a photo or a scan.
+        case capture
         /// This iPhone's screen on a PC, by the PC's ID.
         case showScreen(String)
         /// Something from the share sheet that waits because its PC is gone or none was chosen.

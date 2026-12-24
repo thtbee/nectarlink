@@ -203,6 +203,7 @@ struct FilesSettingsScreen: View {
                 NLRow(String(localized: "files.open", defaultValue: "Show in the Files app"), icon: .folder, accessory: .external) { openFiles() }
             }
             FilesSettings()
+            SharedFoldersSection { message = NLMessage($0, isError: true) }
             NLSection(
                 String(localized: "files.history", defaultValue: "History"),
                 footer: String(localized: "files.history_why", defaultValue: "Kept encrypted on this iPhone, never anywhere else.")
