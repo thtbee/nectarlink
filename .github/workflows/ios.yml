@@ -320,8 +320,8 @@ jobs:
           retention-days: 7
 
   # Every screen in every state, looked at and photographed. Each test opens the app
-  # anew, so four Macs share them (share-screen-tests.py) instead of one taking more
-  # than an hour. They run when a unit test failed too: the app is there.
+  # anew, so six Macs share them (share-screen-tests.py) instead of one taking hours.
+  # Each is done before the simulator gets slow (simulator.sh). They run when a unit test failed too: the app is there.
   screens:
     name: Screens (${{ matrix.share }})
     needs: [changes, app]
@@ -331,7 +331,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        share: [1, 2, 3, 4]
+        share: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
