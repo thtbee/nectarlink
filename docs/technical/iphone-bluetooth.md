@@ -42,6 +42,8 @@ clock of their own.
 - **A text pops up once.** Its notification does that. The texts themselves only fill Messages; a
   notification from the iPhone's Messages app is also the sign to look for a new one.
 - **Texts read here stay read here**, whatever the iPhone does with what it's told.
+- **Nothing waits for Bluetooth but its own threads.** Texts and calls are turned on by a click and
+  started from async code, and on Linux a D-Bus call that waits there ends the app.
 - A Mac has none of this. There the system itself shows an iPhone's notifications.
 
 ## What the tests prove
@@ -56,8 +58,20 @@ clock of their own.
 - Texts, contacts and calls: every format against bytes written out by hand, long ones in small
   pieces, an iPhone that refuses, leaves and comes back, and the way through a pretend BlueZ.
 
-The Windows calls themselves are compiled, and run as far as a PC without an iPhone lets them:
-reading the radio, listing paired phones, and refusing an unknown one.
+- Bluetooth that goes in the middle: an iPhone that leaves inside an answer, or stays and says
+  nothing, and texts that are turned off while they're opened or while something is asked for.
+  Whoever asked always hears an end. All of it is started from async code there, as the app does.
+
+## What they don't prove
+
+- **Windows: hardly anything with real Bluetooth.** CI's machine is a Windows Server without any (no
+  device, its services stopped). What ran there: asking for the adapter ("missing"), listing paired
+  phones (none), and refusing an address that isn't paired. The program that waits for iPhones'
+  news asked Windows for its service and was refused. Links, notifications, music, texts, contacts
+  and calls are compiled and no more.
+- **Linux: the D-Bus side only.** BlueZ and PipeWire are pretend ones, so how the real ones behave
+  is open.
+- **No real iPhone** has been near any of it.
 
 ## What the first real iPhone has to show
 
