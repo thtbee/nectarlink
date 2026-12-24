@@ -110,8 +110,8 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         # What a PC plays here goes on in a small window over other apps.
-        UIBackgroundModes: [audio, screen-capture]
-        BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*]
+        UIBackgroundModes: [audio, processing, screen-capture]
+        BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*, app.nectarlink.backup]
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
         ITSAppUsesNonExemptEncryption: true
     entitlements:
