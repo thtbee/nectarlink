@@ -21,6 +21,10 @@ has to read that to list the iPhone for nearby pairing, and upstream doesn't:
 - It says goodbye with a lifetime of 0. Members of a swarm before 0.6.6 sent everything
   with that lifetime, so it counts only from a service that sets the bit.
 
+One thing changes for members of the swarm too: a link-local IPv6 address
+(`fe80::…`) is skipped, whoever announces it. The record doesn't say on which interface it
+is, and without that it leads nowhere. A device that announces nothing else isn't found.
+
 `receiver.rs` reads all of it. Nothing changes in what's sent: a packet with the bit set
 couldn't be read by any NectarLink from before this patch.
 
