@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import BackgroundTasks
 import Contacts
 import Foundation
 import LocalAuthentication
@@ -18,6 +19,7 @@ final class AppServices {
     let pairing: PairingFlow
 
     private let ringer = Ringer()
+    private let tasks = TaskActivities()
     private let photos: PhotoLibrary
     private let book = ContactBook()
     private var photoChanges: PhotoChanges?
@@ -76,9 +78,16 @@ final class AppServices {
         default: break
         }
         TransferCenter.shared.attach(model, router: router) {}
+        // A PC that copies for as long as the test looks.
+        model.backup.attach(pcs: { [model] in model.pcs }, ask: { [model] pc in
+            await model.apply([.photoBackup(id: pc, backup: PreviewModel.backup(.copying, left: 12))])
+        })
+        model.observe { [model] in model.backup.note($0) }
         FilesPreview.prepare(model, router)
         MirrorPreview.prepare(model, router)
         CapturePreview.prepare(model, router)
+        WebcamPreview.prepare(model, router)
+        SoundPreview.prepare(model, router)
     }
     #endif
 
@@ -89,8 +98,12 @@ final class AppServices {
         let vault = KeyVault(data: folders.data)
         let desk = model.unlockDesk, arrivals = model.arrivals, notifier = model.notifier
         let access = model.access
-        let ringer = ringer, notes = notes, book = book
-        let photos = PhotoLibrary(exports: .temporaryDirectory.appending(path: "photos", directoryHint: .isDirectory))
+        let ringer = ringer, notes = notes, book = book, tasks = tasks
+        let backup = model.backup
+        let photos = PhotoLibrary(
+            exports: .temporaryDirectory.appending(path: "photos", directoryHint: .isDirectory),
+            fetched: { fraction in Task { @MainActor in backup.fetched(fraction) } }
+        )
         self.photos = photos
         // `UserDefaults` may be read on any thread, only its type doesn't say so.
         nonisolated(unsafe) let sharedDefaults = defaults
@@ -115,16 +128,24 @@ final class AppServices {
                 task: { pc, task in
                     let name = Self.name(of: pc, in: model)
                     let arrival = Arrival(id: "task:\(pc):\(task.id)", pc: pc, pcName: name, kind: .task(task))
-                    guard !task.active else { return }
+                    tasks.note(task, from: pc, named: name)
+                    // Without a code, watching was called off.
+                    guard !task.active, task.exitCode != nil else { return }
                     arrivals.add(arrival)
                     Self.notify(notifier, arrival, opens: .home)
                 },
-                photosAskedFor: { access.photosWereAskedFor() },
+                // A backup says so itself.
+                photosAskedFor: { if !backup.isActive { access.photosWereAskedFor() } },
                 mirrorAskedFor: { MirrorCenter.shared.requested($0) },
                 mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0) },
                 wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
                 captureAskedFor: { CaptureCenter.shared.asked($0) },
                 captureCancelled: { CaptureCenter.shared.cancelled(by: $0, id: $1) },
+                webcamAskedFor: { WebcamCenter.shared.requested($0) },
+                webcamStopped: { await WebcamCenter.shared.stopRequested(by: $0) },
+                micAskedFor: { SoundCenter.shared.mic.requested(by: $0) },
+                micStopped: { SoundCenter.shared.mic.stopRequested(by: $0) },
+                webcamPictureAskedFor: { WebcamCenter.shared.wholePictureRequested(by: $0) },
                 watch: { [router] pc, player, title, file in
                     let offer = WatchOffer(pc: pc, pcName: Self.name(of: pc, in: model), player: player, title: title, file: file)
                     // Somebody just asked for it at the PC: it opens, unless that would close something here.
@@ -145,7 +166,10 @@ final class AppServices {
             photos: photos,
             book: book,
             isShared: { PCAccess.isShared($0, in: sharedDefaults) },
-            openFile: { $0.hasPrefix(SharedFolders.scheme) ? SharedFolders.shared.open($0) : OutgoingSources.shared.open($0) },
+            openFile: { [recordings = RecordingStore.shared.folder] address in
+                if address.hasPrefix(SharedFolders.scheme + ":") { return SharedFolders.shared.open(address) }
+                return RecordingFiles.open(address, in: recordings) ?? OutgoingSources.shared.open(address)
+            },
             facts: { PhoneReport.make(notes.value.withLock { $0 }) }
         )
 
@@ -187,7 +211,10 @@ final class AppServices {
         let life = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
         lifecycle = life
         snapshots = SnapshotWriter(file: isPreview ? nil : AppGroup.snapshot) {
-            Task { @MainActor in ControlCenter.shared.reloadAllControls() }
+            Task { @MainActor in
+                ControlCenter.shared.reloadAllControls()
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
         #if DEBUG
         if isPreview {
@@ -229,18 +256,28 @@ final class AppServices {
 
     private func startWatching() {
         model.pcsChanged = { [weak self] in self?.writeSnapshot() }
+        model.appearanceChanged = { WidgetCenter.shared.reloadAllTimelines() }
         model.observe { [weak self] event in self?.note(event) }
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
         let mirror = MirrorCenter.shared
-        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen }
+        let backup = model.backup
+        lifecycle.holdsNodeAwake = {
+            transfers.holdsNodeAwake || mirror.holdsNodeAwake || WebcamCenter.shared.holdsNodeAwake || SoundCenter.shared.holdsNodeAwake
+                || WatchWindow.isOpen || backup.holdsNodeAwake
+        }
+        backup.attach(
+            pcs: { [model] in model.pcs }, ask: { [model] pc in try await model.attempt { try await $0.photoBackupNow(peer: pc) } },
+            workBegan: { await lifecycle.workBegan() }, workEnded: { lifecycle.workEnded() }
+        )
+        backup.planChanged = { [weak self] in self?.planBackup() }
         mirror.attach(
             model, openScreen: { [router] in router.sheet = .showScreen($0) },
             notify: { [notifier = model.notifier] pc, title, text in notifier.post(id: "mirror:\(pc)", title: title, body: text, opens: .home) },
             workEnded: { lifecycle.workEnded() }
         )
         CaptureCenter.shared.attach(
-            model, transfers: transfers,
+            model, transfers: transfers, isCameraTaken: { WebcamCenter.shared.holdsNodeAwake },
             openScreen: { [router] in
                 guard router.isClear || router.sheet == .capture else { return false }
                 router.sheet = .capture
@@ -248,10 +285,27 @@ final class AppServices {
             },
             announce: { [weak self] request, isNew in self?.announce(request, isNew: isNew) }
         )
+        WebcamCenter.shared.attach(
+            model, ask: { [weak self] in self?.asked(.webcamRequest, "webcam:\($0.pc)", by: $0.pc, page: .webcam($0.pc), opens: .webcam($0.pc)) },
+            askIsOver: { [weak self] in self?.questionIsOver("webcam:\($0)") }, workEnded: { lifecycle.workEnded() }
+        )
+        SoundCenter.shared.attach(
+            model, ask: { [weak self] in self?.asked(.micRequest, "mic:\($0)", by: $0, page: .sound($0), opens: .sound($0)) },
+            askIsOver: { [weak self] in self?.questionIsOver("mic:\($0)") },
+            stopped: { [model] pc, why in
+                guard UIApplication.shared.applicationState != .active else { return }
+                model.notifier.post(id: "mic:off", title: Self.name(of: pc, in: model), body: why, opens: .sound(pc))
+            },
+            workEnded: { lifecycle.workEnded() }
+        )
         PCActionRunner(model: model).activate()
+        PCActionDesk.ended = { WidgetCenter.shared.reloadAllTimelines() }
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
         lifecycle.onAsleep = { [weak self] in
+            // While the PCs are still there: from now on the widgets count from this moment.
+            self?.writeSnapshot(anyway: true)
+            self?.tasks.fallAsleep()
             self?.discovery?.stop()
             self?.announcer.announce(nil)
             self?.folderWatch.stop()
@@ -282,8 +336,8 @@ final class AppServices {
         networkWatch = NetworkWatch { [weak self] networks in
             DispatchQueue.main.async { self?.moved(to: networks) }
         }
-        let photos = photos
-        Task.detached(priority: .background) { photos.clearExports() }
+        let photos = photos, start = Date.now
+        Task.detached(priority: .background) { photos.clearExports(before: start) }
         UIDevice.current.isBatteryMonitoringEnabled = true
         let center = NotificationCenter.default
         for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification, .NSProcessInfoPowerStateDidChange] {
@@ -305,9 +359,12 @@ final class AppServices {
     func scene(isActive: Bool, isBackground: Bool) {
         guard !isPreview else { return }
         if isBackground {
+            planBackup()
+            WebcamCenter.shared.left()
             lifecycle.disappeared()
             return
         }
+        WebcamCenter.shared.cameBack()
         lifecycle.appeared()
         guard isActive else { return }
         wasActive = true
@@ -321,8 +378,37 @@ final class AppServices {
         if networkRefused, model.node != nil { discovery?.start() }
     }
 
+    // MARK: Photo backup
+
+    /// Asks iOS for time while the iPhone charges, if a PC backs up its photos.
+    private func planBackup() {
+        let backup = model.backup
+        let isWanted = backup.runsWhileCharging && backup.isUsed && model.access.isShared(.photos)
+        BackupTask.plan(after: isWanted ? backup.restAfter : nil)
+    }
+
+    /// iOS gave the app time while the iPhone charges.
+    func backUp(_ task: BGProcessingTask) {
+        let backup = model.backup
+        guard !isPreview, backup.runsWhileCharging, model.access.isShared(.photos) else {
+            task.setTaskCompleted(success: true)
+            return
+        }
+        // iOS says nowhere on which thread it calls this.
+        task.expirationHandler = { @Sendable in Task { @MainActor in backup.stop() } }
+        Task {
+            let isThrough = await backup.backUpWhileCharging()
+            planBackup()
+            task.setTaskCompleted(success: isThrough)
+        }
+    }
+
     /// A link opened the app.
     func opened(_ url: URL) {
+        if let link = AppLink(url) {
+            show(link)
+            return
+        }
         guard let link = PairingLink(url.absoluteString) else { return }
         let atStart = !wasActive || launched.duration(to: .now) < .seconds(2)
         guard LinkInbox(defaults: model.defaults).take(link, atStart: atStart) else {
@@ -333,12 +419,28 @@ final class AppServices {
         router.sheet = .pairFromLink(link)
     }
 
+    /// A widget was tapped.
+    private func show(_ link: AppLink) {
+        switch link {
+        case .deck(let pc):
+            guard model.pc(pc) != nil else { return router.jump(to: .home) }
+            router.jump(to: .home, .deck(pc))
+        case .pc(let pc):
+            model.select(pc)
+            router.jump(to: .home)
+        case .pair:
+            if model.pcs.isEmpty, model.welcomeSeen, router.sheet == nil { router.sheet = .pair }
+        }
+    }
+
     private func open(_ target: Notifier.Target) {
         switch target {
         case .link(let url):
             model.arrivals.items.filter { $0.kind == .link(url) }.forEach { model.arrivals.dismiss($0.id) }
             UIApplication.shared.open(url)
         case .chat(let pc): router.jump(to: .home, .chat(pc))
+        case .webcam(let pc): router.jump(to: .home, .webcam(pc))
+        case .sound(let pc): router.jump(to: .home, .sound(pc))
         case .received: router.jump(to: .home, .received)
         case .capture:
             guard case .asked = CaptureCenter.shared.phase else { return router.jump(to: .home) }
@@ -359,6 +461,23 @@ final class AppServices {
         let arrival = Arrival(id: id, pc: request.pc, pcName: Self.name(of: request.pc, in: model), kind: .capture(request))
         model.arrivals.add(arrival)
         Self.notify(model.notifier, arrival, opens: .capture)
+    }
+
+    /// A PC asks for the camera or the microphone: the page with the question opens, unless that
+    /// would close something here.
+    private func asked(_ kind: Arrival.Kind, _ id: String, by pc: String, page: Router.Destination, opens target: Notifier.Target) {
+        if UIApplication.shared.applicationState == .active, router.isClear {
+            if router.path.last != page { router.open(page) }
+            return
+        }
+        let arrival = Arrival(id: id, pc: pc, pcName: Self.name(of: pc, in: model), kind: kind)
+        model.arrivals.add(arrival)
+        Self.notify(model.notifier, arrival, opens: target)
+    }
+
+    private func questionIsOver(_ id: String) {
+        model.arrivals.dismiss(id)
+        model.notifier.withdraw(id: id)
     }
 
     private func awake(_ node: NectarlinkNode) {
@@ -383,6 +502,7 @@ final class AppServices {
 
     private func note(_ event: Event) {
         pairing.note(event)
+        model.backup.note(event)
         switch event {
         case .lanAnnouncementChanged: announce()
         case .transfer(let transfer): TransferCenter.shared.apply(transfer)
@@ -403,6 +523,9 @@ final class AppServices {
             )
             model.arrivals.add(arrival)
             Self.notify(model.notifier, arrival, opens: .home)
+        case .linkChanged(let pc, let link):
+            if case .online = link { tasks.connected(pc) } else { tasks.disconnected(pc) }
+        case .deviceRemoved(let pc): tasks.forget(pc)
         case .chatReceived(let pc, let id, let text):
             guard UIApplication.shared.applicationState != .active else { return }
             model.notifier.post(id: "chat:\(id)", title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))
@@ -517,13 +640,13 @@ final class AppServices {
         Task.detached { await node.updateBattery(battery: battery) }
     }
 
-    private func writeSnapshot() {
+    private func writeSnapshot(anyway: Bool = false) {
         let snapshot = Snapshot(
             pcs: model.pcs.map(Snapshot.PC.init),
             selected: model.pc?.id,
             connectedOnce: model.defaults.bool(forKey: NodeLifecycle.connectedOnceKey) || model.pcs.contains(where: \.isConnected)
         )
-        Task { await snapshots.write(snapshot) }
+        Task { await snapshots.write(snapshot, anyway: anyway) }
     }
 
     private func noteFacts() {

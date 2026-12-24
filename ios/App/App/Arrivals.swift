@@ -18,6 +18,10 @@ struct Arrival: Identifiable, Equatable, Sendable {
         case watch(WatchOffer)
         /// The PC would like a photo or a scan from this iPhone's camera.
         case capture(CaptureRequest)
+        /// The PC would like to have this iPhone's camera as its webcam.
+        case webcamRequest
+        /// The PC would like to hear this iPhone's microphone.
+        case micRequest
     }
 
     let id: String
@@ -45,6 +49,10 @@ struct Arrival: Identifiable, Equatable, Sendable {
         case .foldersRequest:
             String(localized: "arrival.folders_request", defaultValue: "\(pcName) would like to open this iPhone's folders.")
         case .capture(let request): CaptureWords.question(request, pc: pcName)
+        case .webcamRequest:
+            String(localized: "arrival.webcam", defaultValue: "\(pcName) wants to use your camera.")
+        case .micRequest:
+            String(localized: "arrival.mic", defaultValue: "\(pcName) wants to use your microphone.")
         case .logRequest:
             String(localized: "arrival.log_request", defaultValue: "\(pcName) is making a problem report. Share this iPhone's NectarLink log with it?")
         }

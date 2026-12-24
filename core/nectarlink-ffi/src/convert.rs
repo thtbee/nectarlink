@@ -453,6 +453,31 @@ impl From<Notification> for core::Notification {
     }
 }
 
+impl From<core::PhotoBackupState> for PhotoBackup {
+    fn from(s: core::PhotoBackupState) -> Self {
+        PhotoBackup {
+            step: match s.step {
+                core::PhotoBackupStep::Off => PhotoBackupStep::Off,
+                core::PhotoBackupStep::Waiting => PhotoBackupStep::Waiting,
+                core::PhotoBackupStep::Wifi => PhotoBackupStep::Wifi,
+                core::PhotoBackupStep::Looking => PhotoBackupStep::Looking,
+                core::PhotoBackupStep::Copying => PhotoBackupStep::Copying,
+                core::PhotoBackupStep::Done => PhotoBackupStep::Done,
+                core::PhotoBackupStep::Denied => PhotoBackupStep::Denied,
+                core::PhotoBackupStep::Full => PhotoBackupStep::Full,
+                core::PhotoBackupStep::Folder => PhotoBackupStep::Folder,
+                core::PhotoBackupStep::Failed => PhotoBackupStep::Failed,
+                core::PhotoBackupStep::Unknown => PhotoBackupStep::Unknown,
+            },
+            videos: s.videos,
+            left: s.left,
+            copied: s.copied,
+            held: s.held,
+            finished: s.finished,
+        }
+    }
+}
+
 impl From<core::RecordingMarker> for RecordingMarker {
     fn from(m: core::RecordingMarker) -> Self {
         RecordingMarker { at_ms: m.at_ms, label: m.label }
@@ -654,6 +679,14 @@ impl Event {
             }
             NodeEvent::SmsChanged { device, thread } => Event::SmsChanged { id: device.to_string(), thread },
             NodeEvent::PhotosChanged { device } => Event::PhotosChanged { id: device.to_string() },
+            // Phones ask; no phone is asked.
+            NodeEvent::PhotoBackupWanted { .. } => return None,
+            NodeEvent::PhotoBackup { device, state } => {
+                Event::PhotoBackup { id: device.to_string(), backup: state.into() }
+            }
+            NodeEvent::PhotoBackupSending { device, sent, total, over } => {
+                Event::PhotoBackupSending { id: device.to_string(), sent, total, over }
+            }
             NodeEvent::Mirroring { device, session, on } => {
                 Event::Mirroring { id: device.to_string(), session, on }
             }

@@ -598,6 +598,8 @@ data class CoreState(
         // Live PC audio frames are played directly by PcSpeakerPlayer in Core.
         is Event.PhotoAdded,
         is Event.PhotosChanged,
+        is Event.PhotoBackup,
+        is Event.PhotoBackupSending,
         is Event.CallChanged,
         is Event.CallLogChanged,
         is Event.ContactsChanged,
@@ -692,6 +694,8 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.MediaChanged,
     is Event.PhotoAdded,
     is Event.PhotosChanged,
+    is Event.PhotoBackup,
+    is Event.PhotoBackupSending,
     is Event.CallChanged,
     is Event.CallLogChanged,
     is Event.ContactsChanged,

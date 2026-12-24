@@ -774,6 +774,8 @@ mod tests {
             height: 3,
             duration: None,
             album: None,
+            edited: None,
+            live: false,
         };
         assert_eq!(
             photo_rows(&[item]),

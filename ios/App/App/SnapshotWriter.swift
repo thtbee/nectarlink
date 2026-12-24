@@ -17,8 +17,9 @@ actor SnapshotWriter {
         last = Snapshot.read(from: file)
     }
 
-    func write(_ snapshot: Snapshot) {
-        guard let file, last?.saysTheSame(as: snapshot) != true else { return }
+    /// - Parameter anyway: Also when only its time is new. That's how old the widgets say it is.
+    func write(_ snapshot: Snapshot, anyway: Bool = false) {
+        guard let file, anyway || last?.saysTheSame(as: snapshot) != true else { return }
         do {
             try snapshot.write(to: file)
             last = snapshot
@@ -55,7 +56,8 @@ extension Snapshot.PC {
             id: pc.id, name: pc.name, os: pc.os, link: link, lastSeenMs: lastSeen, canWake: pc.canWake,
             deck: (pc.deck?.pages ?? []).flatMap { page in
                 page.tiles.map { Snapshot.Tile(id: $0.id, label: $0.label, icon: $0.icon, page: page.name) }
-            }
+            },
+            isLaptop: pc.kind == .laptop, battery: pc.battery.map { Int($0.level) }, isCharging: pc.battery?.charging
         )
     }
 }

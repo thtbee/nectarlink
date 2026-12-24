@@ -619,6 +619,15 @@ impl core::Platform for PlatformAdapter {
         let file = self.0.open_photo_as_jpeg(id.to_owned()).ok_or("it's gone")?;
         file_to_send(file).map_err(|e| e.to_string())
     }
+    fn open_live_video(&self, id: &str) -> Option<core::OutgoingFile> {
+        file_to_send(self.0.open_live_video(id.to_owned())?).ok()
+    }
+    fn photos_open_slowly(&self) -> bool {
+        self.0.photos_open_slowly()
+    }
+    fn photo_file_done(&self, path: &std::path::Path) {
+        self.0.photo_file_done(path.to_string_lossy().into_owned());
+    }
     fn photos_limited(&self) -> bool {
         self.0.photos_limited()
     }
@@ -671,6 +680,8 @@ impl core::Platform for PlatformAdapter {
                 height: i.height,
                 duration: i.duration,
                 album: i.album,
+                edited: i.edited,
+                live: i.live,
             })
             .collect())
     }

@@ -2,7 +2,7 @@
 import Foundation
 
 /// What the extensions know of the app: the PCs, their state when the app last ran, and the
-/// Deck's tiles. The app writes it, the share sheet and the Controls read it.
+/// Deck's tiles. The app writes it, the share sheet, the Controls and the widgets read it.
 public struct Snapshot: Codable, Equatable, Sendable {
     public static let currentVersion = 1
 
@@ -37,9 +37,14 @@ public struct Snapshot: Codable, Equatable, Sendable {
         /// Where it was on the network when it was last connected, `192.168.1.5:41641`: only for
         /// a PC the share sheet may send to by itself.
         public var addresses: [String]?
+        public var isLaptop: Bool?
+        /// In percent, when it was connected last. Nil without a battery.
+        public var battery: Int?
+        public var isCharging: Bool?
 
         public init(
-            id: String, name: String, os: String, link: Link, lastSeenMs: Int64? = nil, canWake: Bool = false, deck: [Tile] = [], addresses: [String]? = nil
+            id: String, name: String, os: String, link: Link, lastSeenMs: Int64? = nil, canWake: Bool = false, deck: [Tile] = [],
+            isLaptop: Bool? = nil, battery: Int? = nil, isCharging: Bool? = nil, addresses: [String]? = nil
         ) {
             self.id = id
             self.name = name
@@ -48,13 +53,24 @@ public struct Snapshot: Codable, Equatable, Sendable {
             self.lastSeenMs = lastSeenMs
             self.canWake = canWake
             self.deck = deck
+            self.isLaptop = isLaptop
+            self.battery = battery
+            self.isCharging = isCharging
             self.addresses = addresses
         }
 
         enum CodingKeys: String, CodingKey {
-            case id, name, os, link, deck, addresses
+            case id, name, os, link, deck, addresses, battery
             case lastSeenMs = "last_seen_ms"
             case canWake = "can_wake"
+            case isLaptop = "is_laptop"
+            case isCharging = "is_charging"
+        }
+
+        /// When it was connected last, as far as `snapshot` knows: one that was connected then
+        /// may have gone the moment after.
+        public func seen(in snapshot: Snapshot) -> Date? {
+            (link == .connected ? snapshot.writtenMs : lastSeenMs).map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
         }
     }
 

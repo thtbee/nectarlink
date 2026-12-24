@@ -111,8 +111,18 @@ final class NodeLifecycle {
         _ = try await model.runningNode()
     }
 
-    /// A transfer that held the core awake is over.
+    /// Something needs the core with the app not on screen: iOS gave it time. Returns once the
+    /// core runs or can't.
+    func workBegan() async {
+        blocked = false
+        settle()
+        await settling?.value
+    }
+
+    /// What held the core awake is over.
     func workEnded() {
+        // Whatever time iOS gave for it may be gone the next moment: this is for the goodbye.
+        if !onScreen, !holdsNodeAwake(), phase != .stopped || settling != nil { time.begin() }
         settle()
     }
 

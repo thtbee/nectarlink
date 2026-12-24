@@ -73,13 +73,17 @@ enum PCActionDesk {
     /// from 0 to 1.
     static var run: (@MainActor (PCAction, _ pc: String, _ progress: (@MainActor (Double) -> Void)?) async throws -> PCActionResult)?
 
-    /// Does `action` on `pc`, or on the PC in use, and leaves a note for its Control.
+    /// Called after an action, for what shows a note to be drawn again. Set with `run`.
+    static var ended: (@MainActor () -> Void)?
+
+    /// Does `action` on `pc`, or on the PC in use, and leaves a note for its Control and widget.
     @discardableResult
     static func perform(
         _ action: PCAction, on pc: String?, snapshot: Snapshot? = .read(), group: URL? = AppGroup.container,
         progress: (@MainActor (Double) -> Void)? = nil
     ) async throws -> PCActionResult {
         let notes = group.map(ControlNotes.init(group:))
+        defer { if action.control != nil { ended?() } }
         do {
             guard let snapshot, let target = pc.map({ id in snapshot.pcs.first { $0.id == id } }) ?? snapshot.selectedPC else { throw PCActionError.noPC }
             // iOS asks about the local network once, and only while the app is on screen.

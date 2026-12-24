@@ -132,6 +132,7 @@ public enum NLIcon: String, CaseIterable, Sendable {
     case turn = "rotate.right"
     case tune = "slider.horizontal.3"
     case webcam = "web.camera"
+    case flashlight = "flashlight.on.fill"
     case undo = "arrow.uturn.backward"
     case escape = "escape"
     case tasks = "checklist"
