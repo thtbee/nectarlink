@@ -7,6 +7,8 @@
 //! A visit is no session. The PC goes on showing the iPhone as asleep, and nothing that
 //! happens when a device connects or leaves happens for it.
 
+use std::time::Instant;
+
 use nectarlink_protocol::{ALPN_VISIT, messages::DoorbellWaiting};
 
 use super::*;
