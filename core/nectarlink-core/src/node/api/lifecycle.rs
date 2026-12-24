@@ -145,6 +145,7 @@ impl Node {
                 app_version: config.app_version.clone(),
                 device,
                 install_key,
+                account: config.account.as_deref().and_then(crate::identity::Account::new),
                 power: config.power,
                 extra_capabilities: config.capabilities.clone(),
                 battery: None,

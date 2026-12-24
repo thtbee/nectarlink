@@ -227,34 +227,24 @@ impl Shared {
         }
     }
 
-    /// Stores a newly paired device and starts keeping it connected.
-    pub async fn complete_pairing(self: &Arc<Self>, peer: DeviceId, info: DeviceInfo) -> Result<()> {
+    /// Stores a newly paired device and starts keeping it connected. `account` tells it
+    /// from other accounts on the same computer (`PairConfirmed::account`).
+    pub async fn complete_pairing(
+        self: &Arc<Self>,
+        peer: DeviceId,
+        info: DeviceInfo,
+        account: Option<&str>,
+    ) -> Result<()> {
         let info = info.sanitized();
         let paired_at = crate::now_unix();
         let mut reassigned_queue = false;
         // The same physical device paired again (after a reinstall it has a new identity):
         // move its history and queue to the new pairing and forget the old one. Only the
-        // install ID decides; same-name devices (two family phones) stay separate.
+        // install ID and the account decide; same-name devices (two family phones) stay
+        // separate. All in one step: if storing the new pairing fails, the old one is
+        // untouched.
         let online_peers: Vec<DeviceId> = self.live_sessions().into_iter().map(|s| s.peer).collect();
-        let replaced: Vec<DeviceId> = match info.install_id.as_deref() {
-            Some(install_id) => self
-                .store
-                .list_peers()
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|old| {
-                    old.id != peer
-                        && !online_peers.contains(&old.id)
-                        && old.info.kind == info.kind
-                        && old.info.install_id.as_deref() == Some(install_id)
-                })
-                .map(|old| old.id)
-                .collect(),
-            None => Vec::new(),
-        };
-        // Store the new pairing first: if that fails, the old one is untouched.
-        // Storing it also moves the old entry's history and queue over.
-        self.store.upsert_peer_skipping(&peer, &info, paired_at, &online_peers)?;
+        let replaced = self.store.upsert_peer_skipping(&peer, &info, account, paired_at, &online_peers)?;
         for old in replaced {
             let _ = self.store.reassign_timeline(&old, &peer);
             let _ = self.store.reassign_send_queue_peer(&old, &peer);

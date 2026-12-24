@@ -385,6 +385,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Two Windows accounts on one PC both stay paired with your phone.** The phone took them for one PC that
+  was reinstalled, and dropped the older pairing when its app restarted. It tells them apart now, on Linux
+  and Mac too, and a PC you reinstall still takes its old place. Update both the PC and the phone, and let
+  the first account connect once before you pair the second.
 - **The phone app speaks Indonesian when you pick it.** It stayed in English, because Android looked for
   the texts under another name.
 - **Quitting works while the Shelf is open.** NectarLink stayed running until the Shelf was closed.

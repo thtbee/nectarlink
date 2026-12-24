@@ -12,6 +12,13 @@ pub(super) fn beacon_key_key(peer: &DeviceId) -> String {
     format!("beacon_key:{peer}")
 }
 
+/// Which account on its computer a peer is, as it told this device
+/// (`PairConfirmed::account`). Here and not in `peers`: a version without it can still
+/// open the database.
+pub(super) fn account_key(peer: &DeviceId) -> String {
+    format!("account:{peer}")
+}
+
 /// The identity a device has since it was paired again after a reinstall, by
 /// the one it had before ([`Store::replaced_devices`]).
 pub(super) fn replaced_by_key(old: &DeviceId) -> String {
@@ -84,18 +91,21 @@ impl Store {
 
     /// Adds or replaces a paired device.
     pub fn upsert_peer(&self, id: &DeviceId, info: &DeviceInfo, paired_at: i64) -> Result<()> {
-        self.upsert_peer_skipping(id, info, paired_at, &[])
+        self.upsert_peer_skipping(id, info, None, paired_at, &[]).map(drop)
     }
 
     /// Adds or replaces a paired device, leaving any peer in `skip_ids` (such as
-    /// currently online peers) untouched during duplicate-install cleanup.
+    /// currently online peers) untouched during duplicate-install cleanup. `account`
+    /// tells accounts on one computer apart. Returns the older identities of the same
+    /// install it replaced.
     pub fn upsert_peer_skipping(
         &self,
         id: &DeviceId,
         info: &DeviceInfo,
+        account: Option<&str>,
         paired_at: i64,
         skip_ids: &[DeviceId],
-    ) -> Result<()> {
+    ) -> Result<Vec<DeviceId>> {
         let screen = encode_screen(info.screen.as_ref());
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -122,14 +132,35 @@ impl Store {
                     valid_install_id(info)
                 ],
             )?;
-            cleanup_peers_in_tx(&tx, Some(id), skip_ids)?;
+            if let Some(account) = account {
+                tx.execute(
+                    "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    params![account_key(id), account],
+                )?;
+            }
+            let replaced = cleanup_peers_in_tx(&tx, Some(id), skip_ids)?;
             tx.commit()?;
             // A stale copy of this device may be gone, toggles and all, and
             // with it any other identity of the same install: the next read
             // loads every device again.
             self.toggle_cache().clear();
             *self.peer_cache() = None;
-            Ok(())
+            Ok(replaced)
+        })
+    }
+
+    /// Keeps which account on its computer a paired device is, when its pairing didn't
+    /// say. Once known it stays until the device is paired again, so a paired device
+    /// can't later claim to be another account.
+    pub fn learn_account(&self, id: &DeviceId, account: &str) -> Result<()> {
+        self.with(|c| {
+            c.execute(
+                "INSERT OR IGNORE INTO meta (key, value)
+                 SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM peers WHERE id = ?3)",
+                params![account_key(id), account, id.as_bytes().as_slice()],
+            )
+            .map(drop)
         })
     }
 
@@ -452,6 +483,7 @@ impl Store {
             let _ = c.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
@@ -483,6 +515,7 @@ impl Store {
             drop_unused_pictures(&tx)?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;

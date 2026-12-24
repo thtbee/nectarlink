@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- Two Windows accounts on one PC both stay paired with your phone
+  同一台电脑上的两个 Windows 账户可同时与手机配对
 - The phone app speaks Indonesian when you pick it
   手机应用选择印尼语后可正常显示
 - Quitting works while the Shelf is open

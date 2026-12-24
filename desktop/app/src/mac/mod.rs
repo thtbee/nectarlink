@@ -67,6 +67,14 @@ pub fn machine_guid() -> Option<String> {
     (!serial.is_empty()).then(|| serial.to_owned())
 }
 
+/// The signed-in account, by its user ID: every account here has the same
+/// [`machine_guid`].
+#[allow(unsafe_code)]
+pub fn account_id() -> Option<String> {
+    // SAFETY: takes nothing and never fails.
+    Some(unsafe { libc::getuid() }.to_string())
+}
+
 /// How long this Mac has been running, in seconds, sleep included.
 #[allow(unsafe_code)]
 pub fn uptime() -> Option<u64> {

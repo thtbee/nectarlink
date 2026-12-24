@@ -122,6 +122,7 @@ fn hello(tag: Tag) -> Hello {
         caps: caps(),
         power: PowerLevel::Assist,
         localsend: tag.since_0_1_7().then(|| LOCALSEND.into()),
+        account: None,
     }
 }
 

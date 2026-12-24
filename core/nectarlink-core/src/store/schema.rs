@@ -259,34 +259,53 @@ pub(super) fn migrate(conn: &Connection) -> Result<()> {
 }
 
 /// Merges entries for the same physical device paired again after a reinstall (which
-/// creates a new identity), keeping timeline history under the current entry.
+/// creates a new identity), keeping timeline history under the current entry. Returns
+/// the entries `keep_id`, the one being paired, took the place of.
 ///
 /// Devices count as the same only when they report the same install ID. Name and model
 /// never do: two family phones of the same model often share a default name, and
-/// merging them would silently unpair one.
+/// merging them would silently unpair one. On a computer the account counts too
+/// ([`same_account`]).
 pub(super) fn cleanup_peers(
     conn: &Connection,
     keep_id: Option<&DeviceId>,
     skip_ids: &[DeviceId],
-) -> rusqlite::Result<()> {
+) -> rusqlite::Result<Vec<DeviceId>> {
     let tx = conn.unchecked_transaction()?;
-    cleanup_peers_in_tx(&tx, keep_id, skip_ids)?;
-    tx.commit()
+    let replaced = cleanup_peers_in_tx(&tx, keep_id, skip_ids)?;
+    tx.commit()?;
+    Ok(replaced)
+}
+
+struct PeerRow {
+    id: DeviceId,
+    kind: String,
+    install_id: String,
+    /// Which account on its computer, once it said ([`account_key`]).
+    account: Option<String>,
+    paired_at: i64,
+    last_seen: Option<i64>,
+}
+
+/// Whether two entries with one install ID can be told to be the same app, paired again
+/// after a reinstall, and not two accounts on one computer (or an app that keeps its
+/// data in another folder), which are both still in use.
+///
+/// `None`: at least one is a computer that didn't say which account it is (0.1.7 and
+/// older). Each of a phone's profiles has an install ID of its own.
+fn same_account(a: &PeerRow, b: &PeerRow) -> Option<bool> {
+    match (&a.account, &b.account) {
+        (Some(a), Some(b)) => Some(a == b),
+        _ if matches!(kind_from_str(&a.kind), DeviceKind::Phone | DeviceKind::Tablet) => Some(true),
+        _ => None,
+    }
 }
 
 pub(super) fn cleanup_peers_in_tx(
     conn: &Connection,
     keep_id: Option<&DeviceId>,
     skip_ids: &[DeviceId],
-) -> rusqlite::Result<()> {
-    struct PeerRow {
-        id: DeviceId,
-        kind: String,
-        install_id: String,
-        paired_at: i64,
-        last_seen: Option<i64>,
-    }
-
+) -> rusqlite::Result<Vec<DeviceId>> {
     let rows: Vec<PeerRow> = {
         let mut stmt = conn.prepare(
             "SELECT id, kind, install_id, paired_at, last_seen FROM peers
@@ -301,84 +320,105 @@ pub(super) fn cleanup_peers_in_tx(
                 id: DeviceId(arr),
                 kind: r.get(1)?,
                 install_id: r.get(2)?,
+                account: None,
                 paired_at: r.get(3)?,
                 last_seen: r.get(4)?,
             })
         })?;
         mapped.collect::<rusqlite::Result<Vec<_>>>()?
     };
+    let mut account_of = conn.prepare("SELECT value FROM meta WHERE key = ?1")?;
+    let rows = rows
+        .into_iter()
+        .map(|row| {
+            let account = account_of.query_row([account_key(&row.id)], |r| r.get(0)).optional()?;
+            Ok(PeerRow { account, ..row })
+        })
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let same_install = |a: &PeerRow, b: &PeerRow| a.install_id == b.install_id && a.kind == b.kind;
 
-    let mut groups: Vec<Vec<PeerRow>> = Vec::new();
-    for row in rows {
-        if let Some(group) =
-            groups.iter_mut().find(|g| g[0].install_id == row.install_id && g[0].kind == row.kind)
-        {
-            group.push(row);
-        } else {
-            groups.push(vec![row]);
+    // The one being paired takes the place of any it can be told to be, and of any that
+    // can't say, as before there were accounts: a reinstalled PC must not show twice.
+    let mut replaced = Vec::new();
+    let keep = keep_id.and_then(|keep| rows.iter().find(|r| r.id == *keep));
+    if let Some(keep) = keep {
+        for old in rows.iter().filter(|r| r.id != keep.id && !skip_ids.contains(&r.id)) {
+            if same_install(keep, old) && same_account(keep, old) != Some(false) {
+                merge_peer(conn, &old.id, &keep.id)?;
+                replaced.push(old.id);
+            }
         }
     }
 
+    // Among the rest, left from pairings made while the old entry still showed as
+    // connected, only those certain to be the same app: one that can't say was
+    // connected when the other was paired, so it's most likely another account.
+    let mut groups: Vec<Vec<&PeerRow>> = Vec::new();
+    for row in rows.iter().filter(|r| !replaced.contains(&r.id)) {
+        match groups.iter_mut().find(|g| same_install(g[0], row) && same_account(g[0], row) == Some(true)) {
+            Some(group) => group.push(row),
+            None => groups.push(vec![row]),
+        }
+    }
     for group in groups {
-        if group.len() <= 1 {
+        // What's left beside the one being paired is connected (`skip_ids`).
+        if group.len() <= 1 || keep.is_some_and(|keep| group.iter().any(|r| r.id == keep.id)) {
             continue;
         }
-        let winner_id = if let Some(keep) = keep_id
-            && group.iter().any(|r| &r.id == keep)
-        {
-            *keep
-        } else {
-            group.iter().max_by_key(|r| (r.last_seen.unwrap_or(0), r.paired_at)).expect("non-empty group").id
-        };
-        let winner_str = winner_id.to_string();
-        for row in &group {
-            if row.id == winner_id || skip_ids.contains(&row.id) {
-                continue;
+        let winner =
+            group.iter().max_by_key(|r| (r.last_seen.unwrap_or(0), r.paired_at)).expect("non-empty group").id;
+        for row in group {
+            if row.id != winner && !skip_ids.contains(&row.id) {
+                merge_peer(conn, &row.id, &winner)?;
             }
-            let stale_str = row.id.to_string();
-            // Unlocking with the phone is never carried over: the new identity is turned
-            // on for it again by hand (ADR 0009).
-            conn.execute(
-                "INSERT OR IGNORE INTO peer_toggles (peer, toggle, enabled)
-                 SELECT ?1, toggle, enabled FROM peer_toggles WHERE peer = ?2 AND toggle <> 'unlock'",
-                params![winner_id.as_bytes().as_slice(), row.id.as_bytes().as_slice()],
-            )?;
-            conn.execute(
-                "UPDATE timeline SET device_id = ?1 WHERE device_id = ?2",
-                params![winner_id.as_bytes().as_slice(), row.id.as_bytes().as_slice()],
-            )?;
-            conn.execute(
-                "UPDATE send_queue SET peer_id = ?1 WHERE peer_id = ?2",
-                params![&winner_str, &stale_str],
-            )?;
-            conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str])?;
-            conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str])?;
-            // The limits set for it go along with its switches, unless the new
-            // identity has its own by now.
-            for (old, new) in [
-                (notify_hidden_key(&row.id), notify_hidden_key(&winner_id)),
-                (crate::proximity::settings_key(&row.id), crate::proximity::settings_key(&winner_id)),
-                (crate::proximity::away_since_key(&row.id), crate::proximity::away_since_key(&winner_id)),
-            ] {
-                conn.execute("UPDATE OR IGNORE meta SET key = ?2 WHERE key = ?1", [&old, &new])?;
-                conn.execute("DELETE FROM meta WHERE key = ?1", [&old])?;
-            }
-            // What unpairing removes of its settings too.
-            conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(&row.id)])?;
-            conn.execute("DELETE FROM peers WHERE id = ?1", [row.id.as_bytes().as_slice()])?;
-            // What the app keeps for the device is still under its old identity.
-            conn.execute("DELETE FROM meta WHERE key = ?1", [replaced_by_key(&winner_id)])?;
-            conn.execute(
-                "UPDATE meta SET value = ?1 WHERE value = ?2 AND key GLOB 'replaced_by:*'",
-                params![&winner_str, &stale_str],
-            )?;
-            conn.execute(
-                "INSERT INTO meta (key, value) VALUES (?1, ?2)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                params![replaced_by_key(&row.id), &winner_str],
-            )?;
         }
     }
+    Ok(replaced)
+}
 
+/// Moves what's kept for `stale` to `winner`, its identity since a reinstall, and
+/// removes `stale`.
+fn merge_peer(conn: &Connection, stale: &DeviceId, winner: &DeviceId) -> rusqlite::Result<()> {
+    let winner_str = winner.to_string();
+    let stale_str = stale.to_string();
+    // Unlocking with the phone is never carried over: the new identity is turned
+    // on for it again by hand (ADR 0009).
+    conn.execute(
+        "INSERT OR IGNORE INTO peer_toggles (peer, toggle, enabled)
+         SELECT ?1, toggle, enabled FROM peer_toggles WHERE peer = ?2 AND toggle <> 'unlock'",
+        params![winner.as_bytes().as_slice(), stale.as_bytes().as_slice()],
+    )?;
+    conn.execute(
+        "UPDATE timeline SET device_id = ?1 WHERE device_id = ?2",
+        params![winner.as_bytes().as_slice(), stale.as_bytes().as_slice()],
+    )?;
+    conn.execute("UPDATE send_queue SET peer_id = ?1 WHERE peer_id = ?2", params![&winner_str, &stale_str])?;
+    conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str])?;
+    conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str])?;
+    // The limits set for it go along with its switches, unless the new
+    // identity has its own by now.
+    for (old, new) in [
+        (notify_hidden_key(stale), notify_hidden_key(winner)),
+        (crate::proximity::settings_key(stale), crate::proximity::settings_key(winner)),
+        (crate::proximity::away_since_key(stale), crate::proximity::away_since_key(winner)),
+    ] {
+        conn.execute("UPDATE OR IGNORE meta SET key = ?2 WHERE key = ?1", [&old, &new])?;
+        conn.execute("DELETE FROM meta WHERE key = ?1", [&old])?;
+    }
+    // What unpairing removes of its settings too.
+    conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(stale)])?;
+    conn.execute("DELETE FROM meta WHERE key = ?1", [account_key(stale)])?;
+    conn.execute("DELETE FROM peers WHERE id = ?1", [stale.as_bytes().as_slice()])?;
+    // What the app keeps for the device is still under its old identity.
+    conn.execute("DELETE FROM meta WHERE key = ?1", [replaced_by_key(winner)])?;
+    conn.execute(
+        "UPDATE meta SET value = ?1 WHERE value = ?2 AND key GLOB 'replaced_by:*'",
+        params![&winner_str, &stale_str],
+    )?;
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![replaced_by_key(stale), &winner_str],
+    )?;
     Ok(())
 }

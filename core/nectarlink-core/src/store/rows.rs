@@ -338,7 +338,7 @@ pub(super) fn kind_to_str(kind: DeviceKind) -> &'static str {
     }
 }
 
-fn kind_from_str(kind: &str) -> DeviceKind {
+pub(super) fn kind_from_str(kind: &str) -> DeviceKind {
     match kind {
         "phone" => DeviceKind::Phone,
         "tablet" => DeviceKind::Tablet,

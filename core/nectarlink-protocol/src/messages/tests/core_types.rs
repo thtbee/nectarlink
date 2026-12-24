@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn what_is_said_once_a_pairing_is_confirmed_is_read_leniently() {
         let id = "0123456789abcdef0123456789abcdef";
-        let sent = PairConfirmed { install_id: Some(id.into()) };
+        let sent = PairConfirmed { install_id: Some(id.into()), account: Some(id.into()) };
         let env = Envelope::from_cbor(&Envelope::new(types::PAIR_DONE, &sent).unwrap().to_cbor()).unwrap();
         assert_eq!(PairConfirmed::from_envelope(&env), sent);
         // 0.1.6 and older send these empty.
@@ -96,8 +96,11 @@ mod tests {
             assert_eq!(PairConfirmed::from_envelope(&empty), PairConfirmed::default());
         }
         // A malformed ID, or a body that isn't one, says nothing.
-        let bad =
-            Envelope::new(types::PAIR_DONE, &PairConfirmed { install_id: Some("NOT-HEX".into()) }).unwrap();
+        let bad = Envelope::new(
+            types::PAIR_DONE,
+            &PairConfirmed { install_id: Some("NOT-HEX".into()), account: Some("NOT-HEX".into()) },
+        )
+        .unwrap();
         assert_eq!(PairConfirmed::from_envelope(&bad), PairConfirmed::default());
         let odd = Envelope::new(types::PAIR_DONE, &vec![1u8, 2, 3]).unwrap();
         assert_eq!(PairConfirmed::from_envelope(&odd), PairConfirmed::default());
@@ -355,6 +358,7 @@ mod tests {
             caps: vec!["core.ping".into(), "device.battery".into()],
             power: PowerLevel::Elevated,
             localsend: Some("ab".repeat(32)),
+            account: Some("0123456789abcdef0123456789abcdef".into()),
         };
         let env = Envelope::new(types::HELLO, &hello).unwrap();
         let back: Hello = Envelope::from_cbor(&env.to_cbor()).unwrap().expect_body(types::HELLO).unwrap();
@@ -372,6 +376,7 @@ mod tests {
             caps: Vec::new(),
             power: PowerLevel::Basic,
             localsend: f.map(str::to_owned),
+            account: None,
         };
         assert_eq!(
             with(Some("0123456789ABCDEFabcdef")).localsend_fingerprint(),

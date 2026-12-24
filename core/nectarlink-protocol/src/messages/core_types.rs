@@ -517,9 +517,18 @@ pub struct Hello {
     /// list: it's reached as a paired device already.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub localsend: Option<String>,
+    /// Which account on the sender's computer this is, as this receiver sees it
+    /// (see [`PairConfirmed::account`]): how a device paired before 0.1.8 learns it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
 }
 
 impl Hello {
+    /// [`Hello::account`] when it's well formed, else nothing.
+    pub fn account(&self) -> Option<&str> {
+        self.account.as_deref().filter(|id| is_valid_install_id(id))
+    }
+
     /// [`Hello::localsend`] when it looks like a certificate fingerprint
     /// (hex, as LocalSend writes a SHA-256), else nothing.
     pub fn localsend_fingerprint(&self) -> Option<&str> {
@@ -693,6 +702,9 @@ impl std::fmt::Debug for PairRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PairAccept {
     pub device: DeviceInfo,
+    /// See [`PairConfirmed::account`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -723,6 +735,12 @@ pub struct PairConfirmed {
     /// The sender's install ID as this receiver sees it (see [`DeviceInfo::install_id`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub install_id: Option<String>,
+    /// Which account on the sender's computer this is, in the install ID's form and,
+    /// like it, made for this receiver alone. Two accounts on one computer share its
+    /// install ID; this tells them apart, so pairing one doesn't replace the other.
+    /// Absent from phones, and from computers before 0.1.8.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
 }
 
 impl PairConfirmed {
@@ -731,6 +749,7 @@ impl PairConfirmed {
     pub fn from_envelope(env: &crate::Envelope) -> Self {
         let mut confirmed: Self = env.body().unwrap_or_default();
         confirmed.install_id = confirmed.install_id.filter(|id| is_valid_install_id(id));
+        confirmed.account = confirmed.account.filter(|id| is_valid_install_id(id));
         confirmed
     }
 }

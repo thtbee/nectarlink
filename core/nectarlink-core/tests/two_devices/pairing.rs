@@ -503,6 +503,80 @@ async fn a_reinstalled_phone_replaces_its_old_pairing() {
     new.node.shutdown().await;
 }
 
+/// A PC's app in the account `account` (`None`: a version that doesn't say), with its
+/// data in `dir`. Every account has the PC's one install ID.
+async fn pc_account(dir: tempfile::TempDir, account: Option<&str>) -> TestDevice {
+    init_logging();
+    let mut pc_info = info("pc", DeviceKind::Desktop);
+    pc_info.install_id = Some("0123456789abcdef0123456789abcdef".into());
+    let mut config = NodeConfig::new(dir.path(), pc_info, "0.0.1-test");
+    config.account = account.map(str::to_owned);
+    config.lan_discovery = false;
+    config.away_mode = false;
+    config.key_protector = Some(Arc::new(PlainKeyProtector));
+    let platform = Arc::new(RecordingPlatform::default());
+    let node = Node::start(config, platform.clone()).await.expect("node starts");
+    let events = node.events();
+    TestDevice { node, events, platform, dir, name: "pc" }
+}
+
+async fn wait_offline(dev: &mut TestDevice, peer: nectarlink_core::DeviceId) {
+    wait_for(dev, "the peer offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == peer => Some(()),
+        _ => None,
+    })
+    .await;
+}
+
+fn paired_with(dev: &TestDevice) -> Vec<nectarlink_core::DeviceId> {
+    dev.node.paired_devices().unwrap().into_iter().map(|d| d.id).collect()
+}
+
+/// Two Windows accounts on one PC, both paired with the phone. The first was paired by a
+/// version that didn't say which account it is, and says so once it's updated.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_accounts_on_one_pc_stay_paired_and_a_reinstalled_one_is_replaced() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let mut first = pc_account(tempfile::tempdir().unwrap(), None).await;
+    let first_id = first.node.device_id();
+    pair_qr(&mut first, &mut phone).await;
+    first.node.shutdown().await;
+    wait_offline(&mut phone, first_id).await;
+
+    // Updated: it connects, and the phone learns its account.
+    let mut first = pc_account(first.dir, Some("S-1-5-21-1-1001")).await;
+    let phone_id = phone.node.device_id();
+    first.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    wait_online(&mut first, phone_id).await;
+    wait_online(&mut phone, first_id).await;
+    first.node.shutdown().await;
+    wait_offline(&mut phone, first_id).await;
+
+    // The other account, paired from the phone's nearby list.
+    let mut second = pc_account(tempfile::tempdir().unwrap(), Some("S-1-5-21-1-1002")).await;
+    let second_id = second.node.device_id();
+    pair_nearby_from(&mut phone, &mut second).await;
+    let mut both = paired_with(&phone);
+    both.sort_by_key(|id| id.0);
+    let mut expected = vec![first_id, second_id];
+    expected.sort_by_key(|id| id.0);
+    assert_eq!(both, expected, "both accounts stay paired");
+    second.node.shutdown().await;
+    wait_offline(&mut phone, second_id).await;
+
+    // The first account's app reinstalled: a new identity, in the same account.
+    let mut again = pc_account(tempfile::tempdir().unwrap(), Some("S-1-5-21-1-1001")).await;
+    pair_qr(&mut again, &mut phone).await;
+    let mut left = paired_with(&phone);
+    left.sort_by_key(|id| id.0);
+    let mut expected = vec![again.node.device_id(), second_id];
+    expected.sort_by_key(|id| id.0);
+    assert_eq!(left, expected, "only its own old entry is replaced");
+
+    again.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// The install ID a PC keeps for a phone.
 fn install_id_of(dev: &TestDevice, peer: nectarlink_core::DeviceId) -> Option<String> {
     dev.node.paired_devices().unwrap().into_iter().find(|d| d.id == peer).and_then(|d| d.info.install_id)

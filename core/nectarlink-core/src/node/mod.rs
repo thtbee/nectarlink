@@ -166,6 +166,8 @@ pub(crate) struct LocalState {
     pub device: DeviceInfo,
     /// Makes the install ID each peer sees once a pairing is confirmed.
     pub install_key: Option<crate::identity::InstallKey>,
+    /// The account this app runs in, on a computer.
+    pub account: Option<crate::identity::Account>,
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
@@ -178,6 +180,11 @@ impl LocalState {
     /// This install's ID as `peer` sees it, if the app gave a secret.
     pub fn install_id_for(&self, peer: &DeviceId) -> Option<String> {
         self.install_key.as_ref().map(|key| key.id_for(peer))
+    }
+
+    /// The account this app runs in as `peer` sees it, if the app named one.
+    pub fn account_for(&self, peer: &DeviceId) -> Option<String> {
+        Some(self.install_key.as_ref()?.account_for(peer, self.account.as_ref()?))
     }
 
     /// The capabilities every build of this kind of device offers.
@@ -722,7 +729,7 @@ impl ProtocolHandler for SessionProtocol {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
             return Err(AcceptError::from_err(Error::Offline));
         }
-        let hello = session::local_hello(&shared);
+        let hello = session::local_hello(&shared, &peer);
         match session::handshake_listener(&conn, &hello).await {
             Ok((send, recv, remote)) => {
                 shared.register_session(conn, peer, (send, recv), remote);

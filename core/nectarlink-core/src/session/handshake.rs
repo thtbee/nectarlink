@@ -2,8 +2,8 @@
 
 use super::*;
 
-/// Builds this device's hello from the shared local state.
-pub(crate) fn local_hello(shared: &Shared) -> Hello {
+/// Builds this device's hello for `peer`, a paired device, from the shared local state.
+pub(crate) fn local_hello(shared: &Shared, peer: &DeviceId) -> Hello {
     let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
     Hello {
         proto: PROTOCOL_VERSION,
@@ -14,6 +14,7 @@ pub(crate) fn local_hello(shared: &Shared) -> Hello {
         power: local.power,
         // Public (LocalSend announces it), and only told to paired devices.
         localsend: Some(shared.localsend.fingerprint().to_owned()),
+        account: local.account_for(peer),
     }
 }
 

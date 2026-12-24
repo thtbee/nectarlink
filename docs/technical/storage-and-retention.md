@@ -60,7 +60,7 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 - **v5**: `timeline` (`STRICT`) and `meta` (`STRICT`).
 - **v6**: `chat_threads` and `chat_messages`.
 - **v7**: `send_queue`.
-- **v8**: `peers.install_id`: the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name).
+- **v8**: `peers.install_id`: the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name). Two accounts on one computer share its install ID, so from 0.1.8 `cleanup_peers` also compares the account ID each one told this device, kept in `meta` as `account:<peer>` until it's unpaired.
 - **v9**: `unlock_vault` (`STRICT`, ADR 0009).
 - **v10**: `chat_messages.deleted` (keeps rows deleted on the PC hidden so repeated notifications do not bring them back).
 - **v11**: `send_queue.staged_bytes` (counts only bytes NectarLink holds copies of toward the 10 GiB cap, backfilling existing active/history file rows).
