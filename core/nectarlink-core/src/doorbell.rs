@@ -19,7 +19,7 @@ use nectarlink_protocol::{
     capabilities::DOORBELL,
     messages::{DoorbellOffer, types},
 };
-use tokio::sync::Notify;
+use tokio::sync::{Notify, watch as signal};
 
 use crate::{
     Error, NodeEvent, Result,
@@ -44,6 +44,9 @@ const HELLO: &[u8] = b"nectarlink-doorbell-hello-v1";
 const RING_GAP: Duration = Duration::from_secs(30);
 /// Asked for by the user, sooner; still not faster than a tap can bounce.
 const WAKE_GAP: Duration = Duration::from_secs(2);
+/// How long after a new key was first heard the PC answers each hello with a
+/// ring: that's how the iPhone knows, while it's set up, that this is the PC.
+const PROVES_FOR: Duration = Duration::from_secs(3 * 60);
 /// After a ring nobody came for, the next ones while something still waits.
 const RING_AGAIN: [Duration; 4] = [
     Duration::from_secs(60),
@@ -110,7 +113,8 @@ pub trait Doorbell: Send + Sync {
     fn show(&self, phone: DeviceId) -> std::result::Result<(), NoBluetooth>;
 
     /// Sends `ring` to `phone`. False when it isn't connected over Bluetooth
-    /// now. Quick: it's handed to the system, not waited for.
+    /// now. Quick: it's handed to the system, not waited for. When that turns
+    /// out not to have sent it, `Node::doorbell_missed` says so.
     fn ring(&self, phone: DeviceId, ring: [u8; LEN]) -> bool;
 
     /// The doorbell of `phone` ended.
@@ -134,12 +138,18 @@ struct Pace {
     last: Option<Instant>,
     /// Rings by itself since then.
     tries: usize,
+    /// The last of them reached the phone's Bluetooth.
+    reached: bool,
+    /// When a new key was first heard.
+    new_since: Option<Instant>,
     /// When the newest thing that waited then was queued.
     newest: i64,
     /// It has a session.
     here: bool,
     /// Visits so far ([`Shared::visited`]).
     visits: u64,
+    /// Rings so far that never went out ([`Shared::doorbell_missed`]).
+    missed: u64,
     /// What still waits stayed behind when it last came by.
     left_over: bool,
     /// The last ring the user asked for, what for, and until when that counts.
@@ -162,10 +172,18 @@ impl Pace {
         Some(last + gap)
     }
 
-    fn rang(&mut self, newest: i64, now: Instant) {
+    fn rang(&mut self, newest: i64, reached: bool, now: Instant) {
         self.last = Some(now);
         self.tries += 1;
+        self.reached = reached;
         self.newest = newest;
+    }
+
+    /// The last ring didn't go out after all.
+    fn missed(&mut self) {
+        self.missed += 1;
+        self.reached = false;
+        (self.wants, self.woken) = (None, None);
     }
 
     /// A session began or ended: what waits after it gets a quick ring again.
@@ -174,6 +192,7 @@ impl Pace {
             self.here = here;
             self.last = Some(now);
             self.tries = 0;
+            self.reached = false;
             self.left_over = false;
         }
     }
@@ -188,11 +207,29 @@ impl Pace {
         self.left_over = true;
     }
 
-    /// Bluetooth has it back: a ring that found nobody is worth another try.
+    /// The visit ended in the middle: what still waits isn't too big for one.
+    fn broke_off(&mut self) {
+        self.tries = 1;
+        self.left_over = false;
+    }
+
+    /// Bluetooth has it back: a ring that found nobody is worth another try at
+    /// once. One that reached it isn't: at the edge of reach it comes back all
+    /// the time.
     fn in_reach(&mut self) {
-        if !self.left_over {
+        if self.left_over {
+            return;
+        }
+        if self.reached {
+            self.tries = 0;
+        } else {
             self.last = None;
         }
+    }
+
+    /// Whether the phone still has to see that this is the PC it chose.
+    fn proves(&self, now: Instant) -> bool {
+        self.new_since.is_some_and(|since| now.duration_since(since) < PROVES_FOR)
     }
 }
 
@@ -202,6 +239,8 @@ pub(crate) struct State {
     paces: Mutex<HashMap<DeviceId, Pace>>,
     /// Something changed: work out again when to ring.
     look: Arc<Notify>,
+    /// Some phone's ring didn't go out: whoever waits for one looks.
+    misses: signal::Sender<()>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -230,7 +269,6 @@ impl Shared {
             tracing::warn!(peer = %peer.short(), error = %e, "can't forget a doorbell key");
         }
         self.doorbell.gone(peer);
-        self.end_visit(peer);
         self.emit(NodeEvent::DoorbellChanged { device: *peer, set: false });
     }
 
@@ -301,11 +339,17 @@ impl Shared {
             };
             let Some(mut at) = due(self) else { continue };
             if at <= now {
+                let misses = |shared: &Self| lock(&shared.doorbell.paces).get(&phone).map_or(0, |p| p.missed);
+                let before = misses(self);
                 let rang = self.ring_once(&phone);
                 tracing::debug!(phone = %phone.short(), rang, "doorbell");
                 // Out of reach counts too: it's tried again just as rarely, and
                 // at once when Bluetooth has it back (`doorbell_hello`).
-                lock(&self.doorbell.paces).entry(phone).or_default().rang(newest, now);
+                let mut paces = lock(&self.doorbell.paces);
+                let pace = paces.entry(phone).or_default();
+                let reached = rang && pace.missed == before;
+                pace.rang(newest, reached, now);
+                drop(paces);
                 at = due(self).unwrap_or(now + RING_GAP);
             }
             next = Some(next.map_or(at, |n| n.min(at)));
@@ -403,14 +447,44 @@ impl Shared {
             Some((peer.id, heard.ok()??))
         })?;
         if heard == Heard::NewKey {
+            lock(&self.doorbell.paces).entry(phone).or_default().new_since = Some(Instant::now());
             self.emit(NodeEvent::DoorbellChanged { device: phone, set: true });
         }
-        lock(&self.doorbell.paces).entry(phone).or_default().in_reach();
-        self.doorbell.look.notify_one();
         Some(phone)
     }
 
+    /// The app can ring `phone` from now on: it said hello. While its doorbell
+    /// is new it gets a ring for that, which only this PC can make.
+    pub(crate) fn doorbell_ready(&self, phone: &DeviceId) {
+        let proves = {
+            let now = Instant::now();
+            let mut paces = lock(&self.doorbell.paces);
+            let pace = paces.entry(*phone).or_default();
+            pace.in_reach();
+            let proves = pace.proves(now);
+            if proves {
+                // What waits rings a while after this one.
+                pace.last = Some(now);
+            }
+            proves
+        };
+        if proves && !self.ring_once(phone) {
+            tracing::info!(phone = %phone.short(), "a new doorbell got no first ring");
+        }
+        self.doorbell.look.notify_one();
+    }
+
+    /// The app was told to ring `phone`, and the system didn't send it: whoever
+    /// waits for the iPhone needn't any longer.
+    pub(crate) fn doorbell_missed(&self, phone: &DeviceId) {
+        tracing::info!(phone = %phone.short(), "a ring didn't go out");
+        lock(&self.doorbell.paces).entry(*phone).or_default().missed();
+        self.doorbell.misses.send_replace(());
+    }
+
     /// `phone` came by for what waits for it, without a session: it was woken.
+    // The visit itself is `node/visit.rs`.
+    #[allow(dead_code)]
     pub(crate) fn visited(&self, phone: &DeviceId) {
         let newest = self.newest_waiting(phone);
         lock(&self.doorbell.paces).entry(*phone).or_default().came_by(newest, Instant::now());
@@ -418,17 +492,33 @@ impl Shared {
         self.emit(NodeEvent::Visited { device: *phone });
     }
 
+    /// The visit of `phone` was cut off before everything that fits it was
+    /// handed over: it's rung for again soon, not in an hour.
+    pub(crate) fn visit_broke_off(&self, phone: &DeviceId) {
+        if let Some(pace) = lock(&self.doorbell.paces).get_mut(phone) {
+            pace.broke_off();
+        }
+        self.doorbell.look.notify_one();
+    }
+
     /// What `phone` was woken for, while the user still waits for it.
+    #[allow(dead_code)]
     pub(crate) fn doorbell_wants(&self, phone: &DeviceId) -> Wants {
         let paces = lock(&self.doorbell.paces);
         let wants = paces.get(phone).and_then(|pace| pace.wants);
         wants.filter(|(_, until)| *until > Instant::now()).map(|(wants, _)| wants).unwrap_or_default()
     }
 
+    /// Whether an unlock could follow. Otherwise its owner would be asked to open the app for
+    /// one that's refused.
+    fn may_unlock_when_woken(&self, phone: &DeviceId) -> bool {
+        self.toggle_on(phone, crate::unlock::TOGGLE) && self.reconnects(phone)
+    }
+
     /// Rings `phone` so its owner can unlock this PC, which waits `within` for
     /// that. False when it can't be rung.
     pub(crate) fn call_for_unlock(&self, phone: &DeviceId, within: Duration) -> bool {
-        if !self.doorbell_is_set(phone) {
+        if !self.doorbell_is_set(phone) || !self.may_unlock_when_woken(phone) {
             return false;
         }
         let wants = Wants { ring: false, unlock: true };
@@ -444,9 +534,13 @@ impl Shared {
         if !self.doorbell_is_set(&phone) {
             return Err(Error::Unsupported);
         }
+        if wants.unlock && !self.may_unlock_when_woken(&phone) {
+            return Err(Error::Denied);
+        }
         let mut events = self.subscribe();
+        let mut misses = self.doorbell.misses.subscribe();
         let now = Instant::now();
-        let (visits, again) = {
+        let (visits, missed, again) = {
             let mut paces = lock(&self.doorbell.paces);
             let pace = paces.entry(phone).or_default();
             pace.wants = Some((wants, now + within));
@@ -454,7 +548,7 @@ impl Shared {
             if !again {
                 pace.woken = Some(now);
             }
-            (pace.visits, again)
+            (pace.visits, pace.missed, again)
         };
         if !again && !self.ring_once(&phone) {
             if let Some(pace) = lock(&self.doorbell.paces).get_mut(&phone) {
@@ -468,9 +562,16 @@ impl Shared {
         };
         let comes = async {
             while !came() {
-                match events.recv().await {
-                    Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
-                    Err(tokio::sync::broadcast::error::RecvError::Closed) => return Err(Error::Offline),
+                if lock(&self.doorbell.paces).get(&phone).is_none_or(|pace| pace.missed != missed) {
+                    return Err(Error::Offline);
+                }
+                tokio::select! {
+                    event = events.recv() => {
+                        if matches!(event, Err(tokio::sync::broadcast::error::RecvError::Closed)) {
+                            return Err(Error::Offline);
+                        }
+                    }
+                    _ = misses.changed() => {}
                 }
             }
             Ok(())
@@ -484,16 +585,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     let peer = session.peer;
     match env.t.as_str() {
         types::DOORBELL_SETUP => {
-            let (shared, session, id) = (shared.clone(), session.clone(), env.id);
-            // Starting Bluetooth can take seconds: other messages don't wait for it.
-            tokio::spawn(async move {
-                let offered = tokio::task::spawn_blocking(move || shared.offer_doorbell(&peer)).await;
-                let reply = match offered {
-                    Ok(reply) => reply,
-                    Err(_) => Envelope::error(ErrorCode::Internal, "no doorbell"),
-                };
-                let _ = session.send(reply.reply_to(id)).await;
-            });
+            let shared = shared.clone();
+            let offered = tokio::task::spawn_blocking(move || shared.offer_doorbell(&peer)).await;
+            let reply = offered.unwrap_or_else(|_| Envelope::error(ErrorCode::Internal, "no doorbell"));
+            session.send(reply.reply_to(env.id)).await?;
         }
         types::DOORBELL_FORGET => {
             let shared_ = shared.clone();
@@ -544,12 +639,12 @@ mod tests {
         let mut pace = Pace::default();
         assert_eq!(pace.due(None, start), None, "nothing waits");
         assert_eq!(pace.due(Some(1), start), Some(start));
-        pace.rang(1, start);
+        pace.rang(1, true, start);
         for minutes in [1, 5, 15, 60, 60] {
             let last = pace.last.unwrap();
             let due = pace.due(Some(1), last).unwrap();
             assert_eq!(due - last, Duration::from_secs(minutes * 60));
-            pace.rang(1, due);
+            pace.rang(1, false, due);
         }
         // Something new doesn't wait an hour, and neither does an iPhone that
         // Bluetooth has back.
@@ -564,7 +659,7 @@ mod tests {
         let start = Instant::now();
         let mut pace = Pace::default();
         for _ in 0..4 {
-            pace.rang(1, start);
+            pace.rang(1, true, start);
         }
         pace.is_here(true, start);
         let left = start + Duration::from_secs(5);
@@ -579,12 +674,53 @@ mod tests {
     fn what_a_visit_leaves_behind_is_rung_for_once_an_hour() {
         let start = Instant::now();
         let mut pace = Pace::default();
-        pace.rang(7, start);
+        pace.rang(7, true, start);
         pace.came_by(Some(7), start);
         let hour = Duration::from_secs(60 * 60);
         assert_eq!(pace.due(Some(7), start), Some(start + hour));
         pace.in_reach();
         assert_eq!(pace.due(Some(7), start), Some(start + hour), "Bluetooth came back");
         assert_eq!(pace.due(Some(8), start), Some(start + RING_GAP), "something new");
+    }
+
+    /// At the edge of reach Bluetooth has it back every few seconds.
+    #[test]
+    fn an_iphone_that_comes_and_goes_isnt_rung_each_time() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        pace.rang(1, false, start);
+        pace.in_reach();
+        assert_eq!(pace.due(Some(1), start), Some(start), "nobody heard the last one");
+        pace.rang(1, true, start);
+        for _ in 0..5 {
+            pace.in_reach();
+            assert_eq!(pace.due(Some(1), start), Some(start + RING_GAP));
+        }
+        // It was taken for sent, and wasn't.
+        pace.rang(1, true, start);
+        pace.missed();
+        pace.in_reach();
+        assert_eq!(pace.due(Some(1), start), Some(start));
+    }
+
+    #[test]
+    fn a_visit_that_was_cut_off_doesnt_wait_an_hour() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        pace.came_by(Some(7), start);
+        pace.broke_off();
+        assert_eq!(pace.due(Some(7), start), Some(start + RING_AGAIN[0]));
+        pace.in_reach();
+        assert_eq!(pace.due(Some(7), start), Some(start), "or until Bluetooth has it back");
+    }
+
+    #[test]
+    fn a_new_doorbell_proves_itself_for_three_minutes() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        assert!(!pace.proves(start));
+        pace.new_since = Some(start);
+        assert!(pace.proves(start) && pace.proves(start + PROVES_FOR - Duration::from_secs(1)));
+        assert!(!pace.proves(start + PROVES_FOR));
     }
 }

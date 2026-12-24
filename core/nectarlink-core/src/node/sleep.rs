@@ -154,7 +154,7 @@ impl Shared {
     }
 
     /// Whether this node takes no sessions now: it stops, or its app is stopped.
-    pub(super) fn takes_no_sessions(&self) -> bool {
+    pub(crate) fn takes_no_sessions(&self) -> bool {
         self.cancel.is_cancelled() || self.sleep.is_suspended()
     }
 

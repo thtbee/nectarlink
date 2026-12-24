@@ -3,6 +3,9 @@ import CryptoKit
 import Foundation
 import LocalAuthentication
 import NectarlinkCore
+import NectarlinkShared
+import os
+import Security
 
 /// Unlocks PCs for their owner: keeps one key per PC and account, and uses it after a yes.
 /// Its calls block until the owner answered.
@@ -11,6 +14,8 @@ struct UnlockKeys: Sendable {
     static let enrollLimit = Duration.seconds(85)
     static let unlockLimit = Duration.seconds(28)
     private static let enrollmentProof = Data("nectarlink/linux-unlock/enrollment/v1\0".utf8)
+
+    private static let log = Logger(subsystem: "app.nectarlink", category: "unlock")
 
     let chip: any UnlockChip
     let records: UnlockRecords
@@ -21,6 +26,8 @@ struct UnlockKeys: Sendable {
     func wrap(pc: String, pcName: String, account: String, accountName: String, secret: Data) throws -> Data {
         try refusing {
             guard let biometry = chip.biometry() else { throw UnlockRefusal.Unsupported }
+            // Before the owner is asked: a new key can only be kept beside the others.
+            _ = try records.find(.windows, pc: pc, account: account)
             let key = try chip.newWrappingKey()
             let approval = try prompter.approve(
                 .init(.enroll, pc: pc, pcName: pcName, accountName: accountName), within: Self.enrollLimit
@@ -58,16 +65,17 @@ struct UnlockKeys: Sendable {
     ) throws -> Data {
         try refusing {
             guard let biometry = chip.biometry() else { throw UnlockRefusal.Unsupported }
-            let before = records.find(.linux, pc: pc, account: String(uid))
+            let before = try records.find(.linux, pc: pc, account: String(uid))
             // Set up again with the same face: the PC gets the key it had.
-            let key = if let before, before.biometry == biometry { before.key } else { try chip.newSigningKey() }
-            let point = try chip.publicKey(of: key)
+            let kept = before.flatMap { $0.biometry == biometry ? $0 : nil }
+            let key = try kept?.key ?? chip.newSigningKey()
+            let point = try trying(kept) { try chip.publicKey(of: key) }
             let approval = try prompter.approve(
                 .init(.enroll, pc: pc, pcName: pcName, accountName: accountName),
                 within: min(limit, Self.enrollLimit), isCancelled: isCancelled
             )
             // A separate signature first, so a key that doesn't work never counts as set up.
-            _ = try chip.sign(Self.enrollmentProof, with: key, approval)
+            _ = try trying(kept) { try chip.sign(Self.enrollmentProof, with: key, approval) }
             guard !isCancelled() else { throw UnlockRefusal.Declined }
             try records.keep(.init(
                 id: UUID(), system: .linux, pc: pc, pcName: pcName, account: String(uid), accountName: accountName,
@@ -110,7 +118,7 @@ struct UnlockKeys: Sendable {
     private func usable(
         _ system: UnlockRecords.Record.System, pc: String, pcName: String?, account: String
     ) throws -> UnlockRecords.Record {
-        guard let record = records.find(system, pc: pc, account: account) else {
+        guard let record = try records.find(system, pc: pc, account: account) else {
             if let pcName { say(gone: pcName, .missing) }
             throw UnlockRefusal.KeyGone
         }
@@ -123,10 +131,37 @@ struct UnlockKeys: Sendable {
         return record
     }
 
-    /// The owner said yes and the key still didn't work. When iOS only closed its question,
-    /// that's all it was. Otherwise the key is no good, and is never offered again.
+    /// Uses the key of `kept` to set an account up again. If the key is no good, it's forgotten,
+    /// so that the next try makes a new one.
+    private func trying<T>(_ kept: UnlockRecords.Record?, _ work: () throws -> T) throws -> T {
+        do {
+            return try work()
+        } catch {
+            if let kept, !Self.passes(error) { forget(kept.system, pc: kept.pc, account: kept.account) }
+            throw error
+        }
+    }
+
+    /// Whether `error` is about the moment and not about the key: iOS closed its question, the
+    /// iPhone was locked right after it, or the list of keys can't be read yet.
+    static func passes(_ error: any Error) -> Bool {
+        if error is LAError || error is KeptFileUnreadable { return true }
+        // `errSecAuthFailed` isn't here: a key that's gone may answer with it.
+        let moments = [errSecInteractionNotAllowed, errSecUserCanceled].map { Int($0) }
+        var next: NSError? = error as NSError
+        while let error = next {
+            // Which one it is when the iPhone is locked right after Face ID, only an iPhone can show.
+            log.notice("a key didn't work: \(error.domain, privacy: .public) \(error.code)")
+            if error.domain == NSOSStatusErrorDomain, moments.contains(error.code) { return true }
+            next = error.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return false
+    }
+
+    /// The owner said yes and the key still didn't work. When that was only the moment, it can be
+    /// tried again. Otherwise the key is no good, and is never offered again.
     private func gone(_ record: UnlockRecords.Record, _ error: any Error) -> UnlockRefusal {
-        if error is LAError { return UnlockPrompter.refusal(error) }
+        if Self.passes(error) { return UnlockPrompter.refusal(error) }
         forget(record.system, pc: record.pc, account: record.account)
         say(gone: record.pcName, .missing)
         return .KeyGone
@@ -154,7 +189,7 @@ struct UnlockKeys: Sendable {
         } catch let refusal as UnlockRefusal {
             throw refusal
         } catch {
-            throw UnlockRefusal.Unsupported
+            throw Self.passes(error) ? UnlockPrompter.refusal(error) : .Unsupported
         }
     }
 }

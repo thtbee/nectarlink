@@ -292,8 +292,12 @@ async fn prompt(
         answer = platform_answer => Some(answer),
     };
     if answer.is_none() || current.cancellation.is_cancelled() {
+        // The owner left the app with the question open, and its system stops it: that's no
+        // try. A PC that takes its request back, or goes away, goes on counting, or it could
+        // ask without end.
+        let app_left = !current.cancellation.is_cancelled() && shared.takes_no_sessions();
         current.cancellation.cancel();
-        if current.started.load(Ordering::Acquire) {
+        if current.started.load(Ordering::Acquire) && !app_left {
             prompts
                 .failures
                 .lock()
@@ -484,7 +488,9 @@ pub(crate) async fn request_from_phone(shared: &Shared, session: &Session) -> Re
         return Err(Error::PcUnlockRefused(refusal.into()));
     }
     if !shared.offers(&session.peer, FROM_PHONE)? {
-        return Err(Error::Unsupported);
+        // Also what a PC says on which unlocking is off for this phone.
+        let off = shared.allows_us(&session.peer, unlock::TOGGLE) == Some(false);
+        return Err(if off { Error::PcUnlockRefused(PcUnlockRefusal::Off) } else { Error::Unsupported });
     }
     let ask = Envelope::empty(types::LINUX_UNLOCK_FROM_PHONE);
     let reply = session.request(ask, crate::session::REQUEST_TIMEOUT).await?;
@@ -663,10 +669,8 @@ pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChall
     let mut events = shared.subscribe();
     // The connection that isn't ready, and since when.
     let mut not_ready: Option<(usize, Instant)> = None;
-    if shared.session(&phone).is_none()
-        && !shared.call_for_unlock(&phone, REQUEST_TTL)
-        && !shared.is_asleep(&phone)
-    {
+    let rung = shared.session(&phone).is_none() && shared.call_for_unlock(&phone, REQUEST_TTL);
+    if shared.session(&phone).is_none() && !rung && !shared.is_asleep(&phone) {
         return Err(Error::Offline);
     }
     loop {
@@ -713,6 +717,9 @@ pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChall
         } else if !shared.toggle_on(&phone, unlock::TOGGLE) {
             // Turned off, or unpaired, while it waited.
             return Err(Error::Denied);
+        } else if rung && !shared.doorbell_wants(&phone).unlock && !shared.is_asleep(&phone) {
+            // The ring didn't go out after all.
+            return Err(Error::Offline);
         }
         tokio::select! {
             // Whatever changed, look again; and once a second in case events were missed.

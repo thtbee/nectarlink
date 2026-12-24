@@ -237,6 +237,7 @@ impl Node {
             cable_only_there: path_choice.cable_only_there,
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
+            #[cfg(feature = "adb")]
             adb_server: config.adb_server,
             wireless_adb_serials: Mutex::new(HashMap::new()),
             usb_helpers: Mutex::new(HashMap::new()),
@@ -618,6 +619,8 @@ impl Node {
                     session.close(CLOSE_NORMAL, USB_ONLY);
                 }
             }
+            self.shared.recheck_send_helpers();
+            self.shared.recheck_visits();
             // A LAN-only server and announcer, which the cable doesn't need.
             self.shared.localsend.stop(&self.shared);
         } else if self.shared.localsend.enabled() {

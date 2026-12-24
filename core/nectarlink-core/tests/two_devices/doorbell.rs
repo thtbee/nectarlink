@@ -2,10 +2,10 @@
 //! The doorbell between a PC and a pretend iPhone: the Bluetooth is a list of
 //! what was rung, the rest is real.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use nectarlink_core::doorbell::{Doorbell, LEN, NoBluetooth, Wants, check_ring, hello, next_counter};
-use nectarlink_protocol::capabilities;
+use nectarlink_protocol::{LinuxUnlockChallenge, capabilities};
 
 use super::*;
 
@@ -14,9 +14,12 @@ use super::*;
 pub(super) struct Bluetooth {
     shown: Mutex<Vec<DeviceId>>,
     rings: Mutex<Vec<[u8; LEN]>>,
+    unheard: AtomicUsize,
     forgotten: Mutex<Vec<DeviceId>>,
     in_reach: AtomicBool,
     off: AtomicBool,
+    /// Takes its time to start.
+    slow: AtomicBool,
 }
 
 impl Doorbell for Bluetooth {
@@ -25,6 +28,9 @@ impl Doorbell for Bluetooth {
             return Err(NoBluetooth::Off);
         }
         self.shown.lock().unwrap().push(phone);
+        if self.slow.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_secs(2));
+        }
         Ok(())
     }
 
@@ -32,6 +38,8 @@ impl Doorbell for Bluetooth {
         let reached = self.in_reach.load(Ordering::SeqCst);
         if reached {
             self.rings.lock().unwrap().push(ring);
+        } else {
+            self.unheard.fetch_add(1, Ordering::SeqCst);
         }
         reached
     }
@@ -42,7 +50,7 @@ impl Doorbell for Bluetooth {
 }
 
 impl Bluetooth {
-    fn rings(&self) -> Vec<[u8; LEN]> {
+    pub(super) fn rings(&self) -> Vec<[u8; LEN]> {
         self.rings.lock().unwrap().clone()
     }
 
@@ -126,6 +134,47 @@ async fn a_pc_without_bluetooth_says_so() {
     assert!(matches!(none, Err(Error::Unsupported)), "{none:?}");
 }
 
+/// Each one takes a thread of the PC until its Bluetooth answers.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_flood_of_setups_takes_only_so_much() {
+    let (_pc, phone, bluetooth, pc_id, _) = paired().await;
+    eventually("the iPhone connected", || phone.node.session_epoch(&pc_id).is_some()).await;
+    bluetooth.slow.store(true, Ordering::SeqCst);
+    let asked: Vec<_> = (0..60)
+        .map(|_| {
+            let node = phone.node.clone();
+            tokio::spawn(async move { node.doorbell_setup(pc_id).await.is_ok() })
+        })
+        .collect();
+    let mut given = 0;
+    for one in asked {
+        given += usize::from(with_timeout("an answer", one).await.unwrap());
+    }
+    assert!((1..=32).contains(&given), "{given}");
+    assert_eq!(bluetooth.shown.lock().unwrap().len(), given);
+}
+
+/// While it's set up, the iPhone gets a ring for its hello and knows by it that
+/// it chose the right PC. Lost, it's there again for the next hello.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_doorbell_proves_which_pc_it_is() {
+    let (pc, phone, bluetooth, pc_id, phone_id) = paired().await;
+    eventually("the iPhone connected", || phone.node.session_epoch(&pc_id).is_some()).await;
+    let key = with_timeout("a key", phone.node.doorbell_setup(pc_id)).await.unwrap();
+    bluetooth.reaches(true);
+    let mut last = 0;
+    for hellos in 1..=3 {
+        assert_eq!(pc.node.doorbell_hello(&hello(&key, hellos)), Some(phone_id));
+        pc.node.doorbell_ready(&phone_id);
+        let rings = bluetooth.rings();
+        assert_eq!(rings.len() as u64, hellos, "with the app open, and nothing waiting");
+        last = check_ring(&key, last, rings.last().unwrap()).expect("this PC's, and newer than the last");
+    }
+    // Someone with the same service has no such key.
+    let other = with_timeout("a key", phone.node.doorbell_setup(pc_id)).await.unwrap();
+    assert_eq!(check_ring(&other, 0, bluetooth.rings().last().unwrap()), None);
+}
+
 /// Something sent to a sleeping iPhone rings it at once, with nothing in the
 /// ring but a counter the iPhone can check. With the app open nothing rings.
 #[tokio::test(flavor = "multi_thread")]
@@ -143,6 +192,9 @@ async fn what_waits_for_a_sleeping_iphone_rings_it() {
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert!(bluetooth.rings().is_empty(), "it was here a moment ago");
     pc.node.doorbell_hello(&hello(&key, next_counter(0) + 1)).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(bluetooth.rings().is_empty(), "the app can't reach it yet");
+    pc.node.doorbell_ready(&phone_id);
     eventually("a ring", || bluetooth.rings().len() == 1).await;
     let ring = bluetooth.rings()[0];
     let counter = check_ring(&key, 0, &ring).expect("this PC's ring");
@@ -219,6 +271,50 @@ async fn it_ends_on_both_sides() {
     assert!(pc.node.doorbell_is_set(&phone_id));
 }
 
+/// Unpaired on the PC while the iPhone slept: once it hears of that, its app ends the
+/// doorbell too, which only it knows of.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_ends_on_the_iphone_when_the_pc_unpaired_it() {
+    let (pc, mut phone, bluetooth, pc_id, phone_id) = paired().await;
+    set_up(&pc, &phone, &bluetooth).await;
+    sleeps(&pc, &phone).await;
+    pc.node.unpair(phone_id).await.unwrap();
+    phone.node.resume().await;
+    assert!(!doorbell_word(&mut phone, pc_id).await);
+}
+
+/// Nobody is asked to open the app for an unlock that would be refused.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_isnt_rung_for_an_unlock_thats_switched_off() {
+    let (pc, phone, bluetooth, pc_id, phone_id) = paired().await;
+    set_up(&pc, &phone, &bluetooth).await;
+    sleeps(&pc, &phone).await;
+    let unlocks = |on| pc.node.set_device_toggle(phone_id, nectarlink_core::unlock::TOGGLE, on).unwrap();
+    let lock_screen = |nonce| {
+        let node = pc.node.clone();
+        let ask = LinuxUnlockChallenge { pc: pc_id, phone: phone_id, uid: 1000, nonce: [nonce; 32] };
+        tokio::spawn(async move { node.linux_unlock_sign_when_awake(ask).await })
+    };
+    let wants = Wants { ring: false, unlock: true };
+    let short = Duration::from_millis(100);
+
+    unlocks(false);
+    let waits = lock_screen(1);
+    let refused = pc.node.ring_doorbell(phone_id, wants, short).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(bluetooth.rings().is_empty());
+    waits.abort();
+
+    unlocks(true);
+    let waits = lock_screen(2);
+    eventually("a ring for the lock screen", || bluetooth.rings().len() == 1).await;
+    waits.abort();
+    let came = pc.node.ring_doorbell(phone_id, wants, short).await;
+    assert!(matches!(came, Err(Error::Timeout)), "{came:?}");
+    assert_eq!(bluetooth.rings().len(), 2);
+}
+
 /// It outlives a restart of the PC's app and goes with the pairing.
 #[tokio::test(flavor = "multi_thread")]
 async fn it_is_kept_until_the_iphone_is_unpaired() {
@@ -232,7 +328,15 @@ async fn it_is_kept_until_the_iphone_is_unpaired() {
     pc.node.set_doorbell(bluetooth.clone());
     assert!(pc.node.doorbell_is_set(&phone_id));
     let next = hello(&key, next_counter(0) + 1);
+    // Something waits, and the key isn't new: it's rung for that alone, once
+    // Bluetooth has the iPhone.
+    pc.node.open_link(phone_id, "https://nectarlink.org".into()).await.unwrap();
+    eventually("a ring nobody hears", || bluetooth.unheard.load(Ordering::SeqCst) > 0).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    bluetooth.reaches(true);
     assert_eq!(pc.node.doorbell_hello(&next), Some(phone_id));
+    pc.node.doorbell_ready(&phone_id);
+    eventually("a ring for what waits", || !bluetooth.rings().is_empty()).await;
 
     pc.node.unpair(phone_id).await.unwrap();
     assert!(!pc.node.doorbell_is_set(&phone_id));

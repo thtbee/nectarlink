@@ -19,6 +19,8 @@ use crate::{QueueItem, QueueKind, QueueStatus};
 
 /// What one visit hands over at most. More takes longer than the system gives the app.
 pub const VISIT_BYTES: u64 = 2 * 1024 * 1024;
+/// What an iPhone answers to a transfer that's more than that: it goes on waiting.
+pub(crate) const LATER: &str = "DOORBELL_LATER";
 /// The longest a PC keeps a visit open, whatever the iPhone does.
 const HOSTED_FOR: Duration = Duration::from_secs(20);
 /// How long a visitor has to say what it wants.
@@ -139,10 +141,16 @@ impl Shared {
                 let mut now = lock(&shared.visits.now);
                 if now.get(&ended.peer).is_some_and(|visit| Arc::ptr_eq(visit, &ended)) {
                     now.remove(&ended.peer);
+                    lock(&shared.visits.handing).remove(&ended.peer);
                 }
             }
         });
-        if let Some(before) = lock(&self.visits.now).insert(visit.peer, visit.clone()) {
+        let before = {
+            let mut now = lock(&self.visits.now);
+            lock(&self.visits.handing).remove(&visit.peer);
+            now.insert(visit.peer, visit.clone())
+        };
+        if let Some(before) = before {
             before.close(CLOSE_DUPLICATE, b"another visit");
         }
         visit.start_visit();
@@ -155,6 +163,14 @@ impl Shared {
         let visits: Vec<_> = lock(&self.visits.now).values().cloned().collect();
         for visit in visits {
             visit.close(CLOSE_NORMAL, self.stopping_reason());
+        }
+    }
+
+    /// On a PC: ends the visits that aren't allowed any more, now that "USB only" is on.
+    pub(super) fn recheck_visits(&self) {
+        let visits: Vec<_> = lock(&self.visits.now).values().cloned().collect();
+        for visit in visits.iter().filter(|visit| !self.is_connection_allowed(&visit.conn)) {
+            visit.close(CLOSE_NORMAL, USB_ONLY);
         }
     }
 
@@ -209,7 +225,9 @@ impl ProtocolHandler for VisitProtocol {
         let peer = crate::device_id(&conn.remote_id());
         if !shared.store.is_paired(&peer).unwrap_or(false) {
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
-            return Err(AcceptError::from_err(Error::NotPaired));
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         }
         if !shared.doorbell_is_set(&peer) {
             tracing::debug!(peer = %peer.short(), "refusing a visit: no doorbell is set up with this device");
@@ -256,21 +274,48 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     (waiting.ring, waiting.unlock) = (wants.ring, wants.unlock);
     // Before the answer: the iPhone may leave right after it.
     let handing = Arc::new(Handing::default());
-    lock(&shared.visits.handing).insert(peer, handing.clone());
+    let asked_before = match lock(&shared.visits.handing).entry(peer) {
+        std::collections::hash_map::Entry::Vacant(free) => {
+            free.insert(handing.clone());
+            false
+        }
+        std::collections::hash_map::Entry::Occupied(_) => true,
+    };
+    if asked_before {
+        // Each question would set another round of handing over going.
+        let refusal = Envelope::error(ErrorCode::Busy, "asked already");
+        return visit.send(refusal.reply_to(env.id)).await;
+    }
     visit.send(Envelope::new(types::DOORBELL_WAITING, &waiting)?.reply_to(env.id)).await?;
     shared.visited(&peer);
     let (shared, visit) = (shared.clone(), visit.clone());
     tokio::spawn(async move {
-        for id in now {
-            // Its app was opened meanwhile, so the rest goes over the session; or its doorbell
-            // or its pairing ended.
-            if !visit.is_alive() || shared.session(&peer).is_some() || !shared.doorbell_is_set(&peer) {
+        let mut ended = false;
+        for id in &now {
+            // Its app was opened meanwhile, so the rest goes over the session; its doorbell or
+            // its pairing ended; or the connection is one that isn't allowed any more.
+            if !visit.is_alive()
+                || shared.session(&peer).is_some()
+                || !shared.doorbell_is_set(&peer)
+                || !shared.is_connection_allowed(&visit.conn)
+            {
                 break;
             }
-            if !hand_over(&shared, &visit, &handing, &id).await {
-                // The iPhone closes it.
-                return;
+            if !hand_over(&shared, &visit, &handing, id).await {
+                ended = true;
+                break;
             }
+        }
+        let waits = |id: &String| {
+            let item = shared.store.get_queue_item(id);
+            matches!(item, Ok(Some((item, ..))) if item.status == QueueStatus::Waiting)
+        };
+        if (ended || !visit.is_alive()) && now.iter().any(waits) {
+            shared.visit_broke_off(&peer);
+        }
+        if ended {
+            // The iPhone closes it.
+            return;
         }
         // Closing doesn't wait for what's still on its way out, the answer above included:
         // once this one is answered the iPhone has it all.
@@ -352,7 +397,7 @@ impl Node {
         }
         let found = tokio::select! {
             () = stopped.cancelled() => Err(Error::Cancelled),
-            found = tokio::time::timeout_at(until, shared.make_visit(pc)) => found.unwrap_or(Err(Error::Timeout)),
+            found = shared.make_visit(pc, until) => found,
         };
         shared.leave_visits().await;
         let store = shared.clone();
@@ -362,22 +407,27 @@ impl Node {
 }
 
 impl Shared {
-    async fn make_visit(self: &Arc<Self>, pc: DeviceId) -> Result<Visit> {
-        let addr = EndpointAddr::new(crate::public_key(&pc)?);
-        let conn = self.endpoint.connect(addr, ALPN_VISIT).await.map_err(crate::error::net)?;
-        if !self.wait_connection_allowed(&conn).await {
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
-            return Err(Error::Offline);
-        }
-        let streams = conn.open_bi().await.map_err(crate::error::net)?;
-        let visit = self.begin_visit(conn.clone(), self.id, streams);
-        let reply = visit.request(Envelope::empty(types::DOORBELL_VISIT), REQUEST_TIMEOUT).await?;
-        let waiting: DoorbellWaiting = reply.expect_body(types::DOORBELL_WAITING)?;
-        if !waiting.is_valid() {
-            return Err(Error::Protocol("invalid doorbell.waiting".into()));
-        }
-        // The PC ends the visit once it handed everything over.
-        conn.closed().await;
+    async fn make_visit(self: &Arc<Self>, pc: DeviceId, until: tokio::time::Instant) -> Result<Visit> {
+        let ask = async {
+            let addr = EndpointAddr::new(crate::public_key(&pc)?);
+            let conn = self.endpoint.connect(addr, ALPN_VISIT).await.map_err(crate::error::net)?;
+            if !self.wait_connection_allowed(&conn).await {
+                conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
+                return Err(Error::Offline);
+            }
+            let streams = conn.open_bi().await.map_err(crate::error::net)?;
+            let visit = self.begin_visit(conn, self.id, streams);
+            let reply = visit.request(Envelope::empty(types::DOORBELL_VISIT), REQUEST_TIMEOUT).await?;
+            let waiting: DoorbellWaiting = reply.expect_body(types::DOORBELL_WAITING)?;
+            if !waiting.is_valid() {
+                return Err(Error::Protocol("invalid doorbell.waiting".into()));
+            }
+            Ok((visit, waiting))
+        };
+        let (visit, waiting) = tokio::time::timeout_at(until, ask).await.unwrap_or(Err(Error::Timeout))?;
+        // The PC ends the visit once it handed everything over. When time is up first, the
+        // rest comes later, and what the PC said is still worth telling.
+        let _ = tokio::time::timeout_at(until, visit.conn.closed()).await;
         Ok(Visit {
             received: if visit.closed_because(VISITED) { waiting.coming } else { 0 },
             files: waiting.files,

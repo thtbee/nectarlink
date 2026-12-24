@@ -15,6 +15,9 @@ final class FakeRadio: DoorbellRadio {
     /// Whether the PC knows the hellos, and answers at all.
     var knows = true
     var connects = true
+    /// Whether it rings for a hello as only the PC can, and for how many of them it doesn't.
+    var isThePC = true
+    var lost = 0
 
     static let studio = UUID(uuidString: "11111111-2222-3333-4444-555555555555") ?? UUID()
 
@@ -32,6 +35,12 @@ final class FakeRadio: DoorbellRadio {
 
     func say(_ hello: Data, to pc: UUID) async -> Bool {
         hellos.append(hello)
+        // Before iOS says that the hello was taken.
+        if lost > 0 {
+            lost -= 1
+        } else if isThePC, let ring = DoorbellRings.withKeyOfSevens[4] {
+            heard?(.ring(pc, ring))
+        }
         return knows
     }
 
@@ -56,6 +65,9 @@ struct DoorbellTests {
         var isOnScreen = false
         var clock: UInt64 = 1000
         var patience = Duration.seconds(30)
+        var again = Duration.seconds(5)
+        /// Off for a test that starts it itself.
+        var starts = true
     }
 
     let around = Around()
@@ -79,7 +91,10 @@ struct DoorbellTests {
             now: { MainActor.assumeIsolated { around.clock } }
         )
         surroundings.answers = around.patience
+        surroundings.again = around.again
         doorbell.surroundings = surroundings
+        // Last, as in the app: a PC in reach is said hello to at once.
+        if around.starts { doorbell.activate() }
         return doorbell
     }
 
@@ -98,6 +113,7 @@ struct DoorbellTests {
         #expect(doorbell.state("pc") == .on)
         #expect(radio.calls == ["start", "choose Studio PC", "connect"])
         #expect(radio.hellos.count == 1 && radio.hellos.first == doorbellHello(key: Self.key, counter: 1000))
+        #expect(around.visits.isEmpty, "that ring only said which PC it is")
         #expect(secrets.names == ["pc"])
         // The key is in the keychain only.
         let kept = try String(contentsOf: file, encoding: .utf8)
@@ -111,6 +127,7 @@ struct DoorbellTests {
         await #expect(throws: trouble) { try await doorbell.setUp("pc", name: "Studio PC") }
         #expect(doorbell.state("pc") == .off && secrets.names.isEmpty)
         #expect(!radio.calls.contains("connect"))
+        #expect(around.ended == ["pc"], "the PC needn't be found any more")
     }
 
     @Test func aPCThatDoesntKnowTheKeyIsForgotten() async throws {
@@ -129,6 +146,25 @@ struct DoorbellTests {
         #expect(secrets.names.isEmpty)
     }
 
+    /// Any device can have the same service and take a hello.
+    @Test func aDeviceThatOnlyTakesTheHelloIsntThePC() async throws {
+        radio.isThePC = false
+        around.again = .milliseconds(10)
+        let doorbell = makeDoorbell()
+        await #expect(throws: DoorbellTrouble.notFound) { try await doorbell.setUp("pc", name: "Studio PC") }
+        #expect(doorbell.state("pc") == .off && secrets.names.isEmpty)
+        #expect(radio.hellos.count == 3 && Set(radio.hellos).count == 3)
+        #expect(around.ended == ["pc"])
+        #expect(radio.calls.last == "forget")
+    }
+
+    @Test func aRingThatWasLostIsAskedForAgain() async throws {
+        radio.lost = 1
+        around.again = .milliseconds(10)
+        let doorbell = try await setUpDoorbell()
+        #expect(doorbell.state("pc") == .on && radio.hellos.count == 2)
+    }
+
     @Test func aPCThatSaysNo() async throws {
         let doorbell = makeDoorbell()
         around.askForKey = .failure(NectarlinkError.Denied)
@@ -136,6 +172,7 @@ struct DoorbellTests {
         around.askForKey = .failure(NectarlinkError.Unsupported)
         await #expect(throws: DoorbellTrouble.refused) { try await doorbell.setUp("pc", name: "Studio PC") }
         #expect(radio.calls.isEmpty, "Bluetooth isn't touched before the PC agrees")
+        #expect(around.ended.isEmpty)
     }
 
     @Test func aKeychainThatCantKeepIt() async throws {
@@ -152,7 +189,6 @@ struct DoorbellTests {
         around.clock = 5
         let doorbell = makeDoorbell()
         #expect(doorbell.state("pc") == .on)
-        doorbell.activate()
         #expect(radio.calls == ["start", "connect"])
         // The clock was set back: one more than the last, never the same.
         try await eventually { radio.hellos.count == 2 }
@@ -160,8 +196,47 @@ struct DoorbellTests {
     }
 
     @Test func withoutADoorbellBluetoothStaysOff() {
-        makeDoorbell().activate()
+        _ = makeDoorbell()
         #expect(radio.calls.isEmpty)
+    }
+
+    /// Before the first unlock after a restart the list is there and can't be read.
+    @Test func aListThatCantBeReadIsReadLater() async throws {
+        _ = try await setUpDoorbell()
+        let kept = try Data(contentsOf: file)
+        // A folder of that name can't be read as a file, by anybody.
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+        radio.calls = []
+        around.starts = false
+        let doorbell = makeDoorbell()
+        doorbell.activate()
+        doorbell.appeared()
+        await #expect(throws: DoorbellTrouble.notKept) { try await doorbell.setUp("pc", name: "Studio PC") }
+        #expect(radio.calls.isEmpty && around.ended.isEmpty)
+        #expect(secrets.names == ["pc"], "its key is still good")
+
+        try FileManager.default.removeItem(at: file)
+        try kept.write(to: file)
+        doorbell.activate()
+        #expect(doorbell.state("pc") == .on)
+        #expect(radio.calls == ["start", "connect"])
+        // Said again, it does nothing twice.
+        doorbell.appeared()
+        #expect(radio.calls == ["start", "connect"])
+    }
+
+    /// The key went when it ended, but the list couldn't be written.
+    @Test func whatHasNoKeyLeftIsTakenOut() async throws {
+        _ = try await setUpDoorbell()
+        try secrets.remove("pc")
+        radio.calls = []
+        #expect(makeDoorbell().state("pc") == .off)
+        #expect(radio.calls.isEmpty && DoorbellRecords(file: file, keys: secrets).all.isEmpty)
+        // One that can't be read now isn't gone.
+        _ = try await setUpDoorbell()
+        secrets.error = .locked
+        #expect(makeDoorbell().state("pc") == .on)
     }
 
     @Test func aRingVisitsItsPCOnce() async throws {

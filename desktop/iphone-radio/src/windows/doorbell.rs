@@ -8,6 +8,7 @@ use std::{
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
+        mpsc::channel,
     },
     time::{Duration, Instant},
 };
@@ -16,10 +17,11 @@ use windows::{
     Devices::Bluetooth::{
         BluetoothAdapter, BluetoothError,
         GenericAttributeProfile::{
-            GattCharacteristicProperties, GattLocalCharacteristic, GattLocalCharacteristicParameters,
-            GattProtectionLevel, GattServiceProvider, GattServiceProviderAdvertisementStatus as Status,
-            GattServiceProviderAdvertisingParameters, GattSession, GattSessionStatus, GattSubscribedClient,
-            GattWriteOption, GattWriteRequestedEventArgs,
+            GattCharacteristicProperties, GattCommunicationStatus, GattLocalCharacteristic,
+            GattLocalCharacteristicParameters, GattProtectionLevel, GattServiceProvider,
+            GattServiceProviderAdvertisementStatus as Status, GattServiceProviderAdvertisingParameters,
+            GattSession, GattSessionStatus, GattSubscribedClient, GattWriteOption,
+            GattWriteRequestedEventArgs,
         },
     },
     Foundation::TypedEventHandler,
@@ -35,6 +37,8 @@ use nectarlink_iphone_bt::radio::{Adapter, Radio};
 const UNKNOWN_HELLO: u8 = 0x80;
 /// How long Windows may take to stop advertising.
 const STOPS_WITHIN: Duration = Duration::from_secs(2);
+/// How long it may take to say whether a ring went out.
+const SENDS_WITHIN: Duration = Duration::from_secs(5);
 
 /// Starts the service. Blocks a moment.
 pub fn serve(ids: Ids, desk: Arc<dyn Desk>) -> Result<Box<dyn Bell>, CantServe> {
@@ -209,9 +213,12 @@ impl Bell for WindowsBell {
         let send = || -> WinResult<bool> {
             for (from, client) in listeners(&self.ring)? {
                 if from == to {
-                    // Windows sends it by itself; whether the iPhone comes shows soon.
-                    let _going = self.ring.NotifyValueForSubscribedClientAsync(&buffer(ring)?, &client)?;
-                    return Ok(true);
+                    let sending = self.ring.NotifyValueForSubscribedClientAsync(&buffer(ring)?, &client)?;
+                    let (say, said) = channel();
+                    sending.when(move |sent| drop(say.send(sent)))?;
+                    // Without an answer it may still be on its way.
+                    let Ok(sent) = said.recv_timeout(SENDS_WITHIN) else { return Ok(true) };
+                    return Ok(sent?.Status()? != GattCommunicationStatus::Unreachable);
                 }
             }
             Ok(false)
@@ -253,6 +260,7 @@ mod tests {
         fn may_pair(&self, _: &str) -> bool {
             false
         }
+        fn stopped_pairing(&self) {}
     }
 
     /// Asks this PC for real: with Bluetooth it starts and stops, without it

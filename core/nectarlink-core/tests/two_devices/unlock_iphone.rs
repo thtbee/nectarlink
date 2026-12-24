@@ -119,11 +119,45 @@ async fn an_iphone_starts_an_unlock_while_a_linux_lock_screen_waits() {
     phone.node.set_device_toggle(pc_id, unlock::TOGGLE, false).unwrap();
     assert!(off(ask().await));
     phone.node.set_device_toggle(pc_id, unlock::TOGGLE, true).unwrap();
+    // The PC tells of its lock screen again now that its switch is on.
+    eventually("offered again", || phone.node.peer_offers(pc_id, linux_unlock::FROM_PHONE)).await;
     ask().await.unwrap();
 
     // Unlocked meanwhile.
     lock_screen_waits(&pc, &phone, false).await;
     assert!(matches!(ask().await, Err(Error::Unsupported)));
+}
+
+/// When the screen is locked is nobody's business who can't unlock it.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_a_phone_that_may_unlock_hears_that_a_lock_screen_waits() {
+    let (mut pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    let mut tablet = device("Tablet", DeviceKind::Tablet).await;
+    pair_qr(&mut pc, &mut tablet).await;
+    let hears = |dev: &TestDevice| dev.node.peer_offers(pc_id, linux_unlock::FROM_PHONE);
+    // Sent to each in one message: once the one is there, the other would be, too.
+    let shows = nectarlink_core::NOTIFY_SHOW;
+    let offers = [linux_unlock::PC, linux_unlock::FROM_PHONE, shows].map(str::to_owned).to_vec();
+    pc.node.update_power(PowerLevel::NotApplicable, offers).await;
+    eventually("the iPhone hears it", || hears(&phone)).await;
+    eventually("the tablet heard the rest", || tablet.node.peer_offers(pc_id, shows)).await;
+    assert!(!hears(&tablet));
+
+    // Also not in the greeting of a new connection.
+    let tablet_id = tablet.node.device_id();
+    let before = pc.node.session_epoch(&tablet_id);
+    tablet.node.set_reconnect(pc_id, false).unwrap();
+    eventually("apart", || pc.node.session_epoch(&tablet_id).is_none()).await;
+    tablet.node.set_reconnect(pc_id, true).unwrap();
+    let again = || pc.node.session_epoch(&tablet_id).is_some_and(|epoch| Some(epoch) != before);
+    eventually("together again", || again() && tablet.node.session_epoch(&pc_id).is_some()).await;
+    assert!(!hears(&tablet));
+
+    // With its switch, it comes and goes.
+    pc.node.set_device_toggle(phone_id, unlock::TOGGLE, false).unwrap();
+    eventually("the iPhone doesn't any more", || !hears(&phone)).await;
+    pc.node.set_device_toggle(phone_id, unlock::TOGGLE, true).unwrap();
+    eventually("the iPhone hears it again", || hears(&phone)).await;
 }
 
 /// Two PCs share nothing of it, and a body has no meaning in it.
@@ -194,6 +228,53 @@ async fn a_prompt_still_closing_is_not_a_refusal() {
     let signature = with_timeout("the iPhone signs", waiting).await.unwrap().unwrap();
     key.verify(&ask.signing_bytes(), &signature).unwrap();
     assert_eq!(signs(&phone), 2, "one Face ID at a time, and no more than it needed");
+}
+
+/// Leaving the app with Face ID up is no failed try, however often. A PC that takes its
+/// request back is one, or it could go on asking.
+#[tokio::test(flavor = "multi_thread")]
+async fn leaving_the_app_is_no_try_and_a_pc_that_gives_up_is() {
+    let (pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    let key = linux_enrolled(&pc, phone_id).await;
+    let pause = || {
+        let (started, wait_started) = tokio::sync::oneshot::channel();
+        let (resume, wait_resume) = std::sync::mpsc::channel();
+        *phone.platform.linux_signing_pause.lock().unwrap() = Some((started, wait_resume));
+        (wait_started, resume)
+    };
+    let ask = |nonce| {
+        let node = pc.node.clone();
+        tokio::spawn(
+            async move { node.linux_unlock_sign_when_awake(challenge(pc_id, phone_id, nonce)).await },
+        )
+    };
+    let mut up = pause();
+    let waiting = ask(1);
+    for round in 0..=unlock::MAX_FAILURES {
+        with_timeout("Face ID is up", up.0).await.unwrap();
+        phone.node.suspend(Duration::from_secs(4)).await;
+        if round < unlock::MAX_FAILURES {
+            up = pause();
+        } else {
+            up = (tokio::sync::oneshot::channel().1, up.1);
+        }
+        phone.node.resume().await;
+    }
+    let signature = with_timeout("the iPhone signs", waiting).await.unwrap().unwrap();
+    key.verify(&challenge(pc_id, phone_id, 1).signing_bytes(), &signature).unwrap();
+
+    for nonce in 0..unlock::MAX_FAILURES as u8 {
+        let up = pause();
+        let waiting = ask(nonce + 10);
+        with_timeout("Face ID is up", up.0).await.unwrap();
+        waiting.abort();
+        // The next one is asked once this one is gone.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let asked = signs(&phone);
+    let ended = with_timeout("an answer", ask(99)).await.unwrap();
+    assert!(matches!(ended, Err(Error::Denied)), "{ended:?}");
+    assert_eq!(signs(&phone), asked, "nobody is asked any more for a while");
 }
 
 /// What the iPhone's owner says no to isn't asked again, and neither is one its system

@@ -25,9 +25,9 @@ const FULL_ROTATE_AT_BYTES: u64 = 4 * 1024 * 1024;
 /// mDNS warns several times a second for every network adapter it can't
 /// reach (a disconnected VPN, Hyper-V's), and `iroh::net_report` warns twice
 /// every ~25 s on home networks with multiple NAT mappings, which buried
-/// everything else.
-const DEFAULT_FILTER: &str =
-    "info,iroh=warn,iroh::net_report=error,iroh_quinn=warn,iroh_quinn_proto=warn,swarm_discovery=error";
+/// everything else. `iroh::protocol` warns of each connection that came to
+/// nothing, and any device nearby can make as many of those as it likes.
+const DEFAULT_FILTER: &str = "info,iroh=warn,iroh::net_report=error,iroh::protocol=error,iroh_quinn=warn,iroh_quinn_proto=warn,swarm_discovery=error";
 
 /// What "Detailed log" adds: the USB cable, the connection, the call's sound, the
 /// encoders sharing the PC's screen, clicks on the tray icons, and media commands and
@@ -171,6 +171,18 @@ fn open_full_log(dir: &Path) -> std::io::Result<fs::File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stranger_cant_fill_the_log() {
+        for filter in [DEFAULT_FILTER.to_owned(), format!("{DEFAULT_FILTER}{DETAILED_FILTER}")] {
+            let log = tracing_subscriber::registry().with(EnvFilter::new(filter));
+            tracing::subscriber::with_default(log, || {
+                assert!(!tracing::enabled!(target: "iroh::protocol", tracing::Level::WARN));
+                assert!(tracing::enabled!(target: "iroh::protocol", tracing::Level::ERROR));
+                assert!(tracing::enabled!(target: "iroh::socket", tracing::Level::WARN));
+            });
+        }
+    }
 
     #[test]
     fn the_viewer_shows_the_last_matching_lines() {

@@ -7,7 +7,7 @@
 //! their app lets it go.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -45,6 +45,7 @@ pub(super) fn serve_on(bus: &Bus, ids: Ids, desk: Arc<dyn Desk>) -> Result<Linux
     // Two tries: a BlueZ before 5.64 doesn't know a notification that needs an
     // encrypted link.
     let mut last = CantServe::Missing;
+    let before = Before::default();
     for ring_flag in ["encrypt-notify", "notify"] {
         let conn = bus()
             .map(|b| b.method_timeout(ANSWER_WITHIN))
@@ -53,12 +54,12 @@ pub(super) fn serve_on(bus: &Bus, ids: Ids, desk: Arc<dyn Desk>) -> Result<Linux
             .and_then(|b| b.serve_at(RING_PATH, Ring { id: ids.ring, flag: ring_flag }))
             .and_then(|b| b.serve_at(HELLO_PATH, Hello { id: ids.hello, desk: desk.clone() }))
             .and_then(|b| b.serve_at(AD_PATH, Advertisement(shown.clone())))
-            .and_then(|b| b.serve_at(AGENT_PATH, PairAgent(desk.clone())))
+            .and_then(|b| b.serve_at(AGENT_PATH, PairAgent { desk: desk.clone(), before: before.clone() }))
             .and_then(|b| b.build())
             .map_err(failed)?;
         let all = objects(&conn).ok_or(CantServe::Missing)?;
         let adapters = able(&all)?;
-        match LinuxBell::new(conn, adapters, shown.clone(), desk.clone()) {
+        match LinuxBell::new(conn, adapters, shown.clone(), desk.clone(), before.clone()) {
             Ok(bell) => return Ok(bell),
             Err(e) => last = e,
         }
@@ -178,7 +179,10 @@ impl Hello {
 }
 
 struct Shown {
-    /// Anyone may find this PC.
+    /// Someone sets it up: anyone may find this PC, by the service's ID. At any
+    /// other time the ID isn't in the air, as it would tell a stranger that
+    /// this is a PC with NectarLink. An iPhone that is bonded with it connects
+    /// by its address.
     on: AtomicBool,
     /// There's room for the service's data.
     data: AtomicBool,
@@ -198,12 +202,13 @@ impl Advertisement {
 
     #[zbus(property, name = "ServiceUUIDs")]
     fn service_uuids(&self) -> Vec<String> {
-        vec![self.0.ids.service.to_owned()]
+        let on = self.0.on.load(Ordering::SeqCst);
+        on.then(|| self.0.ids.service.to_owned()).into_iter().collect()
     }
 
     #[zbus(property)]
     fn service_data(&self) -> HashMap<String, Value<'static>> {
-        let data = self.0.data.load(Ordering::SeqCst);
+        let data = self.0.data.load(Ordering::SeqCst) && self.0.on.load(Ordering::SeqCst);
         let entry = (self.0.ids.service.to_owned(), Value::from(SERVICE_DATA.to_vec()));
         data.then_some(entry).into_iter().collect()
     }
@@ -216,11 +221,18 @@ impl Advertisement {
 
 /// Answers for the desktop while this PC can be found: not every desktop has
 /// something that asks when nobody has its Bluetooth page open.
-struct PairAgent(Arc<dyn Desk>);
+struct PairAgent {
+    desk: Arc<dyn Desk>,
+    /// Who was paired with this PC before it could be found.
+    before: Before,
+}
+
+/// Paths of BlueZ's devices.
+type Before = Arc<Mutex<HashSet<String>>>;
 
 impl PairAgent {
     async fn ask(&self, code: String) -> Result<(), super::AgentError> {
-        let desk = self.0.clone();
+        let desk = self.desk.clone();
         let yes = tokio::task::spawn_blocking(move || desk.may_pair(&code)).await.unwrap_or(false);
         if yes { Ok(()) } else { Err(super::AgentError::Rejected("not this one".into())) }
     }
@@ -230,7 +242,10 @@ impl PairAgent {
 impl PairAgent {
     fn release(&self) {}
 
-    fn cancel(&self) {}
+    /// BlueZ doesn't wait for the answer any more.
+    fn cancel(&self) {
+        self.desk.stopped_pairing();
+    }
 
     async fn request_confirmation(
         &self,
@@ -240,12 +255,21 @@ impl PairAgent {
         self.ask(format!("{passkey:06}")).await
     }
 
-    async fn request_authorization(&self, _device: OwnedObjectPath) -> Result<(), super::AgentError> {
-        self.ask(String::new()).await
+    /// A device that shows no number. It could be anyone's, and the user, who
+    /// waits for a question about their iPhone, would say yes. An iPhone shows
+    /// one.
+    fn request_authorization(&self, device: OwnedObjectPath) -> Result<(), super::AgentError> {
+        let _ = device;
+        tracing::info!("refused to pair with a device that shows no number");
+        Err(super::AgentError::Rejected("it shows no number".into()))
     }
 
-    /// Whoever pairs now is here for the doorbell alone.
-    fn authorize_service(&self, _device: OwnedObjectPath, _uuid: String) -> Result<(), super::AgentError> {
+    /// A headset or another device from before goes on as always. Whoever
+    /// pairs now is here for the doorbell alone.
+    fn authorize_service(&self, device: OwnedObjectPath, _uuid: String) -> Result<(), super::AgentError> {
+        if self.before.lock().unwrap_or_else(|e| e.into_inner()).contains(device.as_str()) {
+            return Ok(());
+        }
         Err(super::AgentError::Rejected("only the doorbell".into()))
     }
 }
@@ -262,6 +286,7 @@ pub(super) struct LinuxBell {
     dead: Arc<AtomicBool>,
     /// The adapters that didn't let anyone pair before this did.
     opened: Mutex<Vec<OwnedObjectPath>>,
+    before: Before,
 }
 
 fn owner(conn: &Connection) -> Option<String> {
@@ -282,6 +307,7 @@ impl LinuxBell {
         adapters: Vec<OwnedObjectPath>,
         shown: Arc<Shown>,
         desk: Arc<dyn Desk>,
+        before: Before,
     ) -> Result<LinuxBell, CantServe> {
         let failed = |e: zbus::Error| CantServe::Failed(kind(&e));
         let dead = Arc::new(AtomicBool::new(false));
@@ -300,7 +326,7 @@ impl LinuxBell {
             })
             .map_err(|e| CantServe::Failed(e.to_string()))?;
         let mut bell =
-            LinuxBell { bluez: owner(&conn), conn, adapters, shown, dead, opened: Mutex::default() };
+            LinuxBell { bluez: owner(&conn), conn, adapters, shown, dead, opened: Mutex::default(), before };
         let options: HashMap<&str, Value<'_>> = HashMap::new();
         let mut last = None;
         // On every adapter that can: which one the iPhone knows, nobody says.
@@ -346,6 +372,15 @@ impl LinuxBell {
             }
         }
         if works { Ok(()) } else { Err(last.unwrap_or_default()) }
+    }
+
+    /// Who is paired already, before anyone new can be.
+    fn note_paired(&self) {
+        let all = objects(&self.conn).unwrap_or_default();
+        let is_paired =
+            |i: &HashMap<String, Properties>| i.get(DEVICE).and_then(|d| flag(d, "Paired")) == Some(true);
+        let paired = all.iter().filter(|(_, i)| is_paired(i)).map(|(path, _)| path.to_string()).collect();
+        *self.before.lock().unwrap_or_else(|e| e.into_inner()) = paired;
     }
 
     fn agent(&self, on: bool) {
@@ -423,6 +458,9 @@ impl Bell for LinuxBell {
     fn show(&self, on: bool) {
         if self.shown.on.swap(on, Ordering::SeqCst) == on {
             return;
+        }
+        if on {
+            self.note_paired();
         }
         self.pairable(on);
         self.agent(on);

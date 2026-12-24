@@ -22,11 +22,21 @@ the first real one has to show. What goes over the air is in [the protocol](../p
   long as one is. Nothing is advertised before.
 - **A hello means someone listens.** The iPhone subscribes first and writes its hello after that, on
   every connection. The PC rings nobody that didn't.
+- **Nothing waits for Bluetooth but its own threads.** The core rings from async code, and on Linux
+  a D-Bus call that waits there ends the app. A ring goes out on a thread of its own; while the
+  system still holds one, no other follows. When it turns out not to have gone out, the core hears it
+  (`doorbell_missed`), and nobody waits 25 seconds for an iPhone that's out of range. Linux and macOS
+  don't say that about a single ring; there it's only known when the iPhone's connection ends.
 - **Every 20 seconds** the PC checks that Bluetooth still has the service, and makes a new one after
   Bluetooth was off or BlueZ was restarted. It checks at once when the PC wakes up.
 - **Windows and macOS ask the user themselves** when an iPhone wants to pair. On Linux NectarLink
-  asks, and only during those three minutes: not every desktop has something that would. It lets the
-  iPhone pair and nothing else come with it.
+  asks, and only during those three minutes: not every desktop has something that would. The question
+  brings the window up from the tray, and goes when BlueZ stops asking. It lets the
+  iPhone pair and nothing else come with it. A device that shows no number is refused without a
+  question: the user expects one about their iPhone and would say yes. Devices that were paired
+  before go on as always.
+- **The app says when the core may ring** (`doorbell_ready`): a ring asked for before the app noted
+  which iPhone said hello would be lost.
 - **On Linux a ring reaches every iPhone that's connected to the service.** BlueZ has no way to
   notify one of them. The others drop it: it isn't made with their key.
 - **On macOS anyone near can find the service** for as long as it runs. macOS has one way of
@@ -43,6 +53,22 @@ the first real one has to show. What goes over the air is in [the protocol](../p
   Settings, and before the first unlock after a restart. The page in the app says so for the first two.
 - **A visit is no session.** The core stays asleep for it, and the PC shows the iPhone asleep.
 
+## What a stranger in range can do
+
+- **Without pairing:** connect, and no more. Rings and hellos need an encrypted link.
+- **Look like the PC:** advertise the same service and take the iPhone's hello. It can't make the
+  ring that has to follow, so the iPhone doesn't count the setup as done.
+- **Make the system ask about pairing,** by touching the service. On Linux NectarLink answers only
+  during the three minutes of a setup; at any other time the desktop's own agent decides. On Windows
+  and macOS the system asks, and the app has no say in it. Whether that can be repeated again and
+  again isn't written down. Microsoft's pages on
+  [GATT servers](https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/gatt-server) don't say
+  what an app's protected service brings up; the call that would hand such questions to the app
+  ([`TryRegisterForAllInboundPairingRequests`](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.deviceinformationpairing.tryregisterforallinboundpairingrequests))
+  "only works with Windows 10 IoT Core". Apple's
+  [guide](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/BestPracticesForSettingUpYourIOSDeviceAsAPeripheral/BestPracticesForSettingUpYourIOSDeviceAsAPeripheral.html)
+  says that touching a protected value starts pairing and names no limit. So it has to be tried (13).
+
 ## What the tests prove
 
 - Rings and hellos changed in any byte, cut short, repeated or made with another key are refused.
@@ -51,15 +77,29 @@ the first real one has to show. What goes over the air is in [the protocol](../p
   (`core/nectarlink-core/tests/two_devices/doorbell.rs`).
 - On Linux the whole service against a pretend BlueZ on a private D-Bus, also an old one and an
   adapter with little room (`desktop/iphone-radio/src/linux/doorbell/tests.rs`).
-- The service's coming and going with a pretend Bluetooth (`desktop/app/src/doorbell/tests.rs`).
+- The service's coming and going with a pretend Bluetooth (`desktop/app/src/doorbell/tests.rs`):
+  missing, off, gone in the middle of a ring or while an iPhone pairs, and a ring that comes back
+  when another service runs already. Rings are asked for from async code there, as the core does it: a system call that waits
+  would end the app.
+- BlueZ that stops while an iPhone is there.
 - Two devices over localhost: a visit takes what's small and leaves the rest, everything arrives
   once when the app is opened in the middle of it, and nobody without a doorbell gets in
   (`core/nectarlink-core/tests/two_devices/visit.rs`).
 - The iPhone's logic with a pretend Bluetooth: setup and every way it fails, repeated and foreign
   rings, a locked Keychain, a restart, and what's told how often (`ios/Tests/doorbell/`).
 
-The Windows and macOS calls are compiled. On Windows the service is started where the test machine
-has Bluetooth.
+## What they don't prove
+
+- **Windows: nothing of the service has run yet.** CI's machine is a Windows Server without any
+  Bluetooth (no device, its services stopped), so `serve` ends at its first question, "is there an
+  adapter?", with "missing". Making the service, advertising, hellos, rings, and what Windows does
+  when Bluetooth goes off meanwhile are compiled and no more. A Windows PC with Bluetooth shows the
+  start and the end of it without an iPhone:
+  `cargo test -p nectarlink-iphone-radio -- --nocapture windows::`.
+- **macOS: the same.** The Objective-C is compiled and linked. The tests only turn its numbers into
+  reasons and never start the service.
+- **The iPhone's Bluetooth** (`AccessoryRadio.swift`): no test runs it, as a simulator has none.
+- **No real iPhone** has been near any of it.
 
 ## What the first real iPhone has to show
 
@@ -79,7 +119,14 @@ Nothing below is proven yet.
 | 10 | Notifications over Bluetooth and the doorbell run side by side for a day | Whether Windows shares the connection |
 | 11 | The iPhone's battery after a day with it on, against a day with it off | The waits in `RING_AGAIN` |
 | 12 | Linux: pairing from the iPhone shows our question on GNOME and KDE, and the desktop's own one doesn't come up as well | `agent` in `linux/doorbell.rs` |
-| 13 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides | `accessoryRemoved` in `AccessoryRadio.swift` |
-| 14 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`) |
-| 15 | After an update of the app from the App Store the doorbell still wakes it | `willRestoreState` |
-| 16 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |
+| 13 | Windows and macOS: a second phone that isn't paired touches the service ten times in a row. How often does the system ask, and does it stop after a no? | If it doesn't stop: run the service only while something waits, or turn it off for a while after a no |
+| 14 | Linux: BlueZ asks with a number for a real iPhone, also on an adapter from before Bluetooth 4.2 | `request_authorization` in `linux/doorbell.rs` refuses a device without one |
+| 15 | Linux: the iPhone comes back by itself although the service's ID isn't in the advertisement any more | `service_uuids` in `linux/doorbell.rs`; then the ID has to stay, and the protocol page has to say so |
+| 16 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides | `accessoryRemoved` in `AccessoryRadio.swift` |
+| 17 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`) |
+| 18 | After an update of the app from the App Store the doorbell still wakes it | `willRestoreState` |
+| 19 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |
+| 20 | After a restart, unlocked once and the app not opened, a ring wakes it | `Stage` in `NectarLinkApp.swift`, which builds the app after the first unlock |
+| 21 | A doorbell that ended before iOS listed the app's accessories: the PC goes from Settings at the next start, and iOS's own list shows it again at the next setup | `activated` in `AccessoryRadio.swift` |
+| 22 | Windows: a paired iPhone that walks away without a word is noticed, and "Wake" says at once that it isn't near | What `NotifyValueForSubscribedClientAsync` answers in `windows/doorbell.rs`; `SessionStatusChanged` beside it |
+| 23 | macOS takes the service with a protected characteristic that's only notified | `mac_doorbell.mm`, the permissions of the ring |

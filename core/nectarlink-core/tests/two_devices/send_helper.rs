@@ -46,12 +46,17 @@ impl Pair {
     }
 }
 
-/// Something the key may not do any more, or never could: the PC ends the connection.
+/// Whether the PC doesn't know the key (any more). Nothing else counts as that: a connection
+/// that fails for another reason fails the test.
 async fn turned_away(key: &HelperKey, pc: DeviceId, addrs: &[SocketAddr]) -> bool {
-    let Ok(sheet) = ShareSender::connect(key, pc, addrs, WITHIN).await else { return true };
-    let refused = matches!(sheet.send_text(&note(), "hello").await, Err(Error::NotPaired | Error::Offline));
+    let sheet = ShareSender::connect(key, pc, addrs, WITHIN).await.expect("a connection");
+    let answer = sheet.send_text(&note(), "hello").await;
     sheet.close().await;
-    refused
+    match answer {
+        Ok(()) => false,
+        Err(Error::NotPaired) => true,
+        Err(other) => panic!("neither taken nor turned away: {other:?}"),
+    }
 }
 
 fn file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> SharedFile {
@@ -76,10 +81,21 @@ async fn bare(
     addrs: &[SocketAddr],
     alpn: &[u8],
 ) -> Option<iroh::endpoint::Connection> {
+    bare_with(key, pc, addrs, alpn, iroh::endpoint::QuicTransportConfig::builder().build()).await
+}
+
+async fn bare_with(
+    key: &HelperKey,
+    pc: DeviceId,
+    addrs: &[SocketAddr],
+    alpn: &[u8],
+    transport: iroh::endpoint::QuicTransportConfig,
+) -> Option<iroh::endpoint::Connection> {
     use iroh::endpoint::presets;
     let endpoint = iroh::Endpoint::builder(presets::Minimal)
         .secret_key(iroh::SecretKey::from_bytes(key.secret()))
         .relay_mode(iroh::RelayMode::Disabled)
+        .transport_config(transport)
         .bind()
         .await
         .unwrap();
@@ -175,7 +191,9 @@ async fn the_iphones_switches_count_for_its_share_sheet() {
     p.pc.node.set_usb_only(true);
     assert!(matches!(sheet.send_link(&note(), "https://example.org/", None).await, Err(Error::Offline)));
     sheet.close().await;
-    assert!(turned_away(&p.key, p.pc_id, &addrs).await);
+    if let Ok(sheet) = ShareSender::connect(&p.key, p.pc_id, &addrs, WITHIN).await {
+        assert!(matches!(sheet.send_text(&note(), "no").await, Err(Error::Offline)));
+    }
 }
 
 /// A lost iPhone or a deleted app: the key ends by itself.
@@ -486,7 +504,13 @@ async fn a_flood_of_strangers_changes_nothing() {
     let mut strangers = tokio::task::JoinSet::new();
     for _ in 0..60 {
         let (addrs, pc) = (addrs.clone(), p.pc_id);
-        strangers.spawn(async move { turned_away(&HelperKey::generate(), pc, &addrs).await });
+        // That many at once may also run out of time.
+        strangers.spawn(async move {
+            match ShareSender::connect(&HelperKey::generate(), pc, &addrs, WITHIN).await {
+                Ok(sheet) => sheet.send_text(&note(), "hello").await.is_err(),
+                Err(_) => true,
+            }
+        });
     }
     let sheet = p.sheet().await;
     with_timeout("a text between them", sheet.send_text(&note(), "still here")).await.unwrap();
@@ -495,4 +519,186 @@ async fn a_flood_of_strangers_changes_nothing() {
     }
     assert_eq!(p.pc.platform.clipboard.lock().unwrap().len(), 1);
     assert!(p.pc.node.session_epoch(&p.phone_id).is_some(), "the app's own session is unharmed");
+    assert_eq!(warnings_about_strangers(), Vec::<String>::new(), "nor do they fill the log");
+}
+
+/// Whoever takes no answers can't stop the PC from looking whether it still may send.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sender_that_takes_no_answers_holds_nothing_up() {
+    let p = paired().await;
+    let addrs = p.addrs().await;
+    // It lets the PC write nothing at all on the streams it opens.
+    let deaf = iroh::endpoint::QuicTransportConfig::builder().stream_receive_window(0u32.into()).build();
+    let conn = bare_with(&p.key, p.pc_id, &addrs, ALPN_SEND, deaf).await.expect("a known key");
+    let mut open = Vec::new();
+    // Four that say nothing yet, and one too many, which is turned away.
+    for _ in 0..5 {
+        let (mut send, recv) = conn.open_bi().await.unwrap();
+        // The PC hears of a stream with its first bytes: the start of a frame's length.
+        send.write_all(&[0x80]).await.unwrap();
+        open.push((send, recv));
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    // Only looking the key up again tells: nothing closes the connection by itself.
+    p.pc.node.update_power(PowerLevel::NotApplicable, Vec::new()).await;
+    let (mut send, _recv) = conn.open_bi().await.unwrap();
+    send.write_all(&[0x80]).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(6), conn.closed()).await.expect("the PC looked again");
+}
+
+/// What waits its turn when the key or the pairing goes isn't done any more.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_waits_its_turn_ends_with_the_key_and_the_pairing() {
+    use std::sync::atomic::Ordering;
+    for unpairs in [false, true] {
+        let p = paired().await;
+        let sheet = Arc::new(p.sheet().await);
+        p.pc.platform.link_opens_ms.store(1500, Ordering::SeqCst);
+        // The link is being opened, so the text waits.
+        let send = |text: bool| {
+            let sheet = sheet.clone();
+            tokio::spawn(async move {
+                if text {
+                    sheet.send_text(&note(), "too late").await
+                } else {
+                    sheet.send_link(&note(), "https://example.org/", None).await
+                }
+            })
+        };
+        let link = send(false);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let text = send(true);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if unpairs {
+            p.pc.node.unpair(p.phone_id).await.unwrap();
+        } else {
+            p.phone.node.set_share_key(p.pc_id, None).await.unwrap();
+        }
+        assert!(link.await.unwrap().is_err() && text.await.unwrap().is_err());
+        eventually("the link was open already", || p.pc.platform.links.lock().unwrap().len() == 1).await;
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(p.pc.platform.clipboard.lock().unwrap().is_empty(), "unpaired: {unpairs}");
+    }
+}
+
+/// The same for links past the pace at which one device may open them, from its app.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_that_waits_for_its_pace_ends_with_the_pairing() {
+    let p = paired().await;
+    let (app, pc_id) = (p.phone.node.clone(), p.pc_id);
+    let mut links = tokio::task::JoinSet::new();
+    for n in 0..40 {
+        let app = app.clone();
+        let url = format!("https://example.org/{n}");
+        links.spawn(async move { app.finish_shared_link(pc_id, &note(), &url, None).await });
+    }
+    let opened = || p.pc.platform.links.lock().unwrap().len();
+    eventually("as many as go at once", || opened() >= 30).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    p.pc.node.unpair(p.phone_id).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let before = opened();
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(opened(), before, "none opened once it was unpaired");
+}
+
+/// One device's slow links hold up nobody else's texts.
+#[tokio::test(flavor = "multi_thread")]
+async fn devices_dont_wait_for_each_other() {
+    let mut p = paired().await;
+    let mut other = start_iphone_in(tempfile::tempdir().unwrap()).await;
+    pair_qr(&mut p.pc, &mut other).await;
+    eventually("the PC offers it", || other.node.takes_share_key(p.pc_id)).await;
+    p.pc.platform.link_opens_ms.store(4000, std::sync::atomic::Ordering::SeqCst);
+    let (app, pc_id) = (p.phone.node.clone(), p.pc_id);
+    let slow =
+        tokio::spawn(
+            async move { app.finish_shared_link(pc_id, &note(), "https://example.org/", None).await },
+        );
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let id = note();
+    let text = other.node.finish_shared_text(p.pc_id, &id, "theirs");
+    tokio::time::timeout(Duration::from_secs(2), text).await.expect("at once").unwrap();
+    assert!(!slow.is_finished());
+    slow.await.unwrap().unwrap();
+}
+
+/// The app's switch goes off, or on again, just as the PC hears of the key: what counts is
+/// what the user did last.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_last_word_about_a_key_counts() {
+    let p = paired().await;
+    let addrs = p.addrs().await;
+    let app = |key: Option<DeviceId>| {
+        let (node, pc) = (p.phone.node.clone(), p.pc_id);
+        tokio::spawn(async move { node.set_share_key(pc, key).await })
+    };
+    // The PC is about to hear of the key when it's taken away.
+    let mut hold = p.phone.node.hold_at("share_key.read");
+    let set = app(Some(p.key.public()));
+    with_timeout("it's about to be said", hold.reached()).await;
+    let clear = app(None);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    drop(hold);
+    set.await.unwrap().unwrap();
+    clear.await.unwrap().unwrap();
+    assert!(turned_away(&p.key, p.pc_id, &addrs).await, "taken away");
+
+    // The PC just dropped the old one when there's a new one.
+    app(Some(p.key.public())).await.unwrap().unwrap();
+    let mut hold = p.phone.node.hold_at("share_key.cleared");
+    let clear = app(None);
+    with_timeout("the PC dropped it", hold.reached()).await;
+    let newer = HelperKey::generate();
+    let set = app(Some(newer.public()));
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    drop(hold);
+    clear.await.unwrap().unwrap();
+    set.await.unwrap().unwrap();
+    assert!(!turned_away(&newer, p.pc_id, &addrs).await, "the new one counts");
+    assert!(turned_away(&p.key, p.pc_id, &addrs).await);
+}
+
+/// A device that's paired later isn't let in as another one that had claimed its key.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_claimed_before_its_device_was_paired_opens_nothing() {
+    let mut p = paired().await;
+    let mut later = device("Later", DeviceKind::Phone).await;
+    p.phone.node.set_share_key(p.pc_id, Some(later.node.device_id())).await.unwrap();
+    // Tests keep it unsealed: five bytes, then the key.
+    let kept = std::fs::read(later.dir.path().join("identity.key")).unwrap();
+    let own = HelperKey::from_secret(kept[kept.len() - 32..].try_into().unwrap());
+    assert_eq!(own.public(), later.node.device_id());
+    let addrs = p.addrs().await;
+    assert!(!turned_away(&own, p.pc_id, &addrs).await, "nobody's so far, so it's the iPhone's");
+    pair_qr(&mut p.pc, &mut later).await;
+    let later_id = later.node.device_id();
+    // Not two with one ID at a time: the PC would answer the other one.
+    later.node.shutdown().await;
+    eventually("it's gone", || p.pc.node.session_epoch(&later_id).is_none()).await;
+    let sheet = ShareSender::connect(&own, p.pc_id, &addrs, WITHIN).await.expect("a connection");
+    let answer = sheet.send_text(&note(), "as somebody else").await;
+    assert!(matches!(answer, Err(Error::NotPaired)), "{answer:?}");
+    assert_eq!(p.pc.platform.clipboard.lock().unwrap().len(), 1, "only the one from before");
+}
+
+/// "USB only" and "Stop reconnecting" on the PC end what a share sheet has open, at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pcs_switches_end_a_share_sheets_connection() {
+    for usb_only in [true, false] {
+        let p = paired().await;
+        let conn = bare(&p.key, p.pc_id, &p.addrs().await, ALPN_SEND).await.expect("a known key");
+        // Once a stream was answered, the PC knows the connection.
+        let (mut send, mut recv) = conn.open_bi().await.unwrap();
+        let header = StreamHeader { svc: "send".into(), op: "other".into(), v: 1 };
+        write_frame(&mut send, &Envelope::new(types::STREAM, &header).unwrap().to_cbor()).await.unwrap();
+        with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+        if usb_only {
+            p.pc.node.set_usb_only(true);
+        } else {
+            p.pc.node.set_reconnect(p.phone_id, false).unwrap();
+        }
+        let closed = tokio::time::timeout(Duration::from_secs(3), conn.closed()).await;
+        closed.unwrap_or_else(|_| panic!("still open, usb only: {usb_only}"));
+    }
 }

@@ -63,8 +63,8 @@ pub(crate) use queue::*;
 pub use sleep::LanAnnouncement;
 pub(crate) use sleep::peer_sleeps;
 use sleep::*;
+pub(crate) use visit::{LATER, answer as answer_visit, enough as end_visit_soon};
 pub use visit::{VISIT_BYTES, Visit};
-pub(crate) use visit::{answer as answer_visit, enough as end_visit_soon};
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a peer has to confirm it read a transfer's cancel (see
@@ -482,6 +482,7 @@ pub(crate) struct Shared {
     /// The adb serial, adb server, and local UDP bridge port each USB-tunnelled phone is on.
     pub(crate) usb_serials: Mutex<HashMap<DeviceId, (String, SocketAddr, u16)>>,
     /// PC: the adb server it uses, if any (`NodeConfig::adb_server`).
+    #[cfg(feature = "adb")]
     pub(crate) adb_server: Option<SocketAddr>,
     /// Online wireless adb serials (`adb connect`, Wireless debugging) seen by the adb
     /// watcher, paired with their adb server address. Used only to start Elevated without
@@ -761,12 +762,14 @@ impl ProtocolHandler for SessionProtocol {
         if !shared.verify_usb_connection(&conn).await {
             tracing::debug!(peer = %peer.short(), "refusing session: USB hello identity mismatch");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
-            return Err(AcceptError::from_err(Error::Denied));
+            return Ok(());
         }
         if !shared.store.is_paired(&peer).unwrap_or(false) {
             tracing::debug!(peer = %peer.short(), "refusing session from unpaired device");
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
-            return Err(AcceptError::from_err(Error::NotPaired));
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         }
         // "Stop reconnecting": refused before the handshake, so the device
         // dialing never registers the session and shows this one online for a
@@ -781,7 +784,7 @@ impl ProtocolHandler for SessionProtocol {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
             return Err(AcceptError::from_err(Error::Offline));
         }
-        let hello = session::local_hello(&shared);
+        let hello = session::local_hello(&shared, &peer);
         let takes = |remote: &nectarlink_protocol::messages::Hello| shared.takes_hello(&peer, &conn, remote);
         match session::handshake_listener(&conn, &hello, takes).await {
             Ok((send, recv, remote)) => {
@@ -804,13 +807,15 @@ impl ProtocolHandler for PairProtocol {
     async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
         let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
         if !shared.verify_usb_connection(&conn).await {
+            tracing::debug!("refusing incoming pairing: USB hello identity mismatch");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
-            return Err(AcceptError::from_err(Error::Denied));
+            return Ok(());
         }
         if !shared.wait_connection_allowed(&conn).await {
             tracing::debug!("refusing incoming pairing on non-LAN path while away_mode is off");
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
-            return Err(AcceptError::from_err(Error::Offline));
+            // Not an error either, as above.
+            return Ok(());
         }
         pairing::accept(shared, conn).await;
         Ok(())

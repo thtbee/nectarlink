@@ -20,7 +20,7 @@ sed -i "s/FFI_MODULE/$ffi/" "$p/Package.swift"
 mv "$p/Sources/NectarlinkCoreFFI" "$p/Sources/$ffi" 2>/dev/null || true
 cp "$gen"/*.swift "$p/Sources/NectarlinkCore/"
 cp ios/Packages/NectarlinkCore/Sources/NectarlinkCore/*.swift "$p/Sources/NectarlinkCore/"
-cp ios/Packages/NectarlinkShared/Sources/NectarlinkShared/{AppGroup,Snapshot,CapabilityID}.swift "$p/Sources/NectarlinkShared/"
+cp ios/Packages/NectarlinkShared/Sources/NectarlinkShared/{AppGroup,Snapshot,CapabilityID,KeptFile}.swift "$p/Sources/NectarlinkShared/"
 find "$p/Sources" -type f -exec touch -d 2026-01-01T00:00:00Z {} +
 cp "$here"/stubs/os.swift "$p/Sources/os/"
 cp "$here"/stubs/NectarlinkDesign.swift "$p/Sources/NectarlinkDesign/"
@@ -60,8 +60,7 @@ def edit(path, change):
 edit("Sources/NectarlinkShared/Snapshot.swift", lambda s: s.replace(", .completeFileProtectionUntilFirstUserAuthentication", ""))
 edit("Sources/NectarlinkShared/AppGroup.swift", lambda s: s.replace("FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)", "nil"))
 edit("Sources/NectarLink/DeckModel.swift", lambda s: s[:s.index("/// The pictures of every PC's Deck")].replace("import ImageIO\n", "").replace("import SwiftUI\n", ""))
-edit("Sources/NectarLink/DoorbellRecords.swift", lambda s: s.replace(", .completeFileProtectionUntilFirstUserAuthentication", "").replace("values.isExcludedFromBackup = true", ""))
-edit("Sources/NectarLink/ChatOutbox.swift", lambda s: s.replace(", .completeFileProtectionUntilFirstUserAuthentication", ""))
+edit("Sources/NectarlinkShared/KeptFile.swift", lambda s: s.replace(", .completeFileProtectionUntilFirstUserAuthentication", "").replace("values.isExcludedFromBackup = true", ""))
 edit("Sources/NectarLink/Folders.swift", lambda s: s.replace("attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]", "attributes: nil"))
 icons = open("ios/Packages/NectarlinkDesign/Sources/NectarlinkDesign/NLIcon.swift").read()
 icons = icons[:icons.index("/// An icon at one of the design's sizes")].replace("import SwiftUI", "")

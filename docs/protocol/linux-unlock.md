@@ -66,9 +66,11 @@ then ends, because the app left the screen. Any other refusal is final.
 ## Starting from the phone
 
 A PC advertises `unlock.linux.from-phone` only while its lock screen waits for
-the phone, so the capability comes with locking and goes with unlocking. The
-phone then may send `unlock.linux.v1.from-phone`, with the toggle on and on a
-direct local path.
+the phone, so the capability comes with locking and goes with unlocking. It
+advertises it only to a phone for which its `unlock` toggle is on. That the PC is
+locked is no secret among its paired phones: `locked` in `deck.state` tells them.
+The phone then may send `unlock.linux.v1.from-phone`,
+with its own toggle on and on a direct local path.
 
 The request carries nothing and grants nothing. It makes the waiting lock
 screen begin an ordinary attempt, with a challenge of its own, which the phone
