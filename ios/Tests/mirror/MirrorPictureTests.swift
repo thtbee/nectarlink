@@ -39,9 +39,8 @@ struct MirrorPictureTests {
     @Test func wholePicturesAreAskedForTwiceASecondAtMost() {
         var asks = KeyframeAsks()
         let now = ContinuousClock.now
-        #expect(asks.take(at: now))
-        #expect(!asks.take(at: now + .milliseconds(499)))
-        #expect(asks.take(at: now + .milliseconds(500)))
+        let answers = [0, 499, 500, 999, 1000].map { asks.take(at: now + .milliseconds($0)) }
+        #expect(answers == [true, false, true, false, true])
     }
 
     @Test func lengthsBecomeStartCodes() {
