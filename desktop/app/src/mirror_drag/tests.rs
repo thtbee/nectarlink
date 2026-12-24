@@ -237,6 +237,7 @@ fn photos_say_which_are_videos() {
             duration: None,
             album: None,
             edited: None,
+            live: false,
         },
         PhotoItem {
             id: "2".into(),
@@ -248,6 +249,7 @@ fn photos_say_which_are_videos() {
             duration: Some(3000),
             album: None,
             edited: None,
+            live: false,
         },
     ];
     let items = photo_items(&page);

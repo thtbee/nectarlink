@@ -121,6 +121,7 @@ fn photo(i: usize) -> PhotoItem {
         duration: None,
         album: None,
         edited: None,
+        live: false,
     }
 }
 
@@ -238,6 +239,7 @@ fn gallery_view_formats_rows_and_prev_dates() {
                     duration: None,
                     album: Some("bucket:1".into()),
                     edited: None,
+                    live: false,
                 },
                 PhotoItem {
                     id: "video:1".into(),
@@ -249,6 +251,7 @@ fn gallery_view_formats_rows_and_prev_dates() {
                     duration: Some(14_500),
                     album: Some("bucket:1".into()),
                     edited: None,
+                    live: false,
                 },
             ],
             more: true,
@@ -360,6 +363,7 @@ fn drag_staging_uses_real_sanitized_filename() {
                     duration: None,
                     album: None,
                     edited: None,
+                    live: false,
                 },
                 PhotoItem {
                     id: "media:11".into(),
@@ -371,6 +375,7 @@ fn drag_staging_uses_real_sanitized_filename() {
                     duration: None,
                     album: None,
                     edited: None,
+                    live: false,
                 },
             ],
             ..GalleryState::default()

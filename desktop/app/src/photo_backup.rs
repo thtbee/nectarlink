@@ -128,6 +128,8 @@ pub struct Done {
     pub listed: Option<(i64, String)>,
     /// When it was last edited, from a phone that says so.
     pub edited: Option<i64>,
+    /// With the video of a Live Photo.
+    pub live: bool,
 }
 
 impl Done {
@@ -153,6 +155,8 @@ struct Line {
     name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     edited: Option<i64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    live: bool,
 }
 
 /// An item that couldn't be saved, and when to try it again.
@@ -177,6 +181,9 @@ pub struct Pending {
     pub date: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edited: Option<i64>,
+    /// Asked for with its video, being a Live Photo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
 }
 
 impl From<&PhotoItem> for Pending {
@@ -187,6 +194,7 @@ impl From<&PhotoItem> for Pending {
             size: item.size,
             date: item.date,
             edited: item.edited,
+            live: false,
         }
     }
 }
@@ -533,7 +541,10 @@ fn load_device(dir: &Path, device: DeviceId, read: fn(&Path) -> Kept<DeviceBacku
     };
     let old = std::mem::take(&mut backup.old_done);
     let moving = !old.is_empty();
-    backup.done = old.into_iter().map(|(id, size)| (id, Done { size, listed: None, edited: None })).collect();
+    backup.done = old
+        .into_iter()
+        .map(|(id, size)| (id, Done { size, listed: None, edited: None, live: false }))
+        .collect();
     let bytes = match std::fs::read(dir.join(format!("{device}.done"))) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
@@ -548,7 +559,12 @@ fn load_device(dir: &Path, device: DeviceId, read: fn(&Path) -> Kept<DeviceBacku
         if let Ok(line) = serde_json::from_slice::<Line>(line) {
             backup.done.insert(
                 line.id,
-                Done { size: line.size, listed: line.date.zip(line.name), edited: line.edited },
+                Done {
+                    size: line.size,
+                    listed: line.date.zip(line.name),
+                    edited: line.edited,
+                    live: line.live,
+                },
             );
         }
     }
@@ -600,8 +616,15 @@ fn save_to(dir: &Path, device: DeviceId, backup: &DeviceBackup) -> std::io::Resu
 
 fn line(id: &str, done: &Done) -> std::io::Result<String> {
     let (date, name) = done.listed.clone().unzip();
-    serde_json::to_string(&Line { id: id.to_owned(), size: done.size, date, name, edited: done.edited })
-        .map_err(std::io::Error::other)
+    serde_json::to_string(&Line {
+        id: id.to_owned(),
+        size: done.size,
+        date,
+        name,
+        edited: done.edited,
+        live: done.live,
+    })
+    .map_err(std::io::Error::other)
 }
 
 /// Adds one item to the end of what's backed up. The line break comes first,
@@ -754,7 +777,12 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                         backup.retries.remove(&item.id);
                         // As it's listed, which is what it's compared with later.
                         let size = if item.size > 0 { item.size } else { *size };
-                        let done = Done { size, listed: Some((item.date, item.name)), edited: item.edited };
+                        let done = Done {
+                            size,
+                            listed: Some((item.date, item.name)),
+                            edited: item.edited,
+                            live: item.live,
+                        };
                         backup.done.insert(item.id.clone(), done.clone());
                         saved = Some((item.id, done));
                     }
@@ -842,7 +870,9 @@ fn file_download(device: DeviceId, transfer: &str, outcome: &TransferState) -> R
     let TransferState::Done { saved } = outcome else {
         return Err(Failure::Transfer);
     };
-    let staged = saved.first().ok_or(Failure::Transfer)?;
+    if saved.is_empty() {
+        return Err(Failure::Transfer);
+    }
     // Asked for first: the hub takes this state's lock while it holds its own
     // (`claims`), so the other way round the two could wait for each other.
     let name = core_host::host().hub.read(|h| h.name_of(&device)).unwrap_or_default();
@@ -856,9 +886,11 @@ fn file_download(device: DeviceId, transfer: &str, outcome: &TransferState) -> R
     let Some((item, folder)) = found else {
         return Err(Failure::Transfer);
     };
-    place(staged, &folder, &item).map_err(|e| {
+    file_all(saved, &folder, &item).map_err(|e| {
         tracing::warn!(error = %e, "photo backup couldn't file a download");
-        let _ = std::fs::remove_file(staged);
+        for staged in saved {
+            let _ = std::fs::remove_file(staged);
+        }
         if e.kind() == std::io::ErrorKind::StorageFull { Failure::Space } else { Failure::Write }
     })
 }
@@ -890,6 +922,22 @@ fn civil_from_days(days: i64) -> (i32, u32, u32) {
 /// How far this PC's time zone is from UTC at `at_ms` (daylight saving included).
 pub(crate) fn local_offset_ms(at_ms: i64) -> i64 {
     crate::platform::local_offset_ms(at_ms)
+}
+
+/// Files a photo and, for a Live Photo, the video that came with it, which keeps
+/// its own ending. The photo's size.
+fn file_all(saved: &[PathBuf], folder: &Path, item: &Pending) -> std::io::Result<u64> {
+    let mut size = 0;
+    for (at, staged) in saved.iter().enumerate() {
+        if at == 0 {
+            size = place(staged, folder, item)?;
+            continue;
+        }
+        let ending = staged.extension().map_or_else(|| "mov".into(), |e| e.to_string_lossy().into_owned());
+        let name = Path::new(&item.name).with_extension(ending).to_string_lossy().into_owned();
+        place(staged, folder, &Pending { name, size: 0, ..item.clone() })?;
+    }
+    Ok(size)
 }
 
 /// Moves `staged` into `folder\<year>\<month>`, under the item's name. A file
@@ -972,7 +1020,9 @@ fn new_on_page(
         if item.duration.is_some() && !videos {
             continue;
         }
-        if done.get(&item.id).is_some_and(|d| d.is_still(item)) || later.contains(&item.id) {
+        let copied =
+            done.get(&item.id).is_some_and(|d| d.is_still(item) && (d.live || !item.live || !videos));
+        if copied || later.contains(&item.id) {
             continue;
         }
         all_known = false;
@@ -1210,12 +1260,18 @@ async fn copy_one(
         return Err(Error::Io(std::io::Error::from(std::io::ErrorKind::StorageFull)));
     }
     state().asking.insert(device, HashSet::new());
-    let asked = node.fetch_photos_quietly_to(device, vec![item.id.clone()], folder.clone()).await;
+    // A Live Photo's video goes with the videos.
+    let live = item.live && state().devices.get(&device).is_some_and(|b| b.videos);
+    let asked = node.fetch_photo_for_backup(device, item.id.clone(), live, folder.clone()).await;
     let (asked, mut came) = {
         let mut s = state();
         let came = s.asking.remove(&device).unwrap_or_default();
         let asked = asked.inspect(|transfer| {
-            s.devices.entry(device).or_default().pending.insert(transfer.clone(), Pending::from(item));
+            s.devices
+                .entry(device)
+                .or_default()
+                .pending
+                .insert(transfer.clone(), Pending { live, ..Pending::from(item) });
             s.seen.insert(transfer.clone(), Instant::now());
         });
         (asked, came)
@@ -1415,6 +1471,7 @@ mod tests {
             duration: video.then_some(1_000),
             album: None,
             edited: None,
+            live: false,
         }
     }
 
@@ -1430,7 +1487,7 @@ mod tests {
     fn a_page_adds_only_items_not_backed_up_and_videos_when_chosen() {
         let page = [item("a", 3, false), item("b", 2, true), item("c", 1, false)];
         let mut done = HashMap::new();
-        done.insert("a".to_owned(), Done { size: 10, listed: None, edited: None });
+        done.insert("a".to_owned(), Done { size: 10, listed: None, edited: None, live: false });
         let none = HashSet::new();
         let (new, all_known) = new_on_page(&page, &done, &none, false);
         assert_eq!(new.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["c"]);
@@ -1441,7 +1498,10 @@ mod tests {
         let (new, all_known) = new_on_page(&page, &done, &later, false);
         assert!(new.is_empty(), "an item under way or waiting to be tried again is left");
         assert!(all_known, "and doesn't keep a pass reading on through the library");
-        done.insert("c".into(), Done { size: 10, listed: Some((1, "c.jpg".into())), edited: None });
+        done.insert(
+            "c".into(),
+            Done { size: 10, listed: Some((1, "c.jpg".into())), edited: None, live: false },
+        );
         let (new, all_known) = new_on_page(&page, &done, &none, false);
         assert!(new.is_empty() && all_known, "a skipped video doesn't count as new");
     }
@@ -1508,7 +1568,10 @@ mod tests {
         .unwrap();
         let loaded = load_from(dir.path()).0.remove(&device).unwrap();
         assert!(loaded.enabled && loaded.retries.is_empty());
-        assert_eq!(loaded.done.get("media:1"), Some(&Done { size: 3, listed: None, edited: None }));
+        assert_eq!(
+            loaded.done.get("media:1"),
+            Some(&Done { size: 3, listed: None, edited: None, live: false })
+        );
         // Its list is in a file of its own from then on.
         let settings = std::fs::read_to_string(dir.path().join(format!("{device}.json"))).unwrap();
         assert!(!settings.contains("media:1"), "{settings}");
@@ -1520,7 +1583,7 @@ mod tests {
         let old = item("media:7", 1_000, false);
         let done: HashMap<_, _> = [(
             "media:7".to_owned(),
-            Done { size: old.size, listed: Some((old.date, old.name.clone())), edited: None },
+            Done { size: old.size, listed: Some((old.date, old.name.clone())), edited: None, live: false },
         )]
         .into();
         let none = HashSet::new();
@@ -1536,7 +1599,7 @@ mod tests {
         assert!(is_new(&PhotoItem { size: 0, edited: Some(5), ..old.clone() }));
         // Kept by an older version, with only the size.
         let before: HashMap<_, _> =
-            [("media:7".to_owned(), Done { size: 10, listed: None, edited: None })].into();
+            [("media:7".to_owned(), Done { size: 10, listed: None, edited: None, live: false })].into();
         assert!(new_on_page(std::slice::from_ref(&old), &before, &none, true).0.is_empty());
     }
 
@@ -1546,7 +1609,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let device = DeviceId([5; 32]);
         save_to(dir.path(), device, &DeviceBackup { enabled: true, ..Default::default() }).unwrap();
-        let done = |n: u64| Done { size: n, listed: Some((1, format!("{n}.jpg"))), edited: None };
+        let done =
+            |n: u64| Done { size: n, listed: Some((1, format!("{n}.jpg"))), edited: None, live: false };
         append_done(dir.path(), device, "media:1", &done(1)).unwrap();
         let path = dir.path().join(format!("{device}.done"));
         let one = std::fs::metadata(&path).unwrap().len();
@@ -1587,7 +1651,7 @@ mod tests {
 
     #[test]
     fn a_phone_paired_again_goes_on_with_its_backup() {
-        let done = |size| Done { size, listed: None, edited: None };
+        let done = |size| Done { size, listed: None, edited: None, live: false };
         let old = DeviceBackup {
             enabled: true,
             videos: true,
@@ -1643,6 +1707,30 @@ mod tests {
     }
 
     #[test]
+    fn a_live_photo_brings_its_video_when_videos_are_backed_up() {
+        let live = PhotoItem { live: true, ..item("a", 3, false) };
+        let page = std::slice::from_ref(&live);
+        let none = HashSet::new();
+        let backed_up = |live| -> HashMap<String, Done> {
+            [("a".to_owned(), Done { size: 10, listed: None, edited: None, live })].into()
+        };
+        assert!(new_on_page(page, &backed_up(false), &none, false).0.is_empty(), "photos only");
+        assert_eq!(new_on_page(page, &backed_up(false), &none, true).0, page, "videos were turned on since");
+        assert!(new_on_page(page, &backed_up(true), &none, true).0.is_empty());
+
+        let dir = tempfile::tempdir().unwrap();
+        let (photo, video) = (dir.path().join("x.heic"), dir.path().join("x.mov"));
+        std::fs::write(&photo, b"photo").unwrap();
+        std::fs::write(&video, b"video").unwrap();
+        let item = Pending { name: "IMG_1.HEIC".into(), date: 1_710_500_000_000, ..Pending::from(&live) };
+        let folder = dir.path().join("Backup");
+        assert_eq!(file_all(&[photo, video], &folder, &item).unwrap(), 5);
+        let month = folder.join("2024").join("03");
+        assert_eq!(std::fs::read(month.join("IMG_1.HEIC")).unwrap(), b"photo");
+        assert_eq!(std::fs::read(month.join("IMG_1.mov")).unwrap(), b"video");
+    }
+
+    #[test]
     fn the_phone_hears_how_its_backup_goes() {
         let step = |b: &DeviceBackup, activity: Option<Activity>, wanted| {
             state_for_phone(Some(b), activity.as_ref(), wanted).step
@@ -1662,7 +1750,7 @@ mod tests {
 
         b.videos = true;
         b.finished_ms = 1_790_000_000_123;
-        b.done.insert("media:1".into(), Done { size: 1, listed: None, edited: None });
+        b.done.insert("media:1".into(), Done { size: 1, listed: None, edited: None, live: false });
         record_failure(&mut b, "media:2", 0);
         assert_eq!(
             state_for_phone(Some(&b), Some(&Activity::Copying { left: 7 }), false),
@@ -1765,12 +1853,19 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let device = DeviceId([7; 32]);
         let mut backup = DeviceBackup { enabled: true, videos: true, full_scan_ms: 42, ..Default::default() };
-        let done = Done { size: 1_234, listed: Some((5, "a.jpg".into())), edited: None };
+        let done = Done { size: 1_234, listed: Some((5, "a.jpg".into())), edited: None, live: false };
         append_done(dir.path(), device, "media:1", &done).unwrap();
         backup.done.insert("media:1".into(), done);
         backup.pending.insert(
             "t1".into(),
-            Pending { id: "media:2".into(), name: "a.jpg".into(), size: 9, date: 5, edited: None },
+            Pending {
+                id: "media:2".into(),
+                name: "a.jpg".into(),
+                size: 9,
+                date: 5,
+                edited: None,
+                live: false,
+            },
         );
         save_to(dir.path(), device, &backup).unwrap();
         std::fs::write(dir.path().join("not-a-device.json"), b"{}").unwrap();
