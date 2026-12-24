@@ -44,6 +44,23 @@ struct RecordingFileTests {
         #expect(seconds > 0.8 && seconds < 1.3)
     }
 
+    /// Not taken for an empty one, which would be deleted.
+    @Test func whatCantBeReadIsAnError() async throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let odd = folder.appending(path: "odd.part.aac"), whole = folder.appending(path: "odd.m4a")
+        try Data(repeating: 0x20, count: 5000).write(to: odd)
+        await #expect(throws: (any Error).self) { try await RecordingFiles.wrap(odd, into: whole) }
+        #expect(!FileManager.default.fileExists(atPath: whole.path))
+    }
+
+    /// The recorder's own sound, 48 kHz and one channel, in the standard's words.
+    @Test func whatAPlayerHasToKnow() {
+        let about = RecordingFiles.about(rate: 48_000, channels: 1)
+        #expect(about.count == 39 && about.prefix(5) == [3, 0x80, 0x80, 0x80, 34])
+        #expect(about[31...32] == [0x11, 0x88], "AAC LC, 48 kHz, mono")
+        #expect(RecordingFiles.about(rate: 44_100, channels: 2)[31...32] == [0x12, 0x10])
+    }
+
     @Test func nothingInIt() async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let empty = folder.appending(path: "empty.part.aac")
