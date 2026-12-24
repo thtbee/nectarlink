@@ -5,6 +5,8 @@ import WidgetKit
 @main
 struct NectarLinkWidgets: WidgetBundle {
     var body: some Widget {
+        PCWidget()
+        DeckWidget()
         LockControl()
         WakeControl()
         RingControl()

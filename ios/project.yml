@@ -141,6 +141,8 @@ targets:
       # The same intents as in the app: a Control names the intent it runs.
       - path: App/Intents
         optional: true
+      # And the same views, so that a test can look at them.
+      - path: App/Widgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.widgets

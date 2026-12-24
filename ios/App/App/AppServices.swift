@@ -193,7 +193,10 @@ final class AppServices {
         let life = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
         lifecycle = life
         snapshots = SnapshotWriter(file: isPreview ? nil : AppGroup.snapshot) {
-            Task { @MainActor in ControlCenter.shared.reloadAllControls() }
+            Task { @MainActor in
+                ControlCenter.shared.reloadAllControls()
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
         #if DEBUG
         if isPreview {
@@ -234,6 +237,7 @@ final class AppServices {
 
     private func startWatching() {
         model.pcsChanged = { [weak self] in self?.writeSnapshot() }
+        model.appearanceChanged = { WidgetCenter.shared.reloadAllTimelines() }
         model.observe { [weak self] event in self?.note(event) }
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
@@ -251,9 +255,12 @@ final class AppServices {
             workEnded: { lifecycle.workEnded() }
         )
         PCActionRunner(model: model).activate()
+        PCActionDesk.ended = { WidgetCenter.shared.reloadAllTimelines() }
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
         lifecycle.onAsleep = { [weak self] in
+            // While the PCs are still there: from now on the widgets count from this moment.
+            self?.writeSnapshot(anyway: true)
             self?.discovery?.stop()
             self?.announcer.announce(nil)
         }
@@ -350,6 +357,10 @@ final class AppServices {
 
     /// A link opened the app.
     func opened(_ url: URL) {
+        if let link = AppLink(url) {
+            show(link)
+            return
+        }
         guard let link = PairingLink(url.absoluteString) else { return }
         let atStart = !wasActive || launched.duration(to: .now) < .seconds(2)
         guard LinkInbox(defaults: model.defaults).take(link, atStart: atStart) else {
@@ -358,6 +369,20 @@ final class AppServices {
         }
         guard router.sheet != .pairFromLink(link) else { return }
         router.sheet = .pairFromLink(link)
+    }
+
+    /// A widget was tapped.
+    private func show(_ link: AppLink) {
+        switch link {
+        case .deck(let pc):
+            guard model.pc(pc) != nil else { return router.jump(to: .home) }
+            router.jump(to: .home, .deck(pc))
+        case .pc(let pc):
+            model.select(pc)
+            router.jump(to: .home)
+        case .pair:
+            if model.pcs.isEmpty, model.welcomeSeen, router.sheet == nil { router.sheet = .pair }
+        }
     }
 
     private func open(_ target: Notifier.Target) {
@@ -523,13 +548,13 @@ final class AppServices {
         Task.detached { await node.updateBattery(battery: battery) }
     }
 
-    private func writeSnapshot() {
+    private func writeSnapshot(anyway: Bool = false) {
         let snapshot = Snapshot(
             pcs: model.pcs.map(Snapshot.PC.init),
             selected: model.pc?.id,
             connectedOnce: model.defaults.bool(forKey: NodeLifecycle.connectedOnceKey) || model.pcs.contains(where: \.isConnected)
         )
-        Task { await snapshots.write(snapshot) }
+        Task { await snapshots.write(snapshot, anyway: anyway) }
     }
 
     private func noteFacts() {
