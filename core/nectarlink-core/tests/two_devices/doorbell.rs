@@ -2,7 +2,7 @@
 //! The doorbell between a PC and a pretend iPhone: the Bluetooth is a list of
 //! what was rung, the rest is real.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use nectarlink_core::doorbell::{Doorbell, LEN, NoBluetooth, Wants, check_ring, hello, next_counter};
 use nectarlink_protocol::capabilities;
@@ -14,6 +14,7 @@ use super::*;
 pub(super) struct Bluetooth {
     shown: Mutex<Vec<DeviceId>>,
     rings: Mutex<Vec<[u8; LEN]>>,
+    unheard: AtomicUsize,
     forgotten: Mutex<Vec<DeviceId>>,
     in_reach: AtomicBool,
     off: AtomicBool,
@@ -32,6 +33,8 @@ impl Doorbell for Bluetooth {
         let reached = self.in_reach.load(Ordering::SeqCst);
         if reached {
             self.rings.lock().unwrap().push(ring);
+        } else {
+            self.unheard.fetch_add(1, Ordering::SeqCst);
         }
         reached
     }
@@ -259,12 +262,12 @@ async fn it_is_kept_until_the_iphone_is_unpaired() {
     // Something waits, and the key isn't new: it's rung for that alone, once
     // Bluetooth has the iPhone.
     pc.node.open_link(phone_id, "https://nectarlink.org".into()).await.unwrap();
-    bluetooth.reaches(true);
+    eventually("a ring nobody hears", || bluetooth.unheard.load(Ordering::SeqCst) > 0).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
-    let before = bluetooth.rings().len();
+    bluetooth.reaches(true);
     assert_eq!(pc.node.doorbell_hello(&next), Some(phone_id));
     pc.node.doorbell_ready(&phone_id);
-    eventually("a ring for what waits", || bluetooth.rings().len() > before).await;
+    eventually("a ring for what waits", || !bluetooth.rings().is_empty()).await;
 
     pc.node.unpair(phone_id).await.unwrap();
     assert!(!pc.node.doorbell_is_set(&phone_id));
