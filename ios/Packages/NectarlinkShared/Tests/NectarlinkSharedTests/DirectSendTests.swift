@@ -70,7 +70,7 @@ private final class FakeLine: DirectLine {
         #expect(!left().isWaiting && !outbox.takeBack())
     }
 
-    @Test(arguments: [(0, Set<Int>()), (1, [1]), (2, [0, 1])]) func brokenOffTheAppGetsTheRest(at call: Int, through: Set<Int>) async throws {
+    @Test(arguments: [(0, []), (1, [1]), (2, [0, 1])] as [(Int, Set<Int>)]) func brokenOffTheAppGetsTheRest(at call: Int, through: Set<Int>) async throws {
         let line = FakeLine(breaksAt: call), claim = try #require(outbox.claim(id))
         #expect(await DirectSend.run(claim, over: line) { _ in } == .left)
         #expect(left().isWaiting && left().through == through)
