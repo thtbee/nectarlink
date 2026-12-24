@@ -22,12 +22,18 @@ struct World {
     set: Mutex<Vec<DeviceId>>,
     /// Bluetooth takes a ring and never comes back, until this is false again.
     hangs: AtomicBool,
+    /// The same for the rings of the first service alone.
+    hangs_first: AtomicBool,
     /// The iPhones the core heard can be rung, and whether that was so.
     ready: Mutex<Vec<(DeviceId, bool)>>,
     /// The way back into the app, to look.
     doorbells: Mutex<std::sync::Weak<Doorbells>>,
     /// It has nobody who listens.
     deaf: AtomicBool,
+    /// Rings the core heard never went out.
+    missed: Mutex<Vec<DeviceId>>,
+    /// How often the user was shown a question.
+    shown: AtomicUsize,
 }
 
 /// What a system call does that waits for an answer, as D-Bus does: it can't
@@ -36,7 +42,8 @@ fn waits() {
     tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {});
 }
 
-struct TestBell(Arc<World>);
+/// With which service of all it is.
+struct TestBell(Arc<World>, usize);
 
 impl Bell for TestBell {
     fn show(&self, on: bool) {
@@ -45,7 +52,8 @@ impl Bell for TestBell {
 
     fn ring(&self, to: &str, ring: &[u8]) -> bool {
         waits();
-        while self.0.hangs.load(SeqCst) {
+        let hangs = if self.1 == 0 { &self.0.hangs_first } else { &self.0.hangs };
+        while hangs.load(SeqCst) {
             std::thread::sleep(Duration::from_millis(5));
         }
         self.0.rung.lock().unwrap().push((to.to_owned(), ring.to_vec()));
@@ -87,6 +95,10 @@ impl Keys for TestKeys {
         let there = doorbells.is_some_and(|d| d.now().here.contains_key(phone));
         self.0.ready.lock().unwrap().push((*phone, there));
     }
+
+    fn missed(&self, phone: &DeviceId) {
+        self.0.missed.lock().unwrap().push(*phone);
+    }
 }
 
 struct Test {
@@ -104,12 +116,16 @@ impl Test {
                 return Err(e);
             }
             on.runs.fetch_add(1, SeqCst);
-            on.starts.fetch_add(1, SeqCst);
+            let which = on.starts.fetch_add(1, SeqCst);
             on.broken.store(false, SeqCst);
-            Ok(Box::new(TestBell(on.clone())) as Box<dyn Bell>)
+            Ok(Box::new(TestBell(on.clone(), which)) as Box<dyn Bell>)
         });
         let keys = Box::new(TestKeys(world.clone()));
-        let doorbells = Doorbells::new(keys, Box::new(|| {}), serve).unwrap();
+        let seen = world.clone();
+        let asks = Box::new(move || {
+            seen.shown.fetch_add(1, SeqCst);
+        });
+        let doorbells = Doorbells::new(keys, Box::new(|| {}), asks, serve).unwrap();
         *world.doorbells.lock().unwrap() = Arc::downgrade(&doorbells);
         Test { world, doorbells }
     }
@@ -130,7 +146,7 @@ impl Test {
 impl Test {
     /// Until the system has taken the last ring.
     fn until_free(&self) {
-        self.eventually("the ring is out", |_| !self.doorbells.now().ringing);
+        self.eventually("the ring is out", |_| self.doorbells.now().ringing.is_none());
     }
 }
 
@@ -215,6 +231,7 @@ fn pairing_asks_the_user_during_setup_only() {
     assert_eq!(t.hand().show(PHONE), Ok(()));
     assert!(!t.doorbells.may_pair(""), "without a number it could be anyone's");
     assert!(t.doorbells.now().question.is_none());
+    assert_eq!(t.world.shown.load(SeqCst), 0, "no window comes up for those");
     for same in [true, false] {
         let asked = {
             let doorbells = t.doorbells.clone();
@@ -229,6 +246,27 @@ fn pairing_asks_the_user_during_setup_only() {
         assert_eq!(asked.join().unwrap(), same);
         assert!(t.doorbells.now().question.is_none());
     }
+    assert_eq!(t.world.shown.load(SeqCst), 2, "each brings the window up");
+}
+
+/// The iPhone gave up while its number was on screen: that goes, and a yes that
+/// comes too late counts for nothing.
+#[test]
+fn a_question_goes_when_the_system_stops_asking() {
+    let t = Test::new(World::default());
+    assert_eq!(t.hand().show(PHONE), Ok(()));
+    let asked = {
+        let doorbells = t.doorbells.clone();
+        std::thread::spawn(move || doorbells.may_pair("000042"))
+    };
+    t.eventually("the question", |_| t.doorbells.now().question.is_some());
+    let stopped = Instant::now();
+    t.doorbells.stopped_pairing();
+    assert!(t.doorbells.now().question.is_none());
+    t.doorbells.answer(true);
+    assert!(!asked.join().unwrap());
+    assert!(stopped.elapsed() < Duration::from_secs(5), "not when its time is up");
+    assert!(t.doorbells.now().setting_up.is_some(), "the iPhone can try again");
 }
 
 /// The core rings from its async code, where waiting for a system call ends the
@@ -238,6 +276,7 @@ async fn a_ring_waits_for_nothing() {
     let t = Test::new(World { set: Mutex::new(vec![PHONE]), ..World::default() });
     t.eventually("the service", |w| w.runs.load(SeqCst) == 1);
     assert!(t.doorbells.hello("one", &[5]));
+    t.world.hangs_first.store(true, SeqCst);
     t.world.hangs.store(true, SeqCst);
     let asked = Instant::now();
     assert!(t.hand().ring(PHONE, [1; LEN]));
@@ -249,11 +288,24 @@ async fn a_ring_waits_for_nothing() {
     t.world.broken.store(true, SeqCst);
     t.doorbells.job(Job::Look);
     t.eventually("a new service", |w| w.starts.load(SeqCst) == 2);
-    assert!(t.doorbells.hello("two", &[5]));
+    t.eventually("nobody waits for that ring", |w| *w.missed.lock().unwrap() == [PHONE]);
+    // The iPhone is back under the same name, and rung again.
+    t.eventually("it's there", |_| t.doorbells.now().bell.is_some() && t.doorbells.hello("one", &[5]));
+    assert!(t.hand().ring(PHONE, [3; LEN]));
+    // Now the first one fails. That says nothing about the new service.
+    t.world.deaf.store(true, SeqCst);
+    t.world.hangs_first.store(false, SeqCst);
+    t.eventually("the late one is back", |w| w.rung.lock().unwrap().len() == 1);
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(t.doorbells.now().here.contains_key(&PHONE), "still there");
+    assert_eq!(t.doorbells.now().ringing, Some(PHONE), "the new ring is still out");
+    assert_eq!(t.world.missed.lock().unwrap().len(), 1);
+    t.world.deaf.store(false, SeqCst);
     t.world.hangs.store(false, SeqCst);
     t.until_free();
-    assert!(t.hand().ring(PHONE, [3; LEN]));
-    t.eventually("it rings again", |w| w.rung.lock().unwrap().len() == 2);
+    let rung = t.world.rung.lock().unwrap().iter().map(|(_, ring)| ring[0]).collect::<Vec<_>>();
+    assert_eq!(rung, [1, 3]);
+    assert!(t.doorbells.now().here.contains_key(&PHONE));
 }
 
 /// Bluetooth goes in the middle of everything: nothing hangs, nothing is left
@@ -288,6 +340,7 @@ fn an_iphone_that_doesnt_listen_isnt_there() {
     t.world.deaf.store(true, SeqCst);
     assert!(t.hand().ring(PHONE, [1; LEN]));
     t.eventually("it's gone", |_| t.doorbells.now().here.is_empty());
+    t.eventually("the core knows", |w| *w.missed.lock().unwrap() == [PHONE]);
 }
 
 /// The iPhone gave up in the middle of its setup, or was unpaired: the PC can't

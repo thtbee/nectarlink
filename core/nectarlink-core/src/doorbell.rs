@@ -19,7 +19,7 @@ use nectarlink_protocol::{
     capabilities::DOORBELL,
     messages::{DoorbellOffer, types},
 };
-use tokio::sync::Notify;
+use tokio::sync::{Notify, watch as signal};
 
 use crate::{
     Error, NodeEvent, Result,
@@ -113,7 +113,8 @@ pub trait Doorbell: Send + Sync {
     fn show(&self, phone: DeviceId) -> std::result::Result<(), NoBluetooth>;
 
     /// Sends `ring` to `phone`. False when it isn't connected over Bluetooth
-    /// now. Quick: it's handed to the system, not waited for.
+    /// now. Quick: it's handed to the system, not waited for. When that turns
+    /// out not to have sent it, `Node::doorbell_missed` says so.
     fn ring(&self, phone: DeviceId, ring: [u8; LEN]) -> bool;
 
     /// The doorbell of `phone` ended.
@@ -147,6 +148,8 @@ struct Pace {
     here: bool,
     /// Visits so far ([`Shared::visited`]).
     visits: u64,
+    /// Rings so far that never went out ([`Shared::doorbell_missed`]).
+    missed: u64,
     /// What still waits stayed behind when it last came by.
     left_over: bool,
     /// The last ring the user asked for, what for, and until when that counts.
@@ -174,6 +177,13 @@ impl Pace {
         self.tries += 1;
         self.reached = reached;
         self.newest = newest;
+    }
+
+    /// The last ring didn't go out after all.
+    fn missed(&mut self) {
+        self.missed += 1;
+        self.reached = false;
+        (self.wants, self.woken) = (None, None);
     }
 
     /// A session began or ended: what waits after it gets a quick ring again.
@@ -229,6 +239,8 @@ pub(crate) struct State {
     paces: Mutex<HashMap<DeviceId, Pace>>,
     /// Something changed: work out again when to ring.
     look: Arc<Notify>,
+    /// Some phone's ring didn't go out: whoever waits for one looks.
+    misses: signal::Sender<()>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -327,11 +339,17 @@ impl Shared {
             };
             let Some(mut at) = due(self) else { continue };
             if at <= now {
+                let misses = |shared: &Self| lock(&shared.doorbell.paces).get(&phone).map_or(0, |p| p.missed);
+                let before = misses(self);
                 let rang = self.ring_once(&phone);
                 tracing::debug!(phone = %phone.short(), rang, "doorbell");
                 // Out of reach counts too: it's tried again just as rarely, and
                 // at once when Bluetooth has it back (`doorbell_hello`).
-                lock(&self.doorbell.paces).entry(phone).or_default().rang(newest, rang, now);
+                let mut paces = lock(&self.doorbell.paces);
+                let pace = paces.entry(phone).or_default();
+                let reached = rang && pace.missed == before;
+                pace.rang(newest, reached, now);
+                drop(paces);
                 at = due(self).unwrap_or(now + RING_GAP);
             }
             next = Some(next.map_or(at, |n| n.min(at)));
@@ -456,6 +474,14 @@ impl Shared {
         self.doorbell.look.notify_one();
     }
 
+    /// The app was told to ring `phone`, and the system didn't send it: whoever
+    /// waits for the iPhone needn't any longer.
+    pub(crate) fn doorbell_missed(&self, phone: &DeviceId) {
+        tracing::info!(phone = %phone.short(), "a ring didn't go out");
+        lock(&self.doorbell.paces).entry(*phone).or_default().missed();
+        self.doorbell.misses.send_replace(());
+    }
+
     /// `phone` came by for what waits for it, without a session: it was woken.
     // The visit itself is `node/visit.rs`.
     #[allow(dead_code)]
@@ -467,10 +493,12 @@ impl Shared {
     }
 
     /// The visit of `phone` was cut off before everything that fits it was
-    /// handed over: it's rung for again as if it hadn't come.
+    /// handed over: it's rung for again soon, not in an hour.
     #[allow(dead_code)]
     pub(crate) fn visit_broke_off(&self, phone: &DeviceId) {
-        lock(&self.doorbell.paces).entry(*phone).or_default().broke_off();
+        if let Some(pace) = lock(&self.doorbell.paces).get_mut(phone) {
+            pace.broke_off();
+        }
         self.doorbell.look.notify_one();
     }
 
@@ -482,10 +510,16 @@ impl Shared {
         wants.filter(|(_, until)| *until > Instant::now()).map(|(wants, _)| wants).unwrap_or_default()
     }
 
+    /// Whether an unlock could follow. Otherwise its owner would be asked to open the app for
+    /// one that's refused.
+    fn may_unlock_when_woken(&self, phone: &DeviceId) -> bool {
+        self.toggle_on(phone, crate::unlock::TOGGLE) && self.reconnects(phone)
+    }
+
     /// Rings `phone` so its owner can unlock this PC, which waits `within` for
     /// that. False when it can't be rung.
     pub(crate) fn call_for_unlock(&self, phone: &DeviceId, within: Duration) -> bool {
-        if !self.doorbell_is_set(phone) {
+        if !self.doorbell_is_set(phone) || !self.may_unlock_when_woken(phone) {
             return false;
         }
         let wants = Wants { ring: false, unlock: true };
@@ -501,9 +535,13 @@ impl Shared {
         if !self.doorbell_is_set(&phone) {
             return Err(Error::Unsupported);
         }
+        if wants.unlock && !self.may_unlock_when_woken(&phone) {
+            return Err(Error::Denied);
+        }
         let mut events = self.subscribe();
+        let mut misses = self.doorbell.misses.subscribe();
         let now = Instant::now();
-        let (visits, again) = {
+        let (visits, missed, again) = {
             let mut paces = lock(&self.doorbell.paces);
             let pace = paces.entry(phone).or_default();
             pace.wants = Some((wants, now + within));
@@ -511,7 +549,7 @@ impl Shared {
             if !again {
                 pace.woken = Some(now);
             }
-            (pace.visits, again)
+            (pace.visits, pace.missed, again)
         };
         if !again && !self.ring_once(&phone) {
             if let Some(pace) = lock(&self.doorbell.paces).get_mut(&phone) {
@@ -525,9 +563,16 @@ impl Shared {
         };
         let comes = async {
             while !came() {
-                match events.recv().await {
-                    Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
-                    Err(tokio::sync::broadcast::error::RecvError::Closed) => return Err(Error::Offline),
+                if lock(&self.doorbell.paces).get(&phone).is_none_or(|pace| pace.missed != missed) {
+                    return Err(Error::Offline);
+                }
+                tokio::select! {
+                    event = events.recv() => {
+                        if matches!(event, Err(tokio::sync::broadcast::error::RecvError::Closed)) {
+                            return Err(Error::Offline);
+                        }
+                    }
+                    _ = misses.changed() => {}
                 }
             }
             Ok(())
@@ -658,6 +703,11 @@ mod tests {
             pace.in_reach();
             assert_eq!(pace.due(Some(1), start), Some(start + RING_GAP));
         }
+        // It was taken for sent, and wasn't.
+        pace.rang(1, true, start);
+        pace.missed();
+        pace.in_reach();
+        assert_eq!(pace.due(Some(1), start), Some(start));
     }
 
     #[test]
