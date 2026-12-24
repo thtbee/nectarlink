@@ -42,7 +42,8 @@ jobs:
       - name: What this machine's Bluetooth is
         if: ${{ !cancelled() && matrix.os == 'windows-latest' }}
         shell: bash
-        run: cargo test --locked -p nectarlink-iphone-radio -- --nocapture --test-threads=1 windows::
+        run: |
+          cargo test --locked -p nectarlink-iphone-radio -- --nocapture --test-threads=1 windows::
       - name: Its Bluetooth, as Windows lists it
         if: ${{ !cancelled() && matrix.os == 'windows-latest' }}
         shell: powershell
