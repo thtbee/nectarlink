@@ -123,6 +123,7 @@ struct DoorbellTests {
         await #expect(throws: trouble) { try await doorbell.setUp("pc", name: "Studio PC") }
         #expect(doorbell.state("pc") == .off && secrets.names.isEmpty)
         #expect(!radio.calls.contains("connect"))
+        #expect(around.ended == ["pc"], "the PC needn't be found any more")
     }
 
     @Test func aPCThatDoesntKnowTheKeyIsForgotten() async throws {
@@ -149,6 +150,7 @@ struct DoorbellTests {
         await #expect(throws: DoorbellTrouble.notFound) { try await doorbell.setUp("pc", name: "Studio PC") }
         #expect(doorbell.state("pc") == .off && secrets.names.isEmpty)
         #expect(radio.hellos.count == 3 && Set(radio.hellos).count == 3)
+        #expect(around.ended == ["pc"])
         #expect(radio.calls.last == "forget")
     }
 
@@ -166,6 +168,7 @@ struct DoorbellTests {
         around.askForKey = .failure(NectarlinkError.Unsupported)
         await #expect(throws: DoorbellTrouble.refused) { try await doorbell.setUp("pc", name: "Studio PC") }
         #expect(radio.calls.isEmpty, "Bluetooth isn't touched before the PC agrees")
+        #expect(around.ended.isEmpty)
     }
 
     @Test func aKeychainThatCantKeepIt() async throws {

@@ -77,25 +77,32 @@ final class Doorbell {
     func setUp(_ pc: String, name: String) async throws(DoorbellTrouble) {
         guard let surroundings, state(pc) == .off, !states.values.contains(.settingUp) else { return }
         states[pc] = .settingUp
-        do {
-            try await makeUp(pc, name, surroundings)
-            states[pc] = .on
-        } catch {
-            forgetHere(pc)
-            throw error
-        }
-    }
-
-    private func makeUp(_ pc: String, _ name: String, _ surroundings: Surroundings) async throws(DoorbellTrouble) {
         let key: Data
         do {
             // From here on the PC can be found over Bluetooth for three minutes.
             key = try await surroundings.askForKey(pc)
         } catch NectarlinkError.Denied {
+            states[pc] = nil
             throw .bluetoothOff
         } catch {
+            states[pc] = nil
             throw .refused
         }
+        do {
+            try await makeUp(pc, name, key, surroundings)
+            states[pc] = .on
+        } catch {
+            forgetHere(pc)
+            // The PC still waits to be found, or has taken the key already. Not a new try
+            // before it was told, or it would end that one.
+            states[pc] = .settingUp
+            await surroundings.end(pc)
+            states[pc] = nil
+            throw error
+        }
+    }
+
+    private func makeUp(_ pc: String, _ name: String, _ key: Data, _ surroundings: Surroundings) async throws(DoorbellTrouble) {
         radio.start()
         let chosen = try await radio.choose(pcName: name)
         do {
