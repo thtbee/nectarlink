@@ -364,13 +364,13 @@ jobs:
 
   # The app as it would go to the store, for real iPhones, without Apple's
   # signature: it links, and this is its size. On the ios/ branches only when the
-  # core is new too.
+  # core is new too, but always on the one where they come together.
   device:
     name: App for iPhones (unsigned)
     needs: changes
     if: >-
       needs.changes.outputs.ios == 'true' && !inputs.testflight
-      && (needs.changes.outputs.core_run == '' || !startsWith(github.ref, 'refs/heads/ios/'))
+      && (needs.changes.outputs.core_run == '' || !startsWith(github.ref, 'refs/heads/ios/') || github.ref == 'refs/heads/ios/integrate')
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
