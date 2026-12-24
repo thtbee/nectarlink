@@ -5,7 +5,7 @@ name: iOS
 # and screen tests. ci.yml doesn't build any of it.
 on:
   push:
-    branches: [main, feat/ios, "ios/**", "!ios/screens"]
+    branches: [main, feat/ios, "ios/**"]
   pull_request:
   workflow_dispatch:
     inputs:
