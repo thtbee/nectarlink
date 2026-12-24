@@ -21,6 +21,10 @@ has to read that to list the iPhone for nearby pairing, and upstream doesn't:
 - It says goodbye with a lifetime of 0. Members of a swarm before 0.6.6 sent everything
   with that lifetime, so it counts only from a service that sets the bit.
 
+One thing changes for members of the swarm too: a link-local IPv6 address
+(`fe80::…`) is skipped, whoever announces it. The record doesn't say on which interface it
+is, and without that it leads nowhere. A device that announces nothing else isn't found.
+
 `receiver.rs` reads all of it. Nothing changes in what's sent: a packet with the bit set
 couldn't be read by any NectarLink from before this patch.
 
@@ -33,7 +37,8 @@ answers, and PCs and Android phones would find each other later or not at all.
 
 So `heard.rs` keeps them apart. They aren't in the swarm's size, don't count as answers,
 and hold for as long as they say themselves (two minutes at most) instead of for a number
-of the swarm's rounds. At most 256 are kept.
+of the swarm's rounds. At most 256 are kept, and at most 8 taken from one packet.
+The swarm's own members are kept up to 4,096, which upstream doesn't limit.
 
 ## Updating
 

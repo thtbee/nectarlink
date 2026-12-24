@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import NectarlinkCore
 import NectarlinkShared
 import Synchronization
 import Testing
@@ -26,12 +27,15 @@ private final class PCs: Sendable {
     let old = Mutex<Set<String>>([])
     let away = Mutex<Set<String>>([])
     let made = Mutex(0)
+    /// Halves they don't take.
+    let refused = Mutex<Set<String>>([])
 
     var core: ShareKeyKeeper.Core {
         .init(
             takes: { pc in self.old.withLock { !$0.contains(pc) } },
             set: { pc, half in
                 if self.away.withLock({ $0.contains(pc) }) { throw Gone() }
+                if let half, self.refused.withLock({ $0.contains(half) }) { throw NectarlinkError.Denied }
                 self.calls.withLock { $0.append("\(pc) \(half ?? "gone")") }
             },
             addresses: { ["10.0.0.\($0.count):1"] },
@@ -100,6 +104,21 @@ struct ShareKeyKeeperTests {
         await keeper.settled()
         #expect(keeper.ready.isEmpty && pocket.names.isEmpty)
         #expect(calls.last == nil || calls.last == "a gone")
+    }
+
+    @Test func aKeyThePCRefusesIsReplacedOnce() async {
+        // Left in the keychain by the app that was deleted.
+        pocket.secrets.withLock { $0["a"] = Data([9]) }
+        pcs.refused.withLock { $0 = ["half9"] }
+        keeper.turn(on: true, connected: ["a"], paired: ["a"])
+        await keeper.settled()
+        #expect(calls == ["a half1"] && keeper.ready["a"] != nil && keys.secret(for: "a") == Data([1]))
+
+        // One that refuses any key isn't asked for ever.
+        pcs.refused.withLock { $0 = ["half2", "half3", "half4"] }
+        keeper.connected("bb")
+        await keeper.settled()
+        #expect(keeper.ready["bb"] == nil && pcs.made.withLock { $0 } == 3)
     }
 
     @Test func anOlderPCGetsNoneAndAnUnpairedOneLosesIt() async {
