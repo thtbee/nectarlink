@@ -292,8 +292,12 @@ async fn prompt(
         answer = platform_answer => Some(answer),
     };
     if answer.is_none() || current.cancellation.is_cancelled() {
+        // The owner left the app with the question open, and its system stops it: that's no
+        // try. A PC that takes its request back, or goes away, goes on counting, or it could
+        // ask without end.
+        let app_left = !current.cancellation.is_cancelled() && shared.takes_no_sessions();
         current.cancellation.cancel();
-        if current.started.load(Ordering::Acquire) {
+        if current.started.load(Ordering::Acquire) && !app_left {
             prompts
                 .failures
                 .lock()
