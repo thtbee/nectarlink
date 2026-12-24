@@ -340,7 +340,14 @@ impl Doorbell for Hand {
     }
 
     fn forget(&self, phone: DeviceId) {
-        self.0.now().here.remove(&phone);
+        {
+            let mut now = self.0.now();
+            now.here.remove(&phone);
+            // Its setup is over too: nobody needs to find this PC any more.
+            if now.setting_up.take_if(|(who, _)| *who == phone).is_some() {
+                now.question = None;
+            }
+        }
         self.0.job(Job::Look);
         (self.0.changed)();
     }
