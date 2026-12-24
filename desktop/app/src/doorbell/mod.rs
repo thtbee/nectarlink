@@ -48,6 +48,8 @@ trait Keys: Send + Sync {
     fn any(&self) -> bool;
     /// This iPhone can be rung from now on.
     fn ready(&self, phone: &DeviceId);
+    /// A ring for it was taken here and never went out.
+    fn missed(&self, phone: &DeviceId);
 }
 
 impl Keys for Node {
@@ -61,6 +63,10 @@ impl Keys for Node {
 
     fn ready(&self, phone: &DeviceId) {
         self.doorbell_ready(phone);
+    }
+
+    fn missed(&self, phone: &DeviceId) {
+        self.doorbell_missed(phone);
     }
 }
 
@@ -94,8 +100,8 @@ struct Now {
     /// The iPhone setting it up, and until when this PC can be found.
     setting_up: Option<(DeviceId, Instant)>,
     question: Option<Question>,
-    /// A ring the system hasn't taken yet.
-    ringing: bool,
+    /// Whose ring the system hasn't taken yet.
+    ringing: Option<DeviceId>,
 }
 
 /// This PC's side of every doorbell.
@@ -104,16 +110,19 @@ struct Doorbells {
     now: Mutex<Now>,
     jobs: Mutex<Sender<Job>>,
     changed: Box<dyn Fn() + Send + Sync>,
+    /// Shows the user the question about a number, wherever the app is.
+    asks: Box<dyn Fn() + Send + Sync>,
 }
 
 impl Doorbells {
     fn new(
         keys: Box<dyn Keys>,
         changed: Box<dyn Fn() + Send + Sync>,
+        asks: Box<dyn Fn() + Send + Sync>,
         serve: Serve,
     ) -> std::io::Result<Arc<Doorbells>> {
         let (jobs, inbox) = mpsc::channel();
-        let this = Arc::new(Doorbells { keys, now: Mutex::default(), jobs: Mutex::new(jobs), changed });
+        let this = Arc::new(Doorbells { keys, now: Mutex::default(), jobs: Mutex::new(jobs), changed, asks });
         let doorbells = this.clone();
         std::thread::Builder::new()
             .name("doorbell".into())
@@ -144,16 +153,18 @@ impl Doorbells {
                 bell.show(finding);
                 return;
             }
-            let old = {
+            let (old, unrung) = {
                 let mut now = self.now();
                 now.here.clear();
                 // Whoever was pairing went with Bluetooth: nothing to compare.
                 now.question = None;
-                now.ringing = false;
-                now.bell.take()
+                (now.bell.take(), now.ringing.take())
             };
             drop(old);
             drop(bell);
+            if let Some(phone) = unrung {
+                self.keys.missed(&phone);
+            }
             tracing::info!(wanted, "the doorbell's Bluetooth service ended");
             (self.changed)();
         }
@@ -290,12 +301,20 @@ impl Desk for Doorbells {
             now.question = Some(Question { code: code.to_owned(), answer });
         }
         (self.changed)();
+        (self.asks)();
         let same = answered.recv_timeout(ANSWER_WITHIN);
         if matches!(same, Err(RecvTimeoutError::Timeout)) {
             self.now().question = None;
             (self.changed)();
         }
         same.unwrap_or(false)
+    }
+
+    fn stopped_pairing(&self) {
+        // Whoever waits for the answer hears a no.
+        if self.now().question.take().is_some() {
+            (self.changed)();
+        }
     }
 }
 
@@ -318,23 +337,33 @@ impl Doorbell for Hand {
             let (Some(bell), Some(to)) = (now.bell.clone(), now.here.get(&phone).cloned()) else {
                 return false;
             };
-            if std::mem::replace(&mut now.ringing, true) {
+            if now.ringing.is_some() {
                 return false;
             }
+            now.ringing = Some(phone);
             (bell, to)
         };
         let doorbells = self.0.clone();
         let spawned = std::thread::Builder::new().name("doorbell-ring".into()).spawn(move || {
             let rang = bell.ring(&to, &ring);
+            {
+                let mut now = doorbells.now();
+                // Bluetooth was started anew meanwhile: that ring was given up
+                // then, and who is there now is another matter.
+                if !now.bell.as_ref().is_some_and(|b| Arc::ptr_eq(b, &bell)) {
+                    return;
+                }
+                now.ringing = None;
+            }
             drop(bell);
-            doorbells.now().ringing = false;
             if !rang {
                 // It isn't there after all.
                 doorbells.gone(&to);
+                doorbells.keys.missed(&phone);
             }
         });
         if spawned.is_err() {
-            self.0.now().ringing = false;
+            self.0.now().ringing = None;
         }
         spawned.is_ok()
     }
@@ -375,7 +404,9 @@ pub fn start(node: &Node) {
     let serve = |desk| crate::platform::doorbell::serve(IDS, desk);
     #[cfg(not(target_os = "macos"))]
     let serve = |desk| radio::serve(IDS, desk);
-    match Doorbells::new(Box::new(node.clone()), Box::new(changed), Box::new(serve)) {
+    // The window may be closed to the tray.
+    let asks = crate::bridge::app::request_activation;
+    match Doorbells::new(Box::new(node.clone()), Box::new(changed), Box::new(asks), Box::new(serve)) {
         Ok(doorbells) => {
             let hand = Hand(doorbells.clone());
             if DOORBELLS.set(doorbells).is_ok() {

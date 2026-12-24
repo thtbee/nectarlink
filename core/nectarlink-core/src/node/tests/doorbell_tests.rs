@@ -57,6 +57,7 @@ async fn a_visit_ends_the_wait_and_says_what_the_user_wants() {
     let (node, bluetooth) = start_pc(&dir).await;
     let shared = node.shared.clone();
     assert_eq!(shared.doorbell_wants(&IPHONE), Wants::default());
+    node.set_device_toggle(IPHONE, crate::unlock::TOGGLE, true).unwrap();
     let wants = Wants { ring: true, unlock: false };
     let comes = async {
         while *lock(&bluetooth.0) == 0 {
@@ -75,6 +76,68 @@ async fn a_visit_ends_the_wait_and_says_what_the_user_wants() {
     let late = node.ring_doorbell(IPHONE, unlock, Duration::from_millis(50)).await;
     assert!(matches!(late, Err(Error::Timeout)), "{late:?}");
     assert_eq!(shared.doorbell_wants(&IPHONE), Wants::default());
+    node.shutdown().await;
+}
+
+/// Bluetooth had taken the ring, and then didn't send it: nobody waits for an
+/// iPhone that never heard anything, and the next try rings at once.
+#[tokio::test]
+async fn a_ring_that_didnt_go_out_ends_the_wait() {
+    let dir = tempfile::tempdir().unwrap();
+    let (node, bluetooth) = start_pc(&dir).await;
+    let shared = node.shared.clone();
+    node.set_device_toggle(IPHONE, crate::unlock::TOGGLE, true).unwrap();
+    let (pc, rings) = (&node, &bluetooth.0);
+    let rung = || *lock(rings);
+    let fails = |before: usize| async move {
+        while *lock(rings) == before {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        pc.doorbell_missed(&IPHONE);
+    };
+    let started = std::time::Instant::now();
+    for wants in [Wants { ring: true, unlock: false }, Wants { ring: false, unlock: true }] {
+        let wake = node.ring_doorbell(IPHONE, wants, Duration::from_secs(20));
+        let (woken, ()) = tokio::join!(wake, fails(rung()));
+        assert!(matches!(woken, Err(Error::Offline)), "{woken:?}");
+        assert_eq!(shared.doorbell_wants(&IPHONE), Wants::default());
+    }
+
+    // The same at a Linux lock screen, for an iPhone that isn't expected back.
+    shared.store.record_left(&IPHONE, 1).unwrap();
+    assert!(!node.is_asleep(&IPHONE));
+    let challenge = nectarlink_protocol::LinuxUnlockChallenge {
+        pc: node.device_id(),
+        phone: IPHONE,
+        uid: 1000,
+        nonce: [4; 32],
+    };
+    let sign = node.linux_unlock_sign_when_awake(challenge);
+    let (signed, ()) = tokio::join!(sign, fails(rung()));
+    assert!(matches!(signed, Err(Error::Offline)), "{signed:?}");
+    assert!(started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
+    node.shutdown().await;
+}
+
+/// The iPhone isn't asked to unlock a PC that would refuse it.
+#[tokio::test]
+async fn nobody_is_rung_for_an_unlock_thats_switched_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let (node, bluetooth) = start_pc(&dir).await;
+    let wake = |unlock| node.ring_doorbell(IPHONE, Wants { ring: false, unlock }, Duration::from_millis(50));
+    let off = wake(true).await;
+    assert!(matches!(off, Err(Error::Denied)), "{off:?}");
+    node.set_device_toggle(IPHONE, crate::unlock::TOGGLE, true).unwrap();
+    node.set_reconnect(IPHONE, false).unwrap();
+    let stopped = wake(true).await;
+    assert!(matches!(stopped, Err(Error::Denied)), "{stopped:?}");
+    assert_eq!(*lock(&bluetooth.0), 0);
+    // Finding it still works, and so does unlocking once both are on.
+    assert!(matches!(wake(false).await, Err(Error::Timeout)));
+    node.set_reconnect(IPHONE, true).unwrap();
+    tokio::time::sleep(Duration::from_millis(2100)).await;
+    assert!(matches!(wake(true).await, Err(Error::Timeout)));
+    assert_eq!(*lock(&bluetooth.0), 2);
     node.shutdown().await;
 }
 
