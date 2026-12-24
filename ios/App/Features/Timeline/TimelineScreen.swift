@@ -24,7 +24,8 @@ struct TimelineScreen: View {
 
     var body: some View {
         List {
-            filters
+            // Over the list and not a row of it: a row cuts its corners round, and the first chip's with them.
+            Section {} header: { filters.textCase(nil) }
             if list.entries.isEmpty {
                 if let loaded = list.loaded {
                     NLEmpty(emptyText(loaded), icon: .timeline)
