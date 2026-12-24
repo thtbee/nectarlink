@@ -20,6 +20,8 @@ struct PhotoLibrary: Sendable {
 
     /// Where originals wait while the core sends them.
     let exports: URL
+    /// Told how far an original is on its way from iCloud, 0 to 1.
+    var fetched: @Sendable (Double) -> Void = { _ in }
 
     // MARK: IDs
 
@@ -56,10 +58,6 @@ struct PhotoLibrary: Sendable {
     func list(album: String?, before: Int64?, beforeID: String, limit: Int) throws -> [PhotoItem] {
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        if let before {
-            let end = Date(timeIntervalSince1970: Double(before + 1) / 1000)
-            options.predicate = NSPredicate(format: "creationDate < %@", end as NSDate)
-        }
         let assets: PHFetchResult<PHAsset>
         if let album {
             let found = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [Self.localIdentifier(album)], options: nil)
@@ -68,12 +66,24 @@ struct PhotoLibrary: Sendable {
         } else {
             assets = PHAsset.fetchAssets(with: options)
         }
-        let dated = (0..<assets.count).lazy.map { index in
+        let first = before.map { Self.first(of: assets.count, notAfter: $0) { Self.date(assets.object(at: $0)) } } ?? 0
+        let dated = (first..<assets.count).lazy.map { index in
             let asset = assets.object(at: index)
             return (id: Self.id(asset.localIdentifier), date: Self.date(asset), asset: asset)
         }
         return Self.page(dated, before: before, beforeID: beforeID, limit: limit) { ($0.id, $0.date) }
             .map { Self.item($0.asset, id: $0.id, date: $0.date) }
+    }
+
+    /// The first of `count` items, newest first, that isn't newer than `before`. Looks at few of
+    /// them, so the last page of a large library comes as soon as the first.
+    static func first(of count: Int, notAfter before: Int64, date: (Int) -> Int64) -> Int {
+        var low = 0, high = count
+        while low < high {
+            let middle = (low + high) / 2
+            if date(middle) > before { low = middle + 1 } else { high = middle }
+        }
+        return low
     }
 
     /// The first `limit` items after the given one. `items` are newest first, but those of one
@@ -102,15 +112,21 @@ struct PhotoLibrary: Sendable {
         return Array(page.prefix(limit))
     }
 
+    /// One without a date is the oldest: that's where Photos puts it, and the pages go by it.
     private static func date(_ asset: PHAsset) -> Int64 {
-        Int64(((asset.creationDate ?? asset.modificationDate)?.timeIntervalSince1970 ?? 0) * 1000)
+        Int64((asset.creationDate?.timeIntervalSince1970 ?? 0) * 1000)
     }
 
     private static func item(_ asset: PHAsset, id: String, date: Int64) -> PhotoItem {
-        let resource = original(asset)
+        let resources = PHAssetResource.assetResources(for: asset)
+        let resource = original(asset, in: resources)
         return PhotoItem(
-            id: id, name: resource?.originalFilename ?? "IMG", date: date, size: size(resource), width: UInt32(asset.pixelWidth), height: UInt32(asset.pixelHeight),
-            duration: asset.mediaType == .video ? UInt32(asset.duration * 1000) : nil, album: nil
+            id: id, name: resource.map { name($0, in: resources) } ?? "IMG", date: date, size: size(resource),
+            width: UInt32(asset.pixelWidth), height: UInt32(asset.pixelHeight),
+            duration: asset.mediaType == .video ? UInt32(asset.duration * 1000) : nil, album: nil,
+            // Photos changes this date for more than edits, so only for a photo that has some.
+            edited: asset.hasAdjustments ? asset.modificationDate.map { Int64($0.timeIntervalSince1970 * 1000) } : nil,
+            live: liveVideo(in: resources) != nil
         )
     }
 
@@ -176,13 +192,15 @@ struct PhotoLibrary: Sendable {
 
     /// `converts` says for a photo's file name ending whether it becomes a JPEG.
     private func open(_ id: String, converts: (String) -> Bool) -> FileToSend? {
-        guard let asset = assets([id]).first, let resource = Self.original(asset) else { return nil }
+        guard let asset = assets([id]).first else { return nil }
+        let resources = PHAssetResource.assetResources(for: asset)
+        guard let resource = Self.original(asset, in: resources) else { return nil }
         let folder = exports.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let file = folder.appending(path: "original", directoryHint: .notDirectory)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try Self.write(resource, to: file)
-            let name = Self.name(resource)
+            try write(resource, to: file)
+            let name = Self.name(resource, in: resources)
             let ending = (name as NSString).pathExtension.lowercased()
             if asset.mediaType == .image, converts(ending) {
                 let picture = folder.appending(path: "picture.jpg", directoryHint: .notDirectory)
@@ -198,41 +216,74 @@ struct PhotoLibrary: Sendable {
         }
     }
 
-    /// Takes away originals that were sent. The core never says when it's done with one, and
-    /// none takes longer than a day.
-    func clearExports(olderThan age: TimeInterval = 24 * 3600, now: Date = .now) {
-        let folders = (try? FileManager.default.contentsOfDirectory(at: exports, includingPropertiesForKeys: [.creationDateKey])) ?? []
-        for folder in folders {
-            let created = (try? folder.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast
-            if now.timeIntervalSince(created) > age { try? FileManager.default.removeItem(at: folder) }
+    /// The video of a Live Photo, for a PC that backs up videos.
+    func openLiveVideo(_ id: String) -> FileToSend? {
+        guard let asset = assets([id]).first else { return nil }
+        let resources = PHAssetResource.assetResources(for: asset)
+        guard let video = Self.liveVideo(in: resources) else { return nil }
+        let folder = exports.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let file = folder.appending(path: "video", directoryHint: .notDirectory)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try write(video, to: file)
+            return .path(name: Self.name(video, in: resources), path: file.path(percentEncoded: false), folder: nil)
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            return nil
         }
     }
 
-    private static func original(_ asset: PHAsset) -> PHAssetResource? {
-        let resources = PHAssetResource.assetResources(for: asset)
+    /// The core sent the original at `path`, or gave up on it: a backup of a large library
+    /// would fill the iPhone otherwise.
+    func isDone(_ path: String) {
+        let folder = URL(filePath: path, directoryHint: .notDirectory).deletingLastPathComponent()
+        guard folder.deletingLastPathComponent().standardizedFileURL == exports.standardizedFileURL else { return }
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Takes away originals from before `time`: nothing sends those any more once the app
+    /// started anew.
+    func clearExports(before time: Date) {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: exports, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        for folder in folders {
+            let created = (try? folder.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast
+            if created < time { try? FileManager.default.removeItem(at: folder) }
+        }
+    }
+
+    private static func original(_ asset: PHAsset, in resources: [PHAssetResource]) -> PHAssetResource? {
         let wanted: [PHAssetResourceType] = asset.mediaType == .video ? [.fullSizeVideo, .video] : [.fullSizePhoto, .photo]
         return wanted.lazy.compactMap { type in resources.first { $0.type == type } }.first ?? resources.first
     }
 
-    /// An edited photo's file is called "FullSizeRender.jpeg": it keeps the photo's own name.
-    private static func name(_ resource: PHAssetResource) -> String {
-        guard resource.type == .fullSizePhoto || resource.type == .fullSizeVideo else { return resource.originalFilename }
-        let asset = PHAsset.fetchAssets(withLocalIdentifiers: [resource.assetLocalIdentifier], options: nil).firstObject
-        let own = asset.map(PHAssetResource.assetResources)?.first { $0.type == .photo || $0.type == .video }?.originalFilename
-        guard let own else { return resource.originalFilename }
-        return (own as NSString).deletingPathExtension + "." + (resource.originalFilename as NSString).pathExtension
+    /// A Live Photo's video, with the photo's edits when it has some.
+    private static func liveVideo(in resources: [PHAssetResource]) -> PHAssetResource? {
+        resources.first { $0.type == .fullSizePairedVideo } ?? resources.first { $0.type == .pairedVideo }
     }
 
-    private static func write(_ resource: PHAssetResource, to file: URL) throws {
+    private static func name(_ resource: PHAssetResource, in resources: [PHAssetResource]) -> String {
+        let own = resources.first { $0.type == .photo || $0.type == .video }?.originalFilename
+        return name(resource.originalFilename, isEdited: [.fullSizePhoto, .fullSizeVideo, .fullSizePairedVideo].contains(resource.type), own: own)
+    }
+
+    /// An edited photo's file is called "FullSizeRender.jpeg": it keeps the photo's own name.
+    static func name(_ file: String, isEdited: Bool, own: String?) -> String {
+        guard isEdited, let own else { return file }
+        return (own as NSString).deletingPathExtension + "." + (file as NSString).pathExtension
+    }
+
+    private func write(_ resource: PHAssetResource, to file: URL) throws {
         let options = PHAssetResourceRequestOptions()
         options.isNetworkAccessAllowed = true
+        let fetched = fetched
+        options.progressHandler = { fetched($0) }
         let done = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var failure: (any Error)?
         PHAssetResourceManager.default().writeData(for: resource, toFile: file, options: options) { error in
             failure = error
             done.signal()
         }
-        guard done.wait(timeout: .now() + exportLimit) == .success else { throw CocoaError(.fileReadUnknown) }
+        guard done.wait(timeout: .now() + Self.exportLimit) == .success else { throw CocoaError(.fileReadUnknown) }
         if let failure { throw failure }
     }
 
@@ -288,9 +339,10 @@ struct PhotoLibrary: Sendable {
         options.fetchLimit = limit
         return Self.all(PHAsset.fetchAssets(with: options)).reversed().compactMap { asset in
             guard let preview = Self.jpeg(asset, side: Self.previewSide, limit: Self.previewLimit) else { return nil }
-            let resource = Self.original(asset)
+            let resources = PHAssetResource.assetResources(for: asset)
+            let resource = Self.original(asset, in: resources)
             return Photo(
-                id: Self.id(asset.localIdentifier), name: resource.map(Self.name) ?? "IMG", size: Self.size(resource),
+                id: Self.id(asset.localIdentifier), name: resource.map { Self.name($0, in: resources) } ?? "IMG", size: Self.size(resource),
                 taken: Self.date(asset) / 1000, screenshot: asset.mediaSubtypes.contains(.photoScreenshot), thumb: preview
             )
         }

@@ -28,6 +28,7 @@ enum ScreenMap {
         case .connection: ConnectionScreen()
         case .files: FilesSettingsScreen()
         case .onPC(let thing): OnPCScreen(thing: thing)
+        case .backup: BackupScreen()
         case .shortcuts: ShortcutsScreen()
         case .help: HelpScreen()
         case .doctor: DoctorScreen()

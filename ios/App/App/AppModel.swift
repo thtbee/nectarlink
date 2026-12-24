@@ -74,6 +74,8 @@ final class AppModel {
     let unlockDesk = UnlockDesk()
     /// What of this iPhone its PCs may look at.
     let access: PCAccess
+    /// How the PCs' backups of this iPhone's photos are going.
+    let backup: BackupCenter
     /// File transfers, newest first: running ones and the latest finished.
     private(set) var transfers: [Transfer] = []
     /// The last thing that didn't work, until it's shown and put away.
@@ -116,6 +118,7 @@ final class AppModel {
         self.defaults = defaults
         self.shared = shared
         access = PCAccess(defaults: defaults)
+        backup = BackupCenter(defaults: defaults)
         selectedID = defaults.string(forKey: Self.selectedKey)
         deviceName = defaults.string(forKey: Self.nameKey) ?? ThisDevice.defaultName
         usesMobileData = defaults.bool(forKey: Self.mobileDataKey)

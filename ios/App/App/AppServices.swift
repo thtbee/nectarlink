@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import BackgroundTasks
 import Contacts
 import Foundation
 import LocalAuthentication
@@ -74,6 +75,11 @@ final class AppServices {
         default: break
         }
         TransferCenter.shared.attach(model, router: router) {}
+        // A PC that copies for as long as the test looks.
+        model.backup.attach(pcs: { [model] in model.pcs }, ask: { [model] pc in
+            await model.apply([.photoBackup(id: pc, backup: PreviewModel.backup(.copying, left: 12))])
+        })
+        model.observe { [model] in model.backup.note($0) }
         FilesPreview.prepare(model, router)
         MirrorPreview.prepare(model, router)
     }
@@ -87,7 +93,11 @@ final class AppServices {
         let desk = model.unlockDesk, arrivals = model.arrivals, notifier = model.notifier
         let access = model.access
         let ringer = ringer, notes = notes, book = book
-        let photos = PhotoLibrary(exports: .temporaryDirectory.appending(path: "photos", directoryHint: .isDirectory))
+        let backup = model.backup
+        let photos = PhotoLibrary(
+            exports: .temporaryDirectory.appending(path: "photos", directoryHint: .isDirectory),
+            fetched: { fraction in Task { @MainActor in backup.fetched(fraction) } }
+        )
         self.photos = photos
         // `UserDefaults` may be read on any thread, only its type doesn't say so.
         nonisolated(unsafe) let sharedDefaults = defaults
@@ -116,7 +126,8 @@ final class AppServices {
                     arrivals.add(arrival)
                     Self.notify(notifier, arrival, opens: .home)
                 },
-                photosAskedFor: { access.photosWereAskedFor() },
+                // A backup says so itself.
+                photosAskedFor: { if !backup.isActive { access.photosWereAskedFor() } },
                 mirrorAskedFor: { MirrorCenter.shared.requested($0) },
                 mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0) },
                 wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
@@ -227,7 +238,13 @@ final class AppServices {
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
         let mirror = MirrorCenter.shared
-        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen }
+        let backup = model.backup
+        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen || backup.holdsNodeAwake }
+        backup.attach(
+            pcs: { [model] in model.pcs }, ask: { [model] pc in try await model.attempt { try await $0.photoBackupNow(peer: pc) } },
+            workBegan: { lifecycle.workBegan() }, workEnded: { lifecycle.workEnded() }
+        )
+        backup.planChanged = { [weak self] in self?.planBackup() }
         mirror.attach(
             model, openScreen: { [router] in router.sheet = .showScreen($0) },
             notify: { [notifier = model.notifier] pc, title, text in notifier.post(id: "mirror:\(pc)", title: title, body: text, opens: .home) },
@@ -266,8 +283,8 @@ final class AppServices {
         networkWatch = NetworkWatch { [weak self] networks in
             DispatchQueue.main.async { self?.moved(to: networks) }
         }
-        let photos = photos
-        Task.detached(priority: .background) { photos.clearExports() }
+        let photos = photos, start = Date.now
+        Task.detached(priority: .background) { photos.clearExports(before: start) }
         UIDevice.current.isBatteryMonitoringEnabled = true
         let center = NotificationCenter.default
         for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification, .NSProcessInfoPowerStateDidChange] {
@@ -289,6 +306,7 @@ final class AppServices {
     func scene(isActive: Bool, isBackground: Bool) {
         guard !isPreview else { return }
         if isBackground {
+            planBackup()
             lifecycle.disappeared()
             return
         }
@@ -303,6 +321,31 @@ final class AppServices {
         }
         // "Local Network" may have been turned on: only looking again tells.
         if networkRefused, model.node != nil { discovery?.start() }
+    }
+
+    // MARK: Photo backup
+
+    /// Asks iOS for time while the iPhone charges, if a PC backs up its photos.
+    private func planBackup() {
+        let backup = model.backup
+        let isWanted = backup.runsWhileCharging && backup.isUsed && model.access.isShared(.photos)
+        BackupTask.plan(after: isWanted ? backup.restAfter : nil)
+    }
+
+    /// iOS gave the app time while the iPhone charges.
+    func backUp(_ task: BGProcessingTask) {
+        let backup = model.backup
+        guard !isPreview, backup.runsWhileCharging, model.access.isShared(.photos) else {
+            task.setTaskCompleted(success: true)
+            return
+        }
+        // iOS says nowhere on which thread it calls this.
+        task.expirationHandler = { @Sendable in Task { @MainActor in backup.stop() } }
+        Task {
+            let isThrough = await backup.backUpWhileCharging()
+            planBackup()
+            task.setTaskCompleted(success: isThrough)
+        }
     }
 
     /// A link opened the app.
@@ -349,6 +392,7 @@ final class AppServices {
 
     private func note(_ event: Event) {
         pairing.note(event)
+        model.backup.note(event)
         switch event {
         case .lanAnnouncementChanged: announce()
         case .transfer(let transfer): TransferCenter.shared.apply(transfer)
