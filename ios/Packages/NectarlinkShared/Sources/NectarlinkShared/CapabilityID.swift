@@ -166,6 +166,10 @@ public enum CapabilityID {
     /// Share. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
     public static let diagReport = "diag.report"
 
+    /// Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`). Sent by pc/windows,
+    /// pc/linux, pc/macos.
+    public static let doorbell = "doorbell"
+
     /// Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux,
     /// pc/macos.
     public static let elevatedUsb = "elevated.usb"
@@ -658,6 +662,7 @@ public enum CapabilityID {
         deviceRing,
         diagLink,
         diagReport,
+        doorbell,
         elevatedUsb,
         filesBrowse,
         filesTransfer,

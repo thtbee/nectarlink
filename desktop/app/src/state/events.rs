@@ -313,6 +313,9 @@ impl AppState {
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
             | NodeEvent::ProximityAsked { .. }
+            // crate::doorbell acts on them.
+            | NodeEvent::DoorbellChanged { .. }
+            | NodeEvent::Visited { .. }
             // Only a phone that sleeps gets them.
             | NodeEvent::TooOldChanged { .. }
             | NodeEvent::NetworkStuck

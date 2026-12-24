@@ -427,6 +427,7 @@ impl Shared {
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
         self.bridges.forget(peer);
+        self.doorbell.gone(peer);
         lock(&self.remote).remove_peer(peer);
         // The session was taken out above, so `on_session_end` leaves this
         // here: a one-time "show my screen", say, must not outlive the pairing.

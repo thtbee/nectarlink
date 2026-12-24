@@ -210,6 +210,11 @@ pub enum Event {
         id: String,
         too_old: bool,
     },
+    /// iPhone: a paired PC ended the doorbell, or this iPhone did (`end_doorbell`).
+    /// Its key and its Bluetooth accessory can go.
+    DoorbellEnded {
+        id: String,
+    },
     /// iPhone, after `resume`: the new sockets don't work. Shut the node down and start
     /// it again.
     NetworkStuck,

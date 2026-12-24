@@ -53,6 +53,22 @@ impl NectarlinkNode {
         self.node.lan_peer_lost(&id);
     }
 
+    /// Asks the PC `id`, which has to be connected, for a doorbell key and returns it:
+    /// 32 bytes for the app to keep, out of reach of other apps. The PC can be found over
+    /// Bluetooth for the next three minutes. `Unsupported` when it has none, `Denied`
+    /// while its Bluetooth is off.
+    pub async fn doorbell_setup(&self, id: String) -> Result<Vec<u8>> {
+        let (node, pc) = (self.node.clone(), parse_id(&id)?);
+        Ok(self.run(async move { node.doorbell_setup(pc).await }).await?.to_vec())
+    }
+
+    /// Ends the doorbell with the PC `id`; one that isn't connected hears it when it next
+    /// is. `Event::DoorbellEnded` follows.
+    pub async fn end_doorbell(&self, id: String) -> Result<()> {
+        let (node, pc) = (self.node.clone(), parse_id(&id)?);
+        Ok(self.run(async move { node.end_doorbell(pc).await }).await?)
+    }
+
     /// How the PC `id`'s Bluetooth bridge to this iPhone stands, as it last said.
     /// `Event::Capabilities` comes when that changes what works.
     pub fn bridge_state(&self, id: String) -> Result<BridgeState> {

@@ -149,6 +149,7 @@ class CoreStateEventsTest {
         Event.PcMirrorSecureScreen(PC, true, false),
         Event.ProximityAsked(PC),
         Event.TooOldChanged(PC, true),
+        Event.DoorbellEnded(PC),
         Event.NetworkStuck,
         Event.LanAnnouncementChanged,
         // Test calls of a PC's audio: Core plays and ends them; the state is left alone.

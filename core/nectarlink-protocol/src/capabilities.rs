@@ -164,6 +164,10 @@ pub const DIAG_LINK: &str = "diag.link";
 /// Share. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
 pub const DIAG_REPORT: &str = "diag.report";
 
+/// Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`). Sent by pc/windows,
+/// pc/linux, pc/macos.
+pub const DOORBELL: &str = "doorbell";
+
 /// Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux, pc/macos.
 pub const ELEVATED_USB: &str = "elevated.usb";
 
@@ -645,6 +649,7 @@ pub const ALL: &[&str] = &[
     DEVICE_RING,
     DIAG_LINK,
     DIAG_REPORT,
+    DOORBELL,
     ELEVATED_USB,
     FILES_BROWSE,
     FILES_TRANSFER,

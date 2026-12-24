@@ -28,6 +28,7 @@ mod audio;
 mod clipboard;
 mod communications;
 mod controls;
+mod doorbell;
 mod files;
 mod harness;
 mod history;
