@@ -20,14 +20,14 @@ SETS = {
         ("swarm's end", [("third_party/swarm-discovery/src/heard.rs", "self.swarm.len() >= MAX_SWARM", "false")], LIB, "the_swarm_has_only_so_many_members"),
         ("PAM waiting line", [("desktop/pam-unlock/src/relay.rs", "WAITING_WITHIN: Duration = Duration::from_secs(2)", "WAITING_WITHIN: Duration = Duration::from_secs(20)")], PAM, "a_relay_that_says_nothing_holds_no_line"),
     ]),
-    "w46a": ("69d3e49e8", [
+    "w46a": ("d6aa30b2e8ab7806c1d464b419d15605807a1231", [
         ("A1", [(HELPER, "ANSWER_WITHIN: Duration = Duration::from_secs(2)", "ANSWER_WITHIN: Duration = Duration::from_secs(3600)")], TWO, "a_sender_that_takes_no_answers_holds_nothing_up"),
         ("A2, text", [(HELPER, "    if !still_may() {", "    if false {")], TWO, "what_waits_its_turn_ends_with_the_key_and_the_pairing"),
         ("A2, link's pace", [("core/nectarlink-core/src/actions.rs", "} else if !still_may() {", "} else if false && !still_may() {")], TWO, "a_link_that_waits_for_its_pace_ends_with_the_pairing"),
         ("A3", [(HELPER, "lock(&shared.send_helpers.turns).entry(peer)", "lock(&shared.send_helpers.turns).entry(DeviceId([0; 32]))")], TWO, "devices_dont_wait_for_each_other"),
         ("A4", [(HELPER, "            grants.retain(|_, grant| self.store.is_paired(&grant.peer).unwrap_or(true));\n", "")], LIB, "a_device_that_is_gone_keeps_no_key_from_another"),
     ]),
-    "w46b": ("69d3e49e8", [
+    "w46b": ("d6aa30b2e8ab7806c1d464b419d15605807a1231", [
         ("A5, share door", "3f5e28bd7", TWO, "a_flood_of_strangers_changes_nothing"),
         ("neon A-4, the lock", [(HELPER, "lock(&self.send_helpers.telling).entry(pc).or_default().clone()", "Arc::new(tokio::sync::Mutex::new(()))")], TWO, "the_last_word_about_a_key_counts"),
         ("neon A-4, the row", [("core/nectarlink-core/src/store/peers.rs", " AND value = 'none'", "")], TWO, "the_last_word_about_a_key_counts"),

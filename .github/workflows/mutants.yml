@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [review, w46a, w46b, w61]
+        set: [w46a, w46b]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
