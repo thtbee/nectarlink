@@ -5,7 +5,10 @@
 
 use std::{
     collections::HashSet,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -56,7 +59,7 @@ pub fn serve(ids: Ids, desk: Arc<dyn Desk>) -> Result<Box<dyn Bell>, CantServe> 
     };
     let ring = characteristic(&provider, ids.ring, GattCharacteristicProperties::Notify)?;
     let hello = characteristic(&provider, ids.hello, GattCharacteristicProperties::Write)?;
-    let bell = WindowsBell { provider, ring, hello, tokens: Mutex::default() };
+    let bell = WindowsBell { provider, ring, hello, tokens: Mutex::default(), found: AtomicBool::new(false) };
     bell.listen(desk).map_err(failed)?;
     bell.advertise(false).map_err(failed)?;
     Ok(Box::new(bell))
@@ -90,6 +93,8 @@ struct WindowsBell {
     hello: GattLocalCharacteristic,
     /// For the events' removal: hellos, who listens.
     tokens: Mutex<Option<[i64; 2]>>,
+    /// Anyone may find this PC.
+    found: AtomicBool,
 }
 
 /// What Windows calls the device of a session.
@@ -192,6 +197,9 @@ impl WindowsBell {
 
 impl Bell for WindowsBell {
     fn show(&self, on: bool) {
+        if self.found.swap(on, Ordering::SeqCst) == on {
+            return;
+        }
         if let Err(e) = self.advertise(on) {
             tracing::warn!(error = %e, on, "can't change whether iPhones find this PC");
         }

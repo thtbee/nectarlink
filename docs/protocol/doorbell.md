@@ -23,8 +23,9 @@ t = "doorbell.offer"   b = { key: bytes }   32 random bytes
 
 The PC answers `busy` while its Bluetooth is off and `unsupported` when it has
 none that can do this. With its answer the PC can be found over Bluetooth for
-three minutes, by the service below. After that it only takes connections from
-devices it's bonded with.
+three minutes, by the service below. After that it's still advertised, as
+connectable but not to be found, so an iPhone that was there before connects.
+(macOS has one way of advertising only: there it's the same all the time.)
 
 The PC uses the key once it hears something made with it. Until then a key
 from before still counts, so a setup that isn't finished breaks nothing.
@@ -45,7 +46,9 @@ every PC.
 | Ring | `8785472e-418d-4a40-9b58-fb6b884b0af1` | notify, PC → iPhone |
 | Hello | `345adffc-753d-4349-9086-27e32313c8e3` | write, iPhone → PC |
 
-Both need an encrypted link, so the two are bonded.
+Both need an encrypted link, so the two are bonded. A PC that doesn't know a
+hello answers the write with the error `0x80` (some versions of BlueZ turn that
+into another one).
 
 After each connection the iPhone turns notifications on for Ring, then writes
 Hello. That's how the PC knows which of its paired iPhones this is: iOS changes

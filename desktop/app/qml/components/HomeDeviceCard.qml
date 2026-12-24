@@ -20,8 +20,11 @@ HomeCardFrame {
     readonly property string linkLine: reconnecting ? qsTranslate("HomePage", "Looking for %1…").arg(home.name) : home.linkText()
     // An iPhone whose app isn't open: nothing to fix, only a word on when it's back.
     readonly property bool asleep: home.asleep && !removed && !reconnecting
-    readonly property string asleepLine: Iphone.asleepNote(home.kind)
+    readonly property string asleepLine: Iphone.asleepNote(home.kind, home.deviceId)
     readonly property bool iphone: Iphone.is(home.deviceId)
+    // Also after so long that it no longer counts as asleep.
+    readonly property bool canWake: !home.online && home.reconnect && !removed && Iphone.canWake(home.deviceId)
+    readonly property bool waking: canWake && Iphone.waking(home.deviceId)
     readonly property string removedLine: qsTranslate("HomePage", "Removed on %1. Pair again or remove it.").arg(home.name)
 
     Timer { id: tryAgain; interval: 6000 }
@@ -107,7 +110,8 @@ HomeCardFrame {
                 id: deviceRowActions
                 objectName: "deviceRowActions"
                 // The width of all of them in one row.
-                readonly property real natural: (rowDisconnect.visible ? rowDisconnect.implicitWidth : 0)
+                readonly property real natural: (rowWake.visible ? rowWake.implicitWidth : 0)
+                    + (rowDisconnect.visible ? rowDisconnect.implicitWidth : 0)
                     + (rowOffline.visible ? rowOffline.implicitWidth : 0)
                     + (rowDisconnect.visible && rowOffline.visible ? spacing : 0)
                 width: deviceRow.inline ? Math.ceil(natural) : deviceRow.width
@@ -118,6 +122,17 @@ HomeCardFrame {
                 // comes and goes (see deviceOfflineActions): the outer end of the row
                 // beside the name, the start of a row of its own under it.
                 layoutDirection: deviceRow.inline ? Qt.RightToLeft : Qt.LeftToRight
+                Button {
+                    id: rowWake
+                    objectName: "rowWakeButton"
+                    visible: deviceFrame.canWake
+                    width: Math.min(implicitWidth, deviceRow.width)
+                    variant: "tonal"
+                    size: "sm"
+                    busy: deviceFrame.waking
+                    text: qsTranslate("HomePage", "Wake")
+                    onClicked: IphoneBluetooth.wake(home.deviceId, false)
+                }
                 Button {
                     id: rowOffline
                     objectName: "rowOfflineButton"
@@ -289,6 +304,32 @@ HomeCardFrame {
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone
                 text: deviceFrame.removed ? deviceFrame.removedLine : deviceFrame.asleepLine
+            }
+
+            // Asleep, with its doorbell set up: opened from here.
+            Flow {
+                objectName: "deviceAsleepActions"
+                width: parent.width
+                spacing: 8
+                visible: deviceFrame.canWake
+                Button {
+                    objectName: "wakeButton"
+                    width: Math.min(implicitWidth, parent.width)
+                    variant: "tonal"
+                    size: "sm"
+                    busy: deviceFrame.waking
+                    text: qsTranslate("HomePage", "Wake")
+                    onClicked: IphoneBluetooth.wake(home.deviceId, false)
+                }
+                Button {
+                    objectName: "wakeRingButton"
+                    width: Math.min(implicitWidth, parent.width)
+                    variant: "text"
+                    size: "sm"
+                    enabled: !deviceFrame.waking
+                    text: qsTranslate("HomePage", "Find phone")
+                    onClicked: IphoneBluetooth.wake(home.deviceId, true)
+                }
             }
 
             // Offline: what to do about it, on a row of its own

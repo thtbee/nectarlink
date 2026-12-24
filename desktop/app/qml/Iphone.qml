@@ -35,7 +35,9 @@ QtObject {
         return asleep(deviceId) ? asleepWord : word
     }
     // The line under a card that says "Asleep".
-    function asleepNote(kind) {
+    function asleepNote(kind, deviceId) {
+        if (deviceId && wakes(deviceId))
+            return qsTr("Wakes when you send it something.")
         return kind === "tablet" ? qsTr("Connects when you open NectarLink on your iPad.")
                                  : qsTr("Connects when you open NectarLink on your iPhone.")
     }
@@ -46,6 +48,40 @@ QtObject {
     // What to do about it, on a page that needs the device awake.
     function wakeHint(name) {
         return qsTr("Open NectarLink on %1 to go on.").arg(name)
+    }
+
+    // ---- The doorbell: this PC wakes its app over Bluetooth ----
+
+    // How it stands (crate::doorbell::view), or null for a device without one.
+    function doorbell(deviceId) {
+        void IphoneBluetooth.revision
+        try { return JSON.parse(IphoneBluetooth.doorbell(deviceId || "") || "null") } catch (e) { return null }
+    }
+    // It can be woken: it's set up. Whether it's in range shows when it's tried.
+    function canWake(deviceId) {
+        const d = doorbell(deviceId)
+        return d !== null && d.set
+    }
+    // It's in range too, so what's sent wakes it.
+    function wakes(deviceId) {
+        const d = doorbell(deviceId)
+        return d !== null && d.set && d.status === "near"
+    }
+    function waking(deviceId) {
+        const d = doorbell(deviceId)
+        return d !== null && d.waking
+    }
+    // How it stands, in a sentence for its row.
+    function doorbellWords(deviceId) {
+        const d = doorbell(deviceId)
+        if (!d || !d.set)
+            return qsTr("What you send arrives with its app closed. Turn it on in NectarLink on the iPhone, on this PC's page.")
+        switch (d.status) {
+        case "near": return qsTr("On. The iPhone is in range.")
+        case "bluetoothOff": return qsTr("On, but this PC's Bluetooth is off.")
+        case "noBluetooth": return qsTr("On, but this PC can't be reached over Bluetooth now.")
+        }
+        return qsTr("On. The iPhone isn't in range now.")
     }
 
     // ---- Over Bluetooth: what it gives with no app open ----

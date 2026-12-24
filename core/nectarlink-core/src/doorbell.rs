@@ -427,6 +427,17 @@ impl Shared {
         wants.filter(|(_, until)| *until > Instant::now()).map(|(wants, _)| wants).unwrap_or_default()
     }
 
+    /// Rings `phone` so its owner can unlock this PC, which waits `within` for
+    /// that. False when it can't be rung.
+    pub(crate) fn call_for_unlock(&self, phone: &DeviceId, within: Duration) -> bool {
+        if !self.doorbell_is_set(phone) {
+            return false;
+        }
+        let wants = Wants { ring: false, unlock: true };
+        lock(&self.doorbell.paces).entry(*phone).or_default().wants = Some((wants, Instant::now() + within));
+        self.ring_once(phone)
+    }
+
     /// Wakes `phone` for the user and waits until it came, `within` at most.
     pub(crate) async fn ring_doorbell(&self, phone: DeviceId, wants: Wants, within: Duration) -> Result<()> {
         if self.session(&phone).is_some() {

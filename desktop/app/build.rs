@@ -72,6 +72,7 @@ const QML: &[&str] = &[
     "qml/components/PageHost.qml",
     "qml/components/DoctorSheet.qml",
     "qml/components/WebShareSheet.qml",
+    "qml/components/DoorbellPairingSheet.qml",
     "qml/components/IphoneBluetoothSheet.qml",
     "qml/components/ShareToSheet.qml",
     "qml/components/WhatsNewPanel.qml",
@@ -957,6 +958,7 @@ fn main() {
         build_macos_status_item();
         build_macos_notify();
         build_macos_beacon();
+        build_macos_doorbell();
         build_macos_sysext();
         build_macos_vcam();
         println!("cargo:rustc-link-lib=framework=Accelerate");
@@ -1088,6 +1090,15 @@ fn build_macos_beacon() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_beacon");
+}
+
+fn build_macos_doorbell() {
+    println!("cargo::rerun-if-changed=cpp/mac_doorbell.mm");
+    cc::Build::new()
+        .file("cpp/mac_doorbell.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_doorbell");
 }
 
 fn build_macos_sysext() {

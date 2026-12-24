@@ -69,7 +69,7 @@ impl Store {
 
     /// The key shared with `peer`, once it was heard of.
     pub(crate) fn doorbell_key(&self, peer: &DeviceId) -> Result<Option<[u8; 32]>> {
-        let stored = self.with(|c| Ok(text(c, &at(KEY, peer))?))?;
+        let stored = self.with(|c| text(c, &at(KEY, peer)))?;
         Ok(stored.and_then(|value| self.opened_secret(&value)))
     }
 
@@ -80,7 +80,7 @@ impl Store {
             return Ok(());
         }
         let value = self.sealed_secret(key)?;
-        self.with(|c| Ok(put(c, &at(NEW_KEY, peer), &value)?))
+        self.with(|c| put(c, &at(NEW_KEY, peer), &value))
     }
 
     /// The key for `peer` and the counter of the next ring, which counts as sent
@@ -108,7 +108,7 @@ impl Store {
         })?;
         let open = |value: &Option<String>| value.as_deref().and_then(|v| self.opened_secret(v));
         if let Some(count) = open(&key).and_then(|key| check(&key, heard)) {
-            self.with(|c| Ok(put(c, &at(HEARD, peer), &count.to_string())?))?;
+            self.with(|c| put(c, &at(HEARD, peer), &count.to_string()))?;
             return Ok(Some(Heard::KeyInUse));
         }
         let Some(count) = open(&new).and_then(|new| check(&new, 0)) else { return Ok(None) };
@@ -125,7 +125,7 @@ impl Store {
     }
 
     pub(crate) fn forget_doorbell(&self, peer: &DeviceId) -> Result<()> {
-        self.with(|c| Ok(drop_kinds(c, &KINDS, peer)?))
+        self.with(|c| drop_kinds(c, &KINDS, peer))
     }
 
     /// Whether `peer` hasn't heard yet that its doorbell ended.
@@ -137,18 +137,18 @@ impl Store {
         if owed && !self.is_paired(peer)? {
             return Ok(());
         }
-        self.with(|c| Ok(if owed { put(c, &at(ENDED, peer), "1")? } else { drop_kinds(c, &[ENDED], peer)? }))
+        self.with(|c| if owed { put(c, &at(ENDED, peer), "1") } else { drop_kinds(c, &[ENDED], peer) })
     }
 
     /// When the newest thing waiting to be sent to `peer` was queued.
     pub(crate) fn newest_waiting(&self, peer: &DeviceId, now_ms: i64) -> Result<Option<i64>> {
         self.with(|c| {
-            Ok(c.query_row(
+            c.query_row(
                 "SELECT MAX(created_at) FROM send_queue WHERE peer_id = ?1 AND status = 'waiting'
                  AND NOT (error_msg IS ?2 AND next_retry_ms > ?3)",
                 params![peer.to_string(), UNREADABLE, now_ms],
                 |r| r.get(0),
-            )?)
+            )
         })
     }
 }
