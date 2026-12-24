@@ -174,6 +174,20 @@ struct NodeLifecycleTests {
         try await eventually { node.noted == ["suspend"] }
     }
 
+    /// iOS started the app for a backup, with nobody looking.
+    @Test func timeFromIOSStartsItWithoutAScreen() async throws {
+        try ranBefore()
+        let node = FakeNode()
+        let lifecycle = makeLifecycle([node])
+        var works = true
+        lifecycle.holdsNodeAwake = { works }
+        await lifecycle.workBegan()
+        #expect(model.node === node && node.noted.isEmpty)
+        works = false
+        lifecycle.workEnded()
+        try await eventually { node.noted == ["suspend"] }
+    }
+
     @Test func aFailedStartIsTriedOnceMoreThenSaid() async throws {
         try ranBefore()
         let node = FakeNode()
