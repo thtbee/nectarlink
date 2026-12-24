@@ -238,7 +238,7 @@ final class AppServices {
             photos: PCAccess.isShared(.photos, in: defaults),
             contacts: PCAccess.isShared(.contacts, in: defaults),
             screen: IOSCapabilities.showsScreen,
-            camera: CameraAccess.hasCamera
+            camera: CaptureCamera.hasCamera
         )
     }
 
