@@ -28,7 +28,14 @@ struct SharedFoldersSection: View {
                 HStack(spacing: 0) {
                     NLRow(folder.name, icon: .folder)
                     NLIconButton(.remove, label: String(localized: "folders.stop", defaultValue: "Stop sharing \(folder.name)")) {
-                        shared.remove(folder.id)
+                        do {
+                            try shared.remove(folder.id)
+                        } catch {
+                            fail(String(
+                                localized: "folders.stop_failed",
+                                defaultValue: "\(folder.name) is closed for your PCs now, but your iPhone couldn't save that. Free up some space, then open this page again."
+                            ))
+                        }
                         folders = shared.folders
                     }
                     .padding(.trailing, NLSpace.xxs)
@@ -38,7 +45,10 @@ struct SharedFoldersSection: View {
             NLRow(String(localized: "folders.add", defaultValue: "Share another folder"), icon: .add) { isPicking = true }
                 .accessibilityIdentifier("folders.add")
         }
-        .onAppear { folders = shared.folders }
+        .onAppear {
+            try? shared.settle()
+            folders = shared.folders
+        }
         .fileImporter(isPresented: $isPicking, allowedContentTypes: [.folder], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             for url in urls {

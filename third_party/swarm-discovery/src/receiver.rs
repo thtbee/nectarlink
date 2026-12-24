@@ -1,5 +1,5 @@
 use crate::{
-    heard::{DnsSd, Heard},
+    heard::{DnsSd, Heard, MAX_DNS_SD_PER_PACKET},
     sender::MdnsMsg,
     Peer, TxtData,
 };
@@ -204,12 +204,12 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
                 continue;
             }
         };
-        found_hosts.insert(name);
         // Without its interface, an address of this kind leads nowhere. Bonjour always
-        // names one.
+        // names one, also when it leaves the others out: then the packet's sender counts.
         if matches!(ip, IpAddr::V6(ip) if ip.is_unicast_link_local()) {
             continue;
         }
+        found_hosts.insert(name);
         for (port, peer_id) in peer_ports.get(name).map(|x| &**x).unwrap_or(&[]) {
             peer_addrs
                 .entry(peer_id.clone())
@@ -241,7 +241,9 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
     );
     // A member of the swarm that says where it is stays, whatever its lifetime.
     leaving.retain(|id| !peer_addrs.contains_key(id) || lifetimes.contains_key(id));
-    for id in &leaving {
+    // Of one packet no more than a few: each name nobody heard before can cost another one its
+    // place and be told on, and one packet has room for dozens.
+    for id in leaving.iter().take(MAX_DNS_SD_PER_PACKET) {
         heard.dns_sd.push(DnsSd {
             id: id.clone(),
             entry: None,
@@ -261,6 +263,7 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
             txt,
         };
         match lifetimes.get(&peer_id) {
+            Some(_) if heard.dns_sd.len() >= MAX_DNS_SD_PER_PACKET => {}
             Some(ttl) => heard.dns_sd.push(DnsSd {
                 id: peer_id,
                 entry: Some((peer, Duration::from_secs((*ttl).into()))),

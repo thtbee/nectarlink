@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Foundation
+import NectarlinkShared
 import Observation
 
 /// The desk clock's to-do list, in the app's own folder: never sent to a PC, never in a backup.
@@ -27,14 +28,22 @@ final class DeskTaskStore {
     /// The last tasks taken off, for Undo.
     private(set) var removed: [(index: Int, task: DeskTask)] = []
 
-    @ObservationIgnored private let file: URL?
+    @ObservationIgnored private let kept: KeptFile<[DeskTask]>
+    /// What's in the file is in `tasks`.
+    @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private let reminders: (any DeskReminding)?
 
     init(file: URL?, reminders: (any DeskReminding)? = nil) {
-        self.file = file
+        kept = KeptFile(file, empty: [])
         self.reminders = reminders
-        guard let file, let data = try? Data(contentsOf: file) else { return }
-        tasks = (try? JSONDecoder().decode([DeskTask].self, from: data)) ?? []
+        load()
+    }
+
+    /// Reads the list if that didn't work yet. What was added meanwhile comes after it.
+    private func load() {
+        guard !isLoaded, let before = kept.value else { return }
+        isLoaded = true
+        tasks = before + tasks.filter { task in !before.contains { $0.id == task.id } }
     }
 
     var open: Int { tasks.count { !$0.isDone } }
@@ -105,24 +114,15 @@ final class DeskTaskStore {
     }
 
     private func change(_ edit: (inout [DeskTask]) -> Void) {
+        load()
         var next = tasks
         edit(&next)
         guard next != tasks else { return }
         tasks = next
-        save()
+        // Without the rest of the list, its reminders would be taken for deleted ones.
+        guard isLoaded else { return }
+        _ = try? kept.change { [next] in $0 = next }
         reminders?.schedule(next)
-    }
-
-    private func save() {
-        guard var file, let data = try? JSONEncoder().encode(tasks) else { return }
-        #if os(iOS)
-        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? file.setResourceValues(values)
-        #else
-        try? data.write(to: file, options: .atomic)
-        #endif
     }
 }
 

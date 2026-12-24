@@ -14,6 +14,10 @@ Yes. The desktop and Android apps and the CLI are licensed under [GPL-3.0-or-lat
 
 No. NectarLink works with any Android phone or tablet running Android 8.0 (API 26) or newer, regardless of manufacturer (Samsung, Google Pixel, Xiaomi, OnePlus, Motorola, Sony, Nothing, Asus, Oppo, Realme, Vivo, Huawei, and others).
 
+### Does NectarLink work with an iPhone?
+
+An iPhone app is being built and isn't out yet. It sends files, photos, links and text both ways, controls the PC, and unlocks it with Face ID. iOS stops an app when you leave it, so the PC keeps what you send until you open NectarLink on the iPhone. [NectarLink on iPhone](iphone.md) has the details.
+
 ## Networking and Connectivity
 
 ### Do my phone and PC have to be on the same Wi-Fi network?
