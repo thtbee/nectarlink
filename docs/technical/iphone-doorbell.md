@@ -122,11 +122,11 @@ Nothing below is proven yet.
 | 13 | Windows and macOS: a second phone that isn't paired touches the service ten times in a row. How often does the system ask, and does it stop after a no? | If it doesn't stop: run the service only while something waits, or turn it off for a while after a no |
 | 14 | Linux: BlueZ asks with a number for a real iPhone, also on an adapter from before Bluetooth 4.2 | `request_authorization` in `linux/doorbell.rs` refuses a device without one |
 | 15 | Linux: the iPhone comes back by itself although the service's ID isn't in the advertisement any more | `service_uuids` in `linux/doorbell.rs`; then the ID has to stay, and the protocol page has to say so |
-| 16 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides | `accessoryRemoved` in `AccessoryRadio.swift` |
+| 16 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides, also when the app wasn't running then | `accessoryRemoved` in `AccessoryRadio.swift` |
 | 17 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`) |
 | 18 | After an update of the app from the App Store the doorbell still wakes it | `willRestoreState` |
 | 19 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |
 | 20 | After a restart, unlocked once and the app not opened, a ring wakes it | `Stage` in `NectarLinkApp.swift`, which builds the app after the first unlock |
-| 21 | A doorbell that ended before iOS listed the app's accessories: the PC goes from Settings at the next start, and iOS's own list shows it again at the next setup | `activated` in `AccessoryRadio.swift` |
+| 21 | iOS asks before an app takes a PC out of its list (developers report that since iOS 26). A no leaves the PC there, wakes nothing, and iOS's own list shows the PC again at the next setup | `removeLeftOvers` in `AccessoryRadio.swift` |
 | 22 | Windows: a paired iPhone that walks away without a word is noticed, and "Wake" says at once that it isn't near | What `NotifyValueForSubscribedClientAsync` answers in `windows/doorbell.rs`; `SessionStatusChanged` beside it |
 | 23 | macOS takes the service with a protected characteristic that's only notified | `mac_doorbell.mm`, the permissions of the ring |
