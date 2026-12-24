@@ -183,6 +183,19 @@ async fn what_waits_for_a_sleeping_iphone_rings_it() {
     assert_eq!(bluetooth.rings().len(), 1);
 }
 
+/// Closed right after it was set up: it was here a moment ago, so nothing rings yet.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_iphone_that_leaves_right_after_its_setup_isnt_rung_at_once() {
+    let (pc, phone, bluetooth, _, phone_id) = paired().await;
+    // Until its connection has nothing new to tell.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    set_up(&pc, &phone, &bluetooth).await;
+    sleeps(&pc, &phone).await;
+    pc.node.open_link(phone_id, "https://nectarlink.org".into()).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(bluetooth.rings().is_empty());
+}
+
 /// The user's own wish rings at once, and is done when the iPhone is there.
 #[tokio::test(flavor = "multi_thread")]
 async fn waking_waits_until_it_is_there() {
