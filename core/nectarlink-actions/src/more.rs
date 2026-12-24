@@ -520,6 +520,7 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
 
 handler!(storage_upload, StorageUploadArgs, |ctx, a| {
     let source = upload_source(&a)?;
+    ctx.check_sending(std::slice::from_ref(&source))?;
     let path = phone_path(&a.path, false)?;
     let started = ctx.node()?.storage_upload(ctx.device()?, path.clone(), source).await?;
     Ok(json!({

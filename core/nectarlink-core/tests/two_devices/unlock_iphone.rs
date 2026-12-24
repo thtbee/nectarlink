@@ -126,6 +126,38 @@ async fn an_iphone_starts_an_unlock_while_a_linux_lock_screen_waits() {
     assert!(matches!(ask().await, Err(Error::Unsupported)));
 }
 
+/// When the screen is locked is nobody's business who can't unlock it.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_a_phone_that_may_unlock_hears_that_a_lock_screen_waits() {
+    let (mut pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    let mut tablet = device("Tablet", DeviceKind::Tablet).await;
+    pair_qr(&mut pc, &mut tablet).await;
+    let hears = |dev: &TestDevice| dev.node.peer_offers(pc_id, linux_unlock::FROM_PHONE);
+    // Sent to each in one message: once the one is there, the other would be, too.
+    let shows = nectarlink_core::NOTIFY_SHOW;
+    let offers = [linux_unlock::PC, linux_unlock::FROM_PHONE, shows].map(str::to_owned).to_vec();
+    pc.node.update_power(PowerLevel::NotApplicable, offers).await;
+    eventually("the iPhone hears it", || hears(&phone)).await;
+    eventually("the tablet heard the rest", || tablet.node.peer_offers(pc_id, shows)).await;
+    assert!(!hears(&tablet));
+
+    // Also not in the greeting of a new connection.
+    let tablet_id = tablet.node.device_id();
+    let before = pc.node.session_epoch(&tablet_id);
+    tablet.node.set_reconnect(pc_id, false).unwrap();
+    eventually("apart", || pc.node.session_epoch(&tablet_id).is_none()).await;
+    tablet.node.set_reconnect(pc_id, true).unwrap();
+    let again = || pc.node.session_epoch(&tablet_id).is_some_and(|epoch| Some(epoch) != before);
+    eventually("together again", || again() && tablet.node.session_epoch(&pc_id).is_some()).await;
+    assert!(!hears(&tablet));
+
+    // With its switch, it comes and goes.
+    pc.node.set_device_toggle(phone_id, unlock::TOGGLE, false).unwrap();
+    eventually("the iPhone doesn't any more", || !hears(&phone)).await;
+    pc.node.set_device_toggle(phone_id, unlock::TOGGLE, true).unwrap();
+    eventually("the iPhone hears it again", || hears(&phone)).await;
+}
+
 /// Two PCs share nothing of it, and a body has no meaning in it.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pc_cant_start_an_unlock_on_another_pc() {
@@ -173,6 +205,90 @@ async fn a_lock_screen_that_waits_asks_an_iphone_once_its_app_is_open() {
     let signature = with_timeout("the iPhone signs", waiting).await.unwrap().unwrap();
     key.verify(&second.signing_bytes(), &signature).unwrap();
     assert_eq!(signs(&phone), 3);
+}
+
+/// The app is opened again before Face ID from before is gone: nobody refused anything, so
+/// the lock screen goes on asking until the iPhone can.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prompt_still_closing_is_not_a_refusal() {
+    let (pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    let key = linux_enrolled(&pc, phone_id).await;
+    phone.platform.linux_prompt_closes_ms.store(2500, Ordering::SeqCst);
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (_resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_signing_pause.lock().unwrap() = Some((started, wait_resume));
+    let ask = challenge(pc_id, phone_id, 1);
+    let node = pc.node.clone();
+    let waiting = tokio::spawn(async move { node.linux_unlock_sign_when_awake(ask).await });
+    with_timeout("Face ID is up", wait_started).await.unwrap();
+    phone.node.suspend(Duration::from_secs(4)).await;
+    phone.node.resume().await;
+    let signature = with_timeout("the iPhone signs", waiting).await.unwrap().unwrap();
+    key.verify(&ask.signing_bytes(), &signature).unwrap();
+    assert_eq!(signs(&phone), 2, "one Face ID at a time, and no more than it needed");
+}
+
+/// Leaving the app with Face ID up is no failed try, however often. A PC that takes its
+/// request back is one, or it could go on asking.
+#[tokio::test(flavor = "multi_thread")]
+async fn leaving_the_app_is_no_try_and_a_pc_that_gives_up_is() {
+    let (pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    let key = linux_enrolled(&pc, phone_id).await;
+    let pause = || {
+        let (started, wait_started) = tokio::sync::oneshot::channel();
+        let (resume, wait_resume) = std::sync::mpsc::channel();
+        *phone.platform.linux_signing_pause.lock().unwrap() = Some((started, wait_resume));
+        (wait_started, resume)
+    };
+    let ask = |nonce| {
+        let node = pc.node.clone();
+        tokio::spawn(
+            async move { node.linux_unlock_sign_when_awake(challenge(pc_id, phone_id, nonce)).await },
+        )
+    };
+    let mut up = pause();
+    let waiting = ask(1);
+    for round in 0..=unlock::MAX_FAILURES {
+        with_timeout("Face ID is up", up.0).await.unwrap();
+        phone.node.suspend(Duration::from_secs(4)).await;
+        if round < unlock::MAX_FAILURES {
+            up = pause();
+        } else {
+            up = (tokio::sync::oneshot::channel().1, up.1);
+        }
+        phone.node.resume().await;
+    }
+    let signature = with_timeout("the iPhone signs", waiting).await.unwrap().unwrap();
+    key.verify(&challenge(pc_id, phone_id, 1).signing_bytes(), &signature).unwrap();
+
+    for nonce in 0..unlock::MAX_FAILURES as u8 {
+        let up = pause();
+        let waiting = ask(nonce + 10);
+        with_timeout("Face ID is up", up.0).await.unwrap();
+        waiting.abort();
+        // The next one is asked once this one is gone.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let asked = signs(&phone);
+    let ended = with_timeout("an answer", ask(99)).await.unwrap();
+    assert!(matches!(ended, Err(Error::Denied)), "{ended:?}");
+    assert_eq!(signs(&phone), asked, "nobody is asked any more for a while");
+}
+
+/// What the iPhone's owner says no to isn't asked again, and neither is one its system
+/// closed while the app stays open.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_on_the_iphone_is_final() {
+    let (pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    linux_enrolled(&pc, phone_id).await;
+    for (i, answer) in [FakeKeystore::Declines, FakeKeystore::Dismissed].into_iter().enumerate() {
+        *phone.platform.unlock_answer.lock().unwrap() = answer;
+        let ask = pc.node.linux_unlock_sign_when_awake(challenge(pc_id, phone_id, i as u8));
+        let answer = with_timeout("an answer", ask).await;
+        assert!(matches!(answer, Err(Error::Denied)), "{answer:?}");
+        assert_eq!(signs(&phone), i + 1);
+    }
+    assert!(!pc.node.is_asleep(&phone_id));
 }
 
 /// What ends the wait: the password typed at the PC (the lock screen closes its line),

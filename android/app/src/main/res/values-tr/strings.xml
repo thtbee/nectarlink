@@ -142,7 +142,7 @@
     <string name="elevated_shizuku_waiting">Shizuku bekleniyor. Shizuku uygulamasından başlatın, sonra NectarLink\'i açın.</string>
     <string name="elevated_shizuku_not_running">Shizuku çalışmıyor. Shizuku uygulamasından başlatın, sonra tekrar deneyin.</string>
     <string name="elevated_shizuku_denied">Shizuku, NectarLink\'e izin vermedi. Shizuku\'da izin verin (Shizuku eskiyse güncelleyin), sonra tekrar deneyin.</string>
-    <string name="elevated_shizuku_root">Shizuku root ile çalışıyor ve Elevated yardımcısını yalnızca shell kullanıcısı olarak başlatır. Shizuku\'yu bunun yerine Kablosuz hata ayıklama ile başlatın ya da root kullanın.</string>
+    <string name="elevated_shizuku_root">Shizuku root ile çalışıyor, ancak NectarLink oradan Elevated yardımcısını shell kullanıcısı olarak başlatamadı; yardımcı yalnızca bu kullanıcıyla çalışır. Shizuku\'yu bunun yerine Kablosuz hata ayıklama ile başlatın ya da root kullanın.</string>
     <string name="elevated_open_shizuku">Shizuku\'yu aç</string>
     <string name="elevated_turn_off">Kapat</string>
     <string name="elevated_try_again">Tekrar dene</string>
@@ -184,8 +184,9 @@
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Burada, ekranınızdakilerin yanında çalışırlar.</string>
     <string name="app_window_ask_title">%1$s, %2$s uygulamasını açmak istiyor</string>
     <string name="app_window_ask_text">Bilgisayarda bir pencerede göstermek için dokunun.</string>
-    <string name="pc_input_own_screen">NectarLink\'in kendi ekranları yalnızca telefondaki dokunuşlara yanıt verir. Geri veya Ana ekran ile çıkabilirsiniz.</string>
-    <string name="pc_input_answer_here">Buna telefonun kendisinde dokunun.</string>
+    <string name="pc_input_own_screen">Yalnızca telefondan ya da USB hata ayıklamalı PC\'den dokunulur.</string>
+    <string name="pc_input_answer_here">Buna telefondan veya USB hata ayıklama erişimi olan bir bilgisayardan dokunun.</string>
+    <string name="pc_own_screens_note">NectarLink\'in bu telefondaki kendi ekranları ve soruları, bu bilgisayardan gelen dokunuşları yalnızca bilgisayarın telefona kabloyla veya Kablosuz hata ayıklama ile USB hata ayıklama erişimi varken kabul eder. Telefonun ekranı kırıksa işe yarar. Bunun için burada bir şeye dokunmanız gerekmez.</string>
     <string name="app_window_locked">Telefon kilitli. Kilidini açın, ardından uygulamayı yeniden açın.</string>
     <string name="action_close_all">Tümünü kapat</string>
     <string name="sms_title">Bilgisayarınızdan mesajlaşın</string>
@@ -543,6 +544,10 @@
     <string name="remote_scroll_strip">Kaydırma tekerleği: bilgisayarda kaydırmak için yukarı veya aşağı sürükleyin</string>
     <string name="remote_scroll_up">Yukarı kaydır</string>
     <string name="remote_scroll_down">Aşağı kaydır</string>
+    <string name="remote_pointer_left">İşaretçiyi sola taşı</string>
+    <string name="remote_pointer_right">İşaretçiyi sağa taşı</string>
+    <string name="remote_pointer_up">İşaretçiyi yukarı taşı</string>
+    <string name="remote_pointer_down">İşaretçiyi aşağı taşı</string>
     <string name="remote_left_click">Sol</string>
     <string name="remote_right_click">Sağ</string>
     <string name="remote_middle_click">Orta</string>
@@ -717,6 +722,7 @@
     <string name="deck_commands_denied_title">%1$s üzerinde komutlara izin verin</string>
     <string name="deck_commands_denied_text">Bu telefondan kabuk komutları çalıştırmak için %1$s üzerinde NectarLink › Ayarlar › Kontrol bölümünde bu telefon için “Deck kabuk komutlarını çalıştır” seçeneğini açın.</string>
     <string name="deck_hint">Kutucukları %1$s üzerindeki Deck\'ten özelleştirin</string>
+    <string name="deck_touchpad_close">Dokunmatik yüzeyi kapat</string>
     <string name="pc_audio_volume">Ses düzeyi</string>
     <string name="pc_audio_mute">Sesi kapat</string>
     <string name="pc_audio_unmute">Sesi aç</string>
@@ -1586,6 +1592,7 @@
     <string name="guide_deck_phone_1">Ana Sayfa\'da Kontrol altındaki Deck seçeneğine, ardından eylemini tetiklemek için herhangi bir kutucuğa dokunun.</string>
     <string name="guide_deck_pc_1">Deck sayfalarını ve kutucuklarını bilgisayarınızdaki NectarLink\'te özelleştirin.</string>
     <string name="guide_deck_opt_1">Tam ekran: Deck ızgarasını telefon ekranınızın tamamına yayar.</string>
+    <string name="guide_deck_opt_2">Dokunmatik yüzey kutucuğu: Hızlı bir hareket veya tıklama için Deck üzerinde küçük bir dokunmatik yüzey açar. Bilgisayarınızdaki Deck\'ten ekleyin.</string>
     <string name="guide_deck_privacy">Deck düzenleri ve sistem istatistikleri telefonunuz ile eşleştirilmiş bilgisayarınız arasında kalır.</string>
     <string name="guide_deck_limits">Kabuk komutu kutucukları, bilgisayardaki Ayarlar › Kontrol bölümünde bu telefon için Deck kabuk komutlarını çalıştır seçeneğinin açık olmasını gerektirir.</string>
 
@@ -1950,6 +1957,9 @@
     <string name="pc_battery_low_text">%%%1$d kaldı. Yakında şarj edin.</string>
     <string name="device_battery_full_title">%1$s tamamen şarj oldu</string>
     <string name="device_battery_full_text">Şarj cihazını çıkarabilirsiniz.</string>
+    <string name="device_battery_alerts_title">Diğer cihazların pil uyarıları</string>
+    <string name="device_battery_alerts_hint">Eşleştirilmiş bir bilgisayarın, telefonun veya tabletin pili zayıfladığında ya da tamamen dolduğunda bu telefonda gösterir.</string>
+    <string name="device_battery_alerts_blocked">Android ayarlarında kapalı olduğu için görünemez.</string>
     <string name="battery_limits_title">Pil sınırı uyarıları</string>
     <string name="battery_limits_hint">Şarj aletini çıkarmanızı veya takmanızı hatırlatır. Android, uygulamaların şarjı durdurmasına izin vermez.</string>
     <string name="battery_limits_upper">Fişten çekme uyarısı</string>

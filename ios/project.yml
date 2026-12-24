@@ -80,7 +80,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations:
-          [en, ar, de, es, fr, id, ja, ko, pl, pt-BR, ru, tr, uk, vi, zh-Hans, zh-Hant]
+          [en, ar, de, es, fa, fr, id, ja, ko, pl, pt-BR, ru, tr, uk, vi, zh-Hans, zh-Hant]
         LSApplicationCategoryType: public.app-category.utilities
         UILaunchScreen: {}
         UIApplicationSceneManifest:

@@ -80,7 +80,7 @@ struct ScreenSourceSheet: View {
         } label: {
             HStack(spacing: NLSpace.sm) {
                 if let picture = UIImage(data: preview) {
-                    Image(uiImage: picture).resizable().scaledToFit().frame(width: 72, height: 45).clipShape(.rect(cornerRadius: 6)).accessibilityHidden(true)
+                    Image(uiImage: picture).resizable().scaledToFit().frame(width: 72, height: 45).clipShape(.rect(cornerRadius: 6)).padding(.vertical, NLSpace.xs).accessibilityHidden(true)
                 }
                 NLRow(title, subtitle: detail, accessory: .selected(isChosen)).padding(.horizontal, -NLSpace.md)
             }

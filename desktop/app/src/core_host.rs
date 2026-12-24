@@ -29,6 +29,9 @@ use crate::{
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 
+/// The threads the core's tasks run on.
+pub const WORKER_THREADS: usize = 2;
+
 #[derive(Debug)]
 pub struct CoreHost {
     pub(crate) runtime: Runtime,
@@ -149,7 +152,7 @@ pub async fn wait_for_node() -> Option<Node> {
         if let Some(node) = node() {
             return Some(node);
         }
-        if host.hub.read(|s| matches!(s.status, Some(CoreStatus::Failed(_)))) {
+        if host.hub.read(|s| matches!(s.status, Some(CoreStatus::Failed(_) | CoreStatus::Stopped { .. }))) {
             return None;
         }
         started.await;
@@ -177,28 +180,49 @@ pub fn spawn(fut: impl Future<Output = ()> + Send + 'static) {
 
 /// Creates the runtime and starts the node in the background.
 pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<&'static CoreHost> {
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(2)
+    let runtime = core_runtime()?;
+    let host = set_host(runtime, data_dir.clone(), CoreStatus::Starting);
+    host.runtime.spawn(run(data_dir, platform));
+    Ok(host)
+}
+
+fn core_runtime() -> std::io::Result<Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(WORKER_THREADS)
         .thread_name("nectarlink-core")
         .enable_all()
-        .build()?;
-    let host = CoreHost {
-        runtime,
-        node: OnceLock::new(),
-        started: Notify::new(),
-        hub: Hub::new(),
-        data_dir: data_dir.clone(),
-    };
+        .build()
+}
+
+/// Whether the system has what the core's runtime takes: makes one and lets go of
+/// it. No socket is tried: the copy that's quitting may be what's in the way of one.
+pub fn check_runtime() -> std::io::Result<()> {
+    core_runtime()?.shutdown_background();
+    Ok(())
+}
+
+/// The host for an app whose core can't start, so it still opens and says so:
+/// [`spawn`] takes what it's given and nothing of it ever runs.
+pub fn start_without_core(data_dir: PathBuf, error: String) -> std::io::Result<&'static CoreHost> {
+    Ok(set_host(idle_runtime()?, data_dir, CoreStatus::Failed(error)))
+}
+
+/// A runtime that takes nothing from the system: no threads, and no I/O driver.
+fn idle_runtime() -> std::io::Result<Runtime> {
+    tokio::runtime::Builder::new_current_thread().build()
+}
+
+fn set_host(runtime: Runtime, data_dir: PathBuf, status: CoreStatus) -> &'static CoreHost {
+    let host = CoreHost { runtime, node: OnceLock::new(), started: Notify::new(), hub: Hub::new(), data_dir };
     if HOST.set(host).is_err() {
         panic!("core host started twice");
     }
     let host = self::host();
     host.hub.update(|s| {
-        s.status = Some(CoreStatus::Starting);
+        s.status = Some(status);
         Changes::STATUS
     });
-    host.runtime.spawn(run(data_dir, platform));
-    Ok(host)
+    host
 }
 
 // The capabilities below offer the phone's sound as Opus (#1043): the core
@@ -207,13 +231,14 @@ const _: () =
     assert!(nectarlink_core::PLAYS_OPUS, "the desktop app offers mirror.audio.opus without the decoder");
 
 /// Appends macOS remote-input capabilities: `mirror.pointer` is always offered
-/// so another PC can move its mouse across the screen edge (D432), while
+/// so another PC can move its mouse across the screen edge (D432), any of them, while
 /// `input.inject` is offered once `remote_input` is enabled for at least one
 /// paired device. Gestures, gamepad, magnifier, Deck actions and reverse screen
 /// mirroring stay omitted on macOS.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled: bool) {
     caps.push(cap::MIRROR_POINTER.into());
+    caps.push(cap::MIRROR_POINTER_EDGES.into());
     if remote_input_enabled {
         caps.push(cap::INPUT_INJECT.into());
     }
@@ -282,6 +307,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         }
         // Another PC's mouse, over the edge of its screen (D432).
         caps.push(cap::MIRROR_POINTER.into());
+        caps.push(cap::MIRROR_POINTER_EDGES.into());
         caps.push(cap::PC_POWER_SHUTDOWN.into());
         // Restarts the way it shuts down: `shutdown /r`, or `systemctl reboot`.
         caps.push(cap::PC_POWER_RESTART.into());
@@ -394,6 +420,8 @@ trait SwitchChecks {
     fn input_available(&self) -> bool;
     /// A virtual gamepad can be plugged in.
     fn gamepad_supported(&self) -> bool;
+    /// A key can be pressed by where it is on the keyboard.
+    fn positions_available(&self) -> bool;
     /// The screen magnifier can be driven.
     fn magnifier_available(&self) -> bool;
     /// The phone's stylus can drive a pen tablet here.
@@ -431,6 +459,16 @@ impl SwitchChecks for SystemChecks {
 
     fn gamepad_supported(&self) -> bool {
         crate::gamepad::is_supported()
+    }
+
+    #[cfg(windows)]
+    fn positions_available(&self) -> bool {
+        true
+    }
+
+    #[cfg(target_os = "linux")]
+    fn positions_available(&self) -> bool {
+        crate::platform::input::positions_available()
     }
 
     fn magnifier_available(&self) -> bool {
@@ -483,6 +521,9 @@ fn push_switch_capabilities(
             caps.push(cap::INPUT_GAMEPAD.into());
         }
         caps.push(cap::INPUT_GESTURES.into());
+        if checks.positions_available() {
+            caps.push(cap::INPUT_POSITIONS.into());
+        }
         if checks.magnifier_available() {
             caps.push(cap::INPUT_MAGNIFIER.into());
         }
@@ -1254,12 +1295,33 @@ fn next_pc_active_send(
 /// Stops the node (telling connected devices) and the runtime.
 pub fn shutdown() {
     let Some(host) = HOST.get() else { return };
+    // Its timers stopped too, so the limit below would never pass.
+    if crate::core_stop::stopped() {
+        tracing::info!("the core had stopped; nothing to shut down");
+        return;
+    }
     if let Some(node) = host.node.get().cloned() {
         let done =
             host.runtime.block_on(async { tokio::time::timeout(SHUTDOWN_TIMEOUT, node.shutdown()).await });
         if done.is_err() {
             tracing::warn!("core shutdown timed out");
         }
+    }
+}
+
+#[cfg(test)]
+mod idle_runtime_tests {
+    #[test]
+    fn the_core_s_runtime_can_be_tried_first() {
+        super::check_runtime().unwrap();
+    }
+
+    #[test]
+    fn what_an_idle_runtime_is_given_waits_and_never_runs() {
+        let runtime = super::idle_runtime().unwrap();
+        let task = runtime.spawn(async { tokio::time::sleep(std::time::Duration::from_secs(1)).await });
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert!(!task.is_finished(), "no timer, so running it would have failed");
     }
 }
 
@@ -1551,7 +1613,7 @@ mod capability_tests {
                 caps.extend(["camera.virtual", "camera.screen"]);
             }
             // No device has remote input on yet, so no input.inject.
-            caps.push("mirror.pointer");
+            caps.extend(["mirror.pointer", "mirror.pointer.edges"]);
         }
         #[cfg(any(windows, target_os = "linux"))]
         {
@@ -1566,7 +1628,7 @@ mod capability_tests {
             if crate::platform::radios::available() {
                 caps.push("pc.radios");
             }
-            caps.extend(["mirror.pointer", "pc.power.shutdown", "pc.power.restart"]);
+            caps.extend(["mirror.pointer", "mirror.pointer.edges", "pc.power.shutdown", "pc.power.restart"]);
             if crate::platform::shell::can_hibernate() {
                 caps.push("pc.power.hibernate");
             }
@@ -1659,10 +1721,10 @@ mod capability_tests {
     fn the_macos_input_capabilities_are_pinned() {
         let mut off = Vec::new();
         append_macos_input_capabilities(&mut off, false);
-        assert_eq!(off, ["mirror.pointer"]);
+        assert_eq!(off, ["mirror.pointer", "mirror.pointer.edges"]);
         let mut on = Vec::new();
         append_macos_input_capabilities(&mut on, true);
-        assert_eq!(on, ["mirror.pointer", "input.inject"]);
+        assert_eq!(on, ["mirror.pointer", "mirror.pointer.edges", "input.inject"]);
     }
 
     /// Offered only once a device's switch allows it, which takes a running
@@ -1679,6 +1741,7 @@ mod capability_tests {
             (nectarlink_core::INPUT_INJECT, "input.inject"),
             (nectarlink_core::INPUT_GAMEPAD, "input.gamepad"),
             (nectarlink_core::INPUT_GESTURES, "input.gestures"),
+            (nectarlink_core::INPUT_POSITIONS, "input.positions"),
             (nectarlink_core::INPUT_MAGNIFIER, "input.magnifier"),
             (nectarlink_core::MIRROR_PEN, "mirror.pen"),
         ];
@@ -1697,6 +1760,7 @@ mod capability_tests {
         Camera,
         Input,
         Gamepad,
+        Positions,
         Magnifier,
         Pen,
     }
@@ -1711,6 +1775,7 @@ mod capability_tests {
         camera: bool,
         input: bool,
         gamepad: bool,
+        positions: bool,
         magnifier: bool,
         pen: bool,
         asked: std::cell::RefCell<Vec<Asked>>,
@@ -1726,6 +1791,7 @@ mod capability_tests {
                 camera: answer,
                 input: answer,
                 gamepad: answer,
+                positions: answer,
                 magnifier: answer,
                 pen: answer,
                 asked: Default::default(),
@@ -1763,6 +1829,10 @@ mod capability_tests {
 
         fn gamepad_supported(&self) -> bool {
             self.ask(Asked::Gamepad, self.gamepad)
+        }
+
+        fn positions_available(&self) -> bool {
+            self.ask(Asked::Positions, self.positions)
         }
 
         fn magnifier_available(&self) -> bool {
@@ -1833,8 +1903,14 @@ mod capability_tests {
     #[cfg(any(windows, target_os = "linux"))]
     #[test]
     fn the_remote_input_switch_offers_input_where_it_can_be_injected() {
-        let answers =
-            Answers { input: true, gamepad: true, magnifier: true, pen: true, ..Answers::default() };
+        let answers = Answers {
+            input: true,
+            gamepad: true,
+            positions: true,
+            magnifier: true,
+            pen: true,
+            ..Answers::default()
+        };
         assert_eq!(
             switched(false, true, &answers),
             [
@@ -1842,16 +1918,18 @@ mod capability_tests {
                 "input.inject",
                 "input.gamepad",
                 "input.gestures",
+                "input.positions",
                 "input.magnifier",
                 "mirror.pen"
             ]
         );
         assert_eq!(
             answers.asked(),
-            [Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Magnifier, Asked::Pen]
+            [Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Positions, Asked::Magnifier, Asked::Pen]
         );
 
-        // Gestures come with input; the gamepad, magnifier and pen only where they work.
+        // Gestures come with input; the gamepad, keys by position, magnifier and pen
+        // only where they work.
         let answers = Answers { input: true, ..Answers::default() };
         assert_eq!(switched(false, true, &answers), ["mirror.input", "input.inject", "input.gestures"]);
 
@@ -1876,6 +1954,7 @@ mod capability_tests {
             "input.inject",
             "input.gamepad",
             "input.gestures",
+            "input.positions",
             "input.magnifier",
             "mirror.pen",
         ]);
@@ -1883,7 +1962,14 @@ mod capability_tests {
         let mut asked = vec![Asked::Capture];
         #[cfg(target_os = "linux")]
         asked.push(Asked::Wayland);
-        asked.extend([Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Magnifier, Asked::Pen]);
+        asked.extend([
+            Asked::Camera,
+            Asked::Input,
+            Asked::Gamepad,
+            Asked::Positions,
+            Asked::Magnifier,
+            Asked::Pen,
+        ]);
         assert_eq!(answers.asked(), asked);
     }
 

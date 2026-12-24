@@ -4,6 +4,10 @@
 /// The capability IDs a device may announce in `hello.caps` and
 /// `hello.update` (docs/protocol/capabilities.md), one constant per ID.
 public enum CapabilityID {
+    /// Shows a paired phone that it has debugging access to that phone over adb (`adb.prove`). Sent
+    /// by pc/windows, pc/linux, pc/macos.
+    public static let adbProof = "adb.proof"
+
     /// The virtual camera add-on is installed. Sent by pc/windows, pc/linux, pc/macos. Needed by
     /// camera.webcam: desktop.
     public static let addonVcam = "addon.vcam"
@@ -202,6 +206,10 @@ public enum CapabilityID {
     /// input.magnifier: desktop.
     public static let inputMagnifier = "input.magnifier"
 
+    /// With `input.inject`: types a key by where it is on the keyboard (`press`), so another PC's
+    /// typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
+    public static let inputPositions = "input.positions"
+
     /// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
     /// pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
     /// peer, pc.links: peer.
@@ -320,6 +328,10 @@ public enum CapabilityID {
     /// takes another PC's mouse the same way (`pointer.*`). Sent by phone/android, pc/windows,
     /// pc/linux, pc/macos.
     public static let mirrorPointer = "mirror.pointer"
+
+    /// With `mirror.pointer`: takes the PC's mouse at its top or bottom edge too, for a PC that has
+    /// it above or below. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+    public static let mirrorPointerEdges = "mirror.pointer.edges"
 
     /// With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
     /// `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it
@@ -621,6 +633,7 @@ public enum CapabilityID {
 
     /// Every ID above, sorted.
     public static let all: [String] = [
+        adbProof,
         addonVcam,
         backupContacts,
         backupContactsShow,
@@ -670,6 +683,7 @@ public enum CapabilityID {
         inputGestures,
         inputInject,
         inputMagnifier,
+        inputPositions,
         linkOpen,
         mediaControl,
         mediaRemote,
@@ -698,6 +712,7 @@ public enum CapabilityID {
         mirrorPace,
         mirrorPen,
         mirrorPointer,
+        mirrorPointerEdges,
         mirrorResizeDpi,
         mirrorScreenPickup,
         mirrorSound,

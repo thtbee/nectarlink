@@ -416,6 +416,18 @@ Sheet {
                         }
                     }
 
+                    // What the touchpad tile does, as nothing here shows it (#1704).
+                    Txt {
+                        objectName: "deckTouchpadNote"
+                        visible: !page.onMac && editorSheet.actionKind === "touchpad"
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        role: "bodySmall"
+                        muted: true
+                        text: qsTranslate("DeckPage", "Opens a small touchpad for this PC on the phone, over Deck. Phones with NectarLink older than 0.1.8 don't show this tile.")
+                    }
+
                     // A macro's steps (#490): each an action, then a wait before the next.
                     // An on/off tile's two actions use the same rows (#640).
                     Column {

@@ -96,7 +96,7 @@ set -- \"$dir\"/Nectarlink-*/install.sh\n\
 /// package update. Linux adds " (deleted)" once the file there was replaced (by
 /// an earlier update while this kept running); the path itself is still right.
 #[cfg(target_os = "linux")]
-fn installed_exe() -> Option<std::path::PathBuf> {
+pub(crate) fn installed_exe() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;
     Some(strip_deleted(exe))
 }

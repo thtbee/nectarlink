@@ -28,6 +28,22 @@ source scripts/simulator.sh
 simulator_start
 simulator_wait
 
+# Now and then the first look at a screen never gets an answer, on a page that's fine
+# otherwise. What the app is doing right then tells whether it hangs or the simulator does.
+(
+    seen=0
+    while sleep 5; do
+        now=$(grep -c '(retry 1)' "$out/ui-tests.log" 2>/dev/null) || continue
+        [ "$now" -gt "$seen" ] || continue
+        seen=$now
+        # In the simulator, the app is a program of this Mac.
+        app=$(pgrep -nf '/NectarLink.app/NectarLink') || continue
+        sample "$app" 3 -file "$out/hang-$now.log" >/dev/null 2>&1 || true
+    done
+) &
+watcher=$!
+trap 'kill "$watcher" 2>/dev/null || true' EXIT
+
 status=0
 xcode ui-tests test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
     "${test_options[@]}" "${tests[@]}" -resultBundlePath "$out/ui.xcresult" || status=1

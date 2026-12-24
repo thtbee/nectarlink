@@ -753,6 +753,7 @@ internal fun DeskContent(
                     DeckScreen(
                         device = device,
                         core = core,
+                        touchpadSensitivity = touchpadSensitivity,
                         onBack = { goToPage(DeskPage.Clock) },
                         embeddedInDesk = true,
                         onBusyChange = { deckBusy = it },

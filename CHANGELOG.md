@@ -37,6 +37,14 @@ change things that need a step from you, and its notes say so.
   the phone. Thanks to [@hichamb1](https://github.com/hichamb1) for the idea
   ([#1411](https://github.com/thtbee/nectarlink/issues/1411),
   [#1633](https://github.com/thtbee/nectarlink/issues/1633)).
+- **Type on the PC beside yours in its own keyboard language.** Switch the language there and your keys
+  follow, with its accents and input methods. Both PCs need this version; a Mac still gets your own
+  layout. Thanks to [@ildrosos](https://github.com/ildrosos) for the idea
+  ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
+- **Put the phone or PC above your screen.** Pick **Top** under **Beside this PC**, and the mouse goes
+  over the top edge. Tabs, menus and window buttons up there stay in reach. Thanks to
+  [@ildrosos](https://github.com/ildrosos) for the idea
+  ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
 - **The laser dot shows on Hyprland, KDE Plasma, Sway and Niri.** Nectar Island and the Shelf dock at
   the screen's edge there too, clear of your bar, in every Linux download. Window rules you made for
   them no longer apply; `NECTARLINK_DISABLE_LAYER_SHELL=1` brings the regular windows back. Thanks to
@@ -48,6 +56,31 @@ change things that need a step from you, and its notes say so.
   it. Turn it on in **Settings › Camera** on Windows; the phone asks first, unless you let this PC start
   its camera without asking. Thanks to [@biswassudipta05](https://github.com/biswassudipta05) for the
   idea ([#1665](https://github.com/thtbee/nectarlink/issues/1665)).
+- **Use NectarLink's own screens from the PC when the phone's screen is broken.** They take taps from a
+  PC that has USB debugging access to the phone, over a cable or Wireless debugging. Thanks to
+  [@princemalikxp](https://github.com/princemalikxp) for the report
+  ([#1699](https://github.com/thtbee/nectarlink/issues/1699)).
+- **Elevated works when Shizuku was started with root.** Its helper still runs as the shell user,
+  with that user's groups only.
+- **Turn off other devices' battery alerts on the phone.** **Settings › Battery and background › Other
+  devices' battery alerts** is the switch for "fully charged" and low battery alerts about your PCs and
+  other devices. On by default. Thanks to [@mikiyasmechalo](https://github.com/mikiyasmechalo) for the
+  report ([#1693](https://github.com/thtbee/nectarlink/issues/1693)).
+- **A Touchpad tile for Deck:** tap it and a small touchpad opens over Deck to move the pointer, click or
+  scroll, and its **X** takes you back to the same page. Add it in **Deck** on the PC. Thanks to
+  [@hichamb1](https://github.com/hichamb1) for the idea
+  ([#1704](https://github.com/thtbee/nectarlink/issues/1704)).
+- **Read a whole clip on the Shelf** before you paste it: click one of several lines and it opens in place.
+  A long one scrolls inside, and a double-click still pastes. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#1695](https://github.com/thtbee/nectarlink/issues/1695)).
+- **Choose which folders AI agents can send files from.** For any other file, NectarLink asks you first. The
+  list is in **Settings › AI agents**; agents you had always allowed to send files ask again.
+- **NectarLink in Persian.** The phone and the PC apps speak Persian (فارسی), laid out right to left.
+  It's picked for you on a phone or PC set to Persian, or in **Settings › General › Language** on the PC
+  and **Settings › Appearance › Language** on the phone. One-time codes in Persian texts are found too.
+  Thanks to [@amirwolf5122](https://github.com/amirwolf5122) for asking
+  ([#1696](https://github.com/thtbee/nectarlink/issues/1696)).
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.
@@ -282,6 +315,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **A tidier pairing window on the PC.** The code is larger and stays where it is when a phone asks to pair,
+  what's in the way fits in one line under it, and **Pair nearby** and **Install over USB** are always in sight.
 - **Files go faster over Wi-Fi,** most of all where the signal drops packets.
 - **Files from the PC go straight into Downloads** on phones with Android 11 or newer. They were
   received elsewhere and then copied, which took twice their size in free space. Thanks to
@@ -356,12 +391,19 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone app speaks Indonesian when you pick it.** It stayed in English, because Android looked for
+  the texts under another name.
+- **Quitting works while the Shelf is open.** NectarLink stayed running until the Shelf was closed.
 - **Beside this PC goes over quickly when you mean it, and not when you don't.** With **Edge delay** on
   **Instant**, a move into the edge counts at any angle and with any mouse, and phones show their pointer
   sooner. Move away before it shows, or click, and the mouse stays on the PC. The corners stay with the PC
   too, so going for a window's X doesn't take the mouse to the phone. On Android 13 and older it also comes
   back sooner after moving slowly. Thanks to [@hichamb1](https://github.com/hichamb1) for the report and
   the videos ([#1411](https://github.com/thtbee/nectarlink/issues/1411)).
+- **NectarLink reopens itself when Windows runs out of resources.** It lost your phones until you quit and
+  opened it again, and didn't say so. Now it saves your settings, finishes recordings and opens the way it
+  was, in the tray or with its window. If it happens again within 30 minutes, it says so and has a **Reopen**
+  button instead. Thanks to the report in [#1698](https://github.com/thtbee/nectarlink/issues/1698).
 - **Page Up and Page Down go to the next Reel.** With the PC's mouse on the phone they could stop halfway
   between two in Instagram Reels, and then did nothing. Each press is a full page now, also when you press
   quickly or hold the key. Update both the PC and the phone. Thanks to

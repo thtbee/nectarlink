@@ -105,6 +105,7 @@ class NectarIconsTest {
         NectarIconSpec(NectarIcons.ZoomIn, "ic_zoom_in", "zoom_in"),
         NectarIconSpec(NectarIcons.ZoomOut, "ic_zoom_out", "zoom_out"),
         NectarIconSpec(NectarIcons.MagnifierOff, "ic_search_off", "search_off"),
+        NectarIconSpec(NectarIcons.Touchpad, "ic_trackpad_input", "trackpad_input"),
         NectarIconSpec(NectarIcons.TouchApp, "ic_touch_app", "touch_app"),
         NectarIconSpec(NectarIcons.MouseCursorFilled, "ic_mouse_cursor_filled", "arrow_selector_tool", filled = true),
         NectarIconSpec(NectarIcons.LeftClick, "ic_left_click", "left_click"),
@@ -263,6 +264,7 @@ class NectarIconsTest {
         assertEquals(R.drawable.ic_bolt, NectarIcons.forDeckIcon("spark"))
         assertEquals(R.drawable.ic_bolt, NectarIcons.forDeckIcon("sparkle"))
         assertEquals(R.drawable.ic_bolt, NectarIcons.forDeckIcon("bolt"))
+        assertEquals(R.drawable.ic_trackpad_input, NectarIcons.forDeckIcon("touchpad"))
         assertEquals(R.drawable.ic_power, NectarIcons.forDeckIcon("power"))
         assertEquals(R.drawable.ic_power, NectarIcons.forDeckIcon("unknown_key"))
     }

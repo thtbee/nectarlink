@@ -3,7 +3,8 @@ import QtQuick
 import app.nectarlink
 
 // An AI agent asks to do something that needs the user's say-so (send a
-// text, call, delete...). Shows exactly what will happen. Deny is the safe
+// text, call, delete, send a file from outside the folders agents may send
+// from...). Shows exactly what will happen. Deny is the safe
 // default; Allow only works after a moment, so a stray Enter can't approve.
 Sheet {
     id: sheet
@@ -11,6 +12,8 @@ Sheet {
         try { return Agents.confirmation.length > 0 ? JSON.parse(Agents.confirmation) : null } catch (e) { return null }
     }
     property bool armed: false
+    // Files that aren't in a folder agents may send from.
+    readonly property bool outside: request !== null && request.outside === true
 
     AgentWords { id: words }
 
@@ -121,6 +124,15 @@ Sheet {
         }
 
         Txt {
+            objectName: "agentOutside"
+            width: parent.width
+            wrapMode: Text.WordWrap
+            visible: sheet.outside
+            text: sheet.request && sheet.request.canRemember
+                  ? qsTr("Agents may not send from this folder. If you always allow it, every agent that may send files can send what's in it without asking.")
+                  : qsTr("Agents may not send from there without asking.")
+        }
+        Txt {
             width: parent.width
             role: "caption"
             muted: true
@@ -140,12 +152,12 @@ Sheet {
                 variant: "text"
                 visible: sheet.request !== null && sheet.request.canRemember
                 enabled: sheet.armed
-                text: qsTr("Always allow for this agent")
+                text: sheet.outside ? qsTr("Always from this folder") : qsTr("Always allow for this agent")
                 onClicked: Agents.answer(sheet.request.id, "always")
             }
             Button {
                 enabled: sheet.armed
-                text: qsTr("Allow once")
+                text: sheet.outside ? qsTr("Send once") : qsTr("Allow once")
                 onClicked: Agents.answer(sheet.request.id, "allow")
             }
         }

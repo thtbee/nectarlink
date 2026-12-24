@@ -462,6 +462,11 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
         RemoteInput::Scroll { dx, dy } => platform::input::scroll(dx, dy),
         RemoteInput::Text { text } => platform::input::type_text(&text),
         RemoteInput::Key { key, mods } => platform::input::press_key(&key, &mods),
+        #[cfg(any(windows, target_os = "linux"))]
+        RemoteInput::Press { at, mods, altgr, caps } => press_position(*peer, at, &mods, altgr, caps),
+        // Not offered (`input.positions`): it comes as text.
+        #[cfg(not(any(windows, target_os = "linux")))]
+        RemoteInput::Press { .. } => {}
         RemoteInput::Slide { action } => platform::input::slide(action),
         RemoteInput::Laser { on: true, x, y } => {
             let x = x.clamp(0.0, 1.0);
@@ -512,6 +517,86 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// How Caps Lock is on the keyboard of the PC that types here by position.
+#[cfg(any(windows, target_os = "linux"))]
+static CAPS_THERE: Mutex<Option<(DeviceId, crate::pointer_flow::CapsThere)>> = Mutex::new(None);
+
+/// A key of another PC's keyboard, by where it is on it (#1450): this PC's
+/// own keyboard language says what it does.
+#[cfg(any(windows, target_os = "linux"))]
+fn press_position(peer: DeviceId, at: u16, mods: &[nectarlink_core::KeyMod], altgr: bool, caps: bool) {
+    use nectarlink_core::key_positions;
+    use platform::input;
+    if key_positions::is_modifier(at) {
+        return input::press_alone(at, mods);
+    }
+    // Taken out rather than held locked while a key is pressed.
+    let known = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let mut there = match known {
+        Some((from, there)) if from == peer => there,
+        Some((_, others)) => {
+            put_caps_back(&others);
+            Default::default()
+        }
+        None => Default::default(),
+    };
+    let press = || input::press_position(at, mods, altgr);
+    if at == key_positions::CAPS_LOCK {
+        there.pressed(caps, input::caps_lock_on, press, input::press_caps_lock);
+    } else {
+        there.before(caps, input::caps_lock_on, input::press_caps_lock);
+        press();
+    }
+    *CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()) = Some((peer, there));
+}
+
+/// Turns this PC's Caps Lock back to how it was, if another PC's keys changed
+/// it and nobody has since.
+#[cfg(any(windows, target_os = "linux"))]
+fn put_caps_back(there: &crate::pointer_flow::CapsThere) {
+    if there.to_put_back(platform::input::caps_lock_on) {
+        platform::input::press_caps_lock();
+    }
+}
+
+/// What `peer`'s keys did to Caps Lock here, taken off the record. Not while
+/// the lock screen shows, which takes no key from here: that's kept for when
+/// its mouse comes again.
+#[cfg(any(windows, target_os = "linux"))]
+fn take_caps(peer: DeviceId) -> Option<crate::pointer_flow::CapsThere> {
+    let known = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()).take_if(|(from, _)| *from == peer);
+    #[cfg(windows)]
+    let known = if known.is_some() && !platform::input::desktop_ready() {
+        *CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()) = known;
+        None
+    } else {
+        known
+    };
+    known.map(|(_, there)| there)
+}
+
+/// The mouse of `peer` comes: this PC's Caps Lock is as it was again, and that
+/// keyboard's is asked anew.
+pub(crate) fn forget_caps(peer: DeviceId) {
+    #[cfg(any(windows, target_os = "linux"))]
+    if let Some(there) = take_caps(peer) {
+        put_caps_back(&there);
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let _ = peer;
+}
+
+/// The same as it goes, which the thread every event waits for can say, or the
+/// window's: Caps Lock takes a moment, so not on that one.
+pub(crate) fn forget_caps_soon(peer: DeviceId) {
+    #[cfg(any(windows, target_os = "linux"))]
+    if let Some(there) = take_caps(peer) {
+        nectarlink_core::threads::spawn("caps-lock-back", move || put_caps_back(&there));
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let _ = peer;
 }
 
 /// A phone's step for this PC's screen magnifier (`crate::magnifier`).

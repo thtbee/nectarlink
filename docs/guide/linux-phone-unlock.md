@@ -40,6 +40,8 @@ sudo install -d -m 0755 /etc/nectarlink /etc/nectarlink/phone-unlock
 sudo install -m 0644 nectarlink-phone-lock /etc/pam.d/nectarlink-phone-lock
 ```
 
+After you replace an installed module with a newer one, restart NectarLink on the PC. A NectarLink that was started before the update doesn't understand the new module's requests, and every phone unlock fails until then. Your password always works.
+
 On SELinux systems, restore the distribution's default file contexts for the installed module and configuration.
 
 The desktop listens in the session's `XDG_RUNTIME_DIR`. The PAM service defaults to `/run/user/<uid>`. If your session uses a different directory, add `runtime_dir=/absolute/path` to the module's `auth` line so both use the same directory. The directory must be owned by the account being unlocked and have mode `0700`. PAM requires each parent directory to be owned by root and writable only by root. Symbolic links are rejected throughout the path.

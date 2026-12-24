@@ -118,7 +118,15 @@ impl Node {
         self.shared.refresh_capabilities(&peer);
         if let Some(session) = self.shared.session(&peer) {
             let shared = self.shared.clone();
-            self.shared.runtime.spawn(async move { shared.send_allows(&session).await });
+            // It hears of a lock screen that waits only while it may unlock this device.
+            let offers_change =
+                toggle == crate::unlock::TOGGLE && shared.we_offer(crate::linux_unlock::FROM_PHONE);
+            self.shared.runtime.spawn(async move {
+                shared.send_allows(&session).await;
+                if offers_change {
+                    shared.send_capabilities(&session, None).await;
+                }
+            });
         }
         if toggle == notifications::TOGGLE {
             self.notifications_toggled(peer, enabled);

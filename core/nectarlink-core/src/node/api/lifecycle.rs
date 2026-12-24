@@ -236,6 +236,8 @@ impl Node {
             cable_only_there: path_choice.cable_only_there,
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
+            #[cfg(feature = "adb")]
+            adb_server: config.adb_server,
             wireless_adb_serials: Mutex::new(HashMap::new()),
             usb_helpers: Mutex::new(HashMap::new()),
             usb_inbound: Mutex::new(std::collections::HashSet::new()),
@@ -706,7 +708,8 @@ impl Node {
     /// that PC opens next, and returns this phone's device ID for the PC to check. Pairing
     /// over a tunnel needs no pairing mode only when its hello carries such a nonce, for
     /// the PC that hello names. Each one is good once, for two minutes. `None` when `pc`
-    /// isn't a device ID or `nonce` isn't one (32 hex digits).
+    /// isn't a device ID or `nonce` isn't one (32 hex digits). The code of a proof this
+    /// phone asked `pc` for ([`Node::has_adb_access`]) comes back the same way.
     ///
     /// The platform calls this only for the shell or root (on Android, a provider that
     /// checks the caller's UID), never for anything an app can ask.

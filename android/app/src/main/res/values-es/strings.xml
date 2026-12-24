@@ -144,7 +144,7 @@
     <string name="elevated_shizuku_waiting">Esperando a Shizuku. Inícialo en la aplicación Shizuku y abre NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku no está activo. Inícialo en la aplicación Shizuku e inténtalo de nuevo.</string>
     <string name="elevated_shizuku_denied">Shizuku no ha permitido el acceso a NectarLink. Concédelo en Shizuku (y actualiza Shizuku si es antiguo) e inténtalo de nuevo.</string>
-    <string name="elevated_shizuku_root">Shizuku se ejecuta con root y Elevated solo inicia su componente auxiliar como usuario shell. Inicia Shizuku mediante depuración inalámbrica o usa root.</string>
+    <string name="elevated_shizuku_root">Shizuku se ejecuta con root y NectarLink no ha podido iniciar desde ahí el componente auxiliar de Elevated como usuario shell, el único con el que funciona. Inicia Shizuku mediante depuración inalámbrica o usa root.</string>
     <string name="elevated_open_shizuku">Abrir Shizuku</string>
     <string name="elevated_turn_off">Desactivar</string>
     <string name="elevated_try_again">Reintentar</string>
@@ -187,8 +187,9 @@
     <string name="app_windows_text">Se muestran en %1$s. Se ejecutan aquí, junto a lo que hay en tu pantalla.</string>
     <string name="app_window_ask_title">%1$s quiere abrir %2$s</string>
     <string name="app_window_ask_text">Toca para mostrarla en una ventana en el PC.</string>
-    <string name="pc_input_own_screen">Las pantallas de NectarLink solo responden a toques en el teléfono. Sal de ellas con Atrás o Inicio.</string>
-    <string name="pc_input_answer_here">Toca esto en el propio teléfono.</string>
+    <string name="pc_input_own_screen">Toca aquí solo en el teléfono o desde un PC con depuración USB.</string>
+    <string name="pc_input_answer_here">Toca esto en el teléfono o desde un PC con acceso por depuración USB.</string>
+    <string name="pc_own_screens_note">Las pantallas y preguntas de NectarLink en este teléfono solo aceptan toques de este PC mientras tenga acceso por depuración USB al teléfono, por cable o por depuración inalámbrica. Sirve si la pantalla del teléfono está rota. Aquí no hay que tocar nada para ello.</string>
     <string name="app_window_locked">El teléfono está bloqueado. Desbloquéalo y vuelve a abrir la aplicación.</string>
     <string name="action_close_all">Cerrar todo</string>
     <string name="sms_title">Enviar mensajes desde tu PC</string>
@@ -550,6 +551,10 @@
     <string name="remote_scroll_strip">Rueda de desplazamiento: arrastra hacia arriba o abajo para desplazarte en el PC</string>
     <string name="remote_scroll_up">Desplazar hacia arriba</string>
     <string name="remote_scroll_down">Desplazar hacia abajo</string>
+    <string name="remote_pointer_left">Mover el puntero a la izquierda</string>
+    <string name="remote_pointer_right">Mover el puntero a la derecha</string>
+    <string name="remote_pointer_up">Mover el puntero hacia arriba</string>
+    <string name="remote_pointer_down">Mover el puntero hacia abajo</string>
     <string name="remote_left_click">Izquierdo</string>
     <string name="remote_right_click">Derecho</string>
     <string name="remote_middle_click">Central</string>
@@ -725,6 +730,7 @@
     <string name="deck_commands_denied_title">Permitir comandos en %1$s</string>
     <string name="deck_commands_denied_text">Para ejecutar comandos de shell desde este teléfono, activa “Ejecutar comandos de shell de Deck” para este teléfono en NectarLink › Ajustes › Control en %1$s.</string>
     <string name="deck_hint">Personaliza los mosaicos en Deck en %1$s</string>
+    <string name="deck_touchpad_close">Cerrar el panel táctil</string>
     <string name="pc_audio_volume">Volumen</string>
     <string name="pc_audio_mute">Silenciar</string>
     <string name="pc_audio_unmute">Activar sonido</string>
@@ -1597,6 +1603,7 @@
     <string name="guide_deck_phone_1">En Inicio, toca Deck en Control y después cualquier mosaico para ejecutar su acción.</string>
     <string name="guide_deck_pc_1">Personaliza las páginas y mosaicos de Deck en NectarLink en tu PC.</string>
     <string name="guide_deck_opt_1">Pantalla completa: expande la cuadrícula de Deck en la pantalla de tu teléfono.</string>
+    <string name="guide_deck_opt_2">Mosaico Panel táctil: abre un pequeño panel táctil sobre Deck para un movimiento o un clic rápido. Añádelo en Deck en tu PC.</string>
     <string name="guide_deck_privacy">Los diseños de Deck y las estadísticas del sistema permanecen entre tu teléfono y el PC emparejado.</string>
     <string name="guide_deck_limits">Los mosaicos de comandos de shell requieren que actives Ejecutar comandos de shell de Deck para este teléfono en Ajustes › Control del PC.</string>
 
@@ -1964,6 +1971,9 @@
     <string name="pc_battery_low_text">Queda %1$d%%. Cárgalo pronto.</string>
     <string name="device_battery_full_title">%1$s está completamente cargado</string>
     <string name="device_battery_full_text">Puedes desconectarlo.</string>
+    <string name="device_battery_alerts_title">Avisos de batería de otros dispositivos</string>
+    <string name="device_battery_alerts_hint">Muestra en este teléfono cuándo un PC, teléfono o tableta vinculado tiene poca batería o está cargado del todo.</string>
+    <string name="device_battery_alerts_blocked">Desactivados en los ajustes de Android, así que no pueden aparecer.</string>
     <string name="battery_limits_title">Avisos de límite de batería</string>
     <string name="battery_limits_hint">Te recuerda que desenchufes o enchufes el teléfono. Android no deja que las aplicaciones detengan la carga.</string>
     <string name="battery_limits_upper">Aviso para desconectar</string>

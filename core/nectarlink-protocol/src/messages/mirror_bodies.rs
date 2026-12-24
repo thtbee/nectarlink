@@ -122,6 +122,9 @@ pub mod mirror {
     /// Offered by phones that take the PC's mouse over the edge of its screen,
     /// with a pointer of their own (`pointer.*`, docs/protocol/mirror.md).
     pub const POINTER: &str = "mirror.pointer";
+    /// Offered with [`POINTER`] by devices that take the mouse at their top or
+    /// bottom edge too (`pointer.enter`), for a PC that has them above or below.
+    pub const POINTER_EDGES: &str = "mirror.pointer.edges";
     /// `mirror.notice`: the phone refuses the PC's taps and keys (on Xiaomi,
     /// until USB debugging (Security settings) is on).
     pub const NOTICE_INPUT_BLOCKED: &str = "input_blocked";

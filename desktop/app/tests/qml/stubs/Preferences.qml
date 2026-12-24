@@ -703,6 +703,7 @@ QtObject {
     property string besideSwitchHotkey: ""
     property string besideLeftHotkey: ""
     property string besideRightHotkey: ""
+    property string besideTopHotkey: ""
     property string lockPhoneHotkey: ""
     property string takenHotkeys: ""
     function undoResetAllHomeLayouts() { return false }

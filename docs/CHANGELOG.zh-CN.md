@@ -29,12 +29,30 @@ missing.
   可将手机联系人备份到电脑
 - Shortcuts for the phone beside your PC
   新增快捷键，用于操控电脑旁的手机
+- Type on the PC beside yours in its own keyboard language
+  在旁边的电脑上打字时，使用那台电脑的键盘语言
+- Put the phone or PC above your screen
+  手机或电脑也可放在屏幕上方，鼠标从顶部边缘移过去
 - The laser dot shows on Hyprland, KDE Plasma, Sway and Niri
   激光点现可在 Hyprland、KDE Plasma、Sway 和 Niri 上显示
 - Ask the phone to share its files, from the PC
   可在电脑上请求手机共享文件
 - The phone's camera starts when an app opens NectarLink Webcam
   电脑应用打开 NectarLink Webcam 时，手机相机自动启动
+- Use NectarLink's own screens from the PC when the phone's screen is broken
+  手机屏幕损坏时，可在电脑上操作 NectarLink 自身的界面
+- Elevated works when Shizuku was started with root
+  以 Root 启动 Shizuku 时，Elevated 也能正常使用
+- Turn off other devices' battery alerts on the phone
+  可在手机上关闭其他设备的电量提醒
+- A Touchpad tile for Deck
+  Deck 新增触控板磁贴，点按即可在手机上打开小触控板
+- Read a whole clip on the Shelf
+  Shelf 中的多行内容可就地展开，粘贴前先看全文
+- Choose which folders AI agents can send files from
+  可选择 AI 智能体能从哪些文件夹发送文件
+- NectarLink in Persian
+  新增波斯语界面
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself
@@ -130,6 +148,8 @@ missing.
 
 ### Changed
 
+- A tidier pairing window on the PC
+  电脑端配对窗口更清爽
 - Files go faster over Wi-Fi
   通过 Wi-Fi 传输文件更快
 - Files from the PC go straight into Downloads
@@ -201,8 +221,14 @@ missing.
 
 ### Fixed
 
+- The phone app speaks Indonesian when you pick it
+  手机应用选择印尼语后可正常显示
+- Quitting works while the Shelf is open
+  Shelf 打开时也能正常退出
 - Beside this PC goes over quickly when you mean it, and not when you don't
   鼠标移到旁边的设备更快，也不再误移过去
+- NectarLink reopens itself when Windows runs out of resources
+  Windows 系统资源耗尽时，NectarLink 会自动重新打开
 - Page Up and Page Down go to the next Reel
   Page Up 和 Page Down 可完整切换 Reels 视频
 - Dragging from the Files app to the screen's edge brings out the pill

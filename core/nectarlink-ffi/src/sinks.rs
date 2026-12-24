@@ -240,6 +240,8 @@ impl core::Platform for PlatformAdapter {
         let edge = match edge {
             core::PointerEdge::Left => "left",
             core::PointerEdge::Right => "right",
+            core::PointerEdge::Top => "top",
+            core::PointerEdge::Bottom => "bottom",
         };
         match self.0.pointer_enter(peer.to_string(), edge.to_owned(), y) {
             PointerEntry::Entered { screen: PointerScreen { width, height, scale } } => {

@@ -62,6 +62,9 @@ pub mod deck_kinds {
     pub const ZOOM_IN: &str = "zoom_in";
     pub const ZOOM_OUT: &str = "zoom_out";
     pub const MAGNIFIER_OFF: &str = "magnifier_off";
+    /// Opens a small touchpad for the PC over the Deck, on the phone (#1704).
+    /// The phone never presses it: the pointer moves with `remote.*` messages.
+    pub const TOUCHPAD: &str = "touchpad";
 
     /// Kinds a phone asks about before pressing: they end what's running on the PC.
     pub fn needs_confirmation(kind: &str) -> bool {
@@ -93,6 +96,7 @@ pub mod deck_kinds {
         ZOOM_IN,
         ZOOM_OUT,
         MAGNIFIER_OFF,
+        TOUCHPAD,
     ];
 
     /// Default icon for an action kind.
@@ -122,6 +126,7 @@ pub mod deck_kinds {
             ZOOM_IN => super::deck_icons::ZOOM_IN,
             ZOOM_OUT => super::deck_icons::ZOOM_OUT,
             MAGNIFIER_OFF => super::deck_icons::MAGNIFIER_OFF,
+            TOUCHPAD => super::deck_icons::TOUCHPAD,
             _ => SPARKLE,
         }
     }
@@ -147,6 +152,7 @@ pub mod deck_kinds {
             MACRO => VIOLET,
             TOGGLE => GREEN,
             ZOOM_IN | ZOOM_OUT | MAGNIFIER_OFF => SLATE,
+            TOUCHPAD => BLUE,
             _ => AMBER,
         }
     }
@@ -178,6 +184,7 @@ pub mod deck_kinds {
             ZOOM_IN => "Zoom in",
             ZOOM_OUT => "Zoom out",
             MAGNIFIER_OFF => "Magnifier off",
+            TOUCHPAD => "Touchpad",
             _ => "Action",
         }
     }
@@ -214,6 +221,8 @@ pub mod deck_icons {
     pub const ZOOM_IN: &str = "zoom_in";
     pub const ZOOM_OUT: &str = "zoom_out";
     pub const MAGNIFIER_OFF: &str = "magnifier_off";
+    /// A finger on a touchpad (#1704).
+    pub const TOUCHPAD: &str = "touchpad";
 
     pub const ALL: &[&str] = &[
         PLAY,
@@ -243,6 +252,7 @@ pub mod deck_icons {
         ZOOM_IN,
         ZOOM_OUT,
         MAGNIFIER_OFF,
+        TOUCHPAD,
     ];
 }
 

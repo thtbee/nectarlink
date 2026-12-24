@@ -25,7 +25,7 @@ use std::{
 };
 
 use nectarlink_core::{
-    ButtonAction, KeyMod, MirrorInput, MouseButton, PowerAction, SlideAction, TouchAction,
+    ButtonAction, KeyMod, MirrorInput, MouseButton, PowerAction, SlideAction, TouchAction, key_positions,
 };
 
 // ---- Linux `/dev/uinput` kernel ABI constants ----
@@ -120,6 +120,7 @@ mod idle;
 mod keys;
 mod pointer;
 mod portal;
+mod positions;
 mod randr;
 mod uinput;
 
@@ -130,6 +131,7 @@ pub use idle::*;
 pub use keys::*;
 pub use pointer::*;
 pub(crate) use portal::*;
+pub use positions::*;
 use randr::x11_screens;
 pub use uinput::prepare;
 pub(crate) use uinput::*;

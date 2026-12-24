@@ -10,7 +10,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_core::{ButtonAction, KeyMod, MouseButton, PowerAction, SlideAction, TouchAction};
+use nectarlink_core::{
+    ButtonAction, KeyMod, MouseButton, PowerAction, SlideAction, TouchAction, key_positions,
+};
 use windows::Win32::{
     Foundation::{GetLastError, LPARAM, RECT, WPARAM},
     UI::{
@@ -20,15 +22,16 @@ use windows::Win32::{
             KeyboardAndMouse::{
                 GetAsyncKeyState, GetKeyState, GetKeyboardLayout, HKL, INPUT, INPUT_0, INPUT_KEYBOARD,
                 INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP,
-                KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE,
-                MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
-                MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
-                MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEINPUT, MapVirtualKeyExW, SendInput,
-                ToUnicodeEx, VIRTUAL_KEY, VK_A, VK_B, VK_BACK, VK_C, VK_CAPITAL, VK_CONTROL, VK_DELETE,
-                VK_DOWN, VK_END, VK_ESCAPE, VK_F1, VK_F5, VK_HOME, VK_INSERT, VK_LEFT, VK_LWIN,
-                VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK, VK_MENU, VK_NEXT, VK_PRIOR,
-                VK_RETURN, VK_RIGHT, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP, VK_V, VK_VOLUME_DOWN,
-                VK_VOLUME_MUTE, VK_VOLUME_UP, VK_X, VK_Y, VK_Z, VkKeyScanExW,
+                KEYEVENTF_SCANCODE, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MAPVK_VSC_TO_VK_EX,
+                MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN,
+                MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE,
+                MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL,
+                MOUSEINPUT, MapVirtualKeyExW, SendInput, ToUnicodeEx, VIRTUAL_KEY, VK_A, VK_B, VK_BACK, VK_C,
+                VK_CAPITAL, VK_CONTROL, VK_DECIMAL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_F1, VK_F5,
+                VK_HANGUL, VK_HANJA, VK_HOME, VK_INSERT, VK_LEFT, VK_LWIN, VK_MEDIA_NEXT_TRACK,
+                VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK, VK_MENU, VK_NEXT, VK_NUMPAD0, VK_PRIOR, VK_RETURN,
+                VK_RIGHT, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP, VK_V, VK_VOLUME_DOWN, VK_VOLUME_MUTE,
+                VK_VOLUME_UP, VK_X, VK_Y, VK_Z, VkKeyScanExW,
             },
         },
         WindowsAndMessaging::{
@@ -795,6 +798,142 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
     send_inputs(&inputs);
 }
 
+/// Presses the key at `at` (`key_positions`) with `mods` held, and the right
+/// Alt too with `altgr`: as if it were pressed on this PC's own keyboard, so
+/// the window typed into makes of it what its language and input method do
+/// (#1450). All of it is let go again at once.
+pub fn press_position(at: u16, mods: &[KeyMod], altgr: bool) {
+    let inputs = position_inputs(at, mods, altgr, speaks(foreground_layout(), KOREAN));
+    wait_for_last_keystroke(BETWEEN_CHARACTERS);
+    let was_on = caps_lock_on();
+    send_inputs(&inputs);
+    if at == key_positions::CAPS_LOCK {
+        let _ = caps_lock_after(was_on);
+    }
+}
+
+/// Presses a modifier with nothing else, or with one other (`mods`), which
+/// switches the language. One on its own only where this PC's language does
+/// something with it: elsewhere it might open a menu.
+pub fn press_alone(at: u16, mods: &[KeyMod]) {
+    if !mods.is_empty() || means_something_alone(at, foreground_layout()) {
+        press_position(at, mods, false);
+    }
+}
+
+/// Whether Caps Lock is on; `None` when it can't be known.
+pub fn caps_lock_on() -> Option<bool> {
+    // SAFETY: a plain query of the keyboard's state; the low bit is "on".
+    Some(unsafe { GetKeyState(i32::from(VK_CAPITAL.0)) } & 1 != 0)
+}
+
+/// How Caps Lock is after a press of it, which can take a moment to show here.
+/// It blocks for that moment, so it's for the thread that types.
+fn caps_lock_after(was_on: Option<bool>) -> Option<bool> {
+    const LONGEST: Duration = Duration::from_millis(40);
+    const EVERY: Duration = Duration::from_millis(4);
+    let pressed = Instant::now();
+    crate::pointer_flow::settled(was_on, caps_lock_on, || {
+        let more = pressed.elapsed() < LONGEST;
+        if more {
+            std::thread::sleep(EVERY);
+        }
+        more
+    })
+}
+
+/// Turns Caps Lock over, whatever the language makes of its key.
+pub fn press_caps_lock() {
+    wait_for_last_keystroke(BETWEEN_CHARACTERS);
+    let was_on = caps_lock_on();
+    let tap = |vk: VIRTUAL_KEY, scan: u16| {
+        send_inputs(&[layout_key_input(vk, scan, false), layout_key_input(vk, scan, true)]);
+    };
+    tap(VK_CAPITAL, key_positions::CAPS_LOCK);
+    // "Press the Shift key" is what turns it off, for who chose that.
+    if caps_lock_after(was_on) == Some(true) && was_on == Some(true) {
+        tap(VK_SHIFT, key_positions::LEFT_SHIFT);
+        let _ = caps_lock_after(was_on);
+    }
+}
+
+/// Windows' numbers for the languages whose input methods take modifiers
+/// pressed on their own.
+const CHINESE: usize = 0x04;
+const JAPANESE: usize = 0x11;
+const KOREAN: usize = 0x12;
+
+/// Whether `layout` is one of `language`, wherever it's spoken.
+fn speaks(layout: HKL, language: usize) -> bool {
+    // The low word is the language's ID, its low ten bits without the country.
+    layout.0 as usize & 0x3FF == language
+}
+
+/// Whether the modifier at `at` does something on its own with `layout`: Shift
+/// and Ctrl for an input method, and the right ones where they're the Hangul
+/// and Hanja keys.
+fn means_something_alone(at: u16, layout: HKL) -> bool {
+    let has_input_method = [CHINESE, JAPANESE, KOREAN].iter().any(|&l| speaks(layout, l));
+    match at {
+        key_positions::LEFT_SHIFT | key_positions::RIGHT_SHIFT | key_positions::LEFT_CTRL => has_input_method,
+        key_positions::RIGHT_ALT | key_positions::RIGHT_CTRL => {
+            // SAFETY: a plain query about a keyboard layout.
+            let vk = unsafe { MapVirtualKeyExW(u32::from(at), MAPVK_VSC_TO_VK_EX, Some(layout)) };
+            [VK_HANGUL, VK_HANJA].iter().any(|key| u32::from(key.0) == vk)
+        }
+        _ => false,
+    }
+}
+
+/// The input events of [`press_position`], for a `korean` window or another.
+fn position_inputs(at: u16, mods: &[KeyMod], altgr: bool, korean: bool) -> Vec<INPUT> {
+    let held: Vec<u16> = mods
+        .iter()
+        .map(|&m| match m {
+            KeyMod::Ctrl => key_positions::LEFT_CTRL,
+            KeyMod::Alt => key_positions::LEFT_ALT,
+            KeyMod::Shift => key_positions::LEFT_SHIFT,
+            KeyMod::Win => key_positions::EXTENDED | 0x5B,
+        })
+        // Windows holds Ctrl with it by itself where it's AltGr.
+        .chain(altgr.then_some(key_positions::RIGHT_ALT))
+        .collect();
+    let mut inputs = Vec::with_capacity(held.len() * 2 + 2);
+    inputs.extend(held.iter().map(|&at| position_input(at, false, korean)));
+    inputs.push(position_input(at, false, korean));
+    inputs.push(position_input(at, true, korean));
+    inputs.extend(held.iter().rev().map(|&at| position_input(at, true, korean)));
+    inputs
+}
+
+/// The key at `at` going down or up. Windows finds out which key that is for
+/// the window typed into; not so on the number pad, which would go by this
+/// PC's Num Lock, and for the keys only Korean keyboards have.
+fn position_input(at: u16, up: bool, korean: bool) -> INPUT {
+    let key = match at {
+        key_positions::PAD_POINT => Some(VK_DECIMAL),
+        0x71 | 0xF1 if korean => Some(VK_HANJA),
+        0x72 | 0xF2 if korean => Some(VK_HANGUL),
+        _ => key_positions::pad_digit(at).map(|digit| VIRTUAL_KEY(VK_NUMPAD0.0 + u16::from(digit))),
+    };
+    if let Some(vk) = key {
+        return layout_key_input(vk, at, up);
+    }
+    let mut flags = KEYEVENTF_SCANCODE;
+    if at & 0xFF00 == key_positions::EXTENDED {
+        flags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    if up {
+        flags |= KEYEVENTF_KEYUP;
+    }
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(0), wScan: at & 0xFF, dwFlags: flags, time: 0, dwExtraInfo: 0 },
+        },
+    }
+}
+
 /// Presses the PC's volume keys, as its own keyboard would, so Windows
 /// changes the volume and shows its pop-up (#643). False when Windows took
 /// none of them.
@@ -1179,6 +1318,66 @@ mod tests {
         assert_eq!(resolve_key("a"), Some((VK_A, false, &[][..])));
         assert_eq!(resolve_key("f5"), Some((VK_F5, false, &[][..])));
         assert!(resolve_key("unknown_key").is_none());
+    }
+
+    /// A key event as sent: virtual key, scan code, extended, up.
+    fn event(input: &INPUT) -> (u16, u16, bool, bool) {
+        // SAFETY: a keyboard input, as every one made here.
+        let ki = unsafe { input.Anonymous.ki };
+        assert_ne!(ki.dwFlags.contains(KEYEVENTF_SCANCODE), ki.wVk.0 != 0, "by one or the other");
+        let is = |flag| ki.dwFlags.contains(flag);
+        (ki.wVk.0, ki.wScan, is(KEYEVENTF_EXTENDEDKEY), is(KEYEVENTF_KEYUP))
+    }
+
+    #[test]
+    fn a_key_is_pressed_by_its_place_and_let_go_at_once() {
+        let events = |at, mods: &[KeyMod], altgr, korean| -> Vec<_> {
+            position_inputs(at, mods, altgr, korean).iter().map(event).collect()
+        };
+        // Q, whatever is on it here.
+        assert_eq!(events(0x10, &[], false, false), [(0, 0x10, false, false), (0, 0x10, false, true)]);
+        // Shift and AltGr around it, in and out in turn.
+        assert_eq!(
+            events(0x10, &[KeyMod::Shift], true, false),
+            [
+                (0, 0x2A, false, false),
+                (0, 0x38, true, false),
+                (0, 0x10, false, false),
+                (0, 0x10, false, true),
+                (0, 0x38, true, true),
+                (0, 0x2A, false, true),
+            ]
+        );
+        // The number pad types digits, however Num Lock is here; its slash is extended.
+        assert_eq!(events(0x47, &[], false, false)[0], (VK_NUMPAD0.0 + 7, 0x47, false, false));
+        assert_eq!(events(0x52, &[], false, false)[1], (VK_NUMPAD0.0, 0x52, false, true));
+        assert_eq!(events(key_positions::PAD_POINT, &[], false, false)[0].0, VK_DECIMAL.0);
+        assert_eq!(events(0xE035, &[], false, false)[0], (0, 0x35, true, false));
+        assert_eq!(events(0xF2, &[], false, true)[0].0, VK_HANGUL.0);
+        assert_eq!(events(0x72, &[], false, false)[0], (0, 0x72, false, false), "Kana on a Japanese one");
+        // Alt+Shift, the language switch.
+        assert_eq!(
+            events(key_positions::LEFT_SHIFT, &[KeyMod::Alt], false, false),
+            [
+                (0, 0x38, false, false),
+                (0, 0x2A, false, false),
+                (0, 0x2A, false, true),
+                (0, 0x38, false, true)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_modifier_alone_is_pressed_only_where_the_language_uses_it() {
+        let layout = |id: usize| HKL(id as *mut core::ffi::c_void);
+        let (english, chinese, taiwan) = (layout(0x0409_0409), layout(0x0804_0804), layout(0x0404_0404));
+        for at in [key_positions::LEFT_SHIFT, key_positions::RIGHT_SHIFT, key_positions::LEFT_CTRL] {
+            assert!(!means_something_alone(at, english), "{at:#x}");
+            assert!(means_something_alone(at, chinese) && means_something_alone(at, taiwan), "{at:#x}");
+        }
+        assert!(!means_something_alone(key_positions::LEFT_ALT, chinese));
+        // The right Alt is an Alt here, and would open a menu.
+        assert!(!means_something_alone(key_positions::RIGHT_ALT, latin_layout()));
     }
 
     #[test]

@@ -56,14 +56,20 @@ challenge at the next one. All of it stays within the verifier's 30 seconds. A
 phone that isn't asleep isn't waited for.
 
 The connection may be a moment old by then. An iPhone waits up to 2 seconds for
-its direct path before it checks it, and refuses like any phone without one.
+its direct path before it checks it. It isn't its owner's refusal when the path
+isn't direct yet (`DENIED` with the text `the connection is not local`) or the
+prompt from before is still closing (`BUSY`), so the PC asks again, for up to 5
+seconds on one connection. `DENIED` with `closed without an answer` means that
+the phone's system closed the prompt: the PC asks again only if that connection
+then ends, because the app left the screen. Any other refusal is final.
 
 ## Starting from the phone
 
 A PC advertises `unlock.linux.from-phone` only while its lock screen waits for
-the phone, so the capability comes with locking and goes with unlocking. The
-phone then may send `unlock.linux.v1.from-phone`, with the toggle on and on a
-direct local path.
+the phone, so the capability comes with locking and goes with unlocking. It
+advertises it only to a phone for which its `unlock` toggle is on: nobody else
+learns when it's locked. The phone then may send `unlock.linux.v1.from-phone`,
+with its own toggle on and on a direct local path.
 
 The request carries nothing and grants nothing. It makes the waiting lock
 screen begin an ordinary attempt, with a challenge of its own, which the phone

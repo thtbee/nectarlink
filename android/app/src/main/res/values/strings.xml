@@ -150,7 +150,7 @@
     <string name="elevated_shizuku_waiting">Waiting for Shizuku. Start it in the Shizuku app, then open NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku isn\'t running. Start it in the Shizuku app, then try again.</string>
     <string name="elevated_shizuku_denied">Shizuku didn\'t let NectarLink in. Allow it in Shizuku (and update Shizuku if it\'s old), then try again.</string>
-    <string name="elevated_shizuku_root">Shizuku is running with root, and Elevated only starts its helper as the shell user. Start Shizuku with Wireless debugging instead, or use root.</string>
+    <string name="elevated_shizuku_root">Shizuku is running with root, and NectarLink couldn\'t start Elevated\'s helper from there as the shell user, which is all it runs as. Start Shizuku with Wireless debugging instead, or use root.</string>
     <string name="elevated_open_shizuku">Open Shizuku</string>
     <string name="elevated_turn_off">Turn off</string>
     <string name="elevated_try_again">Try again</string>
@@ -196,8 +196,9 @@
     <string name="app_windows_text">Shown on %1$s. They run here, beside what\'s on your screen.</string>
     <string name="app_window_ask_title">%1$s wants to open %2$s</string>
     <string name="app_window_ask_text">Tap to show it in a window on the PC.</string>
-    <string name="pc_input_own_screen">NectarLink\'s own screens can only be tapped on the phone. Press Back or Home to leave.</string>
-    <string name="pc_input_answer_here">Tap this on the phone itself.</string>
+    <string name="pc_input_own_screen">Only the phone, or a PC with USB debugging access to it, can tap here.</string>
+    <string name="pc_input_answer_here">Tap this on the phone, or from a PC with USB debugging access to it.</string>
+    <string name="pc_own_screens_note">NectarLink\'s own screens and questions on this phone take taps from this PC only while it has USB debugging access to the phone, over its cable or Wireless debugging. That helps when the phone\'s screen is broken. There\'s nothing to tap here for it.</string>
     <string name="app_window_locked">The phone is locked. Unlock it, then open the app again.</string>
     <string name="action_close_all">Close all</string>
     <string name="sms_title">Text from your PC</string>
@@ -566,6 +567,10 @@
     <string name="remote_scroll_strip">Scroll wheel: drag up or down to scroll on the PC</string>
     <string name="remote_scroll_up">Scroll up</string>
     <string name="remote_scroll_down">Scroll down</string>
+    <string name="remote_pointer_left">Move the pointer left</string>
+    <string name="remote_pointer_right">Move the pointer right</string>
+    <string name="remote_pointer_up">Move the pointer up</string>
+    <string name="remote_pointer_down">Move the pointer down</string>
     <string name="remote_left_click">Left</string>
     <string name="remote_right_click">Right</string>
     <string name="remote_middle_click">Middle</string>
@@ -740,6 +745,7 @@
     <string name="deck_commands_denied_title">Allow commands on %1$s</string>
     <string name="deck_commands_denied_text">To run shell commands from this phone, turn on “Run Deck shell commands” for this phone in NectarLink › Settings › Control on %1$s.</string>
     <string name="deck_hint">Customize tiles in Deck on %1$s</string>
+    <string name="deck_touchpad_close">Close touchpad</string>
     <string name="pc_audio_volume">Volume</string>
     <string name="pc_audio_mute">Mute</string>
     <string name="pc_audio_unmute">Unmute</string>
@@ -1614,6 +1620,7 @@
     <string name="guide_deck_phone_1">On Home, tap Deck under Control, then tap any tile to trigger its action.</string>
     <string name="guide_deck_pc_1">Customize Deck pages and tiles in NectarLink on your PC.</string>
     <string name="guide_deck_opt_1">Full screen: Expands the Deck grid across your phone screen.</string>
+    <string name="guide_deck_opt_2">Touchpad tile: opens a small touchpad over Deck, for a quick move or click. Add it in Deck on your PC.</string>
     <string name="guide_deck_privacy">Deck layouts and system stats stay between your phone and paired PC.</string>
     <string name="guide_deck_limits">Shell command tiles require Run Deck shell commands enabled for this phone in PC Settings › Control.</string>
 
@@ -1984,6 +1991,9 @@
     <string name="pc_battery_low_text">%1$d%% left. Charge it soon.</string>
     <string name="device_battery_full_title">%1$s is fully charged</string>
     <string name="device_battery_full_text">You can unplug it.</string>
+    <string name="device_battery_alerts_title">Other devices\' battery alerts</string>
+    <string name="device_battery_alerts_hint">Shows on this phone when a paired PC, phone or tablet is low or fully charged.</string>
+    <string name="device_battery_alerts_blocked">Off in Android\'s settings, so they can\'t show.</string>
     <string name="battery_limits_title">Battery limit alerts</string>
     <string name="battery_limits_hint">Reminds you to unplug or plug in. Android doesn\'t let apps stop charging.</string>
     <string name="battery_limits_upper">Unplug alert</string>

@@ -40,6 +40,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.deck.deckTileIcon
 import app.nectarlink.android.ui.deck.deckTileLabel
+import app.nectarlink.android.ui.deck.opensTouchpad
 import app.nectarlink.android.ui.home.GalleryEditorRow
 import app.nectarlink.android.ui.home.GalleryOrderRow
 import app.nectarlink.android.ui.icons.NectarIconSize
@@ -145,7 +146,7 @@ internal fun ScreenControlsSheet(
                             }
                         }
                         item { ControlsHeading(stringResource(R.string.action_deck_pc)) }
-                        val availableTiles = tiles.values.filter { ScreenAction.Deck(it.id) !in used }
+                        val availableTiles = tiles.values.filter { ScreenAction.Deck(it.id) !in used && !opensTouchpad(it) }
                         if (tiles.isEmpty()) {
                             item { Text(stringResource(R.string.deck_hint, device.name)) }
                         } else if (availableTiles.any { isNumberedDeckTileId(it.id) }) {

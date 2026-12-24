@@ -6,7 +6,7 @@
 //! is, and takes its mouse back once the answer is at the edge facing it. So
 //! everything is worked out here, and any version of NectarLink over there
 //! reaches every screen: it's given a screen as big as all of them together,
-//! and an answer at its edge only when nothing is further out at that height.
+//! and an answer at its edge only when nothing is further out there.
 
 use nectarlink_core::{PointerAt, PointerEdge, PointerScreen};
 
@@ -37,14 +37,16 @@ impl Screen {
         (left, top, left + f64::from(self.width), top + f64::from(self.height))
     }
 
-    fn has_row(&self, y: f64) -> bool {
-        let (_, top, _, bottom) = self.edges();
-        (top..bottom).contains(&y)
+    /// Its edges as `edge` has them: from where to where it goes across that
+    /// edge, and along it.
+    fn facing(&self, edge: PointerEdge) -> ((f64, f64), (f64, f64)) {
+        let (left, top, right, bottom) = self.edges();
+        if edge.is_level() { ((top, bottom), (left, right)) } else { ((left, right), (top, bottom)) }
     }
 
     fn contains(&self, at: Point) -> bool {
-        let (left, _, right, _) = self.edges();
-        (left..right).contains(&at.x) && self.has_row(at.y)
+        let (left, top, right, bottom) = self.edges();
+        (left..right).contains(&at.x) && (top..bottom).contains(&at.y)
     }
 
     /// The nearest place on it.
@@ -62,6 +64,23 @@ impl Screen {
 pub struct Point {
     pub x: f64,
     pub y: f64,
+}
+
+impl Point {
+    /// The place `across` and `along` an edge like `edge`.
+    fn by(edge: PointerEdge, across: f64, along: f64) -> Self {
+        if edge.is_level() { Point { x: along, y: across } } else { Point { x: across, y: along } }
+    }
+
+    /// Where it is across `edge`, and along it.
+    fn facing(self, edge: PointerEdge) -> (f64, f64) {
+        if edge.is_level() { (self.y, self.x) } else { (self.x, self.y) }
+    }
+}
+
+/// Whether `edge` is the one the pixels are counted from: the left or the top one.
+fn is_first(edge: PointerEdge) -> bool {
+    matches!(edge, PointerEdge::Left | PointerEdge::Top)
 }
 
 /// The largest screen `pointer.enter` can answer with.
@@ -105,27 +124,27 @@ impl Desk {
         PointerScreen { width: side(width), height: side(height), scale: 1.0 }
     }
 
-    /// Where the mouse comes in at `edge`, `down` (0 to 1) of the way down the
-    /// desk: on the outermost screen at that height, or the nearest one.
-    pub fn entry(&self, edge: PointerEdge, down: f32) -> Point {
-        let (_, top, _, height) = self.bounds();
-        let y = top + f64::from(down.clamp(0.0, 1.0)) * (height - 1.0);
-        let off = |s: &Screen| (s.nearest(Point { x: f64::from(s.left), y }).y - y).abs();
-        let out = |s: &Screen| match edge {
-            PointerEdge::Left => s.edges().0,
-            PointerEdge::Right => -s.edges().2,
+    /// Where the mouse comes in at `edge`, `part` (0 to 1) of the way along
+    /// that edge of the desk: on the outermost screen there, or the nearest one.
+    pub fn entry(&self, edge: PointerEdge, part: f32) -> Point {
+        let (left, top, width, height) = self.bounds();
+        let (from, length) = if edge.is_level() { (left, width) } else { (top, height) };
+        let along = from + f64::from(part.clamp(0.0, 1.0)) * (length - 1.0);
+        let off = |s: &Screen| {
+            let (_, (from, to)) = s.facing(edge);
+            if (from..to).contains(&along) { 0.0 } else { (along.clamp(from, to - 1.0) - along).abs() }
+        };
+        let out = |s: &Screen| {
+            let ((first, last), _) = s.facing(edge);
+            if is_first(edge) { first } else { -last }
         };
         let screen = self
             .screens
             .iter()
             .min_by(|&a, &b| off(a).total_cmp(&off(b)).then(out(a).total_cmp(&out(b))))
             .unwrap_or(&self.screens[0]);
-        let (left, _, right, _) = screen.edges();
-        let x = match edge {
-            PointerEdge::Left => left,
-            PointerEdge::Right => right - 1.0,
-        };
-        screen.nearest(Point { x, y })
+        let ((first, last), _) = screen.facing(edge);
+        screen.nearest(Point::by(edge, if is_first(edge) { first } else { last - 1.0 }, along))
     }
 
     fn screen_at(&self, at: Point) -> Option<&Screen> {
@@ -201,14 +220,21 @@ impl Desk {
     }
 
     /// Whether `at` is at the outer edge facing the other PC: on a screen's
-    /// `edge`, with no screen further out at that height.
+    /// `edge`, with no screen further out there.
     pub fn at_exit(&self, at: Point, edge: PointerEdge) -> bool {
         let Some(screen) = self.screen_at(at) else { return false };
-        let (left, _, right, _) = screen.edges();
-        let mut beside = self.screens.iter().filter(|s| s.has_row(at.y)).map(Screen::edges);
-        match edge {
-            PointerEdge::Left => at.x <= left + 1.0 && !beside.any(|s| s.0 < left),
-            PointerEdge::Right => at.x >= right - 2.0 && !beside.any(|s| s.2 > right),
+        let ((first, last), _) = screen.facing(edge);
+        let (across, along) = at.facing(edge);
+        let mut there = self
+            .screens
+            .iter()
+            .map(|s| s.facing(edge))
+            .filter(|&(_, (from, to))| (from..to).contains(&along))
+            .map(|(across, _)| across);
+        if is_first(edge) {
+            across <= first + 1.0 && !there.any(|s| s.0 < first)
+        } else {
+            across >= last - 2.0 && !there.any(|s| s.1 > last)
         }
     }
 
@@ -229,25 +255,27 @@ impl Desk {
             let last = f64::from(told.max(1)) - 1.0;
             ((n - from) / (span - 1.0).max(1.0) * last).clamp(0.0, last) as f32
         };
-        let y = along(at.y, top, height, told.height);
-        let far = told.width.max(1) as f32 - 1.0;
+        let (x, y) = (along(at.x, left, width, told.width), along(at.y, top, height, told.height));
+        let (across, beside, size) = if edge.is_level() { (y, x, told.height) } else { (x, y, told.width) };
+        let far = size.max(1) as f32 - 1.0;
         // From the edge facing the other PC.
-        let mut out = match edge {
-            PointerEdge::Left => along(at.x, left, width, told.width),
-            PointerEdge::Right => far - along(at.x, left, width, told.width),
-        };
+        let mut out = if is_first(edge) { across } else { far - across };
         if self.at_exit(at, edge) {
             out = 0.0;
         } else {
             out = out.max(NOT_THE_EDGE);
         }
-        let x = |out: f32| match edge {
-            PointerEdge::Left => out.min(far),
-            PointerEdge::Right => (far - out).max(0.0),
+        let place = |out: f32| {
+            let across = if is_first(edge) { out.min(far) } else { (far - out).max(0.0) };
+            if edge.is_level() {
+                PointerAt { x: beside, y: across }
+            } else {
+                PointerAt { x: across, y: beside }
+            }
         };
         let same = |p: PointerAt| last.is_some_and(|l| (l.x - p.x).abs() < 1.0 && (l.y - p.y).abs() < 1.0);
-        let told = PointerAt { x: x(out), y };
-        if out > 0.0 && same(told) { PointerAt { x: x(out + NUDGE), y } } else { told }
+        let told = place(out);
+        if out > 0.0 && same(told) { place(out + NUDGE) } else { told }
     }
 }
 

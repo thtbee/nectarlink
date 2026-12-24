@@ -7,6 +7,7 @@ mod keys;
 mod lag;
 mod motion;
 mod paging;
+mod positions;
 mod watch;
 mod zone;
 
