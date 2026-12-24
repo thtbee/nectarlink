@@ -36,7 +36,7 @@ cp "$shell/App.swift" "$here/stubs/AppFiles.swift" \
   $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,LinkInbox,NodeLifecycle,Arrivals,SnapshotWriter,PreviewModel}.swift \
   $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift $a/Platform/KeyVault.swift \
   $a/Features/Files/{OutgoingSources,PickedItems,WorkLedger,ContinuedRun,TransferWords,TransferNotices,SendJob,TransferCenter,ReceivedStore,ShareKeyKeeper}.swift \
-  $a/Platform/Storage/SharedFolders.swift $a/Features/Capture/CaptureCenter.swift $a/Features/PCFiles/{PCFolder,PCFileFetcher,PCFilesPreview}.swift $a/Features/Watch/WatchOffer.swift $a/Features/Shortcuts/PCActionRunner.swift $a/Intents/PCAction.swift "$s/NectarLink/"
+  $a/Platform/Backup/{BackupStatus,BackupRound,BackupCenter}.swift $a/Features/OnPC/BackupWords.swift $a/Platform/Storage/SharedFolders.swift $a/Features/Capture/CaptureCenter.swift $a/Features/PCFiles/{PCFolder,PCFileFetcher,PCFilesPreview}.swift $a/Features/Watch/WatchOffer.swift $a/Features/Shortcuts/PCActionRunner.swift $a/Intents/PCAction.swift "$s/NectarLink/"
 cp ios/Tests/files/{WorkLedgerTests,OutgoingSourcesTests,TransferCenterTests,FilesLogicTests,PCFilesTests,CaptureCenterTests,SharedFoldersTests,ShareKeyKeeperTests}.swift ios/Packages/NectarlinkShared/Tests/NectarlinkSharedTests/{Outbox,ItemTypes,ControlNotes,DirectSend,ShareKeys}Tests.swift "$p/Tests/AppTests/"
 cat >"$p/Tests/AppTests/Helpers.swift" <<'SWIFT'
 import Foundation

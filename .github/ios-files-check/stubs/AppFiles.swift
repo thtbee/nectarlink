@@ -27,3 +27,4 @@ enum PreviewPicture {
     static let windows: [PcWindow] = []
     static func events(pc: String, display: UInt32?, isWindow: Bool) -> [Event] { [] }
 }
+extension AppGroup { static let appearanceKey = "appearance" }
