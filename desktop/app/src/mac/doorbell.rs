@@ -3,6 +3,8 @@
 //! (`cpp/mac_doorbell.mm`). macOS asks the user itself when an iPhone wants to
 //! pair, and takes no service data in an advertisement.
 
+#![allow(unsafe_code)]
+
 use std::{
     ffi::{CStr, CString, c_char},
     sync::{Arc, Mutex, MutexGuard},
