@@ -30,6 +30,8 @@ final class TaskActivities {
     private let patience: Duration
     /// When each running one was last spoken of.
     private var heard: [String: Date] = [:]
+    /// Ended here. iOS may not have heard yet, and nothing said later may undo it.
+    private var over: Set<String> = []
     private var checks: [String: Task<Void, Never>] = [:]
     /// PCs that are connected: a link that only takes another way isn't a PC that's back.
     private var online: Set<String> = []
@@ -47,10 +49,11 @@ final class TaskActivities {
     /// A PC said something about a task.
     func note(_ task: TaskNotify, from pc: String, named pcName: String) {
         let now = clock(), elapsed = TimeInterval(task.elapsedMs) / 1000
-        let known = board.shown.first { $0.attributes.pc == pc && $0.attributes.task == task.id }
+        let known = open.first { $0.attributes.pc == pc && $0.attributes.task == task.id }
         guard task.active else {
             guard let known else { return }
             heard[known.id] = nil
+            over.insert(known.id)
             // Without a code, watching was called off: there's nothing to say.
             let last = task.exitCode.map { TaskAttributes.ContentState(phase: .ended(took: elapsed, exitCode: $0), heard: now) }
             let gone = last == nil ? nil : now.addingTimeInterval(Self.afterglow)
@@ -65,7 +68,7 @@ final class TaskActivities {
             do {
                 let attributes = TaskAttributes(pc: pc, pcName: pcName, task: task.id, title: task.title)
                 try board.start(attributes, state, staleAt: now.addingTimeInterval(Self.trust))
-                for one in board.shown where one.attributes.pc == pc && one.attributes.task == task.id { heard[one.id] = now }
+                for one in open where one.attributes.pc == pc && one.attributes.task == task.id { heard[one.id] = now }
             } catch {
                 // Turned off in Settings, too many of them, or the app isn't on screen.
                 Self.log.notice("no Live Activity: \(String(describing: error), privacy: .public)")
@@ -119,16 +122,20 @@ final class TaskActivities {
 
     private func take(_ id: String) {
         heard[id] = nil
+        over.insert(id)
         inOrder { [board] in await board.end(id, nil, goneAt: nil) }
     }
 
     /// What hasn't ended.
     private var open: [(id: String, attributes: TaskAttributes, state: TaskAttributes.ContentState)] {
-        board.shown.filter { if case .ended = $0.state.phase { false } else { true } }
+        board.shown.filter { one in
+            if case .ended = one.state.phase { return false }
+            return !over.contains(one.id)
+        }
     }
 
     private var running: [(id: String, since: Date, state: TaskAttributes.ContentState)] {
-        board.shown.compactMap { one in
+        open.compactMap { one in
             guard case .running(let since) = one.state.phase else { return nil }
             return (one.id, since, one.state)
         }
