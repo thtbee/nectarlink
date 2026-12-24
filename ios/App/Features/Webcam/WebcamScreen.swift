@@ -2,6 +2,7 @@
 import AVFoundation
 import NectarlinkDesign
 import SwiftUI
+import UIKit
 
 /// This iPhone as a PC's webcam: what the camera sees, start and stop, and how it looks.
 struct WebcamScreen: View {
