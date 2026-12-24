@@ -124,13 +124,14 @@ impl Sending {
                     // Files and folders, by how many of both.
                     target.push(line("paths", all.len().to_string()));
                 } else {
-                    // Each folder as when it goes alone, then the files beside them.
+                    // The files first: under a folder, their number would read as what's in it.
+                    if !files.is_empty() {
+                        target.push(line("files", files.len().to_string()));
+                    }
+                    // Then each folder as when it goes alone.
                     for folder in &folders {
                         target.push(line("files", WHOLE_FOLDER.into()));
                         target.push(line("folder", shown(folder)));
-                    }
-                    if !files.is_empty() {
-                        target.push(line("files", files.len().to_string()));
                     }
                 }
                 let path = |p: &PathBuf| {
@@ -358,8 +359,8 @@ mod tests {
         };
         let sent = send(&p, &[p.other.clone(), p.chosen.join("report.pdf")]);
         let (target, rest) = sent.lines();
-        assert_eq!(target[..2], whole(&p.other));
-        assert_eq!(target[2..], [("files".to_owned(), "1".to_owned())], "the file beside it");
+        assert_eq!(target[0], ("files".to_owned(), "1".to_owned()), "the file beside it");
+        assert_eq!(target[1..], whole(&p.other));
         let paths: Vec<_> = rest[0].1.lines().collect();
         assert!(
             paths[0].ends_with(std::path::MAIN_SEPARATOR) && paths[1].ends_with("report.pdf"),
