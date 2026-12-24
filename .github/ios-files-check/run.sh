@@ -36,8 +36,8 @@ cp "$shell/App.swift" "$here/stubs/AppFiles.swift" \
   $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,LinkInbox,NodeLifecycle,Arrivals,SnapshotWriter,PreviewModel}.swift \
   $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift $a/Platform/KeyVault.swift \
   $a/Features/Files/{OutgoingSources,PickedItems,WorkLedger,ContinuedRun,TransferWords,TransferNotices,SendJob,TransferCenter,ReceivedStore}.swift \
-  $a/Features/Capture/CaptureCenter.swift $a/Features/PCFiles/{PCFolder,PCFileFetcher,PCFilesPreview}.swift $a/Features/Watch/WatchOffer.swift $a/Features/Shortcuts/PCActionRunner.swift $a/Intents/PCAction.swift "$s/NectarLink/"
-cp ios/Tests/files/{WorkLedgerTests,OutgoingSourcesTests,TransferCenterTests,FilesLogicTests,PCFilesTests,CaptureCenterTests}.swift ios/Packages/NectarlinkShared/Tests/NectarlinkSharedTests/{Outbox,ItemTypes,ControlNotes}Tests.swift "$p/Tests/AppTests/"
+  $a/Platform/Storage/SharedFolders.swift $a/Features/Capture/CaptureCenter.swift $a/Features/PCFiles/{PCFolder,PCFileFetcher,PCFilesPreview}.swift $a/Features/Watch/WatchOffer.swift $a/Features/Shortcuts/PCActionRunner.swift $a/Intents/PCAction.swift "$s/NectarLink/"
+cp ios/Tests/files/{WorkLedgerTests,OutgoingSourcesTests,TransferCenterTests,FilesLogicTests,PCFilesTests,CaptureCenterTests,SharedFoldersTests}.swift ios/Packages/NectarlinkShared/Tests/NectarlinkSharedTests/{Outbox,ItemTypes,ControlNotes}Tests.swift "$p/Tests/AppTests/"
 cat >"$p/Tests/AppTests/Helpers.swift" <<'SWIFT'
 import Foundation
 @testable import NectarLink
@@ -67,11 +67,10 @@ edit(f"{shared}/AppGroup.swift", lambda t: t.replace("FileManager.default.contai
 edit(f"{app}/ContinuedRun.swift", lambda t: t[:t.index("/// `BGContinuedProcessingTask`. It has")])
 edit(f"{app}/ReceivedStore.swift", lambda t: cut(cut(t, "    /// Keeps the list as the folder is", "    /// The core saved a transfer's files."), "    /// Adds pictures and videos to the photo library", "    // MARK: Inside"))
 def screen(t):
-    t = t[:t.index("/// ScreenCaptureKit, on iOS 27 and later.")] + t[t.index("/// An iPhone before iOS 27"):]
-    for name in ("CoreMedia", "CoreVideo", "ImageIO", "ScreenCaptureKit"): t = t.replace(f"import {name}\n", "")
+    for name in ("CoreMedia", "CoreVideo", "ImageIO"): t = t.replace(f"import {name}\n", "")
     return t
 edit(f"{app}/ScreenSource.swift", screen)
-edit(f"{app}/MirrorCenter.swift", lambda t: t.replace("if #available(iOS 27, *) { SystemScreenSource() } else { NoScreenSource() }", "NoScreenSource()"))
+edit(f"{app}/SharedFolders.swift", lambda t: t.replace("try FileManager.default.trashItem(at: url, resultingItemURL: nil)", "throw CocoaError(.featureUnsupported)"))
 sheet = open("ios/App/Features/Capture/CaptureSheet.swift", encoding="utf-8").read()
 words = sheet[sheet.index("enum CaptureWords {"):sheet.index("/// Apple's camera for one photo.")]
 open(f"{root}/{app}/CaptureWords.swift", "w").write('''import Foundation
@@ -107,11 +106,11 @@ for path in glob.glob(f"{root}/{app}/*.swift") + glob.glob(f"{root}/{shared}/*.s
     t = re.sub(r"URL\(resolvingBookmarkData: (.*?), options: \[\], relativeTo: nil, bookmarkDataIsStale: &stale\)", r"URL(stubBookmark: \1, stale: &stale)", t)
     # Linux lists a folder with whole paths, whatever it's asked for.
     t = t.replace("url.relativePath", "String(url.path.dropFirst(root.path.count + 1))")
-    t = t.replace("Darwin.open(", "Glibc.open(").replace("import Darwin", "import Glibc")
+    t = t.replace("Darwin.open(", "Glibc.open(").replace("Darwin.rename(", "Glibc.rename(").replace("import Darwin", "import Glibc")
     # Only for the names this script put in: a file that needs the import itself must have it.
     if re.search(r"\bStub(Key|Values)\b|stubValues|stubBookmark|SecurityScopedResource|NSFileCoordinator", t) and "import UniformTypeIdentifiers" not in t:
         t = "import enum UniformTypeIdentifiers.StubKey\nimport struct UniformTypeIdentifiers.StubValues\nimport class UniformTypeIdentifiers.NSFileCoordinator\n" + t
-    if "Glibc.open(" in t: t = "import Glibc\n" + t
+    if "Glibc." in t and "import Glibc" not in t: t = "import Glibc\n" + t
     t = t.replace(".formatted(.byteCount(style: .file))", ".description")
     open(path, "w", encoding="utf-8").write(t)
 PY

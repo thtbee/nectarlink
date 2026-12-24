@@ -78,6 +78,8 @@ extension URL {
 /// Not Sendable, as in Apple's headers.
 public final class NSFileCoordinator {
     public struct ReadingOptions: OptionSet, Sendable { public let rawValue: Int; public init(rawValue: Int) { self.rawValue = rawValue }; public static let withoutChanges = ReadingOptions(rawValue: 1) }
+    public struct WritingOptions: OptionSet, Sendable { public let rawValue: Int; public init(rawValue: Int) { self.rawValue = rawValue }; public static let forDeleting = WritingOptions(rawValue: 1), forMoving = WritingOptions(rawValue: 2), forReplacing = WritingOptions(rawValue: 8) }
+    public func coordinate(writingItemAt url: URL, options: WritingOptions, error: inout NSError?, byAccessor write: (URL) -> Void) { write(url) }
     public init() {}
     public func cancel() {}
     public func coordinate(readingItemAt url: URL, options: ReadingOptions, error: inout NSError?, byAccessor read: (URL) -> Void) { read(url) }
