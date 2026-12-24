@@ -232,7 +232,10 @@ public struct NLIconButton: View {
 
     public var body: some View {
         Button(role: kind == .danger ? .destructive : nil, action: action) {
-            if isLoading { NLSpinner() } else { NLIconView(icon, .medium) }
+            Group { if isLoading { NLSpinner() } else { NLIconView(icon, .medium) } }
+                // As in Apple's bars: past this the icon would fill its button, and holding it shows
+                // it large.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .buttonStyle(IconButtonStyle(kind: kind))
         .allowsHitTesting(!isLoading)

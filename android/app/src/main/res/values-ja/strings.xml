@@ -142,7 +142,7 @@
     <string name="elevated_shizuku_waiting">Shizukuを待っています。Shizukuアプリで起動してから、NectarLinkを開いてください。</string>
     <string name="elevated_shizuku_not_running">Shizukuが起動していません。Shizukuアプリで起動してから、もう一度お試しください。</string>
     <string name="elevated_shizuku_denied">ShizukuはNectarLinkを許可しませんでした。Shizukuで許可し（古い場合はShizukuを更新し）、再度お試しください。</string>
-    <string name="elevated_shizuku_root">Shizukuはroot権限で動作しており、Elevated ではヘルパーがシェルユーザーとしてのみ起動します。代わりにワイヤレス デバッグ付きでShizukuを起動するか、rootを使用してください。</string>
+    <string name="elevated_shizuku_root">Shizuku は root 権限で動作していますが、そこから Elevated のヘルパーをシェルユーザーとして起動できませんでした。ヘルパーはシェルユーザーとしてのみ動作します。代わりにワイヤレス デバッグで Shizuku を起動するか、root を使用してください。</string>
     <string name="elevated_open_shizuku">Shizukuを開く</string>
     <string name="elevated_turn_off">オフにする</string>
     <string name="elevated_try_again">もう一度お試しください</string>
@@ -183,8 +183,9 @@
     <string name="app_windows_text">%1$sに表示されます。画面の内容と並んで、ここで動作します。</string>
     <string name="app_window_ask_title">%1$s が %2$s を開こうとしています</string>
     <string name="app_window_ask_text">タップすると、PCのウィンドウに表示します。</string>
-    <string name="pc_input_own_screen">NectarLink 自体の画面は、スマートフォンでのタップにのみ反応します。「戻る」または「ホーム」で画面を離れられます。</string>
-    <string name="pc_input_answer_here">これはスマートフォン本体でタップしてください。</string>
+    <string name="pc_input_own_screen">スマートフォンか USB デバッグ許可済みの PC でのみ操作できます。</string>
+    <string name="pc_input_answer_here">これはスマートフォン本体か、USB デバッグを許可した PC からタップしてください。</string>
+    <string name="pc_own_screens_note">このスマートフォンの NectarLink 自体の画面や確認は、この PC がケーブルまたはワイヤレス デバッグで USB デバッグのアクセスを持っている間だけ、PC からのタップを受け付けます。画面が壊れたスマートフォンで役立ちます。ここで操作する必要はありません。</string>
     <string name="app_window_locked">スマートフォンがロックされています。ロックを解除してから、もう一度アプリを開いてください。</string>
     <string name="action_close_all">すべて閉じる</string>
     <string name="sms_title">PCからのテキスト</string>
@@ -538,6 +539,10 @@
     <string name="remote_scroll_strip">スクロールホイール：上下にドラッグするとPCでスクロールします</string>
     <string name="remote_scroll_up">上にスクロール</string>
     <string name="remote_scroll_down">下にスクロール</string>
+    <string name="remote_pointer_left">ポインターを左に移動</string>
+    <string name="remote_pointer_right">ポインターを右に移動</string>
+    <string name="remote_pointer_up">ポインターを上に移動</string>
+    <string name="remote_pointer_down">ポインターを下に移動</string>
     <string name="remote_left_click">左</string>
     <string name="remote_right_click">右</string>
     <string name="remote_middle_click">中ボタン</string>
@@ -711,6 +716,7 @@
     <string name="deck_commands_denied_title">%1$s でのコマンドを許可する</string>
     <string name="deck_commands_denied_text">このスマートフォンでシェルコマンドを実行するには、NectarLink › 設定 › 操作の %1$s で、このスマートフォンの「Deck のシェルコマンドを実行」をオンにしてください。</string>
     <string name="deck_hint">%1$s の Deck でタイルをカスタマイズする</string>
+    <string name="deck_touchpad_close">タッチパッドを閉じる</string>
     <string name="pc_audio_volume">音量</string>
     <string name="pc_audio_mute">ミュート</string>
     <string name="pc_audio_unmute">ミュート解除</string>
@@ -1578,6 +1584,7 @@
     <string name="guide_deck_phone_1">ホーム画面で「操作」の「Deck」をタップし、任意のタイルをタップしてそのアクションを実行します。</string>
     <string name="guide_deck_pc_1">PC版NectarLinkで、Deck のページやタイルをカスタマイズできます。</string>
     <string name="guide_deck_opt_1">全画面表示：Deck のグリッドをスマートフォンの画面に拡大表示します。</string>
+    <string name="guide_deck_opt_2">タッチパッドのタイル：Deck の上に小さなタッチパッドを開き、すばやく移動やクリックができます。PCの Deck で追加してください。</string>
     <string name="guide_deck_privacy">Deck のレイアウトやシステム統計情報は、スマートフォンとペアリング済みのPC間で共有されます。</string>
     <string name="guide_deck_limits">シェルコマンドタイルを使用するには、PC側の設定 › 操作でこのスマートフォン用の「Deck のシェルコマンドを実行」を有効にする必要があります。</string>
 
@@ -1938,6 +1945,9 @@
     <string name="pc_battery_low_text">残り %1$d%%。早めに充電してください。</string>
     <string name="device_battery_full_title">%1$sはフル充電です</string>
     <string name="device_battery_full_text">取り外しても構いません。</string>
+    <string name="device_battery_alerts_title">他のデバイスのバッテリー通知</string>
+    <string name="device_battery_alerts_hint">ペア設定した PC、スマートフォン、タブレットのバッテリー残量が少ないときやフル充電になったときに、このスマートフォンに表示します。</string>
+    <string name="device_battery_alerts_blocked">Android の設定でオフのため、表示されません。</string>
     <string name="battery_limits_title">バッテリー上限・下限の通知</string>
     <string name="battery_limits_hint">充電器の取り外しや接続をお知らせします。Android ではアプリから充電を止められません。</string>
     <string name="battery_limits_upper">外すタイミングの通知</string>

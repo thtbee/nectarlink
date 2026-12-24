@@ -71,6 +71,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -111,6 +112,8 @@ import kotlinx.coroutines.withContext
 fun DeckScreen(
     device: Device,
     core: Core,
+    /** Touchpad speed from Settings, for the touchpad a tile opens. */
+    touchpadSensitivity: Float,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     embeddedInDesk: Boolean = false,
@@ -130,7 +133,13 @@ fun DeckScreen(
     var fullScreen by rememberSaveable(key = "deck_full_screen") { mutableStateOf(false) }
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
     var commandsDenied by remember(device.id) { mutableStateOf(false) }
+    // The touchpad over Deck (#1704). Kept when the phone is turned.
+    var touchpadOpen by rememberSaveable(device.id, key = "deck_touchpad") { mutableStateOf(false) }
     fun pressTile(tile: DeckTile) {
+        if (opensTouchpad(tile)) {
+            touchpadOpen = true
+            return
+        }
         val runsCommands = tile.kind == "run_command" || tile.needsCommands
         scope.launch {
             when (core.deckPress(device.id, tile.id)) {
@@ -156,7 +165,7 @@ fun DeckScreen(
     var confirmingPower by remember(device.id) { mutableStateOf(false) }
     var audioBarBusy by remember(device.id) { mutableStateOf(false) }
     var draggingVolume by remember(device.id) { mutableStateOf(false) }
-    val deckBusy = confirmingPower || audioBarBusy || draggingVolume
+    val deckBusy = confirmingPower || audioBarBusy || draggingVolume || touchpadOpen
     LaunchedEffect(deckBusy) { onBusyChange(deckBusy) }
     LaunchedEffect(deckBusy) { onSwipeLockChange(deckBusy) }
     DisposableEffect(Unit) {
@@ -206,16 +215,21 @@ fun DeckScreen(
         }
     }
 
-    // Check remote_input access on entry and poll while denied (only while visible)
-    // so the banner clears as soon as the user clicks Allow on the PC.
+    // Check remote_input access on entry, as the touchpad opens, and when a press or the
+    // touchpad is refused, and poll while denied (only while visible) so the banner clears
+    // as soon as the user clicks Allow on the PC. "Unsupported" is asked about too: a PC that
+    // takes the permission away no longer offers control, which looks the same to a press.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(device.id, device.online, lifecycle) {
+    val checkedOpen = remember(device.id) { booleanArrayOf(touchpadOpen) }
+    LaunchedEffect(device.id, device.online, lifecycle, touchpadOpen, isBlocked(access)) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
+        val opened = checkedOpen[0] != touchpadOpen
+        checkedOpen[0] = touchpadOpen
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            access = core.remoteCheck(device.id)
+            access = accessAfter(access, core.remoteCheck(device.id), opened)
             while (access == Core.RemoteAccess.Denied && device.online) {
                 delay(1_500)
                 access = core.remoteCheck(device.id)
@@ -243,160 +257,174 @@ fun DeckScreen(
     val isFullScreen = !embeddedInDesk && fullScreen
     val edge = if (isFullScreen || isLandscape) 8.dp else 12.dp
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(start = 16.dp, top = edge, end = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp),
-    ) {
-        // Header row: Back, PC name + status dot, Full-screen toggle (hidden when Desk owns full screen)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    Box(modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // Behind the touchpad, TalkBack has only the touchpad to read.
+                .then(if (touchpadOpen) Modifier.clearAndSetSemantics {} else Modifier)
+                .padding(start = 16.dp, top = edge, end = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp),
         ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(NectarIcons.Back),
-                    contentDescription = stringResource(R.string.action_back),
-                )
-            }
-            Spacer(Modifier.width(4.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                ToolTitle(tool = stringResource(R.string.action_deck_pc), deviceName = device.name, online = device.online)
-                if (!isFullScreen && !isLandscape) {
-                    Text(
-                        stringResource(R.string.deck_hint, device.name),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (!embeddedInDesk) {
-                OutlinedButton(
-                    onClick = { fullScreen = !fullScreen },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        stringResource(if (fullScreen) R.string.deck_exit_fullscreen else R.string.deck_fullscreen),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-        }
-
-        if (device.online && access == Core.RemoteAccess.Denied) {
-            ControlBlocked(
-                title = stringResource(R.string.remote_denied_title, device.name),
-                text = stringResource(R.string.remote_denied_text, device.name),
-                modifier = Modifier.weight(1f),
-            )
-            return@Column
-        }
-
-        // Compact PC audio header bar (volume, mute, and active output device), once the
-        // PC said how it's set: until then there's no volume to show or change.
-        if (!isFullScreen && device.online && device.deckState != null) {
-            DeckAudioHeaderBar(
-                pcName = device.name,
-                liveState = liveState,
-                onSetPcAudio = { vol, muted -> core.setPcAudio(device.id, vol, muted) },
-                onPickOutput = { output -> core.setPcAudioOutput(device.id, output) },
-                onSetRadio = { wifi, bluetooth -> core.setPcRadio(device.id, wifi, bluetooth) },
-                onDialogOpenChange = { audioBarBusy = it },
-                onDraggingVolumeChange = { draggingVolume = it },
-            )
-        }
-
-        // Status / permission banners
-        if (!device.online) {
-            DeckBanner(
-                title = stringResource(R.string.remote_offline_text, device.name),
-                text = null,
-            )
-        } else if (commandsDenied) {
-            DeckBanner(
-                title = stringResource(R.string.deck_commands_denied_title, device.name),
-                text = stringResource(R.string.deck_commands_denied_text, device.name),
-                onDismiss = { commandsDenied = false },
-            )
-        }
-
-        // Page tabs when multiple pages exist
-        if (pages.size > 1) {
+            // Header row: Back, PC name + status dot, Full-screen toggle (hidden when Desk owns full screen)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                pages.forEachIndexed { index, page ->
-                    FilterChip(
-                        selected = pagerState.currentPage == index,
-                        onClick = {
-                            scope.launch {
-                                if (reducedMotion) {
-                                    pagerState.scrollToPage(index)
-                                } else {
-                                    pagerState.animateScrollToPage(index)
-                                }
-                            }
-                        },
-                        label = {
-                            Text(
-                                page.name,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
+                IconButton(onClick = onBack) {
+                    Icon(
+                        painter = painterResource(NectarIcons.Back),
+                        contentDescription = stringResource(R.string.action_back),
                     )
                 }
-            }
-        }
-
-        // Swipable pages of tactile Deck tiles
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-        ) { pageIndex ->
-            val page = pages.getOrNull(pageIndex) ?: pages.first()
-            if (page.tiles.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.deck_empty_page, device.name),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialResource.onSurfaceVariant(),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(24.dp),
-                    )
+                Spacer(Modifier.width(4.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    ToolTitle(tool = stringResource(R.string.action_deck_pc), deviceName = device.name, online = device.online)
+                    if (!isFullScreen && !isLandscape) {
+                        Text(
+                            stringResource(R.string.deck_hint, device.name),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            } else {
-                // Three on a phone, more on a tablet or an open foldable, fewer with large text.
-                val fontScale = LocalConfiguration.current.fontScale.coerceIn(1f, 1.5f)
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(((if (isLandscape) 130 else 100) * fontScale).dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 4.dp + edge + bottomInset),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(page.tiles, key = { it.id }) { tile ->
-                        DeckTileButton(
-                            tile = tile,
-                            picture = rememberDeckPicture(core, device.id, tile.image, device.deckLayout),
-                            liveState = liveState,
-                            compact = isLandscape,
-                            enabled = device.online,
-                            onPress = { onTilePress(tile) },
+                if (!embeddedInDesk) {
+                    OutlinedButton(
+                        onClick = { fullScreen = !fullScreen },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            stringResource(if (fullScreen) R.string.deck_exit_fullscreen else R.string.deck_fullscreen),
+                            style = MaterialTheme.typography.labelMedium,
                         )
                     }
                 }
             }
+
+            if (device.online && access == Core.RemoteAccess.Denied) {
+                ControlBlocked(
+                    title = stringResource(R.string.remote_denied_title, device.name),
+                    text = stringResource(R.string.remote_denied_text, device.name),
+                    modifier = Modifier.weight(1f),
+                )
+                return@Column
+            }
+
+            // Compact PC audio header bar (volume, mute, and active output device), once the
+            // PC said how it's set: until then there's no volume to show or change.
+            if (!isFullScreen && device.online && device.deckState != null) {
+                DeckAudioHeaderBar(
+                    pcName = device.name,
+                    liveState = liveState,
+                    onSetPcAudio = { vol, muted -> core.setPcAudio(device.id, vol, muted) },
+                    onPickOutput = { output -> core.setPcAudioOutput(device.id, output) },
+                    onSetRadio = { wifi, bluetooth -> core.setPcRadio(device.id, wifi, bluetooth) },
+                    onDialogOpenChange = { audioBarBusy = it },
+                    onDraggingVolumeChange = { draggingVolume = it },
+                )
+            }
+
+            // Status / permission banners
+            if (!device.online) {
+                DeckBanner(
+                    title = stringResource(R.string.remote_offline_text, device.name),
+                    text = null,
+                )
+            } else if (commandsDenied) {
+                DeckBanner(
+                    title = stringResource(R.string.deck_commands_denied_title, device.name),
+                    text = stringResource(R.string.deck_commands_denied_text, device.name),
+                    onDismiss = { commandsDenied = false },
+                )
+            }
+
+            // Page tabs when multiple pages exist
+            if (pages.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    pages.forEachIndexed { index, page ->
+                        FilterChip(
+                            selected = pagerState.currentPage == index,
+                            onClick = {
+                                scope.launch {
+                                    if (reducedMotion) {
+                                        pagerState.scrollToPage(index)
+                                    } else {
+                                        pagerState.animateScrollToPage(index)
+                                    }
+                                }
+                            },
+                            label = {
+                                Text(
+                                    page.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            // Swipable pages of tactile Deck tiles
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) { pageIndex ->
+                val page = pages.getOrNull(pageIndex) ?: pages.first()
+                if (page.tiles.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            stringResource(R.string.deck_empty_page, device.name),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialResource.onSurfaceVariant(),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(24.dp),
+                        )
+                    }
+                } else {
+                    // Three on a phone, more on a tablet or an open foldable, fewer with large text.
+                    val fontScale = LocalConfiguration.current.fontScale.coerceIn(1f, 1.5f)
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(((if (isLandscape) 130 else 100) * fontScale).dp),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 4.dp + edge + bottomInset),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(page.tiles, key = { it.id }) { tile ->
+                            DeckTileButton(
+                                tile = tile,
+                                picture = rememberDeckPicture(core, device.id, tile.image, device.deckLayout),
+                                liveState = liveState,
+                                compact = isLandscape,
+                                enabled = device.online,
+                                onPress = { onTilePress(tile) },
+                            )
+                        }
+                    }
+                }
+            }
         }
+        DeckTouchpad(
+            visible = touchpadOpen,
+            device = device,
+            core = core,
+            sensitivity = touchpadSensitivity,
+            access = access,
+            onStatus = { access = it },
+            onClose = { touchpadOpen = false },
+            bottomInset = bottomInset,
+        )
     }
 }
 
@@ -909,6 +937,7 @@ internal fun defaultDeckLabel(label: String): Int? = when (label) {
     "Zoom in" -> R.string.remote_zoom_in
     "Zoom out" -> R.string.remote_zoom_out
     "Magnifier off" -> R.string.remote_magnifier_off
+    "Touchpad" -> R.string.remote_mode_touchpad
     else -> null
 }
 

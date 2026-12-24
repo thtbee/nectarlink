@@ -351,8 +351,9 @@ QtObject {
     // that tight tracking crowds. Follows a language switch live; the text
     // drawing choice (#733) can key off it too.
     readonly property bool cjk: /^(zh|ja|ko)/.test(Preferences.uiLanguage)
-    // The app is in Arabic, whose letters join: any tracking pulls them apart.
-    readonly property bool arabic: /^ar/.test(Preferences.uiLanguage)
+    // The app is in Arabic or Persian, whose letters join: any tracking pulls
+    // them apart.
+    readonly property bool arabic: /^(ar|fa)/.test(Preferences.uiLanguage)
     // Bundled with the app (assets/fonts).
     // Fluent uses Windows' own Segoe UI Variable where it's installed.
     readonly property var _fontFamilies: Qt.fontFamilies()
@@ -497,8 +498,15 @@ QtObject {
 
     // A translated percent sign before a number can look like another %1.
     // Replace only placeholders from the original text, never from an argument.
-    function formatArgs(pattern, values) {
-        return pattern.replace(/%([1-9][0-9]?)/g, (match, n) => n <= values.length ? values[n - 1] : match)
+    // `%L1` writes a whole number in the language's own digits, as arg() does.
+    function formatArgs(pattern, values, locale) {
+        return pattern.replace(/%(L?)([1-9][0-9]?)/g, (match, own, n) => {
+            if (n > values.length)
+                return match
+            const value = values[n - 1]
+            return own && /^[0-9]+$/.test(String(value))
+                ? Number(value).toLocaleString(locale || Qt.locale(), "f", 0) : value
+        })
     }
 
     // A text field's grey hint shows only while the field is empty. What an

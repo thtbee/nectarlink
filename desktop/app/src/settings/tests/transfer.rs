@@ -363,6 +363,7 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("besideSwitchHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+M")),
         ("besideLeftHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+[")),
         ("besideRightHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+]")),
+        ("besideTopHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+'")),
         ("lockPhoneHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+K")),
     ]
 }

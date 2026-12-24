@@ -668,15 +668,16 @@ async fn apps(q: Query, node: &Node) -> Reply {
     (200, "OK", json!({ "ok": true, "items": items, "more": more }))
 }
 
-/// The Deck's tiles, all at once: what they're called and what kind of
-/// thing they do, never what they run or type.
+/// The Deck's tiles that run on this PC, all at once: what they're called and
+/// what kind of thing they do, never what they run or type.
 fn deck_page() -> Value {
     let config = crate::deck::config();
     let items = config
         .pages
         .iter()
         .flat_map(|page| {
-            page.tiles.iter().map(move |t| {
+            // The touchpad opens on the phone: there's nothing to run here (#1704).
+            page.tiles.iter().filter(|t| t.action != nectarlink_core::DeckAction::Touchpad).map(move |t| {
                 json!({ "id": t.id, "title": t.label, "subtitle": page.name, "kind": t.action.kind() })
             })
         })

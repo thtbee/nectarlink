@@ -90,6 +90,9 @@ pub enum DeckAction {
     ZoomIn,
     ZoomOut,
     MagnifierOff,
+    /// Opens a small touchpad for this PC over the Deck, on the phone (#1704).
+    /// There is nothing to run here: the phone never presses it.
+    Touchpad,
     Shortcut {
         key: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -149,6 +152,7 @@ impl DeckAction {
             Self::ZoomIn => deck_kinds::ZOOM_IN,
             Self::ZoomOut => deck_kinds::ZOOM_OUT,
             Self::MagnifierOff => deck_kinds::MAGNIFIER_OFF,
+            Self::Touchpad => deck_kinds::TOUCHPAD,
             Self::Shortcut { .. } => deck_kinds::SHORTCUT,
             Self::OpenUrl { .. } => deck_kinds::OPEN_URL,
             Self::TypeText { .. } => deck_kinds::TYPE_TEXT,
@@ -173,7 +177,10 @@ impl DeckAction {
 
     /// Whether it can be one step of a macro, or one side of a toggle.
     pub fn fits_in_macro(&self) -> bool {
-        !matches!(self, Self::Macro { .. } | Self::Toggle { .. } | Self::RestartPc | Self::ShutDownPc)
+        !matches!(
+            self,
+            Self::Macro { .. } | Self::Toggle { .. } | Self::RestartPc | Self::ShutDownPc | Self::Touchpad
+        )
     }
 
     /// Validates action parameters.
@@ -194,6 +201,7 @@ impl DeckAction {
             | Self::ZoomIn
             | Self::ZoomOut
             | Self::MagnifierOff
+            | Self::Touchpad
             | Self::RestartPc
             | Self::ShutDownPc => true,
             Self::Macro { steps } => {
@@ -232,6 +240,7 @@ impl DeckAction {
             Self::ZoomIn => "Zoom in with the magnifier".into(),
             Self::ZoomOut => "Zoom out with the magnifier".into(),
             Self::MagnifierOff => "Turn the magnifier off".into(),
+            Self::Touchpad => "Open a touchpad on the phone".into(),
             Self::RestartPc => "Restart this PC".into(),
             Self::ShutDownPc => "Shut down this PC".into(),
             Self::Macro { steps } => {

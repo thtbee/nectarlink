@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import UIKit
 import XCTest
 
 /// Every screen in every state it has, looked at and photographed. The states are made up
@@ -126,18 +127,22 @@ final class HomeScreensTests: ScreenCase {
         picture("home-network-refused")
         launch("offline", ["no-wifi"])
         expect("home.no_wifi")
+        XCTAssertFalse(element("home.wake").exists, "nothing reaches the PC without a network")
         picture("home-no-wifi")
         launch("pc-too-old")
         expect("home.too_old")
         picture("home-pc-too-old")
         launch("needs-pairing-again")
         expect("home.pair_again")
+        XCTAssertFalse(element("home.pair").exists, "one way to pair is enough")
         picture("home-pair-again")
         launch("start-failed")
         expect("home.start_failed")
+        XCTAssertFalse(element("home.pair").exists, "without a core nothing can be paired")
         picture("home-start-failed")
         launch("offline", ["removed"])
         expectText("removed this iPhone")
+        XCTAssertFalse(element("home.send_files").exists, "it takes nothing from this iPhone any more")
         picture("home-removed")
     }
 
@@ -569,6 +574,7 @@ final class HistoryScreensTests: ScreenCase {
     func testTimelineEmpty() {
         launch(at: "timeline")
         expect("timeline.empty")
+        XCTAssertFalse(element("timeline.kind.all").exists)
         picture("timeline-empty")
     }
 
@@ -702,6 +708,7 @@ final class SettingsScreensTests: ScreenCase {
         reveal("report.send").tap()
         expect("report.done")
         expectText("1234")
+        XCTAssertFalse(element("report.send").exists, "it went: there's nothing to send again")
         picture("report-sent")
     }
 
@@ -725,11 +732,12 @@ final class ScreensLooksTests: ScreenCase {
         ("deck", ["big-deck"], "deck.tile.t0"), ("controls", ["two-players"], "controls.volume"), ("pc", [], "pc_page.path"),
         ("settings", [], "settings.pc.studio-pc"), ("doctor", [], "doctor.all_fine"), ("report", [], "report.area.files"),
         ("reports", ["reports"], ""), ("help", [], ""), ("shortcuts", [], ""), ("about", [], "about.version"),
+        ("bluetooth", ["bridge-on"], ""), ("connection", [], "connection.mobile"),
     ]
 
-    private func pictures(_ name: String, look: String, textSize: String? = nil) {
+    private func pictures(_ name: String, look: String, language: String = "en", textSize: String? = nil) {
         for item in Self.places {
-            launch("connected", item.state, at: item.place, look: look, textSize: textSize)
+            launch("connected", item.state, at: item.place, look: look, language: language, textSize: textSize)
             if item.shows.isEmpty { Thread.sleep(forTimeInterval: 1) } else { expect(item.shows) }
             picture("\(name)-\(item.place)")
         }
@@ -737,6 +745,21 @@ final class ScreensLooksTests: ScreenCase {
 
     func testLargestText() { pictures("largest", look: "bloom-light", textSize: "AccessibilityXXXL") }
     func testGraphite() { pictures("graphite", look: "graphite-light") }
+    func testBloomDark() { pictures("dark", look: "bloom-dark") }
+    func testGraphiteDark() { pictures("graphite-dark", look: "graphite-dark") }
+    /// Long words, at the usual size of text.
+    func testGerman() { pictures("german", look: "bloom-light", language: "de") }
+
+    /// With something copied, the Paste button is one people can press.
+    func testSomethingToPaste() {
+        UIPasteboard.general.string = "nectarlink.org"
+        addTeardownBlock { @MainActor in UIPasteboard.general.items = [] }
+        for look in ["bloom-light", "bloom-dark", "graphite-light", "graphite-dark"] {
+            launch(look: look)
+            expect("home.paste")
+            picture("home-paste-\(look)")
+        }
+    }
 }
 
 /// Apple's own check of what VoiceOver gets and how large the targets are.

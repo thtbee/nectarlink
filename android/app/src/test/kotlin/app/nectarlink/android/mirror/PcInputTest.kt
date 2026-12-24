@@ -23,8 +23,9 @@ class PcInputTest {
         pointer: Boolean = false,
         typing: Boolean = false,
         ownScreen: Boolean = false,
+        hasAdb: Boolean = false,
         fingerDown: Boolean = false,
-    ) = PcInput.verdict(input, shared, pointer, typing, ownScreen, fingerDown)
+    ) = PcInput.verdict(input, shared, pointer, typing, ownScreen, hasAdb, fingerDown)
 
     @Test
     fun nothingIsTakenWhileNothingIsShared() {
@@ -83,6 +84,17 @@ class PcInputTest {
         for (name in listOf("back", "home", "recents", "lock")) {
             assertEquals(name, Verdict.TAKE, verdict(key(name), shared = true, ownScreen = true))
         }
+    }
+
+    @Test
+    fun aPcWithUsbDebuggingAccessUsesNectarlinksOwnScreensToo() {
+        for (input in listOf(tap, scroll, text, key("enter"), key("tab"), key("back"))) {
+            assertEquals("$input", Verdict.TAKE, verdict(input, shared = true, ownScreen = true, hasAdb = true))
+            assertEquals("$input", Verdict.TAKE, verdict(input, pointer = true, ownScreen = true, hasAdb = true))
+            // It still has to be shown the screen, or have its mouse here.
+            assertEquals("$input", Verdict.NOT_SHARED, verdict(input, ownScreen = true, hasAdb = true))
+        }
+        assertEquals("typing alone taps nothing", Verdict.NOT_SHARED, verdict(tap, typing = true, ownScreen = true, hasAdb = true))
     }
 
     @Test

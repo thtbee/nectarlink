@@ -22,9 +22,13 @@ public enum SecretStoreError: Error, Equatable, Sendable {
 /// to iCloud, to a backup or to another iPhone.
 public struct KeychainStore: SecretStore {
     public let service: String
+    /// Who may read it besides the app: the App Group, for what an extension needs. Nothing
+    /// else gets one, so an extension never sees the app's own keys.
+    public let group: String?
 
-    public init(service: String) {
+    public init(service: String, group: String? = nil) {
         self.service = service
+        self.group = group
     }
 
     public func read(_ name: String) throws(SecretStoreError) -> Data? {
@@ -59,12 +63,14 @@ public struct KeychainStore: SecretStore {
     }
 
     private func item(_ name: String) -> [CFString: Any] {
-        [
+        var item: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
             kSecAttrAccount: name,
             kSecAttrSynchronizable: false,
         ]
+        if let group { item[kSecAttrAccessGroup] = group }
+        return item
     }
 
     static func error(_ status: OSStatus) -> SecretStoreError {

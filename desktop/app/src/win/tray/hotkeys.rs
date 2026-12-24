@@ -160,6 +160,7 @@ pub(super) unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
         (HOTKEY_LOCK_PHONE_ID, "lock phone", beside.lock),
         (HOTKEY_BESIDE_LEFT_ID, "beside on the left", beside.left),
         (HOTKEY_BESIDE_RIGHT_ID, "beside on the right", beside.right),
+        (HOTKEY_BESIDE_TOP_ID, "beside at the top", beside.top),
     ] {
         let Some((mods, vk)) = parse_hotkey(&spec) else { continue };
         let vk = layout_vk(vk);

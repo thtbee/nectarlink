@@ -198,11 +198,13 @@ internal object TransferNotifications {
             Intent(context, CancelReceiver::class.java).setAction(ACTION_CANCEL).putExtra(EXTRA_ID, transfer.id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // In the language's own digits, with the sign where it puts it.
+        val percentText = context.getString(R.string.battery_level, percent)
         val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title(context, transfer))
             .setContentText(text)
-            .setSubText(if (status is TransferStatus.Running && transfer.total > 0uL) "$percent%" else pcName)
+            .setSubText(if (status is TransferStatus.Running && transfer.total > 0uL) percentText else pcName)
             .setProgress(100, percent, stage == Stage.WAITING)
             .setContentIntent(openApp)
             .setOngoing(status !is TransferStatus.Paused)
@@ -212,7 +214,7 @@ internal object TransferNotifications {
             .setRequestPromotedOngoing(status is TransferStatus.Running)
             .addAction(0, context.getString(R.string.action_cancel), cancel)
         if (status is TransferStatus.Running && transfer.total > 0uL) {
-            builder.setShortCriticalText("$percent%")
+            builder.setShortCriticalText(percentText)
         }
         post(context, idOf(transfer), builder.build())
     }

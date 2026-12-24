@@ -13,6 +13,7 @@ controller for a paired PC.
 | `input.inject` | desktop | Accepts pointer, keyboard, and presentation input from a paired phone |
 | `input.gamepad` | desktop | Also plugs in a game controller for a phone's `pad` input (§3.1); offered with `input.inject` |
 | `input.gestures` | desktop | Also does touchpad `gesture` input (§3.2); offered with `input.inject` on Windows and Linux |
+| `input.positions` | desktop | Also types a key by where it is on the keyboard for `press` input (§3.4); offered with `input.inject` on Windows, and on Linux where key codes can be sent (uinput, X11, or a Wayland desktop with the RemoteDesktop portal) |
 | `input.magnifier` | desktop | Also zooms its screen with its magnifier for `magnify` input (§3.3); offered with `input.inject` on Windows, and on Linux under GNOME or KDE Plasma |
 
 Input is governed by the `remote_input` per-device toggle on the PC, which is
@@ -84,6 +85,7 @@ Input =
   | { type: "scroll", dx: float32, dy: float32 }
   | { type: "text",   text: text }
   | { type: "key",    key: text, mods?: [KeyMod] }
+  | { type: "press",  at: uint16, mods?: [KeyMod], altgr?: bool, caps?: bool }
   | { type: "slide",  action: SlideAction }
   | { type: "laser",  on: bool, x?: float32, y?: float32 }
   | { type: "pad",    pad: Pad }
@@ -212,9 +214,46 @@ PC rather than doing nothing. A phone sends `magnify` only to a PC that
 offers it: a PC from before it would refuse the whole input. The PC puts
 its screen back to normal size when it quits.
 
+### 3.4 Keys by position (`press`)
+
+Only to a PC that offers `input.positions`, under the same `remote_input`
+toggle as the rest; control stream only. Another PC's keyboard types with it
+([mirroring](mirror.md) §4.1): the sender says which key was pressed, and the
+receiving PC's own keyboard language says what it does, dead keys and input
+methods included. To a PC that doesn't offer it, what the key types on the
+sender goes as `text`.
+
+- **`at`** is the key's scan code (set 1), plus `0xE000` for one that comes
+  after an `E0`. Only keys whose meaning is a language's: the digits' row, the
+  letters and signs (`0x02`-`0x0D`, `0x10`-`0x1B`, `0x1E`-`0x29`,
+  `0x2B`-`0x35`, `0x56`), Space (`0x39`), the number pad (`0x37`,
+  `0x47`-`0x53`, `0x59`, `0x7E`, `0xE035`), the Japanese and Korean ones
+  (`0x70`-`0x73`, `0x79`, `0x7B`, `0x7D`, `0xF1`, `0xF2`), Caps Lock (`0x3A`),
+  and the modifiers (`0x1D`, `0xE01D`, `0x2A`, `0x36`, `0x38`, `0xE038`). Any
+  other is `BAD_MESSAGE`. Enter, the arrows, the function keys and the like
+  stay `key`, and so does a letter or digit with Ctrl, Alt or Win: a shortcut
+  goes by its letter, wherever that is on the other keyboard.
+- Each `press` is the whole key, down and up. Nothing stays held on the
+  receiver, and a key held down is one `press` for each repeat.
+- **`mods`** are held during it, `alt` being the left Alt. **`altgr`** holds
+  the right Alt, which is AltGr where the receiver's language has one.
+- The number pad's `0x47`-`0x53` are its digits and its point, whatever Num
+  Lock is on the receiver. With Num Lock off the sender sends the arrows and
+  the rest as `key`.
+- **`caps`** says that Caps Lock is on, on the sender's keyboard; for Caps Lock
+  itself, that it is after this press. The receiver turns its own over to
+  match when that keyboard first types there and when it changes, once each
+  time, and back to how it was once the mouse leaves (`pointer.leave`, or the
+  session ends), unless someone changed it there since.
+- A modifier as `at` is one pressed with nothing else. With one other in
+  `mods` it's Alt+Shift or Ctrl+Shift, which switch the language. On its own
+  it's Shift, Ctrl or the right Alt, for an input method: the receiver leaves
+  it out where its language does nothing with it.
+- Implementations **MUST NOT** log `at`: it is what was typed.
+
 ## 4. Validation and rate limiting
 
 - The PC validates all bounds and key names before touching the OS input APIs.
 - Per-peer token buckets bound incoming rates (240 datagrams/s with burst 60;
   500 control requests/s with burst 500).
-- Implementations **MUST NOT** log typed `text` (v0 §11).
+- Implementations **MUST NOT** log typed `text` or a `press`'s key (v0 §11).

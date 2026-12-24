@@ -76,6 +76,11 @@ Item {
                 compare(Theme.formatArgs("%%1 · %2", [level, "1s 20d"]), "%" + level + " · 1s 20d")
             compare(Theme.formatArgs("%1 %%2 %%3", ["%2", 2, 50]), "%2 %2 %50")
             compare(Theme.formatArgs("%2 %1%", [1, "ETA"]), "ETA 1%")
+            // In the language's own digits; a name or a time stays as it's written.
+            const persian = Qt.locale("fa_IR")
+            compare(Theme.formatArgs("%L1٪ · %2", [80, "1h 20m"], persian), "۸۰٪ · 1h 20m")
+            compare(Theme.formatArgs("%L1 %L2 %L3", ["K", 5, "%L2"], persian), "K ۵ %L2")
+            compare(Theme.formatArgs("%L1% · %L4", [80, 2]), "80% · %L4")
         }
 
         function test_glass_always_has_its_backdrop() {

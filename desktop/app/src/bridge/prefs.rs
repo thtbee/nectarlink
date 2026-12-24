@@ -283,6 +283,7 @@ pub mod qobject {
         #[qproperty(QString, beside_switch_hotkey, cxx_name = "besideSwitchHotkey")]
         #[qproperty(QString, beside_left_hotkey, cxx_name = "besideLeftHotkey")]
         #[qproperty(QString, beside_right_hotkey, cxx_name = "besideRightHotkey")]
+        #[qproperty(QString, beside_top_hotkey, cxx_name = "besideTopHotkey")]
         #[qproperty(QString, lock_phone_hotkey, cxx_name = "lockPhoneHotkey")]
         /// The global shortcuts Windows refused because another app has
         /// them, one a line. Not a setting.
@@ -366,7 +367,7 @@ pub mod qobject {
         #[qproperty(bool, forward_pc_notifications_to_phone)]
         /// The phone beside this PC for the mouse to go over to (#107), by device ID; empty: none.
         #[qproperty(QString, phone_beside)]
-        /// Which side it's on: "left" or "right".
+        /// Which side it's on: "left", "right" or "top".
         #[qproperty(QString, phone_beside_side)]
         /// Hide the PC's cursor while its mouse is on the device beside it (#1329).
         #[qproperty(bool, hide_cursor_on_phone, cxx_name = "hideCursorOnPhone")]
@@ -1008,6 +1009,7 @@ pub struct PreferencesRust {
     beside_switch_hotkey: QString,
     beside_left_hotkey: QString,
     beside_right_hotkey: QString,
+    beside_top_hotkey: QString,
     lock_phone_hotkey: QString,
     taken_hotkeys: QString,
     agent_access_enabled: bool,
@@ -1171,7 +1173,7 @@ fn sync_clash(
 static PREFERENCES: std::sync::Mutex<Option<cxx_qt::CxxQtThread<qobject::Preferences>>> =
     std::sync::Mutex::new(None);
 
-/// Beside this PC on or off on `side` ("left" or "right"), from any thread
+/// Beside this PC on or off on `side` ("left", "right" or "top"), from any thread
 /// (#1411).
 #[cfg(windows)]
 pub fn toggle_beside(side: &'static str) {
@@ -1183,7 +1185,7 @@ pub fn toggle_beside(side: &'static str) {
 
 impl qobject::Preferences {
     /// Off when a device is on that side now. Otherwise on there: the device
-    /// on the other side moves over, or the last one comes back.
+    /// on another side moves over, or the last one comes back.
     #[cfg(windows)]
     fn toggle_beside_on(mut self: Pin<&mut Self>, side: &str) {
         let beside = self.phone_beside().to_string();
@@ -2449,6 +2451,7 @@ impl qobject::Preferences {
             beside_switch_hotkey: String::from(&p.beside_switch_hotkey),
             beside_left_hotkey: String::from(&p.beside_left_hotkey),
             beside_right_hotkey: String::from(&p.beside_right_hotkey),
+            beside_top_hotkey: String::from(&p.beside_top_hotkey),
             lock_phone_hotkey: String::from(&p.lock_phone_hotkey),
             agent_access_enabled: p.agent_access_enabled,
             agent_read_only: p.agent_read_only,

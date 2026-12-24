@@ -578,6 +578,9 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
         out.push(RemoteInput::Text { text: rng.text() });
         let mods = (0..rng.below(3)).map(|_| arb::<KeyMod>(rng)).collect::<Result<Vec<_>, _>>()?;
         out.push(RemoteInput::Key { key: rng.text(), mods });
+        let mods = (0..rng.below(3)).map(|_| arb::<KeyMod>(rng)).collect::<Result<Vec<_>, _>>()?;
+        let at = rng.below(1 << 16) as u16;
+        out.push(RemoteInput::Press { at, mods, altgr: rng.one_in(2), caps: rng.one_in(2) });
         out.push(RemoteInput::Slide { action: arb::<SlideAction>(rng)? });
         out.push(RemoteInput::Laser { on: rng.one_in(2), x: rng.f32(), y: rng.f32() });
         out.push(RemoteInput::Pad { pad: arb::<PadState>(rng)? });
@@ -585,7 +588,7 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
         out.push(RemoteInput::Gesture { gesture: arb::<TouchGesture>(rng)? });
         out.push(RemoteInput::Magnify { action: arb::<MagnifyAction>(rng)? });
     }
-    let mut seen = [false; 11];
+    let mut seen = [false; 12];
     for input in &out {
         seen[match input {
             RemoteInput::Move { .. } => 0,
@@ -599,6 +602,7 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
             RemoteInput::PadOff => 8,
             RemoteInput::Gesture { .. } => 9,
             RemoteInput::Magnify { .. } => 10,
+            RemoteInput::Press { .. } => 11,
         }] = true;
     }
     if seen.contains(&false) {
@@ -711,7 +715,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         MirrorInput => mirror_inputs,
         TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerAt, PenContact, PenTool,
         PenSample, PenReport, MirrorConfig,
-        MirrorAudioConfig, ElevatedUsbStart, ElevatedUsbReady, WebcamStart, WebcamConfig, WebcamPicture, CameraCaptureMode,
+        MirrorAudioConfig, ElevatedUsbStart, ElevatedUsbReady, AdbProve, WebcamStart, WebcamConfig, WebcamPicture, CameraCaptureMode,
         CameraCaptureRequest, CameraCaptureOk, CameraCaptureCancel, CameraCaptureResultMeta, SmsThread, SmsPart,
         SmsMessage, SmsThreadsGet, SmsThreads, SmsMessagesGet, SmsMessages, SmsAttachment, SmsSend, SmsPartGet,
         SmsPartData, SmsMarkRead, SmsMarkUnread, SmsDelete, SmsChanged, BackupSet, BackupListGet, BackupPartRow,

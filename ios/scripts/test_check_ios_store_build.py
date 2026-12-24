@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import importlib.util
+import json
 import plistlib
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,6 +61,15 @@ class StoreBuild(unittest.TestCase):
 
     def test_a_good_build_passes(self):
         self.assertEqual(self.problems(), [])
+
+    def test_the_languages_are_the_ones_the_app_says_it_has(self):
+        ios = Path(__file__).resolve().parents[1]
+        project = (ios / "project.yml").read_text(encoding="utf-8")
+        said = re.search(r"CFBundleLocalizations:\s*\[([^\]]*)\]", project)[1]
+        self.assertEqual(store.LANGUAGES, {language.strip() for language in said.split(",")})
+        texts = json.loads((ios / "Resources" / "InfoPlist.xcstrings").read_text(encoding="utf-8"))["strings"]
+        for key, entry in texts.items():
+            self.assertEqual(store.LANGUAGES, set(entry["localizations"]), key)
 
     def test_a_background_mode_nothing_needs(self):
         self.info("NectarLink.app", UIBackgroundModes=["audio", "location"])

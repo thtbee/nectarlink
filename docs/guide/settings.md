@@ -110,7 +110,7 @@ Per paired device:
 | **Quiet hours** | **Set a schedule** button | Opens Windows 11 **System › Notifications** settings to configure automatic Focus / Do Not Disturb schedules. |
 | **Per-app notification rules** | `Show` (default), `No pop-ups`, `Hide` | For every phone app that has posted a notification: **Show** displays both Windows popups and feed cards; **No pop-ups** keeps alerts in the NectarLink feed without desktop popups; **Hide** blocks that app's notifications completely. Each app shows its icon, or its first letter until one arrives. Right-click an app (or press the Menu key or `Shift+F10` on it) and choose **Remove from list** to take it off with its rule; it comes back as a new entry if it sends a notification again. |
 | **Forward PC notifications** | **Off** (default) | Sends the PC's alerts to connected phones. On Linux, other apps' desktop notifications; on Windows and macOS, only your automations' alerts. See [Forwarding PC Notifications](notifications.md#forwarding-pc-notifications-to-your-phone-optional). |
-| **Battery alerts** | **On** | Shows a desktop notification when a connected phone's battery drops low or reaches a full charge. They come even when that phone's **Notifications** switch is off. The other way round, the phone says when a connected laptop's battery drops to 15% unplugged, once until it's charged again; turn that off in Android's notification settings for NectarLink (**Device battery**). |
+| **Battery alerts** | **On** | Shows a desktop notification when a connected phone's battery drops low or reaches a full charge. They come even when that phone's **Notifications** switch is off. The other way round, the phone says when a connected laptop's battery drops to 15% unplugged, once until it's charged again; turn that off on the phone with **Settings › Battery and background › Other devices' battery alerts**. |
 | **Low battery at** and **Full charge target** *(with Battery alerts on)* | 15%, and 100% | When the low battery alert comes (5 to 30%), and when the full one comes (75, 80, 85, 90 or 100%). A phone with its own **Battery limit alerts** on sends its limits, and the PC alerts at those instead: **Galaxy A35 reached 80%**, **Unplug it to protect the battery.** The phone's card on Home then says **Unplug** or **Low** with the level. |
 | **Disconnect alerts** | **Off** | Shows a notification on this PC when a connected phone stays disconnected for 5 seconds. Brief reconnects and quitting NectarLink don't trigger it, and reconnecting clears the alert. |
 
@@ -300,7 +300,7 @@ Per paired device:
 | **Remote mouse, keyboard and Deck** *(**Remote mouse and keyboard** on macOS)* (`remote_input`) | **Off** | Allowing this phone or PC to move the PC cursor and type keystrokes (plus presentation controls and standard `Deck` tiles on Windows and Linux). |
 | **Run Deck shell commands** (`commands`) *(Windows and Linux)* | **Off** | Allowing this phone to trigger `Deck` tiles that execute custom shell commands on this PC. Only turn this on for a phone you trust. |
 | **Phone controls** (`toggles`) | **On** | Viewing and changing the phone's volume, ringer mode, Do Not Disturb, flashlight, brightness, Wi-Fi, and Bluetooth from PC Home. |
-| **Beside this PC** *(Windows)* | **Off** | Move the mouse past the left or right edge of the screen to use it on that device, and type there. Ctrl+Alt+Esc comes back. Once a side is picked, the card also has **Crossing zone** (**Whole**), **Zone height**, **Edge delay** (**0.2 s**), **Drag with left button to scroll** (**Off**, phones only) and **Hide the PC pointer while it's on the phone** (**On**). See [What the options do](input-and-control.md#what-the-options-do). |
+| **Beside this PC** *(Windows)* | **Off** | Move the mouse past the left, right or top edge of the screen to use it on that device, and type there. Ctrl+Alt+Esc comes back. Once a side is picked, the card also has **Crossing zone** (**Whole**), **Zone height** (**Zone width** at the top), **Edge delay** (**0.2 s**), **Drag with left button to scroll** (**Off**, phones only) and **Hide the PC pointer while it's on the phone** (**On**). See [What the options do](input-and-control.md#what-the-options-do). |
 | **Control with HDC (HarmonyOS)** *(HarmonyOS 5 and later only)* | **Off** | Controls the phone's mirrored screen through Huawei's `hdc` tool, since HarmonyOS won't let NectarLink's app do it. Pick the `hdc` program, then the phone (**Refresh** lists the ones on a cable; **Connect** takes a wireless debugging address), and click **Test**, which presses Home on the phone. See [Mirroring](mirroring.md#controlling-a-harmonyos-phone-through-hdc). |
 
 | Setting | Default | What It Does |
@@ -411,7 +411,7 @@ Hotkeys and automations. A shortcut is Ctrl, Alt, Shift or Win with one key: a l
 | **Scan document** | `Ctrl+Alt+D` | Global shortcut on Windows and Linux to scan a document with your phone. |
 | **Lock phone** | No key | Global shortcut on Windows and Linux to lock your phone from any app. If the PC's mouse is on the phone, it comes back. On Linux with Wayland it has a switch: turn it on, and your desktop keeps its key. See [Your PC's mouse on the phone](input-and-control.md#your-pcs-mouse-on-the-phone-over-the-screen-edge-windows). |
 | **Mouse to the phone and back** *(Windows)* | No key | Takes the mouse straight to the phone beside this PC, and back to where it was. |
-| **Beside this PC: left**, **Beside this PC: right** *(Windows)* | No key | Turns that side of **Beside this PC** on or off. |
+| **Beside this PC: left**, **Beside this PC: right**, **Beside this PC: top** *(Windows)* | No key | Turns that side of **Beside this PC** on or off. |
 | **Type latest code** | **Off** (`Ctrl+Alt+O` once on) | Types the newest one-time code that arrived in the last 2 minutes into the field you're in, once you let go of the shortcut's keys. It types the digits, so the clipboard isn't touched. Turn it on with its switch, then click the box to pick other keys. Windows only for now: on Linux and macOS the row is greyed out. |
 | **Trigger-action rules** | Empty | Ready-made rules that run on your PC when something happens on your phone: **Lock PC on disconnect**, **Lock PC when phone moves away** and **Pause media on ring** (Windows and Linux). Click one to add it, or **New rule** to choose the trigger and the action yourself; turn a rule off or remove it at any time. With more than one phone paired, **Phone** under the rule says which one it's for, or **Any phone**. Another paired PC never sets a rule off. The phone decides when it moved away, by the PC's Bluetooth signal, and only when it's sure: never while it can't tell. **Lock PC on disconnect** waits 5 seconds first, so a short drop doesn't lock. It and the other rules for connecting and disconnecting never run for an iPhone, which leaves whenever NectarLink isn't open on it. **Lock this PC** never runs within 10 seconds of someone using the PC's keyboard or mouse: it waits until they stop, unless the phone is back by then. A few Linux desktops don't say whether the PC is in use; there **Lock PC when phone moves away** doesn't lock (Settings says so) and **Lock PC on disconnect** still does. Media that **Pause media on ring** paused plays again when the call ends, as with **Media during calls**, unless you started it again yourself. |
 
@@ -420,6 +420,12 @@ Hotkeys and automations. A shortcut is Ctrl, Alt, Shift or Win with one key: a l
 ### 18. AI agents
 
 Assistants that use your devices. See [AI agents](ai-agents.md).
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Let AI agents use NectarLink** | **Off** | AI assistants on this PC can read and act through NectarLink, each with the permissions you give it. |
+| **Read-only for every agent** | **Off** | Agents can look, but can't send, change or delete anything. |
+| **Folders agents can send files from** | Empty | Agents can send what's in these folders without asking. For any other file, NectarLink asks you first ([which files agents can send](ai-agents.md#which-files-agents-can-send)). |
 
 ---
 
@@ -628,6 +634,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | **Hide from recent apps** | **Off** | Clearing recent apps can't close it by accident. |
 | **Wake when PC is nearby (Companion Device)** | Not set up | Associates your PC with Android's companion devices, so Android wakes NectarLink when your PC's Bluetooth beacon is in range. The PC broadcasts it only while a phone has this set up, and what it broadcasts changes every 15 minutes, so only your paired phones recognise it. See [Wake when PC is nearby](wake-when-nearby.md). |
 | **Charging › Battery limit alerts** | **Off** | A page of its own. Reminds you to unplug at an upper limit (70 to 95%, 80% by default) and to plug in at a lower one (10 to 30%, 20% by default), silent at night if you like, and on your PCs too. Android doesn't let apps stop charging, so these only remind. Details in [Charging limits](input-and-control.md#charging-limits). |
+| **Charging › Other devices' battery alerts** | **On** | Shows on this phone when a paired PC, phone or tablet is down to 15% off its charger, or fully charged. Turning it off takes away the ones showing. It has nothing to do with **Battery limit alerts**, which are about this phone's own battery. |
 
 ### Appearance
 

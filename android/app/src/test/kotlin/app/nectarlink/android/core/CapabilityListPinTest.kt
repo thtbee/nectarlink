@@ -286,6 +286,7 @@ class CapabilityListPinTest {
             ) + onlyPlay("mirror.apps.uninstall.ask") + notPlay("mirror.apps.manage", "mirror.apps.all") + listOf(
                 "mirror.touch.multi",
                 "mirror.pointer",
+                "mirror.pointer.edges",
             ) + notPlay("mirror.screen.pickup") + listOf(
                 "mirror.audio.playback",
                 "mirror.sound",
@@ -372,7 +373,7 @@ class CapabilityListPinTest {
                 "sms.mark_unread", "sms.delete", "backup.contacts", "unlock.key", "unlock.linux.key", "camera.stream",
                 "camera.capture", "mirror.input", "mirror.lock", "input.inject", "clip.read.auto", "mirror.virtual_display",
                 "mirror.resize.dpi", "mirror.app_profiles", "mirror.notification_link", "mirror.apps.uninstall", "mirror.apps.uninstall.ask",
-                "mirror.apps.uninstall", "mirror.apps.manage", "mirror.apps.all", "mirror.touch.multi", "mirror.pointer",
+                "mirror.apps.uninstall", "mirror.apps.manage", "mirror.apps.all", "mirror.touch.multi", "mirror.pointer", "mirror.pointer.edges",
                 "mirror.screen.pickup", "mirror.audio.playback", "mirror.sound", "mirror.volume", "mirror.decode.hevc",
             ),
             builderIds("app/nectarlink/android/core/Core.kt", "private fun capabilities(notificationAccess: Boolean)"),

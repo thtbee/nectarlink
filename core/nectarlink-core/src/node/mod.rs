@@ -176,7 +176,8 @@ pub(crate) struct LocalState {
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
-    /// Watching adb for USB phones: can start a phone's Elevated helper over USB.
+    /// Watching adb for USB phones: can start a phone's Elevated helper over USB, and show a
+    /// phone that this PC has debugging access to it.
     pub adb: bool,
 }
 
@@ -216,6 +217,7 @@ impl LocalState {
         }
         if self.adb {
             caps.push(capabilities::ELEVATED_USB.to_owned());
+            caps.push(capabilities::ADB_PROOF.to_owned());
         }
         caps
     }
@@ -232,7 +234,7 @@ impl LocalState {
             || (cap == capabilities::PRESENCE_SLEEPS && iphone)
             || (cap == capabilities::PROXIMITY && pc)
             || self.extra_capabilities.iter().any(|c| c == cap)
-            || (self.adb && cap == capabilities::ELEVATED_USB)
+            || (self.adb && (cap == capabilities::ELEVATED_USB || cap == capabilities::ADB_PROOF))
     }
 }
 
@@ -474,6 +476,8 @@ pub(crate) struct Shared {
     pub(crate) usb_peers: Arc<Mutex<HashMap<DeviceId, (SocketAddr, CancellationToken)>>>,
     /// The adb serial, adb server, and local UDP bridge port each USB-tunnelled phone is on.
     pub(crate) usb_serials: Mutex<HashMap<DeviceId, (String, SocketAddr, u16)>>,
+    /// PC: the adb server it uses, if any (`NodeConfig::adb_server`).
+    pub(crate) adb_server: Option<SocketAddr>,
     /// Online wireless adb serials (`adb connect`, Wireless debugging) seen by the adb
     /// watcher, paired with their adb server address. Used only to start Elevated without
     /// opening a USB tunnel.
@@ -485,7 +489,8 @@ pub(crate) struct Shared {
     pub(crate) usb_inbound: Mutex<std::collections::HashSet<DeviceId>>,
     /// USB peers that are only paired by hand (Android emulators).
     pub(crate) usb_manual_pair: Mutex<std::collections::HashSet<DeviceId>>,
-    /// Phone: the nonces PCs gave it through adb, each for that PC and good for one tunnel.
+    /// Phone: the nonces PCs gave it through adb, each for that PC and good once: for a
+    /// tunnel, or for a proof this phone asked for ([`crate::adb_proof`]).
     pub(crate) usb_nonces: crate::usb::UsbNonces,
     /// Bridge ports of the USB tunnels adb opened: the ones this PC opened, and the ones
     /// a PC opened into this phone with a nonce it gave for itself first. Pairing over one needs no

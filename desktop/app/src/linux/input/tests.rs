@@ -288,3 +288,40 @@ fn open_xtest_display_closes_connection_when_extension_query_fails() {
     assert!(opened.is_some());
     assert_eq!(closed.len(), 1);
 }
+
+#[test]
+fn another_pcs_keys_have_the_same_place_here() {
+    // Q, Space, the key beside a European left Shift, Caps Lock: as the scan codes.
+    for at in [0x10, 0x39, 0x56, 0x3A, 0x2A] {
+        assert_eq!(evdev_key_at(at), Some(at));
+    }
+    assert_eq!(evdev_key_at(0xE035), Some(98));
+    assert_eq!(evdev_key_at(key_positions::RIGHT_ALT), Some(super::super::keymap::KEY_RIGHTALT));
+    assert_eq!(evdev_key_at(0xF2), evdev_key_at(0x72));
+    // Every key another PC can press is one here, and one the uinput keyboard has.
+    for at in (0..=0xFF).chain(key_positions::EXTENDED..=key_positions::EXTENDED | 0xFF) {
+        let code = evdev_key_at(at);
+        if key_positions::is_valid(at) {
+            assert!(code.is_some_and(|c| (1..=248).contains(&c)), "{at:#x}: {code:?}");
+        }
+    }
+}
+
+#[test]
+fn the_light_of_any_keyboard_says_whether_caps_lock_is_on() {
+    let dir = tempfile::tempdir().unwrap();
+    let led = |name: &str, brightness: &str| {
+        let led = dir.path().join(name);
+        std::fs::create_dir_all(&led).unwrap();
+        std::fs::write(led.join("brightness"), brightness).unwrap();
+    };
+    assert_eq!(lit(dir.path(), "capslock"), None, "no keyboard with lights");
+    led("input3::numlock", "1\n");
+    led("mmc0::", "255\n");
+    assert_eq!(lit(dir.path(), "capslock"), None);
+    led("input3::capslock", "0\n");
+    assert_eq!(lit(dir.path(), "capslock"), Some(false));
+    led("input12::capslock", "1\n");
+    assert_eq!(lit(dir.path(), "capslock"), Some(true));
+    assert_eq!(lit(&dir.path().join("none"), "capslock"), None);
+}

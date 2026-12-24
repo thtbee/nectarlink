@@ -17,6 +17,13 @@ Item {
         clientId: "c_1"
     }
 
+    AgentsSection {
+        id: section
+        x: 1000
+        width: 600
+    }
+    SignalSpy { id: folderAsked; target: section; signalName: "sendFolderRequested" }
+
     function find(item, test) {
         if (test(item))
             return item
@@ -41,6 +48,9 @@ Item {
 
         function init() {
             Agents.confirmation = ""
+            Agents.sendFolders = "[]"
+            Preferences.agentAccessEnabled = true
+            folderAsked.clear()
             Agents.calls = []
             Agents.devices = JSON.stringify([{ id: "a", name: "Pixel 9" }, { id: "b", name: "Tablet" }])
             limits.allowed = null
@@ -69,6 +79,57 @@ Item {
             tryVerify(() => sheet.opened)
             const more = findChild(root.Window.contentItem, "agentMoreBelow")
             tryVerify(() => !more.visible)
+        }
+
+        function askToSend(canRemember) {
+            Agents.confirmation = JSON.stringify({
+                id: "cf_2", client: "Helper", action: "files.send", title: "Send files to a device", device: "Pixel 9",
+                target: [{ label: "file", value: "report.pdf" }, { label: "folder", value: "C:\\Work" }],
+                details: [], canRemember: canRemember, outside: true
+            })
+            tryVerify(() => sheet.opened)
+        }
+        function sheetButton(text) {
+            return root.find(root.Window.contentItem, i => i.text === text && i.clicked !== undefined && i.visible)
+        }
+
+        function test_a_file_from_another_folder_names_it_and_can_be_sent_once() {
+            askToSend(true)
+            const target = findChild(root.Window.contentItem, "agentTarget")
+            for (const words of ["File", "report.pdf", "Folder", "C:\\Work"])
+                verify(root.find(target, i => i.text === words), words)
+            verify(findChild(root.Window.contentItem, "agentOutside").visible)
+            verify(!sheetButton("Allow once") && !sheetButton("Always allow for this agent"))
+            verify(sheetButton("Always from this folder"))
+            const once = sheetButton("Send once")
+            tryVerify(() => once.enabled, 3000)
+            once.clicked()
+            compare(Agents.answers[Agents.answers.length - 1], ["cf_2", "allow"])
+        }
+
+        function test_files_from_several_folders_can_only_be_sent_once() {
+            askToSend(false)
+            verify(sheetButton("Send once"))
+            verify(!sheetButton("Always from this folder"))
+        }
+
+        function test_other_requests_say_nothing_about_folders() {
+            ask([{ label: "to", value: "+15550100" }], [{ label: "message", value: "On my way" }])
+            tryVerify(() => sheet.opened)
+            verify(!findChild(root.Window.contentItem, "agentOutside").visible)
+            verify(sheetButton("Allow once"))
+        }
+
+        function test_the_folders_agents_send_from_can_be_added_and_removed() {
+            const row = findChild(section, "agentSendFolders")
+            verify(row.description.indexOf("None yet") === 0)
+            root.find(row, i => i.text === "Add folder" && i.clicked !== undefined).clicked()
+            compare(folderAsked.count, 1)
+            Agents.sendFolders = JSON.stringify([{ path: "\\\\?\\C:\\Work", name: "C:\\Work" }])
+            tryVerify(() => root.find(section, i => i.text === "C:\\Work") !== null)
+            verify(row.description.indexOf("None yet") < 0)
+            root.find(section, i => i.text === "Remove from list" && i.clicked !== undefined).clicked()
+            compare(Agents.calls[Agents.calls.length - 1], ["removeSendFolder", "\\\\?\\C:\\Work"])
         }
 
         function test_an_agent_may_use_every_device_until_it_is_limited() {

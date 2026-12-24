@@ -82,8 +82,8 @@ struct Typesetting {
     var tracking: CGFloat = 0
     var capitals = false
 
-    /// The longest label Graphite sets in capitals, in words: a longer one is a sentence.
-    private static let capitalWords = 3
+    /// The longest label Graphite sets in capitals: a longer one is a sentence.
+    private static let longestInCapitals = 36
     /// Instrument Serif is narrow and small on its body: a title in it takes a fifth more.
     private static let serifScale: CGFloat = 1.2
 
@@ -105,8 +105,7 @@ struct Typesetting {
                 font = .system(style.base, weight: .medium)
                 return
             }
-            let short = text.split(whereSeparator: \.isWhitespace).count <= Self.capitalWords
-            capitals = short && !isName
+            capitals = text.count <= Self.longestInCapitals && !isName
             font = .custom(face.rawValue, size: capitals ? 12 : 13, relativeTo: style.base)
             tracking = capitals ? 12 * Tokens.graphiteLabelTracking : 0
         case (.code, .graphite):
@@ -132,6 +131,19 @@ struct Typesetting {
         case (.caption, _):
             font = .system(style.base, weight: .medium)
         }
+        if Self.keepsItsOwnSpacing(text) { tracking = 0 }
+    }
+
+    /// Arabic and Persian letters join, and any tracking pulls them apart; tight tracking crowds
+    /// Chinese, Japanese and Korean.
+    private static func keepsItsOwnSpacing(_ text: String) -> Bool {
+        text.unicodeScalars.contains {
+            switch $0.value {
+            case 0x0600...0x08FF, 0xFB50...0xFDFF, 0xFE70...0xFEFC: true
+            case 0x1100...0x11FF, 0x2E80...0xD7FF, 0xF900...0xFAFF: true
+            default: false
+            }
+        }
     }
 }
 
@@ -144,7 +156,8 @@ public struct NLText: View {
     @Environment(\.nlTheme) private var theme
     @Environment(\.legibilityWeight) private var legibilityWeight
 
-    /// - Parameter isName: Something a person chose, such as a PC's name. It never changes case.
+    /// - Parameter isName: Something with a spelling of its own, such as a PC's or a file's name. It
+    ///   never changes case, and no hyphen is put into it.
     public init(_ text: String, _ style: NLTextStyle = .body, isName: Bool = false) {
         self.text = text
         self.style = style
@@ -157,6 +170,8 @@ public struct NLText: View {
             .font(set.font)
             .tracking(set.tracking)
             .textCase(set.capitals ? .uppercase : nil)
+            // "No words of any language": iOS hyphenates by language.
+            .typesettingLanguage(Locale.Language(identifier: "zxx"), isEnabled: isName)
             .accessibilityLabel(text)
     }
 }
