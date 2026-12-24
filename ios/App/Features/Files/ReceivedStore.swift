@@ -169,7 +169,7 @@ final class ReceivedStore {
         do {
             found = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles])
         } catch {
-            return FileTrouble.isNoFile(error) ? [] : nil
+            return FileManager.default.fileExists(atPath: root.path) ? nil : []
         }
         return found.compactMap { url in
             guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
