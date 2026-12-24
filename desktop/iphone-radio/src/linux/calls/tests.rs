@@ -171,18 +171,16 @@ impl World {
         self.sound = Some(sound);
     }
 
-    fn server(&self) -> &zbus::blocking::ObjectServer {
-        self.sound.as_ref().unwrap().object_server()
-    }
-
     /// The iPhone connects as a phone.
     fn gateway(&self) {
-        self.server().at(GATEWAY_PATH, FakeGateway("a4:83:e7:12:34:56", self.asked.clone())).unwrap();
-        self.server().at(GATEWAY_PATH, zbus::fdo::ObjectManager).unwrap();
+        let server = self.sound.as_ref().unwrap().object_server();
+        server.at(GATEWAY_PATH, FakeGateway("a4:83:e7:12:34:56", self.asked.clone())).unwrap();
+        server.at(GATEWAY_PATH, zbus::fdo::ObjectManager).unwrap();
     }
 
     fn rings(&self, n: u8, state: &str, number: &str) {
-        self.server().at(call_path(n), FakeCall::new(state, number, &self.asked)).unwrap();
+        let server = self.sound.as_ref().unwrap().object_server();
+        server.at(call_path(n), FakeCall::new(state, number, &self.asked)).unwrap();
     }
 
     fn phone(&self) -> (LinuxPhone, Receiver<Heard>) {
