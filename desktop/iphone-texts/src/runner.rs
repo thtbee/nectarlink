@@ -216,18 +216,20 @@ impl Runner {
             match job {
                 Job::Look | Job::Retry | Job::Stop => {
                     let _ = self.look();
+                    // Only a look puts off the next one: whatever else is asked
+                    // for mustn't hold up new texts.
+                    next = Instant::now()
+                        + if self.mailbox.is_some() {
+                            LOOK_EVERY
+                        } else {
+                            AGAIN[self.tries.saturating_sub(1).min(AGAIN.len() - 1)]
+                        };
                 }
                 Job::Send { to, body, done } => done(self.send(&to, &body)),
                 Job::MarkRead { thread } => self.mark_read(&thread),
                 Job::Contacts(done) => done(self.book(PhoneBook::contacts)),
                 Job::Calls(done) => done(self.book(|b| b.calls(CALLS))),
             }
-            next = Instant::now()
-                + if self.mailbox.is_some() {
-                    LOOK_EVERY
-                } else {
-                    AGAIN[self.tries.saturating_sub(1).min(AGAIN.len() - 1)]
-                };
         }
         if let Some(mailbox) = self.mailbox.take() {
             mailbox.close();
