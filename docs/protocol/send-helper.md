@@ -55,7 +55,7 @@ key among the share sheets' keys only, so:
 
 The PC takes the connection only over a network it's on itself or a cable,
 never over a relay, the internet or a tailnet, whatever is allowed for
-sessions. "Stop reconnecting" and "USB only" count as for sessions. A key has
+sessions, and looks at that again for each stream. "Stop reconnecting" and "USB only" count as for sessions. A key has
 one connection, and a newer one replaces it.
 
 There's no greeting. The PC sends nothing about itself, opens no stream and

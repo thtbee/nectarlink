@@ -279,6 +279,11 @@ async fn serve(shared: &Arc<Shared>, conn: &Connection, key: DeviceId, peer: Dev
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), GONE);
             return;
         }
+        // A connection can move to another path while it lasts.
+        if !shared.is_on_this_network(&peer, conn).await {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), NOT_HERE);
+            return;
+        }
         match streams {
             Ok(Ok((mut send, recv))) => match room.clone().try_acquire_owned() {
                 Ok(permit) => {

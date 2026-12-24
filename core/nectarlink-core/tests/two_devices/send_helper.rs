@@ -169,9 +169,12 @@ async fn the_iphones_switches_count_for_its_share_sheet() {
     assert!(sent <= 10);
     sheet.close().await;
 
-    // "USB only" keeps a share sheet out as it does the app.
+    // "USB only" keeps a share sheet out as it does the app, also one that's connected.
     let addrs = p.addrs().await;
+    let sheet = p.sheet().await;
     p.pc.node.set_usb_only(true);
+    assert!(matches!(sheet.send_link(&note(), "https://example.org/", None).await, Err(Error::Offline)));
+    sheet.close().await;
     assert!(turned_away(&p.key, p.pc_id, &addrs).await);
 }
 
