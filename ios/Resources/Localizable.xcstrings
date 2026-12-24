@@ -871,7 +871,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Licences"
+            "value" : "Licenses"
           }
         },
         "ar" : {
@@ -43697,7 +43697,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It comes without any warranty. You may pass it on and change it under the terms of its licence."
+            "value" : "It comes without any warranty. You may pass it on and change it under the terms of its license."
           }
         },
         "ar" : {
@@ -53461,7 +53461,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "the internet"
+            "value" : "Internet"
           }
         },
         "ar" : {
@@ -53998,7 +53998,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "your network"
+            "value" : "Your network"
           }
         },
         "ar" : {

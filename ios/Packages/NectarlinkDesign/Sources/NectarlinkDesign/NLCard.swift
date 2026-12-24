@@ -93,6 +93,14 @@ public struct NLSection<Content: View>: View {
     }
 }
 
+extension NLTheme {
+    /// How far in the name over a card or a field stands: in Bloom over the card's words, in
+    /// Graphite over its edge.
+    func labelInset(on surface: NLSurface) -> CGFloat {
+        surface == .page && !isGraphite ? NLSpace.md : 0
+    }
+}
+
 /// A group's name over its card. A heading for VoiceOver.
 public struct NLSectionTitle: View {
     private let title: String
@@ -106,7 +114,7 @@ public struct NLSectionTitle: View {
     public var body: some View {
         NLText(title, .label)
             .foregroundStyle(theme.ink(surface).secondary)
-            .padding(.horizontal, surface == .page ? (theme.isGraphite ? NLSpace.xxs : NLSpace.md) : 0)
+            .padding(.horizontal, theme.labelInset(on: surface))
             .accessibilityAddTraits(.isHeader)
     }
 }

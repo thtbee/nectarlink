@@ -82,8 +82,8 @@ struct Typesetting {
     var tracking: CGFloat = 0
     var capitals = false
 
-    /// The longest label Graphite sets in capitals, in words: a longer one is a sentence.
-    private static let capitalWords = 3
+    /// The longest label Graphite sets in capitals: a longer one is a sentence.
+    private static let longestInCapitals = 36
     /// Instrument Serif is narrow and small on its body: a title in it takes a fifth more.
     private static let serifScale: CGFloat = 1.2
 
@@ -105,8 +105,7 @@ struct Typesetting {
                 font = .system(style.base, weight: .medium)
                 return
             }
-            let short = text.split(whereSeparator: \.isWhitespace).count <= Self.capitalWords
-            capitals = short && !isName
+            capitals = text.count <= Self.longestInCapitals && !isName
             font = .custom(face.rawValue, size: capitals ? 12 : 13, relativeTo: style.base)
             tracking = capitals ? 12 * Tokens.graphiteLabelTracking : 0
         case (.code, .graphite):
@@ -157,7 +156,8 @@ public struct NLText: View {
     @Environment(\.nlTheme) private var theme
     @Environment(\.legibilityWeight) private var legibilityWeight
 
-    /// - Parameter isName: Something a person chose, such as a PC's name. It never changes case.
+    /// - Parameter isName: Something with a spelling of its own, such as a PC's or a file's name. It
+    ///   never changes case, and no hyphen is put into it.
     public init(_ text: String, _ style: NLTextStyle = .body, isName: Bool = false) {
         self.text = text
         self.style = style
@@ -170,6 +170,8 @@ public struct NLText: View {
             .font(set.font)
             .tracking(set.tracking)
             .textCase(set.capitals ? .uppercase : nil)
+            // "No words of any language": iOS hyphenates by language.
+            .typesettingLanguage(Locale.Language(identifier: "zxx"), isEnabled: isName)
             .accessibilityLabel(text)
     }
 }

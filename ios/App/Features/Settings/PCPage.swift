@@ -143,8 +143,8 @@ struct PCPage: View {
 
     static func path(_ route: PC.Route) -> String {
         route.relayed
-            ? String(localized: "pc_page.internet", defaultValue: "the internet")
-            : String(localized: "pc_page.network", defaultValue: "your network")
+            ? String(localized: "pc_page.internet", defaultValue: "Internet")
+            : String(localized: "pc_page.network", defaultValue: "Your network")
     }
 
     /// "Connected · 4 ms": how long a word there and back takes.

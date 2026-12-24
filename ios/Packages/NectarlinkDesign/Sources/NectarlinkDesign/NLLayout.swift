@@ -163,7 +163,35 @@ private struct PageModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.nlSurface, .page)
+            .nlTopEdge()
             .background { theme.colors.page.ignoresSafeArea() }
+    }
+}
+
+extension View {
+    /// What scrolls up goes under the page's own color. Apple's edge effect brightens a light page,
+    /// so its bar stood there as a paler strip.
+    func nlTopEdge(_ isOurs: Bool = true) -> some View {
+        scrollEdgeEffectHidden(isOurs, for: .top)
+            .overlay { if isOurs { TopEdge() } }
+    }
+}
+
+private struct TopEdge: View {
+    @Environment(\.nlTheme) private var theme
+
+    var body: some View {
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                theme.colors.page.frame(height: proxy.safeAreaInsets.top)
+                LinearGradient(colors: [theme.colors.page, theme.colors.page.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: NLSpace.xs)
+            }
+            // Up under the bars, whose height is the inset.
+            .offset(y: -proxy.safeAreaInsets.top)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -177,29 +205,23 @@ private struct TitleModifier: ViewModifier {
         let titled = content.navigationTitle(title)
         if theme.isGraphite, Face.serif.covers(title) {
             titled
-            .toolbarTitleDisplayMode(large ? .large : .inline)
-            // Apple shows a title view of ours in the bar also while the large one is there, so
-            // it appears only once that has scrolled away.
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > NLSpace.target } action: {
+            .toolbarTitleDisplayMode(.inline)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > NLSpace.sm } action: {
                 isScrolled = $1
             }
+            // Apple's large titles take only Apple's font in the bar's own row, so this one is ours:
+            // large at the start of the row, and small in its middle once the page has scrolled.
             .toolbar {
-                ToolbarItem(placement: .title) {
-                    NLText(title, .title)
-                        .opacity(large && !isScrolled ? 0 : 1)
-                        .nlAnimation(.fade, value: isScrolled)
-                        .accessibilityHidden(large && !isScrolled)
-                        .foregroundStyle(theme.colors.text)
-                        .lineLimit(1)
-                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                        .accessibilityAddTraits(.isHeader)
+                if large && !isScrolled {
+                    ToolbarItem(placement: .topBarLeading) { inBar(.display).fixedSize() }
+                        .sharedBackgroundVisibility(.hidden)
                 }
-                if large {
-                    ToolbarItem(placement: .largeTitle) {
-                        NLText(title, .display)
-                            .foregroundStyle(theme.colors.text)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityAddTraits(.isHeader)
+                ToolbarItem(placement: .title) {
+                    if large && !isScrolled {
+                        // Without a view here Apple's title comes back.
+                        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                    } else {
+                        inBar(.title)
                     }
                 }
             }
@@ -207,6 +229,14 @@ private struct TitleModifier: ViewModifier {
             // In the bar's own row, so no empty strip stands above it.
             titled.toolbarTitleDisplayMode(large ? .inlineLarge : .inline)
         }
+    }
+
+    private func inBar(_ style: NLTextStyle) -> some View {
+        NLText(title, style)
+            .foregroundStyle(theme.colors.text)
+            .lineLimit(1)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

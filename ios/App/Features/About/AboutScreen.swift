@@ -31,7 +31,7 @@ struct AboutScreen: View {
             ) {
                 NLRow(String(localized: "about.source", defaultValue: "Source of NectarLink"), subtitle: "github.com/thtbee/nectarlink", icon: .code, accessory: .external) { openURL(AppVersion.source) }
                     .accessibilityIdentifier("about.source")
-                NLRow(String(localized: "about.licences", defaultValue: "Licences"), icon: .licences, accessory: .forward) { router.open(.licences) }
+                NLRow(String(localized: "about.licences", defaultValue: "Licenses"), icon: .licences, accessory: .forward) { router.open(.licences) }
                     .accessibilityIdentifier("about.licences")
             }
             NLSection {
@@ -57,7 +57,7 @@ struct LicencesScreen: View {
         List {
             Section {
                 paragraph(String(localized: "licences.app", defaultValue: "NectarLink for iPhone is free software under the GNU General Public License, version 3 or later, with an additional permission for app stores. Its core is under the Mozilla Public License 2.0."))
-                paragraph(String(localized: "licences.no_warranty", defaultValue: "It comes without any warranty. You may pass it on and change it under the terms of its licence."))
+                paragraph(String(localized: "licences.no_warranty", defaultValue: "It comes without any warranty. You may pass it on and change it under the terms of its license."))
             }
             .nlListRow()
             let shown = search.isEmpty ? notices : notices.filter { $0.title.localizedStandardContains(search) }
@@ -71,7 +71,7 @@ struct LicencesScreen: View {
             .nlListRow()
         }
         .nlList()
-        .nlTitle(String(localized: "about.licences", defaultValue: "Licences"))
+        .nlTitle(String(localized: "about.licences", defaultValue: "Licenses"))
         .searchable(text: $search, prompt: Text(verbatim: String(localized: "history.search", defaultValue: "Search")))
         .task { notices = await Self.read() }
     }

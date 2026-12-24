@@ -91,7 +91,8 @@ public struct NLProgressRow: View {
             if !typeSize.isAccessibilitySize { NLRowIcon(icon).foregroundStyle(ink.secondary) }
             VStack(alignment: .leading, spacing: 6) {
                 NLText(title, .body).lineLimit(typeSize.isAccessibilitySize ? 4 : 2).truncationMode(.middle)
-                NLProgressBar(value, state: state)
+                // A full red bar would look finished.
+                if state != .failed { NLProgressBar(value, state: state) }
                 if state == .failed {
                     NLErrorLine(detail)
                 } else {
