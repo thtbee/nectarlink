@@ -89,7 +89,7 @@ pub const CALL_SIMS: &str = "call.sims";
 /// calls.control: phone. Comes with the phone permission.
 pub const CALL_STATE: &str = "call.state";
 
-/// Captures a photo or document scan on request. Sent by phone/android. Needed by
+/// Captures a photo or document scan on request. Sent by phone/android, phone/ios. Needed by
 /// camera.continuity: phone.
 pub const CAMERA_CAPTURE: &str = "camera.capture";
 
@@ -101,8 +101,8 @@ pub const CAMERA_CONTINUITY: &str = "camera.continuity";
 /// Sent by pc/windows, pc/linux, pc/macos. Needed by camera.webcam_screen: desktop.
 pub const CAMERA_SCREEN: &str = "camera.screen";
 
-/// Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone. Comes
-/// with the camera permission.
+/// Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+/// phone. Comes with the camera permission.
 pub const CAMERA_STREAM: &str = "camera.stream";
 
 /// Receives and decodes a phone's camera stream. Sent by pc/windows, pc/linux, pc/macos. Needed by
@@ -233,8 +233,8 @@ pub const MEDIA_WATCH: &str = "media.watch";
 /// Needed by media.phone_mic: desktop.
 pub const MIC_LISTEN: &str = "mic.listen";
 
-/// Streams its microphone when its user agrees. Sent by phone/android. Needed by media.phone_mic:
-/// phone.
+/// Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
+/// media.phone_mic: phone.
 pub const MIC_STREAM: &str = "mic.stream";
 
 /// Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
@@ -440,6 +440,10 @@ pub const PC_WAKE: &str = "pc.wake";
 /// phone/ios.
 pub const PERM_ASK: &str = "perm.ask";
 
+/// Says how the backup of a phone's photos is going and looks for new ones when asked (a PC), or
+/// shows that (a phone). Sent by phone/ios, pc/windows, pc/linux, pc/macos.
+pub const PHOTOS_BACKUP: &str = "photos.backup";
+
 /// Moves photos a PC deletes to the trash only after the user confirms on the phone;
 /// `photos.delete` answers `0` at once. Sent by phone/android, phone/ios.
 pub const PHOTOS_DELETE_ASK: &str = "photos.delete.ask";
@@ -513,15 +517,17 @@ pub const SMS_SIMS: &str = "sms.sims";
 pub const STORAGE_MOUNT: &str = "storage.mount";
 
 /// Lists folders and reads files in its storage when a paired device asks (a phone: shared storage
-/// or picked folders). Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
+/// or picked folders). Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos. Needed by
 /// files.storage: phone, files.browse_phone: phone. Comes with the storage permission.
 pub const STORAGE_READ: &str = "storage.read";
 
-/// Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android.
+/// Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android,
+/// phone/ios.
 pub const STORAGE_THUMB: &str = "storage.thumb";
 
 /// Creates folders, writes files, renames and deletes entries in its storage when a paired device
-/// asks. Sent by phone/android. Needed by files.storage: phone. Comes with the storage permission.
+/// asks. Sent by phone/android, phone/ios. Needed by files.storage: phone. Comes with the storage
+/// permission.
 pub const STORAGE_WRITE: &str = "storage.write";
 
 /// Sends or shows watched PC task notifications. Sent by phone/android, phone/ios, pc/windows,
@@ -723,6 +729,7 @@ pub const ALL: &[&str] = &[
     PC_RADIOS,
     PC_WAKE,
     PERM_ASK,
+    PHOTOS_BACKUP,
     PHOTOS_DELETE_ASK,
     PHOTOS_READ,
     PHOTOS_SHOW,

@@ -82,14 +82,48 @@ struct PhotoLibraryTests {
         #expect(!PhotoLibrary.convert(folder.appending(path: "none"), to: jpeg))
     }
 
-    @Test func sentOriginalsAreClearedAfterADay() throws {
+    /// A backup of a large library would fill the iPhone with copies otherwise.
+    @Test func sentOriginalsAreTakenAwayAtOnce() throws {
         let exports = try temporaryFolder()
         let library = PhotoLibrary(exports: exports)
-        try FileManager.default.createDirectory(at: exports.appending(path: "one"), withIntermediateDirectories: true)
-        library.clearExports()
-        #expect(try FileManager.default.contentsOfDirectory(atPath: exports.path) == ["one"])
-        library.clearExports(now: .now + 25 * 3600)
+        for name in ["one", "two"] {
+            let folder = exports.appending(path: name, directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data([1]).write(to: folder.appending(path: "original"))
+        }
+        library.isDone(exports.appending(path: "one/original").path(percentEncoded: false))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: exports.path) == ["two"])
+        // Never anything that isn't its own.
+        let other = try temporaryFolder().appending(path: "original")
+        try Data([1]).write(to: other)
+        library.isDone(other.path(percentEncoded: false))
+        #expect(FileManager.default.fileExists(atPath: other.path(percentEncoded: false)))
+        // Left behind when the app was stopped: gone at the next start.
+        library.clearExports(before: .now - 3600)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: exports.path) == ["two"])
+        library.clearExports(before: .now + 1)
         #expect(try FileManager.default.contentsOfDirectory(atPath: exports.path).isEmpty)
+    }
+
+    @Test func theNextPageStartsRightAfterTheLast() {
+        let dates: [Int64] = [9, 7, 7, 7, 4, 0]
+        let first = { PhotoLibrary.first(of: dates.count, notAfter: $0) { dates[$0] } }
+        #expect(first(10) == 0)
+        #expect(first(9) == 0)
+        #expect(first(8) == 1)
+        // All of the same moment again: `page` leaves out the ones that were there.
+        #expect(first(7) == 1)
+        #expect(first(5) == 4)
+        #expect(first(0) == 5)
+        #expect(first(-1) == 6)
+        #expect(PhotoLibrary.first(of: 0, notAfter: 5) { _ in 0 } == 0)
+    }
+
+    @Test func anEditedPhotoKeepsItsName() {
+        #expect(PhotoLibrary.name("FullSizeRender.jpeg", isEdited: true, own: "IMG_0042.HEIC") == "IMG_0042.jpeg")
+        #expect(PhotoLibrary.name("FullSizeRender.mov", isEdited: true, own: "IMG_0042.HEIC") == "IMG_0042.mov")
+        #expect(PhotoLibrary.name("IMG_0042.HEIC", isEdited: false, own: "IMG_0042.HEIC") == "IMG_0042.HEIC")
+        #expect(PhotoLibrary.name("FullSizeRender.jpeg", isEdited: true, own: nil) == "FullSizeRender.jpeg")
     }
 }
 

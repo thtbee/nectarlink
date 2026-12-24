@@ -46,6 +46,7 @@ struct CaptureCenterTests {
         var isOnScreen = true
         /// Something else is open that the camera's page would close.
         var isBusy = false
+        var isWebcam = false
         var opened = 0
         var announced: [String] = []
     }
@@ -67,7 +68,7 @@ struct CaptureCenterTests {
             defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)") ?? .standard, makeRun: { FakeRun() }, isOnScreen: { true }, notify: { _, _ in }
         )
         transfers.attach(model, router: Router()) {}
-        center.attach(model, transfers: transfers, openScreen: {
+        center.attach(model, transfers: transfers, isCameraTaken: { world.isWebcam }, openScreen: {
             guard !world.isBusy else { return false }
             world.opened += 1
             return true
@@ -145,6 +146,13 @@ struct CaptureCenterTests {
         center.asked(request("4"))
         #expect(center.phase == .camera(request("3")))
         try await wait("both know") { node.answers.withLock { Set($0) } == ["2 busy", "4 busy"] }
+    }
+
+    @Test func aWebcamIsntCutOffForAPhoto() async throws {
+        world.isWebcam = true
+        center.asked(request())
+        #expect(center.phase == .idle && world.opened == 0)
+        try await wait("the PC knows") { node.answers.withLock { $0 } == ["1 busy"] }
     }
 
     @Test func withoutTheCameraThePCHearsWhy() async throws {

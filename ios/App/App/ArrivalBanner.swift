@@ -76,6 +76,34 @@ struct ArrivalBanner: View {
                     },
                     second: { CaptureCenter.shared.decline() }
                 )
+            case .webcamRequest:
+                NLNotice(
+                    arrival.text,
+                    button: String(localized: "action.open", defaultValue: "Open"),
+                    secondButton: String(localized: "action.not_now", defaultValue: "Not now"),
+                    action: {
+                        dismiss()
+                        router.jump(to: .home, .webcam(arrival.pc))
+                    },
+                    second: {
+                        dismiss()
+                        Task { await WebcamCenter.shared.decline(arrival.pc) }
+                    }
+                )
+            case .micRequest:
+                NLNotice(
+                    arrival.text,
+                    button: String(localized: "action.open", defaultValue: "Open"),
+                    secondButton: String(localized: "action.not_now", defaultValue: "Not now"),
+                    action: {
+                        dismiss()
+                        router.jump(to: .home, .sound(arrival.pc))
+                    },
+                    second: {
+                        dismiss()
+                        Task { await SoundCenter.shared.mic.decline(arrival.pc) }
+                    }
+                )
             case .logRequest:
                 NLNotice(
                     arrival.text,

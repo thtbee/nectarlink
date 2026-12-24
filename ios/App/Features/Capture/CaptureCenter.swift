@@ -71,6 +71,8 @@ final class CaptureCenter {
     @ObservationIgnored private var transfers: TransferCenter?
     /// Shows the camera's page. False when something else is open that this would close.
     @ObservationIgnored private var openScreen: @MainActor () -> Bool = { false }
+    /// Something else here uses the camera: it's a PC's webcam now.
+    @ObservationIgnored private var isCameraTaken: @MainActor () -> Bool = { false }
     /// Says that a PC asked (true), or that it's over (false).
     @ObservationIgnored private var announce: @MainActor (CaptureRequest, Bool) -> Void = { _, _ in }
     @ObservationIgnored private var expiry: Task<Void, Never>?
@@ -78,8 +80,8 @@ final class CaptureCenter {
     @ObservationIgnored private static let log = Logger(subsystem: "app.nectarlink", category: "capture")
 
     init(
-        camera: @escaping @MainActor () -> Camera = { CameraAccess.now },
-        isOnScreen: @escaping @MainActor () -> Bool = { CameraAccess.isAppOnScreen }, patience: Duration = CaptureCenter.patience
+        camera: @escaping @MainActor () -> Camera = { CaptureCamera.now },
+        isOnScreen: @escaping @MainActor () -> Bool = { CaptureCamera.isAppOnScreen }, patience: Duration = CaptureCenter.patience
     ) {
         self.camera = camera
         self.isOnScreen = isOnScreen
@@ -87,11 +89,12 @@ final class CaptureCenter {
     }
 
     func attach(
-        _ model: AppModel, transfers: TransferCenter, openScreen: @escaping @MainActor () -> Bool,
+        _ model: AppModel, transfers: TransferCenter, isCameraTaken: @escaping @MainActor () -> Bool = { false }, openScreen: @escaping @MainActor () -> Bool,
         announce: @escaping @MainActor (CaptureRequest, Bool) -> Void
     ) {
         self.model = model
         self.transfers = transfers
+        self.isCameraTaken = isCameraTaken
         self.openScreen = openScreen
         self.announce = announce
     }
@@ -110,6 +113,8 @@ final class CaptureCenter {
             return
         }
         guard camera() != .missing else { return tell(request, "permission_denied") }
+        // iOS gives the camera to one at a time, and a call isn't cut off for a photo.
+        guard !isCameraTaken() else { return tell(request, "busy") }
         drop()
         phase = .asked(request)
         expiry = Task { [weak self, patience] in

@@ -27,8 +27,16 @@ final class EventBridge: EventListener {
     /// them, on the core's thread, never through the main actor. Without one they're dropped.
     private let stream = Mutex<(@Sendable (Event) -> Void)?>(nil)
 
+    /// The PC's sound on its own, while this iPhone is its speaker. It goes on while a screen of the
+    /// PC opens and closes, so it has a taker of its own, which comes first: nothing plays twice.
+    private let speaker = Mutex<(@Sendable (Event) -> Void)?>(nil)
+
     func setStream(_ take: (@Sendable (Event) -> Void)?) {
         stream.withLock { $0 = take }
+    }
+
+    func setSpeaker(_ take: (@Sendable (Event) -> Void)?) {
+        speaker.withLock { $0 = take }
     }
 
     private static func isStream(_ event: Event) -> Bool {
@@ -39,6 +47,10 @@ final class EventBridge: EventListener {
     }
 
     func onEvent(event: Event) {
+        if case .pcAudioFrame = event, let speaker = speaker.withLock({ $0 }) {
+            speaker(event)
+            return
+        }
         if Self.isStream(event) {
             stream.withLock { $0 }?(event)
             return
