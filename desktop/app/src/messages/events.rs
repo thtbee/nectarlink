@@ -6,6 +6,8 @@ use super::*;
 /// conversation here when clicked.
 pub(super) const SMS_APPS: &[&str] = &[
     "com.google.android.apps.messaging",
+    // An iPhone's.
+    "com.apple.MobileSMS",
     "com.samsung.android.messaging",
     "com.android.messaging",
     "com.android.mms",
