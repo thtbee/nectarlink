@@ -49,13 +49,19 @@ simulator_wait
 watcher=$!
 trap 'kill "$watcher" 2>/dev/null || true' EXIT
 
+began=$out/began
+touch "$began"
+# An app in the simulator that crashes leaves its report with this Mac's own.
+crashed() { find ~/Library/Logs/DiagnosticReports -name 'NectarLink*' ! -name 'NectarLinkUITests*' -newer "$began" 2>/dev/null | grep .; }
+
 status=0
 xcode ui-tests test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
     "${test_options[@]}" "${tests[@]}" -resultBundlePath "$out/ui.xcresult" || status=1
 
 # When nothing went wrong but that the simulator lost the app, those tests get one more try:
-# see lost-apps.py. It stays visible, here and in the results of both tries.
-if [ $status != 0 ] && lost=$(python3 scripts/lost-apps.py "$out/ui-tests.log"); then
+# see lost-apps.py. It stays visible, here and in the results of both tries. An app that
+# crashed wasn't lost.
+if [ $status != 0 ] && ! crashed && lost=$(python3 scripts/lost-apps.py "$out/ui-tests.log"); then
     again=()
     while IFS= read -r test; do
         again+=("-only-testing:$test")
@@ -67,4 +73,8 @@ if [ $status != 0 ] && lost=$(python3 scripts/lost-apps.py "$out/ui-tests.log");
     export_pictures ui-again
 fi
 [ -n "${GITHUB_ACTIONS:-}" ] || export_pictures ui # CI does it in a step of its own
+if crashed; then
+    echo "${GITHUB_ACTIONS:+::error::}NectarLink crashed while its screens were tested." >&2
+    status=1
+fi
 exit $status
