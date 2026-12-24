@@ -85,7 +85,8 @@ By itself, when something is queued for an iPhone that isn't connected:
   session;
 - again after 1, 5 and 15 minutes and then every hour, while something still
   waits and the iPhone didn't come;
-- at once when the iPhone comes back into Bluetooth reach.
+- when the iPhone comes back into Bluetooth reach: at once if the last ring
+  reached nobody, else 30 seconds after it.
 
 What a woken iPhone leaves behind, because it's too big for a few seconds, is
 rung for once an hour. It isn't rung while it's told to stay disconnected.
