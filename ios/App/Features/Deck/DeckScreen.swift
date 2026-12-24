@@ -87,6 +87,7 @@ struct DeckScreen: View {
                 tiles(pc, pages)
             }
             .padding(.horizontal, NLSpace.page)
+            .padding(.top, NLSpace.xs)
         }
     }
 
