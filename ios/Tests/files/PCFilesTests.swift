@@ -12,8 +12,7 @@ private final class SharingNode: NectarlinkNode, @unchecked Sendable {
     let cancelled = Mutex<[String]>([])
     let refusal = Mutex<NectarlinkError?>(nil)
 
-    init() { super.init(noHandle: .init()) }
-    required init(unsafeFromHandle handle: UInt64) { super.init(noHandle: .init()) }
+    convenience init() { self.init(noHandle: .init()) }
 
     override func listRemoteStorage(peer: String, path: String) throws -> [RemoteStorageEntry] {
         try folders.withLock { $0[path] ?? .failure(.NotFound) }.get()
