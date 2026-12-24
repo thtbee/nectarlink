@@ -12,6 +12,7 @@ When NectarLink starts for the first time on your PC or Android phone, it genera
 - **How your private key is protected at rest**:
   - On **Windows**, `identity.key` is encrypted using the Windows Data Protection API (**DPAPI** via `CryptProtectData` with `CRYPTPROTECT_UI_FORBIDDEN` and entropy `b"nectarlink/identity/v1"`), tied to your Windows user account credentials (not hardware-backed).
   - On **Android**, `identity.key` is encrypted by a non-exportable **AES-256-GCM** key (`nectarlink.identity.v1`) inside the **Android Keystore**, which may be hardware-backed depending on your phone.
+  - On an **iPhone**, `identity.key` is sealed with **AES-256-GCM** using a key in the **Keychain** that stays on this device: it's in no backup and doesn't move to a new iPhone, which has to be paired again.
   - On **macOS**, `identity.key` is sealed with **AES-256-GCM** using a 256-bit key kept in your **login Keychain** (`app.nectarlink.identity`). A copy of the app's data folder alone can't act as this Mac. Removing that Keychain item makes the key unreadable: the app then says so and offers to start again with a new key, and your phones have to be paired again.
   - On **Linux**, `identity.key` isn't encrypted yet. It's protected by file permissions (`0600`), so only your user can read it, but anything running as you can, and so can anyone who reads the disk. Full-disk encryption covers the second case.
 
@@ -169,6 +170,18 @@ All cached data stays inside your local profile directory (`%LOCALAPPDATA%\Necta
 | **Media Artwork Lookup** | Extracted from the local media session (Windows GSMTC, Linux MPRIS or Android `MediaSession`) and cached locally on disk. | Local session cache |
 
 You can clear any individual store or click **Clear everything…** at any time in **Settings › Storage and privacy** on the PC or **Settings › Storage and privacy** on Android.
+
+### On an iPhone
+
+The [iPhone app](iphone.md) follows the same rules, with these differences:
+
+- **It collects nothing.** There's no daily count, and no update check of its own. A problem report goes only when you tap **Send**, and after a crash the app looks at the same public list of known crashes as the others.
+- **The permission for your local network** is only for finding and reaching your PC. The app says so before iOS asks.
+- **Your photos and contacts** are off until you turn them on, and a PC can look only while the app is open. If you give NectarLink only some photos, the PC sees only those. Deleting one asks on the iPhone.
+- **The clipboard** is read only when you tap **Paste** or **Send clipboard**, never on its own.
+- **Your screen** goes to a PC only after you've picked it in Apple's own window, each time.
+- **The key that unlocks a PC** is made in the Secure Enclave and can't be read out, not even by NectarLink. It asks for Face ID or Touch ID each time, and stops working when those change.
+- **What it stores** (history, keys, waiting files) is kept in the app's own folder, encrypted by iOS until you unlock the iPhone after a restart, and left out of backups. Files you receive are yours, in Apple's **Files** app under **NectarLink › Received**. Clear the rest in **Settings › Files and history › Clear all history**.
 
 ## 8. What "Away from the PC" Protects Against
 
