@@ -119,6 +119,8 @@ async fn an_iphone_starts_an_unlock_while_a_linux_lock_screen_waits() {
     phone.node.set_device_toggle(pc_id, unlock::TOGGLE, false).unwrap();
     assert!(off(ask().await));
     phone.node.set_device_toggle(pc_id, unlock::TOGGLE, true).unwrap();
+    // The PC tells of its lock screen again now that its switch is on.
+    eventually("offered again", || phone.node.peer_offers(pc_id, linux_unlock::FROM_PHONE)).await;
     ask().await.unwrap();
 
     // Unlocked meanwhile.

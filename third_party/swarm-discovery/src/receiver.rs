@@ -204,12 +204,12 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
                 continue;
             }
         };
-        found_hosts.insert(name);
         // Without its interface, an address of this kind leads nowhere. Bonjour always
-        // names one.
+        // names one, also when it leaves the others out: then the packet's sender counts.
         if matches!(ip, IpAddr::V6(ip) if ip.is_unicast_link_local()) {
             continue;
         }
+        found_hosts.insert(name);
         for (port, peer_id) in peer_ports.get(name).map(|x| &**x).unwrap_or(&[]) {
             peer_addrs
                 .entry(peer_id.clone())

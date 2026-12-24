@@ -195,6 +195,8 @@ impl Attempt<'_> {
         let mut line =
             WaitingLine::open(self.runtime_dir, self.uid, &enrollment.phone, Instant::now() + ATTEMPT)
                 .map_err(availability)?;
+        // An app that hangs is one that isn't there, and no denial.
+        line.is_held().map_err(|_| Failure::Unavailable)?;
         for denied in 0..MAX_STARTS {
             // NectarLink quit, or another lock screen took over: the phone can't
             // start anything here any more, which by itself is no denial.
