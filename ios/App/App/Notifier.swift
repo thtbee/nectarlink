@@ -13,6 +13,7 @@ final class Notifier: NSObject {
     enum Target: Equatable, Sendable {
         case link(URL)
         case chat(String)
+        case webcam(String)
         case received
         case home
 
@@ -25,6 +26,8 @@ final class Notifier: NSObject {
             }
             if text.hasPrefix("chat:") {
                 self = .chat(String(text.dropFirst(5)))
+            } else if text.hasPrefix("webcam:") {
+                self = .webcam(String(text.dropFirst(7)))
             } else if text.hasPrefix("link:"), let url = URL(string: String(text.dropFirst(5))) {
                 self = .link(url)
             } else if text == "received" {
@@ -38,6 +41,7 @@ final class Notifier: NSObject {
             switch self {
             case .link(let url): "link:" + url.absoluteString
             case .chat(let pc): "chat:" + pc
+            case .webcam(let pc): "webcam:" + pc
             case .received: "received"
             case .home: "home"
             }
