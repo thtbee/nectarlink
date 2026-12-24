@@ -536,6 +536,7 @@ impl Store {
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(id)]);
+            let _ = super::doorbell::forget(c, id);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
@@ -569,6 +570,7 @@ impl Store {
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(id)])?;
+            super::doorbell::forget(&tx, id)?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;

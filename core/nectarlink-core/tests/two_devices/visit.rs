@@ -1,0 +1,287 @@
+// SPDX-License-Identifier: MPL-2.0
+//! What a pretend iPhone does when its doorbell rang (docs/protocol/doorbell.md): it comes
+//! by for what waits, without being connected.
+
+use iroh::endpoint::{Connection, presets};
+use nectarlink_core::{Visit, doorbell::Wants};
+use nectarlink_protocol::{
+    ALPN_VISIT, Envelope,
+    messages::{StreamHeader, types},
+    read_frame, write_frame,
+};
+
+use super::{
+    doorbell::{Bluetooth, paired, set_up, sleeps},
+    *,
+};
+
+const WITHIN: Duration = Duration::from_secs(10);
+const MB: usize = 1024 * 1024;
+
+struct Rung {
+    pc: TestDevice,
+    phone: TestDevice,
+    bluetooth: Arc<Bluetooth>,
+    pc_id: DeviceId,
+    phone_id: DeviceId,
+}
+
+/// A PC and an iPhone that's asleep and has its doorbell set up.
+async fn asleep() -> Rung {
+    let (pc, phone, bluetooth, pc_id, phone_id) = paired().await;
+    phone.node.set_downloads_dir(phone.dir.path().join("downloads"));
+    set_up(&pc, &phone, &bluetooth).await;
+    sleeps(&pc, &phone).await;
+    Rung { pc, phone, bluetooth, pc_id, phone_id }
+}
+
+impl Rung {
+    async fn visit(&self) -> Result<Visit, Error> {
+        with_timeout("a visit", self.phone.node.visit(self.pc_id, WITHIN)).await
+    }
+
+    fn waiting(&self) -> usize {
+        self.pc.node.send_queue(Some(self.phone_id)).unwrap().len()
+    }
+
+    fn links(&self) -> Vec<String> {
+        self.phone.platform.links.lock().unwrap().clone()
+    }
+
+    fn arrived(&self, name: &str) -> Option<Vec<u8>> {
+        std::fs::read(self.phone.dir.path().join("downloads").join(name)).ok()
+    }
+}
+
+fn link(n: usize) -> String {
+    format!("https://nectarlink.org/{n}")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_rung_iphone_takes_whats_small_and_stays_asleep() {
+    let mut r = asleep().await;
+    let nothing = r.visit().await.unwrap();
+    assert_eq!(nothing, Visit::default());
+    wait_for(&mut r.pc, "word of the visit", |e| matches!(e, NodeEvent::Visited { .. }).then_some(())).await;
+
+    let src = tempfile::tempdir().unwrap();
+    let (film, note) = (vec![7; 3 * MB], b"a small note".to_vec());
+    let files = |name: &str, bytes: &[u8]| vec![outgoing(src.path(), name, bytes)];
+    r.pc.node.send_files(r.phone_id, files("film.mp4", &film)).await.unwrap();
+    r.pc.node.send_files(r.phone_id, files("note.txt", &note)).await.unwrap();
+    r.pc.node.open_link(r.phone_id, link(1)).await.unwrap();
+    r.pc.node.send_clipboard(r.phone_id, "copied".into()).await.unwrap();
+    eventually("all of it waits", || r.waiting() == 4).await;
+
+    let visit = r.visit().await.unwrap();
+    let left = (visit.files, visit.bytes, visit.names.as_slice());
+    assert_eq!((visit.received, left), (3, (1, 3 * MB as u64, &["film.mp4".to_owned()][..])));
+    assert_eq!(r.links(), [link(1)]);
+    assert_eq!(*r.phone.platform.clipboard.lock().unwrap(), ["copied"]);
+    assert_eq!(r.arrived("note.txt").as_deref(), Some(&note[..]));
+    assert!(r.arrived("film.mp4").is_none());
+    eventually("only the film waits", || r.waiting() == 1).await;
+
+    // It was never there, for either of them.
+    assert!(r.phone.node.is_suspended());
+    assert!(r.pc.node.is_asleep(&r.phone_id));
+    assert!(r.pc.node.session_epoch(&r.phone_id).is_none());
+    assert!(r.phone.node.session_epoch(&r.pc_id).is_none());
+
+    // The rest comes once the app is opened, and nothing comes twice.
+    r.phone.node.resume().await;
+    eventually("the film", || r.arrived("film.mp4").is_some_and(|b| b == film)).await;
+    eventually("nothing waits", || r.waiting() == 0).await;
+    assert_eq!(r.links(), [link(1)]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn it_hears_what_the_pcs_user_wants() {
+    let r = asleep().await;
+    r.bluetooth.reaches(true);
+    let wants = Wants { ring: true, unlock: false };
+    let (woken, visit) = tokio::join!(r.pc.node.ring_doorbell(r.phone_id, wants, WAIT), async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        r.visit().await
+    });
+    woken.expect("it came");
+    let visit = visit.unwrap();
+    assert!(visit.ring && !visit.unlock);
+}
+
+/// Opened in the middle of it, the app connects as always, and everything comes once,
+/// whenever that is.
+#[tokio::test(flavor = "multi_thread")]
+async fn opening_the_app_ends_a_visit() {
+    let r = asleep().await;
+    let src = tempfile::tempdir().unwrap();
+    let (mut names, mut links) = (Vec::new(), Vec::new());
+    // Right away, while it connects, and while things come.
+    for (round, after) in [0, 5, 20, 45, 90].into_iter().enumerate() {
+        if round > 0 {
+            sleeps(&r.pc, &r.phone).await;
+        }
+        for n in 0..3 {
+            links.push(link(round * 10 + n));
+            r.pc.node.open_link(r.phone_id, links.last().unwrap().clone()).await.unwrap();
+            let name = format!("{round}-{n}.bin");
+            let file = outgoing(src.path(), &name, &vec![n as u8; 200 * 1024]);
+            r.pc.node.send_files(r.phone_id, vec![file]).await.unwrap();
+            names.push(name);
+        }
+        let (visit, ()) = tokio::join!(r.visit(), async {
+            tokio::time::sleep(Duration::from_millis(after)).await;
+            r.phone.node.resume().await;
+        });
+        let ended = matches!(visit, Ok(_) | Err(Error::Cancelled | Error::Offline | Error::Declined));
+        assert!(ended, "{visit:?}");
+        eventually("connected", || r.pc.node.session_epoch(&r.phone_id).is_some()).await;
+        let deadline = tokio::time::Instant::now() + WAIT;
+        while r.waiting() > 0 {
+            let left = r.pc.node.send_queue(Some(r.phone_id)).unwrap();
+            let left: Vec<_> = left.iter().map(|item| (item.kind, item.status.clone())).collect();
+            assert!(tokio::time::Instant::now() < deadline, "after {after} ms: {left:?}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        for name in &names {
+            eventually(name, || r.arrived(name).is_some_and(|b| b.len() == 200 * 1024)).await;
+        }
+    }
+    let arrived = std::fs::read_dir(r.phone.dir.path().join("downloads")).unwrap().count();
+    assert_eq!(arrived, names.len(), "each file once");
+    let mut opened = r.links();
+    opened.sort();
+    links.sort();
+    assert_eq!(opened, links, "each link once");
+    // With the app open there's nothing to visit for.
+    assert!(matches!(r.visit().await, Err(Error::Declined)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn who_has_no_doorbell_doesnt_visit() {
+    let (pc, phone, bluetooth, pc_id, phone_id) = paired().await;
+    sleeps(&pc, &phone).await;
+    pc.node.open_link(phone_id, link(1)).await.unwrap();
+    let visit = || with_timeout("an answer", phone.node.visit(pc_id, WITHIN));
+    assert!(visit().await.is_err(), "not set up");
+    phone.node.resume().await;
+    eventually("the link", || phone.platform.links.lock().unwrap().len() == 1).await;
+    set_up(&pc, &phone, &bluetooth).await;
+    sleeps(&pc, &phone).await;
+    pc.node.open_link(phone_id, link(2)).await.unwrap();
+    pc.node.end_doorbell(phone_id).await.unwrap();
+    assert!(visit().await.is_err(), "ended on the PC");
+    pc.node.unpair(phone_id).await.unwrap();
+    assert!(visit().await.is_err(), "unpaired");
+    assert_eq!(phone.platform.links.lock().unwrap().len(), 1);
+    assert!(matches!(phone.node.visit(DeviceId([9; 32]), WITHIN).await, Err(Error::NotPaired)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn it_visits_only_so_often() {
+    let r = asleep().await;
+    for n in 0..6 {
+        assert!(r.visit().await.is_ok(), "visit {n}");
+    }
+    r.pc.node.open_link(r.phone_id, link(1)).await.unwrap();
+    assert!(r.visit().await.is_err(), "too many in a minute");
+    assert!(r.links().is_empty());
+    // That holds up nothing once the app is open.
+    r.phone.node.resume().await;
+    eventually("the link", || r.links().len() == 1).await;
+}
+
+/// A bare connection to the PC's door for visits, as `secret`.
+async fn at_the_door(r: &Rung, secret: iroh::SecretKey) -> Option<(iroh::Endpoint, Connection)> {
+    let endpoint = iroh::Endpoint::builder(presets::Minimal)
+        .secret_key(secret)
+        .relay_mode(iroh::RelayMode::Disabled)
+        .bind()
+        .await
+        .unwrap();
+    let id = iroh::PublicKey::from_bytes(&r.pc_id.0).unwrap();
+    let addrs = r.pc.node.direct_addrs().await;
+    let addr = addrs.iter().fold(iroh::EndpointAddr::new(id), |to, a| to.with_ip_addr(*a));
+    let conn = tokio::time::timeout(WITHIN, endpoint.connect(addr, ALPN_VISIT)).await.ok()?.ok()?;
+    Some((endpoint, conn))
+}
+
+/// With the iPhone's own key, but asking for what a visit isn't for.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_visit_is_good_for_nothing_else() {
+    let r = asleep().await;
+    // Tests keep it unsealed: five bytes, then the key.
+    let kept = std::fs::read(r.phone.dir.path().join("identity.key")).unwrap();
+    let secret: [u8; 32] = kept[kept.len() - 32..].try_into().unwrap();
+    let (_endpoint, conn) = at_the_door(&r, iroh::SecretKey::from_bytes(&secret)).await.expect("its own key");
+    let (mut send, mut recv) = conn.open_bi().await.unwrap();
+    for (id, t) in
+        [types::PC_POWER, types::CLIP_SET, types::LINK_OPEN, types::DOORBELL_SETUP, types::DECK_PRESS]
+            .into_iter()
+            .enumerate()
+    {
+        let mut ask = Envelope::empty(t);
+        ask.id = Some(id as u64 + 1);
+        write_frame(&mut send, &ask.to_cbor()).await.unwrap();
+        let answer = loop {
+            let frame = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+            let answer = Envelope::from_cbor(&frame).unwrap();
+            // The PC looks now and then whether anyone is there.
+            if answer.t != types::PING {
+                break answer;
+            }
+        };
+        assert_eq!(answer.re, Some(id as u64 + 1), "{t}");
+        assert!(matches!(answer.expect(types::OK).map_err(Error::from), Err(Error::Unsupported)), "{t}");
+    }
+    for svc in ["files", "clip", "storage", "mirror"] {
+        let (mut send, mut recv) = conn.open_bi().await.unwrap();
+        let header = StreamHeader { svc: svc.into(), op: "send".into(), v: 1 };
+        write_frame(&mut send, &Envelope::new(types::STREAM, &header).unwrap().to_cbor()).await.unwrap();
+        let answer = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+        assert!(Envelope::from_cbor(&answer).unwrap().expect(types::OK).is_err(), "{svc}");
+    }
+    assert!(r.pc.platform.power.lock().unwrap().is_empty());
+    assert!(r.pc.node.is_asleep(&r.phone_id));
+}
+
+/// Strangers are closed at once, however many, and the iPhone gets through between them.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_flood_of_strangers_holds_up_no_visit() {
+    let r = asleep().await;
+    r.pc.node.open_link(r.phone_id, link(1)).await.unwrap();
+    let stranger = || async {
+        let secret = iroh::SecretKey::from_bytes(&rand::random());
+        let Some((_endpoint, conn)) = at_the_door(&r, secret).await else { return };
+        with_timeout("turned away", conn.closed()).await;
+    };
+    let strangers = async {
+        // As many at a time as a machine opens without trouble.
+        for _ in 0..8 {
+            tokio::join!(stranger(), stranger(), stranger(), stranger(), stranger(), stranger());
+        }
+    };
+    let (visit, ()) = tokio::join!(r.visit(), strangers);
+    assert_eq!(visit.unwrap().received, 1);
+    assert_eq!(r.links(), [link(1)]);
+}
+
+/// iOS starts the app in the background: the node starts asleep, visits, and wakes when
+/// the app is opened.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_app_started_by_the_doorbell_visits_too() {
+    let r = asleep().await;
+    r.pc.node.open_link(r.phone_id, link(1)).await.unwrap();
+    let TestDevice { node, dir, .. } = r.phone;
+    node.shutdown().await;
+    drop(node);
+    let phone = start_iphone_asleep_in(dir).await;
+    assert!(phone.node.is_suspended());
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(r.pc.node.session_epoch(&r.phone_id).is_none(), "it dials nobody by itself");
+    let visit = with_timeout("a visit", phone.node.visit(r.pc_id, WITHIN)).await.unwrap();
+    assert_eq!(visit.received, 1);
+    phone.node.resume().await;
+    eventually("connected", || r.pc.node.session_epoch(&r.phone_id).is_some()).await;
+    assert_eq!(*phone.platform.links.lock().unwrap(), [link(1)]);
+}

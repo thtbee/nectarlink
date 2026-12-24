@@ -283,6 +283,8 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     // Takes an iPhone's notifications over Bluetooth. A Mac doesn't: its system does.
     #[cfg(not(target_os = "macos"))]
     caps.push(cap::BRIDGE_IOS.into());
+    // Wakes an iPhone over Bluetooth. Whether this PC's can, it says when asked.
+    caps.push(cap::DOORBELL.into());
     // Plays a phone app's voice chat (call.audio.app), as it plays a call's sound.
     #[cfg(any(windows, target_os = "macos"))]
     caps.push(cap::CALL_AUDIO_APP.into());
@@ -923,6 +925,7 @@ const FOLLOWERS: &[Follower] = &[
     ("disconnect_alerts", crate::disconnect_alerts::on_event),
     ("sleepers", crate::sleepers::on_event),
     ("iphone_bridge", crate::iphone_bridge::on_event),
+    ("doorbell", crate::doorbell::on_event),
     ("update_relay", crate::update_relay::on_event),
     ("storage", crate::storage::on_event),
     ("pc_storage", crate::pc_storage::on_event),
@@ -1606,6 +1609,7 @@ mod capability_tests {
         }
         #[cfg(not(target_os = "macos"))]
         caps.push("bridge.ios");
+        caps.push("doorbell");
         #[cfg(any(windows, target_os = "macos"))]
         caps.push("call.audio.app");
         #[cfg(target_os = "macos")]

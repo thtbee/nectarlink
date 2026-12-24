@@ -4,7 +4,7 @@ The NectarLink wire protocol (`nectarlink/0`) runs over a single mutually authen
 
 ## Specification Index (`docs/protocol/`)
 
-The 29 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
+The 30 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
 
 | Specification | Capability IDs | Summary |
 |---|---|---|
@@ -17,6 +17,7 @@ The 29 protocol documents (normative v0/v1 service specs alongside drafts and tr
 | [`chat.md`](../protocol/chat.md) | `chat.messages` | Short paired-device notes (`chat.message`, `chat.edit`, `chat.delete`) synced onto each device's timeline |
 | [`clipboard.md`](../protocol/clipboard.md) | `clip.write`, `clip.share`, `clip.read.auto`, `clip.image` | Text clipboard sync (`clip.set` up to 512 KiB combined UTF-8 across `text`/`html`/`rtf`), bulk image clipboard streams (`clip.image` up to 32 MiB with BLAKE3 verification), and loop suppression |
 | [`contacts.md`](../protocol/contacts.md) | `contacts.read`, `contacts.show` | Phone contact synchronization, avatar thumbnails, and phone-number lookup for SMS and call caller-ID resolution |
+| [`doorbell.md`](../protocol/doorbell.md) | `doorbell` | Waking a sleeping iPhone's app from its PC over Bluetooth Low Energy: setup, the GATT service, the rings, and the short visit (`nectarlink-visit/0`) that follows |
 | [`deck.md`](../protocol/deck.md) | `deck.actions`, `pc.audio` | Programmable macro deck layout sync, live system telemetry (`deck.state`), PC audio device control, and button press execution |
 | [`diag.md`](../protocol/diag.md) | `diag.report`, `diag.link` | Cross-device problem report collection (`diag.ask`, `diag.part`, `diag.log`) and link test streams |
 | [`elevated-usb.md`](../protocol/elevated-usb.md) | `elevated.usb`, `adb.proof` | Starting the Android Elevated helper (`InputServer`) and allowlisted grants over USB or verified wireless adb (`elevated.usb.start`, `elevated.usb.ready`), and a PC showing a phone its debugging access (`adb.prove`) |

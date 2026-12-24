@@ -663,7 +663,10 @@ pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChall
     let mut events = shared.subscribe();
     // The connection that isn't ready, and since when.
     let mut not_ready: Option<(usize, Instant)> = None;
-    if shared.session(&phone).is_none() && !shared.is_asleep(&phone) {
+    if shared.session(&phone).is_none()
+        && !shared.call_for_unlock(&phone, REQUEST_TTL)
+        && !shared.is_asleep(&phone)
+    {
         return Err(Error::Offline);
     }
     loop {

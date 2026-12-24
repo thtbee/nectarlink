@@ -28,6 +28,7 @@ final class Router {
         /// The PC's sound here, and the microphone there.
         case sound(String)
         case recorder(String)
+        case doorbell(String)
         case appearance
         case connection
         case files
@@ -117,7 +118,7 @@ final class Router {
         if watch?.pc == id { watch = nil }
         let isAbout: (Destination) -> Bool = { destination in
             switch destination {
-            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc), .pcFiles(let pc, _), .webcam(let pc), .sound(let pc),
+            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc), .doorbell(let pc), .pcFiles(let pc, _), .webcam(let pc), .sound(let pc),
                  .recorder(let pc): pc == id
             default: false
             }

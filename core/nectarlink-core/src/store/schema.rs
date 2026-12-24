@@ -367,6 +367,7 @@ pub(super) fn cleanup_peers_in_tx(
             conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(&row.id)])?;
             conn.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(&row.id)])?;
             conn.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(&row.id)])?;
+            super::doorbell::forget(conn, &row.id)?;
             conn.execute("DELETE FROM peers WHERE id = ?1", [row.id.as_bytes().as_slice()])?;
             // What the app keeps for the device is still under its old identity.
             conn.execute("DELETE FROM meta WHERE key = ?1", [replaced_by_key(&winner_id)])?;

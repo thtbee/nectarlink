@@ -12,10 +12,13 @@ QtObject {
     property bool phoneLink: false
     // By device: what `view` gives, as an object.
     property var views: ({})
+    // By device: what `doorbell` gives, as an object.
+    property var doorbells: ({})
+    property string pairing: "null"
     // What was asked for, in order.
     property var calls: []
     function did(what) { calls = calls.concat([what]) }
-    function reset() { setup = "null"; shown = ""; phoneLink = false; views = {}; calls = []; revision++ }
+    function reset() { setup = "null"; shown = ""; phoneLink = false; views = {}; doorbells = {}; pairing = "null"; calls = []; revision++ }
 
     function view(device) { return views[device] ? JSON.stringify(views[device]) : "" }
     function open(device) { did("open:" + device); shown = device }
@@ -29,5 +32,9 @@ QtObject {
     function openSystemSettings() { did("systemSettings") }
     function openStartupSettings() { did("startupSettings") }
     function checkPhoneLink() {}
+    function doorbell(device) { return JSON.stringify(doorbells[device] || { set: false, status: "away", waking: false }) }
+    function wake(device, ring) { did("wake:" + device + ":" + ring) }
+    function endDoorbell(device) { did("endDoorbell:" + device) }
+    function answerPairing(same) { did("answerPairing:" + same); pairing = "null" }
     function refresh() {}
 }

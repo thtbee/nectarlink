@@ -939,7 +939,7 @@ pub(crate) async fn deliver_queued_files(
             pre_wait_paused = false;
             shared.emit(NodeEvent::Transfer(transfer.clone()));
         }
-        if !shared.has_network_session(&peer)
+        if !shared.carrier(&peer, &item.id).is_some_and(|s| !s.on_bluetooth())
             && let Kept::Lost(failure) = keep_for_later(shared, &item.id, &specs, &cancel, &peer).await
         {
             fail_waiting(shared, transfer, failure);
@@ -949,7 +949,7 @@ pub(crate) async fn deliver_queued_files(
         // queue (without hashing or marking `Sending`) until Wi-Fi or a cable
         // returns (#1220).
         let pre_wait = wait_for_network_path(
-            || shared.session(&peer).map(|s| (s.on_bluetooth(), s.cancel.clone())),
+            || shared.carrier(&peer, &item.id).map(|s| (s.on_bluetooth(), s.cancel.clone())),
             BluetoothWaitConfig {
                 poll_every: crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
                 expires_at_ms: item.expires_at,
@@ -1268,7 +1268,7 @@ pub(crate) async fn deliver_queued_files(
             break TransferState::Failed(TransferFailure::Interrupted);
         }
 
-        let Some(session) = shared.session(&peer) else {
+        let Some(session) = shared.carrier(&peer, &item.id) else {
             if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                 break TransferState::Cancelled;
             }
@@ -1306,7 +1306,7 @@ pub(crate) async fn deliver_queued_files(
                 }
             }
             match wait_for_network_path(
-                || shared.session(&peer).map(|s| (s.on_bluetooth(), s.cancel.clone())),
+                || shared.carrier(&peer, &item.id).map(|s| (s.on_bluetooth(), s.cancel.clone())),
                 BluetoothWaitConfig {
                     poll_every: crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
                     expires_at_ms: current.expires_at,
@@ -1402,7 +1402,7 @@ pub(crate) async fn deliver_queued_files(
                 if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                     break TransferState::Cancelled;
                 }
-                let latest_session = shared.session(&peer);
+                let latest_session = shared.carrier(&peer, &item.id);
                 let peer_disconnected = !session.is_alive() || latest_session.is_none();
                 if peer_disconnected {
                     let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
@@ -1883,7 +1883,7 @@ async fn send_until_done(
         // A Bluetooth link carries no streams: files wait for a network path
         // as they do for a device that's offline (#1220). Moving off Bluetooth
         // starts no new session, so that's looked at again now and then.
-        let session = reporter.shared.session(&peer);
+        let session = reporter.shared.carrier(&peer, &reporter.transfer.id);
         let on_bluetooth = session.as_ref().is_some_and(|s| s.on_bluetooth());
         let Some(session) = session.filter(|_| !on_bluetooth) else {
             if Instant::now() >= give_up_at {

@@ -158,6 +158,8 @@ pub(crate) struct Session {
     /// Lets the session's task run ([`Session::start`]).
     registered: tokio::sync::Notify,
     pub(crate) cancel: CancellationToken,
+    /// The short visit of a sleeping iPhone, not a session.
+    visit: AtomicBool,
     /// This side closed it because the connection had gone ([`Session::was_cut`]).
     lost: AtomicBool,
     /// The first code and reason this side closed the session with
@@ -277,6 +279,7 @@ impl Session {
             traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
+            visit: AtomicBool::new(false),
             lost: AtomicBool::new(false),
             closed_with: Mutex::new(None),
         });
@@ -302,7 +305,7 @@ impl Session {
                     _ = heartbeat(&s, &weak) => {}
                     _ = watch_paths(&s, &weak) => {}
                     _ = streams(&s, &weak) => {}
-                    _ = datagrams(&s, &weak) => {}
+                    _ = datagrams(&s, &weak), if !s.is_visit() => {}
                     _ = s.conn.closed() => {}
                 }
             }
@@ -318,6 +321,17 @@ impl Session {
     /// an app waiting for that would miss them.
     pub(crate) fn start(&self) {
         self.registered.notify_one();
+    }
+
+    /// [`Session::start`] for the short visit of a sleeping iPhone (`node/visit.rs`), which
+    /// takes only what that's for.
+    pub(crate) fn start_visit(&self) {
+        self.visit.store(true, Ordering::Release);
+        self.start();
+    }
+
+    pub(crate) fn is_visit(&self) -> bool {
+        self.visit.load(Ordering::Acquire)
     }
 
     pub fn rtt_ms(&self) -> u32 {

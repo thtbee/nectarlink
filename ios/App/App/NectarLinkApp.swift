@@ -16,6 +16,7 @@ struct NectarLinkApp: App {
                 .environment(services.model)
                 .environment(services.router)
                 .environment(services.pairing)
+                .environment(services.doorbell)
                 .nlTheme(services.model.appearance)
                 .onOpenURL { delegate.stage.open($0) }
                 .id(ObjectIdentifier(services))
@@ -51,6 +52,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         stage.services.model.notifier.activate()
         BackupTask.register { [stage] in stage.services.backUp($0) }
+        // Now, not with the first screen: there may never be one, when a PC's doorbell started this.
+        stage.services.doorbell.activate()
         return true
     }
 }

@@ -19,14 +19,14 @@ use nectarlink_iphone_bt::{
 use super::*;
 
 /// A private bus. Nothing on it is the user's.
-struct TestBus {
+pub(super) struct TestBus {
     daemon: Child,
-    address: String,
+    pub(super) address: String,
 }
 
 impl TestBus {
     /// `None`, with a word on stderr, where `dbus-daemon` isn't installed.
-    fn start() -> Option<TestBus> {
+    pub(super) fn start() -> Option<TestBus> {
         let Ok(mut daemon) = Command::new("dbus-daemon")
             .args(["--session", "--nofork", "--print-address"])
             .stdout(Stdio::piped())
@@ -40,7 +40,7 @@ impl TestBus {
         Some(TestBus { daemon, address: address.trim().to_owned() })
     }
 
-    fn radio(&self) -> SystemRadio {
+    pub(super) fn radio(&self) -> SystemRadio {
         let address = self.address.clone();
         SystemRadio { bus: Arc::new(move || Builder::address(address.as_str())), conn: None }
     }

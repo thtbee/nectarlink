@@ -28,6 +28,10 @@ pub struct NodeConfig {
     pub network_interface: Option<String>,
     /// Discover and announce on the local network via mDNS.
     pub lan_discovery: bool,
+    /// Start as after [`Node::suspend`](crate::Node::suspend): nothing is dialed or
+    /// accepted until [`Node::resume`](crate::Node::resume). For an app its system started
+    /// without showing it.
+    pub asleep: bool,
     /// Fixed UDP port to listen on (0 = any). A fixed port makes firewall
     /// rules simpler on the desktop.
     pub port: u16,
@@ -186,6 +190,7 @@ impl NodeConfig {
             #[cfg(target_os = "linux")]
             network_interface: None,
             lan_discovery: true,
+            asleep: false,
             port: 0,
             key_protector: None,
             downloads_dir: None,
@@ -219,6 +224,7 @@ impl fmt::Debug for NodeConfig {
             .field("away_mode", &self.away_mode)
             .field("usb_only", &self.usb_only)
             .field("lan_discovery", &self.lan_discovery)
+            .field("asleep", &self.asleep)
             .field("port", &self.port)
             .field("localsend_port", &self.localsend_port)
             .field("usb_port", &self.usb_port)

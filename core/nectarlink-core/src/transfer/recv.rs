@@ -18,6 +18,9 @@ pub(crate) async fn accept_stream(
         _ => None,
     };
     match header {
+        Some(h) if session.is_visit() && !shared.visit_takes_stream(&h.svc) => {
+            refuse(&mut send, ErrorCode::Unsupported, "not in a visit").await;
+        }
         Some(h) if !shared.takes_stream(&session.peer, &h.svc) => {
             let reply = Envelope::error(ErrorCode::Denied, "not for this kind of device");
             let _ = write_frame(&mut send, &reply.to_cbor()).await;
@@ -572,6 +575,10 @@ async fn receive_from(
         }
     } else if !shared.toggle_on(&peer, TOGGLE) {
         return refuse(&mut send, ErrorCode::Denied, "files are off for this device").await;
+    }
+    // A PC hands over no more than fits; the rest waits for the app to be opened.
+    if shared.is_visiting(&peer) && offer.total_size() > crate::VISIT_BYTES {
+        return refuse(&mut send, ErrorCode::Other("DOORBELL_LATER".into()), "too much for a visit").await;
     }
     if shared.is_transfer_owned_by_other_peer(&offer.id, peer) {
         return refuse(&mut send, ErrorCode::BadMessage, "transfer id already in use").await;

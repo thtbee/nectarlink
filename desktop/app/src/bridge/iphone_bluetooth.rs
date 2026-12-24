@@ -7,7 +7,7 @@ use std::pin::Pin;
 use cxx_qt::Threading;
 use cxx_qt_lib::QString;
 
-use crate::{iphone_bridge, state::Changes};
+use crate::{core_host, doorbell, iphone_bridge, state::Changes};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -31,6 +31,9 @@ pub mod qobject {
         #[qproperty(QString, shown)]
         /// Phone Link runs, which may interrupt the connection.
         #[qproperty(bool, phone_link, cxx_name = "phoneLink")]
+        /// The number an iPhone shows while it pairs for the doorbell, as JSON
+        /// ("null" for none; see `crate::doorbell::question`).
+        #[qproperty(QString, pairing)]
         type IphoneBluetooth = super::IphoneBluetoothRust;
     }
 
@@ -73,6 +76,19 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "checkPhoneLink"]
         fn check_phone_link(self: Pin<&mut IphoneBluetooth>);
+        /// How the doorbell of `device` stands, as JSON (`crate::doorbell::view`).
+        #[qinvokable]
+        fn doorbell(self: &IphoneBluetooth, device: &QString) -> QString;
+        /// Wakes NectarLink on `device`, and lets it ring too.
+        #[qinvokable]
+        fn wake(self: &IphoneBluetooth, device: &QString, ring: bool);
+        #[qinvokable]
+        #[cxx_name = "endDoorbell"]
+        fn end_doorbell(self: &IphoneBluetooth, device: &QString);
+        /// Whether the iPhone that pairs shows the same number.
+        #[qinvokable]
+        #[cxx_name = "answerPairing"]
+        fn answer_pairing(self: &IphoneBluetooth, same: bool);
         #[qinvokable]
         fn refresh(self: Pin<&mut IphoneBluetooth>);
     }
@@ -84,6 +100,7 @@ pub struct IphoneBluetoothRust {
     revision: i32,
     shown: QString,
     phone_link: bool,
+    pairing: QString,
 }
 
 impl Default for IphoneBluetoothRust {
@@ -94,6 +111,7 @@ impl Default for IphoneBluetoothRust {
             revision: 0,
             shown: QString::default(),
             phone_link: false,
+            pairing: QString::from("null"),
         }
     }
 }
@@ -108,6 +126,7 @@ impl cxx_qt::Initialize for qobject::IphoneBluetooth {
 impl qobject::IphoneBluetooth {
     pub fn refresh(mut self: Pin<&mut Self>) {
         self.as_mut().set_setup(QString::from(&iphone_bridge::setup_view().to_string()));
+        self.as_mut().set_pairing(QString::from(&doorbell::question().to_string()));
         let next = self.revision.wrapping_add(1);
         self.set_revision(next);
     }
@@ -163,6 +182,30 @@ impl qobject::IphoneBluetooth {
         if let Err(e) = crate::platform::shell::open_url("ms-settings:startupapps") {
             tracing::warn!(error = %e, "can't open ms-settings:startupapps");
         }
+    }
+
+    pub fn doorbell(&self, device: &QString) -> QString {
+        let view = super::parse_device(device).map(doorbell::view);
+        QString::from(&view.map(|v| v.to_string()).unwrap_or_default())
+    }
+
+    pub fn wake(&self, device: &QString, ring: bool) {
+        let (Some(device), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
+        core_host::spawn(async move {
+            if let Err(e) = doorbell::wake(&node, device, ring).await {
+                super::app::show_message(doorbell::describe(device, &e));
+            }
+        });
+    }
+
+    pub fn end_doorbell(&self, device: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            doorbell::end(device);
+        }
+    }
+
+    pub fn answer_pairing(&self, same: bool) {
+        doorbell::answer(same);
     }
 
     pub fn check_phone_link(self: Pin<&mut Self>) {

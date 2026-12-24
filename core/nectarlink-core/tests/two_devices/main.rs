@@ -28,6 +28,7 @@ mod audio;
 mod clipboard;
 mod communications;
 mod controls;
+mod doorbell;
 mod files;
 mod harness;
 mod history;
@@ -55,5 +56,6 @@ mod storage;
 mod unlock;
 mod unlock_iphone;
 mod usb;
+mod visit;
 
 use harness::*;

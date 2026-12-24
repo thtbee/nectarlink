@@ -53,6 +53,7 @@ mod lan;
 mod queue;
 mod shared;
 mod sleep;
+mod visit;
 
 pub(crate) use dial::closed_as_unpaired;
 use dial::*;
@@ -62,6 +63,8 @@ pub(crate) use queue::*;
 pub use sleep::LanAnnouncement;
 pub(crate) use sleep::peer_sleeps;
 use sleep::*;
+pub use visit::{VISIT_BYTES, Visit};
+pub(crate) use visit::{answer as answer_visit, enough as end_visit_soon};
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a peer has to confirm it read a transfer's cancel (see
@@ -355,6 +358,7 @@ pub(crate) struct Shared {
     peer_allows: Mutex<HashMap<DeviceId, std::collections::BTreeSet<String>>>,
     /// A PC's Bluetooth bridges to its iPhones (`crate::iphone_bridge`).
     pub(crate) bridges: crate::iphone_bridge::Bridges,
+    pub(crate) doorbell: crate::doorbell::State,
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,
     /// announced or looked up over any network.
@@ -567,6 +571,8 @@ pub(crate) struct Shared {
     pub(crate) sleep: sleep::State,
     /// The keys paired devices' share sheets have.
     pub(crate) send_helpers: crate::send_helper::State,
+    /// Short visits of iPhones whose doorbell rang ([`visit`]).
+    visits: visit::State,
     /// What ran out of time for a device that sleeps before anyone listened to this
     /// node's events: told to the first who does ([`Node::events`]).
     dropped_unheard: Mutex<Vec<crate::store::ExpiredItem>>,

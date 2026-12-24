@@ -40,6 +40,12 @@ pub mod types {
     pub const SEND_HELPER_CLEAR: &str = "send.helper.clear";
     /// iPhone → PC, on a stream of its own: the text or link that follows, by its ID.
     pub const SEND_NOTE: &str = "send.note";
+    /// iPhone → PC, over [`crate::ALPN_VISIT`]: what waits for me?
+    pub const DOORBELL_VISIT: &str = "doorbell.visit";
+    /// The PC's answer to it.
+    pub const DOORBELL_WAITING: &str = "doorbell.waiting";
+    /// iPhone → PC, in a visit: hand over nothing more. Answered once nothing is under way.
+    pub const DOORBELL_ENOUGH: &str = "doorbell.enough";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";
@@ -173,6 +179,12 @@ pub mod types {
     pub const PC_AUDIO_SET: &str = "pc.audio.set";
     /// PC to an iPhone: how its Bluetooth bridge to it stands.
     pub const BRIDGE_STATE: &str = "bridge.state";
+    /// iPhone to PC: let me find you over Bluetooth, and give me a key
+    /// (answered with [`DOORBELL_OFFER`]).
+    pub const DOORBELL_SETUP: &str = "doorbell.setup";
+    pub const DOORBELL_OFFER: &str = "doorbell.offer";
+    /// Either way: the doorbell between the two ended.
+    pub const DOORBELL_FORGET: &str = "doorbell.forget";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";
@@ -607,6 +619,36 @@ impl SendNote {
         !self.id.is_empty()
             && self.id.len() <= Self::MAX_ID_BYTES
             && self.id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'/'))
+    }
+}
+
+/// `doorbell.waiting`: what waits on a PC for an iPhone that visits it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DoorbellWaiting {
+    /// Texts, links and small files the PC hands over right after this.
+    #[serde(default)]
+    pub coming: u32,
+    /// Files too big for a visit, and their size together.
+    #[serde(default)]
+    pub files: u32,
+    #[serde(default)]
+    pub bytes: u64,
+    /// The names of the first of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
+    /// The PC's user looks for the iPhone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ring: bool,
+    /// The PC's lock screen waits for the iPhone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unlock: bool,
+}
+
+impl DoorbellWaiting {
+    pub const MAX_NAMES: usize = 3;
+
+    pub fn is_valid(&self) -> bool {
+        self.names.len() <= Self::MAX_NAMES && self.names.iter().all(|name| super::is_valid_file_name(name))
     }
 }
 

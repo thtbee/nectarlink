@@ -53,6 +53,12 @@ pub fn sends_when_opened(name: &str) -> String {
     tr!("SendTo", "%1 is asleep. Sends when you open NectarLink on it.", name)
 }
 
+/// What's said when something is queued for `name`, which this PC wakes over
+/// Bluetooth.
+pub fn sends_when_woken(name: &str) -> String {
+    tr!("SendTo", "%1 is asleep. Waking it to send.", name)
+}
+
 /// The links that waited too long, newest last, by the queued item's ID: the
 /// core keeps none once its time is up, and Send again needs it.
 static DROPPED_LINKS: Mutex<Vec<(String, DeviceId, String)>> = Mutex::new(Vec::new());

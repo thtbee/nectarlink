@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import NectarlinkCore
+import Observation
+import os
+
+/// A PC wakes this app over Bluetooth when something waits (docs/protocol/doorbell.md). Off
+/// until the user sets it up, for one PC at a time.
+///
+/// A ring says "connect to me" and nothing else. The app then visits that PC over the network,
+/// takes what's small and tells the user of the rest. All of it in the few seconds iOS gives.
+@MainActor
+@Observable
+final class Doorbell {
+    enum State: Equatable, Sendable { case off, settingUp, on }
+
+    /// What it needs of the app, and tests replace.
+    struct Surroundings {
+        /// Asks a connected PC for a key.
+        var askForKey: @MainActor (String) async throws -> Data
+        /// Tells the PC that it's over, now or when it's next there.
+        var end: @MainActor (String) async -> Void
+        var visit: @MainActor (String) async throws -> Visit
+        /// Shows a notification: its ID, the PC's name, the text.
+        var notify: @MainActor (_ id: String, _ pcName: String, _ text: String) -> Void
+        var isOnScreen: @MainActor () -> Bool
+        var now: () -> UInt64 = { UInt64(max(0, Date.now.timeIntervalSince1970 * 1000)) }
+        /// How long the PC the user chose has to answer the first hello.
+        var answers = Duration.seconds(30)
+    }
+
+    private(set) var states: [String: State] = [:]
+    @ObservationIgnored var surroundings: Surroundings?
+
+    @ObservationIgnored private let records: DoorbellRecords
+    @ObservationIgnored private let radio: any DoorbellRadio
+    /// Whoever waits for the first hello to a PC.
+    @ObservationIgnored private var firstHello: (radio: UUID, done: CheckedContinuation<Bool, Never>)?
+    @ObservationIgnored private var visiting: Set<String> = []
+    private static let log = Logger(subsystem: "app.nectarlink", category: "doorbell")
+
+    init(records: DoorbellRecords, radio: any DoorbellRadio) {
+        self.records = records
+        self.radio = radio
+        for record in records.all { states[record.pc] = .on }
+        radio.heard = { [weak self] in self?.hear($0) }
+    }
+
+    /// Before the app finished launching: iOS may have started it for a ring.
+    func activate() {
+        guard !records.all.isEmpty else { return }
+        radio.start()
+        for record in records.all { radio.connect(record.radio) }
+    }
+
+    func state(_ pc: String) -> State { states[pc] ?? .off }
+
+    // MARK: Setting it up
+
+    func setUp(_ pc: String, name: String) async throws(DoorbellTrouble) {
+        guard let surroundings, state(pc) == .off, !states.values.contains(.settingUp) else { return }
+        states[pc] = .settingUp
+        do {
+            try await makeUp(pc, name, surroundings)
+            states[pc] = .on
+        } catch {
+            forgetHere(pc)
+            throw error
+        }
+    }
+
+    private func makeUp(_ pc: String, _ name: String, _ surroundings: Surroundings) async throws(DoorbellTrouble) {
+        let key: Data
+        do {
+            // From here on the PC can be found over Bluetooth for three minutes.
+            key = try await surroundings.askForKey(pc)
+        } catch NectarlinkError.Denied {
+            throw .bluetoothOff
+        } catch {
+            throw .refused
+        }
+        radio.start()
+        let chosen = try await radio.choose(pcName: name)
+        do {
+            try records.keep(.init(pc: pc, radio: chosen, pcName: name), key: key)
+        } catch {
+            radio.forget(chosen)
+            throw .notKept
+        }
+        // Ended below, or it would answer for a later try.
+        let patience = Task {
+            guard (try? await Task.sleep(for: surroundings.answers)) != nil else { return }
+            answered(chosen, false)
+        }
+        let known = await withCheckedContinuation { done in
+            firstHello = (chosen, done)
+            radio.connect(chosen)
+        }
+        patience.cancel()
+        // Someone else's PC, or one that's gone again.
+        guard known else { throw .notFound }
+        // Turned off or unpaired while iOS was asking.
+        guard records.of(pc) != nil else { throw .cancelled }
+    }
+
+    private func answered(_ pc: UUID, _ known: Bool) {
+        guard let waits = firstHello, waits.radio == pc else { return }
+        firstHello = nil
+        waits.done.resume(returning: known)
+    }
+
+    /// Ends it on both sides.
+    func turnOff(_ pc: String) async {
+        forgetHere(pc)
+        await surroundings?.end(pc)
+    }
+
+    /// The PC ended it, or isn't paired any more.
+    func ended(_ pc: String) {
+        // The core says so too when this side ended it to make a new one.
+        guard state(pc) != .settingUp || records.of(pc) != nil else { return }
+        forgetHere(pc)
+    }
+
+    private func forgetHere(_ pc: String) {
+        let record = records.of(pc)
+        records.forget(pc)
+        states[pc] = nil
+        guard let record else { return }
+        radio.forget(record.radio)
+        answered(record.radio, false)
+    }
+
+    /// The app is on screen: what waits is shown there, and may be told again later.
+    func appeared() {
+        for record in records.all where record.told != nil { _ = records.change(record.pc) { $0.told = nil } }
+    }
+
+    // MARK: Ringing
+
+    private func hear(_ signal: DoorbellSignal) {
+        switch signal {
+        case .ready(let radio): sayHello(to: radio)
+        case .ring(let radio, let ring): rang(radio, ring)
+        case .takenAway(let radio):
+            guard let pc = records.of(radio: radio)?.pc else { return }
+            Task { await turnOff(pc) }
+        }
+    }
+
+    /// After every connection: it's how the PC knows which iPhone this is.
+    private func sayHello(to radio: UUID) {
+        guard let record = records.of(radio: radio), let key = records.key(record.pc), let surroundings else { return }
+        let counter = max(surroundings.now(), record.hello + 1)
+        guard records.change(record.pc, { $0.hello = counter }), let hello = doorbellHello(key: key, counter: counter) else { return }
+        Task {
+            let known = await self.radio.say(hello, to: radio)
+            if !known { Self.log.notice("the PC at the doorbell doesn't know this iPhone") }
+            answered(radio, known)
+        }
+    }
+
+    private func rang(_ radio: UUID, _ ring: Data) {
+        // Anyone could make noise here: only a ring of that PC's that never came before counts.
+        guard let record = records.of(radio: radio), let key = records.key(record.pc),
+              let counter = doorbellCheckRing(key: key, last: record.ring, ring: ring),
+              records.change(record.pc, { $0.ring = counter }) else { return }
+        Task { await visit(record.pc) }
+    }
+
+    /// Takes what waits on `pc`, and tells the user of what's left.
+    func visit(_ pc: String) async {
+        guard let surroundings, visiting.insert(pc).inserted else { return }
+        defer { visiting.remove(pc) }
+        do {
+            let visit = try await surroundings.visit(pc)
+            tell(pc, visit, surroundings)
+        } catch NectarlinkError.Declined {
+            // The app is open: the PC is connected already, or about to be.
+        } catch {
+            Self.log.notice("the PC rang and couldn't be reached: \(String(describing: error), privacy: .private)")
+            guard !surroundings.isOnScreen(), let name = records.of(pc)?.pcName else { return }
+            tellOnce(pc, "unreached", String(localized: "doorbell.unreached", defaultValue: "\(name) has something for this iPhone. Open NectarLink to get it."), surroundings)
+        }
+    }
+
+    private func tell(_ pc: String, _ visit: Visit, _ surroundings: Surroundings) {
+        guard !surroundings.isOnScreen(), let name = records.of(pc)?.pcName else { return }
+        if visit.ring {
+            surroundings.notify("doorbell:ring:\(pc)", name, String(localized: "doorbell.found", defaultValue: "\(name) is looking for this iPhone."))
+        }
+        if visit.unlock {
+            surroundings.notify("unlock:\(pc)", name, String(localized: "unlock.notification", defaultValue: "Open NectarLink to unlock \(name)."))
+        }
+        if visit.files > 0 {
+            let text = Self.waiting(visit, on: name)
+            tellOnce(pc, text, text, surroundings)
+        }
+    }
+
+    /// The PC rings again every hour for what waits. The user hears of the same only once
+    /// until the app was open.
+    private func tellOnce(_ pc: String, _ what: String, _ text: String, _ surroundings: Surroundings) {
+        guard let record = records.of(pc), record.told != what, records.change(pc, { $0.told = what }) else { return }
+        surroundings.notify("doorbell:waiting:\(pc)", record.pcName, text)
+    }
+
+    static func waiting(_ visit: Visit, on pc: String) -> String {
+        let size = Int64(clamping: visit.bytes).formatted(.byteCount(style: .file))
+        if visit.files == 1, let name = visit.names.first {
+            return String(localized: "doorbell.one_waits", defaultValue: "\(pc) wants to send \(name) (\(size)). Open NectarLink to get it.")
+        }
+        return String(localized: "doorbell.files_wait", defaultValue: "\(pc) wants to send \(Int(visit.files)) files (\(size)). Open NectarLink to get them.")
+    }
+}

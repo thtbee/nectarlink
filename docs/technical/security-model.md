@@ -95,6 +95,16 @@ An iPhone's share sheet is a separate process that can't use the app's key. The 
 
 Someone who takes the secret half out of an unlocked iPhone can, from the PC's own network, add files to its download folder, set its clipboard and open web pages until the key ends. They can read and control nothing.
 
+## The Doorbell and Its Visits (`ALPN_VISIT = "nectarlink-visit/0"`)
+
+Implemented in `core/nectarlink-core/src/doorbell.rs` and `src/node/visit.rs`, specified in [`doorbell.md`](../protocol/doorbell.md). Off until an iPhone's user sets it up for one PC.
+
+- **Over Bluetooth** a PC sends a counter and a tag made with a key the two exchanged in their session, and nothing else. A ring can't be made without the key or played again, and carries no name and nothing of what waits. It tells whoever listens nearby that this PC rang something. The iPhone keeps the key in its Keychain, on that device only.
+- **A ring gives nobody anything.** It makes the iPhone connect to its own PC, over the network, with its own key.
+- **A door of its own.** `VisitProtocol::accept` closes a key that isn't a paired device's with `CLOSE_UNPAIRED` before anything else, the same way `SessionProtocol` does, and one without a doorbell with `CLOSE_DENIED`. Connection attempts pass the same filter as for sessions.
+- **Less than a session.** In a visit the PC takes one question and no other message, stream or datagram (`Shared::visit_takes`). The iPhone takes only what can wait for it, under its own switches. One visit at a time, six a minute, 20 seconds at most, 2 MB each.
+- **Looked at again.** The doorbell and the pairing are checked before each item, and ending either closes a visit that's going on.
+
 ## Authorization and the `CapabilityMatrix`
 
 Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 27 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.

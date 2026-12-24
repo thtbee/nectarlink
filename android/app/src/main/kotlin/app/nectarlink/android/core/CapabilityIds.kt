@@ -244,6 +244,12 @@ object CapabilityIds {
     const val DIAG_REPORT = "diag.report"
 
     /**
+     * Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`). Sent by pc/windows,
+     * pc/linux, pc/macos.
+     */
+    const val DOORBELL = "doorbell"
+
+    /**
      * Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux,
      * pc/macos.
      */
@@ -954,6 +960,7 @@ object CapabilityIds {
         DEVICE_RING,
         DIAG_LINK,
         DIAG_REPORT,
+        DOORBELL,
         ELEVATED_USB,
         FILES_BROWSE,
         FILES_TRANSFER,

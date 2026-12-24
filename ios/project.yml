@@ -111,8 +111,12 @@ targets:
         # Received files show up in the Files app.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        # What a PC plays here goes on in a small window over other apps.
-        UIBackgroundModes: [audio, processing, screen-capture]
+        # What a PC plays here goes on in a small window over other apps. A PC wakes the app
+        # over Bluetooth (docs/protocol/doorbell.md), which iOS only does for PCs chosen in its
+        # own list.
+        UIBackgroundModes: [audio, processing, screen-capture, bluetooth-central]
+        NSAccessorySetupKitSupports: [Bluetooth]
+        NSAccessorySetupBluetoothServices: [897A1EC5-CD77-489F-BD2E-103751A0E779]
         BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*, app.nectarlink.backup]
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
         ITSAppUsesNonExemptEncryption: true

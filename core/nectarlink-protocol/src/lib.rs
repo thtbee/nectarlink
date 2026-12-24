@@ -33,6 +33,8 @@ pub const ALPN_SESSION: &[u8] = b"nectarlink/0";
 pub const ALPN_PAIR: &[u8] = b"nectarlink-pair/0";
 /// ALPN for what an iPhone's share sheet sends with a key of its own.
 pub const ALPN_SEND: &[u8] = b"nectarlink-send/0";
+/// ALPN for the short visits of an iPhone whose doorbell a PC rang.
+pub const ALPN_VISIT: &[u8] = b"nectarlink-visit/0";
 
 /// Protocol version spoken by this implementation.
 pub const PROTOCOL_VERSION: u32 = 0;
