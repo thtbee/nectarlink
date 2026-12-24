@@ -193,22 +193,35 @@ pub fn start(data_dir: &Path) {
     }
 }
 
+/// Opens the line on a thread of its own: this is called by the user's click
+/// and from async code, and neither can wait for D-Bus.
 fn open(phone: DeviceId, saved: Saved) {
     let address = saved.address.clone();
-    phones().insert(phone, Phone::new(saved));
-    match radio::start(&address, Box::new(move |heard| came(phone, heard))) {
-        Ok(link) => {
-            if let Some(p) = phones().get_mut(&phone) {
-                p.link = Some(link.into());
+    let old = phones().insert(phone, Phone::new(saved));
+    nectarlink_core::threads::spawn("iphone-calls-open", move || {
+        // The one before ends first: both would connect the iPhone.
+        drop(old);
+        let link = radio::start(&address, Box::new(move |heard| came(phone, heard)));
+        let unwanted = {
+            let mut all = phones();
+            let ours = all.get_mut(&phone).filter(|p| p.link.is_none() && p.saved.address == address);
+            match (ours, link) {
+                (Some(p), Ok(link)) => {
+                    p.link = Some(link.into());
+                    None
+                }
+                (Some(p), Err(e)) => {
+                    tracing::warn!(error = %e, "an iPhone's calls can't come through this PC");
+                    p.line = Some(Line::NoService);
+                    None
+                }
+                // Turned off, or on anew, while this was opening.
+                (None, link) => link.ok(),
             }
-        }
-        Err(e) => {
-            tracing::warn!(error = %e, "an iPhone's calls can't come through this PC");
-            if let Some(p) = phones().get_mut(&phone) {
-                p.line = Some(Line::NoService);
-            }
-        }
-    }
+        };
+        drop(unwanted);
+        crate::iphone_bridge::say_state(phone);
+    });
     crate::iphone_bridge::say_state(phone);
 }
 
@@ -256,9 +269,9 @@ pub fn set(phone: DeviceId, on: bool) {
         if let Some(node) = core_host::node() {
             old.take(Vec::new(), now_ms(), &|_| None).into_iter().for_each(|c| node.bridge_call(phone, c));
         }
-        unmute_if_quiet();
         // Letting go of the line can take a moment.
         nectarlink_core::threads::spawn("iphone-calls-stop", move || {
+            unmute_if_quiet();
             if let Some(link) = old.link.take() {
                 link.let_go();
             }
@@ -324,7 +337,13 @@ pub fn run(phone: DeviceId, command: &BridgeCommand) -> Option<oneshot::Receiver
     if let BridgeCommand::Call { id, command: CallCommand::Mute(on) } = command
         && id.starts_with(HANDS_FREE_PREFIX)
     {
-        return Some(said(mute(phone, *on)));
+        let (say, hears) = oneshot::channel();
+        let on = *on;
+        // The sound server may take seconds.
+        nectarlink_core::threads::spawn("iphone-call-mute", move || {
+            let _ = say.send(mute(phone, on));
+        });
+        return Some(hears);
     }
     let act = match act(command)? {
         Ok(act) => act,

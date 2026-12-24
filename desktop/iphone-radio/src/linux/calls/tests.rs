@@ -110,6 +110,9 @@ impl FakeCall {
     }
 }
 
+/// Among what was asked: BlueZ takes its time to connect.
+const HANGS: &str = "take your time";
+
 struct FakeDevice(Asked);
 
 #[zbus::interface(name = "org.bluez.Device1")]
@@ -133,8 +136,12 @@ impl FakeDevice {
         lock(&self.0).push(format!("disconnect {uuid}"));
     }
 
-    fn connect_profile(&self, uuid: String) {
+    async fn connect_profile(&self, uuid: String) {
         lock(&self.0).push(format!("connect {uuid}"));
+        // One that is asked and never answers.
+        if lock(&self.0).iter().any(|a| a == HANGS) {
+            tokio::time::sleep(Duration::from_secs(30)).await;
+        }
     }
 }
 
@@ -283,4 +290,31 @@ fn every_state_of_a_call_has_a_stage() {
     assert_eq!(stage("held"), Some(Stage::Held));
     assert_eq!(stage("disconnected"), None);
     assert_eq!(stage("something new"), None);
+}
+
+/// BlueZ is busy with an iPhone that doesn't answer, or isn't there at all:
+/// letting go of the line waits for neither.
+#[test]
+fn letting_go_waits_for_nobody() {
+    let Some(mut world) = World::new() else { return };
+    lock(&world.asked).push(HANGS.into());
+    world.start_sound();
+    let (phone, heard) = world.phone();
+    assert_eq!(next(&heard), Heard::Line(Line::Away));
+    world.was_asked(&format!("connect {PHONE_UUID}"));
+    let started = Instant::now();
+    drop(phone);
+    // Its thread ends too, and with it whoever told of the line.
+    assert!(matches!(heard.recv_timeout(WITHIN), Err(RecvTimeoutError::Disconnected)));
+    assert!(started.elapsed() < WITHIN, "it hung: {:?}", started.elapsed());
+
+    let Some(bus) = TestBus::start() else { return };
+    let (say, heard) = channel();
+    let tell: Tell = Box::new(move |h| {
+        let _ = say.send(h);
+    });
+    let phone = start_on(&bus.radio().bus, &bus.radio().bus, ADDRESS, tell).unwrap();
+    assert_eq!(next(&heard), Heard::Line(Line::NoService), "no BlueZ and no PipeWire");
+    assert_eq!(phone.act(&Act::Dial("1".into())), Err(Failed::Away));
+    phone.let_go();
 }

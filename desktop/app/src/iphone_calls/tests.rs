@@ -90,3 +90,31 @@ fn how_it_stands_follows_the_line() {
     (p.line, p.saved.worked) = (Some(Line::Away), true);
     assert_eq!(p.part(), BridgePart::On, "it comes back by itself");
 }
+
+/// All of it is asked for from async code, where waiting for a system call ends
+/// the app. Nobody has this address: with or without Bluetooth, PipeWire or a
+/// bus at all, it's said how the line stands and nothing hangs.
+#[tokio::test]
+async fn opening_and_closing_the_line_waits_for_nothing() {
+    let phone = DeviceId([0x5c; 32]);
+    let saved = || Saved { device: phone.to_string(), address: "02:00:00:00:00:01".into(), worked: false };
+    let started = std::time::Instant::now();
+    open(phone, saved());
+    open(phone, saved());
+    let id = format!("{HANDS_FREE_PREFIX}/c1");
+    let on_call = |command| BridgeCommand::Call { id: id.clone(), command };
+    let answered = run(phone, &on_call(CallCommand::Answer)).expect("one for the line");
+    let muted = run(DeviceId([0x5d; 32]), &on_call(CallCommand::Speaker(true))).expect("one for the line");
+    assert!(started.elapsed() < std::time::Duration::from_secs(1), "it waited: {:?}", started.elapsed());
+    let answered = tokio::time::timeout(std::time::Duration::from_secs(60), answered).await;
+    assert!(matches!(answered, Ok(Ok(Err(Error::Offline)))), "{answered:?}");
+    assert!(matches!(muted.await, Ok(Err(Error::Unsupported))));
+    let stands = async {
+        while phones().get(&phone).is_some_and(|p| p.line.is_none()) {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    };
+    tokio::time::timeout(std::time::Duration::from_secs(60), stands).await.expect("how the line stands");
+    let old = phones().remove(&phone);
+    tokio::task::spawn_blocking(move || drop(old)).await.unwrap();
+}
