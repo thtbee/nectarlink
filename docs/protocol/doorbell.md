@@ -36,7 +36,8 @@ Any device can advertise the service's ID and take a hello. So once the PC hears
 a new key it rings at once, and for three minutes it answers every hello with a
 ring. Only a PC with the key can make one. The iPhone counts the setup as done
 when such a ring checked out, and not because its hello was taken. The ring can
-arrive before the answer to the write.
+arrive before the answer to the write. Without one it says hello again every 5
+seconds, three times in all, and then gives up.
 
 `doorbell.forget` (either way, no body) ends it. Both sides delete the key. A
 device that's away hears it when it next connects. Unpairing ends it too.
