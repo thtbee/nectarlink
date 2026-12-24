@@ -9,7 +9,7 @@ let package = Package(
         .target(name: "os"),
         .target(name: "AVFoundation"),
         .target(name: "AVFAudio"),
-        .target(name: "NectarlinkShared"),
+        .target(name: "NectarlinkShared", dependencies: ["os"]),
         .target(name: "NectarlinkDesign"),
         .target(
             name: "NectarLink",
