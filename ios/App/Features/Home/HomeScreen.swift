@@ -16,6 +16,8 @@ struct HomeScreen: View {
     var body: some View {
         NLScreen(String(localized: "home.title", defaultValue: "Home"), large: true) {
             MirrorNotice()
+            WebcamNotice()
+            SoundNotice()
             HomeNotices()
             if crash.card != nil { CrashCardView(crash: crash) { message = $0 } }
             if let pc = model.pc {
@@ -251,11 +253,22 @@ private struct HomeTiles: View {
                 NLTile(PowerAction.lock.title, icon: .lock, state: !pc.isConnected ? .unavailable : isLocking ? .loading : lockFailed ? .failed : .normal) { lock() }
                     .accessibilityIdentifier("home.tile.lock")
             }
+            if pc.offers(CapabilityID.storageRead) {
+                tile("pcfiles", PCFilesWords.title, .folder, needsPC: true) { router.open(.pcFiles(pc: pc.id, path: "")) }
+            }
             tile("chat", String(localized: "chat.title", defaultValue: "Chat"), .chat) { router.open(.chat(pc.id)) }
             if pc.showsItsScreen {
                 tile("screen", ScreenWords.title, .pcScreen, needsPC: true) { router.viewer = ScreenRequest(pc: pc.id) }
             }
             tile("controls", String(localized: "home.controls", defaultValue: "Controls"), .volume, needsPC: true) { router.open(.pcControls(pc.id)) }
+            if pc.offers("camera.virtual") {
+                tile("webcam", WebcamScreen.title, .webcam, needsPC: true) { router.open(.webcam(pc.id)) }
+            }
+            if pc.offers("mic.listen") || pc.offers("pc.audio") {
+                tile("sound", SoundScreen.title, .mic, needsPC: true) { router.open(.sound(pc.id)) }
+            }
+            // Records without the PC too.
+            if pc.offers("recorder") { tile("recorder", RecorderScreen.title, .recording) { router.open(.recorder(pc.id)) } }
             tile("desk", String(localized: "desk.title", defaultValue: "Desk clock"), .deskClock) { router.showsDesk = true }
         }
         .sensoryFeedback(.success, trigger: isLocking) { was, isNow in was && !isNow && !lockFailed }

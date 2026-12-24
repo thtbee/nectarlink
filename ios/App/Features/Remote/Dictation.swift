@@ -152,7 +152,7 @@ private final class SpeechEngine: Sendable {
         try session.setActive(true, options: .notifyOthersOnDeactivation)
         var isRunning = false
         // Whatever was playing goes on when this comes to nothing.
-        defer { if !isRunning { try? session.setActive(false, options: .notifyOthersOnDeactivation) } }
+        defer { if !isRunning { SoundSession.letGo() } }
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
@@ -221,7 +221,7 @@ private final class SpeechEngine: Sendable {
             return true
         }
         guard isFirst else { return }
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        SoundSession.letGo()
         out.yield(.ended(error: error))
         out.finish()
     }

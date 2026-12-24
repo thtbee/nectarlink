@@ -156,6 +156,18 @@ final class FilesScreensTests: XCTestCase {
         }
     }
 
+    private func walk(_ look: String) {
+        for state in ["received", "receiving", "send-running", "send-failed", "send-which", "scan-review"] {
+            let app = open(state, state == "send-which" ? "two-pcs" : "connected", ["-nl-ui-look", look])
+            XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 20))
+            picture(app, "\(state)-\(look)")
+            app.terminate()
+        }
+    }
+
+    func testInBloomDark() { walk("bloom-dark") }
+    func testInGraphiteDark() { walk("graphite-dark") }
+
     func testAppleFindsNothingToFixForPeopleWhoCantSeeWell() throws {
         for state in ["received", "receiving", "send-running", "scan-review"] {
             let app = open(state)

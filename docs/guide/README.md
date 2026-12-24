@@ -1,6 +1,6 @@
 # NectarLink User Guide
 
-NectarLink connects your Android phone and your PC directly over your local network: notifications, messages, calls, clipboard, files, photos, screen mirroring, camera, sound and input. The PC app runs on Windows, Linux and macOS (preview).
+NectarLink connects your Android phone and your PC directly over your local network: notifications, messages, calls, clipboard, files, photos, screen mirroring, camera, sound and input. The PC app runs on Windows, Linux and macOS (preview). An [iPhone app](iphone.md) is on its way.
 
 <p align="center">
   <img src="images/home-bloom.png" alt="Home in NectarLink for Windows, Bloom theme" width="760">
@@ -13,6 +13,7 @@ Each page covers one area: what it does, what it needs, how to use it, where you
 ### Setup and Foundations
 
 - [Getting Started](getting-started.md): System requirements, installing on Windows, Linux, macOS and Android, the first-run walkthrough, pairing methods (QR code, 6-digit nearby code, USB auto-pair), and choosing an Android power level (`Standard`, `Assist`, or `Elevated`).
+- [NectarLink on iPhone](iphone.md): What the iPhone app does and when, pairing, sending both ways, unlocking the PC with Face ID, Control Center, and what iOS doesn't allow. Not out yet.
 - [Wake when PC is nearby](wake-when-nearby.md): How Android's Companion Device association wakes NectarLink when your PC's Bluetooth beacon is in range, what it needs, battery and privacy, and how to turn it off.
 - [Linux Phone Unlock](linux-phone-unlock.md) covers biometric enrollment and setup for Linux-PAM screen lockers, with an Android phone or an iPhone.
 - [Niri and Noctalia](niri-and-noctalia.md): what works on the Niri compositor and what to set up, and the community plugin for the Noctalia shell.

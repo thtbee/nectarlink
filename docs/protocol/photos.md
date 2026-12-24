@@ -15,6 +15,7 @@ the PC asks, as an ordinary files transfer.
 |---|---|---|
 | `photos.read` | phone | Announces new photos, lists albums and items, serves thumbnails, and sends full files on request (needs the phone's photos permission) |
 | `photos.show` | PC | Shows announced photos and the phone's gallery |
+| `photos.backup` | both | PC: says how its backup of the phone's photos is going, and looks for new ones when asked. Phone: shows that (§2.8) |
 
 A phone announces photos and library changes only to PCs that offer
 `photos.show`, and only while both devices allow it (the `photos` device
@@ -39,9 +40,11 @@ t = "photos.list"        id = n      b = { album?: text, before?: int, before_id
 t = "photos.items"       re = n      b = { items: [ PhotoItem, ... ], limited?: bool }
 t = "photos.thumbs"      id = n      b = { ids: [ text, ... ] }
 t = "photos.thumbs.list" re = n      b = { thumbs: [ PhotoThumb, ... ] }
-t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ], shows?: [ text, ... ], jpeg?: bool }
+t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ], shows?: [ text, ... ], jpeg?: bool, backup?: bool, live?: bool }
 t = "photos.sending"     re = n      b = { transfer: text }
 t = "photos.changed"                 b = {}
+t = "photos.backup.now"              b = {}
+t = "photos.backup.state"            b = { step: text, videos?: bool, left: uint, copied: uint, held: uint, finished?: int }
 ```
 
 ```
@@ -61,6 +64,8 @@ PhotoItem = {
   height:    uint,       // Pixels (0 when unknown)
   duration?: uint,       // Video duration in milliseconds (absent for photos)
   album?:    text,       // Album bucket ID
+  edited?:   int,        // When it was last edited (Unix ms), since 0.1.8
+  live?:     bool,       // A Live Photo, with a short video of its own, since 0.1.8
 }
 
 PhotoThumb = {
@@ -135,6 +140,17 @@ date and place, named after it with `.jpg`. Everything else, and a photo the
 phone can't convert, comes as it is. Android phones and apps before 0.1.8 send
 the files as they are, so here too the PC goes by the file name's extension.
 
+`backup` (since 0.1.8, left out when false) says the PC's photo backup asks, not
+its user. A phone that offers `photos.backup` then keeps the transfer out of its
+own transfers and Timeline.
+
+`live` (since 0.1.8, left out when false) asks for the video of each Live Photo too.
+It comes as a file of its own right after the photo's.
+
+A phone whose photos may have to come from a cloud first **MAY** answer before
+it knows whether it can open them. When none can be, it sends `files.cancel` as
+above.
+
 Errors: `NOT_FOUND` when a requested item is gone; `DENIED` when photos or
 files are off for the PC.
 
@@ -159,6 +175,37 @@ on the phone instead and answers 0 at once; once the user confirms, the items go
 copies before the phone asks.
 
 Errors: `DENIED` when photos are off for the PC, `INTERNAL` when the phone couldn't delete them.
+
+### 2.8 `photos.backup.now` and `photos.backup.state`
+
+Since 0.1.8. A PC can keep copying a phone's new photos into a folder of its own.
+It does that with the requests above, it alone knows what it has already, and
+its user turns it on there. A phone whose system stops the app soon after it's
+left shows its user how far that is, and stays awake for it.
+
+The phone asks the PC to look for new photos now with `photos.backup.now`. The PC
+sends `photos.backup.state` as an answer, when the phone connects, and whenever it
+changes, only to phones that offer `photos.backup`. `step` is one of:
+
+| `step` | Meaning |
+|---|---|
+| `off` | Turned off on the PC |
+| `waiting` | It starts, or goes on, as soon as it can |
+| `wifi` | Held back until the phone is near: the PC syncs on Wi-Fi only |
+| `looking` | Looking for photos it doesn't have yet |
+| `copying` | Copying them: `left` are still to come |
+| `done` | Everything it can copy now is copied |
+| `denied` | The two don't share photos |
+| `full`, `folder` | The backup folder's drive is full; the folder can't be written |
+| `failed` | It stopped for another reason, and tries again by itself |
+
+`videos` says whether videos are copied too, `copied` how many items are backed
+up, `held` how many couldn't be and are tried again later, and `finished` when
+everything there was had last been copied (Unix seconds). It never names the folder
+or a file. A phone treats a `step` it doesn't know as `waiting`.
+
+`edited` in a `PhotoItem` is for phones that can't always tell a photo's `size`
+before they have its file: a PC copies an item again when it changed.
 
 ## 3. Privacy
 

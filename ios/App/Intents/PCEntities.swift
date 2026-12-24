@@ -16,8 +16,12 @@ struct PCEntity: AppEntity {
     }
 
     init(_ pc: Snapshot.PC) {
-        id = pc.id
-        name = pc.name
+        self.init(id: pc.id, name: pc.name)
+    }
+
+    init(id: String, name: String) {
+        self.id = id
+        self.name = name
     }
 }
 
@@ -64,6 +68,14 @@ struct DeckTileEntity: AppEntity {
         label = tile.label
         place = tile.page.isEmpty ? pc.name : "\(pc.name), \(tile.page)"
         icon = DeckSymbol.name(for: tile.icon)
+    }
+
+    /// A tile a widget has, to press it.
+    init(_ tile: DeckEntry.Tile) {
+        id = tile.id
+        label = tile.label
+        place = ""
+        icon = tile.symbol
     }
 
     /// The PC and the tile an ID stands for.

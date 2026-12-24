@@ -41,6 +41,8 @@ IDENTIFIERS = {
 BACKGROUND_MODES = {
     # What a PC plays on the iPhone goes on in a small window over other apps (Features/Watch).
     "audio",
+    # A PC backs up new photos now and then while the iPhone charges (Platform/Backup).
+    "processing",
     # Showing the screen on a PC goes on while another app is open (iOS 27, Features/Mirror).
     "screen-capture",
 }

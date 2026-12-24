@@ -216,3 +216,42 @@ PC used, in numbers only.
 On your PC, open **Settings › Help and about** and click **Report a problem** (also at the bottom of the `Connection Doctor`). Pick what it's about, say what happened, and NectarLink adds what helps us find the cause: app and system versions, the PC's graphics card and driver, what the Doctor checked, how features have been doing, recent crashes and the recent activity log. You see the whole report before anything leaves your PC, and you can leave any part out. **Send** files it as an issue for you and tells you its number, with no GitHub account needed; if the PC is offline, it goes out by itself later. **Open on GitHub** opens a new issue with the short parts filled in and copies the report to paste into it. Reports are public on GitHub.
 
 The report holds no names, messages, files, numbers or addresses from NectarLink: the log is written that way from the start ([privacy](privacy-and-security.md)). **Open logs**, next to the version in the same section, opens the log folder itself. For a problem that comes and goes, such as a phone on a USB cable that doesn't come back, turn on **Detailed log** and use **View the log** (both in **Settings › Connection**) to see each step as it happens, then include the log in the report.
+
+## 11. iPhone
+
+On the iPhone, **Settings › Connection Doctor** checks the usual causes and offers the fix.
+
+### The PC says the iPhone is asleep
+
+That's normal. iOS stops NectarLink a few seconds after you leave it. Open it on the iPhone, and it connects by itself. If you've just opened it and the PC still says so, wait a few seconds, then run the Connection Doctor.
+
+### Something I sent from the PC hasn't arrived
+
+Open NectarLink on the iPhone. Files and links wait on the PC for two weeks, copied text and pictures for a day. The PC has to be on and connected for them to go. After that time the PC says what ran out, with **Send again**.
+
+### The iPhone can't find or reach the PC
+
+- **"NectarLink can't see your network"**: open the iPhone's **Settings › Apps › NectarLink** and turn on **Local Network**.
+- **Another Wi-Fi**: both have to be on the same one, and not on a guest network, which keeps devices apart.
+- **The PC is there but doesn't let the iPhone in**: that's its firewall. Run the [Connection Doctor on the PC](#1-run-the-connection-doctor-first).
+- **A VPN**, on either one, can get in the way. Turn it off to try.
+
+### A large file stopped when I left the app
+
+Don't swipe NectarLink away in the app switcher: that ends the transfer. iOS can also stop it. Open NectarLink again and it goes on where it was. For something very large, keep the app open.
+
+### Send clipboard does nothing
+
+Tap **Paste** when iOS asks. If you chose **Don't Allow** once, open the iPhone's **Settings › Apps › NectarLink › Paste from Other Apps** and choose **Ask** or **Allow**.
+
+### Wake doesn't start the PC
+
+The iPhone has to be on the same network as the PC, and Wake-on-LAN has to be on in the PC's BIOS and for its network adapter. It works best over a cable ([more](known-limitations.md)).
+
+### Notifications over Bluetooth stopped
+
+On the iPhone, open **Settings › Bluetooth**, tap **ⓘ** next to the PC and check that **Share System Notifications** is on. If it is and nothing comes, choose **Forget This Device** there and pair again from the PC's **Settings › Devices**. If Phone Link runs on the PC, close it.
+
+### After moving to a new iPhone
+
+Pair the PC again. The keys stay on the old iPhone on purpose.

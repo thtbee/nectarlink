@@ -21,6 +21,18 @@ NectarLink aims to be completely transparent about what works out of the box, wh
 
 ## With an iPhone
 
+iOS allows an app much less than Android does. The [iPhone app](iphone.md) works within that:
+
+| What | Why | What to do instead |
+| :--- | :--- | :--- |
+| **It's connected only while it's open** | iOS stops an app a few seconds after you leave it | The PC shows the iPhone as **Asleep** and keeps files and links for two weeks, copied text and pictures for a day. Open NectarLink and they arrive. |
+| **What you copy isn't sent by itself** | iOS lets an app read the clipboard only when you tap Paste | **Paste** on Home, or **Send clipboard** in Control Center |
+| **No texts, and no replies to notifications** | iOS gives no app your messages or other apps' notifications | iPhone over Bluetooth, below, shows notifications on the PC |
+| **The PC can't control the iPhone** | iOS lets no app tap, type or open apps for you | You can [show its screen](iphone.md#showing-your-iphones-screen-on-the-pc) on the PC with iOS 27, to look at |
+| **The PC can't look at photos while it's asleep** | The app answers, and it isn't running | Photos seen before stay on the page. Open NectarLink on the iPhone for more. |
+| **No USB** | Android's USB tools, which NectarLink uses for a cable, don't exist for iPhone | Wi-Fi, or **Connect away from home** |
+| **A new iPhone has to be paired again** | Its keys never leave the old one, not in a backup either | Pair it like a new phone |
+
 [iPhone over Bluetooth](notifications.md#an-iphones-notifications) is a preview. It gives no replies, no pictures and no texts from before, a call's sound stays on the iPhone, and it reaches about a room or two. Phone Link on the same PC may interrupt it. On a Mac, the system itself shows an iPhone's notifications.
 
 ## On Linux

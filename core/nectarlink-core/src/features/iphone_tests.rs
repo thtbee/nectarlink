@@ -19,6 +19,7 @@ const IPHONE: &[&str] = &[
     "chat.messages",
     "beacon.rotating",
     "presence.sleeps",
+    "photos.backup",
     "photos.read",
     "photos.delete.ask",
     "contacts.read",

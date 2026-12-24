@@ -26,6 +26,16 @@ final class IOSPlatform: Platform {
         var mirrorStopped: @MainActor @Sendable (String) async -> Void = { _ in }
         /// The PC missed something and needs a whole picture.
         var wholePictureAskedFor: @Sendable (String) -> Void = { _ in }
+        /// A PC would like a photo or a scan, or doesn't any more: its ID, and its name for the request.
+        var captureAskedFor: @MainActor @Sendable (CaptureRequest) -> Void = { _ in }
+        var captureCancelled: @MainActor @Sendable (String, String) -> Void = { _, _ in }
+        /// A PC would like to have this iPhone's camera, or doesn't any more.
+        var webcamAskedFor: @MainActor @Sendable (WebcamRequest) -> Void = { _ in }
+        var webcamStopped: @MainActor @Sendable (String) async -> Void = { _ in }
+        /// A PC would like to hear the microphone, or doesn't any more.
+        var micAskedFor: @MainActor @Sendable (String) -> Void = { _ in }
+        var micStopped: @MainActor @Sendable (String) -> Void = { _ in }
+        var webcamPictureAskedFor: @MainActor @Sendable (String) -> Void = { _ in }
         /// A PC offers to play here what plays there: its ID, its player, the title, a file.
         var watch: @MainActor @Sendable (String, String, String?, WatchFileOffer?) -> Void = { _, _, _, _ in }
     }
@@ -40,6 +50,7 @@ final class IOSPlatform: Platform {
     private let book: ContactBook
     /// Whether PCs may see this now. Asked for each call: the user can turn it off any time.
     private let isShared: @Sendable (PCAccess.Thing) -> Bool
+    private let folders: SharedFolders
 
     init(
         screens: Screens,
@@ -47,6 +58,7 @@ final class IOSPlatform: Platform {
         photos: PhotoLibrary,
         book: ContactBook,
         isShared: @escaping @Sendable (PCAccess.Thing) -> Bool,
+        folders: SharedFolders = .shared,
         openFile: @escaping @Sendable (String) -> Int32?,
         facts: @escaping @Sendable () -> ReportDevice?
     ) {
@@ -55,6 +67,7 @@ final class IOSPlatform: Platform {
         self.photos = photos
         self.book = book
         self.isShared = isShared
+        self.folders = folders
         self.openFile = openFile
         self.facts = facts
     }
@@ -77,6 +90,62 @@ final class IOSPlatform: Platform {
     func mirrorKeyframeRequested(pcId: String, session: UInt32) {
         guard session == 0 else { return }
         screens.wholePictureAskedFor(pcId)
+    }
+
+    // MARK: Folders
+
+    func storageList(path: String) throws -> [StorageEntry] { try folders.list(path) }
+    func storageOpenRead(path: String) throws -> StorageReadFile { try folders.read(path) }
+    func storageWrite(path: String, stagedPath: String, modified: Int64?) throws -> StorageWriteDone {
+        try folders.write(path, staged: stagedPath, modified: modified)
+    }
+    func storageMkdir(path: String) throws { try folders.makeFolder(path) }
+    func storageRename(from: String, to: String, replace: Bool) throws { try folders.rename(from, to: to, replace: replace) }
+    func storageDelete(path: String, confirmed: Bool) throws { try folders.delete(path, confirmed: confirmed) }
+    func storageRemoveEmptyFolder(path: String) throws { try folders.removeEmptyFolder(path) }
+    func storageThumb(path: String) throws -> Data { try FolderPictures.thumbnail(of: path, in: folders) }
+
+    // MARK: The camera
+
+    /// True at once: the PC waits two seconds for an answer, and what the user says comes later.
+    func cameraCaptureRequested(pcId: String, requestId: String, mode: String) -> Bool {
+        guard CaptureCamera.hasCamera else { return false }
+        let request = CaptureRequest(pc: pcId, id: requestId, isScan: mode == "scan")
+        Task { @MainActor in screens.captureAskedFor(request) }
+        return true
+    }
+
+    func cameraCaptureCancelled(pcId: String, requestId: String) {
+        Task { @MainActor in screens.captureCancelled(pcId, requestId) }
+    }
+
+    // MARK: This iPhone's camera
+
+    /// True once the user can be asked. What they say comes later, as a picture or a no.
+    func webcamRequested(pcId: String, options: WebcamOptions) -> Bool {
+        let request = WebcamRequest(pc: pcId, options)
+        Task { @MainActor in screens.webcamAskedFor(request) }
+        return true
+    }
+
+    func webcamStopRequested(pcId: String) {
+        Task { @MainActor in await screens.webcamStopped(pcId) }
+    }
+
+    func webcamKeyframeRequested(pcId: String) {
+        Task { @MainActor in screens.webcamPictureAskedFor(pcId) }
+    }
+
+    // MARK: This iPhone's microphone
+
+    /// True once the user can be asked.
+    func micRequested(pcId: String) -> Bool {
+        Task { @MainActor in screens.micAskedFor(pcId) }
+        return true
+    }
+
+    func micStopRequested(pcId: String) {
+        Task { @MainActor in screens.micStopped(pcId) }
     }
 
     // MARK: Find my iPhone
@@ -149,6 +218,18 @@ final class IOSPlatform: Platform {
         (try? lookAtPhotos()) == nil ? nil : photos.openAsJPEG(id)
     }
 
+    func openLiveVideo(id: String) -> FileToSend? {
+        (try? lookAtPhotos()) == nil ? nil : photos.openLiveVideo(id)
+    }
+
+    /// An original may have to come from iCloud first.
+    func photosOpenSlowly() -> Bool { true }
+
+    func photoFileDone(path: String) {
+        let photos = photos
+        Task.detached(priority: .utility) { photos.isDone(path) }
+    }
+
     /// None is gone yet: iOS asks first, and the PC hears of it as a change.
     func photoDelete(ids: [String]) -> UInt32 {
         if (try? lookAtPhotos()) != nil { photos.askToDelete(ids) }
@@ -218,15 +299,21 @@ enum IOSCapabilities {
         return false
     }
 
-    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false) -> [String] {
+    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false, camera: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
-        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch]
+        var ids = [
+            CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch, CapabilityID.photosBackup,
+            CapabilityID.cameraStream, CapabilityID.micStream,
+        ]
+        // NectarLink's own folder is always there. Which PC may look is a switch of each PC.
+        ids += [CapabilityID.storageRead, CapabilityID.storageWrite, CapabilityID.storageThumb]
         // A PC then sends its screen in half the data.
         if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
         // iOS asks on the iPhone before a photo is deleted.
         if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }
         if screen { ids += [CapabilityID.mirrorCapture, CapabilityID.mirrorAudioPlayback] }
+        if camera { ids.append(CapabilityID.cameraCapture) }
         if contacts { ids += [CapabilityID.contactsRead, CapabilityID.backupContacts] }
         return ids
     }

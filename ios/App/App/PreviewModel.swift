@@ -175,6 +175,12 @@ enum PreviewModel {
         return pc
     }
 
+    static func backup(_ step: PhotoBackupStep, left: UInt32 = 0, held: UInt32 = 0) -> PhotoBackup {
+        PhotoBackup(
+            step: step, videos: true, left: left, copied: 1204, held: held, finished: Int64(Date.now.timeIntervalSince1970) - 26 * 3600
+        )
+    }
+
     static var transfers: [Transfer] {
         [
             transfer("1", .outgoing, ["Holiday.mov"], total: 2_400_000_000, done: 900_000_000, .running),
@@ -226,6 +232,7 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func suspend(deadlineMs: UInt32) async {}
     override func resume() async {}
     override func stopRinging() async throws {}
+    override func photoBackupNow(peer: String) async throws {}
     override func reportLogAnswer(id: String, share: Bool) async throws {}
     override func unlockFromPhone(id: String) async throws {}
     override func setAwayMode(enabled: Bool) {}
@@ -296,6 +303,23 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         await MainActor.run { MirrorCenter.shared.requested(MirrorRequest(pc: id)) }
     }
     override func mirrorOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
+
+    override func listRemoteStorage(peer: String, path: String) throws -> [RemoteStorageEntry] {
+        try note("folder")
+        return try PCFilesPreview.list(path)
+    }
+    override func saveRemoteStorage(peer: String, remotePath: String, saveDir: String) async throws -> String {
+        try note("download")
+        let transfer = try PCFilesPreview.save(remotePath, in: saveDir)
+        await send?([.transfer(transfer: transfer)])
+        return transfer.id
+    }
+    override func sendCameraCaptureResult(
+        pcId: String, requestId: String, mode: String, fileName: String, mime: String, width: UInt32, height: UInt32, data: Data
+    ) async throws {
+        try note("capture")
+    }
+    override func cancelCameraCapture(peerId: String, requestId: String, reason: String?) async throws {}
 
     override func pauseTransfer(transferId: String) {}
     override func resumeTransfer(transferId: String) {}
@@ -403,6 +427,12 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         if screens.withLock({ $0.isCovered }) { stream?([.pcMirrorSecureScreen(id: pcId, on: true, locked: true)]) }
     }
     override func mirrorStop(pcId: String, session: UInt32) async throws { try note("screen stop") }
+    override func micOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
+    override func micStop(pcId: String) async throws { try note("mic stop") }
+    override func sendRecording(id: String, file: FileToSend, markers: [RecordingMarker]) async throws -> String { "recording" }
+    override func webcamOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
+    override func webcamCodecs(pcId: String) throws -> [String] { ["h264"] }
+    override func webcamStop(pcId: String) async throws { try note("webcam stop") }
     override func requestPcMirrorKeyframe(pcId: String) async throws { try note("whole picture") }
     override func pcDisplays(pcId: String, wantPreviews: Bool) async throws -> [PcDisplay] { PreviewPicture.displays }
     override func pcWindows(pcId: String) async throws -> [PcWindow] { PreviewPicture.windows }

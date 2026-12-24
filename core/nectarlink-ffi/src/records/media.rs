@@ -668,6 +668,54 @@ pub struct PhotoItem {
     /// Video duration in milliseconds; `None` for still photos.
     pub duration: Option<u32>,
     pub album: Option<String>,
+    /// Unix milliseconds; for a phone that can't always tell the size, so that
+    /// an edited photo is backed up again.
+    #[uniffi(default = None)]
+    pub edited: Option<i64>,
+    /// A Live Photo, whose video `open_live_video` gives.
+    #[uniffi(default = false)]
+    pub live: bool,
+}
+
+/// What a PC's backup of this phone's photos is doing (docs/protocol/photos.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhotoBackupStep {
+    /// Turned off on the PC.
+    Off,
+    /// It starts, or goes on, as soon as it can.
+    Waiting,
+    /// Held back until this phone is near: the PC syncs on Wi-Fi only.
+    Wifi,
+    Looking,
+    Copying,
+    /// Everything it can copy now is copied.
+    Done,
+    /// This phone doesn't let the PC have its photos.
+    Denied,
+    /// The drive of the backup's folder is full.
+    Full,
+    /// The backup's folder can't be written.
+    Folder,
+    /// It stopped for another reason, and tries again by itself.
+    Failed,
+    /// Something a newer PC says.
+    Unknown,
+}
+
+/// How a PC's backup of this phone's photos is going.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhotoBackup {
+    pub step: PhotoBackupStep,
+    /// Whether videos are backed up too.
+    pub videos: bool,
+    /// While copying: items still to copy, the one under way among them.
+    pub left: u32,
+    /// Items backed up so far.
+    pub copied: u32,
+    /// Items that couldn't be copied and are tried again later.
+    pub held: u32,
+    /// When everything there was had last been copied, Unix seconds.
+    pub finished: Option<i64>,
 }
 
 /// A JPEG thumbnail for a gallery item (docs/protocol/photos.md).

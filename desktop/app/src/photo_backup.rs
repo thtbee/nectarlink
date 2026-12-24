@@ -23,6 +23,11 @@
 //! while the backup carries on with the others. The waits are saved too, so a
 //! restart doesn't start them over. After a few tries the user is told once,
 //! without naming the file.
+//!
+//! A phone may be there for minutes only (an iPhone's app is stopped soon after
+//! it's left). So a pass that's cut short goes on where it was, and the next
+//! ones don't take a page of copied items for the end until one pass got through.
+//! A phone that shows its backup hears how it goes ([`tell_phones`]).
 
 use crate::i18n::tr;
 use std::{
@@ -33,7 +38,8 @@ use std::{
 };
 
 use nectarlink_core::{
-    ConnectionPath, DeviceId, Error, LinkState, NodeEvent, PhotoItem, Transfer, TransferState,
+    ConnectionPath, DeviceId, Error, LinkState, NodeEvent, PhotoBackupState, PhotoBackupStep, PhotoItem,
+    Transfer, TransferState,
     state_file::{self, Kept},
 };
 use serde::{Deserialize, Serialize};
@@ -73,6 +79,10 @@ const RETRY_LONGEST: Duration = Duration::from_secs(6 * 60 * 60);
 /// After this many failures in a row for one item, the user is told.
 const TELL_AFTER: u32 = 3;
 
+/// A pass goes on past this many downloads that stand still; then the phone
+/// can't get at its photos now, and it's tried again later.
+const MOST_STALLED: usize = 3;
+
 /// How long a pass waits for a download to be filed before it looks whether
 /// the phone is still there.
 const LOOK_AT_COPY: Duration = Duration::from_millis(1_000);
@@ -100,6 +110,11 @@ pub struct DeviceBackup {
     pub pending: HashMap<String, Pending>,
     /// When the whole library was last looked through (Unix ms).
     pub full_scan_ms: i64,
+    /// A pass found items to copy and no pass got through since: some may be
+    /// missing behind newer ones that are copied.
+    pub behind: bool,
+    /// When everything there was had last been copied (Unix ms).
+    pub finished_ms: i64,
     /// Items that couldn't be saved lately, by the phone's ID.
     pub retries: HashMap<String, Retry>,
 }
@@ -111,6 +126,10 @@ pub struct Done {
     pub size: u64,
     /// Its date and name; unknown for items backed up before 0.1.8.
     pub listed: Option<(i64, String)>,
+    /// When it was last edited, from a phone that says so.
+    pub edited: Option<i64>,
+    /// With the video of a Live Photo.
+    pub live: bool,
 }
 
 impl Done {
@@ -118,7 +137,9 @@ impl Done {
     /// date alone doesn't make another photo: Android reads dates again.
     fn is_still(&self, item: &PhotoItem) -> bool {
         let same_size = self.size == item.size || self.size == 0 || item.size == 0;
-        same_size && self.listed.as_ref().is_none_or(|(date, name)| *date == item.date || *name == item.name)
+        same_size
+            && self.edited == item.edited
+            && self.listed.as_ref().is_none_or(|(date, name)| *date == item.date || *name == item.name)
     }
 }
 
@@ -132,6 +153,10 @@ struct Line {
     date: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    edited: Option<i64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    live: bool,
 }
 
 /// An item that couldn't be saved, and when to try it again.
@@ -154,11 +179,23 @@ pub struct Pending {
     pub size: u64,
     /// When it was taken (Unix ms), for its year and month folder.
     pub date: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edited: Option<i64>,
+    /// Asked for with its video, being a Live Photo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
 }
 
 impl From<&PhotoItem> for Pending {
     fn from(item: &PhotoItem) -> Self {
-        Pending { id: item.id.clone(), name: item.name.clone(), size: item.size, date: item.date }
+        Pending {
+            id: item.id.clone(),
+            name: item.name.clone(),
+            size: item.size,
+            date: item.date,
+            edited: item.edited,
+            live: false,
+        }
     }
 }
 
@@ -175,8 +212,12 @@ pub enum Activity {
     Copying {
         left: usize,
     },
-    /// Stopped by a problem the user can fix; the text says what.
-    Problem(String),
+    /// Stopped by a problem the user can fix; the text says what, and the
+    /// phone shows `step` in its own words.
+    Problem {
+        step: PhotoBackupStep,
+        text: String,
+    },
 }
 
 #[derive(Default)]
@@ -206,6 +247,10 @@ struct State {
     failures: HashMap<String, Failure>,
     /// Phones whose user was told, this run, that some items couldn't be saved.
     told: HashSet<DeviceId>,
+    /// What a pass that was cut short still had to copy.
+    rest: HashMap<DeviceId, Vec<PhotoItem>>,
+    /// What each phone heard last about its backup, over the connection it has now.
+    heard: HashMap<DeviceId, PhotoBackupState>,
 }
 
 /// Why a finished download wasn't filed.
@@ -231,6 +276,8 @@ static STATE: OnceLock<Mutex<State>> = OnceLock::new();
 static WAKE: OnceLock<Notify> = OnceLock::new();
 /// A download was filed, or couldn't be.
 static FILED: Notify = Notify::const_new();
+/// Something changed that a phone may show.
+static TELL: Notify = Notify::const_new();
 
 fn state() -> MutexGuard<'static, State> {
     let mut guard = STATE.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
@@ -252,6 +299,7 @@ pub fn look_again() {
 }
 
 fn changed() {
+    TELL.notify_one();
     core_host::host().hub.changed(Changes::PHOTO_BACKUP);
 }
 
@@ -329,6 +377,7 @@ pub fn set_videos(device: DeviceId, on: bool) {
         // Videos the earlier passes skipped are found by looking again.
         b.full_scan_ms = 0;
     });
+    state().rest.remove(&device);
     back_up_now(device);
 }
 
@@ -344,6 +393,7 @@ pub fn set_folder(device: DeviceId, folder: PathBuf) {
 pub fn back_up_again(device: DeviceId) {
     {
         let mut s = state();
+        s.rest.remove(&device);
         let Some(backup) = s.devices.get_mut(&device) else { return };
         backup.done.clear();
         backup.retries.clear();
@@ -372,6 +422,8 @@ pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
             merged(s.devices.remove(&old).unwrap_or_default(), s.devices.get(&new), old_name.as_deref());
         s.activity.remove(&old);
         s.wanted.remove(&old);
+        s.rest.remove(&old);
+        s.heard.remove(&old);
         let enabled = moved.enabled;
         // Written whole under the new name before the old one goes.
         let written = rewrite_done(&dir(), new, &moved.done).and_then(|()| save_to(&dir(), new, &moved));
@@ -417,6 +469,7 @@ fn merged(mut old: DeviceBackup, new: Option<&DeviceBackup>, old_name: Option<&s
 /// Looks for new photos on `device` right away.
 pub fn back_up_now(device: DeviceId) {
     state().wanted.insert(device);
+    TELL.notify_one();
     wake().notify_one();
 }
 
@@ -488,7 +541,10 @@ fn load_device(dir: &Path, device: DeviceId, read: fn(&Path) -> Kept<DeviceBacku
     };
     let old = std::mem::take(&mut backup.old_done);
     let moving = !old.is_empty();
-    backup.done = old.into_iter().map(|(id, size)| (id, Done { size, listed: None })).collect();
+    backup.done = old
+        .into_iter()
+        .map(|(id, size)| (id, Done { size, listed: None, edited: None, live: false }))
+        .collect();
     let bytes = match std::fs::read(dir.join(format!("{device}.done"))) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
@@ -501,7 +557,15 @@ fn load_device(dir: &Path, device: DeviceId, read: fn(&Path) -> Kept<DeviceBacku
     for line in bytes.split(|&b| b == b'\n').filter(|line| !line.is_empty()) {
         lines += 1;
         if let Ok(line) = serde_json::from_slice::<Line>(line) {
-            backup.done.insert(line.id, Done { size: line.size, listed: line.date.zip(line.name) });
+            backup.done.insert(
+                line.id,
+                Done {
+                    size: line.size,
+                    listed: line.date.zip(line.name),
+                    edited: line.edited,
+                    live: line.live,
+                },
+            );
         }
     }
     // Once: from the one file of before 0.1.8, or when most lines are stale.
@@ -552,8 +616,15 @@ fn save_to(dir: &Path, device: DeviceId, backup: &DeviceBackup) -> std::io::Resu
 
 fn line(id: &str, done: &Done) -> std::io::Result<String> {
     let (date, name) = done.listed.clone().unzip();
-    serde_json::to_string(&Line { id: id.to_owned(), size: done.size, date, name })
-        .map_err(std::io::Error::other)
+    serde_json::to_string(&Line {
+        id: id.to_owned(),
+        size: done.size,
+        date,
+        name,
+        edited: done.edited,
+        live: done.live,
+    })
+    .map_err(std::io::Error::other)
 }
 
 /// Adds one item to the end of what's backed up. The line break comes first,
@@ -590,6 +661,17 @@ pub fn on_event(event: &NodeEvent) {
             if resumes {
                 back_up_now(*device);
             }
+            // It may not have heard what was said before.
+            state().heard.remove(device);
+            TELL.notify_one();
+        }
+        NodeEvent::PhotoBackupWanted { device } => {
+            // Asked again, it's answered again, also when nothing changed.
+            state().heard.remove(device);
+            if state().devices.get(device).is_some_and(|b| b.enabled) {
+                back_up_now(*device);
+            }
+            TELL.notify_one();
         }
         NodeEvent::PhotoAdded { device, .. } | NodeEvent::PhotosChanged { device } => {
             if state().devices.get(device).is_some_and(|b| b.enabled) {
@@ -695,7 +777,12 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                         backup.retries.remove(&item.id);
                         // As it's listed, which is what it's compared with later.
                         let size = if item.size > 0 { item.size } else { *size };
-                        let done = Done { size, listed: Some((item.date, item.name)) };
+                        let done = Done {
+                            size,
+                            listed: Some((item.date, item.name)),
+                            edited: item.edited,
+                            live: item.live,
+                        };
                         backup.done.insert(item.id.clone(), done.clone());
                         saved = Some((item.id, done));
                     }
@@ -783,7 +870,9 @@ fn file_download(device: DeviceId, transfer: &str, outcome: &TransferState) -> R
     let TransferState::Done { saved } = outcome else {
         return Err(Failure::Transfer);
     };
-    let staged = saved.first().ok_or(Failure::Transfer)?;
+    if saved.is_empty() {
+        return Err(Failure::Transfer);
+    }
     // Asked for first: the hub takes this state's lock while it holds its own
     // (`claims`), so the other way round the two could wait for each other.
     let name = core_host::host().hub.read(|h| h.name_of(&device)).unwrap_or_default();
@@ -797,9 +886,11 @@ fn file_download(device: DeviceId, transfer: &str, outcome: &TransferState) -> R
     let Some((item, folder)) = found else {
         return Err(Failure::Transfer);
     };
-    place(staged, &folder, &item).map_err(|e| {
+    file_all(saved, &folder, &item).map_err(|e| {
         tracing::warn!(error = %e, "photo backup couldn't file a download");
-        let _ = std::fs::remove_file(staged);
+        for staged in saved {
+            let _ = std::fs::remove_file(staged);
+        }
         if e.kind() == std::io::ErrorKind::StorageFull { Failure::Space } else { Failure::Write }
     })
 }
@@ -831,6 +922,22 @@ fn civil_from_days(days: i64) -> (i32, u32, u32) {
 /// How far this PC's time zone is from UTC at `at_ms` (daylight saving included).
 pub(crate) fn local_offset_ms(at_ms: i64) -> i64 {
     crate::platform::local_offset_ms(at_ms)
+}
+
+/// Files a photo and, for a Live Photo, the video that came with it, which keeps
+/// its own ending. The photo's size.
+fn file_all(saved: &[PathBuf], folder: &Path, item: &Pending) -> std::io::Result<u64> {
+    let mut size = 0;
+    for (at, staged) in saved.iter().enumerate() {
+        if at == 0 {
+            size = place(staged, folder, item)?;
+            continue;
+        }
+        let ending = staged.extension().map_or_else(|| "mov".into(), |e| e.to_string_lossy().into_owned());
+        let name = Path::new(&item.name).with_extension(ending).to_string_lossy().into_owned();
+        place(staged, folder, &Pending { name, size: 0, ..item.clone() })?;
+    }
+    Ok(size)
 }
 
 /// Moves `staged` into `folder\<year>\<month>`, under the item's name. A file
@@ -913,7 +1020,9 @@ fn new_on_page(
         if item.duration.is_some() && !videos {
             continue;
         }
-        if done.get(&item.id).is_some_and(|d| d.is_still(item)) || later.contains(&item.id) {
+        let copied =
+            done.get(&item.id).is_some_and(|d| d.is_still(item) && (d.live || !item.live || !videos));
+        if copied || later.contains(&item.id) {
             continue;
         }
         all_known = false;
@@ -922,9 +1031,11 @@ fn new_on_page(
     (new, all_known)
 }
 
-/// Whether this pass may stop at a page with nothing new: only between full scans.
-fn may_stop_early(full_scan_ms: i64, now_ms: i64) -> bool {
-    full_scan_ms > 0 && now_ms.saturating_sub(full_scan_ms) < FULL_SCAN_EVERY.as_millis() as i64
+/// Whether this pass may stop at a page with nothing new: only between full
+/// scans, and not while an earlier pass's items may still be missing further on.
+fn may_stop_early(b: &DeviceBackup, now_ms: i64) -> bool {
+    let since = now_ms.saturating_sub(b.full_scan_ms);
+    !b.behind && b.full_scan_ms > 0 && since < FULL_SCAN_EVERY.as_millis() as i64
 }
 
 fn now_ms() -> i64 {
@@ -948,16 +1059,19 @@ pub fn start() {
         for (device, transfer) in transfers {
             node.keep_transfer_quiet(device, &transfer);
         }
+        tokio::spawn(tell_phones(node.clone()));
         loop {
             let enabled: Vec<DeviceId> = {
                 let mut s = state();
                 read_unread(&mut s);
-                let wanted: Vec<DeviceId> = s.wanted.drain().collect();
                 let all: Vec<DeviceId> =
                     s.devices.iter().filter(|(_, b)| b.enabled).map(|(d, _)| *d).collect();
-                if wanted.is_empty() { all } else { wanted.into_iter().filter(|d| all.contains(d)).collect() }
+                s.wanted.retain(|d| all.contains(d));
+                if s.wanted.is_empty() { all } else { s.wanted.iter().copied().collect() }
             };
             for device in enabled {
+                // Not before its turn: until then it's waiting, and says so.
+                state().wanted.remove(&device);
                 // One turned on before 0.1.8 has no name noted yet.
                 keep_folder(device);
                 run(&node, device).await;
@@ -970,7 +1084,8 @@ pub fn start() {
     });
 }
 
-/// One pass for one phone: find what's new, then copy it, one item at a time.
+/// One pass for one phone: what an earlier one left, then what's new, one item
+/// at a time.
 async fn run(node: &nectarlink_core::Node, device: DeviceId) {
     let online = core_host::host()
         .hub
@@ -983,76 +1098,155 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
         set_activity(device, Activity::WaitingForWifi);
         return;
     }
-    set_activity(device, Activity::Looking);
     give_up_stalled(device);
-    let now = now_ms();
-    let (videos, full_scan_ms, later) = {
-        let s = state();
-        let Some(b) = s.devices.get(&device) else { return };
-        let later: HashSet<String> = b
-            .pending
-            .values()
-            .map(|p| p.id.clone())
-            .chain(b.retries.keys().filter(|id| waiting_to_retry(&b.retries, id, now)).cloned())
-            .collect();
-        (b.videos, b.full_scan_ms, later)
-    };
-    let early = may_stop_early(full_scan_ms, now);
-    let mut todo = Vec::new();
-    let mut before: Option<(i64, String)> = None;
-    let mut complete = false;
-    for _ in 0..MAX_PAGES {
-        let page = match node.photo_list(device, None, before.clone(), PAGE).await {
+    let rest = state().rest.remove(&device).unwrap_or_default();
+    if !copy_all(node, device, rest).await {
+        return;
+    }
+    set_activity(device, Activity::Looking);
+    let Some(todo) = look(node, device).await else { return };
+    if !todo.is_empty() {
+        update(device, |b| b.behind = true);
+    }
+    if !copy_all(node, device, todo).await {
+        return;
+    }
+    update(device, |b| {
+        b.behind = false;
+        b.finished_ms = now_ms();
+    });
+    set_activity(device, Activity::Idle);
+}
+
+/// What `device` has that isn't backed up, newest first. `None` when it can't
+/// be asked now.
+async fn look(node: &nectarlink_core::Node, device: DeviceId) -> Option<Vec<PhotoItem>> {
+    let mut search = Search::new(state().devices.get(&device)?, now_ms());
+    while search.goes_on() {
+        let page = match node.photo_list(device, None, search.before.clone(), PAGE).await {
             Ok(page) => page,
-            Err(e) => return stopped(device, &e),
+            Err(e) => {
+                stopped(device, &e);
+                return None;
+            }
         };
-        let (new, all_known) = {
-            let s = state();
-            let Some(b) = s.devices.get(&device) else { return };
-            new_on_page(&page, &b.done, &later, videos)
-        };
-        todo.extend(new);
-        let Some(last) = page.last() else {
-            complete = true;
-            break;
-        };
-        before = Some((last.date, last.id.clone()));
-        if (page.len() as u32) < PAGE {
-            complete = true;
-            break;
-        }
-        if early && all_known {
-            break;
+        search.take(&page, state().devices.get(&device)?);
+    }
+    if search.complete {
+        update(device, |b| search.looked_at_everything(b, now_ms()));
+    }
+    Some(search.todo)
+}
+
+/// Going through a phone's library, page by page, for what isn't backed up.
+struct Search {
+    videos: bool,
+    /// Whether it ends at a page where everything is backed up.
+    early: bool,
+    /// Items left for now ([`left_for_later`]).
+    later: HashSet<String>,
+    todo: Vec<PhotoItem>,
+    /// The last item of the page before.
+    before: Option<(i64, String)>,
+    /// Items waiting to be tried again that the phone still has.
+    there: HashSet<String>,
+    pages: usize,
+    /// The whole library was looked at.
+    complete: bool,
+    over: bool,
+}
+
+impl Search {
+    fn new(b: &DeviceBackup, now_ms: i64) -> Search {
+        Search {
+            videos: b.videos,
+            early: may_stop_early(b, now_ms),
+            later: left_for_later(b, now_ms),
+            todo: Vec::new(),
+            before: None,
+            there: HashSet::new(),
+            pages: 0,
+            complete: false,
+            over: false,
         }
     }
-    if complete {
-        update(device, |b| b.full_scan_ms = now_ms());
+
+    fn goes_on(&self) -> bool {
+        !self.over && self.pages < MAX_PAGES
     }
-    let total = todo.len();
-    for (copied, item) in todo.iter().enumerate() {
-        let still_on = state().devices.get(&device).is_some_and(|b| b.enabled);
-        if !still_on {
-            set_activity(device, Activity::Waiting);
-            return;
+
+    fn take(&mut self, page: &[PhotoItem], b: &DeviceBackup) {
+        self.pages += 1;
+        self.there.extend(page.iter().filter(|i| b.retries.contains_key(&i.id)).map(|i| i.id.clone()));
+        let (new, all_known) = new_on_page(page, &b.done, &self.later, self.videos);
+        self.todo.extend(new);
+        if let Some(last) = page.last() {
+            self.before = Some((last.date, last.id.clone()));
         }
-        if !crate::folder_sync::sync_allowed(device) {
-            set_activity(device, Activity::WaitingForWifi);
-            return;
+        self.complete = (page.len() as u32) < PAGE;
+        self.over = self.complete || (self.early && all_known);
+    }
+
+    fn looked_at_everything(&self, b: &mut DeviceBackup, now_ms: i64) {
+        b.full_scan_ms = now_ms;
+        // Deleted on the phone since: nothing to try again.
+        b.retries.retain(|id, _| self.there.contains(id));
+    }
+}
+
+/// Items under way, or waiting to be tried again.
+fn left_for_later(b: &DeviceBackup, now_ms: i64) -> HashSet<String> {
+    b.pending
+        .values()
+        .map(|p| p.id.clone())
+        .chain(b.retries.keys().filter(|id| waiting_to_retry(&b.retries, id, now_ms)).cloned())
+        .collect()
+}
+
+/// Copies `items`. False when that was cut short: the next pass starts with
+/// what's left of them.
+async fn copy_all(node: &nectarlink_core::Node, device: DeviceId, mut items: Vec<PhotoItem>) -> bool {
+    // From a pass before: some may have been copied meanwhile, or failed.
+    if let Some(b) = state().devices.get(&device) {
+        items = new_on_page(&items, &b.done, &left_for_later(b, now_ms()), b.videos).0;
+    }
+    let mut stalled = 0;
+    for at in 0..items.len() {
+        let stop = if !state().devices.get(&device).is_some_and(|b| b.enabled) {
+            Some(Activity::Waiting)
+        } else if !crate::folder_sync::sync_allowed(device) {
+            Some(Activity::WaitingForWifi)
+        } else {
+            None
+        };
+        if let Some(activity) = stop {
+            set_activity(device, activity);
+            state().rest.insert(device, items.split_off(at));
+            return false;
         }
-        set_activity(device, Activity::Copying { left: total - copied });
-        match copy_one(node, device, item).await {
-            Ok(Outcome::Saved) => {}
-            // It waits to be tried again; the others go on.
-            Ok(Outcome::NotSaved) => continue,
+        set_activity(device, Activity::Copying { left: items.len() - at });
+        let problem = match copy_one(node, device, &items[at]).await {
+            // One not saved waits to be tried again; the others go on.
+            Ok(Outcome::Saved | Outcome::NotSaved) => continue,
+            Ok(Outcome::Stalled) => {
+                stalled += 1;
+                if stalled < MOST_STALLED {
+                    continue;
+                }
+                Error::Timeout
+            }
             // Deleted on the phone since the list came.
             Err(Error::NotFound) => {
-                forget_retry(device, &item.id);
+                forget_retry(device, &items[at].id);
                 continue;
             }
-            Err(problem) => return stopped(device, &problem),
-        }
+            Err(problem) => problem,
+        };
+        stopped(device, &problem);
+        state().rest.insert(device, items.split_off(at));
+        return false;
     }
-    set_activity(device, Activity::Idle);
+    true
 }
 
 /// How one item went, when nothing stopped the backup.
@@ -1061,6 +1255,9 @@ enum Outcome {
     Saved,
     /// The phone couldn't send it: it waits to be tried again.
     NotSaved,
+    /// It makes no progress (it's still coming to the phone from the cloud,
+    /// say): it's filed when it's here.
+    Stalled,
 }
 
 /// An item gone from the phone needs no more tries.
@@ -1088,12 +1285,18 @@ async fn copy_one(
         return Err(Error::Io(std::io::Error::from(std::io::ErrorKind::StorageFull)));
     }
     state().asking.insert(device, HashSet::new());
-    let asked = node.fetch_photos_quietly_to(device, vec![item.id.clone()], folder.clone()).await;
+    // A Live Photo's video goes with the videos.
+    let live = item.live && state().devices.get(&device).is_some_and(|b| b.videos);
+    let asked = node.fetch_photo_for_backup(device, item.id.clone(), live, folder.clone()).await;
     let (asked, mut came) = {
         let mut s = state();
         let came = s.asking.remove(&device).unwrap_or_default();
         let asked = asked.inspect(|transfer| {
-            s.devices.entry(device).or_default().pending.insert(transfer.clone(), Pending::from(item));
+            s.devices
+                .entry(device)
+                .or_default()
+                .pending
+                .insert(transfer.clone(), Pending { live, ..Pending::from(item) });
             s.seen.insert(transfer.clone(), Instant::now());
         });
         (asked, came)
@@ -1129,7 +1332,7 @@ async fn copy_one(
         }
         if last.is_some_and(|at| at.elapsed() > STALLED_AFTER) {
             // Left pending: the phone resumes it, and it's filed when it finishes.
-            return Err(Error::Timeout);
+            return Ok(Outcome::Stalled);
         }
         let online = core_host::host()
             .hub
@@ -1183,25 +1386,99 @@ fn gave_up(seen: Option<Instant>, since: Instant) -> bool {
 }
 
 fn stopped(device: DeviceId, e: &Error) {
-    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
+    let (name, is_iphone) = core_host::host()
+        .hub
+        .read(|s| (s.name_of(&device), s.devices.iter().any(|d| d.id == device && d.info.os == "ios")));
+    let name = name.unwrap_or_else(|| tr!("App", "your phone"));
+    let problem = |step, text| Activity::Problem { step, text };
     let activity = match e {
         Error::Offline | Error::Timeout | Error::PhoneAway => Activity::Waiting,
-        Error::Denied => {
-            Activity::Problem(tr!("PhotoBackup", "Photos are turned off for this PC on %1.", name))
-        }
-        Error::Unsupported => {
-            Activity::Problem(tr!("PhotoBackup", "Update NectarLink on %1 to back up its photos.", name))
-        }
+        // An iPhone's app that has photos turned off doesn't offer them at all.
+        Error::Denied | Error::Unsupported if is_iphone || matches!(e, Error::Denied) => problem(
+            PhotoBackupStep::Denied,
+            tr!("PhotoBackup", "Photos are turned off for this PC on %1.", name),
+        ),
+        Error::Unsupported => problem(
+            PhotoBackupStep::Failed,
+            tr!("PhotoBackup", "Update NectarLink on %1 to back up its photos.", name),
+        ),
         Error::Io(io) if io.kind() == std::io::ErrorKind::StorageFull => {
-            Activity::Problem(tr!("PhotoBackup", "The backup folder's drive is full."))
+            problem(PhotoBackupStep::Full, tr!("PhotoBackup", "The backup folder's drive is full."))
         }
-        Error::Io(_) => Activity::Problem(tr!("PhotoBackup", "Can't write to the backup folder.")),
+        Error::Io(_) => {
+            problem(PhotoBackupStep::Folder, tr!("PhotoBackup", "Can't write to the backup folder."))
+        }
         other => {
             tracing::warn!(error = %other, "photo backup stopped");
-            Activity::Problem(tr!("PhotoBackup", "The backup stopped. It tries again in a few minutes."))
+            problem(
+                PhotoBackupStep::Failed,
+                tr!("PhotoBackup", "The backup stopped. It tries again in a few minutes."),
+            )
         }
     };
     set_activity(device, activity);
+}
+
+// ---- Telling the phone ----
+
+/// How the backup goes, for the phone it's of.
+fn state_for_phone(b: Option<&DeviceBackup>, activity: Option<&Activity>, wanted: bool) -> PhotoBackupState {
+    let Some(b) = b else { return PhotoBackupState::default() };
+    let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+    let mut left = 0;
+    let step = match activity {
+        _ if !b.enabled => PhotoBackupStep::Off,
+        Some(Activity::Looking) => PhotoBackupStep::Looking,
+        Some(Activity::Copying { left: items }) => {
+            left = count(*items);
+            PhotoBackupStep::Copying
+        }
+        // A pass is about to start, whatever the last one came to.
+        _ if wanted => PhotoBackupStep::Waiting,
+        Some(Activity::Idle) => PhotoBackupStep::Done,
+        Some(Activity::WaitingForWifi) => PhotoBackupStep::Wifi,
+        Some(Activity::Problem { step, .. }) => *step,
+        Some(Activity::Waiting) | None => PhotoBackupStep::Waiting,
+    };
+    PhotoBackupState {
+        step,
+        videos: b.videos,
+        left,
+        copied: count(b.done.len()),
+        held: count(b.retries.len()),
+        finished: (b.finished_ms > 0).then_some(b.finished_ms / 1_000),
+    }
+}
+
+/// Tells each connected phone how its backup goes, whenever that changed.
+/// One after the other, so a phone never hears them out of order.
+async fn tell_phones(node: nectarlink_core::Node) {
+    loop {
+        TELL.notified().await;
+        let phones: Vec<DeviceId> = core_host::host().hub.read(|s| {
+            s.devices
+                .iter()
+                .filter(|d| !d.is_pc() && matches!(d.link, LinkState::Online { .. }))
+                .map(|d| d.id)
+                .collect()
+        });
+        for device in phones {
+            let news = {
+                let mut s = state();
+                let now = state_for_phone(
+                    s.devices.get(&device),
+                    s.activity.get(&device),
+                    s.wanted.contains(&device),
+                );
+                (s.heard.insert(device, now.clone()).as_ref() != Some(&now)).then_some(now)
+            };
+            if let Some(news) = news
+                && node.tell_photo_backup(device, news).await.is_err()
+            {
+                state().heard.remove(&device);
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1218,6 +1495,8 @@ mod tests {
             height: 0,
             duration: video.then_some(1_000),
             album: None,
+            edited: None,
+            live: false,
         }
     }
 
@@ -1233,7 +1512,7 @@ mod tests {
     fn a_page_adds_only_items_not_backed_up_and_videos_when_chosen() {
         let page = [item("a", 3, false), item("b", 2, true), item("c", 1, false)];
         let mut done = HashMap::new();
-        done.insert("a".to_owned(), Done { size: 10, listed: None });
+        done.insert("a".to_owned(), Done { size: 10, listed: None, edited: None, live: false });
         let none = HashSet::new();
         let (new, all_known) = new_on_page(&page, &done, &none, false);
         assert_eq!(new.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["c"]);
@@ -1244,7 +1523,10 @@ mod tests {
         let (new, all_known) = new_on_page(&page, &done, &later, false);
         assert!(new.is_empty(), "an item under way or waiting to be tried again is left");
         assert!(all_known, "and doesn't keep a pass reading on through the library");
-        done.insert("c".into(), Done { size: 10, listed: Some((1, "c.jpg".into())) });
+        done.insert(
+            "c".into(),
+            Done { size: 10, listed: Some((1, "c.jpg".into())), edited: None, live: false },
+        );
         let (new, all_known) = new_on_page(&page, &done, &none, false);
         assert!(new.is_empty() && all_known, "a skipped video doesn't count as new");
     }
@@ -1311,7 +1593,10 @@ mod tests {
         .unwrap();
         let loaded = load_from(dir.path()).0.remove(&device).unwrap();
         assert!(loaded.enabled && loaded.retries.is_empty());
-        assert_eq!(loaded.done.get("media:1"), Some(&Done { size: 3, listed: None }));
+        assert_eq!(
+            loaded.done.get("media:1"),
+            Some(&Done { size: 3, listed: None, edited: None, live: false })
+        );
         // Its list is in a file of its own from then on.
         let settings = std::fs::read_to_string(dir.path().join(format!("{device}.json"))).unwrap();
         assert!(!settings.contains("media:1"), "{settings}");
@@ -1321,9 +1606,11 @@ mod tests {
     #[test]
     fn a_new_photo_under_an_old_id_is_backed_up() {
         let old = item("media:7", 1_000, false);
-        let done: HashMap<_, _> =
-            [("media:7".to_owned(), Done { size: old.size, listed: Some((old.date, old.name.clone())) })]
-                .into();
+        let done: HashMap<_, _> = [(
+            "media:7".to_owned(),
+            Done { size: old.size, listed: Some((old.date, old.name.clone())), edited: None, live: false },
+        )]
+        .into();
         let none = HashSet::new();
         let is_new =
             |item: &PhotoItem| !new_on_page(std::slice::from_ref(item), &done, &none, true).0.is_empty();
@@ -1333,8 +1620,11 @@ mod tests {
         assert!(is_new(&PhotoItem { date: 9_000, name: "IMG_9.jpg".into(), ..old.clone() }));
         assert!(!is_new(&PhotoItem { date: 9_000, ..old.clone() }), "only its date was read again");
         assert!(!is_new(&PhotoItem { size: 0, ..old.clone() }), "the phone doesn't say");
+        // A phone that can't tell the size says when it was edited.
+        assert!(is_new(&PhotoItem { size: 0, edited: Some(5), ..old.clone() }));
         // Kept by an older version, with only the size.
-        let before: HashMap<_, _> = [("media:7".to_owned(), Done { size: 10, listed: None })].into();
+        let before: HashMap<_, _> =
+            [("media:7".to_owned(), Done { size: 10, listed: None, edited: None, live: false })].into();
         assert!(new_on_page(std::slice::from_ref(&old), &before, &none, true).0.is_empty());
     }
 
@@ -1344,7 +1634,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let device = DeviceId([5; 32]);
         save_to(dir.path(), device, &DeviceBackup { enabled: true, ..Default::default() }).unwrap();
-        let done = |n: u64| Done { size: n, listed: Some((1, format!("{n}.jpg"))) };
+        let done =
+            |n: u64| Done { size: n, listed: Some((1, format!("{n}.jpg"))), edited: None, live: false };
         append_done(dir.path(), device, "media:1", &done(1)).unwrap();
         let path = dir.path().join(format!("{device}.done"));
         let one = std::fs::metadata(&path).unwrap().len();
@@ -1385,13 +1676,16 @@ mod tests {
 
     #[test]
     fn a_phone_paired_again_goes_on_with_its_backup() {
-        let done = |size| Done { size, listed: None };
+        let done = |size| Done { size, listed: None, edited: None, live: false };
         let old = DeviceBackup {
             enabled: true,
             videos: true,
             done: [("media:1".to_owned(), done(1)), ("media:2".to_owned(), done(2))].into(),
-            pending: [("t".to_owned(), Pending { id: "x".into(), name: "x".into(), size: 1, date: 1 })]
-                .into(),
+            pending: [(
+                "t".to_owned(),
+                Pending { id: "x".into(), name: "x".into(), size: 1, date: 1, edited: None, live: false },
+            )]
+            .into(),
             full_scan_ms: 42,
             ..Default::default()
         };
@@ -1433,9 +1727,157 @@ mod tests {
     #[test]
     fn a_pass_stops_early_only_between_full_scans() {
         let now = 10 * 24 * 3_600_000;
-        assert!(!may_stop_early(0, now), "never looked through everything");
-        assert!(may_stop_early(now - 3_600_000, now));
-        assert!(!may_stop_early(now - 25 * 3_600_000, now), "a day since the last full scan");
+        let looked = |full_scan_ms, behind| DeviceBackup { full_scan_ms, behind, ..Default::default() };
+        assert!(!may_stop_early(&looked(0, false), now), "never looked through everything");
+        assert!(may_stop_early(&looked(now - 3_600_000, false), now));
+        assert!(!may_stop_early(&looked(now - 25 * 3_600_000, false), now), "a day since the last full scan");
+        assert!(!may_stop_early(&looked(now - 3_600_000, true), now), "a pass was cut short since");
+    }
+
+    /// A phone that's there for a few minutes at a time, as an iPhone is: every photo
+    /// comes once, whenever the connection ends, and new and edited ones in between too.
+    #[test]
+    fn a_thousand_photos_over_several_days_come_once_each() {
+        const MINUTE: i64 = 60_000;
+        let mut library: Vec<PhotoItem> = (0..1_000).map(|n| item(&format!("p{n}"), n, false)).collect();
+        let mut b = DeviceBackup { enabled: true, ..Default::default() };
+        let mut copies: HashMap<(String, Option<i64>), usize> = HashMap::new();
+        let mut rest: Vec<PhotoItem> = Vec::new();
+        let mut now = 1_790_000_000_000;
+        let mut added = 1_000;
+        // (Minutes until the next visit, items it has time for, new photos before it.)
+        let days = [(30, 7, 0), (600, 250, 3), (30, 0, 0), (900, 190, 40), (45, 400, 0), (1_500, 60, 5)];
+        let visits = days.iter().chain(&[(20, 90, 12), (700, 5, 260), (30, 2_000, 1), (30, 2_000, 0)]);
+        for (visit, &(wait, room, new)) in visits.enumerate() {
+            now += wait * MINUTE;
+            for _ in 0..new {
+                library.push(item(&format!("p{added}"), added, false));
+                added += 1;
+            }
+            if visit == 4 {
+                library[0].edited = Some(now);
+            }
+            library.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| b.id.cmp(&a.id)));
+
+            let mut room = room;
+            let mut copy = |items: Vec<PhotoItem>, b: &mut DeviceBackup| -> Vec<PhotoItem> {
+                let mut items = new_on_page(&items, &b.done, &left_for_later(b, now), b.videos).0;
+                let cut = items.len().min(room);
+                let left = items.split_off(cut);
+                room -= cut;
+                for item in items {
+                    *copies.entry((item.id.clone(), item.edited)).or_default() += 1;
+                    let listed = Some((item.date, item.name.clone()));
+                    let done = Done { size: item.size, listed, edited: item.edited, live: item.live };
+                    b.done.insert(item.id, done);
+                }
+                left
+            };
+            rest = copy(std::mem::take(&mut rest), &mut b);
+            if !rest.is_empty() {
+                // The app on the PC was closed too: what a pass still had to copy is forgotten.
+                if visit == 5 {
+                    rest.clear();
+                }
+                continue;
+            }
+            let mut search = Search::new(&b, now);
+            while search.goes_on() {
+                let page: Vec<PhotoItem> = library
+                    .iter()
+                    .filter(|i| search.before.as_ref().is_none_or(|(date, id)| (i.date, &i.id) < (*date, id)))
+                    .take(PAGE as usize)
+                    .cloned()
+                    .collect();
+                search.take(&page, &b);
+            }
+            if search.complete {
+                search.looked_at_everything(&mut b, now);
+            }
+            b.behind |= !search.todo.is_empty();
+            rest = copy(search.todo, &mut b);
+            if rest.is_empty() {
+                b.behind = false;
+            }
+        }
+        assert!(!b.behind && rest.is_empty());
+        for item in &library {
+            let times = copies.get(&(item.id.clone(), item.edited)).copied();
+            assert_eq!(times, Some(1), "{} of {}", item.id, item.date);
+        }
+        // The edited one may have come as it was before too; nothing else did.
+        assert!(copies.len() <= library.len() + 1);
+    }
+
+    #[test]
+    fn deleted_photos_arent_tried_for_ever() {
+        let mut b = DeviceBackup::default();
+        record_failure(&mut b, "gone", 0);
+        record_failure(&mut b, "there", 0);
+        let mut search = Search::new(&b, 1);
+        search.take(&[item("there", 1, false)], &b);
+        assert!(search.complete);
+        search.looked_at_everything(&mut b, 1);
+        assert_eq!(b.retries.keys().collect::<Vec<_>>(), ["there"]);
+    }
+
+    #[test]
+    fn a_live_photo_brings_its_video_when_videos_are_backed_up() {
+        let live = PhotoItem { live: true, ..item("a", 3, false) };
+        let page = std::slice::from_ref(&live);
+        let none = HashSet::new();
+        let backed_up = |live| -> HashMap<String, Done> {
+            [("a".to_owned(), Done { size: 10, listed: None, edited: None, live })].into()
+        };
+        assert!(new_on_page(page, &backed_up(false), &none, false).0.is_empty(), "photos only");
+        assert_eq!(new_on_page(page, &backed_up(false), &none, true).0, page, "videos were turned on since");
+        assert!(new_on_page(page, &backed_up(true), &none, true).0.is_empty());
+
+        let dir = tempfile::tempdir().unwrap();
+        let (photo, video) = (dir.path().join("x.heic"), dir.path().join("x.mov"));
+        std::fs::write(&photo, b"photo").unwrap();
+        std::fs::write(&video, b"video").unwrap();
+        let item = Pending { name: "IMG_1.HEIC".into(), date: 1_710_500_000_000, ..Pending::from(&live) };
+        let folder = dir.path().join("Backup");
+        assert_eq!(file_all(&[photo, video], &folder, &item).unwrap(), 5);
+        let month = folder.join("2024").join("03");
+        assert_eq!(std::fs::read(month.join("IMG_1.HEIC")).unwrap(), b"photo");
+        assert_eq!(std::fs::read(month.join("IMG_1.mov")).unwrap(), b"video");
+    }
+
+    #[test]
+    fn the_phone_hears_how_its_backup_goes() {
+        let step = |b: &DeviceBackup, activity: Option<Activity>, wanted| {
+            state_for_phone(Some(b), activity.as_ref(), wanted).step
+        };
+        assert_eq!(state_for_phone(None, None, true), PhotoBackupState::default(), "never turned on");
+        let mut b = DeviceBackup::default();
+        assert_eq!(step(&b, Some(Activity::Idle), true), PhotoBackupStep::Off);
+        b.enabled = true;
+        assert_eq!(step(&b, None, false), PhotoBackupStep::Waiting, "not looked yet since the start");
+        assert_eq!(step(&b, Some(Activity::Idle), false), PhotoBackupStep::Done);
+        assert_eq!(step(&b, Some(Activity::Idle), true), PhotoBackupStep::Waiting, "asked to look again");
+        assert_eq!(step(&b, Some(Activity::Looking), true), PhotoBackupStep::Looking);
+        assert_eq!(step(&b, Some(Activity::WaitingForWifi), false), PhotoBackupStep::Wifi);
+        let full = Activity::Problem { step: PhotoBackupStep::Full, text: "Full".into() };
+        assert_eq!(step(&b, Some(full.clone()), false), PhotoBackupStep::Full);
+        assert_eq!(step(&b, Some(full), true), PhotoBackupStep::Waiting);
+
+        b.videos = true;
+        b.finished_ms = 1_790_000_000_123;
+        b.done.insert("media:1".into(), Done { size: 1, listed: None, edited: None, live: false });
+        record_failure(&mut b, "media:2", 0);
+        assert_eq!(
+            state_for_phone(Some(&b), Some(&Activity::Copying { left: 7 }), false),
+            PhotoBackupState {
+                step: PhotoBackupStep::Copying,
+                videos: true,
+                left: 7,
+                copied: 1,
+                held: 1,
+                finished: Some(1_790_000_000),
+            }
+        );
     }
 
     #[test]
@@ -1464,7 +1906,8 @@ mod tests {
         std::fs::create_dir_all(&staging).unwrap();
         // 2024-03-15 12:00 UTC: March in every time zone.
         let date = 1_710_504_000_000;
-        let pending = Pending { id: "1".into(), name: "IMG_1.jpg".into(), size: 5, date };
+        let pending =
+            Pending { id: "1".into(), name: "IMG_1.jpg".into(), size: 5, date, edited: None, live: false };
 
         let staged = staging.join("IMG_1.jpg");
         std::fs::write(&staged, b"first").unwrap();
@@ -1487,14 +1930,16 @@ mod tests {
         std::fs::remove_file(folder.join("2024").join("03").join("IMG_1 (2).jpg")).unwrap();
 
         // A different file with that name: both kept.
-        let other = Pending { id: "2".into(), name: "IMG_1.jpg".into(), size: 6, date };
+        let other =
+            Pending { id: "2".into(), name: "IMG_1.jpg".into(), size: 6, date, edited: None, live: false };
         std::fs::write(&staged, b"second").unwrap();
         place(&staged, &folder, &other).unwrap();
         assert_eq!(std::fs::read(folder.join("2024").join("03").join("IMG_1 (2).jpg")).unwrap(), b"second");
 
         // The phone's list gave another size (edited since it was indexed):
         // what the finished transfer brought is kept, at its own size.
-        let stale = Pending { id: "3".into(), name: "IMG_3.jpg".into(), size: 100, date };
+        let stale =
+            Pending { id: "3".into(), name: "IMG_3.jpg".into(), size: 100, date, edited: None, live: false };
         let edited = staging.join("IMG_3.jpg");
         std::fs::write(&edited, b"edited").unwrap();
         assert_eq!(place(&edited, &folder, &stale).unwrap(), 6);
@@ -1526,12 +1971,20 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let device = DeviceId([7; 32]);
         let mut backup = DeviceBackup { enabled: true, videos: true, full_scan_ms: 42, ..Default::default() };
-        let done = Done { size: 1_234, listed: Some((5, "a.jpg".into())) };
+        let done = Done { size: 1_234, listed: Some((5, "a.jpg".into())), edited: None, live: false };
         append_done(dir.path(), device, "media:1", &done).unwrap();
         backup.done.insert("media:1".into(), done);
-        backup
-            .pending
-            .insert("t1".into(), Pending { id: "media:2".into(), name: "a.jpg".into(), size: 9, date: 5 });
+        backup.pending.insert(
+            "t1".into(),
+            Pending {
+                id: "media:2".into(),
+                name: "a.jpg".into(),
+                size: 9,
+                date: 5,
+                edited: None,
+                live: false,
+            },
+        );
         save_to(dir.path(), device, &backup).unwrap();
         std::fs::write(dir.path().join("not-a-device.json"), b"{}").unwrap();
         std::fs::write(dir.path().join("notes.txt"), b"x").unwrap();

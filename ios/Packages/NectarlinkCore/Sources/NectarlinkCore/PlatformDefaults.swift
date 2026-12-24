@@ -47,6 +47,9 @@ extension Platform {
         limit: UInt32
     ) throws -> [PhotoItem] { throw ReadFailure.Failed(reason: "not on an iPhone") }
     public func photosLimited() -> Bool { false }
+    public func openLiveVideo(id _: String) -> FileToSend? { nil }
+    public func photosOpenSlowly() -> Bool { false }
+    public func photoFileDone(path _: String) {}
     public func photoThumbs(ids: [String]) -> [PhotoThumb] { [] }
     public func photoDelete(ids: [String]) -> UInt32 { 0 }
 

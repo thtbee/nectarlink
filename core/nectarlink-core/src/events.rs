@@ -229,6 +229,24 @@ pub enum NodeEvent {
     PhotosChanged {
         device: DeviceId,
     },
+    /// A phone asked for its photos to be backed up now; how that goes is told with
+    /// [`Node::tell_photo_backup`](crate::Node::tell_photo_backup).
+    PhotoBackupWanted {
+        device: DeviceId,
+    },
+    /// How a PC's backup of this phone's photos is going.
+    PhotoBackup {
+        device: DeviceId,
+        state: crate::PhotoBackupState,
+    },
+    /// A photo for a PC's backup is on its way, instead of a [`Transfer`](Self::Transfer)
+    /// for it: `sent` of `total` bytes. `over` when it ended, however it did.
+    PhotoBackupSending {
+        device: DeviceId,
+        sent: u64,
+        total: u64,
+        over: bool,
+    },
     /// A call on a phone rang, was answered or ended.
     Call {
         device: DeviceId,

@@ -282,6 +282,10 @@ impl AppState {
             NodeEvent::ClipboardReceived { .. }
             | NodeEvent::PhotoAdded { .. }
             | NodeEvent::PhotosChanged { .. }
+            // crate::photo_backup
+            | NodeEvent::PhotoBackupWanted { .. }
+            | NodeEvent::PhotoBackup { .. }
+            | NodeEvent::PhotoBackupSending { .. }
             | NodeEvent::Call { .. }
             | NodeEvent::CallLogChanged { .. }
             | NodeEvent::ContactsChanged { .. }

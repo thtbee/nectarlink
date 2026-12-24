@@ -114,103 +114,103 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink uses the camera to scan the code on your PC, and to scan paper you send to it. Nothing is recorded."
+            "value" : "NectarLink uses the camera to scan the code on your PC, to take photos and scan paper for it, and to be its webcam."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يستخدم NectarLink الكاميرا لمسح الرمز الظاهر على الكمبيوتر، ولمسح الأوراق التي ترسلها إليه. لا يُسجَّل أي شيء."
+            "value" : "يستخدم NectarLink الكاميرا لمسح الرمز على الكمبيوتر، ولالتقاط الصور ومسح الأوراق له، وليكون كاميرا الويب الخاصة به."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink nutzt die Kamera, um den Code auf deinem PC zu scannen und Papier, das du an ihn sendest. Es wird nichts aufgenommen."
+            "value" : "NectarLink nutzt die Kamera, um den Code auf deinem PC zu scannen, für ihn Fotos aufzunehmen und Papier zu scannen und um seine Webcam zu sein."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink usa la cámara para escanear el código de tu PC y los papeles que le envías. No se graba nada."
+            "value" : "NectarLink usa la cámara para escanear el código de tu PC, hacer fotos y escanear papeles para él, y ser su cámara web."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‏NectarLink از دوربین برای اسکن کد روی کامپیوتر و کاغذهایی که به آن می‌فرستید استفاده می‌کند. چیزی ضبط نمی‌شود."
+            "value" : "‏NectarLink از دوربین برای اسکن کد روی کامپیوتر، گرفتن عکس و اسکن کاغذ برای آن، و به‌عنوان وب‌کم آن استفاده می‌کند."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink utilise l'appareil photo pour scanner le code affiché sur votre PC et les papiers que vous lui envoyez. Rien n'est enregistré."
+            "value" : "NectarLink utilise la caméra pour scanner le code sur votre PC, prendre des photos et numériser des papiers pour lui, et lui servir de webcam."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink memakai kamera untuk memindai kode di PC Anda dan kertas yang Anda kirim ke sana. Tidak ada yang direkam."
+            "value" : "NectarLink memakai kamera untuk memindai kode di PC, mengambil foto dan memindai kertas untuknya, serta menjadi webcam-nya."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PCに表示されたコードと、PCに送る書類をスキャンするためにカメラを使います。記録されるものはありません。"
+            "value" : "NectarLinkは、PCのコードの読み取り、PC用の写真撮影と書類のスキャン、PCのウェブカメラとしてカメラを使用します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PC에 표시된 코드와 PC로 보낼 문서를 스캔하는 데 카메라를 사용합니다. 아무것도 녹화되지 않습니다."
+            "value" : "NectarLink는 PC의 코드를 스캔하고, PC로 보낼 사진을 찍고 문서를 스캔하며, PC의 웹캠으로 쓰기 위해 카메라를 사용합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink używa aparatu do skanowania kodu na komputerze i dokumentów, które do niego wysyłasz. Nic nie jest nagrywane."
+            "value" : "NectarLink używa aparatu, aby skanować kod na komputerze, robić dla niego zdjęcia i skanować papiery oraz być jego kamerą internetową."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O NectarLink usa a câmera para ler o código no seu PC e digitalizar papéis que você envia para ele. Nada é gravado."
+            "value" : "O NectarLink usa a câmera para escanear o código no seu PC, tirar fotos e escanear papéis para ele e ser a webcam dele."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink использует камеру, чтобы сканировать код на ПК и бумаги, которые вы на него отправляете. Ничего не записывается."
+            "value" : "NectarLink использует камеру, чтобы сканировать код на ПК, делать для него фото и сканы и быть его веб-камерой."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink, kamerayı bilgisayarınızdaki kodu ve bilgisayarınıza gönderdiğiniz kâğıtları taramak için kullanır. Hiçbir şey kaydedilmez."
+            "value" : "NectarLink kamerayı bilgisayarınızdaki kodu taramak, onun için fotoğraf çekip kağıt taramak ve web kamerası olmak için kullanır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink використовує камеру, щоб сканувати код на ПК і папери, які ви на нього надсилаєте. Нічого не записується."
+            "value" : "NectarLink використовує камеру, щоб сканувати код на ПК, робити для нього фото та скани й бути його вебкамерою."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink dùng camera để quét mã trên PC và quét giấy tờ bạn gửi tới PC. Không có gì được ghi lại."
+            "value" : "NectarLink dùng máy ảnh để quét mã trên PC, chụp ảnh và quét giấy cho PC, và làm webcam của PC."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink使用相机扫描电脑上的配对码，以及你要发送到电脑的纸质文件。不会录制任何内容。"
+            "value" : "NectarLink使用相机扫描电脑上的配对码、为电脑拍照和扫描纸张，并用作电脑的摄像头。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink 使用相機掃描電腦上的配對碼，以及你要傳送到電腦的紙本文件。不會錄製任何內容。"
+            "value" : "NectarLink 使用相機掃描電腦上的配對碼、為電腦拍照和掃描紙張，並用作電腦的網路攝影機。"
           }
         }
       }
@@ -542,103 +542,103 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink listens while you speak text for your PC."
+            "value" : "NectarLink listens while you dictate text, record a voice note, or use your iPhone as your PC's microphone."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يستمع NectarLink أثناء إملائك نصًا للكمبيوتر."
+            "value" : "يستمع NectarLink عندما تملي نصًا أو تسجل ملاحظة صوتية أو تستخدم الـ iPhone كميكروفون للكمبيوتر."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink hört zu, während du deinem PC Text diktierst."
+            "value" : "NectarLink hört zu, während du Text diktierst, eine Sprachnotiz aufnimmst oder dein iPhone als Mikrofon deines PCs verwendest."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink escucha mientras dictas texto para tu PC."
+            "value" : "NectarLink escucha mientras dictas texto, grabas una nota de voz o usas tu iPhone como micrófono de tu PC."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "وقتی متنی را برای کامپیوترتان می‌گویید، NectarLink گوش می‌دهد."
+            "value" : "وقتی متنی دیکته می‌کنید، یادداشت صوتی ضبط می‌کنید یا iPhone را میکروفون کامپیوترتان می‌کنید، NectarLink گوش می‌دهد."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink écoute pendant que vous dictez du texte à votre PC."
+            "value" : "NectarLink écoute quand vous dictez du texte, enregistrez une note vocale ou utilisez votre iPhone comme micro de votre PC."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink mendengarkan saat Anda mendiktekan teks untuk PC."
+            "value" : "NectarLink mendengarkan saat Anda mendikte teks, merekam catatan suara, atau memakai iPhone sebagai mikrofon PC."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PCへの音声入力中に、マイクで声を聞き取ります。"
+            "value" : "NectarLinkは、テキストの音声入力中、音声メモの録音中、iPhoneをPCのマイクとして使用中に音声を聞き取ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PC에 입력할 텍스트를 말하는 동안 마이크로 듣습니다."
+            "value" : "텍스트를 받아쓰거나 음성 메모를 녹음하거나 iPhone을 PC의 마이크로 사용할 때 NectarLink가 소리를 듣습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink słucha, gdy dyktujesz tekst na komputer."
+            "value" : "NectarLink słucha, gdy dyktujesz tekst, nagrywasz notatkę głosową lub używasz iPhone'a jako mikrofonu komputera."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O NectarLink escuta enquanto você dita texto para o seu PC."
+            "value" : "O NectarLink escuta enquanto você dita texto, grava uma nota de voz ou usa o iPhone como microfone do seu PC."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink слушает, пока вы диктуете текст для ПК."
+            "value" : "NectarLink слушает, когда вы диктуете текст, записываете голосовую заметку или используете iPhone как микрофон ПК."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink, bilgisayarınıza metin dikte ederken sizi dinler."
+            "value" : "NectarLink; metin yazdırırken, sesli not kaydederken veya iPhone'unuzu bilgisayarınızın mikrofonu olarak kullanırken dinler."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink слухає, поки ви диктуєте текст для ПК."
+            "value" : "NectarLink слухає, коли ви диктуєте текст, записуєте голосову нотатку або використовуєте iPhone як мікрофон ПК."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink nghe khi bạn đọc văn bản cho PC."
+            "value" : "NectarLink nghe khi bạn đọc văn bản, ghi âm ghi chú thoại hoặc dùng iPhone làm micrô của PC."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当你为电脑口述文字时，NectarLink会使用麦克风聆听。"
+            "value" : "当你听写文本、录制语音备忘或将iPhone用作电脑的麦克风时，NectarLink会收听声音。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當你為電腦口述文字時，NectarLink 會使用麥克風聆聽。"
+            "value" : "當你聽寫文字、錄製語音備忘或將 iPhone 用作電腦的麥克風時，NectarLink 會收聽聲音。"
           }
         }
       }
