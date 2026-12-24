@@ -34,8 +34,10 @@ struct PCOfflineNotice: View {
     var body: some View {
         let isConnecting = pc.connection == .connecting
         VStack(alignment: .leading, spacing: NLSpace.sm) {
-            NLStateLine(isConnecting ? .connecting : .offline)
-            NLText(isConnecting ? String(localized: "pc.connecting", defaultValue: "Connecting to \(pc.name).") : String(localized: "pc.offline", defaultValue: "\(pc.name) is offline."), .callout)
+            HStack(alignment: .firstTextBaseline, spacing: NLSpace.xs) {
+                NLStateDot(isConnecting ? .connecting : .offline)
+                NLText(isConnecting ? String(localized: "pc.connecting", defaultValue: "Connecting to \(pc.name).") : String(localized: "pc.offline", defaultValue: "\(pc.name) is offline."), .callout)
+            }
             HStack(spacing: NLSpace.xs) {
                 if !isConnecting {
                     NLButton(String(localized: "pc.reconnect", defaultValue: "Reconnect"), kind: .secondary, size: .compact, isLoading: isTrying) {
@@ -43,7 +45,7 @@ struct PCOfflineNotice: View {
                     }
                     .accessibilityIdentifier("reconnect")
                 }
-                if pc.canWake {
+                if pc.canWake, model.localNetwork == .ok {
                     NLButton(String(localized: "pc.wake", defaultValue: "Wake"), icon: .wake, kind: .outline, size: .compact) {
                         run { await model.wake(pc.id) }
                     }

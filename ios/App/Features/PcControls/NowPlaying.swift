@@ -39,25 +39,32 @@ private struct PlayerCard: View {
     @State private var saidAt = Date.now
     @State private var seeking: Double?
     @State private var art: Image?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var artSize: CGFloat = 56
 
     var body: some View {
         NLCard {
-            HStack(spacing: NLSpace.sm) {
+            // The largest text has the whole width for the words, under the cover.
+            let isLarge = typeSize.isAccessibilitySize
+            (isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: NLSpace.sm)) : AnyLayout(HStackLayout(spacing: NLSpace.sm))) {
                 cover
                 VStack(alignment: .leading, spacing: 2) {
-                    NLText(player.title ?? player.app, .headline, isName: true).lineLimit(2)
+                    NLText(player.title ?? player.app, .headline, isName: true).lineLimit(isLarge ? 5 : 2)
                     if let artist = player.artist, !artist.isEmpty {
-                        NLText(artist, .callout, isName: true).foregroundStyle(ink.secondary).lineLimit(1)
+                        NLText(artist, .callout, isName: true).foregroundStyle(ink.secondary).lineLimit(isLarge ? 3 : 1)
                     }
                     NLText(String(localized: "playing.where", defaultValue: "\(player.app) on \(pc.name)"), .footnote, isName: true)
                         .foregroundStyle(ink.secondary)
-                        .lineLimit(1)
+                        .lineLimit(isLarge ? 3 : 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                if isCompact { playButton }
-                if isCompact, can(.next) { button(.next, .next, Self.nextLabel) }
+                if isCompact {
+                    HStack(spacing: NLSpace.sm) {
+                        playButton
+                        if can(.next) { button(.next, .next, Self.nextLabel) }
+                    }
+                }
             }
             if !isCompact {
                 position

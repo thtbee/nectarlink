@@ -101,7 +101,8 @@ private let themes: [NLTheme] = [false, true].flatMap { dark in
     @Test func capitalsAreForShortLabels() {
         #expect(Typesetting(.label, "Now playing", look: .graphite).capitals)
         #expect(!Typesetting(.label, "Now playing", look: .bloom).capitals)
-        #expect(!Typesetting(.label, "A label that goes on", look: .graphite).capitals)
+        #expect(Typesetting(.label, "What this PC may use", look: .graphite).capitals)
+        #expect(!Typesetting(.label, "A label that goes on and on like a sentence", look: .graphite).capitals)
         #expect(!Typesetting(.label, "Bee's PC", look: .graphite, isName: true).capitals)
         #expect(!Typesetting(.label, "Сейчас играет", look: .graphite).capitals)
         #expect(!Typesetting(.headline, "Send", look: .graphite).capitals)

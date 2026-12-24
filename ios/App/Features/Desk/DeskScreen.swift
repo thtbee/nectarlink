@@ -24,6 +24,9 @@ struct DeskScreen: View {
     @State private var place: Place?
     @State private var light = DeskLight()
     @State private var battery = DeskBattery()
+    /// What the reminder and the controls take of the screen: the clock keeps clear of both.
+    @State private var reminderHeight = 0.0
+    @State private var trayHeight = 0.0
 
     private enum Opened: Identifiable {
         case tasks, style
@@ -41,18 +44,24 @@ struct DeskScreen: View {
         TimelineView(.everyMinute) { context in
             let now = context.date
             GeometryReader { space in
+                let due = store.due(at: now)
+                let top = due == nil ? 0 : reminderHeight, bottom = isAwake ? trayHeight : 0
                 ZStack(alignment: .bottom) {
                     background.ignoresSafeArea()
                     DeskFace(
-                        style: style, tasks: visibleTasks(at: now), isNight: night.isNight, isSideways: height == .compact, room: space.size, now: now,
+                        style: style, tasks: visibleTasks(at: now), isNight: night.isNight, isSideways: height == .compact,
+                        room: CGSize(width: space.size.width, height: max(space.size.height - top - bottom, 0)), now: now,
                         pc: model.pc, battery: battery, isAwake: isAwake
                     ) { store.toggle($0) }
                         .offset(reduceMotion ? .zero : DeskDrift.offset(minute: Int(now.timeIntervalSince1970 / 60)))
                         .animation(reduceMotion ? nil : .easeInOut(duration: 1.6), value: now)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if let due = store.due(at: now) {
+                        .padding(.top, top)
+                        .padding(.bottom, bottom)
+                    if let due {
                         DeskReminder(task: due, now: now, isNight: night.isNight) { store.answer(due.id) } snooze: { store.snooze(due.id) } done: { store.toggle(due.id) }
                             .padding(NLSpace.md)
+                            .onGeometryChange(for: Double.self) { $0.size.height } action: { reminderHeight = $0 }
                             .frame(maxHeight: .infinity, alignment: .top)
                             .transition(.opacity)
                     }
@@ -64,6 +73,7 @@ struct DeskScreen: View {
                         )
                         .padding(.horizontal, NLSpace.sm)
                         .padding(.bottom, NLSpace.xs)
+                        .onGeometryChange(for: Double.self) { $0.size.height } action: { trayHeight = $0 }
                         .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in touched = .now })
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
@@ -249,7 +259,7 @@ private struct DeskFace: View {
     @Environment(\.nlTheme) private var theme
 
     var body: some View {
-        let hasCompany = !tasks.isEmpty && !(isAwake && !isSideways)
+        let hasCompany = !tasks.isEmpty && !isAwake
         Group {
             if isSideways {
                 HStack(spacing: NLSpace.lg) {
@@ -264,8 +274,6 @@ private struct DeskFace: View {
                 }
             }
         }
-        .padding(.bottom, isAwake && !isSideways ? 180 : 0)
-        .opacity(isAwake && isSideways ? 0.25 : 1)
         .foregroundStyle(ink)
     }
 
@@ -300,10 +308,11 @@ private struct DeskFace: View {
         .accessibilityElement()
         .accessibilityLabel(Text(now, style: .time))
         .accessibilityIdentifier("desk.time")
-        if style.showsDate {
+        // On its side there's only room for the time over the controls.
+        if style.showsDate, !(isAwake && isSideways) {
             NLText(now.formatted(.dateTime.weekday(.wide).day().month(.wide)), .title).foregroundStyle(ink.opacity(0.85))
         }
-        line
+        if !(isAwake && isSideways) { line }
     }
 
     /// Seconds and AM or PM, small beside the time.
@@ -412,8 +421,8 @@ private struct DeskTaskLines: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                // A sleepy hand ticks nothing.
-                .disabled(isNight)
+                // A sleepy hand ticks nothing. Not `disabled`, which would dim it once more.
+                .allowsHitTesting(!isNight)
                 .accessibilityAddTraits(task.isDone ? .isSelected : [])
             }
             if open > rows {
@@ -478,14 +487,20 @@ private struct DeskReminder: View {
 
     var body: some View {
         NLCard(.hero) {
-            NLText(task.text, .headline, isName: true).lineLimit(3)
-            if let due = task.shownTime() { NLText(DeskTasks.text(due, at: now), .callout) }
+            HStack(alignment: .top, spacing: NLSpace.sm) {
+                VStack(alignment: .leading, spacing: NLSpace.xxs) {
+                    NLText(task.text, .headline, isName: true).lineLimit(3)
+                    if let due = task.shownTime() { NLText(DeskTasks.text(due, at: now), .callout) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                NLIconButton(.close, label: String(localized: "desk.away", defaultValue: "Put it away"), action: away)
+                    .accessibilityIdentifier("desk.reminder.away")
+            }
             NLWrap {
                 // At night there's no Done, so a sleepy hand can't tick it.
                 if !isNight { NLButton(String(localized: "desk.done", defaultValue: "Done"), size: .compact, action: done).accessibilityIdentifier("desk.reminder.done") }
                 NLButton(String(localized: "desk.snooze", defaultValue: "In 10 minutes"), kind: .secondary, size: .compact, action: snooze)
                     .accessibilityIdentifier("desk.reminder.snooze")
-                NLButton(String(localized: "desk.away", defaultValue: "Put it away"), kind: .plain, size: .compact, action: away)
             }
         }
         .frame(maxWidth: 420)

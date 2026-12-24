@@ -143,6 +143,7 @@ private struct ReportWriting: View {
     @Bindable var report: ReportModel
     @Environment(Router.self) private var router
     @Environment(\.nlTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NLScreen(String(localized: "report.title", defaultValue: "Report a problem")) {
@@ -172,7 +173,12 @@ private struct ReportWriting: View {
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(String(localized: "reports.title", defaultValue: "Your reports")) { router.open(.yourReports) }
+                // The largest text leaves no room for the words beside the page's own title.
+                if typeSize.isAccessibilitySize {
+                    Button(String(localized: "reports.title", defaultValue: "Your reports"), systemImage: NLIcon.timeline.systemName) { router.open(.yourReports) }
+                } else {
+                    Button(String(localized: "reports.title", defaultValue: "Your reports")) { router.open(.yourReports) }
+                }
             }
         }
     }
@@ -192,42 +198,11 @@ private struct ReportReading: View {
 
     var body: some View {
         NLScreen(String(localized: "report.yours", defaultValue: "Your report")) {
-            NLText(String(localized: "report.public", defaultValue: "This is everything in the report. It will be public. It has no names, messages, files, numbers or addresses from NectarLink, only what you wrote yourself."), .callout)
-            if reportLooksLikeContact(text: report.draft.text) || reportLooksLikeContact(text: report.draft.otherArea) {
-                NLNotice(String(localized: "report.contact", defaultValue: "What you wrote looks like it has an email address or phone number in it. Reports are public, so go back and take it out unless you mean to share it."), kind: .warning)
-                    .accessibilityIdentifier("report.contact")
-            }
-            NLSection(String(localized: "report.parts", defaultValue: "What's in it")) {
-                ForEach(Self.parts, id: \.self) { part in
-                    NLToggleRow(name(part), isOn: Binding(get: { report.draft.parts.contains(part) }, set: { _ in report.toggle(part) }))
-                }
-            }
-            .disabled(report.sending == .going)
-            ForEach(peerNotes, id: \.self) { note in
-                NLText(note, .footnote).foregroundStyle(theme.colors.textSecondary)
-            }
-            if report.couldNotMake {
-                NLErrorLine(String(localized: "report.not_made", defaultValue: "The report couldn't be made. Go back and try again."))
-            } else {
-                NLCard {
-                    if report.isMaking {
-                        NLSpinner().frame(maxWidth: .infinity)
-                    }
-                    Text(verbatim: report.text)
-                        .font(.caption2.monospaced())
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .environment(\.layoutDirection, .leftToRight)
-                        .accessibilityIdentifier("report.preview")
-                }
-            }
-            outcome
-            VStack(spacing: NLSpace.xs) {
-                NLButton(String(localized: "report.send", defaultValue: "Send"), icon: .send, isLoading: report.sending == .going, fills: true) { report.send() }
-                    .disabled(!isReady || !(report.sending.canSend || report.sending == .going))
-                    .accessibilityIdentifier("report.send")
+            if isSent {
+                outcome
                 NLButton(String(localized: "history.copy", defaultValue: "Copy"), icon: .copy, kind: .secondary, fills: true) { copy() }
-                    .disabled(!isReady)
+            } else {
+                reading
             }
         }
         .navigationBarBackButtonHidden()
@@ -240,6 +215,51 @@ private struct ReportReading: View {
             }
         }
         .nlToast($message)
+    }
+
+    /// It's on its way: nothing on this page can change it any more.
+    private var isSent: Bool {
+        if case .done = report.sending { !report.sending.canSend } else { false }
+    }
+
+    @ViewBuilder private var reading: some View {
+        NLText(String(localized: "report.public", defaultValue: "This is everything in the report. It will be public. It has no names, messages, files, numbers or addresses from NectarLink, only what you wrote yourself."), .callout)
+        if reportLooksLikeContact(text: report.draft.text) || reportLooksLikeContact(text: report.draft.otherArea) {
+            NLNotice(String(localized: "report.contact", defaultValue: "What you wrote looks like it has an email address or phone number in it. Reports are public, so go back and take it out unless you mean to share it."), kind: .warning)
+                .accessibilityIdentifier("report.contact")
+        }
+        NLSection(String(localized: "report.parts", defaultValue: "What's in it")) {
+            ForEach(Self.parts, id: \.self) { part in
+                NLToggleRow(name(part), isOn: Binding(get: { report.draft.parts.contains(part) }, set: { _ in report.toggle(part) }))
+            }
+        }
+        .disabled(report.sending == .going)
+        ForEach(peerNotes, id: \.self) { note in
+            NLText(note, .footnote).foregroundStyle(theme.colors.textSecondary)
+        }
+        if report.couldNotMake {
+            NLErrorLine(String(localized: "report.not_made", defaultValue: "The report couldn't be made. Go back and try again."))
+        } else {
+            NLCard {
+                if report.isMaking {
+                    NLSpinner().frame(maxWidth: .infinity)
+                }
+                Text(verbatim: report.text)
+                    .font(.caption2.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier("report.preview")
+            }
+        }
+        outcome
+        VStack(spacing: NLSpace.xs) {
+            NLButton(String(localized: "report.send", defaultValue: "Send"), icon: .send, isLoading: report.sending == .going, fills: true) { report.send() }
+                .disabled(!isReady || !(report.sending.canSend || report.sending == .going))
+                .accessibilityIdentifier("report.send")
+            NLButton(String(localized: "history.copy", defaultValue: "Copy"), icon: .copy, kind: .secondary, fills: true) { copy() }
+                .disabled(!isReady)
+        }
     }
 
     private var isReady: Bool { !report.isMaking && !report.text.isEmpty }
