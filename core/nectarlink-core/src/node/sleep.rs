@@ -534,8 +534,10 @@ impl Node {
         }
         let turn = shared.sleep.next_turn();
         shared.sleep.suspended.store(true, std::sync::atomic::Ordering::Release);
+        // Before the dials are given up, which ends their connections without that reason:
+        // the other device may count one of them as a session already.
+        let handshakes = shared.close_all_handshakes();
         shared.restart_dials(false);
-        shared.close_all_handshakes();
 
         let closing = until.checked_sub(CLOSING_TIME.min(deadline / 2)).unwrap_or(until);
         tokio::select! {
@@ -562,7 +564,7 @@ impl Node {
         stop_lan_discovery(shared);
         shared.system_announcement_changed();
         shared.localsend.stop(shared);
-        if sessions > 0 {
+        if sessions + handshakes > 0 {
             tokio::time::sleep_until(until.min(tokio::time::Instant::now() + LAST_PACKET)).await;
         }
         let for_store = shared.clone();
