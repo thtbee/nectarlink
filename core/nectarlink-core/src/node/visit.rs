@@ -209,7 +209,9 @@ impl ProtocolHandler for VisitProtocol {
         let peer = crate::device_id(&conn.remote_id());
         if !shared.store.is_paired(&peer).unwrap_or(false) {
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
-            return Err(AcceptError::from_err(Error::NotPaired));
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         }
         if !shared.doorbell_is_set(&peer) {
             tracing::debug!(peer = %peer.short(), "refusing a visit: no doorbell is set up with this device");

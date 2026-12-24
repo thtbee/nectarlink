@@ -264,6 +264,7 @@ async fn a_flood_of_strangers_holds_up_no_visit() {
     let (visit, ()) = tokio::join!(r.visit(), strangers);
     assert_eq!(visit.unwrap().received, 1);
     assert_eq!(r.links(), [link(1)]);
+    assert_eq!(warnings_about_strangers(), Vec::<String>::new(), "nor do they fill the log");
 }
 
 /// iOS starts the app in the background: the node starts asleep, visits, and wakes when
