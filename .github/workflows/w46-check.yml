@@ -79,7 +79,7 @@ jobs:
       - name: Tests
         if: needs.changes.outputs.core == 'true'
         shell: bash
-        run: cargo test --locked $CORE_CRATES
+        run: cargo test --locked --no-fail-fast $CORE_CRATES
       # Test builds stay on 127.0.0.1; these need mDNS or a default route.
       - name: Tests on the real network
         if: needs.changes.outputs.core == 'true'
@@ -123,7 +123,7 @@ jobs:
       # The Android app's Kotlin bindings change only when the ffi surface
       # does, on purpose (core/nectarlink-ffi/kotlin-bindings.sha256).
       - name: The ffi's Kotlin bindings are the recorded ones
-        if: matrix.os == 'ubuntu-latest' && needs.changes.outputs.core == 'true'
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
         run: python3 core/nectarlink-ffi/check-bindings.py
       - name: Build and package the Linux ARM64 CLI
         if: matrix.os == 'ubuntu-24.04-arm'
@@ -132,7 +132,7 @@ jobs:
           cargo build --locked --release -p nectarlink-cli
           bash desktop/packaging/linux/build-cli-tarball.sh "$version"
       - name: Generated files are up to date
-        if: matrix.os == 'ubuntu-latest'
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
         run: |
           cargo xtask tokens --check
           cargo xtask strings --check
