@@ -30,17 +30,17 @@ struct WebcamChoiceTests {
     @Test func itEasesAtOnceAndGoesBackSlowly() {
         var cooling = WebcamCooling()
         let now = ContinuousClock.now
-        #expect(cooling.felt(.warm, at: now))
-        #expect(!cooling.felt(.warm, at: now + .seconds(5)))
-        #expect(!cooling.felt(.cool, at: now + .seconds(10)))
-        // Warm again in between: the wait starts over.
-        #expect(!cooling.felt(.warm, at: now + .seconds(100)))
-        #expect(!cooling.felt(.cool, at: now + .seconds(110)))
-        #expect(!cooling.felt(.cool, at: now + .seconds(280)))
-        #expect(cooling.heat == .warm)
-        #expect(cooling.felt(.cool, at: now + .seconds(291)))
-        #expect(cooling.heat == .cool)
-        #expect(cooling.felt(.hot, at: now + .seconds(292)))
+        func feel(_ heat: WebcamHeat, _ seconds: Int) -> Bool { cooling.felt(heat, at: now + .seconds(seconds)) }
+        // Warm again in between: the wait for cooler starts over.
+        let steps: [(WebcamHeat, Int, changes: Bool)] = [
+            (.warm, 0, true), (.warm, 5, false), (.cool, 10, false), (.warm, 100, false), (.cool, 110, false), (.cool, 280, false),
+            (.cool, 291, true), (.hot, 292, true),
+        ]
+        for (heat, second, changes) in steps {
+            let changed = feel(heat, second)
+            #expect(changed == changes, "\(heat) after \(second) s")
+            #expect(cooling.heat == (second < 291 ? .warm : heat))
+        }
     }
 
     @Test func thePictureSitsWholeInTheFrame() {

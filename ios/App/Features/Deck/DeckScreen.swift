@@ -77,7 +77,8 @@ struct DeckScreen: View {
                 ScrollView { VStack(alignment: .leading, spacing: NLSpace.sm) { side(pc, pages) } }
                     .frame(width: 240)
                     .scrollIndicators(.hidden)
-                tiles(pc, pages)
+                // Not up to the bar itself, or they'd go on under it, with its color as a box behind the title.
+                tiles(pc, pages).padding(.top, 1)
             }
             .padding(.horizontal, NLSpace.page)
         } else {
@@ -144,8 +145,6 @@ struct DeckScreen: View {
                         .padding(.bottom, NLSpace.lg)
                     }
                     .scrollBounceBehavior(.basedOnSize)
-                    // Sideways the bar lies over the tiles alone: a hard edge would stand there as a box.
-                    .scrollEdgeEffectStyle(.soft, for: .top)
                     .containerRelativeFrame(.horizontal)
                     .id(page.id)
                 }
@@ -246,6 +245,7 @@ struct ChoiceChip: View {
             NLText(title, .callout, isName: isName)
                 .foregroundStyle(isChosen ? theme.colors.onPrimary : theme.colors.text)
                 .padding(.horizontal, NLSpace.md - 2)
+                .padding(.vertical, NLSpace.xs)
                 .frame(minHeight: 36)
                 .background { shape.fill(isChosen ? theme.colors.primary : theme.colors.card) }
                 .overlay { if !isChosen { shape.strokeBorder(theme.colors.line, lineWidth: 1) } }
