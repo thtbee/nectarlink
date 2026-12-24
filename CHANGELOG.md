@@ -982,8 +982,8 @@ change things that need a step from you, and its notes say so.
   conversation. The phone now sends it to the number as the conversation writes it, when that is
   the same number. Thanks to [@army113](https://github.com/army113)
   ([#1616](https://github.com/thtbee/nectarlink/issues/1616)).
-- **Reduce motion also turns off the system's window animation,** so the Shelf and NectarLink's other
-  windows no longer move as they open or close on Windows and macOS. Thanks to
+- **Reduce motion also turns off the system's window animation,** so NectarLink's ordinary windows
+  no longer move as they open or close on Windows and macOS. The Shelf already stayed still. Thanks to
   [@jed84](https://github.com/jed84) for the report
   ([#1694](https://github.com/thtbee/nectarlink/issues/1694)).
 
