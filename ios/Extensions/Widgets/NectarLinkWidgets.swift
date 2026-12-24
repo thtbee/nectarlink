@@ -13,5 +13,6 @@ struct NectarLinkWidgets: WidgetBundle {
         RingControl()
         DeckTileControl()
         ClipboardControl()
+        SoundActivityWidget()
     }
 }

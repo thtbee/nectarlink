@@ -90,7 +90,7 @@ public enum CapabilityID {
     /// calls.control: phone. Comes with the phone permission.
     public static let callState = "call.state"
 
-    /// Captures a photo or document scan on request. Sent by phone/android. Needed by
+    /// Captures a photo or document scan on request. Sent by phone/android, phone/ios. Needed by
     /// camera.continuity: phone.
     public static let cameraCapture = "camera.capture"
 
@@ -102,8 +102,8 @@ public enum CapabilityID {
     /// Sent by pc/windows, pc/linux, pc/macos. Needed by camera.webcam_screen: desktop.
     public static let cameraScreen = "camera.screen"
 
-    /// Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone.
-    /// Comes with the camera permission.
+    /// Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+    /// phone. Comes with the camera permission.
     public static let cameraStream = "camera.stream"
 
     /// Receives and decodes a phone's camera stream. Sent by pc/windows, pc/linux, pc/macos. Needed
@@ -237,7 +237,7 @@ public enum CapabilityID {
     /// pc/macos. Needed by media.phone_mic: desktop.
     public static let micListen = "mic.listen"
 
-    /// Streams its microphone when its user agrees. Sent by phone/android. Needed by
+    /// Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
     /// media.phone_mic: phone.
     public static let micStream = "mic.stream"
 
@@ -528,16 +528,18 @@ public enum CapabilityID {
     public static let storageMount = "storage.mount"
 
     /// Lists folders and reads files in its storage when a paired device asks (a phone: shared
-    /// storage or picked folders). Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-    /// files.storage: phone, files.browse_phone: phone. Comes with the storage permission.
+    /// storage or picked folders). Sent by phone/android, phone/ios, pc/windows, pc/linux,
+    /// pc/macos. Needed by files.storage: phone, files.browse_phone: phone. Comes with the storage
+    /// permission.
     public static let storageRead = "storage.read"
 
-    /// Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android.
+    /// Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android,
+    /// phone/ios.
     public static let storageThumb = "storage.thumb"
 
     /// Creates folders, writes files, renames and deletes entries in its storage when a paired
-    /// device asks. Sent by phone/android. Needed by files.storage: phone. Comes with the storage
-    /// permission.
+    /// device asks. Sent by phone/android, phone/ios. Needed by files.storage: phone. Comes with
+    /// the storage permission.
     public static let storageWrite = "storage.write"
 
     /// Sends or shows watched PC task notifications. Sent by phone/android, phone/ios, pc/windows,

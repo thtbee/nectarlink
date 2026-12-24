@@ -86,6 +86,8 @@ final class AppServices {
         FilesPreview.prepare(model, router)
         MirrorPreview.prepare(model, router)
         CapturePreview.prepare(model, router)
+        WebcamPreview.prepare(model, router)
+        SoundPreview.prepare(model, router)
     }
     #endif
 
@@ -139,6 +141,11 @@ final class AppServices {
                 wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
                 captureAskedFor: { CaptureCenter.shared.asked($0) },
                 captureCancelled: { CaptureCenter.shared.cancelled(by: $0, id: $1) },
+                webcamAskedFor: { WebcamCenter.shared.requested($0) },
+                webcamStopped: { await WebcamCenter.shared.stopRequested(by: $0) },
+                micAskedFor: { SoundCenter.shared.mic.requested(by: $0) },
+                micStopped: { SoundCenter.shared.mic.stopRequested(by: $0) },
+                webcamPictureAskedFor: { WebcamCenter.shared.wholePictureRequested(by: $0) },
                 watch: { [router] pc, player, title, file in
                     let offer = WatchOffer(pc: pc, pcName: Self.name(of: pc, in: model), player: player, title: title, file: file)
                     // Somebody just asked for it at the PC: it opens, unless that would close something here.
@@ -159,7 +166,10 @@ final class AppServices {
             photos: photos,
             book: book,
             isShared: { PCAccess.isShared($0, in: sharedDefaults) },
-            openFile: { $0.hasPrefix(SharedFolders.scheme) ? SharedFolders.shared.open($0) : OutgoingSources.shared.open($0) },
+            openFile: { [recordings = RecordingStore.shared.folder] address in
+                if address.hasPrefix(SharedFolders.scheme + ":") { return SharedFolders.shared.open(address) }
+                return RecordingFiles.open(address, in: recordings) ?? OutgoingSources.shared.open(address)
+            },
             facts: { PhoneReport.make(notes.value.withLock { $0 }) }
         )
 
@@ -252,7 +262,10 @@ final class AppServices {
         transfers.attach(model, router: router) { lifecycle.workEnded() }
         let mirror = MirrorCenter.shared
         let backup = model.backup
-        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen || backup.holdsNodeAwake }
+        lifecycle.holdsNodeAwake = {
+            transfers.holdsNodeAwake || mirror.holdsNodeAwake || WebcamCenter.shared.holdsNodeAwake || SoundCenter.shared.holdsNodeAwake
+                || WatchWindow.isOpen || backup.holdsNodeAwake
+        }
         backup.attach(
             pcs: { [model] in model.pcs }, ask: { [model] pc in try await model.attempt { try await $0.photoBackupNow(peer: pc) } },
             workBegan: { await lifecycle.workBegan() }, workEnded: { lifecycle.workEnded() }
@@ -264,13 +277,26 @@ final class AppServices {
             workEnded: { lifecycle.workEnded() }
         )
         CaptureCenter.shared.attach(
-            model, transfers: transfers,
+            model, transfers: transfers, isCameraTaken: { WebcamCenter.shared.holdsNodeAwake },
             openScreen: { [router] in
                 guard router.isClear || router.sheet == .capture else { return false }
                 router.sheet = .capture
                 return true
             },
             announce: { [weak self] request, isNew in self?.announce(request, isNew: isNew) }
+        )
+        WebcamCenter.shared.attach(
+            model, ask: { [weak self] in self?.asked(.webcamRequest, "webcam:\($0.pc)", by: $0.pc, page: .webcam($0.pc), opens: .webcam($0.pc)) },
+            askIsOver: { [weak self] in self?.questionIsOver("webcam:\($0)") }, workEnded: { lifecycle.workEnded() }
+        )
+        SoundCenter.shared.attach(
+            model, ask: { [weak self] in self?.asked(.micRequest, "mic:\($0)", by: $0, page: .sound($0), opens: .sound($0)) },
+            askIsOver: { [weak self] in self?.questionIsOver("mic:\($0)") },
+            stopped: { [model] pc, why in
+                guard UIApplication.shared.applicationState != .active else { return }
+                model.notifier.post(id: "mic:off", title: Self.name(of: pc, in: model), body: why, opens: .sound(pc))
+            },
+            workEnded: { lifecycle.workEnded() }
         )
         PCActionRunner(model: model).activate()
         PCActionDesk.ended = { WidgetCenter.shared.reloadAllTimelines() }
@@ -334,9 +360,11 @@ final class AppServices {
         guard !isPreview else { return }
         if isBackground {
             planBackup()
+            WebcamCenter.shared.left()
             lifecycle.disappeared()
             return
         }
+        WebcamCenter.shared.cameBack()
         lifecycle.appeared()
         guard isActive else { return }
         wasActive = true
@@ -411,6 +439,8 @@ final class AppServices {
             model.arrivals.items.filter { $0.kind == .link(url) }.forEach { model.arrivals.dismiss($0.id) }
             UIApplication.shared.open(url)
         case .chat(let pc): router.jump(to: .home, .chat(pc))
+        case .webcam(let pc): router.jump(to: .home, .webcam(pc))
+        case .sound(let pc): router.jump(to: .home, .sound(pc))
         case .received: router.jump(to: .home, .received)
         case .capture:
             guard case .asked = CaptureCenter.shared.phase else { return router.jump(to: .home) }
@@ -431,6 +461,23 @@ final class AppServices {
         let arrival = Arrival(id: id, pc: request.pc, pcName: Self.name(of: request.pc, in: model), kind: .capture(request))
         model.arrivals.add(arrival)
         Self.notify(model.notifier, arrival, opens: .capture)
+    }
+
+    /// A PC asks for the camera or the microphone: the page with the question opens, unless that
+    /// would close something here.
+    private func asked(_ kind: Arrival.Kind, _ id: String, by pc: String, page: Router.Destination, opens target: Notifier.Target) {
+        if UIApplication.shared.applicationState == .active, router.isClear {
+            if router.path.last != page { router.open(page) }
+            return
+        }
+        let arrival = Arrival(id: id, pc: pc, pcName: Self.name(of: pc, in: model), kind: kind)
+        model.arrivals.add(arrival)
+        Self.notify(model.notifier, arrival, opens: target)
+    }
+
+    private func questionIsOver(_ id: String) {
+        model.arrivals.dismiss(id)
+        model.notifier.withdraw(id: id)
     }
 
     private func awake(_ node: NectarlinkNode) {

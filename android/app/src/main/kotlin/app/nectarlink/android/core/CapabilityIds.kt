@@ -130,7 +130,7 @@ object CapabilityIds {
     const val CALL_STATE = "call.state"
 
     /**
-     * Captures a photo or document scan on request. Sent by phone/android. Needed by
+     * Captures a photo or document scan on request. Sent by phone/android, phone/ios. Needed by
      * camera.continuity: phone.
      */
     const val CAMERA_CAPTURE = "camera.capture"
@@ -148,8 +148,8 @@ object CapabilityIds {
     const val CAMERA_SCREEN = "camera.screen"
 
     /**
-     * Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone.
-     * Comes with the camera permission.
+     * Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+     * phone. Comes with the camera permission.
      */
     const val CAMERA_STREAM = "camera.stream"
 
@@ -341,7 +341,7 @@ object CapabilityIds {
     const val MIC_LISTEN = "mic.listen"
 
     /**
-     * Streams its microphone when its user agrees. Sent by phone/android. Needed by
+     * Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
      * media.phone_mic: phone.
      */
     const val MIC_STREAM = "mic.stream"
@@ -760,18 +760,22 @@ object CapabilityIds {
 
     /**
      * Lists folders and reads files in its storage when a paired device asks (a phone: shared
-     * storage or picked folders). Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-     * files.storage: phone, files.browse_phone: phone. Comes with the storage permission.
+     * storage or picked folders). Sent by phone/android, phone/ios, pc/windows, pc/linux,
+     * pc/macos. Needed by files.storage: phone, files.browse_phone: phone. Comes with the storage
+     * permission.
      */
     const val STORAGE_READ = "storage.read"
 
-    /** Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android. */
+    /**
+     * Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android,
+     * phone/ios.
+     */
     const val STORAGE_THUMB = "storage.thumb"
 
     /**
      * Creates folders, writes files, renames and deletes entries in its storage when a paired
-     * device asks. Sent by phone/android. Needed by files.storage: phone. Comes with the storage
-     * permission.
+     * device asks. Sent by phone/android, phone/ios. Needed by files.storage: phone. Comes with
+     * the storage permission.
      */
     const val STORAGE_WRITE = "storage.write"
 
