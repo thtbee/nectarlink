@@ -530,19 +530,19 @@ fn send(device: String, paths: Vec<PathBuf>) {
                 Ok(Ok(files)) if !files.is_empty() => files,
                 Ok(Ok(_)) => {
                     return failed(
-                        &tr!("SendTo", "Couldn't send to %1", name),
+                        &tr!("SendTo", "Couldn't send to %1", crate::i18n::name(&name)),
                         &tr!("SendTo", "There's nothing to send in there."),
                     );
                 }
                 Ok(Err(Error::TooLarge)) => {
                     return failed(
-                        &tr!("SendTo", "Couldn't send to %1", name),
+                        &tr!("SendTo", "Couldn't send to %1", crate::i18n::name(&name)),
                         &tr!("SendTo", "That's too many files to send at once."),
                     );
                 }
                 Ok(Err(_)) | Err(_) => {
                     return failed(
-                        &tr!("SendTo", "Couldn't send to %1", name),
+                        &tr!("SendTo", "Couldn't send to %1", crate::i18n::name(&name)),
                         &tr!("SendTo", "Those files can't be read."),
                     );
                 }
@@ -553,10 +553,10 @@ fn send(device: String, paths: Vec<PathBuf>) {
                 track(transfer_id, name);
             }
             Err(Error::Denied) => failed(
-                &tr!("SendTo", "Couldn't send to %1", name),
+                &tr!("SendTo", "Couldn't send to %1", crate::i18n::name(&name)),
                 &tr!("SendTo", "Files are turned off for this device. Turn them on in NectarLink."),
             ),
-            Err(e) => failed(&tr!("SendTo", "Couldn't send to %1", name), &describe(&e)),
+            Err(e) => failed(&tr!("SendTo", "Couldn't send to %1", crate::i18n::name(&name)), &describe(&e)),
         }
     });
 }
@@ -596,7 +596,7 @@ fn track(id: String, device_name: String) {
             device: TOAST_GROUP.into(),
             key: id,
             title,
-            body: tr!("SendTo", "%1 is offline. Will send when it's back.", device_name),
+            body: tr!("SendTo", "%1 is offline. Will send when it's back.", crate::i18n::name(&device_name)),
             attribution: "NectarLink".into(),
             icon: None,
             image: None,
@@ -622,7 +622,7 @@ pub fn on_event(event: &NodeEvent) {
 fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
     let Some(tracked) = map.get_mut(&transfer.id) else { return };
     let title = crate::transfers::title(transfer);
-    let device = tracked.device_name.clone();
+    let device = crate::i18n::name(&tracked.device_name);
     let finished = |title: String, body: String| Toast {
         device: TOAST_GROUP.into(),
         key: transfer.id.clone(),
@@ -692,7 +692,7 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
                     tr!("SendTo", "The transfer didn't go through.")
                 }
             };
-            toast::show(finished(tr!("SendTo", "Couldn't send %1", title), body));
+            toast::show(finished(tr!("SendTo", "Couldn't send %1", crate::i18n::name(&title)), body));
             map.remove(&transfer.id);
         }
         TransferState::Cancelled => {
@@ -712,9 +712,9 @@ fn size(bytes: u64) -> String {
         unit += 1;
     }
     match unit {
-        0 => format!("{bytes} bytes"),
-        2.. if value < 10.0 => format!("{value:.1} {}", UNITS[unit]),
-        _ => format!("{value:.0} {}", UNITS[unit]),
+        0 => crate::i18n::size(&bytes.to_string(), "bytes"),
+        2.. if value < 10.0 => crate::i18n::size(&format!("{value:.1}"), UNITS[unit]),
+        _ => crate::i18n::size(&format!("{value:.0}"), UNITS[unit]),
     }
 }
 

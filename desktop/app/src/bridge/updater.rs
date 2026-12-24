@@ -183,7 +183,7 @@ fn install_failed() {
 
 /// `12.3 MB`, for download progress.
 fn megabytes(bytes: u64) -> String {
-    format!("{:.1} MB", bytes as f64 / 1_000_000.0)
+    crate::i18n::size(&format!("{:.1}", bytes as f64 / 1_000_000.0), "MB")
 }
 
 /// Finds out whether this copy updates itself (on Linux, by asking the package

@@ -10814,7 +10814,7 @@ What it needs
     <message>
         <location filename="../qml/IslandWindow.qml" line="778"/>
         <source>%1 KB/s</source>
-        <translation>‏%1 کیلوبایت بر ثانیه</translation>
+        <translation>%L1 کیلوبایت بر ثانیه</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="779"/>

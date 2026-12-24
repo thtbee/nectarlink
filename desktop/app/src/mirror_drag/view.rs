@@ -69,13 +69,13 @@ pub(super) fn size_text(bytes: u64) -> String {
     if bytes == 0 {
         String::new()
     } else if b >= GB {
-        format!("{:.1} GB", b / GB)
+        crate::i18n::size(&format!("{:.1}", b / GB), "GB")
     } else if b >= MB {
-        format!("{:.1} MB", b / MB)
+        crate::i18n::size(&format!("{:.1}", b / MB), "MB")
     } else if b >= KB {
-        format!("{:.0} KB", b / KB)
+        crate::i18n::size(&format!("{:.0}", b / KB), "KB")
     } else {
-        format!("{bytes} B")
+        crate::i18n::size(&bytes.to_string(), "B")
     }
 }
 

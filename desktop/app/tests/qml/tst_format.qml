@@ -32,6 +32,18 @@ TestCase {
             compare(new Date(2026, 2, 3).toLocaleDateString(locale, pattern), data.day)
     }
 
+    function test_numbers_by_themselves_are_in_persians_digits_only_in_persian() {
+        const language = Preferences.uiLanguage
+        compare(Format.digits(1250), "1250")
+        Preferences.uiLanguage = "ar"
+        compare(Format.digits("64"), "64")
+        Preferences.uiLanguage = "fa"
+        compare(Format.digits(0), "۰")
+        compare(Format.digits("482915"), "۴۸۲۹۱۵")
+        Preferences.uiLanguage = language
+        compare(Format.digits("64"), "64")
+    }
+
     function test_the_day_of_something_recent() {
         const now = new Date()
         const at = (days, hour) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour).getTime()

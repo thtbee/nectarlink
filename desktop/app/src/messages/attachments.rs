@@ -74,12 +74,12 @@ pub fn share_picture(url: &str) -> Result<(), String> {
 /// Formats a byte count into a human-readable string (`245 KB`, `1.4 MB`).
 pub fn format_attachment_size(bytes: usize) -> String {
     if bytes < 1024 {
-        format!("{bytes} B")
+        crate::i18n::size(&bytes.to_string(), "B")
     } else if bytes < 1024 * 1024 {
         let kb = (bytes + 512) / 1024;
-        format!("{} KB", kb.max(1))
+        crate::i18n::size(&kb.max(1).to_string(), "KB")
     } else {
-        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+        crate::i18n::size(&format!("{:.1}", bytes as f64 / (1024.0 * 1024.0)), "MB")
     }
 }
 

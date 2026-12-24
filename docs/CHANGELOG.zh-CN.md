@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- Persian texts put names and numbers where they belong
+  波斯语界面中的名称和数字现在显示在正确位置
 - An AI agent that can't use a phone's storage says which switch to turn on
   AI 智能体无法使用手机存储时，会说明要打开哪个开关
 - The phone's pairing page goes on accepting a PC after Cancel or Try again

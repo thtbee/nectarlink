@@ -385,6 +385,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Persian texts put names and numbers where they belong.** A PC's name in a file transfer's notification could
+  end up in the wrong place, in Arabic too. The battery on device buttons, the number of devices, the pairing
+  code, and sizes and speeds are in Persian digits.
 - **An AI agent that can't use a phone's storage says which switch to turn on.** It named one that doesn't
   exist. It's **Settings › Files › Show the phone in File Explorer** (**Finder** on a Mac, **the file manager**
   on Linux), and the other switches go by their real names now too.

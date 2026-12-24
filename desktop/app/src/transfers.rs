@@ -3,7 +3,7 @@
 //! user picks or drops, opening what arrived, and a Windows notification
 //! when files from a phone are saved.
 
-use crate::i18n::tr;
+use crate::i18n::{name, tr};
 use std::path::{Path, PathBuf};
 
 use nectarlink_core::{DeviceId, Direction, Error, NodeEvent, Transfer, TransferState};
@@ -557,11 +557,11 @@ fn request_note(device: &str, folder: &str) -> String {
         tr!(
             "Transfers",
             "Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.",
-            device,
-            folder
+            name(device),
+            name(folder)
         )
     } else {
-        tr!("Transfers", "Not a paired device. Accept to save to %1.", folder)
+        tr!("Transfers", "Not a paired device. Accept to save to %1.", name(folder))
     }
 }
 
@@ -584,7 +584,7 @@ pub fn on_event(event: &NodeEvent) {
         toast::show(Toast {
             device: TOAST_GROUP.into(),
             key: format!("req:{}", t.id),
-            title: tr!("Transfers", "%1 wants to send %2", device, title(t)),
+            title: tr!("Transfers", "%1 wants to send %2", name(&device), name(&title(t))),
             body: request_note(&device, &core_host::folder_label(&core_host::downloads_dir())),
             attribution: "LocalSend".into(),
             icon: None,
@@ -641,9 +641,9 @@ pub fn on_event(event: &NodeEvent) {
         key: first.to_string_lossy().into_owned(),
         title,
         body: if auto_open {
-            tr!("Transfers", "From %1, opened from %2", device, folder)
+            tr!("Transfers", "From %1, opened from %2", name(&device), name(&folder))
         } else {
-            tr!("Transfers", "From %1, saved in %2", device, folder)
+            tr!("Transfers", "From %1, saved in %2", name(&device), name(&folder))
         },
         attribution: "NectarLink".into(),
         icon: None,

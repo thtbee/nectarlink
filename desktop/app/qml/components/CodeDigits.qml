@@ -25,7 +25,8 @@ Row {
             border.color: Theme.outlineVariant
             Txt {
                 anchors.centerIn: parent
-                text: parent.modelData
+                objectName: "codeDigit"
+                text: Format.digits(parent.modelData)
                 role: "code"
                 size: 26
                 font.letterSpacing: 0
