@@ -195,12 +195,26 @@ impl Shared {
         }
     }
 
+    /// Closes the connections of share sheets that aren't allowed any more, now that a switch
+    /// changed: "USB only", or "Stop reconnecting" for their device.
+    pub(crate) fn recheck_send_helpers(&self) {
+        let connections: Vec<_> =
+            lock(&self.send_helpers.connections).iter().map(|(key, conn)| (*key, conn.clone())).collect();
+        for (key, conn) in connections {
+            let allowed =
+                self.send_helper_of(&key).is_some_and(|peer| self.is_connection_of_allowed(peer, &conn));
+            if !allowed {
+                conn.close(VarInt::from_u32(CLOSE_NORMAL), NOT_HERE);
+            }
+        }
+    }
+
     /// Whether `conn` runs straight over a network this device is on: never a relay, the
     /// internet or a tailnet, whatever is allowed for sessions.
     async fn is_on_this_network(&self, peer: &DeviceId, conn: &Connection) -> bool {
         let direct = || {
             // "USB only" and the like count here too.
-            if !self.is_connection_allowed(conn) {
+            if !self.is_connection_of_allowed(*peer, conn) {
                 return false;
             }
             let paths = conn.paths();

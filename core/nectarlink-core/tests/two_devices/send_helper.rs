@@ -659,3 +659,24 @@ async fn a_key_claimed_before_its_device_was_paired_opens_nothing() {
     pair_qr(&mut p.pc, &mut later).await;
     assert!(turned_away(&own, p.pc_id, &addrs).await);
 }
+
+/// "USB only" and "Stop reconnecting" on the PC end what a share sheet has open, at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pcs_switches_end_a_share_sheets_connection() {
+    for usb_only in [true, false] {
+        let p = paired().await;
+        let conn = bare(&p.key, p.pc_id, &p.addrs().await, ALPN_SEND).await.expect("a known key");
+        // Once a stream was answered, the PC knows the connection.
+        let (mut send, mut recv) = conn.open_bi().await.unwrap();
+        let header = StreamHeader { svc: "send".into(), op: "other".into(), v: 1 };
+        write_frame(&mut send, &Envelope::new(types::STREAM, &header).unwrap().to_cbor()).await.unwrap();
+        with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+        if usb_only {
+            p.pc.node.set_usb_only(true);
+        } else {
+            p.pc.node.set_reconnect(p.phone_id, false).unwrap();
+        }
+        let closed = tokio::time::timeout(Duration::from_secs(3), conn.closed()).await;
+        closed.unwrap_or_else(|_| panic!("still open, usb only: {usb_only}"));
+    }
+}

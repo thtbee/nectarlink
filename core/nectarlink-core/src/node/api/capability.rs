@@ -91,6 +91,7 @@ impl Node {
             if let Some(session) = self.shared.session(&peer) {
                 session.close(CLOSE_NORMAL, RECONNECT_OFF);
             }
+            self.shared.recheck_send_helpers();
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
         // A device kept disconnected on purpose isn't waited for.
