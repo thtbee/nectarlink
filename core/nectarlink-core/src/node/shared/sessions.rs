@@ -531,11 +531,13 @@ impl Shared {
 
     /// Closes every session handshake under way: this node is shutting down, or its
     /// app is about to be stopped.
-    pub(in crate::node) fn close_all_handshakes(&self) {
+    /// Returns how many there were.
+    pub(in crate::node) fn close_all_handshakes(&self) -> usize {
         let running: Vec<_> = lock(&self.handshakes).drain().flat_map(|(_, conns)| conns).collect();
-        for conn in running {
+        for conn in &running {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), self.stopping_reason());
         }
+        running.len()
     }
 
     /// Verifies a newly connected USB tunnel by completing a QUIC TLS 1.3 handshake

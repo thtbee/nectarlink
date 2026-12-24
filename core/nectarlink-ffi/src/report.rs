@@ -7,6 +7,16 @@ use super::*;
 /// One of the two activity log files on a phone.
 const PHONE_LOG_SEGMENT_BYTES: u64 = 256 * 1024;
 
+/// What the app asks for. Without a word on it, iroh's warnings of each connection that came
+/// to nothing stay out: any device nearby can make as many of those as it likes.
+fn log_filter(asked: &str) -> tracing_subscriber::EnvFilter {
+    use tracing_subscriber::EnvFilter;
+    const QUIET: &str = "iroh::protocol=error";
+    EnvFilter::try_new(format!("{QUIET},{asked}")).unwrap_or_else(|_| {
+        EnvFilter::new(format!("info,iroh=warn,iroh::net_report=error,{QUIET},swarm_discovery=error"))
+    })
+}
+
 /// Sends core logs to the platform log (logcat on Android) and to the
 /// private activity log in `diag_dir/logs` (`nectarlink_core::diag`), and
 /// keeps a record of any Rust panic in `diag_dir/crashes`. Call once, before
@@ -18,7 +28,7 @@ pub fn init_logging(filter: String, diag_dir: String, data_dir: String, version:
     use std::sync::Arc;
 
     use core::diag::{self, RedactedLayer, RingLayer, RingLog};
-    use tracing_subscriber::{EnvFilter, prelude::*};
+    use tracing_subscriber::prelude::*;
     let diag_dir = std::path::PathBuf::from(diag_dir);
     let _ = DIAG_DIR.set(diag_dir.clone());
     crate::offload::init(&diag_dir);
@@ -26,8 +36,7 @@ pub fn init_logging(filter: String, diag_dir: String, data_dir: String, version:
     diag::crash::configure(&diag_dir, &version);
     diag::health::init(&diag_dir);
     diag::crash::install_panic_hook();
-    let filter = EnvFilter::try_new(&filter)
-        .unwrap_or_else(|_| EnvFilter::new("info,iroh=warn,iroh::net_report=error,swarm_discovery=error"));
+    let filter = log_filter(&filter);
     // The platform log gets what the activity log keeps, hidden and redacted
     // the same way: other apps with log access, and adb, can read logcat.
     #[cfg(target_os = "android")]
@@ -723,6 +732,24 @@ mod tests {
         let mut part = core::diag::report::DevicePart::default();
         part.log.push("2026-12-20T10:00:00.000000Z I nectarlink: from the PC".into());
         peer_parts().insert(pc, core::PeerPart { part, log: core::PeerLog::NotAsked, nonce: 1 });
+    }
+
+    #[test]
+    fn a_stranger_cant_fill_the_log() {
+        use tracing::{Level, enabled, subscriber::with_default};
+        use tracing_subscriber::prelude::*;
+        let warns = |filter: &str| {
+            with_default(tracing_subscriber::registry().with(log_filter(filter)), || {
+                assert!(enabled!(target: "iroh::protocol", Level::ERROR), "{filter}");
+                assert!(enabled!(target: "iroh::socket", Level::WARN), "{filter}");
+                enabled!(target: "iroh::protocol", Level::WARN)
+            })
+        };
+        // What the iPhone's app asks for, what Android's does, and what can't be read.
+        assert!(!warns("info,iroh=warn,iroh::net_report=error"));
+        assert!(!warns("debug,iroh=info,iroh::net_report=error,swarm_discovery=error"));
+        assert!(!warns("info,iroh=nonsense"));
+        assert!(warns("info,iroh::protocol=warn"), "asked for");
     }
 
     #[test]
