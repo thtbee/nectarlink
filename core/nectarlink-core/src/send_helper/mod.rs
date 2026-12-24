@@ -181,6 +181,10 @@ impl Shared {
     /// internet or a tailnet, whatever is allowed for sessions.
     async fn is_on_this_network(&self, peer: &DeviceId, conn: &Connection) -> bool {
         let direct = || {
+            // "USB only" and the like count here too.
+            if !self.is_connection_allowed(conn) {
+                return false;
+            }
             let paths = conn.paths();
             paths.iter().find(|path| path.is_selected()).is_some_and(|path| match path.remote_addr() {
                 TransportAddr::Ip(addr) => self.is_unlock_local_ip(peer, addr.ip()),

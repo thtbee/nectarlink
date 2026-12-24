@@ -88,7 +88,7 @@ async fn bare(
 #[tokio::test(flavor = "multi_thread")]
 async fn a_share_sheet_hands_things_over_as_its_iphone() {
     let mut p = paired().await;
-    p.pc.node.set_downloads_dir(received(&p.pc)).unwrap();
+    p.pc.node.set_downloads_dir(received(&p.pc));
     let phone = p.phone_id;
     // The app sleeps meanwhile, and the PC goes on showing it so.
     p.phone.node.suspend(Duration::from_secs(4)).await;
@@ -162,6 +162,41 @@ async fn the_iphones_switches_count_for_its_share_sheet() {
     }
     assert!(sent <= 10);
     sheet.close().await;
+
+    // "USB only" keeps a share sheet out as it does the app.
+    let addrs = p.addrs().await;
+    p.pc.node.set_usb_only(true);
+    assert!(turned_away(&p.key, p.pc_id, &addrs).await);
+}
+
+/// A lost iPhone or a deleted app: the key ends by itself.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_runs_out_without_its_app() {
+    let p = paired().await;
+    p.phone.node.shutdown().await;
+    let TestDevice { node, mut dir, .. } = p.pc;
+    node.shutdown().await;
+    drop(node);
+    let day = 24 * 60 * 60;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    for (days, holds) in [(29, true), (31, false)] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        let aged = format!("{} {}", hex(&p.key.public()), now - days * day);
+        let changed =
+            db.execute("UPDATE meta SET value = ?1 WHERE key LIKE 'send_helper:%'", [aged]).unwrap();
+        assert_eq!(changed, 1);
+        drop(db);
+        let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+        pc.node.update_power(PowerLevel::NotApplicable, vec![CAP.into()]).await;
+        let addrs = pc.node.direct_addrs().await;
+        assert_eq!(!turned_away(&p.key, p.pc_id, &addrs).await, holds, "after {days} days");
+        pc.node.shutdown().await;
+        dir = pc.dir;
+    }
+}
+
+fn hex(id: &DeviceId) -> String {
+    id.0.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// The key opens its own door and no other, and nobody else's key opens that one.
@@ -236,7 +271,7 @@ async fn a_key_belongs_to_one_iphone() {
 /// A file that's on its way when the key goes doesn't arrive.
 async fn ends_a_transfer(take_away: impl AsyncFnOnce(&Pair)) {
     let p = paired().await;
-    p.pc.node.set_downloads_dir(received(&p.pc)).unwrap();
+    p.pc.node.set_downloads_dir(received(&p.pc));
     let addrs = p.addrs().await;
     let sheet = Arc::new(p.sheet().await);
     let src = tempfile::tempdir().unwrap();
@@ -282,7 +317,7 @@ async fn turning_it_off_in_the_app_ends_what_the_share_sheet_sends() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_app_finishes_what_its_share_sheet_began() {
     let mut p = paired().await;
-    p.pc.node.set_downloads_dir(received(&p.pc)).unwrap();
+    p.pc.node.set_downloads_dir(received(&p.pc));
     let sheet = Arc::new(p.sheet().await);
     let src = tempfile::tempdir().unwrap();
     let bytes: Vec<u8> = (0..24 * 1024 * 1024u32).map(|i| (i / 7) as u8).collect();

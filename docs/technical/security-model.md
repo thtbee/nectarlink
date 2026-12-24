@@ -80,6 +80,21 @@ Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 2. Immediately upon connection acceptance (`SessionProtocol::accept` in `node/mod.rs`), the node looks up the remote `DeviceId` in the SQLite `peers` table (`store.is_paired(&peer_id)`).
 3. If the `DeviceId` is not present in `peers`, the connection is immediately terminated with application close code `CLOSE_UNPAIRED` (`1`) before any control stream or capability handler is invoked.
 
+## The Share Sheet's Key (`ALPN_SEND = "nectarlink-send/0"`)
+
+Implemented in `core/nectarlink-core/src/send_helper/`, specified in [`send-helper.md`](../protocol/send-helper.md). No release offers it yet.
+
+An iPhone's share sheet is a separate process that can't use the app's key. The app gives a PC a second Ed25519 public key inside its session (`send.helper.set`), for the share sheet to connect with:
+
+- **A door of its own.** `SendProtocol::accept` looks the key up in memory, among these keys only, and closes an unknown one with `CLOSE_UNPAIRED` before anything else, the same way `SessionProtocol` does. `nectarlink/0` and `nectarlink-pair/0` never look at these keys, so one opens no session and no pairing, and a paired device's own key doesn't open this door. Connection attempts pass the same filter as for the other two.
+- **What it may do.** Offer files, put one text on the clipboard, or open one web link, each checked against that device's switches (`files`, `clipboard_receive`, `links`) by the same code as in a session. Recordings and files that would open by themselves are refused. Four streams at a time, ten texts and links a minute, one connection per key. The PC sends nothing but its answers.
+- **From where.** Only over a network the PC is on itself, judged as for unlocking (`Shared::is_unlock_local_ip`): no relay, no tailnet.
+- **How it ends.** It's stored beside the pairing and deleted in the same transaction. The key is looked up again for every stream and every 30 seconds, and unpairing, `send.helper.clear`, a newer key or 30 days without the app close the connection, a running transfer included.
+- **Which keys.** Never the PC's own ID, a paired device's ID or another device's share key.
+- **In logs.** Neither half is ever written. What came this way has `via=share_sheet`.
+
+Someone who takes the secret half out of an unlocked iPhone can, from the PC's own network, add files to its download folder, set its clipboard and open web pages until the key ends. They can read and control nothing.
+
 ## Authorization and the `CapabilityMatrix`
 
 Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 27 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.

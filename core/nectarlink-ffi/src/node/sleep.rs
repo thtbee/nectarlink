@@ -53,6 +53,23 @@ impl NectarlinkNode {
         self.node.lan_peer_lost(&id);
     }
 
+    /// Whether the PC `id`, as last heard from, takes a key for this app's share sheet.
+    /// `Event::Capabilities` comes when that changes.
+    pub fn takes_share_key(&self, id: String) -> Result<bool> {
+        Ok(self.node.takes_share_key(parse_id(&id)?))
+    }
+
+    /// Gives the PC `id` the `public_half` of the key its share sheet sends with there, or
+    /// takes it back with none. A new one replaces the old. The PC hears it now or at the
+    /// next connection, and unpairing takes it back by itself; delete the `ShareKey` first.
+    pub async fn set_share_key(&self, id: String, public_half: Option<String>) -> Result<()> {
+        let pc = parse_id(&id)?;
+        let key = public_half.as_deref().map(parse_id).transpose()?;
+        let node = self.node.clone();
+        self.run(async move { node.set_share_key(pc, key).await }).await?;
+        Ok(())
+    }
+
     /// How the PC `id`'s Bluetooth bridge to this iPhone stands, as it last said.
     /// `Event::Capabilities` comes when that changes what works.
     pub fn bridge_state(&self, id: String) -> Result<BridgeState> {

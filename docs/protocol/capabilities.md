@@ -181,6 +181,7 @@ rest on a server.
 | `input.magnifier` | Zooms its screen with its magnifier from the phone ([remote input](remote.md) §3.3) | app update |
 | `mirror.pen` | Takes the stylus of a phone viewing its screen as its pen tablet ([mirroring](mirror.md) §4.2); Windows, Linux | app update; offered with `input.inject` (and uinput on Linux) |
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
+| `send.helper` | Takes a key for an iPhone's share sheet, which then sends without the app ([send-helper](send-helper.md)) | nothing yet: no release offers it |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |
 | `pc.audio` | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` volume/mute changes ([deck](deck.md)) | app update |
 | `pc.radios` | Reports its Wi-Fi and Bluetooth in `deck.state` and turns them on or off for `pc.radio.set` ([deck](deck.md)) | app update; Windows and Linux, where the PC has either radio |

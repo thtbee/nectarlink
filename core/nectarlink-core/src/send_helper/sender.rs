@@ -31,6 +31,8 @@ const BLOCK: usize = 256 * 1024;
 const SEND_WINDOW: u64 = 4 * 1024 * 1024;
 /// How long the PC may take for a text or a link.
 const NOTE_WITHIN: Duration = Duration::from_secs(20);
+/// How long a PC that takes no more of a file has to say why.
+const SAYS_WHY_WITHIN: Duration = Duration::from_secs(2);
 
 /// A key for one PC. The share sheet keeps the secret half; the PC gets the other.
 pub struct HelperKey {
@@ -129,7 +131,7 @@ impl ShareSender {
         let run = async {
             let (mut send, mut recv) =
                 self.open(send_helper::SERVICE, send_helper::OP_NOTE, send_helper::VERSION).await?;
-            write_frame(&mut send, &note.to_cbor()).await?;
+            write_frame(&mut send, &note.to_cbor()).await.map_err(|_| self.ended())?;
             let _ = send.finish();
             self.answer(&mut recv).await?.expect(types::OK)?;
             Ok(())
@@ -174,7 +176,9 @@ impl ShareSender {
         }
         let all = offer.total_size();
         let (mut send, mut recv) = self.open(files::SERVICE, files::OP_SEND, files::VERSION).await?;
-        write_frame(&mut send, &Envelope::new(files::OFFER, &offer)?.to_cbor()).await?;
+        write_frame(&mut send, &Envelope::new(files::OFFER, &offer)?.to_cbor())
+            .await
+            .map_err(|_| self.ended())?;
         let accept: FilesAccept = self.answer(&mut recv).await?.expect_body(files::ACCEPT)?;
         if accept.have.len() != files.len() {
             return Err(Error::Protocol("a bad answer to the offer".into()));
@@ -185,9 +189,14 @@ impl ShareSender {
             done += from;
             progress(done, all);
             if from < entry.size {
-                done = send_file(&mut send, file, from, entry.size - from, |n| progress(done + n, all))
-                    .await?
-                    + done;
+                let sent = |n| progress(done + n, all);
+                if !send_file(&mut send, file, from, entry.size - from, sent).await? {
+                    // It stopped taking them, and says why if it still can.
+                    let said = tokio::time::timeout(SAYS_WHY_WITHIN, self.answer(&mut recv)).await;
+                    said.unwrap_or(Err(Error::Offline))?.expect(files::DONE)?;
+                    return Err(Error::Offline);
+                }
+                done += entry.size - from;
             }
         }
         let _ = send.finish();
@@ -226,14 +235,15 @@ impl ShareSender {
     }
 }
 
-/// Sends `left` bytes of `file` from `from`; what it sent, each time through `sent`.
+/// Sends `left` bytes of `file` from `from`; what it sent, each time through `sent`. False
+/// when the other side takes no more.
 async fn send_file(
     send: &mut SendStream,
     file: &SharedFile,
     from: u64,
     left: u64,
     sent: impl Fn(u64),
-) -> Result<u64> {
+) -> Result<bool> {
     let mut source = tokio::fs::File::open(&file.path).await?;
     source.seek(std::io::SeekFrom::Start(from)).await?;
     let mut done = 0;
@@ -242,10 +252,12 @@ async fn send_file(
         // It got shorter since it was offered: nothing whole can come of it.
         source.read_exact(&mut block).await?;
         done += block.len() as u64;
-        send.write_chunk(Bytes::from(block)).await.map_err(|_| Error::Offline)?;
+        if send.write_chunk(Bytes::from(block)).await.is_err() {
+            return Ok(false);
+        }
         sent(done);
     }
-    Ok(done)
+    Ok(true)
 }
 
 async fn bind(key: &HelperKey) -> Result<Endpoint> {

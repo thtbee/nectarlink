@@ -362,7 +362,9 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         caps.push(cap::UNLOCK_PC_FROM_PHONE.into());
         crate::platform::unlock::serve();
     }
-    // Off until it's proven on real iPhones: only for who asks for it by name.
+    // Not in any release until it's proven on real iPhones: only a debug build has it, and
+    // only for who asks for it by name.
+    #[cfg(debug_assertions)]
     if std::env::var_os("NECTARLINK_SEND_HELPER").is_some_and(|on| on == "1") {
         caps.push(cap::SEND_HELPER.into());
     }

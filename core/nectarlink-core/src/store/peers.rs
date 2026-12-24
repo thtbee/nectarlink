@@ -7,7 +7,6 @@ pub(super) fn notify_hidden_key(peer: &DeviceId) -> String {
     format!("notify_hidden:{peer}")
 }
 
-/// Phone side: the beacon secret a PC gave (`crate::beacon`).
 const SEND_HELPER: &str = "send_helper:";
 
 pub(super) fn send_helper_key(peer: &DeviceId) -> String {
@@ -22,6 +21,7 @@ fn read_key(hex: &str) -> Option<DeviceId> {
     data_encoding::HEXLOWER.decode(hex.as_bytes()).ok()?.try_into().ok().map(DeviceId)
 }
 
+/// Phone side: the beacon secret a PC gave (`crate::beacon`).
 pub(super) fn beacon_key_key(peer: &DeviceId) -> String {
     format!("beacon_key:{peer}")
 }
@@ -356,7 +356,6 @@ impl Store {
         self.set_meta_secret(&beacon_key_key(peer), key)
     }
 
-    /// A 32-byte secret kept in `meta`, sealed like queued content.
     /// The share sheet's key a paired device has here (`crate::send_helper`), with when its
     /// app last sent it (Unix seconds); `None` takes it away. Kept in `meta`, not in a table
     /// of its own: an older version refuses a database with one it doesn't know.
@@ -413,6 +412,7 @@ impl Store {
         })
     }
 
+    /// A 32-byte secret kept in `meta`, sealed like queued content.
     fn meta_secret(&self, key: &str) -> Result<Option<[u8; 32]>> {
         let stored: Option<String> = self
             .with(|c| c.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0)).optional())?;

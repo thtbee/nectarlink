@@ -52,9 +52,8 @@ impl ShareKey {
     /// One kept as its 32 bytes from `secret`; none for anything else.
     #[uniffi::constructor]
     pub fn from_secret(secret: Vec<u8>) -> Result<Arc<Self>> {
-        let secret: [u8; 32] = secret
-            .try_into()
-            .map_err(|_| NectarlinkError::Internal { reason: "not a key".into() })?;
+        let secret: [u8; 32] =
+            secret.try_into().map_err(|_| NectarlinkError::Internal { reason: "not a key".into() })?;
         Ok(Arc::new(Self(sheet::HelperKey::from_secret(secret))))
     }
 
@@ -104,7 +103,8 @@ impl ShareSender {
         let pc = parse_id(&pc_id)?;
         let addrs: Vec<SocketAddr> = addresses.iter().filter_map(|a| a.parse().ok()).collect();
         let within = Duration::from_millis(within_ms.into());
-        let sender = run(async move { sheet::ShareSender::connect(&key.0, pc, &addrs, within).await }).await?;
+        let sender =
+            run(async move { sheet::ShareSender::connect(&key.0, pc, &addrs, within).await }).await?;
         Ok(Arc::new(Self(Arc::new(sender))))
     }
 
@@ -132,7 +132,8 @@ impl ShareSender {
         let sender = self.0.clone();
         let files: Vec<_> =
             files.into_iter().map(|f| sheet::SharedFile { path: f.path.into(), name: f.name }).collect();
-        run(async move { sender.send_files(&id, &files, |sent, total| progress.sent(sent, total)).await }).await
+        run(async move { sender.send_files(&id, &files, |sent, total| progress.sent(sent, total)).await })
+            .await
     }
 
     /// Ends whatever is being sent, now; it fails with `Internal`. From any thread.
