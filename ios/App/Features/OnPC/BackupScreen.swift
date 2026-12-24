@@ -97,7 +97,7 @@ struct BackupScreen: View {
     @ViewBuilder private var now: some View {
         if let round = backup.round {
             NLSection(footer: backup.reason == .tap ? stay : nil) {
-                NLTransferRow(
+                NLProgressRow(
                     String(localized: "backup.running", defaultValue: "Backing up photos"), detail: BackupCenter.words(for: round).subtitle,
                     icon: .photos, value: round.fraction,
                     button: (icon: .close, label: String(localized: "backup.stop", defaultValue: "Stop the backup"))
