@@ -42,7 +42,7 @@ pub enum Refused {
 /// What a call would send from this PC.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Sending {
-    /// The files and folders, resolved, in the order asked for.
+    /// The files and folders, resolved, in the order asked for, each one [`once`].
     pub paths: Vec<PathBuf>,
     /// Whether any of them is outside the folders the user chose.
     pub outside: bool,
@@ -61,7 +61,7 @@ pub(crate) fn sending(id: &str, args: &Value, store: &Store) -> Result<Option<Se
         "storage.upload" => args.get("source").and_then(Value::as_str).into_iter().collect(),
         _ => return Ok(None),
     };
-    let paths = raw.into_iter().map(paths::checked).collect::<Result<Vec<_>, _>>()?;
+    let paths = once(raw.into_iter().map(paths::checked).collect::<Result<Vec<_>, _>>()?);
     // Without the list nothing is in it, and the user is asked.
     let chosen = store.send_folders().unwrap_or_else(|e| {
         tracing::warn!(error = %e, "can't read the folders agents may send from");
@@ -70,6 +70,23 @@ pub(crate) fn sending(id: &str, args: &Value, store: &Store) -> Result<Option<Se
     let outside = !paths.iter().all(|path| chosen.iter().any(|folder| path.starts_with(folder)));
     Ok(Some(Sending { paths, outside }))
 }
+
+/// Resolved `paths`, each one once: not the same one again, nor what's in a folder
+/// that goes whole anyway. This is what's sent and what the
+/// window speaks of.
+pub(crate) fn once(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut kept: Vec<PathBuf> = Vec::with_capacity(paths.len());
+    for path in &paths {
+        let in_another = paths.iter().any(|other| other != path && path.starts_with(other));
+        if !in_another && !kept.contains(path) {
+            kept.push(path.clone());
+        }
+    }
+    kept
+}
+
+/// The most whole folders the window names in the part that's always in view.
+const FOLDERS_IN_VIEW: usize = 3;
 
 impl Sending {
     /// The one folder everything is in, if it's one: a file's own, or the folder
@@ -102,8 +119,29 @@ impl Sending {
                 target.push(line("file", spelled_out(&name)));
             }
             all => {
-                target.push(line("files", all.len().to_string()));
-                rest.push(line("paths", all.iter().map(|p| shown(p)).collect::<Vec<_>>().join("\n")));
+                let (folders, files): (Vec<&PathBuf>, Vec<&PathBuf>) = all.iter().partition(|p| p.is_dir());
+                if folders.len() > FOLDERS_IN_VIEW {
+                    // Files and folders, by how many of both.
+                    target.push(line("paths", all.len().to_string()));
+                } else {
+                    // Each folder as when it goes alone, then the files beside them.
+                    for folder in &folders {
+                        target.push(line("files", WHOLE_FOLDER.into()));
+                        target.push(line("folder", shown(folder)));
+                    }
+                    if !files.is_empty() {
+                        target.push(line("files", files.len().to_string()));
+                    }
+                }
+                let path = |p: &PathBuf| {
+                    let mut text = shown(p);
+                    // The separator at its end tells a folder from a file. A drive has one.
+                    if folders.contains(&p) && !text.ends_with(std::path::MAIN_SEPARATOR) {
+                        text.push(std::path::MAIN_SEPARATOR);
+                    }
+                    text
+                };
+                rest.push(line("paths", all.iter().map(path).collect::<Vec<_>>().join("\n")));
             }
         }
         if let Some(folder) = self.folder() {
@@ -288,6 +326,55 @@ mod tests {
         assert_eq!(two.offer(), None);
         // In a chosen folder there's nothing to add.
         assert_eq!(send(&p, &[p.chosen.join("report.pdf")]).offer(), None);
+    }
+
+    #[test]
+    fn each_file_and_folder_counts_once() {
+        let p = place();
+        let report = p.other.join("report.pdf");
+        let real = |path: &Path| path.canonicalize().unwrap();
+        assert_eq!(send(&p, &[report.clone(), report.clone()]).paths, [real(&report)]);
+        // The same folder twice, or with a file of its own, is that folder.
+        let alone = send(&p, std::slice::from_ref(&p.other));
+        let around = p.chosen.join("..").join("Other");
+        for paths in [vec![p.other.clone(), around], vec![report.clone(), p.other.clone(), report.clone()]] {
+            let sent = send(&p, &paths);
+            assert_eq!(sent, alone);
+            assert_eq!(sent.lines(), alone.lines());
+            assert_eq!(sent.offer(), alone.offer());
+        }
+        // A name that only starts the same is another folder.
+        let alike = p.other.with_file_name("Other2");
+        std::fs::create_dir(&alike).unwrap();
+        assert_eq!(send(&p, &[p.other.clone(), alike.clone()]).paths, [real(&p.other), real(&alike)]);
+    }
+
+    #[test]
+    fn a_folder_among_others_is_named_and_not_counted_as_a_file() {
+        let p = place();
+        let whole = |folder: &Path| {
+            let folder = shown(&folder.canonicalize().unwrap());
+            [("files".to_owned(), WHOLE_FOLDER.to_owned()), ("folder".to_owned(), folder)]
+        };
+        let sent = send(&p, &[p.other.clone(), p.chosen.join("report.pdf")]);
+        let (target, rest) = sent.lines();
+        assert_eq!(target[..2], whole(&p.other));
+        assert_eq!(target[2..], [("files".to_owned(), "1".to_owned())], "the file beside it");
+        let paths: Vec<_> = rest[0].1.lines().collect();
+        assert!(
+            paths[0].ends_with(std::path::MAIN_SEPARATOR) && paths[1].ends_with("report.pdf"),
+            "{paths:?}"
+        );
+        assert_eq!(sent.offer(), None);
+        // Two folders and nothing else: no number at all.
+        let (target, _) = send(&p, &[p.other.clone(), p.chosen.clone()]).lines();
+        assert_eq!(target, [whole(&p.other), whole(&p.chosen)].concat());
+        // Too many to keep in view: how many of both, and the paths below.
+        let many: Vec<PathBuf> = (0..4).map(|n| p.other.with_file_name(format!("Many{n}"))).collect();
+        many.iter().for_each(|folder| std::fs::create_dir(folder).unwrap());
+        let (target, rest) = send(&p, &many).lines();
+        assert_eq!(target, [("paths".to_owned(), "4".to_owned())]);
+        assert_eq!(rest[0].1.lines().filter(|path| path.ends_with(std::path::MAIN_SEPARATOR)).count(), 4);
     }
 
     #[test]

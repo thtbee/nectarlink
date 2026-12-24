@@ -728,6 +728,12 @@ async fn files_go_unasked_only_from_folders_the_user_chose() {
     send(&[&notes]).await.unwrap();
     assert_eq!(asked(), 3, "in the folder now");
 
+    // The same file twice, or beside the folder it's in, is sent once.
+    assert_eq!(send(&[&notes, &notes]).await.unwrap()["files"], 1);
+    let reports = sources.path().join("Reports").to_string_lossy().into_owned();
+    assert_eq!(send(&[&notes, &reports]).await.unwrap()["files"], 2);
+    assert_eq!(asked(), 3);
+
     // From two folders there's nothing to allow for good, whatever the answer.
     send(&[&notes, &plan]).await.unwrap();
     assert!(!host.asked.lock().unwrap()[3].can_remember);
