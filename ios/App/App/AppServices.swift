@@ -16,6 +16,7 @@ final class AppServices {
     let router = Router()
     let lifecycle: NodeLifecycle
     let pairing: PairingFlow
+    let doorbell: Doorbell
 
     private let ringer = Ringer()
     private let photos: PhotoLibrary
@@ -144,43 +145,50 @@ final class AppServices {
             facts: { PhoneReport.make(notes.value.withLock { $0 }) }
         )
 
-        let engine = NodeLifecycle.Engine(
-            start: { bridge in
-                let (name, mobileData, system) = await MainActor.run {
-                    (model.deviceName, model.usesMobileData, UIDevice.current.systemVersion)
-                }
-                notes.value.withLock { $0.system = system }
-                initLogging(
-                    filter: "info,iroh=warn,iroh::net_report=error",
-                    diagDir: folders.diagnostics.path(percentEncoded: false),
+        let start: @Sendable (EventBridge, Bool) async throws -> NectarlinkNode = { bridge, asleep in
+            let (name, mobileData, system) = await MainActor.run {
+                (model.deviceName, model.usesMobileData, UIDevice.current.systemVersion)
+            }
+            notes.value.withLock { $0.system = system }
+            initLogging(
+                filter: "info,iroh=warn,iroh::net_report=error",
+                diagDir: folders.diagnostics.path(percentEncoded: false),
+                dataDir: folders.data.path(percentEncoded: false),
+                version: ThisDevice.appVersion
+            )
+            let seed = try vault.installSeed()
+            let info = await ThisDevice.info(name: name, installID: installIdFrom(platformId: seed))
+            return try NectarlinkNode.start(
+                options: NodeOptions(
                     dataDir: folders.data.path(percentEncoded: false),
-                    version: ThisDevice.appVersion
-                )
-                let seed = try vault.installSeed()
-                let info = await ThisDevice.info(name: name, installID: installIdFrom(platformId: seed))
-                return try NectarlinkNode.start(
-                    options: NodeOptions(
-                        dataDir: folders.data.path(percentEncoded: false),
-                        device: info,
-                        appVersion: ThisDevice.appVersion,
-                        power: .notApplicable,
-                        awayMode: mobileData,
-                        downloadsDir: folders.received.path(percentEncoded: false),
-                        // Files stay where they arrive here, so no room is needed for a second copy.
-                        copiedOnFrom: "",
-                        usbPort: nil,
-                        capabilities: Self.capabilities(sharedDefaults),
-                        lanDiscovery: false
-                    ),
-                    platform: platform,
-                    keyProtector: KeychainKeyProtector(store: vault.store),
-                    listener: bridge
-                )
-            },
+                    device: info,
+                    appVersion: ThisDevice.appVersion,
+                    power: .notApplicable,
+                    awayMode: mobileData,
+                    downloadsDir: folders.received.path(percentEncoded: false),
+                    // Files stay where they arrive here, so no room is needed for a second copy.
+                    copiedOnFrom: "",
+                    usbPort: nil,
+                    capabilities: Self.capabilities(sharedDefaults),
+                    lanDiscovery: false,
+                    asleep: asleep
+                ),
+                platform: platform,
+                keyProtector: KeychainKeyProtector(store: vault.store),
+                listener: bridge
+            )
+        }
+        let engine = NodeLifecycle.Engine(
+            start: { try await start($0, false) },
+            startAsleep: { try await start($0, true) },
             setKeyAside: { try setDeviceKeyAside(dataDir: folders.data.path(percentEncoded: false)) }
         )
         let life = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
         lifecycle = life
+        doorbell = Doorbell(
+            records: DoorbellRecords(file: isPreview ? nil : folders.data.appending(path: "doorbell.json", directoryHint: .notDirectory)),
+            radio: AccessoryRadio()
+        )
         snapshots = SnapshotWriter(file: isPreview ? nil : AppGroup.snapshot) {
             Task { @MainActor in ControlCenter.shared.reloadAllControls() }
         }
@@ -234,8 +242,12 @@ final class AppServices {
             workEnded: { lifecycle.workEnded() }
         )
         PCActionRunner(model: model).activate()
+        attachDoorbell()
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
+        lifecycle.onVisit = { [weak self] begins in
+            if begins { self?.discovery?.start() } else { self?.discovery?.stop() }
+        }
         lifecycle.onAsleep = { [weak self] in
             self?.discovery?.stop()
             self?.announcer.announce(nil)
@@ -285,6 +297,26 @@ final class AppServices {
         })
     }
 
+    /// The doorbell reaches into the rest of the app only here.
+    private func attachDoorbell() {
+        let model = model, lifecycle = lifecycle
+        // What comes in a visit is shown the usual way, which looks at this first.
+        Task { await model.notifier.refresh() }
+        doorbell.surroundings = .init(
+            askForKey: { pc in try await model.attempt { try await $0.doorbellSetup(id: pc) } },
+            end: { pc in _ = try? await model.attempt { try await $0.endDoorbell(id: pc) } },
+            visit: { try await lifecycle.visit($0) },
+            notify: { id, name, text in
+                Task {
+                    // Not looked at yet in an app that Bluetooth started.
+                    await model.notifier.refresh()
+                    model.notifier.post(id: id, title: name, body: text, opens: .home)
+                }
+            },
+            isOnScreen: { UIApplication.shared.applicationState == .active }
+        )
+    }
+
     /// The scene came or went.
     func scene(isActive: Bool, isBackground: Bool) {
         guard !isPreview else { return }
@@ -294,6 +326,7 @@ final class AppServices {
         }
         lifecycle.appeared()
         guard isActive else { return }
+        doorbell.appeared()
         wasActive = true
         Task {
             // Changed in Settings meanwhile, perhaps.
@@ -351,6 +384,7 @@ final class AppServices {
         pairing.note(event)
         switch event {
         case .lanAnnouncementChanged: announce()
+        case .doorbellEnded(let pc), .deviceRemoved(let pc): doorbell.ended(pc)
         case .transfer(let transfer): TransferCenter.shared.apply(transfer)
         case .queueChanged, .queueDroppedOnUnpair: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):

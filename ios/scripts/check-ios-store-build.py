@@ -43,6 +43,8 @@ BACKGROUND_MODES = {
     "audio",
     # Showing the screen on a PC goes on while another app is open (iOS 27, Features/Mirror).
     "screen-capture",
+    # A PC wakes the app when something waits for it (App/Doorbell).
+    "bluetooth-central",
 }
 
 # Guideline 2.3.10.

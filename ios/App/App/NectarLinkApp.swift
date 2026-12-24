@@ -16,6 +16,7 @@ struct NectarLinkApp: App {
                 .environment(services.model)
                 .environment(services.router)
                 .environment(services.pairing)
+                .environment(services.doorbell)
                 .nlTheme(services.model.appearance)
                 .onOpenURL { delegate.stage.open($0) }
                 .id(ObjectIdentifier(services))
@@ -42,6 +43,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         stage.services.model.notifier.activate()
+        // Now, not with the first screen: there may never be one, when a PC's doorbell started this.
+        stage.services.doorbell.activate()
         return true
     }
 }

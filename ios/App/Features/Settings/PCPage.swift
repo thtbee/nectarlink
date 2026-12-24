@@ -10,6 +10,7 @@ struct PCPage: View {
 
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @Environment(Doorbell.self) private var doorbell
     @Environment(\.dismiss) private var dismiss
     @State private var toggles: [String: Bool] = [:]
     @State private var asksUnpair = false
@@ -123,7 +124,8 @@ struct PCPage: View {
     private func shows(_ pc: PC) -> some View {
         let hasScreen = MirrorCenter.shared.isAvailable && pc.canUse("mirroring.view_from_phone")
         let hasBluetooth = pc.offers("bridge.ios")
-        if hasScreen || hasBluetooth {
+        let hasDoorbell = pc.offers("doorbell") || doorbell.state(pc.id) != .off
+        if hasScreen || hasBluetooth || hasDoorbell {
             NLSection {
                 if hasScreen {
                     NLRow(String(localized: "mirror.title", defaultValue: "Show my screen"), icon: .phone, accessory: .forward) { router.sheet = .showScreen(pc.id) }
@@ -136,6 +138,15 @@ struct PCPage: View {
                         icon: .bluetooth, accessory: .forward
                     ) { router.open(.bluetooth(pc.id)) }
                         .accessibilityIdentifier("pc_page.bluetooth")
+                }
+                if hasDoorbell {
+                    NLRow(
+                        DoorbellScreen.title, subtitle: String(localized: "doorbell.what_short", defaultValue: "Things arrive while NectarLink is closed"),
+                        icon: .notifications,
+                        value: doorbell.state(pc.id) == .on ? String(localized: "settings.on", defaultValue: "On") : String(localized: "settings.off", defaultValue: "Off"),
+                        accessory: .forward
+                    ) { router.open(.doorbell(pc.id)) }
+                        .accessibilityIdentifier("pc_page.doorbell")
                 }
             }
         }

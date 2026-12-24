@@ -21,6 +21,7 @@ final class Router {
         case received
         case pc(String)
         case bluetooth(String)
+        case doorbell(String)
         case appearance
         case connection
         case files
@@ -97,7 +98,7 @@ final class Router {
         if watch?.pc == id { watch = nil }
         let isAbout: (Destination) -> Bool = { destination in
             switch destination {
-            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc): pc == id
+            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc), .doorbell(let pc): pc == id
             default: false
             }
         }
