@@ -27,7 +27,7 @@ The module takes these options, each as `name=value` on its `auth` line:
 | Option | What it does |
 | --- | --- |
 | `wait_asleep=yes` | A request also waits, for up to its 30 seconds, for an iPhone whose app is closed. It asks as soon as you open NectarLink there. Without it, such a request fails at once. Android phones aren't affected. |
-| `start=phone` | Nothing is asked until you tap **Unlock** for this PC on the iPhone. See [Start from the iPhone](#start-from-the-iphone). |
+| `start=phone` | Nothing is asked until you tap **Unlock** for this PC on the iPhone. The module then waits for as long as the screen is locked, so use it only in a PAM service of its own that your locker runs beside the password. **Never put it into the password's own service**: the password would have to wait too. See [Start from the iPhone](#start-from-the-iphone). |
 | `allow_service=NAME` | Lets the module run in one more PAM service. See [KDE Plasma](#kde-plasma). |
 | `runtime_dir=PATH`, `enrollment_dir=PATH` | Other directories than the usual ones. |
 

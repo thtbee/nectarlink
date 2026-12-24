@@ -120,6 +120,16 @@ def relay(path, attempts):
             stream.shutdown(socket.SHUT_WR)
 
 
+def hangs(path, _attempts):
+    """A NectarLink that doesn't run any more, though the system still takes its connections."""
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(path)
+        os.chmod(path, 0o600)
+        listener.listen()
+        print("ready", flush=True)
+        time.sleep(8)
+
+
 def hangup(path, _attempts):
     with socket.socket(socket.AF_UNIX) as listener:
         listener.bind(path)
@@ -271,6 +281,10 @@ def exercise(module):
             server.stdin.flush()
 
         result(pam(service="from-phone"), PAM_AUTHINFO_UNAVAIL)  # NectarLink isn't running.
+        with broker(mode="hangs"):
+            asked = time.monotonic()
+            result(pam(service="from-phone"), PAM_AUTHINFO_UNAVAIL)  # It hangs: the stack may go on.
+            assert time.monotonic() - asked < 5
         with broker(0, mode="taps") as server:
             client = pam(service="from-phone")
             line = json.loads(server.stdout.readline())
@@ -354,6 +368,8 @@ if __name__ == "__main__":
         relay(*sys.argv[2:])
     elif sys.argv[1] == "taps":
         taps(*sys.argv[2:])
+    elif sys.argv[1] == "hangs":
+        hangs(*sys.argv[2:])
     elif sys.argv[1] == "hangup":
         hangup(*sys.argv[2:])
     else:
