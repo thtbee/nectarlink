@@ -123,7 +123,7 @@ Nothing below is proven yet.
 | 14 | Linux: BlueZ asks with a number for a real iPhone, also on an adapter from before Bluetooth 4.2 | `request_authorization` in `linux/doorbell.rs` refuses a device without one |
 | 15 | Linux: the iPhone comes back by itself although the service's ID isn't in the advertisement any more | `service_uuids` in `linux/doorbell.rs`; then the ID has to stay, and the protocol page has to say so |
 | 16 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides, also when the app wasn't running then | `accessoryRemoved` in `AccessoryRadio.swift` |
-| 17 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`) |
+| 17 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`), and `NSBluetoothAlwaysUsageDescription` in `ios/project.yml` |
 | 18 | After an update of the app from the App Store the doorbell still wakes it | `willRestoreState` |
 | 19 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |
 | 20 | After a restart, unlocked once and the app not opened, a ring wakes it | `Stage` in `NectarLinkApp.swift`, which builds the app after the first unlock |
