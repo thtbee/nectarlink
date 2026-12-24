@@ -18,6 +18,9 @@ pub(crate) async fn accept_stream(
         _ => None,
     };
     match header {
+        Some(h) if session.is_visit() && !shared.visit_takes_stream(&h.svc) => {
+            refuse(&mut send, ErrorCode::Unsupported, "not in a visit").await;
+        }
         Some(h) if !shared.takes_stream(&session.peer, &h.svc) => {
             let reply = Envelope::error(ErrorCode::Denied, "not for this kind of device");
             let _ = write_frame(&mut send, &reply.to_cbor()).await;

@@ -62,7 +62,7 @@ impl Shared {
 
     /// Whether `peer` is connected over a link that carries files: any but Bluetooth.
     pub(crate) fn has_network_session(&self, peer: &DeviceId) -> bool {
-        self.carrier(peer).is_some_and(|s| !s.on_bluetooth())
+        self.session(peer).is_some_and(|s| !s.on_bluetooth())
     }
 
     pub(in crate::node) fn set_link(&self, peer: DeviceId, link: LinkState) {

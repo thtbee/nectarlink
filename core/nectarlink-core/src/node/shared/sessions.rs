@@ -184,6 +184,7 @@ impl Shared {
             shared.send_toggles_state(&s).await;
             shared.send_allows(&s).await;
             shared.send_bridge_state(&s).await;
+            shared.send_doorbell_end(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
             crate::beacon::send_key(&shared, &s).await;
             shared.send_proximity_hello(&s).await;
@@ -476,6 +477,9 @@ impl Shared {
             if refused == REMOVED_AFTER {
                 tracing::info!(peer = %peer.short(), "it removed this device: not dialing it any more");
                 self.emit(NodeEvent::RemovedByPeer { device: peer, removed: true });
+                if self.doorbell_is_set(&peer) {
+                    self.forget_doorbell(&peer);
+                }
             }
         }
     }

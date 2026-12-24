@@ -8,6 +8,7 @@ mod clipboard;
 mod comms;
 mod devices;
 mod doctor;
+mod doorbell;
 mod files;
 mod iphone_bridge;
 mod lifecycle;

@@ -55,6 +55,14 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
             continue;
         }
+        if session.is_visit() && !shared.visit_takes(&env.t) {
+            tracing::debug!(peer = %session.peer.short(), t = %env.t, "not in a visit");
+            if env.id.is_some() {
+                let reply = Envelope::error(ErrorCode::Unsupported, "not in a visit");
+                let _ = session.send(reply.reply_to(env.id)).await;
+            }
+            continue;
+        }
         // By what kind of device asks, before any switch: texts are for a PC, say.
         if !shared.takes_message(&session.peer, &env.t) {
             tracing::debug!(peer = %session.peer.short(), t = %env.t, "not for this kind of device");
@@ -323,6 +331,7 @@ pub(super) async fn handle(
         t if t.starts_with("camera.capture.")
             && crate::continuity_camera::handle(shared, session, &env).await? => {}
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
+        t if t.starts_with("doorbell.") && crate::doorbell::handle(shared, session, &env).await? => {}
         types::BRIDGE_STATE => shared.bridge_told(&peer, env.body()?),
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
         t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}

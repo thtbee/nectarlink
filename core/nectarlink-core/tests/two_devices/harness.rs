@@ -1410,20 +1410,27 @@ pub(super) fn init_logging() {
 }
 
 pub(super) async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind) -> TestDevice {
-    start_as(dir, name, info(name, kind)).await
+    start_as(dir, name, info(name, kind), false).await
 }
 
 /// A pretend iPhone: a phone whose system stops the app whenever it isn't open.
 pub(super) async fn start_iphone_in(dir: TempDir) -> TestDevice {
     let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
-    start_as(dir, "iPhone", info).await
+    start_as(dir, "iPhone", info, false).await
 }
 
-async fn start_as(dir: TempDir, name: &'static str, info: DeviceInfo) -> TestDevice {
+/// One whose app its system started without showing it.
+pub(super) async fn start_iphone_asleep_in(dir: TempDir) -> TestDevice {
+    let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
+    start_as(dir, "iPhone", info, true).await
+}
+
+async fn start_as(dir: TempDir, name: &'static str, info: DeviceInfo, asleep: bool) -> TestDevice {
     init_logging();
     let mut config = NodeConfig::new(dir.path(), info, "0.0.1-test");
     config.private_clip_lifetime = Duration::from_millis(300);
     config.lan_discovery = false;
+    config.asleep = asleep;
     config.away_mode = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
     config.capabilities = vec!["media.control".into()];

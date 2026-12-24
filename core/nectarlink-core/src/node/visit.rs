@@ -18,6 +18,8 @@ pub const VISIT_BYTES: u64 = 2 * 1024 * 1024;
 const HOSTED_FOR: Duration = Duration::from_secs(20);
 /// How long a visitor has to say what it wants.
 const GREET_WITHIN: Duration = Duration::from_secs(5);
+/// The visits a PC takes from one iPhone in a minute. It rings far less often.
+const VISITS_A_MINUTE: usize = 6;
 /// Why a PC ends a visit: it handed over all there was.
 const VISITED: &[u8] = b"visited";
 
@@ -28,6 +30,22 @@ pub(crate) struct State {
     now: Mutex<HashMap<DeviceId, Arc<Session>>>,
     /// Ends the visit this iPhone is making.
     making: Mutex<CancellationToken>,
+    /// On a PC: the one waiting transfer each visitor is getting now.
+    handing: Mutex<HashMap<DeviceId, String>>,
+    /// On a PC: when each iPhone's last ones began.
+    lately: Mutex<HashMap<DeviceId, std::collections::VecDeque<Instant>>>,
+}
+
+/// Notes a visit at `now`; false when there were too many in the last minute.
+fn may_visit(lately: &mut std::collections::VecDeque<Instant>, now: Instant) -> bool {
+    while lately.front().is_some_and(|at| now.duration_since(*at) >= Duration::from_secs(60)) {
+        lately.pop_front();
+    }
+    let may = lately.len() < VISITS_A_MINUTE;
+    if may {
+        lately.push_back(now);
+    }
+    may
 }
 
 /// What a visit found.
@@ -73,9 +91,13 @@ fn plan(items: &[QueueItem]) -> (Vec<String>, DoorbellWaiting) {
 }
 
 impl Shared {
-    /// What files to `peer` go over: its session, or the visit it's making.
-    pub(crate) fn carrier(&self, peer: &DeviceId) -> Option<Arc<Session>> {
-        self.session(peer).or_else(|| self.visit_with(peer))
+    /// What the transfer `id` to `peer` goes over: its session, or the visit it's making if
+    /// that's what the visit hands over now.
+    pub(crate) fn carrier(&self, peer: &DeviceId, id: &str) -> Option<Arc<Session>> {
+        self.session(peer).or_else(|| {
+            let handed = lock(&self.visits.handing).get(peer).is_some_and(|now| now == id);
+            self.visit_with(peer).filter(|_| handed)
+        })
     }
 
     fn visit_with(&self, peer: &DeviceId) -> Option<Arc<Session>> {
@@ -101,7 +123,7 @@ impl Shared {
         if let Some(before) = lock(&self.visits.now).insert(visit.peer, visit.clone()) {
             before.close(CLOSE_DUPLICATE, b"another visit");
         }
-        visit.start();
+        visit.start_visit();
         visit
     }
 
@@ -114,8 +136,26 @@ impl Shared {
         }
     }
 
+    /// Whether this side takes message `t` in a visit: a PC only the question what waits, an
+    /// iPhone only what can be queued for it. Each still goes through its own checks.
+    pub(crate) fn visit_takes(&self, t: &str) -> bool {
+        match t {
+            types::PING => true,
+            types::DOORBELL_VISIT => !self.sleeps_here(),
+            types::CLIP_SET | types::LINK_OPEN | types::TASK_NOTIFY => self.sleeps_here(),
+            _ => false,
+        }
+    }
+
+    /// The same for a stream of service `svc`.
+    pub(crate) fn visit_takes_stream(&self, svc: &str) -> bool {
+        use nectarlink_protocol::messages::{clip, files};
+        self.sleeps_here() && (svc == files::SERVICE || svc == clip::SERVICE)
+    }
+
     /// `peer` was unpaired, or its doorbell taken away: a visit of its ends.
     pub(crate) fn end_visit(&self, peer: &DeviceId) {
+        lock(&self.visits.lately).remove(peer);
         if let Some(visit) = self.visit_with(peer) {
             visit.close(CLOSE_NORMAL, UNPAIRED);
         }
@@ -141,6 +181,11 @@ impl ProtocolHandler for VisitProtocol {
         if !shared.doorbell_is_set(&peer) {
             tracing::debug!(peer = %peer.short(), "refusing a visit: no doorbell is set up with this device");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"no doorbell");
+            return Err(AcceptError::from_err(Error::Denied));
+        }
+        if !may_visit(lock(&shared.visits.lately).entry(peer).or_default(), Instant::now()) {
+            tracing::warn!(peer = %peer.short(), "refusing a visit: too many in a minute");
+            conn.close(VarInt::from_u32(ErrorCode::Busy.close_code()), b"too often");
             return Err(AcceptError::from_err(Error::Denied));
         }
         // The same rules as for a session: not while stopping, not with reconnecting
@@ -177,13 +222,13 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     let wants = shared.doorbell_wants(&peer);
     (waiting.ring, waiting.unlock) = (wants.ring, wants.unlock);
     visit.send(Envelope::new(types::DOORBELL_WAITING, &waiting)?.reply_to(env.id)).await?;
-    shared.visited(peer);
-    shared.emit(NodeEvent::Visited { device: peer });
+    shared.visited(&peer);
     let (shared, visit) = (shared.clone(), visit.clone());
     tokio::spawn(async move {
         for id in now {
-            // Its app was opened meanwhile: the rest goes over the session.
-            if !visit.is_alive() || shared.session(&peer).is_some() {
+            // Its app was opened meanwhile, so the rest goes over the session; or its doorbell
+            // or its pairing ended.
+            if !visit.is_alive() || shared.session(&peer).is_some() || !shared.doorbell_is_set(&peer) {
                 break;
             }
             hand_over(&shared, &visit, &id).await;
@@ -196,6 +241,9 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
 /// Sends one waiting item. It stays waiting if the visit ends before it's over.
 async fn hand_over(shared: &Arc<Shared>, visit: &Arc<Session>, id: &str) {
     // Removed, or sent another way, since the visit began.
+    let Ok(Some((item, ..))) = shared.store.get_queue_item(id) else { return };
+    // The queue's own worker is on it: its app was opened this moment.
+    let Some(_lane) = hold_lane(shared, visit.peer, item.kind) else { return };
     let Ok(Some((item, payload, blob, _))) = shared.store.get_queue_item(id) else { return };
     if item.status != QueueStatus::Waiting {
         return;
@@ -205,7 +253,9 @@ async fn hand_over(shared: &Arc<Shared>, visit: &Arc<Session>, id: &str) {
         | crate::QueuePayload::Folder { .. }
         | crate::QueuePayload::HandoffDocument { .. }
         | crate::QueuePayload::Recording { .. } => {
+            lock(&shared.visits.handing).insert(visit.peer, item.id.clone());
             transfer::deliver_queued_files(shared, &item, &payload).await;
+            lock(&shared.visits.handing).remove(&visit.peer);
         }
         _ => deliver_queued_rpc(shared, visit, &item, &payload, blob).await,
     }
@@ -278,6 +328,17 @@ impl Shared {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn six_visits_a_minute() {
+        let start = Instant::now();
+        let mut lately = Default::default();
+        for i in 0..VISITS_A_MINUTE as u64 {
+            assert!(may_visit(&mut lately, start + Duration::from_secs(i)));
+        }
+        assert!(!may_visit(&mut lately, start + Duration::from_secs(59)));
+        assert!(may_visit(&mut lately, start + Duration::from_secs(60)));
+    }
 
     fn item(id: &str, kind: QueueKind, bytes: u64, names: &[&str]) -> QueueItem {
         let file = |name: &&str| crate::QueuedFileSpec {

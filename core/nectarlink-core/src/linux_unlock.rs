@@ -576,7 +576,10 @@ pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChall
     let give_up = tokio::time::sleep(REQUEST_TTL);
     tokio::pin!(give_up);
     let mut events = shared.subscribe();
-    if shared.session(&phone).is_none() && !shared.is_asleep(&phone) {
+    if shared.session(&phone).is_none()
+        && !shared.call_for_unlock(&phone, REQUEST_TTL)
+        && !shared.is_asleep(&phone)
+    {
         return Err(Error::Offline);
     }
     loop {

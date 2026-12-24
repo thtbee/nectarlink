@@ -179,6 +179,7 @@ impl Node {
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
             bridges: Default::default(),
+            doorbell: Default::default(),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: path_choice.usb_only,
             local_network: std::sync::atomic::AtomicBool::new(true),

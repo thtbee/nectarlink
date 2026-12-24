@@ -169,6 +169,12 @@ pub mod types {
     pub const PC_AUDIO_SET: &str = "pc.audio.set";
     /// PC to an iPhone: how its Bluetooth bridge to it stands.
     pub const BRIDGE_STATE: &str = "bridge.state";
+    /// iPhone to PC: let me find you over Bluetooth, and give me a key
+    /// (answered with [`DOORBELL_OFFER`]).
+    pub const DOORBELL_SETUP: &str = "doorbell.setup";
+    pub const DOORBELL_OFFER: &str = "doorbell.offer";
+    /// Either way: the doorbell between the two ended.
+    pub const DOORBELL_FORGET: &str = "doorbell.forget";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";

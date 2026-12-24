@@ -350,16 +350,22 @@ pub enum NodeEvent {
         device: DeviceId,
         asleep: bool,
     },
+    /// The doorbell with a device ([`crate::doorbell`]) was set up, on a PC, or
+    /// ended, on both sides.
+    DoorbellChanged {
+        device: DeviceId,
+        set: bool,
+    },
+    /// A sleeping phone was woken and came by for what waits for it. It has no
+    /// session and counts as asleep all the while.
+    Visited {
+        device: DeviceId,
+    },
     /// On a device that sleeps: a paired device turned out not to know such devices, or
     /// to know them again ([`PairedDevice::too_old`]).
     TooOldChanged {
         device: DeviceId,
         too_old: bool,
-    },
-    /// An iPhone whose doorbell this PC rang was here for a moment and took what's small.
-    /// It's still asleep.
-    Visited {
-        device: DeviceId,
     },
     /// What the system should announce for this device changed
     /// ([`Node::system_announcement`](crate::Node::system_announcement)).

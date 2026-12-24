@@ -111,7 +111,7 @@ SettingsSection {
                                     width: parent.width - stateDot.width - parent.spacing
                                     wrapMode: Text.WordWrap
                                     text: deviceCard.online ? qsTranslate("SettingsPage", "Connected")
-                                        : deviceCard.device.asleep ? Iphone.asleepWord + " · " + Iphone.asleepNote(deviceCard.device.role)
+                                        : deviceCard.device.asleep ? Iphone.asleepWord + " · " + Iphone.asleepNote(deviceCard.device.role, deviceCard.deviceId)
                                         : qsTranslate("SettingsPage", "Not connected")
                                     role: "bodySmall"
                                     muted: true
@@ -193,6 +193,24 @@ SettingsSection {
                             text: isSet ? qsTranslate("SettingsPage", "Open") : qsTranslate("SettingsPage", "Set up")
                             Accessible.name: qsTranslate("SettingsPage", "iPhone over Bluetooth (Preview)")
                             onClicked: IphoneBluetooth.open(deviceCard.deviceId)
+                        }
+                    }
+                    // Waking its app over Bluetooth. The iPhone turns it on.
+                    ListRow {
+                        objectName: "doorbell:" + deviceCard.deviceId
+                        width: parent.width
+                        visible: deviceCard.device.os === Iphone.os
+                        iconPath: Icons.ring
+                        title: qsTranslate("SettingsPage", "Wake NectarLink on this iPhone (Preview)")
+                        newKey: "iphone-doorbell"
+                        description: Iphone.doorbellWords(deviceCard.deviceId)
+                        Button {
+                            objectName: "doorbellOff"
+                            visible: Iphone.canWake(deviceCard.deviceId)
+                            variant: "text"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Turn off")
+                            onClicked: IphoneBluetooth.endDoorbell(deviceCard.deviceId)
                         }
                     }
                     ListRow {

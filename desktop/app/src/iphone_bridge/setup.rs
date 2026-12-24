@@ -95,14 +95,19 @@ fn look(turn: u64) {
 /// Adds a phone to what was found, or what's new about it.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 fn found(turn: u64, phone: Phone) {
+    let (address, paired) = (phone.address.clone(), phone.paired);
     let news = with(|s| {
         if s.turn != turn {
-            return false;
+            return None;
         }
         let news = add(&mut s.found, phone);
-        news && matches!(s.step, Step::Looking)
+        (news && matches!(s.step, Step::Looking)).then_some(s.device)
     });
-    if news {
+    let Some(device) = news else { return };
+    // At the doorbell the iPhone proved that it's this one: nothing to choose.
+    if paired && device.and_then(|d| crate::doorbell::address(&d)).as_deref() == Some(address.as_str()) {
+        choose(&address);
+    } else {
         changed();
     }
 }

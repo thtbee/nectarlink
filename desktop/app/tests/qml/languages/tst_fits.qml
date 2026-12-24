@@ -30,6 +30,7 @@ Item {
     Component { id: deletePhotos; PhotosDeleteSheet { page: Item { property bool canTransfer: true; property string deviceId: "" } } }
     Component { id: resetDeck; DeckResetSheet { page: Item {} } }
     Component { id: bluetoothSheet; IphoneBluetoothSheet {} }
+    Component { id: pairingSheet; DoorbellPairingSheet {} }
 
     TestCase {
         name: "Languages"
@@ -124,6 +125,19 @@ Item {
             const words = findChild(page, "deviceWords:iphone")
             verify(words)
             compare(outside(words, words).join("\n"), "")
+        }
+
+        function test_pairing_for_the_doorbell_data() {
+            return [{ tag: "number", code: "482913", size: 125 }, { tag: "no number", code: "", size: 125 }]
+        }
+        function test_pairing_for_the_doorbell(data) {
+            Preferences.textSize = data.size
+            IphoneBluetooth.pairing = JSON.stringify({ device: "iphone", code: data.code })
+            const sheet = createTemporaryObject(pairingSheet, root)
+            tryVerify(() => sheet.opened)
+            wait(20)
+            const body = findChild(sheet, "sheetBody")
+            compare(outside(body, body).join("\n"), "")
         }
 
         function test_iphone_over_bluetooth_data() {
