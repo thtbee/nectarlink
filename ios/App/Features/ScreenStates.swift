@@ -51,6 +51,10 @@ enum ScreenStates {
         case bridgeOn = "bridge-on"
         case bridgeSetup = "bridge-setup"
         case bridgeBlocked = "bridge-blocked"
+        /// The PC backs up the photos and is through, never turned it on, or has no room left.
+        case backupDone = "backup-done"
+        case backupOff = "backup-off"
+        case backupFull = "backup-full"
     }
 
     nonisolated static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-nl-ui-test") }
@@ -105,6 +109,7 @@ enum ScreenStates {
         case "doctor": router.jump(to: .settings, .doctor)
         case "report": router.jump(to: .settings, .report)
         case "reports": router.jump(to: .settings, .yourReports)
+        case "backup": router.jump(to: .settings, .backup)
         case "about": router.jump(to: .settings, .about)
         case "licences": router.jump(to: .settings, .licences)
         case "bluetooth": router.jump(to: .settings, .bluetooth(pc))
@@ -172,6 +177,10 @@ enum ScreenStates {
         case .bridgeOn: node.screens.withLock { $0.bridge = "on" }
         case .bridgeSetup: node.screens.withLock { $0.bridge = "setup" }
         case .bridgeBlocked: node.screens.withLock { $0.bridge = "blocked" }
+        case .backupDone, .backupOff, .backupFull:
+            model.access.pretend(.photos, state == .backupFull ? .limited : .allowed)
+            let step: PhotoBackupStep = state == .backupDone ? .done : state == .backupOff ? .off : .full
+            model.apply([.photoBackup(id: PreviewModel.studio, backup: PreviewModel.backup(step, held: state == .backupFull ? 3 : 0))])
         case .deskTasks:
             let store = DeskTaskStore.shared
             store.add("Water the plants")

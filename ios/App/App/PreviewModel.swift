@@ -175,6 +175,12 @@ enum PreviewModel {
         return pc
     }
 
+    static func backup(_ step: PhotoBackupStep, left: UInt32 = 0, held: UInt32 = 0) -> PhotoBackup {
+        PhotoBackup(
+            step: step, videos: true, left: left, copied: 1204, held: held, finished: Int64(Date.now.timeIntervalSince1970) - 26 * 3600
+        )
+    }
+
     static var transfers: [Transfer] {
         [
             transfer("1", .outgoing, ["Holiday.mov"], total: 2_400_000_000, done: 900_000_000, .running),
@@ -226,6 +232,7 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func suspend(deadlineMs: UInt32) async {}
     override func resume() async {}
     override func stopRinging() async throws {}
+    override func photoBackupNow(peer: String) async throws {}
     override func reportLogAnswer(id: String, share: Bool) async throws {}
     override func unlockFromPhone(id: String) async throws {}
     override func setAwayMode(enabled: Bool) {}

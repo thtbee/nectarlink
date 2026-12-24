@@ -87,6 +87,8 @@ pub mod types {
     pub const PHOTOS_GET: &str = "photos.get";
     pub const PHOTOS_SENDING: &str = "photos.sending";
     pub const PHOTOS_CHANGED: &str = "photos.changed";
+    pub const PHOTOS_BACKUP_NOW: &str = "photos.backup.now";
+    pub const PHOTOS_BACKUP_STATE: &str = "photos.backup.state";
     pub const PHOTOS_DELETE: &str = "photos.delete";
     pub const PHOTOS_DELETED: &str = "photos.deleted";
     pub const CALL_STATE: &str = "call.state";

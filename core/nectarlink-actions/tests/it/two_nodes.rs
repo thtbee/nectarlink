@@ -49,6 +49,8 @@ impl Platform for Phone {
             height: 3,
             duration: None,
             album: Some("cam".into()),
+            edited: None,
+            live: false,
         };
         Ok(vec![item("p2", 2_000), item("p1", 1_000)])
     }

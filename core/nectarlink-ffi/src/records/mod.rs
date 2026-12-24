@@ -166,6 +166,19 @@ pub enum Event {
     PhotosChanged {
         id: String,
     },
+    /// How a paired PC's backup of this phone's photos is going.
+    PhotoBackup {
+        id: String,
+        backup: PhotoBackup,
+    },
+    /// A photo for a PC's backup is on its way, which isn't told as a transfer:
+    /// `sent` of `total` bytes. `over` when it ended, however it did.
+    PhotoBackupSending {
+        id: String,
+        sent: u64,
+        total: u64,
+        over: bool,
+    },
     /// A paired phone asked to control this PC while `remote_input` is off
     /// (PCs only).
     RemoteInputRequested {

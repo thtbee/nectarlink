@@ -9,13 +9,19 @@ use std::sync::Arc;
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
-        PhotoAlbum, PhotoAlbumsGet, PhotoAlbumsList, PhotoDelete, PhotoGet, PhotoItem, PhotoItems,
-        PhotoListGet, PhotoNew, PhotoSending, PhotoThumb, PhotoThumbsGet, PhotoThumbsList, PhotosChanged,
-        PhotosDeleted, is_valid_photo_id, photos, types,
+        PhotoAlbum, PhotoAlbumsGet, PhotoAlbumsList, PhotoBackupNow, PhotoBackupState, PhotoDelete, PhotoGet,
+        PhotoItem, PhotoItems, PhotoListGet, PhotoNew, PhotoSending, PhotoThumb, PhotoThumbsGet,
+        PhotoThumbsList, PhotosChanged, PhotosDeleted, is_valid_photo_id, photos, types,
     },
 };
 
-use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session, transfer::safe_file_name};
+use crate::{
+    Error, Result,
+    events::NodeEvent,
+    node::Shared,
+    session::Session,
+    transfer::{PhotoFiles, safe_file_name},
+};
 
 /// How long a phone may take to answer: reading a library with tens of
 /// thousands of photos, or one whose pictures are in the cloud, takes far
@@ -159,14 +165,7 @@ pub(crate) async fn fetch_to_show(
     id: String,
     shows: Vec<String>,
 ) -> Result<String> {
-    fetch_inner(
-        shared,
-        session,
-        PhotoGet { ids: vec![id], shows, jpeg: false, id: String::new() },
-        false,
-        None,
-    )
-    .await
+    fetch_inner(shared, session, PhotoGet { ids: vec![id], shows, ..Default::default() }, false, None).await
 }
 
 /// Asks a phone for one or more photos or videos in a single transfer.
@@ -196,19 +195,22 @@ pub(crate) async fn fetch_many_as_jpeg_to(
         .await
 }
 
-/// Like [`fetch_many`], but the transfer leaves nothing in the Timeline.
-pub(crate) async fn fetch_quietly(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
-    fetch_quietly_to(shared, session, ids, None).await
-}
-
-/// Like [`fetch_quietly`], optionally saving directly into `save_to`.
-pub(crate) async fn fetch_quietly_to(
+/// Asks for one item for a photo backup: like [`fetch_quietly`], and with
+/// `live` a Live Photo brings its video too.
+pub(crate) async fn fetch_for_backup(
     shared: &Shared,
     session: &Session,
-    ids: Vec<String>,
-    save_to: Option<std::path::PathBuf>,
+    id: String,
+    live: bool,
+    save_to: std::path::PathBuf,
 ) -> Result<String> {
-    fetch_inner(shared, session, PhotoGet { ids, ..Default::default() }, true, save_to).await
+    let get = PhotoGet { ids: vec![id], backup: true, live, ..Default::default() };
+    fetch_inner(shared, session, get, true, Some(save_to)).await
+}
+
+/// Like [`fetch_many`], but the transfer leaves nothing in the Timeline.
+pub(crate) async fn fetch_quietly(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
+    fetch_inner(shared, session, PhotoGet { ids, ..Default::default() }, true, None).await
 }
 
 async fn fetch_inner(
@@ -244,6 +246,28 @@ async fn fetch_inner(
     Ok(transfer)
 }
 
+// ---- How the PC's backup is going ----
+
+fn shows_backup(shared: &Shared, peer: &DeviceId) -> bool {
+    shared.store.get_peer(peer).ok().flatten().is_some_and(|p| p.caps.contains(photos::BACKUP))
+}
+
+/// Asks a PC to look for this phone's new photos now (`photos.backup.now`).
+pub(crate) async fn backup_now(shared: &Shared, session: &Session) -> Result<()> {
+    if !shows_backup(shared, &session.peer) {
+        return Err(Error::Unsupported);
+    }
+    session.send(Envelope::new(types::PHOTOS_BACKUP_NOW, &PhotoBackupNow {})?).await
+}
+
+/// Tells a phone that shows it how its backup is going (`photos.backup.state`).
+pub(crate) async fn tell_backup(shared: &Shared, session: &Session, state: &PhotoBackupState) -> Result<()> {
+    if !shows_backup(shared, &session.peer) {
+        return Ok(());
+    }
+    session.send(Envelope::new(types::PHOTOS_BACKUP_STATE, state)?).await
+}
+
 // ---- The phone answering ----
 
 /// Handles `photos.*`. Returns false for other types.
@@ -266,6 +290,21 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let shows = shared.we_offer(photos::SHOW);
             if shows && shared.toggle_on(&peer, TOGGLE) {
                 shared.emit(NodeEvent::PhotosChanged { device: peer });
+            }
+            Ok(true)
+        }
+        types::PHOTOS_BACKUP_NOW => {
+            let PhotoBackupNow {} = env.body()?;
+            // Told also when this PC doesn't take the phone's photos: it says so then.
+            if shared.we_offer(photos::SHOW) && shared.we_offer(photos::BACKUP) {
+                shared.emit(NodeEvent::PhotoBackupWanted { device: peer });
+            }
+            Ok(true)
+        }
+        types::PHOTOS_BACKUP_STATE => {
+            let state: PhotoBackupState = env.body()?;
+            if !shared.we_offer(photos::SHOW) && shared.we_offer(photos::BACKUP) {
+                shared.emit(NodeEvent::PhotoBackup { device: peer, state });
             }
             Ok(true)
         }
@@ -477,24 +516,39 @@ async fn send_photos(
     if ids.is_empty() {
         return Err(Error::Protocol("no valid photo IDs".into()));
     }
+    // Only for a phone that shows the backup itself.
+    let quiet = get.backup && shared.we_offer(photos::BACKUP);
     let platform = shared.platform.clone();
-    let as_jpeg = get.jpeg;
-    let files = tokio::task::spawn_blocking(move || -> Result<Vec<crate::OutgoingFile>> {
+    let (as_jpeg, live) = (get.jpeg, get.live);
+    let slow = platform.photos_open_slowly();
+    let open = move || {
         let mut out = Vec::with_capacity(ids.len());
         for id in &ids {
             let opened =
                 if as_jpeg { platform.open_photo_as_jpeg(id) } else { platform.open_photo(id, &shows) };
             match opened {
-                Ok(file) => out.push(file),
+                Ok(file) => {
+                    out.push(file);
+                    if live {
+                        out.extend(platform.open_live_video(id));
+                    }
+                }
                 // Gone since it was listed: the others still go, and the PC counts what came.
                 Err(reason) => tracing::info!(reason, "a requested photo can't be opened"),
             }
         }
-        if out.is_empty() { Err(Error::NotFound) } else { Ok(out) }
-    })
-    .await
-    .map_err(|e| Error::Internal(e.to_string()))??;
-    crate::transfer::send_photos_files(shared, peer, files).await
+        out
+    };
+    let files = if slow {
+        PhotoFiles::Later(Box::new(open))
+    } else {
+        let files = tokio::task::spawn_blocking(open).await.map_err(|e| Error::Internal(e.to_string()))?;
+        if files.is_empty() {
+            return Err(Error::NotFound);
+        }
+        PhotoFiles::Open(files)
+    };
+    crate::transfer::send_photos_files(shared, peer, files, quiet).await
 }
 
 #[cfg(test)]
@@ -522,6 +576,8 @@ mod tests {
                 height: 600,
                 duration: None,
                 album: Some(" b1 ".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "bad id".into(),
@@ -532,6 +588,8 @@ mod tests {
                 height: 0,
                 duration: None,
                 album: None,
+                edited: None,
+                live: false,
             },
         ]);
         assert_eq!(items.len(), 1);

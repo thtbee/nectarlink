@@ -14,6 +14,9 @@ pub mod photos {
     /// the user confirms on the phone (the Google Play build): `photos.delete`
     /// then answers `0` at once, and the PC says to look at the phone.
     pub const DELETE_ASKS: &str = "photos.delete.ask";
+    /// Offered by PCs that say how the phone's photo backup is going and look
+    /// for new photos when asked, and by phones that show it.
+    pub const BACKUP: &str = "photos.backup";
     /// A photo's ID: at most this many bytes.
     pub const MAX_ID_BYTES: usize = 64;
     /// A preview or thumbnail: a JPEG of at most this many bytes.
@@ -180,6 +183,15 @@ pub struct PhotoItem {
     /// Album bucket identifier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub album: Option<String>,
+    /// When it was last edited (Unix milliseconds), if it was. A phone whose
+    /// `size` doesn't always tell an edited photo from the one before says so
+    /// here. Left out by apps before 0.1.8.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edited: Option<i64>,
+    /// A Live Photo: a photo with a short video of its own, which comes when
+    /// asked for with [`PhotoGet::live`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
 }
 
 /// Never prints the file name (protocol v0 §11).
@@ -264,6 +276,14 @@ pub struct PhotoGet {
     /// out for the files as they are; apps before 0.1.8 send those anyway.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub jpeg: bool,
+    /// Asked for by the PC's photo backup, not by its user. A phone that shows
+    /// the backup (`photos.backup`) keeps it out of its transfers and Timeline.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub backup: bool,
+    /// The video of each Live Photo too, as a file of its own right after the
+    /// photo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
 }
 
 impl PhotoGet {
@@ -309,3 +329,59 @@ pub struct PhotoSending {
 /// Body of `photos.changed`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PhotosChanged {}
+
+/// Body of `photos.backup.now`: look for new photos to back up.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhotoBackupNow {}
+
+/// What the PC's backup of the phone's photos is doing.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PhotoBackupStep {
+    /// Turned off on the PC.
+    #[default]
+    Off,
+    /// It starts, or goes on, as soon as it can.
+    Waiting,
+    /// Held back until the phone is near: the PC syncs on Wi-Fi only.
+    Wifi,
+    /// Looking for photos it doesn't have yet.
+    Looking,
+    Copying,
+    /// Everything it can copy now is copied.
+    Done,
+    /// The phone doesn't let this PC have its photos.
+    Denied,
+    /// The drive of the backup's folder is full.
+    Full,
+    /// The backup's folder can't be written.
+    Folder,
+    /// It stopped for another reason, and tries again by itself.
+    Failed,
+    /// A step from a newer PC.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Body of `photos.backup.state`: how the PC's backup of the phone's photos is
+/// going. No folder and no file names.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhotoBackupState {
+    #[serde(default)]
+    pub step: PhotoBackupStep,
+    /// Whether videos are backed up too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub videos: bool,
+    /// While copying: items still to copy, the one under way among them.
+    #[serde(default)]
+    pub left: u32,
+    /// Items backed up so far.
+    #[serde(default)]
+    pub copied: u32,
+    /// Items that couldn't be copied and are tried again later.
+    #[serde(default)]
+    pub held: u32,
+    /// When everything there was had last been copied (Unix seconds).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finished: Option<i64>,
+}

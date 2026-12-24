@@ -182,6 +182,18 @@ final class IOSPlatform: Platform {
         (try? lookAtPhotos()) == nil ? nil : photos.openAsJPEG(id)
     }
 
+    func openLiveVideo(id: String) -> FileToSend? {
+        (try? lookAtPhotos()) == nil ? nil : photos.openLiveVideo(id)
+    }
+
+    /// An original may have to come from iCloud first.
+    func photosOpenSlowly() -> Bool { true }
+
+    func photoFileDone(path: String) {
+        let photos = photos
+        Task.detached(priority: .utility) { photos.isDone(path) }
+    }
+
     /// None is gone yet: iOS asks first, and the PC hears of it as a change.
     func photoDelete(ids: [String]) -> UInt32 {
         if (try? lookAtPhotos()) != nil { photos.askToDelete(ids) }
@@ -253,7 +265,7 @@ enum IOSCapabilities {
 
     static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false, camera: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
-        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch]
+        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch, CapabilityID.photosBackup]
         // NectarLink's own folder is always there. Which PC may look is a switch of each PC.
         ids += [CapabilityID.storageRead, CapabilityID.storageWrite, CapabilityID.storageThumb]
         // A PC then sends its screen in half the data.

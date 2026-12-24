@@ -110,8 +110,10 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         # What a PC plays here goes on in a small window over other apps.
-        UIBackgroundModes: [audio, screen-capture]
-        BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*]
+        UIBackgroundModes: [audio, processing, screen-capture]
+        BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*, app.nectarlink.backup]
+        # A PC's running command on the Lock Screen (App/App/TaskActivities.swift).
+        NSSupportsLiveActivities: true
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
         ITSAppUsesNonExemptEncryption: true
     entitlements:
@@ -141,6 +143,8 @@ targets:
       # The same intents as in the app: a Control names the intent it runs.
       - path: App/Intents
         optional: true
+      # And the same views, so that a test can look at them.
+      - path: App/Widgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.widgets

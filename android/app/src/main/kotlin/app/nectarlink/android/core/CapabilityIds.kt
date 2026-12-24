@@ -651,6 +651,12 @@ object CapabilityIds {
     const val PERM_ASK = "perm.ask"
 
     /**
+     * Says how the backup of a phone's photos is going and looks for new ones when asked (a PC),
+     * or shows that (a phone). Sent by phone/ios, pc/windows, pc/linux, pc/macos.
+     */
+    const val PHOTOS_BACKUP = "photos.backup"
+
+    /**
      * Moves photos a PC deletes to the trash only after the user confirms on the phone;
      * `photos.delete` answers `0` at once. Sent by phone/android, phone/ios.
      */
@@ -1003,6 +1009,7 @@ object CapabilityIds {
         PC_RADIOS,
         PC_WAKE,
         PERM_ASK,
+        PHOTOS_BACKUP,
         PHOTOS_DELETE_ASK,
         PHOTOS_READ,
         PHOTOS_SHOW,

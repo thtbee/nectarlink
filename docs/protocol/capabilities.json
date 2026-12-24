@@ -618,6 +618,11 @@
       "sent_by": ["phone/android", "phone/ios"]
     },
     {
+      "id": "photos.backup",
+      "doc": "Says how the backup of a phone's photos is going and looks for new ones when asked (a PC), or shows that (a phone)",
+      "sent_by": ["phone/ios", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
       "id": "photos.delete.ask",
       "doc": "Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once",
       "sent_by": ["phone/android", "phone/ios"]
