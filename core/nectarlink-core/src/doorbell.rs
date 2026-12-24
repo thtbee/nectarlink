@@ -447,7 +447,13 @@ impl Shared {
             Some((peer.id, heard.ok()??))
         })?;
         if heard == Heard::NewKey {
-            lock(&self.doorbell.paces).entry(phone).or_default().new_since = Some(Instant::now());
+            let (here, now) = (self.session(&phone).is_some(), Instant::now());
+            let mut paces = lock(&self.doorbell.paces);
+            let pace = paces.entry(phone).or_default();
+            pace.new_since = Some(now);
+            // Its app is open, as a rule: nothing rings it right after that ends.
+            pace.is_here(here, now);
+            drop(paces);
             self.emit(NodeEvent::DoorbellChanged { device: phone, set: true });
         }
         Some(phone)
