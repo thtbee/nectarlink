@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import NectarlinkCore
 import NectarlinkShared
 import Observation
 import os
@@ -99,8 +100,15 @@ final class ShareKeyKeeper {
             }
             // Switched off while the PC answered: the call for that comes next and takes it back there.
             guard isOn else { return }
-            let secret = try keys.keep(for: pc, make: core.makeSecret)
-            try await core.set(pc, core.publicHalf(secret))
+            do {
+                try await give(pc)
+            } catch NectarlinkError.Denied {
+                // The keychain outlives a deleted app: this key may still be the one of an iPhone
+                // the PC knows under another name. A new one is nobody's.
+                delete(pc)
+                guard isOn else { return }
+                try await give(pc)
+            }
             let addresses = await core.addresses(pc)
             guard isOn, ready[pc] != addresses else { return }
             ready[pc] = addresses
@@ -110,6 +118,11 @@ final class ShareKeyKeeper {
             // It's tried again the next time the PC connects. Until then the app sends.
             Self.log.notice("the share sheet's key wasn't settled: \(String(describing: type(of: error)), privacy: .public)")
         }
+    }
+
+    private func give(_ pc: String) async throws {
+        let secret = try keys.keep(for: pc, make: core.makeSecret)
+        try await core.set(pc, core.publicHalf(secret))
     }
 
     /// The PC went back to a version that doesn't know such keys.
