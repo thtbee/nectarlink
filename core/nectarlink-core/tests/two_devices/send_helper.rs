@@ -506,6 +506,7 @@ async fn a_flood_of_strangers_changes_nothing() {
     }
     assert_eq!(p.pc.platform.clipboard.lock().unwrap().len(), 1);
     assert!(p.pc.node.session_epoch(&p.phone_id).is_some(), "the app's own session is unharmed");
+    assert_eq!(warnings_about_strangers(), Vec::<String>::new(), "nor do they fill the log");
 }
 
 /// Whoever takes no answers can't stop the PC from looking whether it still may send.

@@ -248,7 +248,9 @@ impl ProtocolHandler for SendProtocol {
         // Before anything else is done for it.
         let Some(peer) = shared.send_helper_of(&key) else {
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNKNOWN);
-            return Err(AcceptError::from_err(Error::NotPaired));
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         };
         if !shared.is_on_this_network(&peer, &conn).await {
             tracing::debug!(peer = %peer.short(), "refusing a share sheet that isn't on this network");
