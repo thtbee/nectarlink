@@ -321,6 +321,12 @@ async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutd
 async fn wait_without_copy_stays_parked_while_connected_and_fails_promptly_on_disconnect() {
     use std::sync::atomic::{AtomicBool, Ordering};
 
+    async fn settle() {
+        for _ in 0..4 {
+            tokio::task::yield_now().await;
+        }
+    }
+
     let connected = Arc::new(AtomicBool::new(true));
     let open = Arc::new(AtomicBool::new(true));
     let cancel = CancellationToken::new();
@@ -349,20 +355,23 @@ async fn wait_without_copy_stays_parked_while_connected_and_fails_promptly_on_di
         )
         .await
     });
+    settle().await;
 
     // While connected, staying queued well past `wait_for` must NOT return to
     // re-attempt the failed copy.
     tokio::time::advance(Duration::from_secs(180)).await;
-    tokio::task::yield_now().await;
+    settle().await;
     assert!(!handle.is_finished(), "must stay parked while connected instead of looping every 60s");
 
-    // Once the link drops, unrelated queue notifications must not reset the 60s
+    // Once the link drops, let the waiter arm its offline deadline before
+    // advancing time; unrelated queue notifications must not reset the 60s
     // deadline, and the wait must fail after `wait_for` (not 2x `wait_for`).
     connected.store(false, Ordering::SeqCst);
     notify.notify_waiters();
+    settle().await;
     tokio::time::advance(Duration::from_secs(30)).await;
     notify.notify_waiters();
-    tokio::task::yield_now().await;
+    settle().await;
     assert!(!handle.is_finished(), "must still give the link a full wait_for to return");
 
     tokio::time::advance(Duration::from_secs(31)).await;
@@ -395,11 +404,15 @@ async fn wait_without_copy_stays_parked_while_connected_and_fails_promptly_on_di
         )
         .await
     });
+    settle().await;
     tokio::time::advance(Duration::from_secs(30)).await;
+    settle().await;
+    assert!(!handle.is_finished(), "must wait wait_for while offline");
     connected.store(true, Ordering::SeqCst);
     notify.notify_waiters();
+    settle().await;
     tokio::time::advance(Duration::from_secs(90)).await;
-    tokio::task::yield_now().await;
+    settle().await;
     assert!(!handle.is_finished(), "reconnecting must disarm the offline timeout");
     let _ = send_tx.send(true);
     let outcome = tokio::time::timeout(Duration::from_secs(1), &mut handle).await.unwrap().unwrap();
