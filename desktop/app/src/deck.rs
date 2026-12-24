@@ -688,6 +688,8 @@ fn execute_action(action: &DeckAction, peer: Option<DeviceId>) -> Result<(), Str
         DeckAction::ZoomIn => crate::magnifier::apply(peer, nectarlink_core::MagnifyAction::In),
         DeckAction::ZoomOut => crate::magnifier::apply(peer, nectarlink_core::MagnifyAction::Out),
         DeckAction::MagnifierOff => crate::magnifier::apply(peer, nectarlink_core::MagnifyAction::Off),
+        // The phone opens it over its Deck and moves the pointer from there (#1704).
+        DeckAction::Touchpad => Err(tr!("Deck", "The touchpad opens on the phone.")),
         DeckAction::Screenshot => {
             #[cfg(target_os = "linux")]
             {
@@ -920,6 +922,7 @@ pub fn build_action(
         deck_kinds::ZOOM_IN => DeckAction::ZoomIn,
         deck_kinds::ZOOM_OUT => DeckAction::ZoomOut,
         deck_kinds::MAGNIFIER_OFF => DeckAction::MagnifierOff,
+        deck_kinds::TOUCHPAD => DeckAction::Touchpad,
         deck_kinds::SHORTCUT => {
             let key = p.to_ascii_lowercase();
             if key.is_empty() {
@@ -1183,6 +1186,19 @@ mod tests {
             assert_eq!(built, action);
             assert_eq!(built.kind(), kind);
         }
+    }
+
+    #[test]
+    fn the_touchpad_tile_builds_alone_and_runs_nothing_here() {
+        let pad = build_action(deck_kinds::TOUCHPAD, "", false, false, false, false).unwrap();
+        assert_eq!(pad, DeckAction::Touchpad);
+        assert!(execute_action(&pad, None).is_err());
+        assert!(build_macro_steps(r#"[{"kind":"touchpad"}]"#).is_err());
+        assert!(build_toggle(r#"[{"kind":"touchpad"},{"kind":"mic_mute"}]"#).is_err());
+        // Phones get it whatever this PC can do with its screens.
+        let mut config = DeckConfig::default_deck();
+        config.pages[0].tiles[0].action = pad;
+        assert_eq!(phone_layout(&config, false).pages[0].tiles[0].kind, deck_kinds::TOUCHPAD);
     }
 
     #[test]

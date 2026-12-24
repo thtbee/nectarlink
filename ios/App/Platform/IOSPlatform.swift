@@ -29,6 +29,9 @@ final class IOSPlatform: Platform {
         /// A PC would like to have this iPhone's camera, or doesn't any more.
         var webcamAskedFor: @MainActor @Sendable (WebcamRequest) -> Void = { _ in }
         var webcamStopped: @MainActor @Sendable (String) async -> Void = { _ in }
+        /// A PC would like to hear the microphone, or doesn't any more.
+        var micAskedFor: @MainActor @Sendable (String) -> Void = { _ in }
+        var micStopped: @MainActor @Sendable (String) -> Void = { _ in }
         var webcamPictureAskedFor: @MainActor @Sendable (String) -> Void = { _ in }
         /// A PC offers to play here what plays there: its ID, its player, the title, a file.
         var watch: @MainActor @Sendable (String, String, String?, WatchFileOffer?) -> Void = { _, _, _, _ in }
@@ -98,6 +101,18 @@ final class IOSPlatform: Platform {
 
     func webcamKeyframeRequested(pcId: String) {
         Task { @MainActor in screens.webcamPictureAskedFor(pcId) }
+    }
+
+    // MARK: This iPhone's microphone
+
+    /// True once the user can be asked.
+    func micRequested(pcId: String) -> Bool {
+        Task { @MainActor in screens.micAskedFor(pcId) }
+        return true
+    }
+
+    func micStopRequested(pcId: String) {
+        Task { @MainActor in screens.micStopped(pcId) }
     }
 
     // MARK: Find my iPhone
@@ -241,7 +256,7 @@ enum IOSCapabilities {
 
     static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
-        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch, CapabilityID.cameraStream]
+        var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch, CapabilityID.cameraStream, CapabilityID.micStream]
         // A PC then sends its screen in half the data.
         if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }

@@ -4,7 +4,7 @@ NectarLink isn't only for a phone and a PC. Two PCs, Windows, Mac or Linux in an
 
 ## Pairing two PCs
 
-1. On both PCs, open **Settings › Devices › Pair a new device** and choose **Pair nearby instead**.
+1. On both PCs, open **Settings › Devices › Pair a new device** and choose **Pair nearby**.
 2. Each PC shows up on the other's pairing screen. Pick it on one of them.
 3. Check that both show the same 6 digits, then click **Codes match** on both.
 

@@ -229,7 +229,7 @@ impl Node {
     }
 
     /// The PC's mouse goes over to `peer` at `edge`, `y` (0 to 1) of the way
-    /// down: the phone's screen as its pointer sees it (#107).
+    /// along it: the phone's screen as its pointer sees it (#107).
     pub async fn pointer_enter(
         &self,
         peer: DeviceId,
@@ -362,6 +362,14 @@ impl Node {
             nectarlink_protocol::messages::ElevatedUsbStart { apk, token, grants },
         )
         .await
+    }
+
+    /// Phone: whether `pc` has debugging access to this phone over adb right now, by asking
+    /// it to hand a one-time code back through this phone's shell
+    /// (`docs/protocol/elevated-usb.md` §4). `false` for a PC that can't show it.
+    pub async fn has_adb_access(&self, pc: DeviceId) -> Result<bool> {
+        let session = self.connected(&pc)?;
+        crate::adb_proof::ask(&self.shared, &session).await
     }
 
     /// Asks a paired phone to stream its microphone; the phone asks its

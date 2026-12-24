@@ -8,6 +8,12 @@ package app.nectarlink.android.core
  */
 object CapabilityIds {
     /**
+     * Shows a paired phone that it has debugging access to that phone over adb (`adb.prove`). Sent
+     * by pc/windows, pc/linux, pc/macos.
+     */
+    const val ADB_PROOF = "adb.proof"
+
+    /**
      * The virtual camera add-on is installed. Sent by pc/windows, pc/linux, pc/macos. Needed by
      * camera.webcam: desktop.
      */
@@ -142,8 +148,8 @@ object CapabilityIds {
     const val CAMERA_SCREEN = "camera.screen"
 
     /**
-     * Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone.
-     * Comes with the camera permission.
+     * Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+     * phone. Comes with the camera permission.
      */
     const val CAMERA_STREAM = "camera.stream"
 
@@ -290,6 +296,12 @@ object CapabilityIds {
     const val INPUT_MAGNIFIER = "input.magnifier"
 
     /**
+     * With `input.inject`: types a key by where it is on the keyboard (`press`), so another PC's
+     * typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
+     */
+    const val INPUT_POSITIONS = "input.positions"
+
+    /**
      * Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
      * pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
      * peer, pc.links: peer.
@@ -329,7 +341,7 @@ object CapabilityIds {
     const val MIC_LISTEN = "mic.listen"
 
     /**
-     * Streams its microphone when its user agrees. Sent by phone/android. Needed by
+     * Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
      * media.phone_mic: phone.
      */
     const val MIC_STREAM = "mic.stream"
@@ -461,6 +473,12 @@ object CapabilityIds {
      * pc/linux, pc/macos.
      */
     const val MIRROR_POINTER = "mirror.pointer"
+
+    /**
+     * With `mirror.pointer`: takes the PC's mouse at its top or bottom edge too, for a PC that has
+     * it above or below. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+     */
+    const val MIRROR_POINTER_EDGES = "mirror.pointer.edges"
 
     /**
      * With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
@@ -878,6 +896,7 @@ object CapabilityIds {
 
     /** Every ID above, sorted. */
     val ALL: List<String> = listOf(
+        ADB_PROOF,
         ADDON_VCAM,
         BACKUP_CONTACTS,
         BACKUP_CONTACTS_SHOW,
@@ -927,6 +946,7 @@ object CapabilityIds {
         INPUT_GESTURES,
         INPUT_INJECT,
         INPUT_MAGNIFIER,
+        INPUT_POSITIONS,
         LINK_OPEN,
         MEDIA_CONTROL,
         MEDIA_REMOTE,
@@ -955,6 +975,7 @@ object CapabilityIds {
         MIRROR_PACE,
         MIRROR_PEN,
         MIRROR_POINTER,
+        MIRROR_POINTER_EDGES,
         MIRROR_RESIZE_DPI,
         MIRROR_SCREEN_PICKUP,
         MIRROR_SOUND,

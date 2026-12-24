@@ -351,15 +351,15 @@ pub fn stop_recording(window: Window) {
 
 /// How long quitting waits for recordings to be saved. An unfinished file
 /// doesn't play, and a long one's sound can take a while.
-const SAVE_WAIT: Duration = Duration::from_secs(30);
+pub const SAVE_WAIT: Duration = Duration::from_secs(30);
 
-/// Ends every recording and waits until it's saved. Call when the app quits,
-/// while the core still runs.
-pub fn finish_recordings() {
+/// Ends every recording and waits, `most` at most, until it's saved. Call when
+/// the app quits, while the core still runs.
+pub fn finish_recordings(most: Duration) {
     let going_on = std::mem::take(&mut *RECORDINGS.lock().unwrap_or_else(|e| e.into_inner()));
     ACTIVE_RECORDINGS.store(0, Ordering::Release);
     drop(going_on);
-    let left = super::recording::wait_for_writers(SAVE_WAIT);
+    let left = super::recording::wait_for_writers(most);
     if left > 0 {
         tracing::warn!(left, "recordings weren't saved in time at quit");
     }

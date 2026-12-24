@@ -5,12 +5,42 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+/** Which edge of the screen faces the PC, as the core names it. */
+internal enum class FacingEdge(val wire: String) {
+    LEFT("left"),
+    RIGHT("right"),
+    TOP("top"),
+    /** The phone sits above the PC (#1450). */
+    BOTTOM("bottom");
+
+    /** Whether it runs from left to right. */
+    val level: Boolean get() = this == TOP || this == BOTTOM
+
+    /** Whether it's where the pixels are counted from. */
+    val first: Boolean get() = this == LEFT || this == TOP
+
+    /** How far the screen goes across this edge, and along it. */
+    fun across(width: Int, height: Int): Int = if (level) height else width
+    fun along(width: Int, height: Int): Int = if (level) width else height
+
+    /** A pointer's place ([x], [y]) as this edge has it, across and along, and the other way round for a move. */
+    fun turn(x: Float, y: Float): Pair<Float, Float> = if (level) y to x else x to y
+    fun turn(across: Int, along: Int): Pair<Int, Int> = if (level) along to across else across to along
+
+    companion object {
+        fun parse(wire: String): FacingEdge? = entries.firstOrNull { it.wire == wire }
+    }
+}
+
 /**
  * Where the PC's mouse comes in on the phone (#107), as counts for the
  * virtual mouse: Android only takes relative moves from it, so the pointer
  * is first pushed into the corner of the edge facing the PC (where it can't
  * go any further, so where it ends up is known), then moved along that edge
  * to the height the PC's mouse left at, and checked there.
+ *
+ * All as for an edge at the left or right: for the top or bottom one,
+ * [FacingEdge] turns the screen, with its columns for rows.
  */
 internal object PointerEntry {
     /**

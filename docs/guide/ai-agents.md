@@ -29,6 +29,29 @@ An agent may use every device you've paired. To keep it to some of them, such as
 your partner's tablet, open **Permissions** and turn on **Only chosen devices**, then switch off the
 ones it shouldn't use. Devices you pair later stay out until you choose them there.
 
+## Which files agents can send
+
+Under **Folders agents can send files from**, choose the folders agents may send files from without asking.
+The list is empty at first, so NectarLink asks before an agent sends any file from this PC to one of your
+devices.
+
+1. In **Settings › AI agents**, click **Add folder** and pick one. Everything in it counts, also in folders inside it.
+2. **Remove from list** takes a folder off again. The folder itself stays.
+
+For a file from anywhere else, a window names the file, its folder and the agent that asks:
+
+- **Send once** sends it this time. The next file from there asks again.
+- **Always from this folder** sends it and adds the folder to the list. It's there when everything the agent
+  asked to send is in one folder.
+- **Deny** sends nothing, and the agent is told why it was asked.
+
+The list is for every agent, and only for agents that may use **Files and Timeline** or **Phone storage** with
+**Read and act**. What counts is where a file really is, so a shortcut or link in a folder doesn't bring in what it
+points to. You can't add a whole drive, your whole user folder, a folder on the network, or one that holds keys or
+logins, and agents can't send files that hold keys or logins from any folder.
+
+If you had always allowed an agent to send files before 0.1.8, it asks again until you add the folders.
+
 ## What always asks you first
 
 Sending a text, replying in a chat or to a notification, pressing a
@@ -40,7 +63,7 @@ what will happen and to whom. **Deny** is the default. If you say
 no, the agent is told to stop. If an agent gets three no's in ten minutes, it's
 paused until you resume it.
 
-Sending files to your own phone, copying photos or phone files to the PC,
+Copying photos or phone files to the PC,
 putting a file on the phone, making a folder or renaming or moving a file on
 the phone, dismissing a notification, opening a phone app on the PC, changing a
 quick setting, pressing a Deck tile, waking a PC and locking this PC ask the

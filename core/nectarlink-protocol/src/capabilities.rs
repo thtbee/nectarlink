@@ -3,6 +3,10 @@
 //! The capability IDs a device may announce in `hello.caps` and
 //! `hello.update` (docs/protocol/capabilities.md), one constant per ID.
 
+/// Shows a paired phone that it has debugging access to that phone over adb (`adb.prove`). Sent by
+/// pc/windows, pc/linux, pc/macos.
+pub const ADB_PROOF: &str = "adb.proof";
+
 /// The virtual camera add-on is installed. Sent by pc/windows, pc/linux, pc/macos. Needed by
 /// camera.webcam: desktop.
 pub const ADDON_VCAM: &str = "addon.vcam";
@@ -97,8 +101,8 @@ pub const CAMERA_CONTINUITY: &str = "camera.continuity";
 /// Sent by pc/windows, pc/linux, pc/macos. Needed by camera.webcam_screen: desktop.
 pub const CAMERA_SCREEN: &str = "camera.screen";
 
-/// Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone. Comes
-/// with the camera permission.
+/// Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+/// phone. Comes with the camera permission.
 pub const CAMERA_STREAM: &str = "camera.stream";
 
 /// Receives and decodes a phone's camera stream. Sent by pc/windows, pc/linux, pc/macos. Needed by
@@ -199,6 +203,10 @@ pub const INPUT_INJECT: &str = "input.inject";
 /// input.magnifier: desktop.
 pub const INPUT_MAGNIFIER: &str = "input.magnifier";
 
+/// With `input.inject`: types a key by where it is on the keyboard (`press`), so another PC's
+/// typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
+pub const INPUT_POSITIONS: &str = "input.positions";
+
 /// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
 /// Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links:
 /// peer.
@@ -225,8 +233,8 @@ pub const MEDIA_WATCH: &str = "media.watch";
 /// Needed by media.phone_mic: desktop.
 pub const MIC_LISTEN: &str = "mic.listen";
 
-/// Streams its microphone when its user agrees. Sent by phone/android. Needed by media.phone_mic:
-/// phone.
+/// Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
+/// media.phone_mic: phone.
 pub const MIC_STREAM: &str = "mic.stream";
 
 /// Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
@@ -314,6 +322,10 @@ pub const MIRROR_PEN: &str = "mirror.pen";
 /// takes another PC's mouse the same way (`pointer.*`). Sent by phone/android, pc/windows,
 /// pc/linux, pc/macos.
 pub const MIRROR_POINTER: &str = "mirror.pointer";
+
+/// With `mirror.pointer`: takes the PC's mouse at its top or bottom edge too, for a PC that has it
+/// above or below. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+pub const MIRROR_POINTER_EDGES: &str = "mirror.pointer.edges";
 
 /// With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
 /// `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it twice
@@ -604,6 +616,7 @@ pub const WALLPAPER_SEND: &str = "wallpaper.send";
 
 /// Every ID above, sorted.
 pub const ALL: &[&str] = &[
+    ADB_PROOF,
     ADDON_VCAM,
     BACKUP_CONTACTS,
     BACKUP_CONTACTS_SHOW,
@@ -653,6 +666,7 @@ pub const ALL: &[&str] = &[
     INPUT_GESTURES,
     INPUT_INJECT,
     INPUT_MAGNIFIER,
+    INPUT_POSITIONS,
     LINK_OPEN,
     MEDIA_CONTROL,
     MEDIA_REMOTE,
@@ -681,6 +695,7 @@ pub const ALL: &[&str] = &[
     MIRROR_PACE,
     MIRROR_PEN,
     MIRROR_POINTER,
+    MIRROR_POINTER_EDGES,
     MIRROR_RESIZE_DPI,
     MIRROR_SCREEN_PICKUP,
     MIRROR_SOUND,

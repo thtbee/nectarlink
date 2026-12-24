@@ -58,6 +58,177 @@ Window {
     readonly property bool showClipDevice: controls.showClipDevice !== false
     readonly property bool pinnedCollapsed: Boolean(controls.pinnedCollapsed)
     readonly property bool pasteOnDoubleClick: controls.pasteOnDoubleClick !== false
+    // ---- A clip of several lines, opened in place (#1695) ----
+    // One at a time: the clip that's open, the one closing for it, and how far
+    // that has come. What the two add to the list's length is kept here and not
+    // in their rows, which are only there near what's on screen (#1391) and are
+    // made again with every change to the history.
+    property string openClip: ""
+    property string closingClip: ""
+    // Neither of them for a moment, while the two change places.
+    property string heldClip: ""
+    property real openStep: 1
+    property real openHeight: 0
+    property real closingHeight: 0
+    // Where the open clip's own text is scrolled to.
+    property real openScroll: 0
+    readonly property real openExtra: openClip.length > 0 ? openHeight * openStep : 0
+    readonly property real closingExtra: closingClip.length > 0 ? closingHeight * (1 - openStep) : 0
+    readonly property int openPage: recentPageOf(openClip)
+    readonly property int closingPage: recentPageOf(closingClip)
+    // How far the list scrolls while it opens or closes, and from which step.
+    property real openShift: 0
+    property real openShifted: 0
+    property real openFrom: 0
+    // The clip tapped last: { key, id, part, open, time, x, y }.
+    property var lastTap: null
+
+    // What's on the clipboard now, with no history to come from, has no ID.
+    function clipKey(clip) {
+        return !clip ? "" : clip.id ? String(clip.id) : "live"
+    }
+
+    function severalLines(clip) {
+        return Boolean(clip) && clip.kind !== "image" && /[\n\r\u2028\u2029]/.test(String(clip.text || "").trim())
+    }
+
+    function lineCount(text) {
+        return (String(text || "").trim().match(/\r\n|[\n\r\u2028\u2029]/g) || []).length + 1
+    }
+
+    function recentPageOf(key) {
+        const at = key.length > 0 ? visibleRecentClips.findIndex(clip => clipKey(clip) === key) : -1
+        return at < 0 ? -1 : Math.floor(at / recentPageRows)
+    }
+
+    function extraOf(key) {
+        return key.length === 0 ? 0 : key === openClip ? openExtra : key === closingClip ? closingExtra : 0
+    }
+
+    // Where a clip is in the list, top to bottom, or -1 while it isn't shown
+    // (another filter, or under the folded Pinned).
+    function clipPlace(key) {
+        return (pinnedCollapsed ? [] : visiblePinnedClips).concat(visibleRecentClips, visibleLiveClips)
+            .findIndex(clip => clipKey(clip) === key)
+    }
+
+    // Opens the clip `key`, or closes the open one for "". `row` is the row
+    // that was used: it stays where it is on screen, unless it or its text
+    // wouldn't be in sight then.
+    function setOpenClip(key, row) {
+        if (key === openClip)
+            return
+        cancelAutoClose()
+        openAnim.stop()
+        contentFlick.cancelFlick()
+        const was = openClip
+        const wasExtra = openExtra
+        const kept = extraOf(key)
+        // What the clips that close take from the list, in all and above the row.
+        const going = [openClip, closingClip].filter(other => other.length > 0 && other !== key)
+            .map(other => ({ key: other, place: clipPlace(other), extra: extraOf(other) }))
+            .filter(other => other.place >= 0)
+        const less = (clips) => clips.reduce((sum, other) => sum + other.extra, 0)
+        const place = row ? clipPlace(row.key) : -1
+        const gone = less(going.filter(other => row && other.key !== row.key && other.place < place))
+        const top = row ? row.mapToItem(cardsColumn, 0, 0).y : 0
+
+        openScroll = 0
+        openHeight = 0
+        openShift = 0
+        // In this order the text of both stays as it is, with where it's scrolled to.
+        heldClip = key
+        closingClip = was
+        openClip = key
+        heldClip = ""
+        // Its row has set openHeight by now. One that was still closing opens
+        // from where it had come to.
+        const from = key.length > 0 && openHeight > 0 ? Math.min(1, kept / openHeight) : 0
+        closingHeight = from < 1 ? wasExtra / (1 - from) : 0
+        openStep = from
+        openFrom = from
+        openShifted = 0
+
+        if (row) {
+            const view = contentFlick.height
+            const rowTop = top - gone
+            const rowBottom = rowTop + clipRowHeight + (row.key === key ? openHeight : 0)
+            let target = Math.max(contentFlick.contentY - gone, rowBottom + clipRowGap - view)
+            target = Math.min(target, rowTop - clipRowGap)
+            const length = cardsColumn.implicitHeight - less(going) - kept + (key.length > 0 ? openHeight : 0)
+            target = Math.max(0, Math.min(target, length - view))
+            openShift = target - contentFlick.contentY
+        }
+        if (Theme.reduceMotion || from >= 1) {
+            openStep = 1
+            clipSettled()
+        } else {
+            openAnim.start()
+        }
+    }
+
+    onOpenStepChanged: {
+        if (openShift === 0 || openFrom >= 1)
+            return
+        // By what's new since the last step, so scrolling meanwhile still counts.
+        const at = openShift * (openStep - openFrom) / (1 - openFrom)
+        contentFlick.contentY = Math.max(0, contentFlick.contentY + at - openShifted)
+        openShifted = at
+    }
+
+    function clipSettled() {
+        openShift = 0
+        closingClip = ""
+        closingHeight = 0
+    }
+
+    // Its clip is gone, or has other text now.
+    function forgetOpenClip() {
+        openAnim.stop()
+        openShift = 0
+        openClip = ""
+        openStep = 1
+        clipSettled()
+    }
+
+    NumberAnimation {
+        id: openAnim
+        objectName: "shelfOpenClip"
+        target: shelfWin
+        property: "openStep"
+        to: 1
+        duration: Theme.fadeNormal
+        easing.type: Easing.OutCubic
+        onFinished: shelfWin.clipSettled()
+    }
+
+    // A tap opens or closes a clip of several lines. That can move the list, so a
+    // second quick tap in the same place may meet another row, or this clip's
+    // text (`part`): it's still a double tap, on the clip that was tapped first.
+    function tapClip(clip, row, part, at) {
+        const now = Date.now()
+        const first = lastTap
+        const key = clipKey(clip)
+        lastTap = null
+        if (first && (first.key !== key || first.part !== part) && now - first.time <= Qt.styleHints.mouseDoubleClickInterval
+                && Math.abs(at.x - first.x) <= 8 && Math.abs(at.y - first.y) <= 8) {
+            setOpenClip(first.open, null)
+            pasteHistoryClip(first.id)
+            return
+        }
+        lastTap = { key: key, id: clip.id || "", part: part, open: openClip, time: now, x: at.x, y: at.y }
+        if (severalLines(clip))
+            setOpenClip(openClip === key ? "" : key, row)
+    }
+
+    // The first tap opened or closed it: that's undone, a double tap only pastes.
+    function doubleTapClip(clip) {
+        if (lastTap && lastTap.key === clipKey(clip))
+            setOpenClip(lastTap.open, null)
+        lastTap = null
+        pasteHistoryClip(clip.id || "")
+    }
+
     onPinnedCollapsedChanged: {
         if (pinnedCollapsed && historyList) {
             historyList.draggingId = ""
@@ -294,6 +465,13 @@ Window {
     readonly property var recentClips: history.filter(clip => !clip.pinned)
     readonly property var liveClip: history.length === 0 && ShelfItems.currentClip
         && !ShelfItems.currentClip.id ? ShelfItems.currentClip : null
+    // An open clip that was deleted, or edited down to one line, is open no more.
+    onHistoryChanged: {
+        if (openClip.length > 0 && openClip !== "live" && !severalLines(history.find(clip => clipKey(clip) === openClip)))
+            forgetOpenClip()
+    }
+    readonly property string liveText: liveClip ? String(liveClip.text || "") : ""
+    onLiveTextChanged: if (openClip === "live") forgetOpenClip()
     readonly property bool historyEmpty: visiblePinnedClips.length === 0 && visibleRecentClips.length === 0
         && visibleLiveClips.length === 0
 
@@ -730,6 +908,11 @@ Window {
     Component.onDestruction: saveGeometry()
 
     onClosing: (event) => {
+        // Quitting asks every window: one that held its close would keep the app running.
+        if (AppController.isQuitting()) {
+            commitPendingSend()
+            return
+        }
         event.accepted = false
         dismiss()
     }
@@ -1324,17 +1507,36 @@ Window {
                                     id: historyRow
                                     required property var modelData
                                     readonly property var clip: modelData
+                                    readonly property string key: shelfWin.clipKey(clip)
+                                    // Several lines: a click shows them all, and closes them again (#1695).
+                                    readonly property bool several: shelfWin.severalLines(clip)
+                                    readonly property bool expanded: several && shelfWin.openClip === key
+                                    readonly property real extra: shelfWin.extraOf(key)
+                                    readonly property string summary: !clip ? "" : clip.kind === "image"
+                                        ? qsTranslate("HomePage", "Image") : shelfWin.clipLine(clip.text)
                                     readonly property string accessibleClipName: clip
                                         ? (clip.kind === "image" && clipDetails.text
-                                            ? clipTitle.text + ", " + clipDetails.text : clipTitle.text)
+                                            ? summary + ", " + clipDetails.text : summary)
                                             .replace(/\s+/g, " ").trim().slice(0, 120)
                                         : ""
+                                    function toggle() {
+                                        if (several)
+                                            shelfWin.setOpenClip(expanded ? "" : key, historyRow)
+                                    }
+                                    // The room its whole text takes, for the list to keep.
+                                    property real wholeHeight: 0
+                                    function reportHeight() {
+                                        if (expanded && wholeHeight > 0)
+                                            shelfWin.openHeight = wholeHeight + 10
+                                    }
+                                    onExpandedChanged: reportHeight()
+                                    onWholeHeightChanged: reportHeight()
                                     readonly property bool dragTarget: Boolean(clip && clip.pinned && historyList.draggingId.length > 0
                                         && (clip.id === historyList.dropBeforeId
                                             || (!historyList.dropBeforeId && shelfWin.visiblePinnedClips.length > 0
                                                 && clip.id === shelfWin.visiblePinnedClips[shelfWin.visiblePinnedClips.length - 1].id)))
                                     width: historyList.width
-                                    height: shelfWin.clipRowHeight
+                                    height: shelfWin.clipRowHeight + extra
 
                                     Rectangle {
                                         id: clipCard
@@ -1366,8 +1568,7 @@ Window {
                                             visible: Boolean(historyRow.clip && historyRow.clip.pinned && shelfWin.canReorder)
                                             width: visible ? 26 : 0
                                             anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
+                                            height: shelfWin.clipRowHeight
                                             Icon {
                                                 anchors.centerIn: parent
                                                 name: Icons.grip
@@ -1441,8 +1642,43 @@ Window {
                                             anchors.leftMargin: reorderHandle.visible ? 0 : 10
                                             anchors.right: clipActions.left
                                             anchors.rightMargin: 5
-                                            anchors.verticalCenter: parent.verticalCenter
+                                            y: (shelfWin.clipRowHeight - height) / 2
                                             height: 42
+
+                                            // A clip that opens is a button; any other is only its text.
+                                            activeFocusOnTab: historyRow.several
+                                            Accessible.role: Accessible.Button
+                                            Accessible.ignored: !historyRow.several
+                                            Accessible.name: historyRow.accessibleClipName
+                                            Accessible.description: historyRow.expanded ? qsTr("Show less") : qsTr("Show the whole clip")
+                                            Accessible.expandable: historyRow.several
+                                            Accessible.expanded: historyRow.expanded
+                                            Accessible.onPressAction: historyRow.toggle()
+                                            Keys.enabled: historyRow.several
+                                            Keys.onPressed: (event) => {
+                                                const openKey = LayoutMirroring.enabled ? Qt.Key_Left : Qt.Key_Right
+                                                const closeKey = LayoutMirroring.enabled ? Qt.Key_Right : Qt.Key_Left
+                                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                                    if (!event.isAutoRepeat)
+                                                        historyRow.toggle()
+                                                    event.accepted = true
+                                                } else if (event.key === (historyRow.expanded ? closeKey : openKey)) {
+                                                    historyRow.toggle()
+                                                    event.accepted = true
+                                                } else if (historyRow.expanded && clipWhole.item && clipWhole.item.scrollKey(event.key)) {
+                                                    event.accepted = true
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                anchors.margins: -4
+                                                radius: Theme.radiusSm
+                                                color: "transparent"
+                                                border.width: 2
+                                                border.color: Theme.primary
+                                                visible: Theme.focusVisible(clipPreview)
+                                            }
 
                                             RoundedImage {
                                                 anchors.left: parent.left
@@ -1461,17 +1697,42 @@ Window {
                                                 anchors.right: parent.right
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 spacing: 2
-                                                Txt {
-                                                    id: clipTitle
+                                                Item {
                                                     width: parent.width
-                                                    role: "bodySmall"
-                                                    weight: 600
-                                                    textFormat: Text.PlainText
-                                                    elide: Text.ElideRight
-                                                    Accessible.role: Accessible.StaticText
-                                                    Accessible.name: historyRow.accessibleClipName
-                                                    text: !historyRow.clip ? "" : historyRow.clip.kind === "image"
-                                                        ? qsTranslate("HomePage", "Image") : shelfWin.clipLine(historyRow.clip.text)
+                                                    height: clipTitle.implicitHeight
+                                                    Txt {
+                                                        id: clipTitle
+                                                        objectName: "shelfClipTitle"
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: historyRow.several ? clipChevron.width + 6 : 0
+                                                        role: "bodySmall"
+                                                        weight: 600
+                                                        textFormat: Text.PlainText
+                                                        elide: Text.ElideRight
+                                                        Accessible.role: Accessible.StaticText
+                                                        Accessible.name: historyRow.accessibleClipName
+                                                        Accessible.ignored: historyRow.several
+                                                        // Open, the text itself is right under it.
+                                                        text: historyRow.expanded
+                                                            ? qsTr("%n lines", "", shelfWin.lineCount(historyRow.clip.text))
+                                                            : historyRow.summary
+                                                    }
+                                                    Icon {
+                                                        id: clipChevron
+                                                        objectName: "shelfClipChevron"
+                                                        visible: historyRow.several
+                                                        anchors.right: parent.right
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        size: Theme.iconXs
+                                                        name: Icons.chevronDown
+                                                        color: Theme.surfaceContentVariant
+                                                        rotation: historyRow.expanded ? 0 : (LayoutMirroring.enabled ? 90 : -90)
+                                                        Behavior on rotation {
+                                                            enabled: !Theme.reduceMotion
+                                                            NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
+                                                        }
+                                                    }
                                                 }
                                                 Txt {
                                                     id: clipDetails
@@ -1493,10 +1754,13 @@ Window {
 
                                             TapHandler {
                                                 enabled: Boolean(historyRow.clip)
+                                                onTapped: (point) => {
+                                                    if (historyRow.clip && tapCount === 1)
+                                                        shelfWin.tapClip(historyRow.clip, historyRow, "row", point.scenePosition)
+                                                }
                                                 onDoubleTapped: {
-                                                    if (!historyRow.clip)
-                                                        return
-                                                    shelfWin.pasteHistoryClip(historyRow.clip.id || "")
+                                                    if (historyRow.clip)
+                                                        shelfWin.doubleTapClip(historyRow.clip)
                                                 }
                                             }
                                             DragHandler {
@@ -1522,7 +1786,7 @@ Window {
                                             id: clipActions
                                             anchors.right: parent.right
                                             anchors.rightMargin: 4
-                                            anchors.verticalCenter: parent.verticalCenter
+                                            y: (shelfWin.clipRowHeight - height) / 2
                                             IconButton {
                                                 compact: true
                                                 iconPath: Icons.copy
@@ -1586,6 +1850,44 @@ Window {
                                                     }
                                                     clipMenu.openAt(moreButton, 0, moreButton.height, choices,
                                                         Theme.focusVisible(moreButton))
+                                                }
+                                            }
+                                        }
+
+                                        // The whole text, under the row it opened from.
+                                        Item {
+                                            y: shelfWin.clipRowHeight
+                                            width: parent.width
+                                            height: historyRow.extra
+                                            visible: height > 0
+                                            clip: true
+                                            opacity: historyRow.expanded ? shelfWin.openStep : 1 - shelfWin.openStep
+                                            Loader {
+                                                id: clipWhole
+                                                x: 10
+                                                width: parent.width - 20
+                                                active: historyRow.expanded || (historyRow.key.length > 0
+                                                    && (shelfWin.closingClip === historyRow.key || shelfWin.heldClip === historyRow.key))
+                                                sourceComponent: Component {
+                                                    ShelfClipText {
+                                                        objectName: "shelfClipText_" + historyRow.key
+                                                        width: clipWhole.width
+                                                        text: historyRow.clip ? String(historyRow.clip.text || "") : ""
+                                                        room: contentFlick.height - shelfWin.clipRowHeight - 24
+                                                        startAt: historyRow.expanded ? shelfWin.openScroll : 0
+                                                        Component.onCompleted: historyRow.wholeHeight = height
+                                                        onHeightChanged: historyRow.wholeHeight = height
+                                                        onScrolled: (y) => { if (historyRow.expanded) shelfWin.openScroll = y }
+                                                        onTapped: (at) => {
+                                                            if (historyRow.clip)
+                                                                shelfWin.tapClip(historyRow.clip, historyRow, "text", at)
+                                                        }
+                                                        onDoubleTapped: {
+                                                            if (historyRow.clip)
+                                                                shelfWin.doubleTapClip(historyRow.clip)
+                                                        }
+                                                        onDragStarted: shelfWin.startClipDrag(historyRow.clip)
+                                                    }
                                                 }
                                             }
                                         }
@@ -1748,6 +2050,8 @@ Window {
                                     // column is laid out: every page would look on screen.
                                     readonly property real startsAt: historyList.y + recentHeading.y + recentHeading.height
                                         + shelfWin.clipRowGap + index * shelfWin.recentPageRows * pitch
+                                        + (shelfWin.openPage >= 0 && shelfWin.openPage < index ? shelfWin.openExtra : 0)
+                                        + (shelfWin.closingPage >= 0 && shelfWin.closingPage < index ? shelfWin.closingExtra : 0)
                                     function within(margin) {
                                         return startsAt < contentFlick.contentY + contentFlick.height + margin
                                             && startsAt + height > contentFlick.contentY - margin
@@ -1763,6 +2067,8 @@ Window {
                                     width: historyList.width
                                     // Its place is kept before its rows are there.
                                     height: modelData.length * pitch - shelfWin.clipRowGap
+                                        + (shelfWin.openPage === index ? shelfWin.openExtra : 0)
+                                        + (shelfWin.closingPage === index ? shelfWin.closingExtra : 0)
                                     active: wanted
                                     // The next screenful is made between frames; one that's
                                     // scrolled to is finished at once.

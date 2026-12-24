@@ -754,6 +754,17 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Opened { device, .. } if device == crate::updater::TOAST_GROUP => {
             return crate::bridge::app::request_activation();
         }
+        // The core stopped: Reopen, or open the app, which says more.
+        ToastEvent::Action { device, action, .. } if device == crate::core_stop::TOAST_GROUP => {
+            if action == crate::core_stop::ACTION_REOPEN {
+                crate::core_stop::reopen();
+            }
+            return;
+        }
+        ToastEvent::Dismissed { device, .. } if device == crate::core_stop::TOAST_GROUP => return,
+        ToastEvent::Opened { device, .. } if device == crate::core_stop::TOAST_GROUP => {
+            return crate::bridge::app::request_activation();
+        }
         // New photos: open, save or copy one.
         ToastEvent::Opened { device, key } if device == crate::photos::TOAST_GROUP => {
             return crate::photos::on_toast(key, None);

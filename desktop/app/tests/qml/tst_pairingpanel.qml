@@ -13,6 +13,8 @@ Item {
 
     Pages.PairingPanel { id: panel; width: 480 }
 
+    SignalSpy { id: cancelled; target: panel; signalName: "cancelled" }
+
     TestCase {
         name: "PairingPanel"
         when: windowShown
@@ -28,14 +30,67 @@ Item {
             Pairing.calls = []
         }
 
-        function test_an_ask_waits_beside_the_qr_code() {
+        function test_an_ask_waits_under_the_qr_code() {
             const ask = findChild(panel, "pairingAsk")
+            const code = findChild(panel, "pairingCode")
             verify(!ask.visible)
+            const before = code.mapToItem(panel, 0, 0).y
             Pairing.askName = "Pixel 9"
             Pairing.asking = true
             verify(ask.visible)
             compare(panel.state_, "hosting")
             compare(Pairing.calls, [], "nothing is taken up by itself")
+            tryVerify(() => ask.mapToItem(panel, 0, 0).y >= before + code.height, 1000, "under it")
+            compare(code.mapToItem(panel, 0, 0).y, before, "the code stays where a phone is aimed at it")
+            findChild(panel, "pairingIgnore").clicked()
+            compare(Pairing.calls, ["ignoreAsk"])
+        }
+
+        function test_a_device_that_asks_got_through_so_nothing_is_in_the_way() {
+            const note = findChild(panel, "pairingBlocker")
+            Pairing.blocker = "firewall"
+            verify(note.visible)
+            Pairing.asking = true
+            verify(!note.visible)
+            Pairing.asking = false
+            verify(note.visible)
+        }
+
+        // At any length its words keep clear of its buttons, and inside the row.
+        function test_a_notice_makes_room_for_long_words() {
+            const ask = findChild(panel, "pairingAsk")
+            const compareCodes = findChild(panel, "pairingCompare")
+            Pairing.asking = true
+            for (const name of ["Pixel", "sdk_gphone64_x86_64", "Samsung Galaxy S26 Ultra in the kitchen, upstairs", "W".repeat(60)]) {
+                Pairing.askName = name
+                waitForPolish(panel)
+                const words = findChild(ask, "noticeWords")
+                const at = words.mapToItem(ask, 0, 0)
+                const button = compareCodes.mapToItem(ask, 0, 0)
+                const ignore = findChild(panel, "pairingIgnore").mapToItem(ask, 0, 0)
+                verify(at.y >= 0 && at.y + words.height <= ask.height, name)
+                verify(at.x + words.width <= ignore.x || at.y + words.height <= button.y, name + " runs into the buttons")
+            }
+        }
+
+        function test_installing_over_usb_leaves_for_its_page() {
+            cancelled.clear()
+            AppController.highlightTarget = ""
+            findChild(panel, "pairingInstall").clicked()
+            compare(AppController.highlightTarget, "settings:install_phone")
+            compare(cancelled.count, 1, "the page isn't left under this window")
+        }
+
+        function test_the_way_out_is_beside_the_title() {
+            const close = findChild(panel, "pairingClose")
+            cancelled.clear()
+            verify(close.visible)
+            close.clicked()
+            compare(cancelled.count, 1)
+            panel.cancellable = false
+            verify(!close.visible)
+            verify(findChild(panel, "pairingTitle").visible)
+            panel.cancellable = true
         }
 
         function test_on_the_nearby_list_the_code_shows_at_once() {

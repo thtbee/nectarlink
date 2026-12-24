@@ -24,6 +24,8 @@ enum ScreenMap {
         case .pc(let pc): PCPage(pcID: pc)
         case .bluetooth(let pc): BluetoothScreen(pcID: pc)
         case .webcam(let pc): WebcamScreen(pcID: pc)
+        case .sound(let pc): SoundScreen(pcID: pc)
+        case .recorder(let pc): RecorderScreen(pcID: pc)
         case .received: ReceivedScreen()
         case .appearance: AppearanceScreen()
         case .connection: ConnectionScreen()

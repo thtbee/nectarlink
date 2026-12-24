@@ -23,6 +23,9 @@ final class Router {
         case bluetooth(String)
         /// This iPhone as the PC's webcam.
         case webcam(String)
+        /// The PC's sound here, and the microphone there.
+        case sound(String)
+        case recorder(String)
         case appearance
         case connection
         case files
@@ -108,7 +111,7 @@ final class Router {
         if watch?.pc == id { watch = nil }
         let isAbout: (Destination) -> Bool = { destination in
             switch destination {
-            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc), .webcam(let pc): pc == id
+            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc), .webcam(let pc), .sound(let pc), .recorder(let pc): pc == id
             default: false
             }
         }

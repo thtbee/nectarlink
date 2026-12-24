@@ -89,6 +89,15 @@ private let themes: [NLTheme] = [false, true].flatMap { dark in
         #expect(Face.serif.covers("\u{200F}Studio PC"))
     }
 
+    @Test(arguments: ["الرئيسية", "کامپیوترهای شما", "设置", "ホーム", "\u{200F}Studio PC وصل"])
+    func joinedAndWideLettersKeepTheirSpacing(title: String) {
+        for look in NLLook.allCases {
+            #expect(Typesetting(.title, title, look: look).tracking == 0)
+            #expect(Typesetting(.display, title, look: look).tracking == 0)
+        }
+        #expect(Typesetting(.title, "Home", look: .bloom).tracking < 0)
+    }
+
     @Test func capitalsAreForShortLabels() {
         #expect(Typesetting(.label, "Now playing", look: .graphite).capitals)
         #expect(!Typesetting(.label, "Now playing", look: .bloom).capitals)

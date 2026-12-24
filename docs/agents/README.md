@@ -79,6 +79,11 @@ Every channel answers `{ "ok": true, "result": ... }` or
 carries `details.confirmation_id`; call the same action with the same
 arguments plus `confirmation_id` to wait again.
 
+`files.send` and `storage.upload` send files from this PC. A file in one of the folders the user chose
+(**Settings › AI agents › Folders agents can send files from**) needs no approval for where it is; any other waits
+for the user each time, and `message` then says that's why. `user_action` says what the user can do. Paths are
+resolved first, links and `..` included. The first `storage.upload` still asks, as it writes to the phone.
+
 ## Following events
 
 `events.wait` (MCP `events_wait`, `GET /v2/events`, `nectarlink-agent events`)

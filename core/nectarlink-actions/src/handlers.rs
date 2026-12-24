@@ -816,6 +816,8 @@ handler!(clipboard_history_delete, IdArgs, |ctx, a| {
 
 handler!(files_send, FilesSendArgs, |ctx, a| {
     let paths = a.paths.iter().map(|p| crate::paths::checked(p)).collect::<Result<Vec<PathBuf>, _>>()?;
+    let paths = crate::folders::once(paths);
+    ctx.check_sending(&paths)?;
     // A folder is walked file by file: not on the runtime's own threads.
     let files = tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths))
         .await

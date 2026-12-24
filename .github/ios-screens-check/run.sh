@@ -9,7 +9,7 @@ here=$root/.github/ios-screens-check
 # Always the same place, so what a run before compiled of the core's Swift is still good.
 p=/tmp/screens-pkg
 rm -rf "$p/Sources" "$p/Tests" "$p/Package.swift"
-mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,AVFoundation,NectarLink} "$p/Tests/AppTests"
+mkdir -p "$p"/Sources/{NectarlinkCoreFFI/include,NectarlinkCore,NectarlinkShared,NectarlinkDesign,os,AVFoundation,AVFAudio,NectarLink} "$p/Tests/AppTests"
 cp "$here/Package.swift" "$p/"
 cp "$gen"/*FFI.h "$p/Sources/NectarlinkCoreFFI/include/"
 header=$(basename "$gen"/*FFI.h)
@@ -31,6 +31,11 @@ cp $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,Arrivals,SnapshotW
   $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift "$p/Sources/NectarLink/"
 f=$a/Features
 if [ -d $f/Webcam ]; then cp $f/Webcam/{WebcamChoice,WebcamCamera,WebcamCenter}.swift "$here"/stubs/Webcam.swift "$p/Sources/NectarLink/"; fi
+cp "$here"/stubs/AVFAudio.swift "$p/Sources/AVFAudio/"
+if [ -d $f/Sound ]; then cp $f/Sound/{SoundPlan,MicCenter,PCSpeaker}.swift $f/Recorder/{RecordingStore,Recorder}.swift "$here"/stubs/Sound.swift "$p/Sources/NectarLink/"
+sed -n '/^\/\/\/ Where the microphone/,/^}/p' $f/Sound/MicSource.swift 2>/dev/null | cat <(echo "import Foundation") - >"$p/Sources/NectarLink/MicSource.swift"
+sed -n '/^\/\/\/ What records/,/^}/p' $f/Recorder/RecorderSource.swift 2>/dev/null | cat <(echo "import Foundation") - >"$p/Sources/NectarLink/RecorderSource.swift"
+fi
 cp $f/Remote/Input/*.swift $f/PcScreen/Input/*.swift $f/PcScreen/{ScreenQuality,PcScreenModel}.swift $f/Desk/{DeskTask,DeskStyle,DeskTaskStore}.swift $f/Watch/{WatchOffer,PieceReader}.swift $f/Bluetooth/PhoneBridge.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.swift $f/Clipboard/ClipSearch.swift \
   $f/Chat/{ChatItems,ChatOutbox}.swift $f/Home/HomeActivity.swift $f/PcControls/{PCSwitches,TrackPosition}.swift \
   $f/Deck/{DeckTiles,DeckModel}.swift $f/Doctor/DoctorChecks.swift $f/About/LicenceNotice.swift $f/Reports/ReportDraft.swift \
@@ -38,6 +43,7 @@ cp $f/Remote/Input/*.swift $f/PcScreen/Input/*.swift $f/PcScreen/{ScreenQuality,
 sed -n '/^\/\/\/ The time in its parts/,/^}/p' $f/Desk/DeskScreen.swift | cat <(echo "import Foundation") - >"$p/Sources/NectarLink/DeskTime.swift"
 cp "$here"/stubs/Screens.swift "$p/Sources/NectarLink/"
 cp ios/Tests/screens/*.swift "$p/Tests/AppTests/"
+if [ -d ios/Tests/sound ]; then cp ios/Tests/sound/SoundTests.swift "$p/Tests/AppTests/"; fi
 if [ -d ios/Tests/webcam ]; then cp ios/Tests/webcam/WebcamTests.swift "$p/Tests/AppTests/"; fi
 rm "$p/Tests/AppTests/PcScreenVideoTests.swift"
 python3 - "$p" <<'PY'
