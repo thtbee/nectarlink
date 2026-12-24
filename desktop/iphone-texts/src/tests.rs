@@ -365,6 +365,21 @@ fn it_says_why_there_are_none_and_comes_back() {
     assert_eq!(kept.changed().len(), 1, "that one is news");
 }
 
+/// Whoever keeps asking for something else doesn't hold up the texts.
+#[test]
+fn other_questions_dont_put_off_the_texts() {
+    for _ in 0..20 {
+        let phone = Iphone::default();
+        phone.gets("Anna", "+1555", "Hi", "20261224T080000");
+        let kept = Kept::new(&phone);
+        for _ in 0..5 {
+            kept.handle.calls(|_| {});
+        }
+        kept.is(State::On);
+        assert_eq!(kept.changed(), []);
+    }
+}
+
 /// Contacts and calls need no mailbox, and the link to them is closed after.
 #[test]
 fn contacts_and_calls_are_fetched_when_asked() {
