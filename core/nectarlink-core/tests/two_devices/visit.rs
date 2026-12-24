@@ -300,3 +300,29 @@ async fn an_app_started_by_the_doorbell_visits_too() {
     eventually("connected", || r.pc.node.session_epoch(&r.phone_id).is_some()).await;
     assert_eq!(*phone.platform.links.lock().unwrap(), [link(1)]);
 }
+
+/// What's turned off on the PC while an iPhone visits ends what it still gets.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_visit_ends_with_what_allows_it() {
+    for what in ["usb only", "stop reconnecting", "no doorbell", "unpaired"] {
+        let r = asleep().await;
+        for n in 0..3 {
+            r.pc.node.open_link(r.phone_id, link(n)).await.unwrap();
+        }
+        r.phone.platform.link_opens_ms.store(800, std::sync::atomic::Ordering::SeqCst);
+        let ((), _) = tokio::join!(
+            async {
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                match what {
+                    "usb only" => r.pc.node.set_usb_only(true),
+                    "stop reconnecting" => r.pc.node.set_reconnect(r.phone_id, false).unwrap(),
+                    "no doorbell" => r.pc.node.end_doorbell(r.phone_id).await.unwrap(),
+                    _ => r.pc.node.unpair(r.phone_id).await.unwrap(),
+                }
+            },
+            r.visit()
+        );
+        tokio::time::sleep(Duration::from_millis(1000)).await;
+        assert!(r.links().len() <= 1, "{what}: {:?}", r.links());
+    }
+}

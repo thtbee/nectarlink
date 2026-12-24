@@ -281,9 +281,13 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     let (shared, visit) = (shared.clone(), visit.clone());
     tokio::spawn(async move {
         for id in now {
-            // Its app was opened meanwhile, so the rest goes over the session; or its doorbell
-            // or its pairing ended.
-            if !visit.is_alive() || shared.session(&peer).is_some() || !shared.doorbell_is_set(&peer) {
+            // Its app was opened meanwhile, so the rest goes over the session; its doorbell or
+            // its pairing ended; or the connection is one that isn't allowed any more.
+            if !visit.is_alive()
+                || shared.session(&peer).is_some()
+                || !shared.doorbell_is_set(&peer)
+                || !shared.is_connection_allowed(&visit.conn)
+            {
                 break;
             }
             if !hand_over(&shared, &visit, &handing, &id).await {
