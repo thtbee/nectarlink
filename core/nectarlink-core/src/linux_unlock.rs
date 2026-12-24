@@ -488,7 +488,9 @@ pub(crate) async fn request_from_phone(shared: &Shared, session: &Session) -> Re
         return Err(Error::PcUnlockRefused(refusal.into()));
     }
     if !shared.offers(&session.peer, FROM_PHONE)? {
-        return Err(Error::Unsupported);
+        // Also what a PC says on which unlocking is off for this phone.
+        let off = shared.allows_us(&session.peer, unlock::TOGGLE) == Some(false);
+        return Err(if off { Error::PcUnlockRefused(PcUnlockRefusal::Off) } else { Error::Unsupported });
     }
     let ask = Envelope::empty(types::LINUX_UNLOCK_FROM_PHONE);
     let reply = session.request(ask, crate::session::REQUEST_TIMEOUT).await?;

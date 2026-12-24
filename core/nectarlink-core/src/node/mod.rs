@@ -775,7 +775,7 @@ impl ProtocolHandler for SessionProtocol {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
             return Err(AcceptError::from_err(Error::Offline));
         }
-        let hello = session::local_hello(&shared);
+        let hello = session::local_hello(&shared, &peer);
         let takes = |remote: &nectarlink_protocol::messages::Hello| shared.takes_hello(&peer, &conn, remote);
         match session::handshake_listener(&conn, &hello, takes).await {
             Ok((send, recv, remote)) => {

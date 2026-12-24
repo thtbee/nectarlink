@@ -126,6 +126,38 @@ async fn an_iphone_starts_an_unlock_while_a_linux_lock_screen_waits() {
     assert!(matches!(ask().await, Err(Error::Unsupported)));
 }
 
+/// When the screen is locked is nobody's business who can't unlock it.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_a_phone_that_may_unlock_hears_that_a_lock_screen_waits() {
+    let (mut pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    let mut tablet = device("Tablet", DeviceKind::Tablet).await;
+    pair_qr(&mut pc, &mut tablet).await;
+    let hears = |dev: &TestDevice| dev.node.peer_offers(pc_id, linux_unlock::FROM_PHONE);
+    // Sent to each in one message: once the one is there, the other would be, too.
+    let shows = nectarlink_core::NOTIFY_SHOW;
+    let offers = [linux_unlock::PC, linux_unlock::FROM_PHONE, shows].map(str::to_owned).to_vec();
+    pc.node.update_power(PowerLevel::NotApplicable, offers).await;
+    eventually("the iPhone hears it", || hears(&phone)).await;
+    eventually("the tablet heard the rest", || tablet.node.peer_offers(pc_id, shows)).await;
+    assert!(!hears(&tablet));
+
+    // Also not in the greeting of a new connection.
+    let tablet_id = tablet.node.device_id();
+    let before = pc.node.session_epoch(&tablet_id);
+    tablet.node.set_reconnect(pc_id, false).unwrap();
+    eventually("apart", || pc.node.session_epoch(&tablet_id).is_none()).await;
+    tablet.node.set_reconnect(pc_id, true).unwrap();
+    let again = || pc.node.session_epoch(&tablet_id).is_some_and(|epoch| Some(epoch) != before);
+    eventually("together again", || again() && tablet.node.session_epoch(&pc_id).is_some()).await;
+    assert!(!hears(&tablet));
+
+    // With its switch, it comes and goes.
+    pc.node.set_device_toggle(phone_id, unlock::TOGGLE, false).unwrap();
+    eventually("the iPhone doesn't any more", || !hears(&phone)).await;
+    pc.node.set_device_toggle(phone_id, unlock::TOGGLE, true).unwrap();
+    eventually("the iPhone hears it again", || hears(&phone)).await;
+}
+
 /// Two PCs share nothing of it, and a body has no meaning in it.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pc_cant_start_an_unlock_on_another_pc() {

@@ -189,6 +189,17 @@ impl Shared {
         }
     }
 
+    /// Tells a peer what this device offers it now, and its power level if that changed too.
+    pub(in crate::node) async fn send_capabilities(&self, session: &Session, power: Option<PowerLevel>) {
+        let caps = Some(self.capabilities_for(&session.peer));
+        let update = HelloUpdate { caps, power, ..Default::default() };
+        if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update)
+            && let Err(e) = session.send(env).await
+        {
+            tracing::debug!(peer = %session.peer.short(), error = %e, "can't say what this device offers");
+        }
+    }
+
     /// Stores what a peer announced it allows this device, and recomputes
     /// its matrix. The matrix goes out even when it's the same (a switch
     /// behind another one that's off changes nothing in it), so Settings
@@ -199,6 +210,11 @@ impl Shared {
         if changed {
             self.emit_capabilities(peer, true);
         }
+    }
+
+    /// Whether `peer` has its switch `toggle` for this device on, if it said.
+    pub(crate) fn allows_us(&self, peer: &DeviceId, toggle: &str) -> Option<bool> {
+        lock(&self.peer_allows).get(peer).map(|allows| allows.contains(toggle))
     }
 
     /// Recomputes a device's capability matrix and emits it if it changed.
