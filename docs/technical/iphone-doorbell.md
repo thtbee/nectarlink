@@ -1,7 +1,7 @@
 # Waking an iPhone over Bluetooth
 
-How the doorbell is built on the PC, what its tests prove without an iPhone, and what the first real
-one has to show. What goes over the air is in [the protocol](../protocol/doorbell.md).
+How the doorbell is built on the PC and on the iPhone, what the tests prove without an iPhone, and what
+the first real one has to show. What goes over the air is in [the protocol](../protocol/doorbell.md).
 
 ## The parts
 
@@ -11,6 +11,10 @@ one has to show. What goes over the air is in [the protocol](../protocol/doorbel
 | `desktop/iphone-radio/src/doorbell.rs` | The service behind one trait (`Bell`): Windows through `GattServiceProvider`, Linux through BlueZ's GATT and advertising managers |
 | `desktop/app/cpp/mac_doorbell.mm`, `desktop/app/src/mac/doorbell.rs` | The same on macOS, through `CBPeripheralManager` |
 | `desktop/app/src/doorbell/` | Runs the service while an iPhone needs it, knows which iPhone is there, and wakes one for the user, for Find phone and for an unlock |
+| `core/nectarlink-core/src/node/visit.rs` | The short visit that follows a ring, on both sides |
+| `ios/App/App/Doorbell/` | The iPhone's side: setting it up, which rings count, the visit, and what the user is told |
+| `ios/App/Platform/AccessoryRadio.swift` | Its Bluetooth: iOS's list of accessories (AccessorySetupKit) and the connection (Core Bluetooth) |
+| `ios/App/App/NodeLifecycle.swift` | Starts the core asleep when iOS started the app for a ring, and ends a visit when the app is opened |
 
 ## Rules that aren't obvious
 
@@ -29,6 +33,15 @@ one has to show. What goes over the air is in [the protocol](../protocol/doorbel
   advertising. Finding it gives nothing: a hello needs the key.
 - **At the doorbell an iPhone proves which one it is**, so the page for its notifications doesn't ask
   which Bluetooth device it is.
+- **The iPhone's app keeps the key and the counters**, not its core: iOS may start the app before
+  there's a core. The key is in the Keychain, readable after the first unlock. A counter is saved
+  before anything is done with it.
+- **The PC is chosen in iOS's own list.** Since iOS 26 that's the only kind of accessory for which iOS
+  starts an app again that it had stopped (Apple's TN3115). It does so for a connection or a notification
+  the app waits for, so the app always has one or the other open.
+- **iOS wakes the app for nobody** after its user swiped it away, after Bluetooth was turned off in
+  Settings, and before the first unlock after a restart. The page in the app says so for the first two.
+- **A visit is no session.** The core stays asleep for it, and the PC shows the iPhone asleep.
 
 ## What the tests prove
 
@@ -39,6 +52,11 @@ one has to show. What goes over the air is in [the protocol](../protocol/doorbel
 - On Linux the whole service against a pretend BlueZ on a private D-Bus, also an old one and an
   adapter with little room (`desktop/iphone-radio/src/linux/doorbell/tests.rs`).
 - The service's coming and going with a pretend Bluetooth (`desktop/app/src/doorbell/tests.rs`).
+- Two devices over localhost: a visit takes what's small and leaves the rest, everything arrives
+  once when the app is opened in the middle of it, and nobody without a doorbell gets in
+  (`core/nectarlink-core/tests/two_devices/visit.rs`).
+- The iPhone's logic with a pretend Bluetooth: setup and every way it fails, repeated and foreign
+  rings, a locked Keychain, a restart, and what's told how often (`ios/Tests/doorbell/`).
 
 The Windows and macOS calls are compiled. On Windows the service is started where the test machine
 has Bluetooth.
@@ -61,3 +79,7 @@ Nothing below is proven yet.
 | 10 | Notifications over Bluetooth and the doorbell run side by side for a day | Whether Windows shares the connection |
 | 11 | The iPhone's battery after a day with it on, against a day with it off | The waits in `RING_AGAIN` |
 | 12 | Linux: pairing from the iPhone shows our question on GNOME and KDE, and the desktop's own one doesn't come up as well | `agent` in `linux/doorbell.rs` |
+| 13 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides | `accessoryRemoved` in `AccessoryRadio.swift` |
+| 14 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`) |
+| 15 | After an update of the app from the App Store the doorbell still wakes it | `willRestoreState` |
+| 16 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |
