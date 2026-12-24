@@ -78,8 +78,8 @@ final class CaptureCenter {
     @ObservationIgnored private static let log = Logger(subsystem: "app.nectarlink", category: "capture")
 
     init(
-        camera: @escaping @MainActor () -> Camera = { CameraAccess.now },
-        isOnScreen: @escaping @MainActor () -> Bool = { CameraAccess.isAppOnScreen }, patience: Duration = CaptureCenter.patience
+        camera: @escaping @MainActor () -> Camera = { CaptureCamera.now },
+        isOnScreen: @escaping @MainActor () -> Bool = { CaptureCamera.isAppOnScreen }, patience: Duration = CaptureCenter.patience
     ) {
         self.camera = camera
         self.isOnScreen = isOnScreen

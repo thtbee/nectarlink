@@ -6,7 +6,7 @@ import UIKit
 import VisionKit
 
 @MainActor
-enum CameraAccess {
+enum CaptureCamera {
     static var now: CaptureCenter.Camera {
         #if DEBUG
         if CapturePreview.isActive { return .allowed }
@@ -31,7 +31,7 @@ struct CaptureSheet: View {
     @Environment(\.openURL) private var openURL
     @State private var center: CaptureCenter
     /// The user answered iOS's question about the camera.
-    @State private var mayUse = CameraAccess.now == .allowed
+    @State private var mayUse = CaptureCamera.now == .allowed
 
     init(center: CaptureCenter = .shared) {
         _center = State(initialValue: center)
