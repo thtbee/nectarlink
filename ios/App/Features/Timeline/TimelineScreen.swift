@@ -53,6 +53,8 @@ struct TimelineScreen: View {
             }
         }
         .nlList()
+        // Clear of the bar, which blurs what's right under it.
+        .contentMargins(.top, NLSpace.md, for: .scrollContent)
         .nlTitle("Timeline")
         .searches($list.filter.search, if: !isBare)
         .toolbar {

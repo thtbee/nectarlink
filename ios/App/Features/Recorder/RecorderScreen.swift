@@ -26,7 +26,8 @@ struct RecorderScreen: View {
 
     var body: some View {
         List {
-            Section { card.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden) }
+            // Over the list and not a row of it: a row cuts its corners round, and Graphite's edge with them.
+            Section {} header: { card.textCase(nil).listRowInsets(EdgeInsets()) }
                 .listSectionSpacing(NLSpace.md)
             if recorder.isOn, !recorder.markers.isEmpty { Section { markers(recorder.markers) } header: { header(Self.markersTitle) } }
             if let items = recorder.store.items {
@@ -240,6 +241,9 @@ struct RecorderScreen: View {
                 self.deleted = nil
             }
             .padding(NLSpace.page)
+            // The list ends above it, instead of going on behind.
+            .frame(maxWidth: .infinity)
+            .background(theme.colors.page)
             .accessibilityIdentifier("recorder.undo")
         }
     }
