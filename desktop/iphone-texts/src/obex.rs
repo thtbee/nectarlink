@@ -364,7 +364,8 @@ impl Client {
 
     /// Says goodbye. What the iPhone answers doesn't matter.
     pub fn end(mut self) {
-        let _ = write_packet(&mut self.stream, DISCONNECT, &headers(&self.start()));
+        let goodbye = headers(&self.start());
+        let _ = write_packet(&mut self.stream, DISCONNECT, &goodbye);
         let _ = read_packet(&mut self.stream);
     }
 }
