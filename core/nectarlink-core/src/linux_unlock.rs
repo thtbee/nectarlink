@@ -162,20 +162,22 @@ async fn wait_for_local_path(shared: &Shared, session: &Session, max: Duration) 
 }
 
 async fn local_path_lost(shared: &Shared, session: &Session, mut events: PathEventStream) {
-    while let Some(event) = events.next().await {
-        match event {
-            PathEvent::Selected { remote_addr, .. } => {
+    let why = loop {
+        match events.next().await {
+            Some(PathEvent::Selected { remote_addr, .. }) => {
                 if !matches!(remote_addr, TransportAddr::Ip(addr)
                     if session.is_usb_addr(&addr) || shared.is_unlock_local_ip(&session.peer, addr.ip()))
                 {
-                    return;
+                    break "another path";
                 }
             }
-            PathEvent::Closed { .. } if !has_local_path(shared, session) => return,
-            PathEvent::Lagged { .. } => return,
-            _ => {}
+            Some(PathEvent::Closed { .. }) if !has_local_path(shared, session) => break "closed",
+            Some(PathEvent::Lagged { .. }) => break "lagged",
+            Some(_) => {}
+            None => break "over",
         }
-    }
+    };
+    tracing::info!(peer = %session.peer.short(), state = why, alive = session.is_alive(), "lost the local path during a Linux phone unlock");
 }
 
 /// Which of this device's own checks refuses a Linux phone unlock with the
@@ -280,6 +282,7 @@ async fn prompt(
         answer = platform_answer => Some(answer),
     };
     if answer.is_none() || current.cancellation.is_cancelled() {
+        tracing::info!(peer = %session.peer.short(), alive = session.is_alive(), cancelled = current.cancellation.is_cancelled(), "a Linux phone unlock prompt was taken back");
         current.cancellation.cancel();
         if current.started.load(Ordering::Acquire) {
             prompts
@@ -354,7 +357,10 @@ pub(crate) fn prepare_background(
         let current = shared
             .linux_unlock_activity
             .try_begin(peer, Some((session.conn.stable_id(), id)))
-            .ok_or_else(|| Envelope::error(ErrorCode::Busy, "phone unlock prompt in progress"))?;
+            .ok_or_else(|| {
+                tracing::info!(peer = %peer.short(), "a Linux phone unlock prompt is still up");
+                Envelope::error(ErrorCode::Busy, "phone unlock prompt in progress")
+            })?;
         return Ok(Some(Incoming::Prompt { current, paths }));
     }
     Ok(None)
@@ -557,6 +563,9 @@ pub(crate) async fn sign(
     }
     let reply =
         request(shared, session, Envelope::new(types::LINUX_UNLOCK_SIGN, &challenge)?, REQUEST_TTL).await?;
+    if let Err(e) = reply.expect(types::LINUX_UNLOCK_SIGNED) {
+        tracing::info!(error = %e, "RACE reply");
+    }
     let signed: LinuxUnlockSigned = reply.expect_body(types::LINUX_UNLOCK_SIGNED)?;
     if !signed.is_valid() {
         return Err(Error::Protocol("invalid Linux signature".into()));
@@ -595,6 +604,7 @@ pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChall
             // already dead: it's asked again once it's back. A connection that ends
             // loses its path first, which reads as a denial until it's over.
             let may_be_gone = matches!(answer, Err(Error::Offline | Error::Denied)) && shared.sleeps(&phone);
+            tracing::info!(ok = answer.is_ok(), error = ?answer.as_ref().err(), alive = session.is_alive(), epoch = ?shared.session(&phone).map(|s| s.conn.stable_id()), asked = session.conn.stable_id(), "RACE answer");
             if !may_be_gone || !ended_within(&session, SESSION_END).await {
                 return answer;
             }

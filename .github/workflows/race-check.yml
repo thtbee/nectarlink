@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Race check
+# Temporary, never merged.
+on:
+  push:
+    branches: [ios/unlock-race]
+permissions:
+  contents: read
+concurrency:
+  group: race-check
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  repeat:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Build
+        shell: bash
+        run: |
+          cargo test --locked -p nectarlink-core --test two_devices --no-run --message-format=json |
+            python3 -c "import json,sys
+          for l in sys.stdin:
+              try: m=json.loads(l)
+              except ValueError: continue
+              if m.get('executable') and m['target']['name']=='two_devices': print(m['executable'])" > exe.txt
+          cat exe.txt
+      - name: Again and again, on a busy machine
+        shell: bash
+        run: python3 .github/scripts/repeat_race.py "$(cat exe.txt)"
