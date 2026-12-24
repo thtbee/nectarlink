@@ -9,7 +9,7 @@ use std::{
 
 use swarm_discovery::{
     Peer,
-    heard::{DnsSd, Heard, Known, MAX_DNS_SD, MAX_DNS_SD_PER_PACKET},
+    heard::{DnsSd, Heard, Known, MAX_DNS_SD, MAX_DNS_SD_PER_PACKET, MAX_SWARM},
     receiver::read_response,
 };
 
@@ -299,4 +299,24 @@ fn only_a_few_entries_of_one_packet_are_taken() {
     let mut gone = 0;
     known.heard(many, now, &mut |_, peer| gone += usize::from(peer.is_expiry()));
     assert_eq!(gone, MAX_DNS_SD_PER_PACKET);
+}
+
+/// The swarm's own list has an end too: made-up members don't fill the memory, and those who
+/// were there first stay.
+#[test]
+fn the_swarm_has_only_so_many_members() {
+    let (mut known, now) = (Known::default(), Instant::now());
+    let address = record(&["h", "local"], 1, IN, 120, &[192, 168, 77, 3]);
+    let member = |id: &str| {
+        let packet = response(&[at_h(id, IN, 120), address.clone()]);
+        read_response(&packet, SERVICE, PHONE).expect("a response")
+    };
+    let mut told = 0;
+    known.heard(member("first"), now, &mut |_, _| told += 1);
+    for n in 0..MAX_SWARM + 50 {
+        known.heard(member(&format!("m{n}")), now, &mut |_, _| told += 1);
+    }
+    assert_eq!((known.swarm_size(), told), (MAX_SWARM, MAX_SWARM));
+    known.heard(member("first"), now, &mut |_, _| told += 1);
+    assert_eq!(told, MAX_SWARM + 1, "one that's known is still heard");
 }
