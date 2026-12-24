@@ -102,7 +102,7 @@ final class IOSPlatform: Platform {
 
     /// True at once: the PC waits two seconds for an answer, and what the user says comes later.
     func cameraCaptureRequested(pcId: String, requestId: String, mode: String) -> Bool {
-        guard CameraAccess.hasCamera else { return false }
+        guard CaptureCamera.hasCamera else { return false }
         let request = CaptureRequest(pc: pcId, id: requestId, isScan: mode == "scan")
         Task { @MainActor in screens.captureAskedFor(request) }
         return true
