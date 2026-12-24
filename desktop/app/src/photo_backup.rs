@@ -1121,52 +1121,77 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
 /// What `device` has that isn't backed up, newest first. `None` when it can't
 /// be asked now.
 async fn look(node: &nectarlink_core::Node, device: DeviceId) -> Option<Vec<PhotoItem>> {
-    let now = now_ms();
-    let (videos, early, later) = {
-        let s = state();
-        let b = s.devices.get(&device)?;
-        (b.videos, may_stop_early(b, now), left_for_later(b, now))
-    };
-    let mut todo = Vec::new();
-    let mut there: HashSet<String> = HashSet::new();
-    let mut before: Option<(i64, String)> = None;
-    let mut complete = false;
-    for _ in 0..MAX_PAGES {
-        let page = match node.photo_list(device, None, before.clone(), PAGE).await {
+    let mut search = Search::new(state().devices.get(&device)?, now_ms());
+    while search.goes_on() {
+        let page = match node.photo_list(device, None, search.before.clone(), PAGE).await {
             Ok(page) => page,
             Err(e) => {
                 stopped(device, &e);
                 return None;
             }
         };
-        let (new, all_known) = {
-            let s = state();
-            let b = s.devices.get(&device)?;
-            there.extend(page.iter().filter(|i| b.retries.contains_key(&i.id)).map(|i| i.id.clone()));
-            new_on_page(&page, &b.done, &later, videos)
-        };
-        todo.extend(new);
-        let Some(last) = page.last() else {
-            complete = true;
-            break;
-        };
-        before = Some((last.date, last.id.clone()));
-        if (page.len() as u32) < PAGE {
-            complete = true;
-            break;
-        }
-        if early && all_known {
-            break;
+        search.take(&page, state().devices.get(&device)?);
+    }
+    if search.complete {
+        update(device, |b| search.looked_at_everything(b, now_ms()));
+    }
+    Some(search.todo)
+}
+
+/// Going through a phone's library, page by page, for what isn't backed up.
+struct Search {
+    videos: bool,
+    /// Whether it ends at a page where everything is backed up.
+    early: bool,
+    /// Items left for now ([`left_for_later`]).
+    later: HashSet<String>,
+    todo: Vec<PhotoItem>,
+    /// The last item of the page before.
+    before: Option<(i64, String)>,
+    /// Items waiting to be tried again that the phone still has.
+    there: HashSet<String>,
+    pages: usize,
+    /// The whole library was looked at.
+    complete: bool,
+    over: bool,
+}
+
+impl Search {
+    fn new(b: &DeviceBackup, now_ms: i64) -> Search {
+        Search {
+            videos: b.videos,
+            early: may_stop_early(b, now_ms),
+            later: left_for_later(b, now_ms),
+            todo: Vec::new(),
+            before: None,
+            there: HashSet::new(),
+            pages: 0,
+            complete: false,
+            over: false,
         }
     }
-    if complete {
-        update(device, |b| {
-            b.full_scan_ms = now_ms();
-            // Deleted on the phone since: nothing to try again.
-            b.retries.retain(|id, _| there.contains(id));
-        });
+
+    fn goes_on(&self) -> bool {
+        !self.over && self.pages < MAX_PAGES
     }
-    Some(todo)
+
+    fn take(&mut self, page: &[PhotoItem], b: &DeviceBackup) {
+        self.pages += 1;
+        self.there.extend(page.iter().filter(|i| b.retries.contains_key(&i.id)).map(|i| i.id.clone()));
+        let (new, all_known) = new_on_page(page, &b.done, &self.later, self.videos);
+        self.todo.extend(new);
+        if let Some(last) = page.last() {
+            self.before = Some((last.date, last.id.clone()));
+        }
+        self.complete = (page.len() as u32) < PAGE;
+        self.over = self.complete || (self.early && all_known);
+    }
+
+    fn looked_at_everything(&self, b: &mut DeviceBackup, now_ms: i64) {
+        b.full_scan_ms = now_ms;
+        // Deleted on the phone since: nothing to try again.
+        b.retries.retain(|id, _| self.there.contains(id));
+    }
 }
 
 /// Items under way, or waiting to be tried again.
@@ -1707,6 +1732,93 @@ mod tests {
         assert!(may_stop_early(&looked(now - 3_600_000, false), now));
         assert!(!may_stop_early(&looked(now - 25 * 3_600_000, false), now), "a day since the last full scan");
         assert!(!may_stop_early(&looked(now - 3_600_000, true), now), "a pass was cut short since");
+    }
+
+    /// A phone that's there for a few minutes at a time, as an iPhone is: every photo
+    /// comes once, whenever the connection ends, and new and edited ones in between too.
+    #[test]
+    fn a_thousand_photos_over_several_days_come_once_each() {
+        const MINUTE: i64 = 60_000;
+        let mut library: Vec<PhotoItem> = (0..1_000).map(|n| item(&format!("p{n}"), n, false)).collect();
+        let mut b = DeviceBackup { enabled: true, ..Default::default() };
+        let mut copies: HashMap<(String, Option<i64>), usize> = HashMap::new();
+        let mut rest: Vec<PhotoItem> = Vec::new();
+        let mut now = 1_790_000_000_000;
+        let mut added = 1_000;
+        // (Minutes until the next visit, items it has time for, new photos before it.)
+        let days = [(30, 7, 0), (600, 250, 3), (30, 0, 0), (900, 190, 40), (45, 400, 0), (1_500, 60, 5)];
+        let visits = days.iter().chain(&[(20, 90, 12), (700, 5, 260), (30, 2_000, 1), (30, 2_000, 0)]);
+        for (visit, &(wait, room, new)) in visits.enumerate() {
+            now += wait * MINUTE;
+            for _ in 0..new {
+                library.push(item(&format!("p{added}"), added, false));
+                added += 1;
+            }
+            if visit == 4 {
+                library[0].edited = Some(now);
+            }
+            library.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| b.id.cmp(&a.id)));
+
+            let mut room = room;
+            let mut copy = |items: Vec<PhotoItem>, b: &mut DeviceBackup| -> Vec<PhotoItem> {
+                let mut items = new_on_page(&items, &b.done, &left_for_later(b, now), b.videos).0;
+                let cut = items.len().min(room);
+                let left = items.split_off(cut);
+                room -= cut;
+                for item in items {
+                    *copies.entry((item.id.clone(), item.edited)).or_default() += 1;
+                    let listed = Some((item.date, item.name.clone()));
+                    let done = Done { size: item.size, listed, edited: item.edited, live: item.live };
+                    b.done.insert(item.id, done);
+                }
+                left
+            };
+            rest = copy(std::mem::take(&mut rest), &mut b);
+            if !rest.is_empty() {
+                // The app on the PC was closed too: what a pass still had to copy is forgotten.
+                if visit == 5 {
+                    rest.clear();
+                }
+                continue;
+            }
+            let mut search = Search::new(&b, now);
+            while search.goes_on() {
+                let page: Vec<PhotoItem> = library
+                    .iter()
+                    .filter(|i| search.before.as_ref().is_none_or(|(date, id)| (i.date, &i.id) < (*date, id)))
+                    .take(PAGE as usize)
+                    .cloned()
+                    .collect();
+                search.take(&page, &b);
+            }
+            if search.complete {
+                search.looked_at_everything(&mut b, now);
+            }
+            b.behind |= !search.todo.is_empty();
+            rest = copy(search.todo, &mut b);
+            if rest.is_empty() {
+                b.behind = false;
+            }
+        }
+        assert!(!b.behind && rest.is_empty());
+        for item in &library {
+            let times = copies.get(&(item.id.clone(), item.edited)).copied();
+            assert_eq!(times, Some(1), "{} of {}", item.id, item.date);
+        }
+        // The edited one may have come as it was before too; nothing else did.
+        assert!(copies.len() <= library.len() + 1);
+    }
+
+    #[test]
+    fn deleted_photos_arent_tried_for_ever() {
+        let mut b = DeviceBackup::default();
+        record_failure(&mut b, "gone", 0);
+        record_failure(&mut b, "there", 0);
+        let mut search = Search::new(&b, 1);
+        search.take(&[item("there", 1, false)], &b);
+        assert!(search.complete);
+        search.looked_at_everything(&mut b, 1);
+        assert_eq!(b.retries.keys().collect::<Vec<_>>(), ["there"]);
     }
 
     #[test]
