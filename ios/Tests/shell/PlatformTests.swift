@@ -53,8 +53,10 @@ struct DiscoveryTests {
         discovery.start()
         defer { discovery.stop() }
         for await event in events {
-            guard case .seen(let pc) = event, pc.id == id else { continue }
-            #expect(pc.name == "Studio PC")
+            // The name can come a moment after the address, as a sighting of its own. One that
+            // never comes ends this test by its time limit.
+            guard case .seen(let pc) = event, pc.id == id, let name = pc.name else { continue }
+            #expect(name == "Studio PC")
             #expect(pc.port == listener.port?.rawValue)
             #expect(!pc.addresses.isEmpty)
             break
@@ -79,14 +81,19 @@ struct AnnouncerTests {
         defer { discovery.stop() }
         let announcer = Announcer()
         announcer.announce(.init(service: Discovery.service, instance: id, port: 41_234, txt: ["user-data=My iPhone"]))
+        var wasNamed = false
         for await event in events {
-            if case .seen(let phone) = event, phone.id == id {
-                #expect(phone.name == "My iPhone")
+            // As above: the name may follow the address.
+            if case .seen(let phone) = event, phone.id == id, let name = phone.name {
+                #expect(name == "My iPhone")
                 #expect(phone.port == 41_234)
+                wasNamed = true
                 announcer.announce(nil)
             }
             if event == .lost(id) { break }
         }
+        // Gone because it was taken back, and not before anyone could read its name.
+        #expect(wasNamed)
     }
 }
 
