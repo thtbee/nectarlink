@@ -80,19 +80,10 @@ Item {
         onTriggered: panel.finished()
     }
 
-    // Seconds left on the current code, for the "refreshes in" hint.
     readonly property bool windowShown: Window.window !== null
         && Window.window.visible
         && Window.window.visibility !== Window.Hidden
         && Window.window.visibility !== Window.Minimized
-    property int secondsLeft: 0
-    Timer {
-        interval: 1000
-        repeat: true
-        triggeredOnStart: true
-        running: panel.running && panel.visible && panel.windowShown && panel.state_ === "hosting"
-        onTriggered: panel.secondsLeft = Math.max(0, Math.round((Pairing.expiresAt - Date.now()) / 1000))
-    }
 
     // While a code shows, whether a phone could get in at all: from the phone
     // a closed firewall looks like nothing is there.
@@ -115,270 +106,219 @@ Item {
         onTriggered: panel.waitedLong = true
     }
 
+    // The code shows, or is about to.
+    readonly property bool scanning: !showNearby && (state_ === "hosting" || state_ === "starting" || state_ === "idle")
+
+    // What to do on the phone, a sentence to a line.
+    component HowTo: Column {
+        property int align: Text.AlignLeft
+        spacing: 2
+        Repeater {
+            model: [qsTr("Open NectarLink on your phone and tap “Pair a PC”."), qsTr("Keep both on the same network.")]
+            delegate: Txt {
+                required property string modelData
+                width: parent.width
+                horizontalAlignment: parent.align
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: modelData
+            }
+        }
+    }
+
+    // The code, or a spinner in its place until it's there: nothing moves when it comes.
+    component PairingCode: Item {
+        id: codeRoom
+        property real room: 224
+        implicitWidth: qr.width; implicitHeight: qr.height
+        QrCode {
+            id: qr
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: panel.state_ === "hosting" ? fitting(codeRoom.room) : codeRoom.room
+            height: width
+            visible: panel.state_ === "hosting"
+            path: Pairing.qrPath
+            modules: Pairing.qrSize
+            Accessible.role: Accessible.Graphic
+            Accessible.name: qsTr("Pairing QR code")
+        }
+        Spinner {
+            anchors.centerIn: parent
+            visible: panel.state_ !== "hosting"
+            width: 28; height: 28
+        }
+    }
+
     Column {
         id: content
         width: parent.width
-        spacing: panel.compact ? 10 : 14
+        spacing: panel.compact ? 12 : 16
 
         // ---- Header ----
-        Txt {
+        Item {
             width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "displaySmall"
-            size: 24
-            wrapMode: Text.WordWrap
-            visible: !panel.compact || panel.state_ === "comparing" || panel.state_ === "paired" || panel.state_ === "failed" || panel.showNearby
-            text: {
-                switch (panel.state_) {
-                case "comparing": return qsTr("Check the code")
-                case "paired": return qsTr("Paired")
-                case "failed": return qsTr("Pairing didn't work")
-                default: return panel.showNearby ? qsTr("Pair nearby") : qsTr("Scan with your phone")
-                }
-            }
-        }
-
-        // ---- A device that asks to pair ----
-        Rectangle {
-            objectName: "pairingAsk"
-            width: parent.width
-            height: askText.implicitHeight + askButtons.height + 34
-            radius: Theme.radiusMd
-            color: Theme.tileColor
-            border.width: Theme.graphite ? 1 : 0
-            border.color: Theme.outlineVariant
-            visible: Pairing.asking && !panel.showNearby
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: askText.text
+            // Not from the children's own `visible`: that's false while this one is.
+            readonly property bool titled: !panel.compact || panel.state_ === "comparing" || panel.state_ === "paired" || panel.state_ === "failed" || panel.showNearby
+            readonly property bool closable: panel.cancellable && panel.state_ !== "paired"
+            // The title's height: the button is taller, and would push what follows away from it.
+            height: titled ? title.implicitHeight : closeButton.height
+            visible: titled || closable
             Txt {
-                id: askText
-                anchors.left: parent.left; anchors.leftMargin: 14
-                anchors.right: parent.right; anchors.rightMargin: 14
-                anchors.top: parent.top; anchors.topMargin: 12
-                role: "title"
+                id: title
+                objectName: "pairingTitle"
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - 2 * (closeButton.width + 8)
+                horizontalAlignment: Text.AlignHCenter
+                role: "displaySmall"
+                size: 22
                 wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
-                text: qsTr("%1 wants to pair").arg(Pairing.askName.length > 0 ? Pairing.askName : qsTr("Another device"))
-            }
-            Row {
-                id: askButtons
-                anchors.right: parent.right; anchors.rightMargin: 10
-                anchors.bottom: parent.bottom; anchors.bottomMargin: 10
-                spacing: 8
-                Button { variant: "text"; size: "sm"; text: qsTr("Ignore"); onClicked: Pairing.ignoreAsk() }
-                Button { variant: "fill"; size: "sm"; text: qsTr("Compare codes"); onClicked: Pairing.compareAsk() }
-            }
-        }
-
-        // ---- What keeps phones out ----
-        Rectangle {
-            objectName: "pairingBlocker"
-            width: parent.width
-            height: blockerColumn.implicitHeight + 24
-            radius: Theme.radiusMd
-            color: Theme.tileColor
-            border.width: Theme.graphite ? 1 : 0
-            border.color: Theme.outlineVariant
-            visible: panel.hosting && panel.inTheWay.length > 0
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: blockerText.text
-            Column {
-                id: blockerColumn
-                anchors.left: parent.left; anchors.leftMargin: 14
-                anchors.right: parent.right; anchors.rightMargin: 14
-                anchors.top: parent.top; anchors.topMargin: 12
-                spacing: 8
-                Txt {
-                    id: blockerText
-                    width: parent.width
-                    role: "bodySmall"
-                    wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
-                    text: {
-                        switch (panel.inTheWay) {
-                        case "firewall": return qsTr("This PC's firewall may keep your phone from connecting. Allow NectarLink, then scan the code.")
-                        case "public": return qsTranslate("Doctor", "On public networks Windows keeps other devices from finding this PC. If it's your home or work network, set it to Private.")
-                        case "network": return qsTr("This PC isn't on a network. Connect it to the same Wi-Fi or router as your phone.")
-                        case "vpn": return qsTr("Phone can't connect? A VPN is on (%1). Turn it off while you pair.").arg(Pairing.vpn)
-                        default: return ""
-                        }
+                visible: parent.titled
+                text: {
+                    switch (panel.state_) {
+                    case "comparing": return qsTr("Check the code")
+                    case "paired": return qsTr("Paired")
+                    case "failed": return qsTr("Pairing didn't work")
+                    default: return panel.showNearby ? qsTr("Pair nearby") : qsTr("Scan with your phone")
                     }
                 }
-                Button {
-                    objectName: "pairingAllow"
-                    anchors.right: parent.right
-                    visible: panel.inTheWay === "firewall"
-                    enabled: !Pairing.reachBusy
-                    variant: "fill"
-                    size: "sm"
-                    text: qsTr("Allow")
-                    onClicked: Pairing.allowInFirewall()
-                }
-                Button {
-                    objectName: "pairingNetworkSettings"
-                    anchors.right: parent.right
-                    visible: panel.inTheWay === "public"
-                    variant: "fill"
-                    size: "sm"
-                    text: qsTranslate("DoctorSheet", "Open settings")
-                    onClicked: Diagnostics.doctorFix("network-settings")
-                }
+            }
+            IconButton {
+                id: closeButton
+                objectName: "pairingClose"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: parent.closable
+                iconPath: Icons.close
+                label: qsTr("Cancel")
+                onClicked: panel.cancelled()
             }
         }
 
         // ---- QR code ----
         Column {
             width: parent.width
-            spacing: 12
-            visible: !panel.compact && (panel.state_ === "hosting" || panel.state_ === "starting" || panel.state_ === "idle") && !panel.showNearby
+            spacing: 16
+            visible: panel.scanning && !panel.compact
 
-            Item {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 216; height: 216
-                QrCode {
-                    anchors.fill: parent
-                    visible: panel.state_ === "hosting"
-                    path: Pairing.qrPath
-                    modules: Pairing.qrSize
-                    Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("Pairing QR code")
-                }
-                Spinner {
-                    anchors.centerIn: parent
-                    visible: panel.state_ !== "hosting"
-                    width: 28; height: 28
-                }
-            }
-            // One under the other: in a row they don't fit in most languages.
-            Column {
-                objectName: "pairingSteps"
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 6
-                Repeater {
-                    model: [qsTr("Install NectarLink"), qsTr("Tap “Pair a PC”"), qsTr("Scan this code")]
-                    delegate: Row {
-                        required property int index
-                        required property string modelData
-                        spacing: 8
-                        Rectangle {
-                            width: 20; height: 20; radius: Theme.graphite ? Theme.radiusXs : 10
-                            color: Theme.graphite ? "transparent" : Theme.secondaryContainer
-                            border.width: Theme.graphite ? 1 : 0
-                            border.color: Theme.outlineVariant
-                            Txt { anchors.centerIn: parent; text: index + 1; role: "caption"; weight: 700 }
-                        }
-                        Txt {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.min(implicitWidth, panel.width - 28)
-                            wrapMode: Text.WordWrap
-                            text: modelData
-                            role: "bodySmall"
-                            muted: true
-                        }
-                    }
-                }
-            }
-            Txt {
-                anchors.horizontalCenter: parent.horizontalCenter
-                role: "caption"
-                muted: true
-                visible: panel.state_ === "hosting"
-                text: qsTr("Code refreshes in %1:%2 · Works on this network")
-                      .arg(Math.floor(panel.secondsLeft / 60)).arg(("0" + panel.secondsLeft % 60).slice(-2))
-            }
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                variant: "tonal"
-                size: "sm"
-                iconPath: Icons.wifi
-                text: qsTr("Pair nearby instead")
-                onClicked: panel.showNearby = true
-            }
-            // For phones where installing from a browser is blocked, or simply easier.
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                variant: "text"
-                size: "sm"
-                iconPath: Icons.usb
-                width: Math.min(implicitWidth, parent.width)
-                wraps: true
-                text: qsTr("No app on the phone yet? Install it over USB")
-                onClicked: AppController.triggerHighlight("settings:install_phone")
-            }
+            HowTo { width: parent.width; align: Text.AlignHCenter }
+            PairingCode { objectName: "pairingCode"; anchors.horizontalCenter: parent.horizontalCenter; room: 224 }
         }
 
         // ---- Compact horizontal QR layout (used in Walkthrough Step 4) ----
         Row {
             width: parent.width
             spacing: 24
-            visible: panel.compact && (panel.state_ === "hosting" || panel.state_ === "starting" || panel.state_ === "idle") && !panel.showNearby
+            visible: panel.scanning && panel.compact
 
-            Item {
-                width: 164; height: 164
-                anchors.verticalCenter: parent.verticalCenter
-                QrCode {
-                    anchors.fill: parent
-                    visible: panel.state_ === "hosting"
-                    path: Pairing.qrPath
-                    modules: Pairing.qrSize
-                    Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("Pairing QR code")
-                }
-                Spinner {
-                    anchors.centerIn: parent
-                    visible: panel.state_ !== "hosting"
-                    width: 28; height: 28
-                }
-            }
+            PairingCode { id: compactCode; anchors.verticalCenter: parent.verticalCenter; room: 172 }
 
             Column {
-                width: Math.max(180, parent.width - 188)
+                width: Math.max(180, parent.width - compactCode.width - parent.spacing)
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 10
+                spacing: 8
 
                 Txt {
                     width: parent.width
                     role: "title"
+                    wrapMode: Text.WordWrap
                     text: qsTr("Scan with your phone")
                 }
-
-                Column {
-                    width: parent.width
-                    spacing: 6
-                    Repeater {
-                        model: [qsTr("Open NectarLink on your phone"), qsTr("Tap “Pair a PC”"), qsTr("Scan this QR code")]
-                        delegate: Row {
-                            required property int index
-                            required property string modelData
-                            spacing: 8
-                            Rectangle {
-                                width: 20; height: 20; radius: Theme.graphite ? Theme.radiusXs : 10
-                                color: Theme.graphite ? "transparent" : Theme.secondaryContainer
-                                border.width: Theme.graphite ? 1 : 0
-                                border.color: Theme.outlineVariant
-                                Txt { anchors.centerIn: parent; text: index + 1; role: "caption"; weight: 700 }
-                            }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; text: modelData; role: "bodySmall"; muted: true }
-                        }
-                    }
-                }
-
-                Txt {
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                    role: "caption"
-                    muted: true
-                    visible: panel.state_ === "hosting"
-                    text: qsTr("Code refreshes in %1:%2 · Works on this network")
-                          .arg(Math.floor(panel.secondsLeft / 60)).arg(("0" + panel.secondsLeft % 60).slice(-2))
-                }
-
+                HowTo { width: parent.width }
+                Item { width: 1; height: 2 }
                 Button {
                     variant: "tonal"
                     size: "sm"
                     iconPath: Icons.wifi
-                    text: qsTr("Pair nearby instead")
+                    text: qsTr("Pair nearby")
                     onClicked: panel.showNearby = true
+                }
+            }
+        }
+
+        // ---- A device that asks to pair ----
+        // Under the code, so that stays where it is for a phone aimed at it.
+        PairingNotice {
+            objectName: "pairingAsk"
+            width: parent.width
+            visible: Pairing.asking && !panel.showNearby
+            iconPath: Icons.phone
+            emphasized: true
+            strong: true
+            text: qsTr("%1 wants to pair").arg(Pairing.askName.length > 0 ? Pairing.askName : qsTr("Another device"))
+            IconButton { objectName: "pairingIgnore"; iconPath: Icons.close; label: qsTr("Ignore"); compact: true; onClicked: Pairing.ignoreAsk() }
+            Button { objectName: "pairingCompare"; variant: "fill"; size: "sm"; text: qsTr("Compare codes"); onClicked: Pairing.compareAsk() }
+        }
+
+        // ---- What keeps phones out ----
+        // Not beside a device that asks: that one got through.
+        PairingNotice {
+            objectName: "pairingBlocker"
+            width: parent.width
+            visible: panel.hosting && !panel.showNearby && !Pairing.asking && panel.inTheWay.length > 0
+            iconPath: panel.inTheWay === "network" ? Icons.wifi : Icons.warning
+            text: {
+                switch (panel.inTheWay) {
+                case "firewall": return qsTr("This PC's firewall may block your phone.")
+                case "public": return qsTranslate("Doctor", "On public networks Windows keeps other devices from finding this PC. If it's your home or work network, set it to Private.")
+                case "network": return qsTr("This PC isn't on a network. Connect it to the same Wi-Fi or router as your phone.")
+                case "vpn": return qsTr("Phone can't connect? A VPN is on (%1). Turn it off while you pair.").arg(Pairing.vpn)
+                default: return ""
+                }
+            }
+            Button {
+                objectName: "pairingAllow"
+                visible: panel.inTheWay === "firewall"
+                enabled: !Pairing.reachBusy
+                variant: "fill"
+                size: "sm"
+                text: qsTr("Allow")
+                onClicked: Pairing.allowInFirewall()
+            }
+            Button {
+                objectName: "pairingNetworkSettings"
+                visible: panel.inTheWay === "public"
+                variant: "fill"
+                size: "sm"
+                text: qsTranslate("DoctorSheet", "Open settings")
+                onClicked: Diagnostics.doctorFix("network-settings")
+            }
+        }
+
+        // ---- Other ways ----
+        // Two of one width and height, whatever the language.
+        Row {
+            objectName: "pairingOtherWays"
+            width: parent.width
+            spacing: 8
+            visible: panel.scanning && !panel.compact
+            readonly property real each: (width - spacing) / 2
+            readonly property real tallest: Math.max(nearbyButton.implicitHeight, installButton.implicitHeight)
+            Button {
+                id: nearbyButton
+                width: parent.each; height: parent.tallest
+                variant: "tonal"
+                size: "sm"
+                wraps: true
+                iconPath: Icons.wifi
+                text: qsTr("Pair nearby")
+                onClicked: panel.showNearby = true
+            }
+            // For phones where installing from a browser is blocked, or simply easier.
+            Button {
+                id: installButton
+                objectName: "pairingInstall"
+                width: parent.each; height: parent.tallest
+                variant: "tonal"
+                size: "sm"
+                wraps: true
+                iconPath: Icons.usb
+                text: qsTranslate("WalkthroughPage", "Install over USB")
+                onClicked: {
+                    AppController.triggerHighlight("settings:install_phone")
+                    // The page opens under this window.
+                    panel.cancelled()
                 }
             }
         }
@@ -393,7 +333,7 @@ Item {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                role: "body"
+                role: "bodySmall"
                 muted: true
                 text: qsTr("On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.")
             }
@@ -439,8 +379,9 @@ Item {
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
-                variant: "text"
+                variant: "tonal"
                 size: "sm"
+                iconPath: Icons.qr
                 text: qsTr("Show the QR code")
                 onClicked: panel.showNearby = false
             }
@@ -489,10 +430,28 @@ Item {
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 10
+                width: Math.min(parent.width, 432)
+                spacing: 8
                 visible: panel.state_ === "comparing"
-                Button { variant: "outline"; text: qsTr("They don't match"); onClicked: Pairing.confirm(false) }
-                Button { objectName: "codesMatch"; enabled: panel.answerReady; text: qsTr("Codes match"); onClicked: Pairing.confirm(true) }
+                readonly property real each: (width - spacing) / 2
+                readonly property real tallest: Math.max(noMatch.implicitHeight, match.implicitHeight)
+                Button {
+                    id: noMatch
+                    width: parent.each; height: parent.tallest
+                    variant: "outline"
+                    wraps: true
+                    text: qsTr("They don't match")
+                    onClicked: Pairing.confirm(false)
+                }
+                Button {
+                    id: match
+                    objectName: "codesMatch"
+                    width: parent.each; height: parent.tallest
+                    wraps: true
+                    enabled: panel.answerReady
+                    text: qsTr("Codes match")
+                    onClicked: Pairing.confirm(true)
+                }
             }
         }
 
@@ -537,14 +496,6 @@ Item {
                 iconPath: Icons.refresh
                 onClicked: { panel.showNearby = false; Pairing.start() }
             }
-        }
-
-        Button {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: panel.cancellable && panel.state_ !== "paired"
-            variant: "text"
-            text: qsTr("Cancel")
-            onClicked: panel.cancelled()
         }
     }
 }

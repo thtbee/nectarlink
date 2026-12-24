@@ -15,6 +15,10 @@ import javax.xml.parsers.DocumentBuilderFactory
  */
 class LocalesTest {
 
+    private companion object {
+        val OLD_CODES = mapOf("id" to "in", "he" to "iw", "yi" to "ji")
+    }
+
     private val res: File = listOf(File("src/main/res"), File("app/src/main/res"), File("android/app/src/main/res"))
         .firstOrNull { it.isDirectory }
         ?: error("Could not locate src/main/res from ${File(".").absolutePath}")
@@ -25,10 +29,22 @@ class LocalesTest {
         return (0 until nodes.length).map { (nodes.item(it) as Element).getAttribute("android:name") }
     }
 
-    /** A BCP 47 tag's resource folder: "zh-CN" is values-zh-rCN, "de" is values-de. */
+    /**
+     * A BCP 47 tag's resource folder: "zh-CN" is values-zh-rCN, "de" is values-de. Android looks for
+     * three languages under the codes they had before 1989 (`ResourcesImpl.adjustLanguageTag`), and
+     * finds nothing in a folder with the new one.
+     */
     private fun valuesFolder(tag: String): String {
         val parts = tag.split('-')
-        return if (parts.size == 1) "values-${parts[0]}" else "values-${parts[0]}-r${parts[1]}"
+        val language = OLD_CODES[parts[0]] ?: parts[0]
+        return if (parts.size == 1) "values-$language" else "values-$language-r${parts[1]}"
+    }
+
+    @Test
+    fun `no language sits in a folder Android never looks in`() {
+        assertEquals("values-in", valuesFolder("id"))
+        val folders = res.list().orEmpty().filter { it.startsWith("values-") }
+        assertEquals(emptyList<String>(), folders.filter { it.removePrefix("values-").substringBefore('-') in OLD_CODES })
     }
 
     /** The translatable strings of a strings.xml, and its plurals by quantity. */
@@ -71,6 +87,9 @@ class LocalesTest {
         assertEquals("fr", AppLanguage.normalize("fr"))
         assertEquals("fr", AppLanguage.normalize("fr-FR"))
         assertEquals("fr", AppLanguage.normalize("fr-CA"))
+        assertEquals("fa", AppLanguage.normalize("fa"))
+        assertEquals("fa", AppLanguage.normalize("fa-IR"))
+        assertEquals("fa", AppLanguage.normalize("fa-AF"))
         assertEquals("zh-CN", AppLanguage.normalize("zh-Hans-CN"))
         assertEquals("ja", AppLanguage.normalize("ja"))
         assertEquals("ja", AppLanguage.normalize("ja-JP"))

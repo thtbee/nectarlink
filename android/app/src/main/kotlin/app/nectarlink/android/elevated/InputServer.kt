@@ -4010,7 +4010,7 @@ object InputServer {
      * measured once at the start. Android 15 has no such switch: there
      * [MouseBallistics] sends fewer counts as Android speeds them up (#1225).
      *
-     * Lines: `FS <left|right> <y 0..1>` starts, answered `FI <width> <height>
+     * Lines: `FS <left|right|top|bottom> <0..1 along it>` starts, answered `FI <width> <height>
      * <pixels per count>` (zeros if it couldn't); `FM <dx> <dy> <buttons>
      * <wheel>` moves; `FW` is answered `FP <x> <y>` (-1 when unknown); `FX`
      * stops.
@@ -4070,6 +4070,7 @@ object InputServer {
 
         @Synchronized
         fun start(edge: String, y: Float): String {
+            val facing = FacingEdge.parse(edge) ?: return "FI 0 0 0"
             whereRunner.cancel()
             ballistics = null
             owedX = 0f
@@ -4100,20 +4101,23 @@ object InputServer {
             // Android takes the device and the setting in just after it says so.
             Thread.sleep(SETTLE_MS)
             val (width, height) = size
-            val left = edge == "left"
-            val target = PointerEntry.targetY(y, height)
-            val top = PointerEntry.fromTop(target, height)
+            // The screen as that edge has it: across it, and along it.
+            val across = facing.across(width, height)
+            val length = facing.along(width, height)
+            val target = PointerEntry.targetY(y, length)
+            val top = PointerEntry.fromTop(target, length)
             val known = measured?.takeIf { it.speed == speed && it.width == width && it.height == height }
             // Into the corner of the edge facing the PC nearest where its
             // mouse came in, so the pointer first shows on that edge and
             // where it is is known without asking. (Not via the far corner:
             // the pointer would cross the screen before every handoff.)
-            val (cx, cy) = PointerEntry.toCorner(left, top, width, height, known?.scale)
+            val corner = PointerEntry.toCorner(facing.first, top, across, length, known?.scale)
+            val (cx, cy) = facing.turn(corner.first, corner.second)
             UhidBridge.mouse(cx, cy, 0, 0)
             // Where along the edge the pointer is now: in the corner, or at
             // the end of the probe the first time.
-            val (m, from) = known?.let { it to PointerEntry.cornerY(top, height) }
-                ?: measure(speed, width, height, top)
+            val (m, from) = known?.let { it to PointerEntry.cornerY(top, length) }
+                ?: measure(facing, speed, width, height, top)
                 ?: run {
                     stop()
                     return "FI 0 0 0"
@@ -4121,15 +4125,16 @@ object InputServer {
             measured = m
             val evened = m.curve?.let(::MouseBallistics)
             // Along the edge to where the PC's mouse came in.
-            along(0, PointerEntry.countsTo(from, target, m.scale), evened)
+            along(facing.turn(0, PointerEntry.countsTo(from, target, m.scale)), evened)
             // Checked where Android can say: a report the phone lost, or a
             // count Android sped up, would leave the PC's reckoning off from
             // the first move.
             if (m.canSay) {
                 Thread.sleep(SETTLE_MS)
-                position()?.let { (x, at) ->
-                    val (dx, dy) = PointerEntry.correction(x, at, left, width, target, m.scale)
-                    if (dx != 0 || dy != 0) along(dx, dy, evened)
+                position()?.let { (px, py) ->
+                    val (off, at) = facing.turn(px, py)
+                    val (out, on) = PointerEntry.correction(off, at, facing.first, across, target, m.scale)
+                    if (out != 0 || on != 0) along(facing.turn(out, on), evened)
                 }
             }
             ballistics = evened
@@ -4138,15 +4143,17 @@ object InputServer {
 
         /**
          * Pixels a count moves the pointer, from a probe along the edge out of
-         * the corner it was pushed into, and how far down the pointer is after
+         * the corner it was pushed into, and how far along it the pointer is after
          * it; null if it didn't move (the phone isn't taking the virtual mouse).
          */
-        private fun measure(speed: Int, width: Int, height: Int, top: Boolean): Pair<Measured, Float>? {
+        private fun measure(facing: FacingEdge, speed: Int, width: Int, height: Int, top: Boolean): Pair<Measured, Float>? {
+            val length = facing.along(width, height)
             // At rest first: Android 15 tells its curves apart by a count at rest.
             Thread.sleep(80)
             val before = position()
-            val probe = PointerEntry.probeCounts(top, height)
-            UhidBridge.mouse(0, probe, 0, 0)
+            val probe = PointerEntry.probeCounts(top, length)
+            val (probeX, probeY) = facing.turn(0, probe)
+            UhidBridge.mouse(probeX, probeY, 0, 0)
             Thread.sleep(150)
             val after = position()
             // Android 13 and older list no mouse position in `dumpsys input`
@@ -4154,21 +4161,23 @@ object InputServer {
             // and `FW` answers unknown, so the PC trusts its own count.
             if (after == null) {
                 val scale = speedScale(speed)
-                val at = PointerEntry.cornerY(top, height) + probe * scale
+                val at = PointerEntry.cornerY(top, length) + probe * scale
                 return Measured(speed, width, height, scale, null, canSay = false) to at
             }
-            val from = before?.second ?: PointerEntry.cornerY(top, height)
-            val scale = PointerEntry.scaleFrom(from, after.second, probe) ?: return null
+            val from = before?.let { facing.turn(it.first, it.second).second } ?: PointerEntry.cornerY(top, length)
+            val at = facing.turn(after.first, after.second).second
+            val scale = PointerEntry.scaleFrom(from, at, probe) ?: return null
             // Android 15 speeds the pointer up with no way to turn it off
             // (#1225): moves are evened out here instead, when its pointer
             // moved as one of its own curves says a count at rest does.
             val android15 = android.os.Build.VERSION.SDK_INT == android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
             val curve = if (android15) MouseBallistics.detect(scale, speed) else null
-            return Measured(speed, width, height, scale, curve, canSay = true) to after.second
+            return Measured(speed, width, height, scale, curve, canSay = true) to at
         }
 
-        /** Moves by ([dx], [dy]) counts, on Android 15 a report at a time at rest, so it goes exactly as far. */
-        private fun along(dx: Int, dy: Int, evened: MouseBallistics?) {
+        /** Moves by [counts], on Android 15 a report at a time at rest, so it goes exactly as far. */
+        private fun along(counts: Pair<Int, Int>, evened: MouseBallistics?) {
+            val (dx, dy) = counts
             if (evened == null) {
                 UhidBridge.mouse(dx, dy, 0, 0)
                 return

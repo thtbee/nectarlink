@@ -103,6 +103,33 @@ class PointerEntryTest {
     }
 
     @Test
+    fun `at the top and bottom edges it lands as far across as the PC's mouse left`() {
+        val scale = 2.38f
+        for (edge in FacingEdge.entries) {
+            assertEquals(edge, FacingEdge.parse(edge.wire))
+            for (fraction in listOf(0f, 0.25f, 0.5f, 0.93f, 1f)) {
+                val across = edge.across(width, height)
+                val length = edge.along(width, height)
+                val target = PointerEntry.targetY(fraction, length)
+                val near = PointerEntry.fromTop(target, length)
+                // Into the corner from the middle of the screen, then along the edge.
+                val corner = PointerEntry.toCorner(edge.first, near, across, length, scale)
+                val (cx, cy) = edge.turn(corner.first, corner.second)
+                val (x1, y1) = moved(width / 2f, height / 2f, cx, cy, scale)
+                val from = PointerEntry.cornerY(near, length)
+                val (dx, dy) = edge.turn(0, PointerEntry.countsTo(from, target, scale))
+                val (x, y) = moved(x1, y1, dx, dy, scale)
+                val (off, at) = edge.turn(x, y)
+                assertEquals("$edge", PointerEntry.edgeX(edge.first, across), off, 0f)
+                assertEquals("$edge $fraction", fraction * (length - 1), at, scale / 2 + 0.01f)
+                assertEquals(0 to 0, PointerEntry.correction(off, at, edge.first, across, target, scale))
+            }
+        }
+        assertNull(FacingEdge.parse("middle"))
+        assertTrue(FacingEdge.BOTTOM.level && !FacingEdge.BOTTOM.first)
+    }
+
+    @Test
     fun `reports go a burst at a time, with a pause before the next`() {
         val pacer = ReportPacer(burst = 8, pauseNs = 2_000_000L)
         var now = 1_000_000_000L

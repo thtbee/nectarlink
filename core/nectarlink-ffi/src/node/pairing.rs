@@ -297,4 +297,12 @@ impl NectarlinkNode {
         let node = self.node.clone();
         self.run(async move { Ok(node.elevated_usb_start(id, apk, token, grants).await?) }).await
     }
+
+    /// Phone: whether the PC has debugging access to this phone over adb right now
+    /// (`docs/protocol/elevated-usb.md` §4). `false` for a PC that can't show it.
+    pub async fn has_adb_access(&self, pc_id: String) -> Result<bool> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.has_adb_access(id).await?) }).await
+    }
 }

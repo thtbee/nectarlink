@@ -11,20 +11,66 @@ import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.core.Battery
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Battery alerts on Android for paired PCs, phones and tablets (#1098): low
  * battery while unplugged, and fully charged while plugged in. Once each until
- * the battery moves on. Its own notification channel, so it can be turned off
- * in Android's settings.
+ * the battery moves on. Settings › Battery and background › Other devices'
+ * battery alerts turns them off (#1693), as their notification channel does in
+ * Android's settings, where some phones hide the channels.
  */
 object PcBatteryAlerts {
-    private const val CHANNEL = "pc_battery"
+    internal const val CHANNEL = "pc_battery"
     private const val TAG = "pc_battery"
+    private const val PREFS = "device_battery_alerts"
+    private const val ON = "on"
+
+    private val on = MutableStateFlow(true)
+    private var loaded = false
+
+    /** Held while one is shown and while the switch turns, so none shows after it's off. */
+    private val showing = Any()
+
+    /** Whether the alerts show at all; on unless turned off. */
+    fun enabled(context: Context): StateFlow<Boolean> {
+        synchronized(showing) {
+            if (!loaded) on.value = prefs(context).getBoolean(ON, true)
+            loaded = true
+        }
+        return on.asStateFlow()
+    }
+
+    /**
+     * Turns the alerts on or off. Off takes away the ones showing. What each device's battery
+     * did is still followed ([decide]), so turned on again they don't tell what is old by then.
+     */
+    fun setEnabled(context: Context, enabled: Boolean) = synchronized(showing) {
+        loaded = true
+        prefs(context).edit { putBoolean(ON, enabled) }
+        on.value = enabled
+        if (!enabled) {
+            runCatching {
+                val manager = context.getSystemService(NotificationManager::class.java)
+                // Also those of devices this process hasn't heard from yet.
+                for (shown in manager.activeNotifications) if (shown.tag == TAG) manager.cancel(TAG, shown.id)
+            }
+        }
+    }
+
+    /** Whether Android shows them: NectarLink may post notifications, and their channel isn't turned off. */
+    fun allowedByAndroid(context: Context): Boolean = NotificationManagerCompat.from(context).run {
+        areNotificationsEnabled() && getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** At or below this, unplugged, a paired device's battery is low (the PC's own default). */
     internal const val LOW_AT = 15
@@ -123,7 +169,8 @@ object PcBatteryAlerts {
         runCatching { NotificationManagerCompat.from(context).cancel(TAG, id.hashCode()) }
     }
 
-    private fun show(context: Context, id: String, title: String, text: String) {
+    private fun show(context: Context, id: String, title: String, text: String): Unit = synchronized(showing) {
+        if (!enabled(context).value) return
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {

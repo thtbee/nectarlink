@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The global shortcuts for a phone beside the PC (#1411, #1633): the mouse to
-//! it and back, Beside this PC on or off on either side, and locking the
+//! it and back, Beside this PC on or off on each side, and locking the
 //! phone. None has keys until the user sets them in Settings › Shortcuts and
 //! rules.
 //!
@@ -24,6 +24,8 @@ pub enum Action {
     Left,
     /// The same on the right.
     Right,
+    /// The same at the top (#1450).
+    Top,
 }
 
 /// The keys of each, as Settings writes them (`"Ctrl+Alt+P"`); empty for none.
@@ -33,6 +35,7 @@ pub struct Keys {
     pub lock: String,
     pub left: String,
     pub right: String,
+    pub top: String,
 }
 
 impl Keys {
@@ -42,6 +45,7 @@ impl Keys {
             lock: settings.lock_phone_hotkey.clone(),
             left: settings.beside_left_hotkey.clone(),
             right: settings.beside_right_hotkey.clone(),
+            top: settings.beside_top_hotkey.clone(),
         }
     }
 }
@@ -56,8 +60,10 @@ pub fn run(action: Action) {
         Action::Left => crate::bridge::prefs::toggle_beside("left"),
         #[cfg(windows)]
         Action::Right => crate::bridge::prefs::toggle_beside("right"),
+        #[cfg(windows)]
+        Action::Top => crate::bridge::prefs::toggle_beside("top"),
         #[cfg(not(windows))]
-        Action::Switch | Action::Left | Action::Right => {}
+        Action::Switch | Action::Left | Action::Right | Action::Top => {}
     }
 }
 
@@ -162,9 +168,16 @@ pub fn say_beside_is_off() {
     say(tr!("Shortcuts", "Beside this PC is off. Pick your phone's side in Settings › Control."));
 }
 
-/// The device beside the PC couldn't take the mouse.
-pub fn say_cant_go_over(error: &Error) {
+/// The device beside the PC couldn't take the mouse. `too_old`: it takes it at
+/// its sides, but is from before it did at its bottom edge.
+pub fn say_cant_go_over(error: &Error, too_old: bool) {
     say(match error {
+        Error::Unsupported if too_old => {
+            tr!(
+                "Shortcuts",
+                "Update NectarLink on the other device to use the mouse there from the top edge."
+            )
+        }
         Error::Unsupported => {
             tr!("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on.")
         }

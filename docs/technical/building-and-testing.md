@@ -99,6 +99,20 @@ prints `nectarlink: loading QML from <dir> (debug build)` when it uses one.
   QML. A release build has none of it, which
   `python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop` checks (CI runs it after every release build).
 
+#### Stop the core on purpose (debug builds only)
+
+When Windows runs out of resources, tokio's I/O driver panics and the core stops for good; `core_stop.rs` then saves, opens a new
+copy and quits (#1698). A debug build can stop its core the same way, some seconds after it starts:
+
+```powershell
+target\debug\nectarlink-desktop.exe --stop-core-after 20 --data-dir $env:TEMP\nl-stop
+```
+
+- The new copy starts without the flag, so its core keeps running. With `--minimized`, it opens in the tray.
+- Run it again within 30 minutes to see **NectarLink stopped** and **Reopen** instead. Delete `diag\core-stop.json` in the data
+  folder to make it the first time again.
+- Rename the `.exe` while it runs to see what happens when the new copy can't start.
+
 ### 3. Windows Virtual Camera DLL (`nectarlink-vcam`)
 
 ```powershell

@@ -9,6 +9,9 @@ Column {
     spacing: Theme.gutter
 
     readonly property var clients: { try { return JSON.parse(Agents.clients) } catch (e) { return [] } }
+    readonly property var sendFolders: { try { return JSON.parse(Agents.sendFolders) } catch (e) { return [] } }
+    // The user wants to pick a folder agents may send from.
+    signal sendFolderRequested()
     readonly property var activity: { try { return JSON.parse(Agents.activity) } catch (e) { return [] } }
     // What an agent may be allowed, area by area. `write: false` areas can only be read.
     readonly property var scopes: [
@@ -451,6 +454,58 @@ Column {
                             allowed: modelData.devices
                             remembered: modelData.remembered || []
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // Which files an agent may send without a question. Empty until the user
+    // chooses: every file is asked about.
+    Card {
+        width: parent.width
+        visible: Preferences.agentAccessEnabled
+        Column {
+            width: parent.width
+            ListRow {
+                objectName: "agentSendFolders"
+                width: parent.width
+                iconPath: StrokeIcons.folder
+                newKey: "agent-send-folders"
+                title: qsTr("Folders agents can send files from")
+                description: section.sendFolders.length > 0
+                    ? qsTr("Every agent that may send files can send what's in these without asking. For any other file, NectarLink asks you first.")
+                    : qsTr("None yet. NectarLink asks you before an agent sends any file from this PC. Add a folder to let agents send what's in it without asking.")
+                Button {
+                    variant: "tonal"
+                    size: "sm"
+                    text: qsTr("Add folder")
+                    onClicked: section.sendFolderRequested()
+                }
+            }
+            Repeater {
+                model: section.sendFolders
+                Item {
+                    required property var modelData
+                    width: parent.width
+                    height: Math.max(folderName.implicitHeight, removeFolder.height) + 8
+                    Txt {
+                        id: folderName
+                        anchors { left: parent.left; leftMargin: 34; right: removeFolder.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        // The whole path: two folders can differ anywhere in it.
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        text: modelData.name
+                    }
+                    Button {
+                        id: removeFolder
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        variant: "text"
+                        size: "sm"
+                        // "Remove" alone, next to a folder, reads as deleting the folder in some languages.
+                        text: qsTranslate("SettingsPage", "Remove from list")
+                        Accessible.name: text + ": " + modelData.name
+                        onClicked: Agents.removeSendFolder(modelData.path)
                     }
                 }
             }

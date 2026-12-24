@@ -253,6 +253,9 @@ class ElevatedLineProtocolTest {
 
         assertEquals(Elevated.PointerInfo(720, 1600, 2f), Elevated.pointerStart("right", 0.25f))
         assertEquals("FS right 0.25", helper.next())
+        // The phone sits above the PC (#1450).
+        assertEquals(Elevated.PointerInfo(720, 1600, 2f), Elevated.pointerStart("bottom", 0.75f))
+        assertEquals("FS bottom 0.75", helper.next())
     }
 
     @Test
