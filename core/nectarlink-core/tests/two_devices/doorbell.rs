@@ -131,6 +131,7 @@ async fn a_pc_without_bluetooth_says_so() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_new_doorbell_proves_which_pc_it_is() {
     let (pc, phone, bluetooth, pc_id, phone_id) = paired().await;
+    eventually("the iPhone connected", || phone.node.session_epoch(&pc_id).is_some()).await;
     let key = with_timeout("a key", phone.node.doorbell_setup(pc_id)).await.unwrap();
     bluetooth.reaches(true);
     let mut last = 0;
@@ -255,7 +256,15 @@ async fn it_is_kept_until_the_iphone_is_unpaired() {
     pc.node.set_doorbell(bluetooth.clone());
     assert!(pc.node.doorbell_is_set(&phone_id));
     let next = hello(&key, next_counter(0) + 1);
+    // Something waits, and the key isn't new: it's rung for that alone, once
+    // Bluetooth has the iPhone.
+    pc.node.open_link(phone_id, "https://nectarlink.org".into()).await.unwrap();
+    bluetooth.reaches(true);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let before = bluetooth.rings().len();
     assert_eq!(pc.node.doorbell_hello(&next), Some(phone_id));
+    pc.node.doorbell_ready(&phone_id);
+    eventually("a ring for what waits", || bluetooth.rings().len() > before).await;
 
     pc.node.unpair(phone_id).await.unwrap();
     assert!(!pc.node.doorbell_is_set(&phone_id));

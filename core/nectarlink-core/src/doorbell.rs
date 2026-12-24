@@ -137,8 +137,6 @@ struct Pace {
     last: Option<Instant>,
     /// Rings by itself since then.
     tries: usize,
-    /// The last of them reached the phone's Bluetooth.
-    reached: bool,
     /// When a new key was first heard.
     new_since: Option<Instant>,
     /// When the newest thing that waited then was queued.
@@ -169,10 +167,9 @@ impl Pace {
         Some(last + gap)
     }
 
-    fn rang(&mut self, newest: i64, reached: bool, now: Instant) {
+    fn rang(&mut self, newest: i64, now: Instant) {
         self.last = Some(now);
         self.tries += 1;
-        self.reached = reached;
         self.newest = newest;
     }
 
@@ -182,7 +179,6 @@ impl Pace {
             self.here = here;
             self.last = Some(now);
             self.tries = 0;
-            self.reached = false;
             self.left_over = false;
         }
     }
@@ -197,22 +193,9 @@ impl Pace {
         self.left_over = true;
     }
 
-    /// The visit ended in the middle: what still waits isn't too big for one.
-    fn broke_off(&mut self) {
-        self.tries = 1;
-        self.left_over = false;
-    }
-
-    /// Bluetooth has it back: a ring that found nobody is worth another try at
-    /// once. One that reached it isn't: at the edge of reach it comes back all
-    /// the time.
+    /// Bluetooth has it back: a ring that found nobody is worth another try.
     fn in_reach(&mut self) {
-        if self.left_over {
-            return;
-        }
-        if self.reached {
-            self.tries = 0;
-        } else {
+        if !self.left_over {
             self.last = None;
         }
     }
@@ -257,7 +240,6 @@ impl Shared {
             tracing::warn!(peer = %peer.short(), error = %e, "can't forget a doorbell key");
         }
         self.doorbell.gone(peer);
-        self.end_visit(peer);
         self.emit(NodeEvent::DoorbellChanged { device: *peer, set: false });
     }
 
@@ -332,7 +314,7 @@ impl Shared {
                 tracing::debug!(phone = %phone.short(), rang, "doorbell");
                 // Out of reach counts too: it's tried again just as rarely, and
                 // at once when Bluetooth has it back (`doorbell_hello`).
-                lock(&self.doorbell.paces).entry(phone).or_default().rang(newest, rang, now);
+                lock(&self.doorbell.paces).entry(phone).or_default().rang(newest, now);
                 at = due(self).unwrap_or(now + RING_GAP);
             }
             next = Some(next.map_or(at, |n| n.min(at)));
@@ -458,6 +440,8 @@ impl Shared {
     }
 
     /// `phone` came by for what waits for it, without a session: it was woken.
+    // The visit itself is `node/visit.rs`.
+    #[allow(dead_code)]
     pub(crate) fn visited(&self, phone: &DeviceId) {
         let newest = self.newest_waiting(phone);
         lock(&self.doorbell.paces).entry(*phone).or_default().came_by(newest, Instant::now());
@@ -465,15 +449,8 @@ impl Shared {
         self.emit(NodeEvent::Visited { device: *phone });
     }
 
-    /// The visit of `phone` was cut off before everything that fits it was
-    /// handed over: it's rung for again as if it hadn't come.
-    #[allow(dead_code)]
-    pub(crate) fn visit_broke_off(&self, phone: &DeviceId) {
-        lock(&self.doorbell.paces).entry(*phone).or_default().broke_off();
-        self.doorbell.look.notify_one();
-    }
-
     /// What `phone` was woken for, while the user still waits for it.
+    #[allow(dead_code)]
     pub(crate) fn doorbell_wants(&self, phone: &DeviceId) -> Wants {
         let paces = lock(&self.doorbell.paces);
         let wants = paces.get(phone).and_then(|pace| pace.wants);
@@ -599,12 +576,12 @@ mod tests {
         let mut pace = Pace::default();
         assert_eq!(pace.due(None, start), None, "nothing waits");
         assert_eq!(pace.due(Some(1), start), Some(start));
-        pace.rang(1, true, start);
+        pace.rang(1, start);
         for minutes in [1, 5, 15, 60, 60] {
             let last = pace.last.unwrap();
             let due = pace.due(Some(1), last).unwrap();
             assert_eq!(due - last, Duration::from_secs(minutes * 60));
-            pace.rang(1, false, due);
+            pace.rang(1, due);
         }
         // Something new doesn't wait an hour, and neither does an iPhone that
         // Bluetooth has back.
@@ -619,7 +596,7 @@ mod tests {
         let start = Instant::now();
         let mut pace = Pace::default();
         for _ in 0..4 {
-            pace.rang(1, true, start);
+            pace.rang(1, start);
         }
         pace.is_here(true, start);
         let left = start + Duration::from_secs(5);
@@ -634,39 +611,13 @@ mod tests {
     fn what_a_visit_leaves_behind_is_rung_for_once_an_hour() {
         let start = Instant::now();
         let mut pace = Pace::default();
-        pace.rang(7, true, start);
+        pace.rang(7, start);
         pace.came_by(Some(7), start);
         let hour = Duration::from_secs(60 * 60);
         assert_eq!(pace.due(Some(7), start), Some(start + hour));
         pace.in_reach();
         assert_eq!(pace.due(Some(7), start), Some(start + hour), "Bluetooth came back");
         assert_eq!(pace.due(Some(8), start), Some(start + RING_GAP), "something new");
-    }
-
-    /// At the edge of reach Bluetooth has it back every few seconds.
-    #[test]
-    fn an_iphone_that_comes_and_goes_isnt_rung_each_time() {
-        let start = Instant::now();
-        let mut pace = Pace::default();
-        pace.rang(1, false, start);
-        pace.in_reach();
-        assert_eq!(pace.due(Some(1), start), Some(start), "nobody heard the last one");
-        pace.rang(1, true, start);
-        for _ in 0..5 {
-            pace.in_reach();
-            assert_eq!(pace.due(Some(1), start), Some(start + RING_GAP));
-        }
-    }
-
-    #[test]
-    fn a_visit_that_was_cut_off_doesnt_wait_an_hour() {
-        let start = Instant::now();
-        let mut pace = Pace::default();
-        pace.came_by(Some(7), start);
-        pace.broke_off();
-        assert_eq!(pace.due(Some(7), start), Some(start + RING_AGAIN[0]));
-        pace.in_reach();
-        assert_eq!(pace.due(Some(7), start), Some(start), "or until Bluetooth has it back");
     }
 
     #[test]

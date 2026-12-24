@@ -289,3 +289,22 @@ fn an_iphone_that_doesnt_listen_isnt_there() {
     assert!(t.hand().ring(PHONE, [1; LEN]));
     t.eventually("it's gone", |_| t.doorbells.now().here.is_empty());
 }
+
+/// The iPhone gave up in the middle of its setup, or was unpaired: the PC can't
+/// be found any more, and one that sets it up meanwhile still can.
+#[test]
+fn a_setup_that_ends_early_ends_here_too() {
+    let t = Test::new(World { set: Mutex::new(vec![OTHER]), ..World::default() });
+    assert_eq!(t.hand().show(PHONE), Ok(()));
+    let asked = {
+        let doorbells = t.doorbells.clone();
+        std::thread::spawn(move || doorbells.may_pair("000042"))
+    };
+    t.eventually("the question", |_| t.doorbells.now().question.is_some());
+    t.hand().forget(OTHER);
+    assert!(t.doorbells.now().setting_up.is_some(), "that was another one");
+    t.hand().forget(PHONE);
+    assert!(!asked.join().unwrap());
+    t.eventually("nobody finds it", |w| !w.found.load(SeqCst));
+    assert!(t.doorbells.now().setting_up.is_none());
+}
