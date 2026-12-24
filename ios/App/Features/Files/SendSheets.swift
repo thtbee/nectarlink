@@ -264,7 +264,8 @@ struct SendView {
         let waiting = String(localized: "send.waiting_for", defaultValue: "Waiting for \(pc).")
         guard let transfer else {
             // Nothing is being sent yet: what it is, and what it waits for.
-            heading = TransferWords.title(names: job.batch?.items.map(\.name) ?? [], files: job.picked)
+            let names = job.batch?.items.map(\.name) ?? []
+            heading = TransferWords.title(names: names, files: names.isEmpty ? job.picked : names.count)
             detail = waiting
             return
         }
