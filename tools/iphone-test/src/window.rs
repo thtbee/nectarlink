@@ -100,6 +100,8 @@ struct Shared {
     window: AtomicIsize,
     posted: AtomicBool,
     trial: Mutex<Trial>,
+    /// Where the iPhone says that a text came, from the first trial on.
+    doors: Mutex<Option<Doors>>,
 }
 
 /// "Test texts", going on or over.
@@ -132,6 +134,20 @@ impl Shared {
         let _ = unsafe { PostMessageW(Some(window), message, WPARAM(0), LPARAM(0)) };
     }
 
+    /// The way to the iPhone's texts. Windows can take a moment to open it.
+    fn reach(self: &Arc<Self>) -> Option<Box<dyn nectarlink_iphone_texts::Reach>> {
+        let mut doors = self.doors.lock().unwrap_or_else(|e| e.into_inner());
+        if doors.is_none() {
+            let shared = self.clone();
+            let news = Arc::new(move |_: Option<&str>| {
+                shared.log().brought_news(local_secs());
+                shared.changed();
+            });
+            *doors = Doors::open(news).ok();
+        }
+        doors.as_ref().map(Doors::reach)
+    }
+
     /// Asks the window to show what changed, once until it did.
     fn changed(&self) {
         if !self.posted.swap(true, Ordering::SeqCst) {
@@ -157,8 +173,6 @@ struct Ui {
     save: HWND,
     texts: HWND,
     answer: HWND,
-    /// Where the iPhone says that a text came, from the first trial on.
-    doors: Option<Doors>,
     /// The rows as the list has them.
     shown: Vec<Row>,
     fonts: Vec<HFONT>,
@@ -331,6 +345,7 @@ fn open() -> windows::core::Result<()> {
             window: AtomicIsize::new(window.0 as isize),
             posted: AtomicBool::new(false),
             trial: Mutex::default(),
+            doors: Mutex::default(),
         });
         UI.with(|cell| {
             *cell.borrow_mut() = Some(Ui {
@@ -349,7 +364,6 @@ fn open() -> windows::core::Result<()> {
                 save,
                 texts,
                 answer,
-                doors: None,
                 shown: Vec::new(),
                 fonts: Vec::new(),
             });
@@ -613,26 +627,18 @@ impl Ui {
     }
 
     /// Tries the iPhone's texts, contacts and calls, off this thread.
-    fn try_texts(&mut self) {
+    fn try_texts(&self) {
         let Some(address) = self.phone.clone() else { return };
         if std::mem::replace(&mut self.shared.trial().runs, true) {
             return;
         }
-        if self.doors.is_none() {
-            let shared = self.shared.clone();
-            let news = Arc::new(move |_: Option<&str>| {
-                shared.log().brought_news(local_secs());
-                shared.changed();
-            });
-            self.doors = Doors::open(news).ok();
-        }
-        let Some(mut reach) = self.doors.as_ref().map(Doors::reach) else {
-            self.shared.trial().runs = false;
-            return;
-        };
         self.trial_buttons();
         let shared = self.shared.clone();
         std::thread::spawn(move || {
+            let Some(mut reach) = shared.reach() else {
+                shared.trial().runs = false;
+                return shared.post(WM_TRIED);
+            };
             // The one before is let go of first: the iPhone may have room for one.
             let old = std::mem::take(&mut shared.trial().left);
             if let Some(mailbox) = old.mailbox {
@@ -861,7 +867,7 @@ extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, lparam:
                         MB_OKCANCEL | MB_ICONINFORMATION,
                     );
                     if go == IDOK.0 {
-                        ui(Ui::try_texts);
+                        ui(|ui| ui.try_texts());
                     }
                 }
                 ID_ANSWER if code == 0 => {
