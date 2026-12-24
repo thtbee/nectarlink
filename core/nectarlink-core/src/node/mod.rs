@@ -477,6 +477,7 @@ pub(crate) struct Shared {
     /// The adb serial, adb server, and local UDP bridge port each USB-tunnelled phone is on.
     pub(crate) usb_serials: Mutex<HashMap<DeviceId, (String, SocketAddr, u16)>>,
     /// PC: the adb server it uses, if any (`NodeConfig::adb_server`).
+    #[cfg(feature = "adb")]
     pub(crate) adb_server: Option<SocketAddr>,
     /// Online wireless adb serials (`adb connect`, Wireless debugging) seen by the adb
     /// watcher, paired with their adb server address. Used only to start Elevated without
