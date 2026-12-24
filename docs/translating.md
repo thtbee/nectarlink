@@ -13,7 +13,8 @@ tools or Git needed.
 **In a pull request**: edit the files directly.
 
 - Android: `android/app/src/main/res/values-<language>/strings.xml`, for example
-  `values-de/strings.xml` or `values-pt-rBR/strings.xml`. Copy the entries
+  `values-de/strings.xml` or `values-pt-rBR/strings.xml` (Indonesian is `values-in`: Android
+  looks there, not in `values-id`). Copy the entries
   from `values/strings.xml` and translate their text. Keep placeholders such as
   `%1$s` and `%2$d` exactly as they are; their order in the sentence can change.
 - PC app (Windows, macOS and Linux): `desktop/app/i18n/nectarlink_<language>.ts`, for example

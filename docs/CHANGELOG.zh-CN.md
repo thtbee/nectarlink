@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- The phone app speaks Indonesian when you pick it
+  手机应用选择印尼语后可正常显示
 - Quitting works while the Shelf is open
   Shelf 打开时也能正常退出
 - Beside this PC goes over quickly when you mean it, and not when you don't
