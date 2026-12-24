@@ -65,6 +65,8 @@ pub(super) async fn paired() -> (TestDevice, TestDevice, Arc<Bluetooth>, DeviceI
 /// Sets the doorbell up as the iPhone's app does, and returns its key.
 pub(super) async fn set_up(pc: &TestDevice, phone: &TestDevice, bluetooth: &Bluetooth) -> [u8; 32] {
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // The iPhone can be connected a moment after the PC says so.
+    eventually("the iPhone connected", || phone.node.session_epoch(&pc_id).is_some()).await;
     let key = with_timeout("a key", phone.node.doorbell_setup(pc_id)).await.unwrap();
     bluetooth.reaches(true);
     assert_eq!(pc.node.doorbell_hello(&hello(&key, next_counter(0))), Some(phone_id));

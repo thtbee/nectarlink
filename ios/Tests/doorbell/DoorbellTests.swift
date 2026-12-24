@@ -163,7 +163,8 @@ struct DoorbellTests {
     }
 
     @Test func aRingVisitsItsPCOnce() async throws {
-        _ = try await setUpDoorbell()
+        let doorbell = try await setUpDoorbell()
+        defer { withExtendedLifetime(doorbell) {} }
         radio.heard?(.ring(FakeRadio.studio, try ring(5)))
         try await eventually { around.visits == ["pc"] }
         // Again the same, an older one, noise, and one from a PC that isn't known.
@@ -185,7 +186,8 @@ struct DoorbellTests {
     }
 
     @Test func aLockedKeychainTakesNoRing() async throws {
-        _ = try await setUpDoorbell()
+        let doorbell = try await setUpDoorbell()
+        defer { withExtendedLifetime(doorbell) {} }
         secrets.error = .locked
         radio.heard?(.ring(FakeRadio.studio, try ring(5)))
         try await Task.sleep(for: .milliseconds(30))

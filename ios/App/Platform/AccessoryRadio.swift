@@ -53,6 +53,11 @@ final class AccessoryRadio: NSObject, DoorbellRadio {
         what.supportedOptions = [.bluetoothPairingLE]
         let picture = UIImage(systemName: "desktopcomputer") ?? UIImage()
         let item = ASPickerDisplayItem(name: pcName, productImage: picture, descriptor: what)
+        // Ended below, or it would close a later list.
+        let patience = Task { [weak self] in
+            guard (try? await Task.sleep(for: Self.choosing)) != nil else { return }
+            self?.chose()
+        }
         let chosen = await withCheckedContinuation { done in
             choice = (nil, done)
             session.showPicker(for: [item]) { [weak self] error in
@@ -63,11 +68,8 @@ final class AccessoryRadio: NSObject, DoorbellRadio {
                     self?.chose()
                 }
             }
-            Task { [weak self] in
-                try? await Task.sleep(for: Self.choosing)
-                self?.chose()
-            }
         }
+        patience.cancel()
         guard let chosen else { throw .cancelled }
         return chosen
     }
