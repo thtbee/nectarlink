@@ -182,5 +182,7 @@ pub fn state(status: Status, worked: Worked) -> BridgeState {
         ),
         ams: part(parts.map(|p| p.media), worked.media, false),
         battery: part(parts.map(|p| p.battery), worked.battery, false),
+        // `iphone_texts` says how these stand.
+        ..BridgeState::default()
     }
 }

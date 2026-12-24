@@ -14,6 +14,7 @@ members = [
     "desktop/credprov",
     "desktop/iphone-bt",
     "desktop/iphone-radio",
+    "desktop/iphone-texts",
     "desktop/pam-unlock",
     "desktop/shellmenu",
     "desktop/thumbprov",
@@ -47,6 +48,7 @@ nectarlink-actions = { path = "core/nectarlink-actions", version = "0.1.7" }
 nectarlink-mcp = { path = "core/nectarlink-mcp", version = "0.1.7" }
 nectarlink-iphone-bt = { path = "desktop/iphone-bt", version = "0.1.7" }
 nectarlink-iphone-radio = { path = "desktop/iphone-radio", version = "0.1.7" }
+nectarlink-iphone-texts = { path = "desktop/iphone-texts", version = "0.1.7" }
 nectarlink-desktop-logic = { path = "desktop/logic", version = "0.1.7" }
 nectarlink-vcam = { path = "desktop/vcam", version = "0.1.7" }
 

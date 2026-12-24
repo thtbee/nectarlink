@@ -11,6 +11,7 @@ publish = false
 
 [dependencies]
 nectarlink-iphone-bt.workspace = true
+nectarlink-iphone-texts.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 nectarlink-iphone-radio.workspace = true
@@ -35,6 +36,7 @@ embed-resource.workspace = true
 
 [dev-dependencies]
 nectarlink-iphone-bt = { workspace = true, features = ["fake"] }
+nectarlink-iphone-texts = { workspace = true, features = ["fake"] }
 
 [lints]
 workspace = true

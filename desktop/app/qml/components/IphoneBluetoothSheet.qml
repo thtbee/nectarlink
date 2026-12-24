@@ -63,6 +63,18 @@ Sheet {
         }
         return { title: qsTr("Connecting."), hint: "" }
     }
+    // Its texts, contacts and calls: null while that's off.
+    readonly property var texts: bridge && bridge.texts ? bridge.texts : null
+    readonly property bool textsBlocked: texts !== null && (texts.texts === "blocked" || texts.calls === "blocked")
+    readonly property string textsWords: {
+        if (texts === null)
+            return qsTr("Read and send its recent texts on this PC, and see its contacts and calls. Group texts, pictures and older texts stay on the iPhone.")
+        if (textsBlocked)
+            return qsTr("On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Show Notifications and Sync Contacts. Then press Try now here.")
+        if (texts.texts === "on" || texts.calls === "on")
+            return texts.here ? qsTr("On. Texts are in Messages, calls and contacts in Calls.") : qsTr("On. It connects by itself when the iPhone is near.")
+        return qsTr("Asking the iPhone. It may ask you to allow it.")
+    }
     readonly property bool showsSteps: connected && bridge.status === "connected"
         && (untested || bridge.notifications === "blocked")
 
@@ -168,7 +180,7 @@ Sheet {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Bluetooth can't do everything: no replies, no pictures, and a call's sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it's still there. Anyone who sees this PC's screen can read them.")
+                text: qsTr("Bluetooth can't do everything: no replies to notifications, no pictures, and a call's sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it's still there. Anyone who sees this PC's screen can read them.")
             }
             Step { number: 1; words: qsTr("On the iPhone, open Settings › Bluetooth and leave that page open.") }
             Step { number: 2; words: qsTr("Press Find the iPhone here, and choose it.") }
@@ -307,6 +319,35 @@ Sheet {
             }
         }
 
+        // ---- Its texts, contacts and recent calls ----
+        Row {
+            objectName: "textsRow"
+            visible: sheet.bridge !== null && sheet.setup === null
+            width: parent.width
+            spacing: 12
+            Column {
+                width: parent.width - textsToggle.width - 12
+                spacing: 4
+                Txt { width: parent.width; wrapMode: Text.WordWrap; text: qsTr("Texts, contacts and recent calls") }
+                Txt {
+                    objectName: "textsWords"
+                    width: parent.width
+                    role: "bodySmall"
+                    muted: true
+                    wrapMode: Text.WordWrap
+                    text: sheet.textsWords
+                }
+            }
+            Toggle {
+                id: textsToggle
+                objectName: "textsToggle"
+                anchors.verticalCenter: parent.verticalCenter
+                checked: sheet.texts !== null
+                label: qsTr("Texts, contacts and recent calls")
+                onToggled: (on) => IphoneBluetooth.setTexts(sheet.device, on)
+            }
+        }
+
         Button {
             objectName: "systemSettings"
             visible: sheet.step === "failed" || (sheet.setup === null && sheet.bridge !== null
@@ -378,7 +419,7 @@ Sheet {
                 objectName: "bluetoothRetry"
                 variant: "tonal"
                 visible: sheet.setup === null && sheet.bridge !== null
-                    && (sheet.bridge.status === "away" || sheet.showsSteps)
+                    && (sheet.bridge.status === "away" || sheet.showsSteps || sheet.textsBlocked)
                 text: qsTr("Try now")
                 onClicked: IphoneBluetooth.retry()
             }

@@ -76,6 +76,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "checkPhoneLink"]
         fn check_phone_link(self: Pin<&mut IphoneBluetooth>);
+        /// Turns its texts, contacts and recent calls on this PC on or off.
+        #[qinvokable]
+        #[cxx_name = "setTexts"]
+        fn set_texts(self: &IphoneBluetooth, device: &QString, on: bool);
         /// How the doorbell of `device` stands, as JSON (`crate::doorbell::view`).
         #[qinvokable]
         fn doorbell(self: &IphoneBluetooth, device: &QString) -> QString;
@@ -181,6 +185,12 @@ impl qobject::IphoneBluetooth {
     pub fn open_startup_settings(&self) {
         if let Err(e) = crate::platform::shell::open_url("ms-settings:startupapps") {
             tracing::warn!(error = %e, "can't open ms-settings:startupapps");
+        }
+    }
+
+    pub fn set_texts(&self, device: &QString, on: bool) {
+        if let Some(device) = super::parse_device(device) {
+            crate::iphone_texts::set(device, on);
         }
     }
 

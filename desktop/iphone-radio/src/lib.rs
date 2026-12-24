@@ -8,6 +8,7 @@
 pub mod doorbell;
 #[cfg(target_os = "linux")]
 mod linux;
+pub mod texts;
 #[cfg(windows)]
 mod windows;
 

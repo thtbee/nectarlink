@@ -29,7 +29,7 @@ use nectarlink_core::{
 };
 use nectarlink_iphone_bt::{
     runner::{Handle, Out, Status},
-    session::{Event, Media, Part, Parts},
+    session::{CallStage, Event, Media, Part, Parts},
 };
 use nectarlink_protocol::messages::BridgeState;
 use serde::{Deserialize, Serialize};
@@ -99,7 +99,7 @@ impl Sink for Node {
         self.bridge_battery(phone, level);
     }
     fn state(&self, phone: DeviceId, state: BridgeState) {
-        self.set_bridge_state(phone, state);
+        self.set_bridge_state(phone, crate::iphone_texts::with(&phone, state));
     }
 }
 
@@ -262,7 +262,7 @@ fn run(phone: DeviceId) {
         return;
     };
     if let Some(node) = core_host::node() {
-        node.set_bridge_state(phone, state);
+        node.state(phone, state);
     }
     match open(phone, &address) {
         Ok(handle) => {
@@ -308,9 +308,30 @@ fn clock() -> impl Fn() -> nectarlink_iphone_bt::clock::Now + Send {
     }
 }
 
+/// The Bluetooth address of `phone`, if it's set up.
+pub fn address(phone: &DeviceId) -> Option<String> {
+    bridges().get(phone).map(|b| b.saved.address.clone())
+}
+
+/// Says again how the bridge to `phone` stands: its texts do otherwise.
+pub fn say_state(phone: DeviceId) {
+    let Some(state) = bridges().get(&phone).map(Bridge::state) else { return };
+    if let Some(node) = core_host::node() {
+        node.state(phone, state);
+    }
+    changed();
+}
+
 /// Something came out of the bridge to `phone`.
 fn came(phone: DeviceId, out: Out) {
     let Some(node) = core_host::node() else { return };
+    match &out {
+        Out::Event(Event::Posted(alert)) => crate::iphone_texts::notified(&phone, &alert.app),
+        Out::Event(Event::Call(call)) if call.stage == CallStage::Ended => {
+            crate::iphone_texts::call_ended(phone);
+        }
+        _ => {}
+    }
     let shows = matches!(out, Out::Status(_) | Out::Event(Event::Parts(_) | Event::Battery(_)));
     if let Out::Status(status) = &out {
         tracing::info!(phone = %phone.short(), ?status, "iPhone over Bluetooth");
@@ -352,6 +373,7 @@ fn set_up(phone: DeviceId, address: &str, name: &str) {
     };
     stop(old);
     save();
+    crate::iphone_texts::belongs_to(phone, address);
     run(phone);
 }
 
@@ -359,6 +381,7 @@ fn set_up(phone: DeviceId, address: &str, name: &str) {
 /// settings stays: it may be used for something else.
 pub fn remove(phone: DeviceId) {
     let Some(mut old) = bridges().remove(&phone) else { return };
+    crate::iphone_texts::set(phone, false);
     if let Some(node) = core_host::node() {
         old.clear(phone, &node);
     }
@@ -378,6 +401,7 @@ fn stop(old: Vec<Bridge>) {
 /// Tries again at once: the user asked, or this PC woke up.
 pub fn refresh() {
     bridges().values().filter_map(|b| b.handle.as_ref()).for_each(Handle::refresh);
+    crate::iphone_texts::refresh();
 }
 
 /// Whether the phone at this Bluetooth address (as a number) has a bridge. Such
@@ -394,7 +418,12 @@ pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
     let Some(bridge) = bridges().remove(&old) else { return false };
     let (address, name) = (bridge.saved.address.clone(), bridge.saved.name.clone());
     stop(vec![bridge]);
+    let texts = crate::iphone_texts::view(&old).is_some();
+    crate::iphone_texts::set(old, false);
     set_up(new, &address, &name);
+    if texts {
+        crate::iphone_texts::set(new, true);
+    }
     true
 }
 
@@ -478,5 +507,7 @@ pub fn view(phone: DeviceId) -> Option<serde_json::Value> {
         "heard": parts.heard,
         "worked": bridge.saved.worked.notifications,
         "level": bridge.battery,
+        // Texts, contacts and recent calls; null while that's off.
+        "texts": crate::iphone_texts::view(&phone),
     }))
 }

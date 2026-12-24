@@ -159,16 +159,22 @@ Item {
         }
     }
 
-    // An iPhone gives no app its calls.
+    // An iPhone gives no app its calls. A PC gets them over Bluetooth, once
+    // that's set up.
     readonly property var callsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
         ? AppController.featureState(page.deviceId, "calls.log") : ({})
     readonly property var contactsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
         ? AppController.featureState(page.deviceId, "contacts.read") : ({})
     // Its contacts can be here without its calls.
-    readonly property bool noCalls: Iphone.out(callsFeature)
-    readonly property bool notHere: noCalls && Iphone.out(contactsFeature)
-    readonly property bool noTexts: AppController.capsRevision >= 0 && page.deviceId.length > 0
-        && Iphone.out(AppController.featureState(page.deviceId, "messages.sms"))
+    readonly property bool callsNeedBluetooth: Iphone.needsBluetooth(callsFeature)
+    readonly property bool noCalls: Iphone.out(callsFeature) || callsNeedBluetooth
+    readonly property bool notHere: Iphone.out(callsFeature) && Iphone.out(contactsFeature)
+    readonly property var textsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
+        ? AppController.featureState(page.deviceId, "messages.sms") : ({})
+    readonly property bool noTexts: Iphone.out(textsFeature) || Iphone.needsBluetooth(textsFeature)
+    // Its calls can be seen without being able to call from here.
+    readonly property bool noDial: noCalls || (AppController.capsRevision >= 0 && page.deviceId.length > 0
+        && Iphone.out(AppController.featureState(page.deviceId, "calls.dial")))
     readonly property string shownTab: noCalls ? "contacts" : tab
     readonly property bool asleep: Iphone.asleep(page.deviceId)
     readonly property bool phoneOffline: page.deviceId.length === 0 || page.notHere
@@ -543,7 +549,7 @@ Item {
                                 }
                                 IconButton {
                                     width: 34; height: 34
-                                    visible: !page.noCalls
+                                    visible: !page.noDial
                                     tonal: true
                                     enabled: PhoneCall.canDial && !PhoneCall.dialing
                                     iconPath: Icons.call
@@ -561,7 +567,7 @@ Item {
 
             Txt {
                 width: parent.width
-                visible: page.noCalls && page.selectedContact === null
+                visible: page.noDial && page.selectedContact === null
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
@@ -569,12 +575,21 @@ Item {
                 text: qsTr("Choose a contact to see their numbers.")
             }
 
+            LockChip {
+                objectName: "callsBluetooth"
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: page.callsNeedBluetooth && page.selectedContact === null
+                maxWidth: 360
+                feature: page.callsFeature
+                deviceId: page.deviceId
+            }
+
             // ---- Dialer / Keypad ----
             Card {
                 id: dialerCard
                 objectName: "dialer"
                 width: parent.width
-                visible: !page.noCalls
+                visible: !page.noDial
 
                 readonly property var dialFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
                     ? AppController.featureState(page.deviceId, "calls.dial") : ({})
@@ -1181,7 +1196,7 @@ Item {
                 }
                 IconButton {
                     width: 34; height: 34
-                    visible: crow.primaryNumber.length > 0 && !page.noCalls
+                    visible: crow.primaryNumber.length > 0 && !page.noDial
                     tonal: contactHover.hovered
                     enabled: PhoneCall.canDial && !PhoneCall.dialing
                     iconPath: Icons.call

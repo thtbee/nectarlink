@@ -63,7 +63,7 @@ Rectangle {
         anchors.leftMargin: 6
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 6
-        visible: !composer.isChat && !composer.groupBlocked
+        visible: !composer.isChat && !composer.groupBlocked && !page.noPictures
         enabled: page.ready && !Messages.sending
         iconPath: Icons.photo
         label: qsTranslate("MessagesPage", "Attach image (MMS)")

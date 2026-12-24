@@ -48,7 +48,13 @@ impl IphoneBridge for App {
     }
 }
 
-const ON: BridgeState = BridgeState { ancs: BridgePart::On, ams: BridgePart::On, battery: BridgePart::On };
+const ON: BridgeState = BridgeState {
+    ancs: BridgePart::On,
+    ams: BridgePart::On,
+    battery: BridgePart::On,
+    map: BridgePart::Off,
+    pbap: BridgePart::Off,
+};
 
 /// A PC that can have a bridge, and an iPhone paired with it.
 async fn paired() -> (TestDevice, TestDevice, Arc<App>, DeviceId, DeviceId) {

@@ -11,6 +11,9 @@ the first real one has to show. What goes over the air and the rules are in
 |---|---|
 | `desktop/iphone-bt` | No system code. Reads and writes the bytes of Apple's notification and media services and the battery service (`ancs`, `ams`, `battery`), turns one connection into events (`session`), keeps one iPhone connected (`runner`), writes a real one's bytes down and plays them again (`record`), and has a pretend iPhone (`fake`, for tests) |
 | `desktop/iphone-radio` | The system's Bluetooth behind one trait (`Radio`, `Link`): Windows through `Windows.Devices.Bluetooth`, Linux through BlueZ on D-Bus. Finds and pairs iPhones |
+| `desktop/iphone-texts` | No system code. OBEX (`obex`), texts (`map`, `message`), contacts and calls (`pbap`, `vcard`), the conversations at hand (`store`), what keeps them there (`runner`), and a pretend iPhone (`fake`) |
+| `desktop/iphone-radio/src/texts.rs` | Links to those services: Windows through Winsock, and `RfcommServiceProvider` for what the iPhone connects to; Linux through BlueZ's profiles |
+| `core/nectarlink-core/src/iphone_texts.rs`, `desktop/app/src/iphone_texts/` | An iPhone's texts, calls and contacts answer the questions any phone's do, so Messages and Calls know no difference |
 | `core/nectarlink-core/src/iphone_bridge.rs` | Takes what the app hands in and emits the events any phone's do; routes clearing, buttons, calls and music back; tells the iPhone how the bridge stands |
 | `desktop/app/src/iphone_bridge/` | One bridge for each iPhone that is set up, the setup, and the conversions |
 | `tools/iphone-test` | A small Windows program for someone with an iPhone: lists what comes, counts how often the connection went, and saves two files when it's told to |
@@ -36,6 +39,9 @@ clock of their own.
 - **On Linux `Device1.Connect` isn't used**: it can connect the iPhone the classic way and move its
   sound to the PC. `Bearer.LE1` is, where BlueZ has it.
 - **After more than 20 seconds between two turns** the PC slept: the link is dropped and made anew.
+- **A text pops up once.** Its notification does that. The texts themselves only fill Messages; a
+  notification from the iPhone's Messages app is also the sign to look for a new one.
+- **Texts read here stay read here**, whatever the iPhone does with what it's told.
 - A Mac has none of this. There the system itself shows an iPhone's notifications.
 
 ## What the tests prove
@@ -46,6 +52,9 @@ clock of their own.
 - On Linux the same through a pretend BlueZ on a private D-Bus, both ways, with pairing
   (`desktop/iphone-radio/src/linux/tests.rs`).
 - From the pretend iPhone into the app's own list, calls and player (`desktop/app/src/iphone_bridge/tests.rs`).
+
+- Texts, contacts and calls: every format against bytes written out by hand, long ones in small
+  pieces, an iPhone that refuses, leaves and comes back, and the way through a pretend BlueZ.
 
 The Windows calls themselves are compiled, and run as far as a PC without an iPhone lets them:
 reading the radio, listing paired phones, and refusing an unknown one.
@@ -76,3 +85,11 @@ isn't so. `iphone-test.exe` answers most of it, and its `raw` file becomes a tes
 | 16 | Linux: a new pairing doesn't break an older one of the same iPhone, and its sound stays where it was | `linux.rs`, `reach` |
 | 17 | An iPad does the same, and is found although it says it's a computer | `is_phone_class` |
 | 18 | A second Bluetooth adapter of another make behaves alike | |
+| 19 | Texts: **Test texts** in `iphone-test.exe` says yes for texts, contacts and calls, on a PC where Phone Link was never set up and on one where it was | `map.rs`, `pbap.rs`; the names of the iPhone's switches on the page |
+| 20 | Which switches the iPhone shows for a PC, word for word, and whether it asks anything | The words on the page |
+| 21 | How many texts it lists right after connecting, whether from before too, and whether it lists sent ones | The words "recent texts"; `FIRST` in `runner.rs` |
+| 22 | A new text shows in Messages within 5 seconds, without its notification as a help | `Doors::open`: whether Windows and BlueZ take our service, and the iPhone connects to it |
+| 23 | An answer arrives, and shows once on both sides | `Store::settle` |
+| 24 | Reading here marks the text as read there | Nothing is promised |
+| 25 | Asking for texts moves no sound to the PC and ends no call | `windows/texts.rs`, `linux/texts.rs` |
+| 26 | Linux: it works next to the system's own OBEX service (`obexd`) | `register` in `linux/texts.rs` |

@@ -11,6 +11,7 @@ on:
       - "tools/iphone-test/**"
       - "desktop/iphone-bt/**"
       - "desktop/iphone-radio/**"
+      - "desktop/iphone-texts/**"
       - ".github/workflows/iphone-test.yml"
 
 permissions:

@@ -106,7 +106,12 @@ You then see its notifications, clear them on both sides, answer or decline a ca
 plays and see the battery level. The rules for each app, pop-ups, codes and history work as with any
 phone.
 
-What Bluetooth doesn't give: replies, pictures, texts from before, and a call's sound, which stays on
+**Texts, contacts and recent calls** has a switch of its own on the same page, off until you turn it
+on. The iPhone's recent texts are then in **Messages**, where you can answer them or write a new one,
+and its calls and contacts in **Calls**. On the iPhone, turn on what it shows for this PC under
+**Settings › Bluetooth › ⓘ**. Group texts, pictures and older texts stay on the iPhone.
+
+What Bluetooth doesn't give: replies to notifications, pictures, and a call's sound, which stays on
 the iPhone. It reaches about a room or two. What came and went while the iPhone was away is never
 seen. If Phone Link is running, it may interrupt the connection: the setup page says so.
 

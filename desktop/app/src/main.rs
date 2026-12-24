@@ -63,6 +63,7 @@ mod i18n;
 pub(crate) use nectarlink_desktop_logic::icons;
 mod input_share;
 mod iphone_bridge;
+mod iphone_texts;
 mod keymap;
 mod launch;
 pub(crate) use nectarlink_desktop_logic::link_change;
@@ -581,6 +582,7 @@ fn main() -> ExitCode {
             platform::ble_beacon::start(node.clone());
             platform::bluetooth_link::start(node.clone());
             iphone_bridge::start(&node, &core_host::host().data_dir);
+            iphone_texts::start(&node, &core_host::host().data_dir);
             doorbell::start(&node);
         }
     });

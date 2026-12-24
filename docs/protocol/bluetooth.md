@@ -80,11 +80,31 @@ all of them. When it's something else (Decline, Delete), the notification only
 goes on the PC. An incoming call is never in the list, since clearing it would
 decline it.
 
+### An iPhone's texts
+
+An iPhone also gives a computer what it gives a car, over classic Bluetooth:
+its recent texts, its contacts and its recent calls. That has a switch of its
+own on the same page, off until it's turned on.
+
+| Service | Gives |
+|---|---|
+| Message Access Profile (`0x1132`) | the texts in its inbox, with who sent them, and sends new ones |
+| Phone Book Access Profile (`0x112F`) | contacts with their numbers, and the last 200 calls |
+| Message Notification Service (`0x1133`), on the PC | the iPhone connects to it and says that a text came |
+
+It gives one conversation for each number, no groups, no pictures, and little
+from before the two were connected. The PC keeps texts in memory only. Contacts
+come this way only while the iPhone's app isn't connected: it has more to say
+about them. A text the user reads on the PC counts as read there. The iPhone is
+asked to count it as read too, and may not.
+
 **`bridge.state`** (PC to that iPhone; after `hello` and whenever it changes):
 
 ```
-t = "bridge.state"   b = { ancs: text, ams: text, battery: text }
+t = "bridge.state"   b = { ancs: text, ams: text, battery: text, ? map: text, ? pbap: text }
 ```
+
+`map` is its texts, `pbap` its calls and contacts.
 
 Each is `off` (not set up, and any word a device doesn't know), `setup` (nothing
 came yet), `blocked` (the iPhone doesn't allow it, or the bond has to be made

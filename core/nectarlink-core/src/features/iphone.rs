@@ -85,6 +85,8 @@ pub(super) fn over_bluetooth(feature: &str, bridge: &BridgeState) -> Option<(Bri
         "notifications.mirror" => (bridge.ancs, "notifications.limit.bluetooth"),
         "calls.alerts" | "calls.control" => (bridge.ancs, "calls.limit.bluetooth"),
         "media.phone_control" => (bridge.ams, "media.limit.bluetooth"),
+        "messages.sms" => (bridge.map, "messages.limit.bluetooth"),
+        "calls.log" => (bridge.pbap, "calls.limit.recent_bluetooth"),
         _ => return None,
     })
 }

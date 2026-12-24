@@ -147,11 +147,17 @@ fn an_iphone_gets_what_works_and_the_reason_for_the_rest() {
 }
 
 /// What an iPhone gives over Bluetooth.
-const OVER_BLUETOOTH: &[&str] =
-    &["notifications.mirror", "calls.alerts", "calls.control", "media.phone_control"];
+const OVER_BLUETOOTH: &[&str] = &[
+    "notifications.mirror",
+    "calls.alerts",
+    "calls.control",
+    "media.phone_control",
+    "messages.sms",
+    "calls.log",
+];
 
 fn bridged(ancs: BridgePart, ams: BridgePart) -> DeviceFacts {
-    let bridge = BridgeState { ancs, ams, battery: BridgePart::On };
+    let bridge = BridgeState { ancs, ams, battery: BridgePart::On, map: ancs, pbap: ancs };
     DeviceFacts { bridge, ..iphone(DeviceKind::Phone, &[]) }
 }
 
@@ -175,6 +181,11 @@ fn what_comes_over_bluetooth_is_set_up_once_for_each_iphone() {
         Some(FeatureState::Partial { limit: "notifications.limit.bluetooth", upgrade: None })
     );
     assert_eq!(action(&m, "media.phone_control"), Some(UpgradeAction::SetUpBluetooth));
+    for (id, limit) in
+        [("messages.sms", "messages.limit.bluetooth"), ("calls.log", "calls.limit.recent_bluetooth")]
+    {
+        assert_eq!(m.state(id), Some(FeatureState::Partial { limit, upgrade: None }), "{id}");
+    }
     // The other iPhone of the same PC isn't set up by this one.
     assert_eq!(
         action(&pair(&pc, &iphone(DeviceKind::Phone, &[])), "notifications.mirror"),

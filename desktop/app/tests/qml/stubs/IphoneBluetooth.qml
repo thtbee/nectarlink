@@ -32,6 +32,7 @@ QtObject {
     function openSystemSettings() { did("systemSettings") }
     function openStartupSettings() { did("startupSettings") }
     function checkPhoneLink() {}
+    function setTexts(device, on) { did("texts:" + device + ":" + on) }
     function doorbell(device) { return JSON.stringify(doorbells[device] || { set: false, status: "away", waking: false }) }
     function wake(device, ring) { did("wake:" + device + ":" + ring) }
     function endDoorbell(device) { did("endDoorbell:" + device) }

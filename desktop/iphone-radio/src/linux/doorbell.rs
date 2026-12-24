@@ -264,7 +264,7 @@ pub(super) struct LinuxBell {
     opened: Mutex<Vec<OwnedObjectPath>>,
 }
 
-fn owner(conn: &Connection) -> Option<String> {
+pub(super) fn owner(conn: &Connection) -> Option<String> {
     conn.call_method(
         Some("org.freedesktop.DBus"),
         "/org/freedesktop/DBus",

@@ -34,6 +34,7 @@ use zbus::{
 use crate::{PairError, Phone};
 
 pub mod doorbell;
+pub mod texts;
 
 const BLUEZ: &str = "org.bluez";
 const ADAPTER: &str = "org.bluez.Adapter1";
