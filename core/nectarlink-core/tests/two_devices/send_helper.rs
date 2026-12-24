@@ -643,3 +643,19 @@ async fn the_last_word_about_a_key_counts() {
     assert!(!turned_away(&newer, p.pc_id, &addrs).await, "the new one counts");
     assert!(turned_away(&p.key, p.pc_id, &addrs).await);
 }
+
+/// A device that's paired later isn't let in as another one that had claimed its key.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_claimed_before_its_device_was_paired_opens_nothing() {
+    let mut p = paired().await;
+    let mut later = device("Later", DeviceKind::Phone).await;
+    p.phone.node.set_share_key(p.pc_id, Some(later.node.device_id())).await.unwrap();
+    // Tests keep it unsealed: five bytes, then the key.
+    let kept = std::fs::read(later.dir.path().join("identity.key")).unwrap();
+    let own = HelperKey::from_secret(kept[kept.len() - 32..].try_into().unwrap());
+    assert_eq!(own.public(), later.node.device_id());
+    let addrs = p.addrs().await;
+    assert!(!turned_away(&own, p.pc_id, &addrs).await, "nobody's so far, so it's the iPhone's");
+    pair_qr(&mut p.pc, &mut later).await;
+    assert!(turned_away(&own, p.pc_id, &addrs).await);
+}

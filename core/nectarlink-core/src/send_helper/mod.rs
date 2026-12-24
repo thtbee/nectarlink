@@ -129,7 +129,10 @@ impl Shared {
     /// anyone on the network can ask.
     fn send_helper_of(&self, key: &DeviceId) -> Option<DeviceId> {
         let grant = *lock(&self.send_helpers.grants).get(key)?;
-        let known = holds(grant.renewed, crate::now_unix()) && self.store.is_paired(&grant.peer).ok()?;
+        // A device may have been paired since whose own key this is: it has its session.
+        let known = holds(grant.renewed, crate::now_unix())
+            && self.store.is_paired(&grant.peer).ok()?
+            && !self.store.is_paired(key).ok()?;
         (known && self.we_offer(CAP) && self.reconnects(&grant.peer)).then_some(grant.peer)
     }
 
