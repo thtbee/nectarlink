@@ -237,7 +237,7 @@ public enum CapabilityID {
     /// pc/macos. Needed by media.phone_mic: desktop.
     public static let micListen = "mic.listen"
 
-    /// Streams its microphone when its user agrees. Sent by phone/android. Needed by
+    /// Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
     /// media.phone_mic: phone.
     public static let micStream = "mic.stream"
 

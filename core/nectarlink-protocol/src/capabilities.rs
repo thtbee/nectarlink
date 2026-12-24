@@ -233,8 +233,8 @@ pub const MEDIA_WATCH: &str = "media.watch";
 /// Needed by media.phone_mic: desktop.
 pub const MIC_LISTEN: &str = "mic.listen";
 
-/// Streams its microphone when its user agrees. Sent by phone/android. Needed by media.phone_mic:
-/// phone.
+/// Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
+/// media.phone_mic: phone.
 pub const MIC_STREAM: &str = "mic.stream";
 
 /// Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and

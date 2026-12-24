@@ -341,7 +341,7 @@ object CapabilityIds {
     const val MIC_LISTEN = "mic.listen"
 
     /**
-     * Streams its microphone when its user agrees. Sent by phone/android. Needed by
+     * Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
      * media.phone_mic: phone.
      */
     const val MIC_STREAM = "mic.stream"
