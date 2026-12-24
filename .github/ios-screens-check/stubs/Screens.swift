@@ -45,3 +45,11 @@ struct CGVector: Equatable, Sendable {
 enum FilesPreview {
     static func transfer(of files: [FileToSend], for pc: String) -> Transfer { fatalError("not here") }
 }
+struct MirrorRequest: Sendable { init(pc: String) {} }
+@MainActor final class MirrorCenter {
+    static let shared = MirrorCenter()
+    func requested(_ request: MirrorRequest) {}
+}
+enum MirrorPreview {
+    static func stream() -> MirrorStream { fatalError("not here") }
+}
