@@ -108,6 +108,113 @@
         }
       }
     },
+    "NSBluetoothAlwaysUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your PC wakes NectarLink over Bluetooth when something waits for this iPhone."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوقظ الكمبيوتر NectarLink عبر Bluetooth عندما يكون هناك شيء في انتظار هذا الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein PC weckt NectarLink über Bluetooth auf, wenn etwas auf dieses iPhone wartet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu PC activa NectarLink por Bluetooth cuando hay algo esperando para este iPhone."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقتی چیزی منتظر این iPhone باشد، کامپیوترتان NectarLink را با بلوتوث بیدار می‌کند."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre PC réveille NectarLink par Bluetooth quand quelque chose attend cet iPhone."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC Anda membangunkan NectarLink lewat Bluetooth saat ada yang menunggu untuk iPhone ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneに届くものがあるとき、PCがBluetoothでNectarLinkを起動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone으로 보낼 항목이 있으면 PC가 Bluetooth로 NectarLink를 깨웁니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer wybudza NectarLink przez Bluetooth, gdy coś czeka na tego iPhone'a."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu PC acorda o NectarLink por Bluetooth quando há algo esperando por este iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ПК пробуждает NectarLink по Bluetooth, когда что-то ждёт этот iPhone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu iPhone için bekleyen bir şey olduğunda bilgisayarınız NectarLink'i Bluetooth ile uyandırır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ПК пробуджує NectarLink через Bluetooth, коли щось чекає на цей iPhone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC của bạn đánh thức NectarLink qua Bluetooth khi có thứ đang chờ iPhone này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有内容等待发送到这台iPhone时，你的电脑会通过蓝牙唤醒NectarLink。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有內容等待傳送到這部 iPhone 時，你的電腦會透過藍牙喚醒 NectarLink。"
+          }
+        }
+      }
+    },
     "NSCameraUsageDescription" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
