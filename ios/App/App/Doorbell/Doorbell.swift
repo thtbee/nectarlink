@@ -87,14 +87,16 @@ final class Doorbell {
             radio.forget(chosen)
             throw .notKept
         }
+        // Ended below, or it would answer for a later try.
+        let patience = Task {
+            guard (try? await Task.sleep(for: surroundings.answers)) != nil else { return }
+            answered(chosen, false)
+        }
         let known = await withCheckedContinuation { done in
             firstHello = (chosen, done)
             radio.connect(chosen)
-            Task {
-                try? await Task.sleep(for: surroundings.answers)
-                answered(chosen, false)
-            }
         }
+        patience.cancel()
         // Someone else's PC, or one that's gone again.
         guard known else { throw .notFound }
         // Turned off or unpaired while iOS was asking.
