@@ -91,6 +91,7 @@ the framing of the control stream ([v0 §3](v0.md#3-framing)), and asks:
 
 ```
 t = "doorbell.visit"     id = n   (no body)
+t = "doorbell.enough"    id = n   (no body)
 t = "doorbell.waiting"   re = n   b = { coming: uint, files: uint, bytes: uint,
                                         names?: [text], ring?: bool, unlock?: bool }
 ```
@@ -110,8 +111,13 @@ closes the connection with the reason `visited` once that's answered. What wasn'
 
 A visit is no session. The PC goes on showing the iPhone as asleep, no greeting
 is exchanged, and nothing happens that happens when a device connects or
-leaves. When the app is opened meanwhile, the visit ends and the session does
-the rest.
+leaves.
+
+When the app is opened meanwhile, or its time is up, the iPhone sends
+`doorbell.enough` before it closes the connection. The PC hands over nothing
+more and answers `ok` once every text and link it sent was answered. So none is
+cut off without the PC knowing whether it arrived. A file is, and goes on from
+there later. The session does the rest.
 
 The PC takes a visit only
 
@@ -121,7 +127,7 @@ The PC takes a visit only
 - while it takes sessions from it, over the networks it takes them over;
 - one at a time, six in a minute, and for 20 seconds at most.
 
-In a visit a PC takes `doorbell.visit` and nothing else: no other message, no
+In a visit a PC takes `doorbell.visit` and `doorbell.enough` and nothing else: no other message, no
 stream and no datagram. The iPhone takes what's listed above. What it doesn't
 take is refused with `UNSUPPORTED`. The switches decide as in a session, and the
 doorbell and the pairing are looked at again before each thing that's handed

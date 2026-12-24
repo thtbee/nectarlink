@@ -346,6 +346,7 @@ pub(super) async fn handle(
         t if (t == types::FILES_RESUME || t == types::FILES_CANCEL || t == types::FILES_PAUSED)
             && crate::transfer::handle_control(shared, peer, &env).await? => {}
         types::DOORBELL_VISIT => crate::node::answer_visit(shared, session, &env).await?,
+        types::DOORBELL_ENOUGH => crate::node::end_visit_soon(shared, session, &env),
         types::WAKE_RELAY => {
             let req = env.body::<WakeRelay>().ok();
             let shared_clone = shared.clone();

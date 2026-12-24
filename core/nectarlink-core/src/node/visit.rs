@@ -25,6 +25,8 @@ const HOSTED_FOR: Duration = Duration::from_secs(20);
 const GREET_WITHIN: Duration = Duration::from_secs(5);
 /// The visits a PC takes from one iPhone in a minute. It rings far less often.
 const VISITS_A_MINUTE: usize = 6;
+/// How long an iPhone that leaves waits for the PC to stop.
+const ENOUGH_WITHIN: Duration = Duration::from_millis(500);
 /// How long the iPhone has to say that it got everything.
 const LAST_WORD_WITHIN: Duration = Duration::from_secs(2);
 /// Why a PC ends a visit: it handed over all there was.
@@ -37,10 +39,22 @@ pub(crate) struct State {
     now: Mutex<HashMap<DeviceId, Arc<Session>>>,
     /// Ends the visit this iPhone is making.
     making: Mutex<CancellationToken>,
-    /// On a PC: the one waiting transfer each visitor is getting now.
-    handing: Mutex<HashMap<DeviceId, String>>,
+    /// On a PC: what each visitor is getting.
+    handing: Mutex<HashMap<DeviceId, Arc<Handing>>>,
     /// On a PC: when each iPhone's last ones began.
     lately: Mutex<HashMap<DeviceId, std::collections::VecDeque<Instant>>>,
+}
+
+/// What a PC hands over in one visit.
+#[derive(Debug, Default)]
+struct Handing {
+    /// The transfer that's on its way now.
+    transfer: Mutex<Option<String>>,
+    /// The iPhone wants nothing more.
+    enough: std::sync::atomic::AtomicBool,
+    /// Held while a text or link is out and its answer isn't here: cut off then, nobody
+    /// could tell whether it arrived.
+    unanswered: tokio::sync::Mutex<()>,
 }
 
 /// Notes a visit at `now`; false when there were too many in the last minute.
@@ -102,7 +116,8 @@ impl Shared {
     /// that's what the visit hands over now.
     pub(crate) fn carrier(&self, peer: &DeviceId, id: &str) -> Option<Arc<Session>> {
         self.session(peer).or_else(|| {
-            let handed = lock(&self.visits.handing).get(peer).is_some_and(|now| now == id);
+            let handing = lock(&self.visits.handing).get(peer).cloned();
+            let handed = handing.is_some_and(|now| lock(&now.transfer).as_deref() == Some(id));
             self.visit_with(peer).filter(|_| handed)
         })
     }
@@ -143,12 +158,23 @@ impl Shared {
         }
     }
 
+    /// On an iPhone: ends the visit it's making, now that its app is on screen or its time is
+    /// up. Asks the PC first to stop, so that no text or link is cut off before the PC heard
+    /// that it arrived: it would neither send it again nor know.
+    pub(super) async fn leave_visits(&self) {
+        let visits: Vec<_> = lock(&self.visits.now).values().cloned().collect();
+        for visit in visits {
+            let _ = visit.request(Envelope::empty(types::DOORBELL_ENOUGH), ENOUGH_WITHIN).await;
+        }
+        self.end_visits();
+    }
+
     /// Whether this side takes message `t` in a visit: a PC only the question what waits, an
     /// iPhone only what can be queued for it. Each still goes through its own checks.
     pub(crate) fn visit_takes(&self, t: &str) -> bool {
         match t {
             types::PING => true,
-            types::DOORBELL_VISIT => !self.sleeps_here(),
+            types::DOORBELL_VISIT | types::DOORBELL_ENOUGH => !self.sleeps_here(),
             types::CLIP_SET | types::LINK_OPEN | types::TASK_NOTIFY => self.sleeps_here(),
             _ => false,
         }
@@ -228,6 +254,9 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     let (now, mut waiting) = plan(&shared.store.list_send_queue(Some(&peer))?);
     let wants = shared.doorbell_wants(&peer);
     (waiting.ring, waiting.unlock) = (wants.ring, wants.unlock);
+    // Before the answer: the iPhone may leave right after it.
+    let handing = Arc::new(Handing::default());
+    lock(&shared.visits.handing).insert(peer, handing.clone());
     visit.send(Envelope::new(types::DOORBELL_WAITING, &waiting)?.reply_to(env.id)).await?;
     shared.visited(&peer);
     let (shared, visit) = (shared.clone(), visit.clone());
@@ -238,7 +267,10 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
             if !visit.is_alive() || shared.session(&peer).is_some() || !shared.doorbell_is_set(&peer) {
                 break;
             }
-            hand_over(&shared, &visit, &id).await;
+            if !hand_over(&shared, &visit, &handing, &id).await {
+                // The iPhone closes it.
+                return;
+            }
         }
         // Closing doesn't wait for what's still on its way out, the answer above included:
         // once this one is answered the iPhone has it all.
@@ -250,27 +282,49 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     Ok(())
 }
 
-/// Sends one waiting item. It stays waiting if the visit ends before it's over.
-async fn hand_over(shared: &Arc<Shared>, visit: &Arc<Session>, id: &str) {
+/// Answers `doorbell.enough` once no text or link is without its answer. A transfer goes on
+/// later from where it stopped, so it isn't waited for.
+pub(crate) fn enough(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Envelope) {
+    let handing = lock(&shared.visits.handing).get(&visit.peer).cloned();
+    let (visit, id) = (visit.clone(), env.id);
+    // The answer that's waited for comes through the same reader as this did.
+    tokio::spawn(async move {
+        if let Some(handing) = handing {
+            handing.enough.store(true, std::sync::atomic::Ordering::Release);
+            let _ = handing.unanswered.lock().await;
+        }
+        let _ = visit.send(Envelope::empty(types::OK).reply_to(id)).await;
+    });
+}
+
+/// Sends one waiting item. It stays waiting if the visit ends before it's over. False when
+/// the iPhone wants nothing more.
+async fn hand_over(shared: &Arc<Shared>, visit: &Arc<Session>, handing: &Handing, id: &str) -> bool {
+    let unanswered = handing.unanswered.lock().await;
+    if handing.enough.load(std::sync::atomic::Ordering::Acquire) {
+        return false;
+    }
     // Removed, or sent another way, since the visit began.
-    let Ok(Some((item, ..))) = shared.store.get_queue_item(id) else { return };
+    let Ok(Some((item, ..))) = shared.store.get_queue_item(id) else { return true };
     // The queue's own worker is on it: its app was opened this moment.
-    let Some(_lane) = hold_lane(shared, visit.peer, item.kind) else { return };
-    let Ok(Some((item, payload, blob, _))) = shared.store.get_queue_item(id) else { return };
+    let Some(_lane) = hold_lane(shared, visit.peer, item.kind) else { return true };
+    let Ok(Some((item, payload, blob, _))) = shared.store.get_queue_item(id) else { return true };
     if item.status != QueueStatus::Waiting {
-        return;
+        return true;
     }
     match payload {
         crate::QueuePayload::Files { .. }
         | crate::QueuePayload::Folder { .. }
         | crate::QueuePayload::HandoffDocument { .. }
         | crate::QueuePayload::Recording { .. } => {
-            lock(&shared.visits.handing).insert(visit.peer, item.id.clone());
+            drop(unanswered);
+            *lock(&handing.transfer) = Some(item.id.clone());
             transfer::deliver_queued_files(shared, &item, &payload).await;
-            lock(&shared.visits.handing).remove(&visit.peer);
+            *lock(&handing.transfer) = None;
         }
         _ => deliver_queued_rpc(shared, visit, &item, &payload, blob).await,
     }
+    true
 }
 
 // ---- The iPhone ----
@@ -300,9 +354,7 @@ impl Node {
             () = stopped.cancelled() => Err(Error::Cancelled),
             found = tokio::time::timeout_at(until, shared.make_visit(pc)) => found.unwrap_or(Err(Error::Timeout)),
         };
-        if let Some(visit) = shared.visit_with(&pc) {
-            visit.close(CLOSE_NORMAL, SLEEPING);
-        }
+        shared.leave_visits().await;
         let store = shared.clone();
         let _ = tokio::task::spawn_blocking(move || store.store.checkpoint()).await;
         found

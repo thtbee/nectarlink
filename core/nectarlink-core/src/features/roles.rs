@@ -46,6 +46,7 @@ const PHONE_TO_PC: &[&str] = &[
     types::DOORBELL_SETUP,
     types::DOORBELL_FORGET,
     types::DOORBELL_VISIT,
+    types::DOORBELL_ENOUGH,
 ];
 
 /// The services a phone opens streams for with a PC only.
