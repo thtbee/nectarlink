@@ -64,14 +64,14 @@ struct RealTransferTests {
         #expect(try String(contentsOf: phone.downloads.appending(path: "Report (2).txt"), encoding: .utf8) == "second")
 
         // A large one, and the app is stopped in the middle: it goes on where it was.
-        let large = try phone.makeLarge("large.bin", megabytes: 1500)
+        let large = try phone.makeLarge("large.bin", megabytes: 600)
         let digest = try Self.digest(large)
         let job = phone.center.send(files: [large], to: pc.id)
         let id = try await wait("handed over") { job.transfer }
         let before = try await wait("it moves", within: .seconds(60)) { () -> UInt64? in
             guard let transfer = phone.model.transfers.first(where: { $0.id == id }) else { return nil }
             guard !transfer.isOver else { return 0 }
-            return transfer.status == .running && transfer.done > 20_000_000 ? transfer.done : nil
+            return transfer.status == .running && transfer.done > 250_000_000 ? transfer.done : nil
         }
         #expect(before > 0, "it was over before it could be stopped: make it larger")
         try await phone.node.shutdown()
@@ -86,12 +86,13 @@ struct RealTransferTests {
             if case .failed(let reason) = transfer.status { Issue.record("failed: \(reason)") }
             return transfer.isOver ? true : nil
         }
+        // The PC goes on from what it had saved, which is a little less than what had been sent.
         #expect(lowest >= before / 2, "it began again from the start")
         #expect(phone.center.paused.isEmpty)
         #expect(try Self.digest(arrived.appending(path: "large.bin")) == digest)
 
         // Cancelled in the middle: the PC keeps nothing of it.
-        let gone = phone.center.send(files: [try phone.makeLarge("cancelled.bin", megabytes: 1500)], to: pc.id)
+        let gone = phone.center.send(files: [try phone.makeLarge("cancelled.bin", megabytes: 600)], to: pc.id)
         let goneID = try await wait("handed over") { gone.transfer }
         try await wait("it moves", within: .seconds(60)) {
             phone.model.transfers.first { $0.id == goneID }.flatMap { $0.status == .running && $0.done > 0 ? true : nil }
