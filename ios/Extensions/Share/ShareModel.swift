@@ -43,6 +43,8 @@ final class ShareModel {
     @ObservationIgnored private let outbox: Outbox?
     @ObservationIgnored private let close: @MainActor () -> Void
     @ObservationIgnored private var work: Task<Void, Never>?
+    /// Copied, and the app hasn't answered yet: until then Cancel still takes it back.
+    @ObservationIgnored private var unanswered: UUID?
 
     init(
         providers: [NSItemProvider], snapshot: Snapshot? = .read(), outbox: Outbox? = AppGroup.container.map(Outbox.init(group:)),
@@ -77,6 +79,8 @@ final class ShareModel {
 
     func finish() {
         work?.cancel()
+        if let unanswered { outbox?.discard(unanswered) }
+        unanswered = nil
         close()
     }
 
@@ -115,16 +119,23 @@ final class ShareModel {
     }
 
     private func handOver(_ id: UUID, _ outbox: Outbox, to pc: Snapshot.PC) async {
-        phase = .sending
+        phase = .copying(count)
+        unanswered = id
         #if DEBUG
         Self.noteMemory()
         #endif
         DarwinSignal.outbox.post()
-        guard let first = await answer(id, outbox, within: Self.answerTime, until: { _ in true }) else {
-            // Nobody's home: iOS lets no share sheet open its app, but a notification may.
-            phase = await notify(id, pc) ? .tapNotification : .openApp
+        let first = await answer(id, outbox, within: Self.answerTime, until: { _ in true })
+        guard unanswered != nil else { return }
+        unanswered = nil
+        guard let first else {
+            // Nobody's home: iOS lets no share sheet open its app, but a notification may. iOS can
+            // take its time with that, and what to do is true without it too.
+            phase = .openApp
+            if await notify(id, pc) { phase = .tapNotification }
             return
         }
+        phase = .sending
         let last = await answer(id, outbox, within: Self.sendTime) { $0.state != .taken } ?? first
         phase = switch last.state {
         case .taken: .sending
