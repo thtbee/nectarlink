@@ -139,10 +139,16 @@ impl Shared {
                 let mut now = lock(&shared.visits.now);
                 if now.get(&ended.peer).is_some_and(|visit| Arc::ptr_eq(visit, &ended)) {
                     now.remove(&ended.peer);
+                    lock(&shared.visits.handing).remove(&ended.peer);
                 }
             }
         });
-        if let Some(before) = lock(&self.visits.now).insert(visit.peer, visit.clone()) {
+        let before = {
+            let mut now = lock(&self.visits.now);
+            lock(&self.visits.handing).remove(&visit.peer);
+            now.insert(visit.peer, visit.clone())
+        };
+        if let Some(before) = before {
             before.close(CLOSE_DUPLICATE, b"another visit");
         }
         visit.start_visit();
@@ -155,6 +161,14 @@ impl Shared {
         let visits: Vec<_> = lock(&self.visits.now).values().cloned().collect();
         for visit in visits {
             visit.close(CLOSE_NORMAL, self.stopping_reason());
+        }
+    }
+
+    /// On a PC: ends the visits that aren't allowed any more, now that "USB only" is on.
+    pub(super) fn recheck_visits(&self) {
+        let visits: Vec<_> = lock(&self.visits.now).values().cloned().collect();
+        for visit in visits.iter().filter(|visit| !self.is_connection_allowed(&visit.conn)) {
+            visit.close(CLOSE_NORMAL, USB_ONLY);
         }
     }
 
@@ -209,7 +223,9 @@ impl ProtocolHandler for VisitProtocol {
         let peer = crate::device_id(&conn.remote_id());
         if !shared.store.is_paired(&peer).unwrap_or(false) {
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
-            return Err(AcceptError::from_err(Error::NotPaired));
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         }
         if !shared.doorbell_is_set(&peer) {
             tracing::debug!(peer = %peer.short(), "refusing a visit: no doorbell is set up with this device");
@@ -256,15 +272,30 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     (waiting.ring, waiting.unlock) = (wants.ring, wants.unlock);
     // Before the answer: the iPhone may leave right after it.
     let handing = Arc::new(Handing::default());
-    lock(&shared.visits.handing).insert(peer, handing.clone());
+    let asked_before = match lock(&shared.visits.handing).entry(peer) {
+        std::collections::hash_map::Entry::Vacant(free) => {
+            free.insert(handing.clone());
+            false
+        }
+        std::collections::hash_map::Entry::Occupied(_) => true,
+    };
+    if asked_before {
+        // Each question would set another round of handing over going.
+        let refusal = Envelope::error(ErrorCode::Busy, "asked already");
+        return visit.send(refusal.reply_to(env.id)).await;
+    }
     visit.send(Envelope::new(types::DOORBELL_WAITING, &waiting)?.reply_to(env.id)).await?;
     shared.visited(&peer);
     let (shared, visit) = (shared.clone(), visit.clone());
     tokio::spawn(async move {
         for id in now {
-            // Its app was opened meanwhile, so the rest goes over the session; or its doorbell
-            // or its pairing ended.
-            if !visit.is_alive() || shared.session(&peer).is_some() || !shared.doorbell_is_set(&peer) {
+            // Its app was opened meanwhile, so the rest goes over the session; its doorbell or
+            // its pairing ended; or the connection is one that isn't allowed any more.
+            if !visit.is_alive()
+                || shared.session(&peer).is_some()
+                || !shared.doorbell_is_set(&peer)
+                || !shared.is_connection_allowed(&visit.conn)
+            {
                 break;
             }
             if !hand_over(&shared, &visit, &handing, &id).await {

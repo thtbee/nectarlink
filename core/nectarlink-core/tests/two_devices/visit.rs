@@ -234,6 +234,20 @@ async fn a_visit_is_good_for_nothing_else() {
         assert_eq!(answer.re, Some(id as u64 + 1), "{t}");
         assert!(matches!(answer.expect(types::OK).map_err(Error::from), Err(Error::Unsupported)), "{t}");
     }
+    // One question a visit.
+    for (id, answered) in [(20, true), (21, false)] {
+        let mut ask = Envelope::empty(types::DOORBELL_VISIT);
+        ask.id = Some(id);
+        write_frame(&mut send, &ask.to_cbor()).await.unwrap();
+        let answer = loop {
+            let frame = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+            let answer = Envelope::from_cbor(&frame).unwrap();
+            if answer.re == Some(id) {
+                break answer;
+            }
+        };
+        assert_eq!(answer.expect(types::DOORBELL_WAITING).is_ok(), answered, "{answer:?}");
+    }
     for svc in ["files", "clip", "storage", "mirror"] {
         let (mut send, mut recv) = conn.open_bi().await.unwrap();
         let header = StreamHeader { svc: svc.into(), op: "send".into(), v: 1 };
@@ -264,6 +278,7 @@ async fn a_flood_of_strangers_holds_up_no_visit() {
     let (visit, ()) = tokio::join!(r.visit(), strangers);
     assert_eq!(visit.unwrap().received, 1);
     assert_eq!(r.links(), [link(1)]);
+    assert_eq!(warnings_about_strangers(), Vec::<String>::new(), "nor do they fill the log");
 }
 
 /// iOS starts the app in the background: the node starts asleep, visits, and wakes when
@@ -284,4 +299,56 @@ async fn an_app_started_by_the_doorbell_visits_too() {
     phone.node.resume().await;
     eventually("connected", || r.pc.node.session_epoch(&r.phone_id).is_some()).await;
     assert_eq!(*phone.platform.links.lock().unwrap(), [link(1)]);
+}
+
+/// What's turned off on the PC while an iPhone visits ends what it still gets.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_visit_ends_with_what_allows_it() {
+    for what in ["usb only", "stop reconnecting", "no doorbell", "unpaired"] {
+        let r = asleep().await;
+        for n in 0..3 {
+            r.pc.node.open_link(r.phone_id, link(n)).await.unwrap();
+        }
+        r.phone.platform.link_opens_ms.store(800, std::sync::atomic::Ordering::SeqCst);
+        let ((), _) = tokio::join!(
+            async {
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                match what {
+                    "usb only" => r.pc.node.set_usb_only(true),
+                    "stop reconnecting" => r.pc.node.set_reconnect(r.phone_id, false).unwrap(),
+                    "no doorbell" => r.pc.node.end_doorbell(r.phone_id).await.unwrap(),
+                    _ => r.pc.node.unpair(r.phone_id).await.unwrap(),
+                }
+            },
+            r.visit()
+        );
+        tokio::time::sleep(Duration::from_millis(1000)).await;
+        assert!(r.links().len() <= 1, "{what}: {:?}", r.links());
+    }
+}
+
+/// "USB only" and "Stop reconnecting" on the PC close a visit's connection at once, also
+/// while nothing is handed over.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pcs_switches_close_a_visit_at_once() {
+    for usb_only in [true, false] {
+        let r = asleep().await;
+        let kept = std::fs::read(r.phone.dir.path().join("identity.key")).unwrap();
+        let secret: [u8; 32] = kept[kept.len() - 32..].try_into().unwrap();
+        let (_endpoint, conn) =
+            at_the_door(&r, iroh::SecretKey::from_bytes(&secret)).await.expect("its own key");
+        // Once it answered something, the PC knows the visit.
+        let (mut send, mut recv) = conn.open_bi().await.unwrap();
+        let mut ask = Envelope::empty(types::PC_POWER);
+        ask.id = Some(1);
+        write_frame(&mut send, &ask.to_cbor()).await.unwrap();
+        with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+        if usb_only {
+            r.pc.node.set_usb_only(true);
+        } else {
+            r.pc.node.set_reconnect(r.phone_id, false).unwrap();
+        }
+        let closed = tokio::time::timeout(Duration::from_secs(1), conn.closed()).await;
+        closed.unwrap_or_else(|_| panic!("still open, usb only: {usb_only}"));
+    }
 }

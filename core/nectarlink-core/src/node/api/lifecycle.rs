@@ -620,6 +620,7 @@ impl Node {
                 }
             }
             self.shared.recheck_send_helpers();
+            self.shared.recheck_visits();
             // A LAN-only server and announcer, which the cable doesn't need.
             self.shared.localsend.stop(&self.shared);
         } else if self.shared.localsend.enabled() {
