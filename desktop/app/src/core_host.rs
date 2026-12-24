@@ -228,6 +228,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         // Another PC's clipboard lands here (#432); phones already send theirs.
         cap::CLIP_WRITE.into(),
         cap::PHOTOS_SHOW.into(),
+        cap::PHOTOS_BACKUP.into(),
         cap::CAMERA_CONTINUITY.into(),
         cap::CALL_SHOW.into(),
         cap::CALL_SILENCED.into(),
@@ -1503,10 +1504,11 @@ mod capability_tests {
     use super::*;
 
     /// Advertised first, in this order, on every OS.
-    const EVERY_OS: [&str; 20] = [
+    const EVERY_OS: [&str; 21] = [
         "pc.power",
         "clip.write",
         "photos.show",
+        "photos.backup",
         "camera.continuity",
         "call.show",
         "call.silenced",
