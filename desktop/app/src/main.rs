@@ -480,11 +480,12 @@ fn main() -> ExitCode {
     } else {
         Request::Show
     };
-    let instance = if options.reopened.is_some() {
+    let instance = if let Some(why) = options.reopened {
         // Opened by a copy whose core stopped. That one ends once this one says it
         // can run here, and otherwise stays open to say what happened.
         let ready = || core_stop::say_ready(&data_dir);
-        match replace(&data_dir, core_host::check_runtime, ready, core_stop::OLD_COPY_TAKES) {
+        let runtime = || why.before_ready(core_host::check_runtime);
+        match replace(&data_dir, runtime, ready, core_stop::OLD_COPY_TAKES) {
             Place::Ours(primary) => Some(&*Box::leak(Box::new(primary))),
             Place::Unlocked => None,
             Place::Taken => {

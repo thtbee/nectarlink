@@ -112,6 +112,14 @@ impl Why {
         }
     }
 
+    /// What has to work before the copy that opened this one is told to end, with
+    /// `check` for what the core runs on. Not when the user asked for it: that copy
+    /// may be what holds it, and then Reopen could never work. This one says so
+    /// itself if its core doesn't start.
+    pub fn before_ready(self, check: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+        if self == Why::Asked { Ok(()) } else { check() }
+    }
+
     /// From the command line. Anything unknown reads as asked: nothing is said.
     pub fn parse(text: &str) -> Why {
         match text {
@@ -723,6 +731,15 @@ mod tests {
         assert_eq!(toast.actions[0].0, ACTION_REOPEN);
         // From there only the user's Reopen opens another.
         assert_eq!(next(true, false, false), Next::Wait);
+    }
+
+    #[test]
+    fn only_a_copy_opened_by_itself_checks_the_runtime_first() {
+        let none_left = || Err(io::Error::other("no system resources"));
+        assert!(Why::Resources.before_ready(none_left).is_err());
+        assert!(Why::Other.before_ready(none_left).is_err());
+        assert!(Why::Other.before_ready(|| Ok(())).is_ok());
+        assert!(Why::Asked.before_ready(|| panic!("not checked")).is_ok());
     }
 
     #[test]
