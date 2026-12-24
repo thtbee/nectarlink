@@ -4,8 +4,6 @@
 //! and when it's rung is for whoever has the [`Desk`]. Windows and Linux are
 //! here ([`serve`]); a Mac's is with the app's other Objective-C.
 
-use std::sync::Arc;
-
 #[cfg(any(windows, target_os = "linux"))]
 pub use crate::system::doorbell::serve;
 
@@ -69,12 +67,9 @@ pub fn address(from: &str) -> Option<String> {
 
 /// Starts the service where there's no Bluetooth of ours.
 #[cfg(not(any(windows, target_os = "linux")))]
-pub fn serve(_ids: Ids, _desk: Arc<dyn Desk>) -> Result<Box<dyn Bell>, CantServe> {
+pub fn serve(_ids: Ids, _desk: std::sync::Arc<dyn Desk>) -> Result<Box<dyn Bell>, CantServe> {
     Err(CantServe::Missing)
 }
-
-/// So `serve` has one shape on every system.
-const _: fn(Ids, Arc<dyn Desk>) -> Result<Box<dyn Bell>, CantServe> = serve;
 
 #[cfg(test)]
 mod tests {
