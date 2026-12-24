@@ -210,8 +210,9 @@ jobs:
           version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
           cargo build --locked --release -p nectarlink-cli
           bash desktop/packaging/linux/build-cli-tarball.sh "$version"
+      # Also when a step above failed: this one says something else.
       - name: Generated files are up to date
-        if: matrix.os == 'ubuntu-latest'
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
         run: |
           cargo xtask tokens --check
           cargo xtask strings --check
