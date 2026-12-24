@@ -97,16 +97,16 @@ struct KeptStoresTests {
         store.arrived([root.appending(path: "a.txt").path], from: PreviewModel.transfers[1], pc: "Studio PC")
         await store.reload()
         #expect(store.items?.first?.pc == "Studio PC")
-        // A file in the folder's place can't be listed.
-        let away = place.appending(path: "away")
-        try FileManager.default.moveItem(at: root, to: away)
-        try Data().write(to: place.appending(path: "Received", directoryHint: .notDirectory))
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: root.path)
         await store.reload()
         #expect(store.items?.count == 1)
-        try FileManager.default.removeItem(at: root)
-        try FileManager.default.moveItem(at: away, to: root)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
         await store.reload()
         #expect(store.items?.first?.pc == "Studio PC")
+        // Gone for good is something else: then the list is empty.
+        try FileManager.default.removeItem(at: root)
+        await store.reload()
+        #expect(store.items?.isEmpty == true)
     }
 
     @Test func aBatchThatCantBeReadIsntSweptAway() throws {
