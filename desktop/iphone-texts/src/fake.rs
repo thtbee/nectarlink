@@ -34,6 +34,12 @@ pub struct Pipe {
     wait: Duration,
 }
 
+impl std::fmt::Debug for Pipe {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Pipe").field("left", &self.left.len()).finish_non_exhaustive()
+    }
+}
+
 /// Two ends that hear each other.
 pub fn pipe(wait: Duration) -> (Pipe, Pipe) {
     let ((a, from_a), (b, from_b)) = (channel(), channel());
@@ -127,6 +133,12 @@ struct Inside {
 
 #[derive(Clone, Default)]
 pub struct Iphone(Arc<Mutex<Inside>>);
+
+impl std::fmt::Debug for Iphone {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Iphone")
+    }
+}
 
 impl Iphone {
     fn inside(&self) -> MutexGuard<'_, Inside> {

@@ -139,7 +139,7 @@ impl Header {
             headers.push(match id {
                 NAME => {
                     let units: Vec<u16> =
-                        value.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+                        value.as_chunks().0.iter().map(|two| u16::from_be_bytes(*two)).collect();
                     Header::Name(String::from_utf16_lossy(&units).trim_end_matches('\0').to_owned())
                 }
                 TYPE => {
