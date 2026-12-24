@@ -59,6 +59,18 @@ struct PcScreenVideoTests {
         #expect(node.screens.withLock { $0.calls.contains("file") })
     }
 
+    @MainActor private final class Work { var isDone = false }
+
+    @Test("a report goes on when iOS doesn't answer in time, and at once when it does")
+    func reportNeverHangs() async {
+        let clock = ContinuousClock()
+        let late = await clock.measure { await ReportFacts.waiting(atMost: .milliseconds(200)) { try? await Task.sleep(for: .seconds(30)) } }
+        #expect(late < .seconds(5))
+        let work = Work()
+        let quick = await clock.measure { await ReportFacts.waiting(atMost: .seconds(30)) { work.isDone = true } }
+        #expect(work.isDone && quick < .seconds(5))
+    }
+
     private func eventually(_ done: () -> Bool) async {
         for _ in 0..<100 where !done() { try? await Task.sleep(for: .milliseconds(20)) }
     }

@@ -54,7 +54,7 @@ struct ScreenButtonsSheet: View {
             .nlList()
             .nlTitle(String(localized: "screen.buttons", defaultValue: "Choose the buttons"))
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }.accessibilityIdentifier("screen.buttons_done")
                 }
             }

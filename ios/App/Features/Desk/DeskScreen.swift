@@ -88,8 +88,7 @@ struct DeskScreen: View {
                 case .style: DeskStyleSheet(style: $style) { self.opened = .tasks }
                 }
             }
-            .deskTheme(theme)
-            .presentationBackground(theme.colors.page)
+            .deskSheet(theme)
         }
         .fullScreenCover(item: $place) { place in
             if let pc = model.pc { DeskPlace(pc: pc, isDeck: place == .deck) }
@@ -154,8 +153,15 @@ struct DeskScreen: View {
 
 extension View {
     /// Dark for this view alone: `nlTheme` would turn the whole window.
-    fileprivate func deskTheme(_ theme: NLTheme) -> some View {
+    func deskTheme(_ theme: NLTheme) -> some View {
         environment(\.nlTheme, theme).environment(\.nlSurface, .page).environment(\.colorScheme, .dark).tint(theme.colors.primary)
+    }
+}
+
+extension View {
+    /// A sheet over the clock, dark with its bars and its keyboard.
+    func deskSheet(_ theme: NLTheme) -> some View {
+        deskTheme(theme).presentationBackground(theme.colors.page).preferredColorScheme(.dark)
     }
 }
 
@@ -414,7 +420,7 @@ private struct DeskTaskLines: View {
                 NLText(String(localized: "desk.more", defaultValue: "\(open - rows) more"), .callout).opacity(0.7).frame(minHeight: 32)
             }
         }
-        .opacity(isNight ? 0.55 : 1)
+        .opacity(isNight ? 0.85 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("desk.tasks")
     }

@@ -40,7 +40,8 @@ struct MouseButtons: View {
         // Like the buttons of a mouse, in every language.
         .environment(\.layoutDirection, .leftToRight)
         .environment(\.nlSurface, .page)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        // Three words side by side: larger than this they break.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     private func button(_ title: String, _ button: MouseButton, kind: NLButtonKind = .secondary) -> some View {

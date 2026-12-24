@@ -183,6 +183,7 @@ struct Pad: View {
                 NLText(String(localized: "remote.pad_hint", defaultValue: "Drag to move, tap to click. Two fingers scroll or right-click. Tap, then hold and drag to move things."), .footnote)
                     .foregroundStyle(ink.secondary)
                     .multilineTextAlignment(.center)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .padding(NLSpace.md)
                     .allowsHitTesting(false)
             }

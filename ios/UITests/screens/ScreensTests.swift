@@ -381,7 +381,9 @@ final class WatchScreenTests: ScreenCase {
         expect("watch.play")
         expectText("A talk about bees")
         picture("watch")
-        element("watch.close").tap()
+        // They go by themselves after a while; a tap on the picture brings them back.
+        if !element("watch.close").waitForExistence(timeout: 1) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap() }
+        expect("watch.close").tap()
         expect("home.pc")
     }
 }
@@ -408,6 +410,8 @@ final class DeskScreensTests: ScreenCase {
         if !element("desk.leave").waitForExistence(timeout: 3) { element("desk.time").tap() }
         expect("desk.leave").tap()
         expect("home.pc")
+        // As light as before the clock.
+        picture("desk-left")
     }
 
     func testTasks() {

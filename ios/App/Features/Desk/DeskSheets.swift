@@ -61,7 +61,7 @@ struct DeskTasksSheet: View {
                 }
             }
         }
-        .sheet(item: $editing) { DeskTaskSheet(store: store, task: $0) }
+        .sheet(item: $editing) { DeskTaskSheet(store: store, task: $0).deskSheet(theme) }
         .onAppear { isWriting = store.tasks.isEmpty }
         .sensoryFeedback(.selection, trigger: tookOff)
     }

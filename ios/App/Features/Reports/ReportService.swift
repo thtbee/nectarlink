@@ -31,9 +31,26 @@ struct ReportFacts: Sendable {
     var phone: ReportDevice
     var others: [ReportDevice]
 
+    /// Waits for `work`, but no longer than `limit`: then it goes on by itself.
+    @MainActor
+    static func waiting(atMost limit: Duration, for work: @escaping @MainActor @Sendable () async -> Void) async {
+        let (stream, over) = AsyncStream.makeStream(of: Never.self)
+        Task {
+            await work()
+            over.finish()
+        }
+        let limiter = Task {
+            try? await Task.sleep(for: limit)
+            over.finish()
+        }
+        for await _ in stream {}
+        limiter.cancel()
+    }
+
     @MainActor
     static func read(_ model: AppModel) async -> ReportFacts {
-        await model.notifier.refresh()
+        // iOS answers this at once as a rule, but not always: a report never hangs on it.
+        await waiting(atMost: .seconds(2)) { await model.notifier.refresh() }
         let phone = PhoneReport.make(.init(
             system: UIDevice.current.systemVersion, localNetwork: model.localNetwork, notifications: model.notifier.permission,
             backgroundRefresh: UIApplication.shared.backgroundRefreshStatus == .available
