@@ -45,6 +45,10 @@ pub struct NodeOptions {
     /// with Bonjour: a socket for multicast needs Apple's permission there.
     #[uniffi(default = true)]
     pub lan_discovery: bool,
+    /// Start asleep, as after `suspend`: for an app iOS started without showing it. The
+    /// first `resume` wakes it.
+    #[uniffi(default = false)]
+    pub asleep: bool,
 }
 
 /// What a phone offers without its app saying so. An iPhone offers only what its
@@ -241,6 +245,7 @@ impl NectarlinkNode {
         config.away_mode = options.away_mode;
         config.usb_only = options.usb_only;
         config.downloads_dir = Some(PathBuf::from(options.downloads_dir));
+        config.asleep = options.asleep;
         config.copied_on_from = Some(PathBuf::from(options.copied_on_from));
         config.usb_port = options.usb_port;
         // Except in Apple's simulator, a build of its own that no phone runs: there the

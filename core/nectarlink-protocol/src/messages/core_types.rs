@@ -34,6 +34,10 @@ pub mod types {
     pub const LINUX_UNLOCK_FORGET: &str = "unlock.linux.v1.forget";
     pub const LINUX_UNLOCK_CANCEL: &str = "unlock.linux.v1.cancel";
     pub const LINUX_UNLOCK_FROM_PHONE: &str = "unlock.linux.v1.from-phone";
+    /// iPhone → PC, over [`crate::ALPN_VISIT`]: what waits for me?
+    pub const DOORBELL_VISIT: &str = "doorbell.visit";
+    /// The PC's answer to it.
+    pub const DOORBELL_WAITING: &str = "doorbell.waiting";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";
@@ -556,6 +560,36 @@ pub struct HelloUpdate {
     /// sender. Absent from apps before 0.1.7: the receiver then can't tell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allows: Option<Vec<String>>,
+}
+
+/// `doorbell.waiting`: what waits on a PC for an iPhone that visits it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DoorbellWaiting {
+    /// Texts, links and small files the PC hands over right after this.
+    #[serde(default)]
+    pub coming: u32,
+    /// Files too big for a visit, and their size together.
+    #[serde(default)]
+    pub files: u32,
+    #[serde(default)]
+    pub bytes: u64,
+    /// The names of the first of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
+    /// The PC's user looks for the iPhone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ring: bool,
+    /// The PC's lock screen waits for the iPhone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unlock: bool,
+}
+
+impl DoorbellWaiting {
+    pub const MAX_NAMES: usize = 3;
+
+    pub fn is_valid(&self) -> bool {
+        self.names.len() <= Self::MAX_NAMES && self.names.iter().all(|name| super::is_valid_file_name(name))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

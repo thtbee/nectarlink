@@ -356,6 +356,11 @@ pub enum NodeEvent {
         device: DeviceId,
         too_old: bool,
     },
+    /// An iPhone whose doorbell this PC rang was here for a moment and took what's small.
+    /// It's still asleep.
+    Visited {
+        device: DeviceId,
+    },
     /// What the system should announce for this device changed
     /// ([`Node::system_announcement`](crate::Node::system_announcement)).
     LanAnnouncementChanged,

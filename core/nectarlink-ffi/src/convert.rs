@@ -712,7 +712,9 @@ impl Event {
             NodeEvent::NetworkStuck => Event::NetworkStuck,
             NodeEvent::LanAnnouncementChanged => Event::LanAnnouncementChanged,
             // About a phone that sleeps: only PCs show and wait for one.
-            NodeEvent::AsleepChanged { .. } | NodeEvent::QueueDropped { .. } => return None,
+            NodeEvent::AsleepChanged { .. }
+            | NodeEvent::QueueDropped { .. }
+            | NodeEvent::Visited { .. } => return None,
             NodeEvent::DeckLayout { device, layout } => {
                 Event::DeckLayout { id: device.to_string(), layout: layout.into() }
             }

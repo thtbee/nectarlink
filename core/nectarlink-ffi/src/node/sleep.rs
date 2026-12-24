@@ -25,6 +25,26 @@ impl NectarlinkNode {
         self.run(async move { node.resume().await }).await;
     }
 
+    /// iOS woke the app because the PC `id` rang its doorbell: asks that PC what waits,
+    /// takes texts, links and small files, and returns within `within_ms`. What came is
+    /// told as always. The node stays asleep, and the PC shows it so. With the app open, or
+    /// once `resume` is called, it ends at once with `NectarlinkError.Declined`: the
+    /// session does the rest.
+    pub async fn visit(&self, id: String, within_ms: u32) -> Result<Visit> {
+        let pc = parse_id(&id)?;
+        let node = self.node.clone();
+        let within = Duration::from_millis(u64::from(within_ms));
+        let found = self.run(async move { Ok(node.visit(pc, within).await?) }).await?;
+        Ok(Visit {
+            received: found.received,
+            files: found.files,
+            bytes: found.bytes,
+            names: found.names,
+            ring: found.ring,
+            unlock: found.unlock,
+        })
+    }
+
     /// Bonjour found a NectarLink device (`_nectarlink._udp`), or something about it
     /// changed. `id` is the entry's instance name as it is, `addresses` its addresses
     /// as text (any that can't be used are skipped), and `name` its TXT record's

@@ -53,6 +53,7 @@ mod lan;
 mod queue;
 mod shared;
 mod sleep;
+mod visit;
 
 use dial::*;
 use endpoint::*;
@@ -61,6 +62,8 @@ pub(crate) use queue::*;
 pub use sleep::LanAnnouncement;
 pub(crate) use sleep::peer_sleeps;
 use sleep::*;
+pub(crate) use visit::answer as answer_visit;
+pub use visit::{VISIT_BYTES, Visit};
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a peer has to confirm it read a transfer's cancel (see
@@ -559,6 +562,8 @@ pub(crate) struct Shared {
     away_switch: tokio::sync::Mutex<()>,
     /// Devices that sleep, this one or others (`sleep.rs`).
     pub(crate) sleep: sleep::State,
+    /// Short visits of iPhones whose doorbell rang ([`visit`]).
+    visits: visit::State,
     /// What ran out of time for a device that sleeps before anyone listened to this
     /// node's events: told to the first who does ([`Node::events`]).
     dropped_unheard: Mutex<Vec<crate::store::ExpiredItem>>,

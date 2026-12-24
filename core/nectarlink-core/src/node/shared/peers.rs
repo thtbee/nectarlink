@@ -416,6 +416,7 @@ impl Shared {
         }
         lock(&self.links).remove(peer);
         self.sleep.forget(peer);
+        self.end_visit(peer);
         lock(&self.lan_seen).remove(peer);
         lock(&self.lan_heard).remove(peer);
         lock(&self.mdns_retried).remove(peer);

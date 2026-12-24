@@ -316,6 +316,7 @@ impl AppState {
             // Only a phone that sleeps gets them.
             | NodeEvent::TooOldChanged { .. }
             | NodeEvent::NetworkStuck
+            | NodeEvent::Visited { .. }
             | NodeEvent::LanAnnouncementChanged
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,

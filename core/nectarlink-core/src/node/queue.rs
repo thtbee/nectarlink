@@ -326,7 +326,7 @@ async fn run_peer_queue(
     }
 }
 
-async fn deliver_queued_rpc(
+pub(super) async fn deliver_queued_rpc(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
     item: &crate::QueueItem,

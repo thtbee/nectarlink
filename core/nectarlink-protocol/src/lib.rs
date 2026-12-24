@@ -31,6 +31,8 @@ pub use video::{MAX_VIDEO_PACKET, PacketKind, VideoPacket, read_video_packet, vi
 pub const ALPN_SESSION: &[u8] = b"nectarlink/0";
 /// ALPN for the pairing ceremony.
 pub const ALPN_PAIR: &[u8] = b"nectarlink-pair/0";
+/// ALPN for the short visits of an iPhone whose doorbell a PC rang.
+pub const ALPN_VISIT: &[u8] = b"nectarlink-visit/0";
 
 /// Protocol version spoken by this implementation.
 pub const PROTOCOL_VERSION: u32 = 0;
