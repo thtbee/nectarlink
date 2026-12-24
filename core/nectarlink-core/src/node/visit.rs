@@ -397,7 +397,7 @@ impl Node {
         }
         let found = tokio::select! {
             () = stopped.cancelled() => Err(Error::Cancelled),
-            found = tokio::time::timeout_at(until, shared.make_visit(pc)) => found.unwrap_or(Err(Error::Timeout)),
+            found = shared.make_visit(pc, until) => found,
         };
         shared.leave_visits().await;
         let store = shared.clone();
@@ -407,22 +407,27 @@ impl Node {
 }
 
 impl Shared {
-    async fn make_visit(self: &Arc<Self>, pc: DeviceId) -> Result<Visit> {
-        let addr = EndpointAddr::new(crate::public_key(&pc)?);
-        let conn = self.endpoint.connect(addr, ALPN_VISIT).await.map_err(crate::error::net)?;
-        if !self.wait_connection_allowed(&conn).await {
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
-            return Err(Error::Offline);
-        }
-        let streams = conn.open_bi().await.map_err(crate::error::net)?;
-        let visit = self.begin_visit(conn.clone(), self.id, streams);
-        let reply = visit.request(Envelope::empty(types::DOORBELL_VISIT), REQUEST_TIMEOUT).await?;
-        let waiting: DoorbellWaiting = reply.expect_body(types::DOORBELL_WAITING)?;
-        if !waiting.is_valid() {
-            return Err(Error::Protocol("invalid doorbell.waiting".into()));
-        }
-        // The PC ends the visit once it handed everything over.
-        conn.closed().await;
+    async fn make_visit(self: &Arc<Self>, pc: DeviceId, until: tokio::time::Instant) -> Result<Visit> {
+        let ask = async {
+            let addr = EndpointAddr::new(crate::public_key(&pc)?);
+            let conn = self.endpoint.connect(addr, ALPN_VISIT).await.map_err(crate::error::net)?;
+            if !self.wait_connection_allowed(&conn).await {
+                conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
+                return Err(Error::Offline);
+            }
+            let streams = conn.open_bi().await.map_err(crate::error::net)?;
+            let visit = self.begin_visit(conn, self.id, streams);
+            let reply = visit.request(Envelope::empty(types::DOORBELL_VISIT), REQUEST_TIMEOUT).await?;
+            let waiting: DoorbellWaiting = reply.expect_body(types::DOORBELL_WAITING)?;
+            if !waiting.is_valid() {
+                return Err(Error::Protocol("invalid doorbell.waiting".into()));
+            }
+            Ok((visit, waiting))
+        };
+        let (visit, waiting) = tokio::time::timeout_at(until, ask).await.unwrap_or(Err(Error::Timeout))?;
+        // The PC ends the visit once it handed everything over. When time is up first, the
+        // rest comes later, and what the PC said is still worth telling.
+        let _ = tokio::time::timeout_at(until, visit.conn.closed()).await;
         Ok(Visit {
             received: if visit.closed_because(VISITED) { waiting.coming } else { 0 },
             files: waiting.files,
