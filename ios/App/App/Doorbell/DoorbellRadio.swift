@@ -39,3 +39,16 @@ enum DoorbellTrouble: Error, Equatable, Sendable {
     /// iOS can't keep the key.
     case notKept
 }
+
+extension DoorbellTrouble {
+    /// Nil when there's nothing to say: the user closed iOS's list.
+    func text(_ pc: String) -> String? {
+        switch self {
+        case .cancelled: nil
+        case .bluetoothOff: String(localized: "doorbell.pc_bluetooth_off", defaultValue: "Turn on Bluetooth on \(pc), then try again.")
+        case .notFound: String(localized: "doorbell.not_found", defaultValue: "\(pc) wasn't found over Bluetooth. Turn on Bluetooth on both, bring them close together, and try again.")
+        case .refused: String(localized: "doorbell.refused", defaultValue: "\(pc) can't do this now. Check that NectarLink there is up to date and has Bluetooth.")
+        case .notKept: String(localized: "doorbell.not_kept", defaultValue: "This iPhone couldn't save it. Restart the iPhone and try again.")
+        }
+    }
+}

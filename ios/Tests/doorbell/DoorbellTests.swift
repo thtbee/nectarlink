@@ -256,9 +256,9 @@ struct DoorbellTests {
     }
 
     @Test func eachTroubleHasWordsButClosingTheList() {
-        #expect(DoorbellScreen.text(.cancelled, "Studio PC") == nil)
+        #expect(DoorbellTrouble.cancelled.text("Studio PC") == nil)
         for trouble in [DoorbellTrouble.bluetoothOff, .notFound, .refused, .notKept] {
-            #expect(DoorbellScreen.text(trouble, "Studio PC") != nil)
+            #expect(trouble.text("Studio PC") != nil)
         }
     }
 }

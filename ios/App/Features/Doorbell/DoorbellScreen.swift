@@ -94,19 +94,8 @@ struct DoorbellScreen: View {
                 try await doorbell.setUp(id, name: name)
                 await model.notifier.ask()
             } catch {
-                trouble = Self.text(error, name)
+                trouble = error.text(name)
             }
-        }
-    }
-
-    /// Nil when there's nothing to say: the user closed iOS's list.
-    static func text(_ trouble: DoorbellTrouble, _ pc: String) -> String? {
-        switch trouble {
-        case .cancelled: nil
-        case .bluetoothOff: String(localized: "doorbell.pc_bluetooth_off", defaultValue: "Turn on Bluetooth on \(pc), then try again.")
-        case .notFound: String(localized: "doorbell.not_found", defaultValue: "\(pc) wasn't found over Bluetooth. Turn on Bluetooth on both, bring them close together, and try again.")
-        case .refused: String(localized: "doorbell.refused", defaultValue: "\(pc) can't do this now. Check that NectarLink there is up to date and has Bluetooth.")
-        case .notKept: String(localized: "doorbell.not_kept", defaultValue: "This iPhone couldn't save it. Restart the iPhone and try again.")
         }
     }
 }
