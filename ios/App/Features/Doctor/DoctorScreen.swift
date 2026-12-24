@@ -80,7 +80,7 @@ struct DoctorScreen: View {
 
     private func title(_ check: DoctorCheck) -> String {
         switch check {
-        case .wifi: "Wi-Fi"
+        case .wifi: String(localized: "word.wifi", defaultValue: "Wi-Fi")
         case .permission: String(localized: "doctor.network", defaultValue: "Local network")
         case .found: String(localized: "problem.your_pc", defaultValue: "Your PC")
         case .answers: String(localized: "doctor.answer", defaultValue: "Answer")
