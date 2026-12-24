@@ -1408,10 +1408,62 @@ pub(super) fn info(name: &str, kind: DeviceKind) -> DeviceInfo {
 
 pub(super) fn init_logging() {
     // Set RUST_LOG=nectarlink_core=debug to see what the nodes are doing.
-    let _ = tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
-        .with_test_writer()
-        .try_init();
+    use tracing_subscriber::{
+        EnvFilter, Layer as _, filter, layer::SubscriberExt as _, util::SubscriberInitExt as _,
+    };
+    let of_the_router = |meta: &tracing::Metadata<'_>| {
+        meta.target() == "iroh::protocol" && *meta.level() <= tracing::Level::WARN
+    };
+    let router = filter::filter_fn(of_the_router).with_max_level_hint(filter::LevelFilter::WARN);
+    let shown =
+        tracing_subscriber::fmt::layer().with_test_writer().with_filter(EnvFilter::from_default_env());
+    let _ = tracing_subscriber::registry().with(RouterWarnings.with_filter(router)).with(shown).try_init();
+}
+
+/// The warnings of iroh's router, from all tests of this run: it writes one for each
+/// connection that a door turns away with an error.
+struct RouterWarnings;
+
+static ROUTER_WARNINGS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for RouterWarnings {
+    fn on_event(&self, event: &tracing::Event<'_>, _: tracing_subscriber::layer::Context<'_, S>) {
+        struct Message(String);
+        impl tracing::field::Visit for Message {
+            fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+                if field.name() == "message" {
+                    self.0 = format!("{value:?}");
+                }
+            }
+        }
+        let mut message = Message(String::new());
+        event.record(&mut message);
+        ROUTER_WARNINGS.lock().unwrap().push(message.0);
+    }
+}
+
+/// Those about a device that isn't paired. Anyone can cause as many as they like.
+pub(super) fn warnings_about_strangers() -> Vec<String> {
+    let about = Error::NotPaired.to_string();
+    ROUTER_WARNINGS.lock().unwrap().iter().filter(|w| w.contains(&about)).cloned().collect()
+}
+
+/// A stranger's connection to `node` with the protocol name `alpn`, until `node` ends it.
+pub(super) async fn knock(node: &Node, alpn: &[u8]) {
+    let endpoint = iroh::Endpoint::builder(iroh::endpoint::presets::Minimal)
+        .secret_key(iroh::SecretKey::from_bytes(&rand::random()))
+        .relay_mode(iroh::RelayMode::Disabled)
+        .bind()
+        .await
+        .unwrap();
+    let id = iroh::PublicKey::from_bytes(&node.device_id().0).unwrap();
+    let addrs = node.direct_addrs().await;
+    let addr = addrs.iter().fold(iroh::EndpointAddr::new(id), |to, a| to.with_ip_addr(*a));
+    if let Ok(conn) = with_timeout("a connection", endpoint.connect(addr, alpn)).await {
+        with_timeout("turned away", conn.closed()).await;
+    }
+    // The router says what it has to once the door is done, a moment after that.
+    tokio::time::sleep(Duration::from_millis(100)).await;
 }
 
 pub(super) async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind) -> TestDevice {

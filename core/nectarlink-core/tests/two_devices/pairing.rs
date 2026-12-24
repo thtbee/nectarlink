@@ -588,3 +588,13 @@ async fn a_reinstalled_phone_replaces_its_old_pairing_after_nearby_pairing() {
     pc.node.shutdown().await;
     new.node.shutdown().await;
 }
+
+/// Turning strangers away leaves nothing in the activity log, however many there are: it
+/// keeps only so much, and what matters would be pushed out.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stranger_leaves_no_line_in_the_log() {
+    let pc = device("Desktop", DeviceKind::Desktop).await;
+    knock(&pc.node, nectarlink_protocol::ALPN_SESSION).await;
+    knock(&pc.node, nectarlink_protocol::ALPN_PAIR).await;
+    assert_eq!(warnings_about_strangers(), Vec::<String>::new());
+}
