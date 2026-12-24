@@ -100,8 +100,10 @@ public enum OutboxError: Error, Equatable, Sendable {
     case empty
     /// Written by a newer version of NectarLink.
     case newerVersion(Int)
-    /// It can't be read.
+    /// What's in it makes no sense, or half of it is missing.
     case damaged
+    /// It can't be read now, while the iPhone is locked: it stays where it is.
+    case unreadable
 }
 
 /// What became of an item the app took, for the extension that's still on screen.
@@ -297,7 +299,12 @@ public struct Outbox: Sendable {
 
     /// Reads the manifest in `folder`, wherever the item was moved to.
     public static func manifest(in folder: URL, id: UUID) -> Result<OutboxManifest, OutboxError> {
-        guard let data = try? Data(contentsOf: folder.appending(path: "manifest.json")) else { return .failure(.damaged) }
+        let data: Data
+        do {
+            data = try Data(contentsOf: folder.appending(path: "manifest.json"))
+        } catch {
+            return .failure(FileTrouble.isNoFile(error) ? .damaged : .unreadable)
+        }
         struct Version: Decodable { let version: Int }
         guard let version = try? JSONDecoder().decode(Version.self, from: data).version else { return .failure(.damaged) }
         guard version <= OutboxManifest.currentVersion else { return .failure(.newerVersion(version)) }

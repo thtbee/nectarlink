@@ -2,6 +2,7 @@
 import Darwin
 import Foundation
 import NectarlinkCore
+import NectarlinkShared
 import Synchronization
 import os
 
@@ -40,16 +41,14 @@ final class SharedFolders: Sendable {
     private static let fetchLimit = DispatchTimeInterval.seconds(25)
 
     private let own: URL
-    private let list: URL
-    private let picked: Mutex<[Folder]>
+    private let picked: KeptFile<[Folder]>
     /// Told which folder a PC looks at, and where it is, to hear when it changes.
     private let watching = Mutex<(@Sendable (String, URL) -> Void)?>(nil)
     private static let log = Logger(subsystem: "app.nectarlink", category: "folders")
 
     init(own: URL, list: URL) {
         self.own = own
-        self.list = list
-        picked = Mutex((try? Data(contentsOf: list)).flatMap { try? JSONDecoder().decode([Folder].self, from: $0) } ?? [])
+        picked = KeptFile(list, empty: [])
     }
 
     func watch(_ tell: (@Sendable (String, URL) -> Void)?) {
@@ -58,7 +57,7 @@ final class SharedFolders: Sendable {
 
     // MARK: Which folders
 
-    var folders: [Folder] { picked.withLock { $0 } }
+    var folders: [Folder] { picked.value ?? [] }
 
     /// Shares a folder the user just picked.
     @discardableResult
@@ -73,24 +72,16 @@ final class SharedFolders: Sendable {
             let there = OutgoingSources.withAccess(to: other) { Self.real(other.path) }
             if let there, Self.isInside(place, there) || Self.isInside(there, place) { throw AddFailure.sharedAlready }
         }
-        let folder = try picked.withLock { picked in
+        return try picked.change { picked in
             guard picked.count < Self.limit else { throw AddFailure.tooMany }
             let folder = Folder(id: UUID(), name: Self.freeName(url.lastPathComponent, among: picked.map(\.name) + [Self.ownName]), bookmark: bookmark)
             picked.append(folder)
             return folder
         }
-        try save()
-        return folder
     }
 
     func remove(_ id: UUID) {
-        picked.withLock { $0.removeAll { $0.id == id } }
-        try? save()
-    }
-
-    private func save() throws {
-        try FileManager.default.createDirectory(at: list.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(folders).write(to: list, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        _ = try? picked.change { $0.removeAll { $0.id == id } }
     }
 
     static func freeName(_ wanted: String, among taken: [String]) -> String {
@@ -111,11 +102,10 @@ final class SharedFolders: Sendable {
         guard let url = try? URL(resolvingBookmarkData: folder.bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
         if stale, let fresh = OutgoingSources.withAccess(to: url, { try? OutgoingSources.bookmark(url) }) {
             // Moved or renamed since: keep the new place.
-            picked.withLock { picked in
+            _ = try? picked.change { picked in
                 guard let index = picked.firstIndex(where: { $0.id == folder.id }) else { return }
                 picked[index].bookmark = fresh
             }
-            try? save()
         }
         return url
     }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import NectarlinkShared
 import Observation
 
 /// A voice recording on this iPhone, and where it went.
@@ -46,6 +47,7 @@ final class RecordingStore {
     private(set) var items: [Recording]?
 
     let folder: URL
+    @ObservationIgnored private let kept: KeptFile<[Recording]>
     @ObservationIgnored private let wrap: Wrap
     @ObservationIgnored private let measure: Measure
     /// Being recorded now: not left over.
@@ -60,11 +62,11 @@ final class RecordingStore {
 
     init(folder: URL, wrap: @escaping Wrap, measure: @escaping Measure) {
         self.folder = folder
+        kept = KeptFile(folder.appending(path: "recordings.json", directoryHint: .notDirectory), empty: [])
         self.wrap = wrap
         self.measure = measure
     }
 
-    private var index: URL { folder.appending(path: "recordings.json", directoryHint: .notDirectory) }
     func url(_ recording: Recording) -> URL { url(recording.file) }
     private func url(_ name: String) -> URL { folder.appending(path: name, directoryHint: .notDirectory) }
 
@@ -74,7 +76,8 @@ final class RecordingStore {
     func open() async {
         guard items == nil else { return }
         try? makeFolder()
-        var items = (try? Data(contentsOf: index)).flatMap { try? JSONDecoder().decode([Recording].self, from: $0) } ?? []
+        // When it can't be read now, it's tried again the next time.
+        guard var items = kept.value else { return }
         items.removeAll { !FileManager.default.fileExists(atPath: url($0).path) }
         self.items = items.sorted { $0.created > $1.created }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
@@ -87,7 +90,7 @@ final class RecordingStore {
         }
         for name in names where name.hasSuffix(".m4a") && !isListed(name) && !underway.contains(name) {
             // Finished, but the app was gone before it was listed.
-            if let seconds = await measure(url(name)), seconds > 0 { add(name, at: date(of: name), seconds: seconds, note: readNote(name)) }
+            if let seconds = await measure(url(name)), seconds > 0 { list(entry(name, at: date(of: name), seconds: seconds, note: readNote(name))) }
         }
         save()
     }
@@ -149,9 +152,13 @@ final class RecordingStore {
             throw Failure.noSound
         }
         try FileManager.default.moveItem(at: half, to: url(name))
-        let recording = add(name, at: made, seconds: seconds, note: readNote(name))
-        save()
+        let recording = entry(name, at: made, seconds: seconds, note: readNote(name))
         remove(name + Self.part)
+        await open()
+        // Without the list, the next `open` finds the file and its note.
+        guard items != nil else { return recording }
+        list(recording)
+        save()
         remove(name + Self.note)
         return recording
     }
@@ -162,12 +169,13 @@ final class RecordingStore {
         underway.remove(name)
     }
 
-    @discardableResult
-    private func add(_ name: String, at made: Date, seconds: Double, note: Note?) -> Recording {
+    private func entry(_ name: String, at made: Date, seconds: Double, note: Note?) -> Recording {
         let size = (try? url(name).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        let recording = Recording(file: name, created: made, seconds: seconds, bytes: Int64(size), markers: note?.markers ?? [], pc: note?.pc)
+        return Recording(file: name, created: made, seconds: seconds, bytes: Int64(size), markers: note?.markers ?? [], pc: note?.pc)
+    }
+
+    private func list(_ recording: Recording) {
         items = ((items ?? []) + [recording]).sorted { $0.created > $1.created }
-        return recording
     }
 
     // MARK: Changing
@@ -202,7 +210,7 @@ final class RecordingStore {
 
     private func save() {
         guard let items else { return }
-        try? JSONEncoder().encode(items).write(to: index, options: .atomic)
+        _ = try? kept.change { $0 = items }
     }
 
     private func makeFolder() throws {
