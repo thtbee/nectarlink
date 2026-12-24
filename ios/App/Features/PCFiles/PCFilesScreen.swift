@@ -11,6 +11,7 @@ struct PCFilesScreen: View {
     let path: String
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var folder: PCFolder
     @State private var fetcher: PCFileFetcher
     @State private var center: TransferCenter
@@ -33,7 +34,8 @@ struct PCFilesScreen: View {
         content
             .nlTitle(path.isEmpty ? PCFilesWords.title : PCFilesWords.folderName(path))
             .task(id: pc?.isConnected) { await folder.load(model) }
-            .safeAreaInset(edge: .bottom) { opening }
+            // Apple's bar at the bottom: the list fades out under it, so the two never run together.
+            .safeAreaBar(edge: .bottom, spacing: 0) { opening }
             .quickLookPreview($preview)
             .nlToast($message)
             .onChange(of: fetcher.opened) { _, url in
@@ -115,7 +117,11 @@ struct PCFilesScreen: View {
 
     private func fileRow(_ item: PCFolder.Item) -> some View {
         let transfer = fetcher.transfer(of: item, on: pcID, in: model)
-        return HStack(spacing: NLSpace.xs) {
+        let isLarge = typeSize.isAccessibilitySize
+        let isComing = transfer?.isOver == false || fetcher.asked.contains("\(pcID)/\(item.path)")
+        // At the largest sizes the button goes under the name, which needs the whole width.
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: NLSpace.xs)) : AnyLayout(HStackLayout(spacing: NLSpace.xs))
+        return layout {
             Button { fetcher.open(item, on: pcID, model) } label: {
                 PCFileLine(item: item, name: item.name, progress: transfer?.isOver == false ? transfer : nil) { EmptyView() }
             }
@@ -127,8 +133,11 @@ struct PCFilesScreen: View {
                     .accessibilityElement()
                     .accessibilityLabel(String(localized: "pcfiles.downloaded", defaultValue: "Downloaded"))
                     .accessibilityIdentifier("pcfiles.downloaded")
+            } else if isLarge {
+                NLButton(PCFilesWords.download, icon: .receive, kind: .secondary, size: .compact, isLoading: isComing) { keep(item) }
+                    .accessibilityIdentifier("pcfiles.download")
             } else {
-                NLIconButton(.receive, label: PCFilesWords.download, isLoading: transfer?.isOver == false || fetcher.asked.contains("\(pcID)/\(item.path)")) { keep(item) }
+                NLIconButton(.receive, label: PCFilesWords.download, isLoading: isComing) { keep(item) }
                     .accessibilityIdentifier("pcfiles.download")
             }
         }
@@ -176,13 +185,16 @@ private struct PCFileLine<Accessory: View>: View {
     @ViewBuilder let accessory: Accessory
     @Environment(\.nlTheme) private var theme
     @Environment(\.nlSurface) private var surface
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let ink = theme.ink(surface)
+        // The largest text needs the whole width: a name that breaks in its ending can't be read.
+        let isLarge = typeSize.isAccessibilitySize
         HStack(spacing: NLSpace.sm) {
-            NLIconView(PCFilesWords.icon(item)).foregroundStyle(ink.secondary).frame(width: 28)
+            if !isLarge { NLIconView(PCFilesWords.icon(item)).foregroundStyle(ink.secondary).frame(width: 28) }
             VStack(alignment: .leading, spacing: NLSpace.xxs) {
-                NLText(name, .body, isName: true).lineLimit(2).truncationMode(.middle)
+                NLText(name, .body, isName: true).lineLimit(isLarge ? 5 : 2).truncationMode(.middle)
                 if let progress {
                     NLProgressBar(progress.fraction, state: progress.status == .paused ? .paused : .running)
                 }
