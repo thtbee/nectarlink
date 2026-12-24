@@ -179,6 +179,15 @@ fun PairingScreen(
         }
     }
 
+    // Back at the start with the page still open: a reset ended the code that shows, so
+    // it's made anew.
+    LaunchedEffect(live) {
+        if (live is PairingState.Idle && lastActive != null && showing && !leaving) {
+            showCodeLink = null
+            showCodeTry++
+        }
+    }
+
     LaunchedEffect(live) {
         if (live is PairingState.Paired) {
             delay(PAIRED_SHOWN_MS)

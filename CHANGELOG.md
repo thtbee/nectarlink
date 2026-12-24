@@ -385,6 +385,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone's pairing page goes on accepting a PC after Cancel or Try again.** It looked ready, but a PC that
+  picked the phone from its list was refused until you left the page and came back.
 - **Two Windows accounts on one PC both stay paired with your phone.** The phone took them for one PC that
   was reinstalled, and dropped the older pairing when its app restarted. It tells them apart now, on Linux
   and Mac too, and a PC you reinstall still takes its old place. Update both the PC and the phone, and let

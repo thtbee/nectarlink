@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- The phone's pairing page goes on accepting a PC after Cancel or Try again
+  手机配对页取消或重试后，仍可接受电脑的配对
 - Two Windows accounts on one PC both stay paired with your phone
   同一台电脑上的两个 Windows 账户可同时与手机配对
 - The phone app speaks Indonesian when you pick it
