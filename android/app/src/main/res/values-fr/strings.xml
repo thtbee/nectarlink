@@ -139,7 +139,7 @@
     <string name="elevated_shizuku_waiting">En attente de Shizuku. Démarrez-le dans l\'appli Shizuku, puis ouvrez NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku ne fonctionne pas. Démarrez-le dans l\'appli Shizuku, puis réessayez.</string>
     <string name="elevated_shizuku_denied">Shizuku a refusé l\'accès à NectarLink. Autorisez-le dans Shizuku (et mettez Shizuku à jour s\'il est ancien), puis réessayez.</string>
-    <string name="elevated_shizuku_root">Shizuku tourne avec root, et Elevated lance uniquement son assistant en tant qu\'utilisateur shell. Démarrez plutôt Shizuku avec le débogage sans fil, ou utilisez root.</string>
+    <string name="elevated_shizuku_root">Shizuku tourne avec root, et NectarLink n\'a pas pu lancer depuis celui-ci l\'assistant d\'Elevated en tant qu\'utilisateur shell, le seul sous lequel il fonctionne. Démarrez plutôt Shizuku avec le débogage sans fil, ou utilisez root.</string>
     <string name="elevated_open_shizuku">Ouvrir Shizuku</string>
     <string name="elevated_turn_off">Désactiver</string>
     <string name="elevated_try_again">Réessayer</string>
@@ -177,8 +177,9 @@
     <string name="app_windows_text">Affichées sur %1$s. Elles tournent ici, à côté de ce qui est sur votre écran.</string>
     <string name="app_window_ask_title">%1$s souhaite ouvrir %2$s</string>
     <string name="app_window_ask_text">Touchez pour l\'afficher dans une fenêtre sur le PC.</string>
-    <string name="pc_input_own_screen">Les écrans de NectarLink ne réagissent qu\'aux touchers faits sur le téléphone. Retour ou Accueil permet d\'en sortir.</string>
-    <string name="pc_input_answer_here">Touchez ceci sur le téléphone lui-même.</string>
+    <string name="pc_input_own_screen">Ici, seuls le téléphone ou un PC autorisé pour le débogage USB peuvent toucher.</string>
+    <string name="pc_input_answer_here">Touchez ceci sur le téléphone, ou depuis un PC autorisé pour le débogage USB.</string>
+    <string name="pc_own_screens_note">Les écrans et les questions de NectarLink sur ce téléphone n\'acceptent les touchers de ce PC que tant qu\'il a accès au téléphone par le débogage USB, via le câble ou le débogage sans fil. C\'est utile si l\'écran du téléphone est cassé. Il n\'y a rien à toucher ici pour cela.</string>
     <string name="app_window_locked">Le téléphone est verrouillé. Déverrouillez-le, puis rouvrez l\'application.</string>
     <string name="action_close_all">Tout fermer</string>
     <string name="sms_title">Envoyer des SMS depuis votre PC</string>
@@ -508,6 +509,10 @@
     <string name="remote_scroll_strip">Molette : glissez vers le haut ou le bas pour défiler sur le PC</string>
     <string name="remote_scroll_up">Défiler vers le haut</string>
     <string name="remote_scroll_down">Défiler vers le bas</string>
+    <string name="remote_pointer_left">Déplacer le pointeur vers la gauche</string>
+    <string name="remote_pointer_right">Déplacer le pointeur vers la droite</string>
+    <string name="remote_pointer_up">Déplacer le pointeur vers le haut</string>
+    <string name="remote_pointer_down">Déplacer le pointeur vers le bas</string>
     <string name="remote_left_click">Gauche</string>
     <string name="remote_right_click">Droite</string>
     <string name="remote_middle_click">Milieu</string>
@@ -673,6 +678,7 @@
     <string name="deck_commands_denied_title">Autoriser les commandes sur %1$s</string>
     <string name="deck_commands_denied_text">Pour exécuter des commandes shell depuis ce téléphone, activez «Exécuter les commandes shell Deck» pour ce téléphone dans NectarLink › Paramètres › Contrôle sur %1$s.</string>
     <string name="deck_hint">Personnalisez les tuiles dans Deck sur %1$s</string>
+    <string name="deck_touchpad_close">Fermer le pavé tactile</string>
     <string name="pc_audio_volume">Volume</string>
     <string name="pc_audio_mute">Couper le son</string>
     <string name="pc_audio_unmute">Rétablir le son</string>
@@ -1427,6 +1433,7 @@
     <string name="guide_deck_phone_1">Sur l\'Accueil, touchez Deck sous Contrôle, puis une tuile pour déclencher son action.</string>
     <string name="guide_deck_pc_1">Personnalisez les pages et tuiles Deck dans NectarLink sur votre PC.</string>
     <string name="guide_deck_opt_1">Plein écran : étend la grille Deck sur tout l\'écran de votre téléphone.</string>
+    <string name="guide_deck_opt_2">Tuile Pavé tactile : ouvre un petit pavé tactile par-dessus Deck, pour un geste ou un clic rapide. Ajoutez-la dans Deck sur votre PC.</string>
     <string name="guide_deck_privacy">Les dispositions Deck et statistiques système restent entre votre téléphone et votre PC associé.</string>
     <string name="guide_deck_limits">Les tuiles de commandes shell nécessitent d\'activer Exécuter les commandes shell Deck pour ce téléphone dans Paramètres PC › Contrôle.</string>
     <string name="guide_desk_title">Mode Bureau</string>
@@ -1759,6 +1766,9 @@
     <string name="pc_battery_low_text">%1$d%% restants. Rechargez-le bientôt.</string>
     <string name="device_battery_full_title">%1$s est complètement chargé</string>
     <string name="device_battery_full_text">Vous pouvez le débrancher.</string>
+    <string name="device_battery_alerts_title">Alertes de batterie des autres appareils</string>
+    <string name="device_battery_alerts_hint">Indique sur ce téléphone quand un PC, un téléphone ou une tablette associé a une batterie faible ou complètement chargée.</string>
+    <string name="device_battery_alerts_blocked">Désactivées dans les paramètres d\'Android ; elles ne peuvent donc pas s\'afficher.</string>
     <string name="battery_limits_title">Alertes de limite de charge</string>
     <string name="battery_limits_hint">Vous rappelle de débrancher ou de brancher. Android ne laisse pas les applis arrêter la charge.</string>
     <string name="battery_limits_upper">Alerte de débranchement</string>

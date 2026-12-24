@@ -14,6 +14,13 @@ pub enum CoreStatus {
     /// This PC's key is there but can't be opened: the core waits for the user
     /// to have it tried again, or start over with a new one.
     KeyLocked(String),
+    /// It ran, and stopped for good (`core_stop`): the app has to open again.
+    Stopped {
+        /// Windows had no resources left, rather than another error.
+        resources: bool,
+        /// It's being opened again now.
+        reopening: bool,
+    },
 }
 
 /// A paired device as the UI shows it.

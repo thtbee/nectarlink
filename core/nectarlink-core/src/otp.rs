@@ -312,6 +312,9 @@ const WORD_KEYWORDS: &[&str] = &[
     "التحقق",
     "كود",
     "تأكيد",
+    // Persian, "کد" also with the Arabic kaf some senders write
+    "کد",
+    "كد",
     // Hindi
     "कोड",
     "ओटीपी",
@@ -427,10 +430,11 @@ const NON_OTP_CODE_PREFIXES: &[&str] = &[
 ];
 
 /// The languages' own words for "code", which other words turn into one of another kind.
-const CODE_WORDS: &[&str] = &["code", "codes", "kod", "kodu", "kodem", "kody", "kode", "mã"];
+const CODE_WORDS: &[&str] = &["code", "codes", "kod", "kodu", "kodem", "kody", "kode", "mã", "کد", "كد"];
 
 /// Words right after a [`CODE_WORDS`] one that mean a non-OTP code, where the language
-/// puts them there: Polish "kod pocztowy", Indonesian "kode pos", Vietnamese "mã giảm giá".
+/// puts them there: Polish "kod pocztowy", Indonesian "kode pos", Vietnamese "mã giảm giá",
+/// Persian "کد پستی".
 const NON_OTP_CODE_SUFFIXES: &[&str] = &[
     "pocztowy",
     "rabatowy",
@@ -464,6 +468,17 @@ const NON_OTP_CODE_SUFFIXES: &[&str] = &[
     "vùng",
     "vạch",
     "hàng",
+    "پستی",
+    "رهگیری",
+    "پیگیری",
+    "تخفیف",
+    "معرف",
+    "دعوت",
+    "سفارش",
+    "محصول",
+    "کالا",
+    "خطا",
+    "ملی",
 ];
 
 fn find_keyword_spans(lower_chars: &[char]) -> Vec<(usize, usize)> {
@@ -705,6 +720,8 @@ fn is_valid_after(chars: &[char], lower_chars: &[char], end: usize) -> bool {
                     | "đ"
                     | "idr"
                     | "rupiah"
+                    | "ریال"
+                    | "تومان"
                     | "hrs"
                     | "am"
                     | "pm"
@@ -1005,6 +1022,9 @@ mod tests {
             ("認証コードは 384920 です。", "384920"),
             ("[안내] 인증번호 [849201]을 입력해주세요.", "849201"),
             ("رمز التحقق الخاص بك هو 748291", "748291"),
+            ("کد تأیید شما: 748291", "748291"),
+            ("كد ورود: 74829", "74829"),
+            ("رمز پویا 482913 مبلغ 250000 ریال", "482913"),
             ("Twój kod to 482913", "482913"),
             ("Kod weryfikacyjny: 482 913. Nie podawaj go nikomu.", "482913"),
             ("Kode Anda adalah 482913, jangan bagikan", "482913"),
@@ -1059,6 +1079,9 @@ mod tests {
             "Posta kodu 34000 olan adres",
             "Kode pos 12345 sudah diperbarui",
             "Mã giảm giá 2026 cho bạn",
+            "کد پستی 84920184 ثبت شد",
+            "کد رهگیری 84920184",
+            "کد تخفیف 2026 برای شما",
             // Groups of a longer number, and amounts written with spaces
             "Kod wypłaty: 123 456 zł",
             "Password reset for +44 791 112 345",

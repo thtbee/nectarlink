@@ -75,4 +75,22 @@ mod tests {
         };
         assert_eq!(dev.is_valid(), cfg!(debug_assertions));
     }
+
+    #[test]
+    fn an_adb_code_is_hex_and_never_printed() {
+        let nonce = "0123456789abcdef0123456789abcdef";
+        let ask = AdbProve { nonce: nonce.into() };
+        assert!(ask.is_valid());
+        assert!(!format!("{ask:?}").contains(nonce));
+        for bad in [
+            "",
+            "0123456789abcdef",
+            "0123456789ABCDEF0123456789ABCDEF",
+            "0123456789abcdef0123456789abcde ",
+            "0123456789abcdef0123456789;reboot",
+            "0123456789abcdef0123456789abcdef0",
+        ] {
+            assert!(!AdbProve { nonce: bad.into() }.is_valid(), "{bad}");
+        }
+    }
 }

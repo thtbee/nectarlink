@@ -690,6 +690,10 @@ rust::Vec<rust::String> ui_font_families(rust::Str language)
     case QLocale::Vietnamese:
         letters = QFontDatabase::Vietnamese;
         break;
+    case QLocale::Arabic:
+    case QLocale::Persian:
+        letters = QFontDatabase::Arabic;
+        break;
     default:
         break;
     }

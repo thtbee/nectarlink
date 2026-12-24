@@ -37,6 +37,7 @@ mod command_palette;
 mod contacts_backup;
 mod continuity_camera;
 mod core_host;
+mod core_stop;
 mod crash_events;
 mod deck;
 mod deck_images;
@@ -491,34 +492,53 @@ fn main() -> ExitCode {
     } else {
         Request::Show
     };
-    let instance = match single_instance::acquire(&data_dir) {
-        // Nothing running to quit.
-        Ok(Instance::Primary(_)) if request == Request::Quit => return ExitCode::SUCCESS,
-        Ok(Instance::Primary(primary)) => Some(&*Box::leak(Box::new(primary))),
-        // A second start at login (two of the ways to start then, such as
-        // the autostart entry and a compositor's config, in one session):
-        // nothing to ask of the copy already running, and waking it would
-        // show its window.
-        Ok(Instance::Secondary) if quiet_second_start(options.minimized, &request) => {
-            // Opened again after an update, the old copy may still be quitting.
-            let place = options.updated.then(|| take_over(&data_dir, QUITTING_TAKES, || false)).flatten();
-            let Some(primary) = place else {
-                tracing::info!("already running; started at login again, nothing to do");
+    let instance = if let Some(why) = options.reopened {
+        // Opened by a copy whose core stopped. That one ends once this one says it
+        // can run here, and otherwise stays open to say what happened.
+        let ready = || core_stop::say_ready(&data_dir);
+        let runtime = || why.before_ready(core_host::check_runtime);
+        match replace(&data_dir, runtime, ready, core_stop::OLD_COPY_TAKES) {
+            Place::Ours(primary) => Some(&*Box::leak(Box::new(primary))),
+            Place::Unlocked => None,
+            Place::Taken => {
+                tracing::warn!("the copy that opened this one still runs; leaving it to that");
                 return ExitCode::SUCCESS;
-            };
-            Some(&*Box::leak(Box::new(primary)))
+            }
+            Place::Unable(error) => {
+                tracing::error!(error, "can't run here now; leaving it to the copy that opened this one");
+                return ExitCode::FAILURE;
+            }
         }
-        Ok(Instance::Secondary) => {
-            let Some(primary) = pass_on(&data_dir, &request, QUITTING_TAKES) else {
-                tracing::info!("already running; passed the request on");
-                return ExitCode::SUCCESS;
-            };
-            tracing::info!("the copy that was running quit; carrying on in its place");
-            Some(&*Box::leak(Box::new(primary)))
-        }
-        Err(e) => {
-            tracing::warn!(error = %e, "single-instance check failed; continuing");
-            None
+    } else {
+        match single_instance::acquire(&data_dir) {
+            // Nothing running to quit.
+            Ok(Instance::Primary(_)) if request == Request::Quit => return ExitCode::SUCCESS,
+            Ok(Instance::Primary(primary)) => Some(&*Box::leak(Box::new(primary))),
+            // A second start at login (two of the ways to start then, such as
+            // the autostart entry and a compositor's config, in one session):
+            // nothing to ask of the copy already running, and waking it would
+            // show its window.
+            Ok(Instance::Secondary) if quiet_second_start(options.minimized, &request) => {
+                // Opened again after an update, the old copy may still be quitting.
+                let place = options.updated.then(|| take_over(&data_dir, QUITTING_TAKES, || false)).flatten();
+                let Some(primary) = place else {
+                    tracing::info!("already running; started at login again, nothing to do");
+                    return ExitCode::SUCCESS;
+                };
+                Some(&*Box::leak(Box::new(primary)))
+            }
+            Ok(Instance::Secondary) => {
+                let Some(primary) = pass_on(&data_dir, &request, QUITTING_TAKES) else {
+                    tracing::info!("already running; passed the request on");
+                    return ExitCode::SUCCESS;
+                };
+                tracing::info!("the copy that was running quit; carrying on in its place");
+                Some(&*Box::leak(Box::new(primary)))
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "single-instance check failed; continuing");
+                None
+            }
         }
     };
 
@@ -541,7 +561,7 @@ fn main() -> ExitCode {
     platform::session_end::watch();
     // Takes a moment and nothing waits for it: the window icon is only
     // needed once Qt is up.
-    let icons = std::thread::spawn(app_icons);
+    let icons = nectarlink_core::threads::spawn("app-icons", app_icons);
     // Before the core looks for adb: one downloaded for phones on a cable is used too.
     phone_install::init(&data_dir);
     // Before the core starts: USB debugging is read once, and any leftover
@@ -558,12 +578,47 @@ fn main() -> ExitCode {
     mirror_drag::clean_up_at(&data_dir);
     phone_files::clean_up_at(&data_dir);
     drag_files::clean_up_at(&data_dir);
-    if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
-        tracing::error!(error = %e, "can't start the core runtime");
-        return ExitCode::FAILURE;
+    // The check ends by itself, and mustn't open another copy.
+    if !options.ui_check {
+        core_stop::watch(
+            data_dir.clone(),
+            core_stop::Started {
+                data_dir: options.data_dir.clone(),
+                minimized: options.minimized,
+                #[cfg(debug_assertions)]
+                qml_from: options.qml_from.clone(),
+            },
+            options.reopened,
+        );
+    }
+    let mut started = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform));
+    // Opened again because Windows had nothing left to give: it may take a moment.
+    let tries = if options.reopened.is_some() { core_stop::START_TRIES } else { 0 };
+    for _ in 0..tries {
+        let Err(e) = &started else { break };
+        tracing::warn!(error = %e, "can't start the core runtime yet; trying again");
+        std::thread::sleep(core_stop::START_EVERY);
+        started = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform));
     }
     #[cfg(target_os = "linux")]
-    if options.linux_phone_unlock || platform::phone_unlock::configured() {
+    let has_core = started.is_ok();
+    if let Err(e) = started {
+        tracing::error!(error = %e, "can't start the core runtime");
+        if options.reopened.is_none() {
+            return ExitCode::FAILURE;
+        }
+        // NectarLink ran a moment ago: it stays, to say that it stopped.
+        if let Err(e) = core_host::start_without_core(data_dir.clone(), e.to_string()) {
+            tracing::error!(error = %e, "can't open without the core either");
+            return ExitCode::FAILURE;
+        }
+    }
+    #[cfg(debug_assertions)]
+    if let Some(seconds) = options.stop_core_after {
+        core_stop::stop_core_after(Duration::from_secs(seconds));
+    }
+    #[cfg(target_os = "linux")]
+    if has_core && (options.linux_phone_unlock || platform::phone_unlock::configured()) {
         match platform::phone_unlock::start() {
             Ok(()) => core_host::spawn(async {
                 if core_host::wait_for_node().await.is_some() {
@@ -594,7 +649,7 @@ fn main() -> ExitCode {
         }
     });
     notification_store::start(data_dir.clone());
-    std::thread::spawn(notifications::prune_images);
+    nectarlink_core::threads::spawn("prune-images", notifications::prune_images);
     watch_network();
     start_toasts();
     // The Share sheet and notification buttons, after an update (#84).
@@ -751,7 +806,9 @@ fn main() -> ExitCode {
     // In the app's language, so after it's installed. It takes a moment and
     // nothing waits for it: the Jump List is the shell's.
     let jump_list_data_dir = options.data_dir.clone();
-    std::thread::spawn(move || platform::jumplist::register(jump_list_data_dir.as_deref()));
+    nectarlink_core::threads::spawn("jump-list", move || {
+        platform::jumplist::register(jump_list_data_dir.as_deref())
+    });
     bridge::native::ffi::keep_running_without_windows();
     bridge::native::ffi::watch_app_quit();
     bridge::native::ffi::guard_closing_clicks();
@@ -764,7 +821,7 @@ fn main() -> ExitCode {
     if fonts < BUNDLED_FONTS {
         tracing::warn!(loaded = fonts, expected = BUNDLED_FONTS, "some bundled fonts didn't load");
     }
-    for (size, rgba) in icons.join().unwrap_or_else(|_| app_icons()) {
+    for (size, rgba) in icons.and_then(|icons| icons.join().ok()).unwrap_or_else(app_icons) {
         bridge::native::ffi::add_app_icon_image(size, &rgba);
     }
     bridge::native::ffi::apply_app_icon();
@@ -776,6 +833,9 @@ fn main() -> ExitCode {
         #[cfg(debug_assertions)]
         dev_qml::install(engine.as_mut(), &data_dir.join("devqml"));
         engine.load(&QUrl::from("qrc:/qt/qml/app/nectarlink/qml/App.qml"));
+    }
+    if options.reopened.is_some() {
+        core_stop::interface_up();
     }
     // Requests left while no instance was running, then this launch's own.
     for waiting in launch::drain(&data_dir) {
@@ -840,10 +900,12 @@ fn main() -> ExitCode {
     let code = if bridge::app::is_quit_requested() { 0 } else { app.as_mut().map_or(1, |app| app.exec()) };
 
     SHUTTING_DOWN.store(true, Ordering::Release);
+    core_stop::quitting();
     tracing::info!(code, "shutting down");
     disconnect_alerts::shutdown();
     // Before the deadline below: a recording that isn't finished doesn't play.
-    mirror::finish_recordings();
+    let saving = if core_stop::stopped() { core_stop::RECORDINGS_WITHIN } else { mirror::SAVE_WAIT };
+    mirror::finish_recordings(saving);
     let quit = quit_watchdog::Watchdog::start(quit_watchdog::DEADLINE, move |step| {
         tracing::error!(step = step.name(), "shutdown stuck, ending the process");
         nectarlink_core::diag::crash::end_run();
@@ -995,6 +1057,27 @@ mod tests {
         assert!(!opts.minimized);
         assert_eq!(opts.data_dir, Some(PathBuf::from(r"C:\Temp\nectarlink-test")));
         assert!(!parse_options_from(["--minimized"].into_iter().map(OsString::from)).ui_check);
+    }
+
+    #[test]
+    fn parse_options_says_why_it_was_opened_again() {
+        let parse = |args: &[&str]| parse_options_from(args.iter().map(OsString::from));
+        let opts = parse(&["--reopened", "resources", "--minimized"]);
+        assert_eq!(opts.reopened, Some(core_stop::Why::Resources));
+        assert!(opts.minimized && opts.share.is_none(), "the reason isn't something to share");
+        assert_eq!(parse(&["--reopened"]).reopened, Some(core_stop::Why::Asked));
+        assert_eq!(parse(&["--minimized"]).reopened, None);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn parse_options_takes_when_to_stop_the_core() {
+        let parse = |args: &[&str]| parse_options_from(args.iter().map(OsString::from));
+        let opts = parse(&["--stop-core-after", "20", "--data-dir", "t"]);
+        assert_eq!(opts.stop_core_after, Some(20));
+        assert_eq!(opts.data_dir, Some(PathBuf::from("t")));
+        assert_eq!(parse(&["--stop-core-after", "soon"]).stop_core_after, None);
+        assert_eq!(parse(&[]).stop_core_after, None);
     }
 
     #[cfg(debug_assertions)]

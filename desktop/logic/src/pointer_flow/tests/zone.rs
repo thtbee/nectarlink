@@ -37,6 +37,28 @@ fn edge_zone_spans_and_contains_y() {
     assert_eq!(clamped_low.span(0, 1000), (0, 150));
     let clamped_high = EdgeZone { position: ZonePosition::Bottom, height_percent: 99 };
     assert_eq!(clamped_high.span(0, 1000), (250, 1000));
+    // Along the top, the first part is the left one.
+    assert_eq!(top25.span(-1920, 0), (-1920, -1440));
+    assert!(bot15.contains(-10, -1920, 0) && !bot15.contains(-1900, -1920, 0));
     // Empty bounds never match.
     assert!(!top25.contains(0, 100, 100));
+}
+
+#[test]
+fn a_device_above_is_left_at_its_bottom_edge() {
+    use nectarlink_core::PointerEdge;
+    for (name, side, edge) in [
+        ("left", Side::Left, PointerEdge::Right),
+        ("right", Side::Right, PointerEdge::Left),
+        ("top", Side::Top, PointerEdge::Bottom),
+    ] {
+        assert_eq!(Side::parse(name), Some(side));
+        assert_eq!(side.phone_edge(), edge);
+        assert_eq!(side.is_level(), edge.is_level());
+    }
+    assert_eq!(Side::parse(""), None);
+    assert_eq!(Side::parse("bottom"), None);
+    let screen = Bounds { left: -10, top: 20, right: 300, bottom: 400 };
+    assert_eq!((Side::Top.along(7, 9), Side::Top.span(screen)), (7, (-10, 300)));
+    assert_eq!((Side::Left.along(7, 9), Side::Left.span(screen)), (9, (20, 400)));
 }

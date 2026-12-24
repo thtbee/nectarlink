@@ -280,5 +280,52 @@ fn an_older_pc_comes_back_as_far_down_as_the_pointer() {
     assert!(pc.at.y > 1080.0, "on the lower screen");
     assert_eq!(pc.moved(-10, 0, 40), Some(Report::AtExit));
     let down = (pc.at.y / 2159.0) as f32;
-    assert!((pc.track.height_fraction() - down).abs() < 0.001);
+    assert!((pc.track.along_fraction() - down).abs() < 0.001);
+}
+
+/// The same screens, turned: rows for columns.
+fn turned(screens: &[(i32, i32, i32, i32, f32)]) -> Desk {
+    desk(&screens.iter().map(|&(x, y, w, h, scale)| (y, x, h, w, scale)).collect::<Vec<_>>())
+}
+
+/// This PC is above or below the other one (#1450): all as beside it, turned.
+#[test]
+fn from_above_or_below_it_is_the_same_turned() {
+    let screens = [(0, 0, 1920, 1080, 1.0), (1920, 0, 2560, 1440, 1.0), (-320, -1440, 2560, 1440, 1.0)];
+    let (upright, level) = (desk(&screens), turned(&screens));
+    let told = (upright.told(), level.told());
+    assert_eq!((told.0.width, told.0.height), (told.1.height, told.1.width));
+    for (beside, above) in [(PointerEdge::Left, PointerEdge::Top), (PointerEdge::Right, PointerEdge::Bottom)]
+    {
+        for part in 0..=20 {
+            let part = part as f32 / 20.0;
+            let (p, q) = (upright.entry(beside, part), level.entry(above, part));
+            assert_eq!((p.x, p.y), (q.y, q.x), "{above:?} {part}");
+            assert!(level.at_exit(q, above));
+        }
+        for (x, y) in [(-319.0, -20.0), (0.0, 500.0), (900.0, 900.0), (2239.0, -700.0), (4479.0, 1000.0)] {
+            let (p, q) = (at(x, y), at(y, x));
+            assert_eq!(upright.at_exit(p, beside), level.at_exit(q, above), "{above:?} {q:?}");
+            let last = Some(upright.report(p, beside, told.0, None));
+            let last_level = Some(level.report(q, above, told.1, None));
+            for (last, last_level) in [(None, None), (last, last_level)] {
+                let a = upright.report(p, beside, told.0, last);
+                let b = level.report(q, above, told.1, last_level);
+                assert_eq!((a.x, a.y), (b.y, b.x), "{above:?} {q:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_mouse_from_below_reaches_every_screen_and_goes_back_at_the_bottom() {
+    let desk = desk(&[(0, 0, 1920, 1080, 1.0), (0, -1080, 1920, 1080, 1.0)]);
+    let mut pc = OtherPc::new(&desk, PointerEdge::Bottom, 0.5);
+    assert_eq!(desk.pixel(pc.at), (960, 1079));
+    assert_eq!(pc.moved(0, -20, 80), None);
+    assert_eq!(desk.pixel(pc.at), (960, -521), "on the upper screen");
+    assert_eq!(pc.moved(0, 10, 60), None, "over the edge between them");
+    assert_eq!(pc.moved(0, 10, 200), Some(Report::AtExit));
+    assert!(pc.at.y >= 1078.0);
+    assert!((pc.track.along_fraction() - 0.5).abs() < 0.001);
 }

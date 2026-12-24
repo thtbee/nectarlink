@@ -22,7 +22,8 @@ SettingsSection {
             { setting: "lockPhoneHotkey", name: qsTranslate("SettingsPage", "Lock phone") },
             { setting: "besideSwitchHotkey", name: qsTranslate("SettingsPage", "Mouse to the phone and back"), off: !besidePhone },
             { setting: "besideLeftHotkey", name: qsTranslate("SettingsPage", "Beside this PC: left"), off: !besidePhone },
-            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: !besidePhone }
+            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: !besidePhone },
+            { setting: "besideTopHotkey", name: qsTranslate("SettingsPage", "Beside this PC: top"), off: !besidePhone }
         ].filter((s) => s.setting !== setting && !s.off).map((s) => ({ name: s.name, keys: Preferences[s.setting] }))
     }
 
@@ -291,6 +292,17 @@ SettingsSection {
                     label: qsTranslate("SettingsPage", "Beside this PC: right shortcut")
                     others: shortcuts.except("besideRightHotkey")
                 }
+                ShortcutRow {
+                    readonly property bool platformExcluded: !shortcuts.besidePhone
+                    visible: !platformExcluded
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Beside this PC: top")
+                    description: qsTranslate("SettingsPage", "Turns the top edge on or off.")
+                    setting: "besideTopHotkey"
+                    label: qsTranslate("SettingsPage", "Beside this PC: top shortcut")
+                    others: shortcuts.except("besideTopHotkey")
+                }
             }
         }
 
@@ -340,12 +352,16 @@ SettingsSection {
                         visible: !platformExcluded
                         required property int index
                         readonly property var rule: page.automationRules[index] || ({})
+                        // The arrow points the way the line reads.
+                        readonly property string ruleTitle: page.formatTrigger(rule.trigger)
+                            + (Qt.application.layoutDirection === Qt.RightToLeft ? " ← " : " → ")
+                            + page.formatAction(rule.actionKind)
                         width: parent.width
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
                             iconPath: Icons.bolt
-                            title: page.formatTrigger(autoRuleDelegate.rule.trigger) + " → " + page.formatAction(autoRuleDelegate.rule.actionKind)
+                            title: autoRuleDelegate.ruleTitle
                             description: autoRuleDelegate.rule.actionKind === "deck_tile" ? ruleEditor.tileName(autoRuleDelegate.rule.actionArg) : autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
                                 ? autoRuleDelegate.rule.actionArg
                                 : ""
@@ -368,7 +384,7 @@ SettingsSection {
                                 Toggle {
                                     objectName: "automationRuleToggle:" + autoRuleDelegate.rule.id
                                     anchors.verticalCenter: parent.verticalCenter
-                                    label: page.formatTrigger(autoRuleDelegate.rule.trigger) + " → " + page.formatAction(autoRuleDelegate.rule.actionKind)
+                                    label: autoRuleDelegate.ruleTitle
                                     checked: Boolean(autoRuleDelegate.rule.enabled)
                                     onToggled: (on) => Preferences.setAutomationRuleEnabled(autoRuleDelegate.rule.id, on)
                                 }

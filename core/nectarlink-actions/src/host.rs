@@ -30,14 +30,19 @@ pub struct ConfirmRequest {
     pub target: Vec<(String, String)>,
     /// Everything else, as label and value pairs, shown in full.
     pub details: Vec<(String, String)>,
-    /// Whether "Always allow for this agent" may be offered.
+    /// Whether "Always allow for this agent" may be offered; with `outside`,
+    /// "Always from this folder", the one named in `target`.
     pub can_remember: bool,
+    /// It sends files that aren't in a folder agents may send from
+    /// ([`crate::folders`]), which is why it's asked about.
+    pub outside: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Decision {
     Allow,
-    /// Allow, and don't ask this client about this action again.
+    /// Allow, and don't ask this client about this action again. For files from
+    /// outside the chosen folders: allow, and add their folder.
     AllowAlways,
     Deny,
     /// Nobody answered before the request expired.

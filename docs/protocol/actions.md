@@ -40,6 +40,7 @@ t = "task.notify"        id = n   b = { id: text, title: text, active: bool, ela
 t = "wake.relay"         id = n   b = { mac: bytes(6), broadcast?: text }
 t = "elevated.usb.start" id = n   b = { apk: text, token: text, grants?: [text] }
 t = "elevated.usb.ready" re = n   b = { port: uint }
+t = "adb.prove"          id = n   b = { nonce: text }
 t = "ok"                 re = n
 t = "pc.wake_info"                b = { macs: [text, ...], broadcasts?: [text, ...] }
 t = "pc.beacon_key"               b = { key: text }
@@ -206,6 +207,11 @@ using capability `elevated.usb` and messages `elevated.usb.start` /
 See the canonical specification in [`elevated-usb.md`](elevated-usb.md) for the
 exact message bodies, allowlisted grants, helper launch command, readiness
 handshake, and lifetime rules.
+
+### 2.6 `adb.prove` (a PC shows its debugging access)
+
+A phone asks a PC offering `adb.proof` to hand a one-time code back through
+the phone's own shell. The specification is [`elevated-usb.md`](elevated-usb.md) §4.
 
 ## 3. Rules
 

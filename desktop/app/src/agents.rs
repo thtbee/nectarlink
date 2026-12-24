@@ -842,6 +842,48 @@ pub fn update_client(id: &str, f: impl FnOnce(&mut Client)) {
     core_host::host().hub.changed(Changes::AGENTS);
 }
 
+/// The folders agents may send files from without asking.
+pub fn send_folders() -> Vec<PathBuf> {
+    agents().and_then(|a| a.gateway.store().send_folders().ok()).unwrap_or_default()
+}
+
+/// Lets agents send files from `folder` without asking, or says in the app why
+/// it can't be one of those.
+pub fn add_send_folder(folder: &Path) {
+    use nectarlink_actions::folders::{Refused, add, choose};
+
+    let Some(a) = agents() else { return };
+    let added = match choose(folder) {
+        Ok(folder) => add(a.gateway.store(), &folder).map_err(|e| {
+            tracing::warn!(error = %e, "can't save a folder agents may send from");
+            crate::i18n::tr!("Agents", "The folder couldn't be saved. Try again.")
+        }),
+        Err(Refused::NotAFolder) => Err(crate::i18n::tr!("Agents", "That folder isn't there any more.")),
+        Err(Refused::Network) => {
+            Err(crate::i18n::tr!("Agents", "Choose a folder on this PC, not one on the network."))
+        }
+        Err(Refused::Private) => {
+            Err(crate::i18n::tr!("Agents", "That folder holds keys or logins, so agents can't use it."))
+        }
+        Err(Refused::TooWide) => {
+            Err(crate::i18n::tr!("Agents", "That's too much to share. Choose a folder inside it."))
+        }
+    };
+    match added {
+        Ok(()) => core_host::host().hub.changed(Changes::AGENTS),
+        Err(why) => crate::bridge::app::show_message(why),
+    }
+}
+
+/// Agents ask again before they send a file from `folder`.
+pub fn remove_send_folder(folder: &Path) {
+    let Some(a) = agents() else { return };
+    if let Err(e) = a.gateway.store().remove_send_folder(folder) {
+        tracing::warn!(error = %e, "can't remove a folder agents may send from");
+    }
+    core_host::host().hub.changed(Changes::AGENTS);
+}
+
 /// The newest activity, of every agent or only of `client`.
 pub fn activity(client: Option<&str>, limit: usize) -> Vec<nectarlink_actions::Activity> {
     agents().and_then(|a| a.gateway.store().activity(client, limit).ok()).unwrap_or_default()

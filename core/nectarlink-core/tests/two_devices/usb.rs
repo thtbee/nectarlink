@@ -639,6 +639,14 @@ struct MockAdbServer {
 
 impl MockAdbServer {
     async fn start(initial_devices: &str, probe_phone: nectarlink_core::DeviceId) -> Self {
+        Self::answering(initial_devices, move |_| Some(probe_phone.to_string())).await
+    }
+
+    /// An adb whose phone answers `content query` for a URI with the device ID `probe` gives.
+    async fn answering(
+        initial_devices: &str,
+        probe: impl Fn(&str) -> Option<String> + Send + Sync + 'static,
+    ) -> Self {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
         async fn read_frame(stream: &mut tokio::net::TcpStream) -> Option<String> {
@@ -657,6 +665,7 @@ impl MockAdbServer {
         let (devices_tx, devices_rx) = tokio::sync::watch::channel(initial_devices.to_owned());
         let helper_closed = Arc::new(tokio::sync::Notify::new());
         let helper_closed_srv = helper_closed.clone();
+        let probe = Arc::new(probe);
 
         let task = tokio::spawn(async move {
             loop {
@@ -664,6 +673,7 @@ impl MockAdbServer {
                 let commands = commands_srv.clone();
                 let mut rx = devices_rx.clone();
                 let helper_closed = helper_closed_srv.clone();
+                let probe = probe.clone();
                 tokio::spawn(async move {
                     let Some(cmd) = read_frame(&mut socket).await else { return };
                     commands.lock().unwrap().push(cmd.clone());
@@ -701,7 +711,11 @@ impl MockAdbServer {
                                 let out = "[app.nectarlink.adbprobe]:\n  Provider{abc app.nectarlink/.usb.AdbProbeProvider}\n";
                                 let _ = socket.write_all(out.as_bytes()).await;
                             } else if shell_cmd.starts_with("content query ") {
-                                let out = format!("Row: 0 phone={probe_phone}\n");
+                                let uri = shell_cmd.rsplit(' ').next().unwrap_or_default();
+                                let out = match probe(uri) {
+                                    Some(phone) => format!("Row: 0 phone={phone}\n"),
+                                    None => "No result found.\n".to_owned(),
+                                };
                                 let _ = socket.write_all(out.as_bytes()).await;
                             } else if shell_cmd.contains("app_process /system/bin") {
                                 let _ = socket.write_all(b"ready 41234\n").await;
@@ -816,6 +830,101 @@ async fn elevated_over_wireless_adb_is_refused_when_probe_names_another_device()
     assert!(!recorded.iter().any(|c| c.contains("app_process")), "{recorded:?}");
 
     pc.node.shutdown().await;
+    phone.node.shutdown().await;
+    other.node.shutdown().await;
+}
+
+/// What the phone's provider does with `content://app.nectarlink.adbprobe/usb/<pc>/<nonce>`
+/// from its shell.
+fn phones_provider(phone: &TestDevice) -> impl Fn(&str) -> Option<String> + Send + Sync + 'static + use<> {
+    let node = phone.node.clone();
+    move |uri: &str| {
+        let mut parts = uri.strip_prefix("content://app.nectarlink.adbprobe/usb/")?.split('/');
+        node.allow_usb_pairing(parts.next()?, parts.next()?)
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_whose_adb_reaches_the_phone_shows_it() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    // Another phone is in that adb too, and answers for itself.
+    let adb =
+        MockAdbServer::answering("OTHER1\tunauthorized\nPIXEL9\tdevice\n", phones_provider(&phone)).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+
+    let shown = with_timeout("proof", phone.node.has_adb_access(pc_id)).await;
+    assert!(matches!(shown, Ok(true)), "{shown:?}");
+    let asked = |of: &str| {
+        let recorded = adb.commands.lock().unwrap().clone();
+        recorded.iter().filter(|c| c.starts_with(of)).cloned().collect::<Vec<_>>()
+    };
+    let first = asked("shell:content query ");
+    assert!(first.iter().all(|c| c.contains(&pc_id.to_string())), "made out to that PC: {first:?}");
+    assert!(asked("host:transport:OTHER1").is_empty(), "adb isn't allowed on that one");
+
+    // A new code each time.
+    assert!(matches!(phone.node.has_adb_access(pc_id).await, Ok(true)));
+    let again = asked("shell:content query ");
+    assert_eq!(again.len(), first.len() * 2);
+    assert!(!first.contains(again.last().unwrap()));
+
+    // Nothing is asked while no computer could be on this phone's adb.
+    phone.platform.adb_off.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(matches!(phone.node.has_adb_access(pc_id).await, Ok(false)));
+    assert_eq!(asked("shell:content query ").len(), again.len());
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_a_pc_says_about_its_adb_isnt_believed() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let phone_id = phone.node.device_id();
+    // Says it's the phone, as that PC would if it only pretended: the phone got no code.
+    let adb = MockAdbServer::start("PIXEL9\tdevice\n", phone_id).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let shown = with_timeout("proof", phone.node.has_adb_access(pc_id)).await;
+    assert!(matches!(shown, Ok(false)), "{shown:?}");
+
+    // A code made out to another PC doesn't count for this one.
+    let other = nectarlink_core::DeviceId([7; 32]).to_string();
+    let node = phone.node.clone();
+    let elsewhere = MockAdbServer::answering("PIXEL9\tdevice\n", move |uri| {
+        node.allow_usb_pairing(&other, uri.rsplit('/').next()?)
+    })
+    .await;
+    let mut second = start_pc_with_adb(elsewhere.addr).await;
+    pair_qr(&mut second, &mut phone).await;
+    let shown = with_timeout("proof", phone.node.has_adb_access(second.node.device_id())).await;
+    assert!(matches!(shown, Ok(false)), "{shown:?}");
+
+    pc.node.shutdown().await;
+    second.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_without_the_phone_in_its_adb_shows_nothing() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let other = device("other-phone", DeviceKind::Phone).await;
+    let adb = MockAdbServer::answering("PIXEL9\tdevice\n", phones_provider(&other)).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let shown = with_timeout("proof", phone.node.has_adb_access(pc.node.device_id())).await;
+    assert!(matches!(shown, Ok(false)), "{shown:?}");
+
+    // A PC that doesn't use adb, or is older, isn't even asked.
+    let mut plain = device("pc", DeviceKind::Desktop).await;
+    pair_qr(&mut plain, &mut phone).await;
+    assert!(matches!(phone.node.has_adb_access(plain.node.device_id()).await, Ok(false)));
+
+    pc.node.shutdown().await;
+    plain.node.shutdown().await;
     phone.node.shutdown().await;
     other.node.shutdown().await;
 }

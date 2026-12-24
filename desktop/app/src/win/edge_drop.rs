@@ -82,6 +82,8 @@ const HOVER_ALPHA: u8 = 110;
 
 const STRIP_WIDTH_PX: i32 = 4;
 const PHONE_STRIP_DIP: i32 = 8;
+/// Thinner along the top, where a maximized window takes drops of its own.
+const PHONE_TOP_STRIP_DIP: i32 = 4;
 // Logical size of EdgeDropWindow.qml, before Qt processes a monitor DPI change.
 const PILL_WINDOW_W_LOGICAL: i32 = 296;
 const PILL_WINDOW_H_LOGICAL: i32 = 64;
@@ -251,9 +253,11 @@ fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<A
     }
 
     let strip = Arc::new(Mutex::new(None));
+    let refused = Arc::new(AtomicBool::new(false));
     let target: IDropTarget = EdgeDropTarget {
         hwnd: hwnd.0 as isize,
         strip: Arc::clone(&strip),
+        refused: Arc::clone(&refused),
         entered: Mutex::new(None),
         cancelled: Arc::clone(&cancelled),
     }
@@ -283,7 +287,7 @@ fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<A
     let tid = unsafe { GetCurrentThreadId() };
     let published = ready.send(Some(tid)).is_ok();
     if published {
-        pump_drag_messages(hwnd, &strip, &cancelled);
+        pump_drag_messages(hwnd, &strip, &refused, &cancelled);
     }
 
     TRIGGER_HWND.store(0, Ordering::Release);
@@ -356,7 +360,12 @@ unsafe extern "system" fn trigger_wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM,
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }
 
-fn pump_drag_messages(hwnd: HWND, strip: &Mutex<Option<Strip>>, cancelled: &AtomicBool) {
+fn pump_drag_messages(
+    hwnd: HWND,
+    strip: &Mutex<Option<Strip>>,
+    refused: &AtomicBool,
+    cancelled: &AtomicBool,
+) {
     // SAFETY: the out-of-context callback runs on this STA's message pump.
     let hook = unsafe {
         SetWinEventHook(
@@ -384,7 +393,7 @@ fn pump_drag_messages(hwnd: HWND, strip: &Mutex<Option<Strip>>, cancelled: &Atom
                 let dragging = drag_in_progress(source_thread);
                 if !dragging {
                     leave_pill();
-                    update_strip(hwnd, strip, None);
+                    update_strip(hwnd, strip, strip_wanted(false, refused, strip_for_drag));
                 } else {
                     if IN_DROP_SESSION.load(Ordering::Acquire)
                         && (!ENABLED_IN_SETTINGS.load(Ordering::Relaxed)
@@ -395,7 +404,7 @@ fn pump_drag_messages(hwnd: HWND, strip: &Mutex<Option<Strip>>, cancelled: &Atom
                         update_strip(hwnd, strip, None);
                     }
                     if !IN_DROP_SESSION.load(Ordering::Acquire) {
-                        update_strip(hwnd, strip, strip_for_drag());
+                        update_strip(hwnd, strip, strip_wanted(true, refused, strip_for_drag));
                     }
                 }
                 // Poll only during a drag, or as a fallback if the hook failed.
@@ -556,6 +565,31 @@ struct Strip {
     dpi: u32,
 }
 
+/// The strip to show now, from `strip`: none once this drag was `refused`, as
+/// the strip would keep it from the window below, and none without a drag,
+/// which is when the next one gets its own chance.
+fn strip_wanted(
+    dragging: bool,
+    refused: &AtomicBool,
+    strip: impl FnOnce() -> Option<Strip>,
+) -> Option<Strip> {
+    if !dragging {
+        refused.store(false, Ordering::Relaxed);
+        return None;
+    }
+    if refused.load(Ordering::Relaxed) { None } else { strip() }
+}
+
+/// Whether the top edge, which `strip` is along, is a window's at the column
+/// `x`: its tabs or title take the drop there, not the phone.
+fn is_a_windows(strip: &Strip, x: i32) -> bool {
+    let Mode::Phone(_, pointer_flow::Side::Top) = strip.mode else { return false };
+    let x = x.clamp(strip.rect.left, (strip.rect.right - 1).max(strip.rect.left));
+    let screen = pointer_hooks::screen_at(x, strip.rect.top);
+    // Under the strip, which covers the edge itself.
+    pointer_hooks::at_the_top(screen, x, strip.rect.bottom) != pointer_flow::AtTop::Nothing
+}
+
 fn strip_for_drag() -> Option<Strip> {
     let (x, y) = pointer_hooks::cursor()?;
     let pt = POINT { x, y };
@@ -570,15 +604,27 @@ fn strip_for_drag() -> Option<Strip> {
     let work = info.rcWork;
     let dpi = monitor_dpi(monitor);
     let phone = pointer_hooks::phone_drop_target().and_then(|(device, side)| {
+        // With a screen above this one, its top edge leads there.
+        let screen =
+            pointer_flow::Bounds { left: mon.left, top: mon.top, right: mon.right, bottom: mon.bottom };
+        if side.is_level() && !pointer_flow::faces_up(&pointer_hooks::screens(), screen) {
+            return None;
+        }
         let rect = phone_strip(pointer_hooks::desktop(), mon, work, side, dpi)?;
-        Some(Strip { mode: Mode::Phone(device, side), rect, work, dpi })
+        let strip = Strip { mode: Mode::Phone(device, side), rect, work, dpi };
+        (!is_a_windows(&strip, x)).then_some(strip)
     });
     let standalone = if standalone_enabled() { standalone_strip(mon, work, pt.y, dpi) } else { None };
     // Both modes can be available on opposite sides. Keep one window on the
     // nearer edge, with the phone taking precedence when they share an edge.
     match (phone, standalone) {
         (Some(phone), Some(standalone)) => {
-            let distance = |r: RECT| pt.x.abs_diff(pt.x.clamp(r.left, r.right - 1));
+            let level = matches!(phone.mode, Mode::Phone(_, side) if side.is_level());
+            let distance = |r: RECT| {
+                let across = pt.x.abs_diff(pt.x.clamp(r.left, r.right - 1));
+                // A strip along the top is over every column.
+                if level { across.max(pt.y.abs_diff(pt.y.clamp(r.top, r.bottom - 1))) } else { across }
+            };
             if distance(phone.rect) <= distance(standalone.rect) { Some(phone) } else { Some(standalone) }
         }
         _ => phone.or(standalone),
@@ -592,8 +638,13 @@ fn phone_strip(
     side: pointer_flow::Side,
     dpi: u32,
 ) -> Option<RECT> {
-    if mon.left >= mon.right || work.top >= work.bottom {
+    if mon.left >= mon.right || work.top >= work.bottom || work.left >= work.right {
         return None;
+    }
+    if side == pointer_flow::Side::Top {
+        // Not with a taskbar there.
+        let height = scale_for_dpi(PHONE_TOP_STRIP_DIP, dpi).clamp(1, work.bottom - work.top);
+        return (work.top == mon.top).then(|| RECT { bottom: work.top + height, ..work });
     }
     let width = scale_for_dpi(PHONE_STRIP_DIP, dpi).clamp(1, mon.right - mon.left);
     let (left, right) = match side {
@@ -991,6 +1042,8 @@ fn shift_held(grfkeystate: MODIFIERKEYS_FLAGS) -> bool {
 struct EdgeDropTarget {
     hwnd: isize,
     strip: Arc<Mutex<Option<Strip>>>,
+    /// The drag going on has nothing for a phone: the strip stays away until it ends.
+    refused: Arc<AtomicBool>,
     entered: Mutex<Option<Strip>>,
     cancelled: Arc<AtomicBool>,
 }
@@ -1011,7 +1064,7 @@ impl EdgeDropTarget {
                     && ENABLED_IN_SETTINGS.load(Ordering::Relaxed)
                     && side == current_side()
             }
-            Mode::Phone(..) => strip_contains(strip, point),
+            Mode::Phone(..) => strip_contains(strip, point) && !is_a_windows(&strip, point.x),
         };
         active.then_some(strip)
     }
@@ -1043,7 +1096,8 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
             let Some(effect) = (unsafe { pdweffect.as_mut() }) else {
                 return Err(DRAGDROP_E_INVALIDHWND.into());
             };
-            if !offer_copy(effect) || self.cancelled.load(Ordering::Acquire) {
+            let can_copy = offer_copy(effect);
+            if self.cancelled.load(Ordering::Acquire) {
                 return Ok(());
             }
             let Some(strip) = (*lock(&self.strip)).filter(|strip| strip_contains(*strip, pt)) else {
@@ -1055,10 +1109,20 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                 }
                 Mode::Phone(device, side) => pointer_hooks::phone_drop_target() == Some((device, side)),
             };
-            if !enabled
-                || !has_cf_hdrop(&pdataobj)
-                || !accepts_paths(strip.mode, &sendable(extract_dropped_paths(&pdataobj)))
-            {
+            if !enabled {
+                return Ok(());
+            }
+            // Text, a link, a tab: the window below gets it, for the rest of this drag.
+            let for_a_phone = can_copy
+                && has_cf_hdrop(&pdataobj)
+                && accepts_paths(strip.mode, &sendable(extract_dropped_paths(&pdataobj)));
+            if !for_a_phone {
+                self.refused.store(true, Ordering::Relaxed);
+            }
+            // The mouse can be over a window since the strip was put up; it's looked
+            // at again in a moment.
+            if !for_a_phone || is_a_windows(&strip, pt.x) {
+                update_strip(self.hwnd(), &self.strip, None);
                 return Ok(());
             }
             if *lock(&self.strip) != Some(strip) || self.cancelled.load(Ordering::Acquire) {
@@ -1142,11 +1206,12 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                             true
                         }
                         Mode::Phone(device, side) => {
-                            let x = match side {
-                                pointer_flow::Side::Left => strip.rect.left,
-                                pointer_flow::Side::Right => strip.rect.right - 1,
+                            let (x, y) = match side {
+                                pointer_flow::Side::Left => (strip.rect.left, pt.y),
+                                pointer_flow::Side::Right => (strip.rect.right - 1, pt.y),
+                                pointer_flow::Side::Top => (pt.x, strip.rect.top),
                             };
-                            pointer_hooks::queue_file_drop((device, side), x, pt.y, paths)
+                            pointer_hooks::queue_file_drop((device, side), x, y, paths)
                         }
                     }
                 };
@@ -1505,6 +1570,38 @@ mod tests {
         assert_eq!(phone_strip(desk, left, left_work, Side::Right, 144), None);
         assert_eq!(phone_strip(desk, right, right, Side::Left, 96), None);
         assert_eq!(phone_strip(desk, right, rect(0, 0, 1880, 1080), Side::Right, 96), None);
+        // Along the top of whichever screen it is, unless a taskbar is there.
+        assert_eq!(phone_strip(desk, left, left_work, Side::Top, 144), Some(rect(-1280, -300, 0, -294)));
+        assert_eq!(phone_strip(desk, right, right, Side::Top, 96), Some(rect(0, 0, 1920, 4)));
+        assert_eq!(phone_strip(desk, right, rect(0, 48, 1920, 1080), Side::Top, 96), None);
+    }
+
+    #[test]
+    fn a_refused_drag_has_the_edge_to_itself_until_it_ends() {
+        let strip = || {
+            let rect = RECT { left: 0, top: 0, right: 4, bottom: 1040 };
+            Some(Strip { mode: Mode::Standalone(Side::Left), rect, work: rect, dpi: 96 })
+        };
+        let refused = AtomicBool::new(false);
+        assert!(strip_wanted(true, &refused, strip).is_some());
+        refused.store(true, Ordering::Relaxed);
+        for _ in 0..3 {
+            assert!(strip_wanted(true, &refused, || panic!("not looked for either")).is_none());
+        }
+        assert!(strip_wanted(false, &refused, strip).is_none());
+        assert!(strip_wanted(true, &refused, strip).is_some(), "the next drag");
+    }
+
+    #[test]
+    fn only_the_top_edge_can_be_a_windows() {
+        let rect = RECT { left: 0, top: 0, right: 8, bottom: 1040 };
+        for mode in [
+            Mode::Standalone(Side::Left),
+            Mode::Phone(DeviceId([1; 32]), pointer_flow::Side::Left),
+            Mode::Phone(DeviceId([1; 32]), pointer_flow::Side::Right),
+        ] {
+            assert!(!is_a_windows(&Strip { mode, rect, work: rect, dpi: 96 }, 4));
+        }
     }
 
     #[test]
