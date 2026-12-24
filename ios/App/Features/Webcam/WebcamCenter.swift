@@ -235,8 +235,7 @@ final class WebcamCenter {
 
     func requested(_ request: WebcamRequest) {
         switch phase {
-        case .starting(let pc) where pc == request.pc: break
-        case .live(let pc) where pc == request.pc, .paused(let pc, _) where pc == request.pc:
+        case .starting(let pc) where pc == request.pc, .live(let pc) where pc == request.pc, .paused(let pc, _) where pc == request.pc:
             // It was allowed already: another camera or size of the same.
             guard choice != request.choice else { return }
             choice = request.choice
