@@ -147,8 +147,9 @@ impl ShareSender {
         self.0.stop();
     }
 
-    /// Ends the connection. Always, before the share sheet closes.
-    pub async fn close(&self) {
+    /// Ends the connection. Always, before the share sheet closes. (Not `close`: every object
+    /// has one of those in Kotlin.)
+    pub async fn disconnect(&self) {
         let sender = self.0.clone();
         let _ = run(async move {
             sender.close().await;
