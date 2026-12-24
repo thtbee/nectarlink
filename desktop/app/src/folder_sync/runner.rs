@@ -397,7 +397,18 @@ where
     let mut report = SyncReport::default();
     let matcher = rule.ignore_matcher();
     let started = Instant::now();
-    let mut phone = match list_phone_entries(node, peer, phone_folder, &matcher).await {
+    // On the first pass of a PC-to-phone rule, create a missing target folder
+    // on the phone just as `sync_now` creates a missing PC folder (#1717).
+    let list_result = match list_phone_entries(node, peer, phone_folder, &matcher).await {
+        Err(nectarlink_core::Error::NotFound) if rule.mode == MODE_PC_TO_PHONE && last_synced.is_empty() => {
+            match node.storage_mkdir(peer, phone_folder.to_owned()).await {
+                Ok(()) => list_phone_entries(node, peer, phone_folder, &matcher).await,
+                Err(err) => Err(err),
+            }
+        }
+        other => other,
+    };
+    let mut phone = match list_result {
         Ok(listed) => {
             report.listing = started.elapsed();
             listed
