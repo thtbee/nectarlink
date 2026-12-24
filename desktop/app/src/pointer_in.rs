@@ -313,7 +313,7 @@ pub fn clear_held_buttons() {
 pub fn leave(from: &DeviceId) {
     leave_with(from, let_go);
     crate::remote::forget_pointer_peer(*from);
-    crate::remote::forget_caps(*from);
+    crate::remote::forget_caps_soon(*from);
     let late = took().finish();
     if let Some(late) = late {
         slow_here(late);

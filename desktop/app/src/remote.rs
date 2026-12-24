@@ -561,23 +561,39 @@ fn put_caps_back(there: &crate::pointer_flow::CapsThere) {
     }
 }
 
-/// The mouse of `peer` comes or goes: this PC's Caps Lock is as it was again,
-/// and that keyboard's is asked anew.
+/// What `peer`'s keys did to Caps Lock here, taken off the record. Not while
+/// the lock screen shows, which takes no key from here: that's kept for when
+/// its mouse comes again.
+#[cfg(any(windows, target_os = "linux"))]
+fn take_caps(peer: DeviceId) -> Option<crate::pointer_flow::CapsThere> {
+    let known = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()).take_if(|(from, _)| *from == peer);
+    #[cfg(windows)]
+    let known = if known.is_some() && !platform::input::desktop_ready() {
+        *CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()) = known;
+        None
+    } else {
+        known
+    };
+    known.map(|(_, there)| there)
+}
+
+/// The mouse of `peer` comes: this PC's Caps Lock is as it was again, and that
+/// keyboard's is asked anew.
 pub(crate) fn forget_caps(peer: DeviceId) {
     #[cfg(any(windows, target_os = "linux"))]
-    {
-        let theirs = {
-            let mut there = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner());
-            there.take_if(|(from, _)| *from == peer)
-        };
-        let Some((_, there)) = theirs else { return };
-        // The lock screen takes no key from here: kept for when its mouse comes again.
-        #[cfg(windows)]
-        if !platform::input::desktop_ready() {
-            *CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()) = Some((peer, there));
-            return;
-        }
+    if let Some(there) = take_caps(peer) {
         put_caps_back(&there);
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let _ = peer;
+}
+
+/// The same as it goes, which the thread every event waits for can say, or the
+/// window's: Caps Lock takes a moment, so not on that one.
+pub(crate) fn forget_caps_soon(peer: DeviceId) {
+    #[cfg(any(windows, target_os = "linux"))]
+    if let Some(there) = take_caps(peer) {
+        nectarlink_core::threads::spawn("caps-lock-back", move || put_caps_back(&there));
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     let _ = peer;
