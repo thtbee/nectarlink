@@ -18,6 +18,8 @@ pub(super) struct Bluetooth {
     forgotten: Mutex<Vec<DeviceId>>,
     in_reach: AtomicBool,
     off: AtomicBool,
+    /// Takes its time to start.
+    slow: AtomicBool,
 }
 
 impl Doorbell for Bluetooth {
@@ -26,6 +28,9 @@ impl Doorbell for Bluetooth {
             return Err(NoBluetooth::Off);
         }
         self.shown.lock().unwrap().push(phone);
+        if self.slow.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_secs(2));
+        }
         Ok(())
     }
 
@@ -127,6 +132,26 @@ async fn a_pc_without_bluetooth_says_so() {
     pair_qr(&mut bare, &mut other).await;
     let none = with_timeout("an answer", other.node.doorbell_setup(bare.node.device_id())).await;
     assert!(matches!(none, Err(Error::Unsupported)), "{none:?}");
+}
+
+/// Each one takes a thread of the PC until its Bluetooth answers.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_flood_of_setups_takes_only_so_much() {
+    let (_pc, phone, bluetooth, pc_id, _) = paired().await;
+    eventually("the iPhone connected", || phone.node.session_epoch(&pc_id).is_some()).await;
+    bluetooth.slow.store(true, Ordering::SeqCst);
+    let asked: Vec<_> = (0..60)
+        .map(|_| {
+            let node = phone.node.clone();
+            tokio::spawn(async move { node.doorbell_setup(pc_id).await.is_ok() })
+        })
+        .collect();
+    let mut given = 0;
+    for one in asked {
+        given += usize::from(with_timeout("an answer", one).await.unwrap());
+    }
+    assert!((1..=32).contains(&given), "{given}");
+    assert_eq!(bluetooth.shown.lock().unwrap().len(), given);
 }
 
 /// While it's set up, the iPhone gets a ring for its hello and knows by it that

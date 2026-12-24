@@ -542,16 +542,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     let peer = session.peer;
     match env.t.as_str() {
         types::DOORBELL_SETUP => {
-            let (shared, session, id) = (shared.clone(), session.clone(), env.id);
-            // Starting Bluetooth can take seconds: other messages don't wait for it.
-            tokio::spawn(async move {
-                let offered = tokio::task::spawn_blocking(move || shared.offer_doorbell(&peer)).await;
-                let reply = match offered {
-                    Ok(reply) => reply,
-                    Err(_) => Envelope::error(ErrorCode::Internal, "no doorbell"),
-                };
-                let _ = session.send(reply.reply_to(id)).await;
-            });
+            let shared = shared.clone();
+            let offered = tokio::task::spawn_blocking(move || shared.offer_doorbell(&peer)).await;
+            let reply = offered.unwrap_or_else(|_| Envelope::error(ErrorCode::Internal, "no doorbell"));
+            session.send(reply.reply_to(env.id)).await?;
         }
         types::DOORBELL_FORGET => {
             let shared_ = shared.clone();
