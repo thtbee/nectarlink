@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- Assistive apps that press a switch change the setting too
+  辅助应用按下开关时，设置现在也会保存
 - Persian texts put names and numbers where they belong
   波斯语界面中的名称和数字现在显示在正确位置
 - An AI agent that can't use a phone's storage says which switch to turn on

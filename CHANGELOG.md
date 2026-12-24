@@ -385,6 +385,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Assistive apps that press a switch change the setting too.** In the PC app, the switch showed on and nothing
+  was saved. Toggling it, as most screen readers do, already worked.
 - **Persian texts put names and numbers where they belong.** A PC's name in a file transfer's notification could
   end up in the wrong place, in Arabic too. The battery on device buttons, the number of devices, the pairing
   code, and sizes and speeds are in Persian digits.
