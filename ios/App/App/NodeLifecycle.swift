@@ -111,10 +111,12 @@ final class NodeLifecycle {
         _ = try await model.runningNode()
     }
 
-    /// Something needs the core with the app not on screen: iOS gave it time.
-    func workBegan() {
+    /// Something needs the core with the app not on screen: iOS gave it time. Returns once the
+    /// core runs or can't.
+    func workBegan() async {
         blocked = false
         settle()
+        await settling?.value
     }
 
     /// What held the core awake is over.
