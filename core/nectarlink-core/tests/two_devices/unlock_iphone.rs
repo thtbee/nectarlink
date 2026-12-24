@@ -175,6 +175,43 @@ async fn a_lock_screen_that_waits_asks_an_iphone_once_its_app_is_open() {
     assert_eq!(signs(&phone), 3);
 }
 
+/// The app is opened again before Face ID from before is gone: nobody refused anything, so
+/// the lock screen goes on asking until the iPhone can.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prompt_still_closing_is_not_a_refusal() {
+    let (pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    let key = linux_enrolled(&pc, phone_id).await;
+    phone.platform.linux_prompt_closes_ms.store(2500, Ordering::SeqCst);
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (_resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_signing_pause.lock().unwrap() = Some((started, wait_resume));
+    let ask = challenge(pc_id, phone_id, 1);
+    let node = pc.node.clone();
+    let waiting = tokio::spawn(async move { node.linux_unlock_sign_when_awake(ask).await });
+    with_timeout("Face ID is up", wait_started).await.unwrap();
+    phone.node.suspend(Duration::from_secs(4)).await;
+    phone.node.resume().await;
+    let signature = with_timeout("the iPhone signs", waiting).await.unwrap().unwrap();
+    key.verify(&ask.signing_bytes(), &signature).unwrap();
+    assert_eq!(signs(&phone), 2, "one Face ID at a time, and no more than it needed");
+}
+
+/// What the iPhone's owner says no to isn't asked again, and neither is one its system
+/// closed while the app stays open.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_on_the_iphone_is_final() {
+    let (pc, phone, pc_id, phone_id) = paired(&[linux_unlock::PC]).await;
+    linux_enrolled(&pc, phone_id).await;
+    for (i, answer) in [FakeKeystore::Declines, FakeKeystore::Dismissed].into_iter().enumerate() {
+        *phone.platform.unlock_answer.lock().unwrap() = answer;
+        let ask = pc.node.linux_unlock_sign_when_awake(challenge(pc_id, phone_id, i as u8));
+        let answer = with_timeout("an answer", ask).await;
+        assert!(matches!(answer, Err(Error::Denied)), "{answer:?}");
+        assert_eq!(signs(&phone), i + 1);
+    }
+    assert!(!pc.node.is_asleep(&phone_id));
+}
+
 /// What ends the wait: the password typed at the PC (the lock screen closes its line),
 /// and unlocking turned off.
 #[tokio::test(flavor = "multi_thread")]

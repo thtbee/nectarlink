@@ -137,6 +137,8 @@ pub(super) struct RecordingPlatform {
     pub(super) linux_unlock_keys: Mutex<std::collections::HashMap<(nectarlink_core::DeviceId, u32), Vec<u8>>>,
     pub(super) linux_enrollment_pause: Mutex<Option<LinuxUnlockPause>>,
     pub(super) linux_signing_pause: Mutex<Option<LinuxUnlockPause>>,
+    /// How long a Linux prompt that was taken back takes to close, in ms.
+    pub(super) linux_prompt_closes_ms: std::sync::atomic::AtomicU64,
     pub(super) linux_forget_pause: Mutex<Option<LinuxUnlockPause>>,
     pub(super) phone_toggles: Mutex<Vec<(String, nectarlink_core::PhoneToggleValue)>>,
     pub(super) proximity_asks: Mutex<Vec<String>>,
@@ -1137,7 +1139,10 @@ impl Platform for RecordingPlatform {
         let key = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8, &rng).unwrap();
         let signature = key.sign(&rng, transcript).unwrap().as_ref().to_vec();
         drop(keys);
-        wait_for_linux_biometric(&self.linux_signing_pause, attempt)?;
+        wait_for_linux_biometric(&self.linux_signing_pause, attempt).inspect_err(|_| {
+            let ms = self.linux_prompt_closes_ms.load(std::sync::atomic::Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(ms));
+        })?;
         Ok(signature)
     }
 
