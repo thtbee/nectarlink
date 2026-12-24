@@ -23,10 +23,31 @@ printf '%s\n' "${tests[@]}"
 runs=("$products"/*.xctestrun)
 [ -f "${runs[0]}" ] || { echo "no .xctestrun in $products" >&2; exit 1; }
 
+# While a test looks for something, XCTest writes several lines to the app's log for each
+# value it reads, and xcodebuild takes them off the console slowly. On a busy Mac the app then
+# waits for the console until the test gives up. So the app under test logs nothing here.
+plutil -replace NectarLinkUITests.UITargetAppEnvironmentVariables.OS_ACTIVITY_MODE -string disable "${runs[0]}"
+
 # shellcheck source=ios/scripts/simulator.sh
 source scripts/simulator.sh
 simulator_start
 simulator_wait
+
+# Now and then the first look at a screen never gets an answer, on a page that's fine
+# otherwise. What the app is doing right then tells whether it hangs or the simulator does.
+(
+    seen=0
+    while sleep 5; do
+        now=$(grep -c '(retry 1)' "$out/ui-tests.log" 2>/dev/null) || continue
+        [ "$now" -gt "$seen" ] || continue
+        seen=$now
+        # In the simulator, the app is a program of this Mac.
+        app=$(pgrep -nf '/NectarLink.app/NectarLink') || continue
+        sample "$app" 3 -file "$out/hang-$now.log" >/dev/null 2>&1 || true
+    done
+) &
+watcher=$!
+trap 'kill "$watcher" 2>/dev/null || true' EXIT
 
 status=0
 xcode ui-tests test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
