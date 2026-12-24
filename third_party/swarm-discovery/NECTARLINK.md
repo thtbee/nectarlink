@@ -38,7 +38,8 @@ answers, and PCs and Android phones would find each other later or not at all.
 So `heard.rs` keeps them apart. They aren't in the swarm's size, don't count as answers,
 and hold for as long as they say themselves (two minutes at most) instead of for a number
 of the swarm's rounds. At most 256 are kept, and at most 8 taken from one packet.
-The swarm's own members are kept up to 4,096, which upstream doesn't limit.
+The swarm's own members are kept up to 4,096, which upstream doesn't limit. Of any more is
+told each time they're heard, but not when they're gone.
 
 ## Updating
 

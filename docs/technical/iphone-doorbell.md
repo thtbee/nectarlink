@@ -123,3 +123,7 @@ Nothing below is proven yet.
 | 17 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`) |
 | 18 | After an update of the app from the App Store the doorbell still wakes it | `willRestoreState` |
 | 19 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |
+| 20 | After a restart, unlocked once and the app not opened, a ring wakes it | `Stage` in `NectarLinkApp.swift`, which builds the app after the first unlock |
+| 21 | A doorbell that ended before iOS listed the app's accessories: the PC goes from Settings at the next start, and iOS's own list shows it again at the next setup | `activated` in `AccessoryRadio.swift` |
+| 22 | Windows: a paired iPhone that walks away without a word is noticed, and "Wake" says at once that it isn't near | `SubscribedClientsChanged` in `windows/doorbell.rs`; `SessionStatusChanged` beside it |
+| 23 | macOS takes the service with a protected characteristic that's only notified | `mac_doorbell.mm`, the permissions of the ring |
