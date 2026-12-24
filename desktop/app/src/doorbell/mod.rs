@@ -46,6 +46,8 @@ trait Keys: Send + Sync {
     fn whose(&self, hello: &[u8]) -> Option<DeviceId>;
     /// Whether any iPhone has it set up.
     fn any(&self) -> bool;
+    /// This iPhone can be rung from now on.
+    fn ready(&self, phone: &DeviceId);
 }
 
 impl Keys for Node {
@@ -56,6 +58,10 @@ impl Keys for Node {
     fn any(&self) -> bool {
         self.paired_devices().unwrap_or_default().iter().any(|d| self.doorbell_is_set(&d.id))
     }
+
+    fn ready(&self, phone: &DeviceId) {
+        self.doorbell_ready(phone);
+    }
 }
 
 /// Starts the Bluetooth service.
@@ -64,6 +70,8 @@ type Serve = Box<dyn Fn(Arc<dyn Desk>) -> Result<Box<dyn Bell>, CantServe> + Sen
 enum Job {
     /// Something changed: see whether the service is wanted and works.
     Look,
+    /// This iPhone said hello, and hears that it was taken about now.
+    Ready(DeviceId),
     /// This iPhone sets it up: be found, and say whether that works.
     Show(DeviceId, Sender<Result<(), NoBluetooth>>),
     #[cfg(test)]
@@ -223,6 +231,7 @@ fn look_after(doorbells: &Arc<Doorbells>, serve: &Serve, inbox: &Receiver<Job>) 
         };
         match job {
             Ok(Job::Look) | Err(RecvTimeoutError::Timeout) => {}
+            Ok(Job::Ready(phone)) => doorbells.keys.ready(&phone),
             Ok(Job::Show(phone, answer)) => {
                 let _ = answer.send(doorbells.show_for(phone, serve));
             }
@@ -245,6 +254,8 @@ impl Desk for Doorbells {
             now.setting_up.take_if(|(who, _)| *who == phone).is_some()
         };
         tracing::info!(phone = %phone.short(), set_up, "an iPhone is at the doorbell");
+        // Not from here: the iPhone waits for its answer.
+        self.job(Job::Ready(phone));
         if set_up {
             // Found: nobody else needs to be able to.
             self.job(Job::Look);
@@ -265,6 +276,10 @@ impl Desk for Doorbells {
     }
 
     fn may_pair(&self, code: &str) -> bool {
+        // Without a number nobody can tell whose device it is.
+        if code.is_empty() {
+            return false;
+        }
         let (answer, answered) = mpsc::channel();
         {
             let mut now = self.now();
@@ -325,7 +340,14 @@ impl Doorbell for Hand {
     }
 
     fn forget(&self, phone: DeviceId) {
-        self.0.now().here.remove(&phone);
+        {
+            let mut now = self.0.now();
+            now.here.remove(&phone);
+            // Its setup is over too: nobody needs to find this PC any more.
+            if now.setting_up.take_if(|(who, _)| *who == phone).is_some() {
+                now.question = None;
+            }
+        }
         self.0.job(Job::Look);
         (self.0.changed)();
     }
