@@ -368,7 +368,7 @@ internal class PhonePlatform(
             appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
             return appWindows.close(pcId, session)
         }
-        Elevated.liftFingers(null)
+        PcInput.liftFingers()
         onKeyboardFromPc(pcId, false)
         MirrorRequests.dismiss(context, pcId)
         MirrorService.stop(pcId)
@@ -412,10 +412,10 @@ internal class PhonePlatform(
 
     override fun pointerLeave(pcId: String) {
         // A PC lost while it dragged with a finger never lifts it.
-        if (PcInput.pointerLeft(pcId)) Elevated.liftFingers(null)
+        if (PcInput.pointerLeft(pcId)) PcInput.liftFingers()
         app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(pcId)
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, false)
-        Elevated.pointerStop()
+        PcInput.stopPointer()
     }
 
     // Another phone using this tablet as its touchpad and keyboard target (#651);

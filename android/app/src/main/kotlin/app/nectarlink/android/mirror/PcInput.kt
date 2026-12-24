@@ -54,8 +54,12 @@ internal object PcInput {
     @Volatile private var lastTapFrom: String? = null
     @Volatile private var lastToastMs = 0L
 
-    /** The fingers a PC has down on the phone's screen. */
-    private val fingersDown: MutableSet<UByte> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** The fingers PCs have down on the phone's screen, each with its PC. */
+    private val fingersDown: MutableMap<UByte, String> = java.util.concurrent.ConcurrentHashMap()
+
+    /** The PC whose mouse holds a button down here, and the one whose controller isn't at rest. */
+    @Volatile private var mouseHeldBy: String? = null
+    @Volatile private var padHeldBy: String? = null
 
     /** NectarLink's screens in front on the phone's own display. */
     private val ownScreens = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>())
@@ -95,8 +99,22 @@ internal object PcInput {
      */
     fun sharingEnded(context: Context, pcId: String) {
         if (mayControl(context, pcId) || !pointerLeft(pcId)) return
-        Elevated.liftFingers(null)
+        liftFingers()
         AssistOnDemand.pointer(context, pcId, false)
+        stopPointer()
+    }
+
+    /** Lifts every finger PCs hold down here. A tap ends as its finger lifts, so it counts as one then. */
+    fun liftFingers() {
+        fingersDown.values.forEach(::tapped)
+        fingersDown.clear()
+        Elevated.liftFingers(null)
+    }
+
+    /** Takes the PC's pointer away, with any button it holds. */
+    fun stopPointer() {
+        mouseHeldBy?.let(::tapped)
+        mouseHeldBy = null
         Elevated.pointerStop()
     }
 
@@ -117,10 +135,13 @@ internal object PcInput {
         if (touch?.action == TouchPhase.UP) {
             fingersDown -= touch.pointer
         } else if (touch?.action == TouchPhase.DOWN && verdict == Verdict.TAKE) {
-            fingersDown += touch.pointer
+            fingersDown[touch.pointer] = pcId
         }
+        // A button of a controller acts as it's let go.
+        val letGo = isAtRest(input) && padHeldBy != null
+        if (input is MirrorInputEvent.Gamepad && verdict == Verdict.TAKE) padHeldBy = pcId.takeUnless { isAtRest(input) }
         when (verdict) {
-            Verdict.TAKE -> if (presses(input)) pressed(context, pcId, hasAdb, moving = touch?.action == TouchPhase.MOVE)
+            Verdict.TAKE -> if (presses(input) || letGo) pressed(context, pcId, hasAdb, moving = touch?.action == TouchPhase.MOVE)
             Verdict.OWN_SCREEN -> heldBack(context, pcId)
             Verdict.NOT_SHARED -> Unit
         }
@@ -129,17 +150,17 @@ internal object PcInput {
 
     /**
      * The mouse [buttons] the pointer of [pcId] may press now: none on NectarLink's own screens,
-     * unless that PC has USB debugging access to this phone.
+     * unless that PC has USB debugging access to this phone. Letting a button go counts as a
+     * press too, however long it was held: that's when Android clicks.
      */
     fun buttons(context: Context, pcId: String, buttons: Int): Int {
-        if (buttons == 0) return 0
         val hasAdb = PcAdbAccess.holds(pcId)
-        if (ownScreenInFront() && !hasAdb) {
-            heldBack(context, pcId)
-            return 0
-        }
-        pressed(context, pcId, hasAdb)
-        return buttons
+        val refused = buttons != 0 && ownScreenInFront() && !hasAdb
+        val taken = if (refused) 0 else buttons
+        if (taken != 0 || mouseHeldBy != null) pressed(context, pcId, hasAdb)
+        mouseHeldBy = pcId.takeIf { taken != 0 }
+        if (refused) heldBack(context, pcId)
+        return taken
     }
 
     /**
@@ -147,11 +168,18 @@ internal object PcInput {
      * unless the PC [hasAdb]. That is asked again while the PC goes on, [moving] a finger aside.
      */
     private fun pressed(context: Context, pcId: String, hasAdb: Boolean, moving: Boolean = false) {
-        if (!hasAdb) {
-            lastTapMs = SystemClock.elapsedRealtime()
-            lastTapFrom = pcId
-        }
+        if (!hasAdb) noteTap(pcId)
         if (!moving) PcAdbAccess.refresh(context, pcId)
+    }
+
+    /** What [pcId] held down here is let go without it saying so. */
+    private fun tapped(pcId: String) {
+        if (!PcAdbAccess.holds(pcId)) noteTap(pcId)
+    }
+
+    private fun noteTap(pcId: String) {
+        lastTapMs = SystemClock.elapsedRealtime()
+        lastTapFrom = pcId
     }
 
     /**
