@@ -85,7 +85,7 @@ Item {
 
         // Time ran out: the question goes by itself, and nothing is answered.
         function test_the_question_goes_when_its_over() {
-            IphoneBluetooth.pairing = JSON.stringify({ device: "iphone", code: "" })
+            IphoneBluetooth.pairing = JSON.stringify({ device: "iphone", code: "000042" })
             const sheet = createTemporaryObject(sheetComponent, root)
             tryVerify(() => sheet.opened)
             IphoneBluetooth.pairing = "null"

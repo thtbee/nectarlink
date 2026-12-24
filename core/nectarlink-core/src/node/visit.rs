@@ -19,6 +19,8 @@ use crate::{QueueItem, QueueKind, QueueStatus};
 
 /// What one visit hands over at most. More takes longer than the system gives the app.
 pub const VISIT_BYTES: u64 = 2 * 1024 * 1024;
+/// What an iPhone answers to a transfer that's more than that: it goes on waiting.
+pub(crate) const LATER: &str = "DOORBELL_LATER";
 /// The longest a PC keeps a visit open, whatever the iPhone does.
 const HOSTED_FOR: Duration = Duration::from_secs(20);
 /// How long a visitor has to say what it wants.
@@ -288,7 +290,8 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     shared.visited(&peer);
     let (shared, visit) = (shared.clone(), visit.clone());
     tokio::spawn(async move {
-        for id in now {
+        let mut ended = false;
+        for id in &now {
             // Its app was opened meanwhile, so the rest goes over the session; its doorbell or
             // its pairing ended; or the connection is one that isn't allowed any more.
             if !visit.is_alive()
@@ -298,10 +301,21 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
             {
                 break;
             }
-            if !hand_over(&shared, &visit, &handing, &id).await {
-                // The iPhone closes it.
-                return;
+            if !hand_over(&shared, &visit, &handing, id).await {
+                ended = true;
+                break;
             }
+        }
+        let waits = |id: &String| {
+            let item = shared.store.get_queue_item(id);
+            matches!(item, Ok(Some((item, ..))) if item.status == QueueStatus::Waiting)
+        };
+        if (ended || !visit.is_alive()) && now.iter().any(waits) {
+            shared.visit_broke_off(&peer);
+        }
+        if ended {
+            // The iPhone closes it.
+            return;
         }
         // Closing doesn't wait for what's still on its way out, the answer above included:
         // once this one is answered the iPhone has it all.

@@ -63,8 +63,8 @@ pub(crate) use queue::*;
 pub use sleep::LanAnnouncement;
 pub(crate) use sleep::peer_sleeps;
 use sleep::*;
+pub(crate) use visit::{LATER, answer as answer_visit, enough as end_visit_soon};
 pub use visit::{VISIT_BYTES, Visit};
-pub(crate) use visit::{answer as answer_visit, enough as end_visit_soon};
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a peer has to confirm it read a transfer's cancel (see
