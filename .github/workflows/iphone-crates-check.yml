@@ -34,11 +34,11 @@ jobs:
       - name: Lints
         if: ${{ !cancelled() }}
         shell: bash
-        run: cargo clippy --locked --all-targets --all-features -p nectarlink-iphone-bt -p nectarlink-iphone-radio -p iphone-test -- -D warnings
+        run: cargo clippy --locked --all-targets --all-features -p nectarlink-iphone-bt -p nectarlink-iphone-radio -p nectarlink-iphone-texts -p iphone-test -- -D warnings
       - name: Tests
         if: ${{ !cancelled() }}
         shell: bash
-        run: cargo test --locked --no-fail-fast -p nectarlink-iphone-bt -p nectarlink-iphone-radio -p iphone-test
+        run: cargo test --locked --no-fail-fast -p nectarlink-iphone-bt -p nectarlink-iphone-radio -p nectarlink-iphone-texts -p iphone-test
       - name: What this machine's Bluetooth is
         if: ${{ !cancelled() && matrix.os == 'windows-latest' }}
         shell: bash

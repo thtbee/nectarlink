@@ -8,7 +8,7 @@ use std::{
 };
 
 use crate::{
-    fake::{ADDRESS, Iphone, pipe},
+    fake::{ADDRESS, How, Iphone, pipe},
     map::{Folder, Mailbox, hear, when},
     message,
     obex::{Client, Error, Header, To, headers},
@@ -363,6 +363,49 @@ fn it_says_why_there_are_none_and_comes_back() {
     kept.handle.retry();
     kept.is(State::On);
     assert_eq!(kept.changed().len(), 1, "that one is news");
+}
+
+/// It leaves in the middle of an answer, or stays and says nothing: what was
+/// asked for fails, and the next time it all works.
+#[test]
+fn an_iphone_that_goes_in_the_middle_holds_nothing_up() {
+    type Goes = fn(&mut How, bool);
+    let ways: [Goes; 2] = [|h, on| h.answers = !on, |h, on| h.cuts_lists = on];
+    for goes in ways {
+        let phone = Iphone::default();
+        phone.how(|h| (h.packet, h.patience) = (255, Duration::from_millis(200)));
+        for i in 0..30 {
+            phone.gets("Anna", "+1555", &format!("Text {i}"), &format!("20251224T1000{i:02}"));
+        }
+        let kept = Kept::new(&phone);
+        kept.is(State::On);
+        kept.changed();
+        phone.how(|h| goes(h, true));
+        kept.handle.look();
+        kept.is(State::Away);
+        let (done, went) = channel();
+        kept.handle.contacts(move |r| {
+            let _ = done.send(r.map(|c| c.len()));
+        });
+        let book = went.recv_timeout(WITHIN).expect("an answer, whatever it is");
+        assert!(matches!(book, Err(Failed::Away) | Ok(0)), "{book:?}");
+        phone.how(|h| goes(h, false));
+        assert_eq!(kept.sends("+1555", "Back again"), Ok(()));
+    }
+}
+
+/// Nobody waits for ever for something that was asked before the end.
+#[test]
+fn stopping_answers_everyone() {
+    let phone = Iphone::default();
+    let kept = Kept::new(&phone);
+    kept.is(State::On);
+    kept.handle.stop();
+    let (done, went) = channel::<Result<(), Failed>>();
+    kept.handle.send("+1555".into(), "x".into(), move |r| {
+        let _ = done.send(r);
+    });
+    assert_eq!(went.recv_timeout(WITHIN), Err(std::sync::mpsc::RecvTimeoutError::Disconnected));
 }
 
 /// Whoever keeps asking for something else doesn't hold up the texts.

@@ -96,6 +96,12 @@ pub struct How {
     /// It takes "read" and does it.
     pub marks_read: bool,
     pub shows_sent: bool,
+    /// False: it's connected and says nothing any more.
+    pub answers: bool,
+    /// It leaves after the first piece of a longer answer.
+    pub cuts_lists: bool,
+    /// How long the PC waits for an answer.
+    pub patience: Duration,
     /// The largest packet it takes and sends.
     pub packet: u16,
     /// How many characters of a text its list has.
@@ -110,6 +116,9 @@ impl Default for How {
             gives_book: true,
             marks_read: true,
             shows_sent: true,
+            answers: true,
+            cuts_lists: false,
+            patience: Duration::from_secs(2),
             packet: 1000,
             beginning: 40,
         }
@@ -316,7 +325,9 @@ impl Reach for FakeReach {
             return Err(ReachError::NotAllowed);
         }
         inside.opened.push(door);
-        let (ours, theirs) = pipe(Duration::from_secs(5));
+        let (ours, mut theirs) = pipe(inside.how.patience);
+        // The iPhone itself waits for as long as the PC wants.
+        theirs.wait = Duration::from_secs(3600);
         let (phone, turn) = (self.0.clone(), inside.turn);
         std::thread::spawn(move || Server { phone, turn, link: theirs, door, at: Vec::new() }.run());
         Ok(Box::new(ours))
@@ -337,6 +348,9 @@ impl Server {
     fn run(mut self) {
         let mut coming: Vec<Header> = Vec::new();
         while let Ok(packet) = read_packet(&mut self.link) {
+            while !self.phone.inside().how.answers {
+                std::thread::sleep(Duration::from_millis(5));
+            }
             if self.phone.inside().turn != self.turn {
                 return;
             }
@@ -422,6 +436,9 @@ impl Server {
                 return Ok(());
             }
             assert_eq!(read_packet(&mut self.link)?.code, 0x83, "it asks for the next piece");
+            if self.phone.inside().how.cuts_lists {
+                return Err(crate::obex::Error::Gone(io::ErrorKind::ConnectionReset));
+            }
         }
     }
 

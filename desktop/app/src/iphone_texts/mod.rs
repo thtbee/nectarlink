@@ -101,6 +101,8 @@ enum News {
     /// How it stands.
     State,
     Texts,
+    /// It can be asked from now on: what a page asked before was in vain.
+    Open,
     /// What's on disk.
     Save,
 }
@@ -122,25 +124,41 @@ impl Phones {
         self.all().get(phone)?.handle.clone()
     }
 
-    /// Turns it on for `phone`, whose Bluetooth address is `address`.
+    /// Turns it on for `phone`. What needs the system happens on a thread of its
+    /// own: this is called by the user's click and from async code, and neither
+    /// can wait for Bluetooth.
     fn add(self: &Arc<Self>, phone: DeviceId, saved: Saved) {
         let address = saved.address.clone();
         let old = self.all().insert(phone, Phone::new(saved));
         if let Some(handle) = old.and_then(|p| p.handle) {
             handle.stop();
         }
+        let this = self.clone();
+        nectarlink_core::threads::spawn("iphone-texts-open", move || this.open(phone, &address));
+    }
+
+    fn open(self: &Arc<Self>, phone: DeviceId, address: &str) {
         let Some(reach) = (self.reach)() else { return };
         let this = self.clone();
-        match runner::start(reach, &address, clock(), move |out| this.came(phone, out)) {
-            Ok(handle) => {
-                if let Some(p) = self.all().get_mut(&phone) {
-                    p.handle = Some(handle);
-                }
-                // Whether it gives its calls shows only by asking.
-                self.fetch_calls(phone, |_| {});
+        let handle = match runner::start(reach, address, clock(), move |out| this.came(phone, out)) {
+            Ok(handle) => handle,
+            Err(e) => return tracing::warn!(error = %e, "can't start reading an iPhone's texts"),
+        };
+        {
+            let mut all = self.all();
+            match all.get_mut(&phone) {
+                Some(p) if p.handle.is_none() && p.saved.address == address => p.handle = Some(handle),
+                // Turned off, or on anew, while this was opening.
+                _ => return handle.stop(),
             }
-            Err(e) => tracing::warn!(error = %e, "can't start reading an iPhone's texts"),
         }
+        // Whether it gives its calls shows only by asking.
+        self.fetch_calls(phone, |_| {});
+        if self.state(&phone) == State::On {
+            // It was quicker than this.
+            self.fetch_contacts(phone, |_| {});
+        }
+        (self.news)(phone, News::Open);
     }
 
     fn remove(&self, phone: &DeviceId) -> bool {
@@ -359,6 +377,12 @@ fn news(phone: DeviceId, what: News) {
         News::Texts => {
             if let Some(node) = core_host::node() {
                 node.iphone_texts_changed(phone, None);
+            }
+        }
+        News::Open => {
+            if let Some(node) = core_host::node() {
+                node.iphone_texts_changed(phone, None);
+                node.iphone_calls_changed(phone);
             }
         }
         News::Save => save(),
