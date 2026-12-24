@@ -36,8 +36,8 @@ cp "$shell/App.swift" "$here/stubs/AppFiles.swift" \
   $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,LinkInbox,NodeLifecycle,Arrivals,SnapshotWriter,PreviewModel}.swift \
   $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift $a/Platform/KeyVault.swift \
   $a/Features/Files/{OutgoingSources,PickedItems,WorkLedger,ContinuedRun,TransferWords,TransferNotices,SendJob,TransferCenter,ReceivedStore}.swift \
-  $a/Features/PCFiles/{PCFolder,PCFileFetcher,PCFilesPreview}.swift $a/Features/Watch/WatchOffer.swift $a/Features/Shortcuts/PCActionRunner.swift $a/Intents/PCAction.swift "$s/NectarLink/"
-cp ios/Tests/files/{WorkLedgerTests,OutgoingSourcesTests,TransferCenterTests,FilesLogicTests,PCFilesTests}.swift ios/Packages/NectarlinkShared/Tests/NectarlinkSharedTests/{Outbox,ItemTypes,ControlNotes}Tests.swift "$p/Tests/AppTests/"
+  $a/Features/Capture/CaptureCenter.swift $a/Features/PCFiles/{PCFolder,PCFileFetcher,PCFilesPreview}.swift $a/Features/Watch/WatchOffer.swift $a/Features/Shortcuts/PCActionRunner.swift $a/Intents/PCAction.swift "$s/NectarLink/"
+cp ios/Tests/files/{WorkLedgerTests,OutgoingSourcesTests,TransferCenterTests,FilesLogicTests,PCFilesTests,CaptureCenterTests}.swift ios/Packages/NectarlinkShared/Tests/NectarlinkSharedTests/{Outbox,ItemTypes,ControlNotes}Tests.swift "$p/Tests/AppTests/"
 cat >"$p/Tests/AppTests/Helpers.swift" <<'SWIFT'
 import Foundation
 @testable import NectarLink
@@ -72,6 +72,13 @@ def screen(t):
     return t
 edit(f"{app}/ScreenSource.swift", screen)
 edit(f"{app}/MirrorCenter.swift", lambda t: t.replace("if #available(iOS 27, *) { SystemScreenSource() } else { NoScreenSource() }", "NoScreenSource()"))
+sheet = open("ios/App/Features/Capture/CaptureSheet.swift", encoding="utf-8").read()
+words = sheet[sheet.index("enum CaptureWords {"):sheet.index("/// Apple's camera for one photo.")]
+open(f"{root}/{app}/CaptureWords.swift", "w").write('''import Foundation
+enum ScanDocument { static func time(at date: Date, in zone: TimeZone) -> String { "" } }
+@MainActor enum CameraAccess { static var now: CaptureCenter.Camera { .missing }; static var isAppOnScreen: Bool { true } }
+@MainActor enum CapturePreview { static func center() -> CaptureCenter? { nil } }
+''' + words)
 words = open("ios/App/Features/PCFiles/PCFilesScreen.swift", encoding="utf-8").read()
 open(f"{root}/{app}/PCFilesWords.swift", "w").write("import Foundation\nimport NectarlinkDesign\nimport UniformTypeIdentifiers\n" + words[words.index("enum PCFilesWords {"):])
 send = open("ios/App/Features/Files/SendSheets.swift", encoding="utf-8").read()
