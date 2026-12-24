@@ -483,10 +483,16 @@ impl Shared {
         wants.filter(|(_, until)| *until > Instant::now()).map(|(wants, _)| wants).unwrap_or_default()
     }
 
+    /// Whether an unlock could follow. Otherwise its owner would be asked to open the app for
+    /// one that's refused.
+    fn may_unlock_when_woken(&self, phone: &DeviceId) -> bool {
+        self.toggle_on(phone, crate::unlock::TOGGLE) && self.reconnects(phone)
+    }
+
     /// Rings `phone` so its owner can unlock this PC, which waits `within` for
     /// that. False when it can't be rung.
     pub(crate) fn call_for_unlock(&self, phone: &DeviceId, within: Duration) -> bool {
-        if !self.doorbell_is_set(phone) {
+        if !self.doorbell_is_set(phone) || !self.may_unlock_when_woken(phone) {
             return false;
         }
         let wants = Wants { ring: false, unlock: true };
@@ -501,6 +507,9 @@ impl Shared {
         }
         if !self.doorbell_is_set(&phone) {
             return Err(Error::Unsupported);
+        }
+        if wants.unlock && !self.may_unlock_when_woken(&phone) {
+            return Err(Error::Denied);
         }
         let mut events = self.subscribe();
         let now = Instant::now();
