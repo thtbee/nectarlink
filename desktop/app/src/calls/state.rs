@@ -80,6 +80,11 @@ pub fn can_dial(device: DeviceId) -> bool {
     })
 }
 
+/// Whether a feature can be used, with whatever limits.
+fn works(state: &FeatureState) -> bool {
+    matches!(state, FeatureState::Available | FeatureState::Partial { .. })
+}
+
 /// Packages whose notifications are about a phone call: the phone's dialer,
 /// its in-call screen and the telephony services (missed, ringing and ongoing
 /// calls).
@@ -93,9 +98,10 @@ pub fn is_dialer_app(app: &str) -> bool {
 
 /// Whether `device`'s call log can be shown here.
 pub fn log_available(device: DeviceId) -> bool {
-    core_host::host()
-        .hub
-        .read(|s| s.matrices.get(&device).and_then(|m| m.state("calls.log")) == Some(FeatureState::Available))
+    // An iPhone's, over Bluetooth, has its limits.
+    core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("calls.log")).is_some_and(|state| works(&state))
+    })
 }
 
 /// Opens the Calls page on `device` for a call's notification (a call that
@@ -189,7 +195,7 @@ pub fn on_event(event: &NodeEvent) {
                 show_in_progress(matrix.device, &call);
             }
             if Some(matrix.device) == page_device {
-                if matrix.state("calls.log") == Some(FeatureState::Available)
+                if matrix.state("calls.log").is_some_and(|state| works(&state))
                     && page_state(|s| !matches!(s.log_status, Status::Ready | Status::Loading))
                 {
                     load_call_log(None);

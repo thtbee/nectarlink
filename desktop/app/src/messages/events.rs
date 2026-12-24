@@ -69,8 +69,12 @@ fn messages_available(device: DeviceId) -> bool {
 }
 
 pub(super) fn sms_available(s: &AppState, device: DeviceId) -> bool {
-    s.matrices.get(&device).and_then(|m| m.state("messages.sms"))
-        == Some(nectarlink_core::FeatureState::Available)
+    use nectarlink_core::FeatureState;
+    // An iPhone's, over Bluetooth, have their limits.
+    matches!(
+        s.matrices.get(&device).and_then(|m| m.state("messages.sms")),
+        Some(FeatureState::Available | FeatureState::Partial { .. })
+    )
 }
 
 /// Opens the waiting notification's conversation, if the phone's list has it

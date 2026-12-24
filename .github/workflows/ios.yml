@@ -5,7 +5,8 @@ name: iOS
 # and screen tests. ci.yml doesn't build any of it.
 on:
   push:
-    branches: [main, feat/ios, "ios/**"]
+    # Not while these are being written: Macs are few. Goes with pc-check.yml.
+    branches: [main, feat/ios, "ios/**", "!ios/w60-doorbell", "!ios/w70-texts", "!ios/w72-calls"]
   pull_request:
   workflow_dispatch:
     inputs:
