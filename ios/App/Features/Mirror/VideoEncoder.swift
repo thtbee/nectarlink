@@ -3,6 +3,7 @@ import CoreMedia
 import CoreVideo
 import Foundation
 import VideoToolbox
+import os
 
 /// Apple's H.264 encoder, set up for a screen that somebody watches while it's used: pictures
 /// come out at once and in order, and a whole one only when it's asked for.
@@ -14,6 +15,7 @@ final class VideoEncoder {
     let size: MirrorShape.Size
     private let session: VTCompressionSession
     private let output: @Sendable (H264.Picture) -> Void
+    private static let log = Logger(subsystem: "app.nectarlink", category: "mirror")
 
     init(size: MirrorShape.Size, fps: Int, bitrate: Int, output: @escaping @Sendable (H264.Picture) -> Void) throws {
         self.size = size
@@ -32,6 +34,7 @@ final class VideoEncoder {
             kVTCompressionPropertyKey_ProfileLevel: kVTProfileLevel_H264_High_AutoLevel,
             // A picture that waits for a later one would add its time to the delay.
             kVTCompressionPropertyKey_AllowFrameReordering: false,
+            kVTCompressionPropertyKey_MaxFrameDelayCount: 1,
             kVTCompressionPropertyKey_ExpectedFrameRate: max(1, fps),
             kVTCompressionPropertyKey_AverageBitRate: rate,
             // Never more than one and a half times that in any second: bytes, then seconds.
@@ -44,7 +47,9 @@ final class VideoEncoder {
         ]
         for (key, value) in properties {
             // An encoder that doesn't know one of them still works; the simulator's doesn't know all.
-            VTSessionSetProperty(session, key: key, value: value as CFTypeRef)
+            if VTSessionSetProperty(session, key: key, value: value as CFTypeRef) != noErr {
+                Self.log.notice("this encoder doesn't know \(key as String, privacy: .public)")
+            }
         }
         VTCompressionSessionPrepareToEncodeFrames(session)
     }

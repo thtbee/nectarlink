@@ -82,12 +82,14 @@ struct MirrorPictureTests {
         return picture
     }
 
+    struct TimedOut: Error { let what: String }
+
     func wait(_ what: String, _ done: () -> Bool) async throws {
         for _ in 0..<500 {
             if done() { return }
             try await Task.sleep(for: .milliseconds(10))
         }
-        Issue.record("timed out: \(what)")
+        throw TimedOut(what: what)
     }
 
     @Test(.timeLimit(.minutes(1))) func aPCGetsTheFormatThenAWholePictureThenChanges() async throws {

@@ -34,9 +34,10 @@ simulator_wait() {
 
 # One simulator, since copies of it would each start from nothing. And a test that hangs
 # is stopped and named, rather than holding up all the others until the job's time is over.
+# Eight minutes, because some go through 14 screens, and each opens the app for 13 seconds.
 # shellcheck disable=SC2034 # for the scripts that source this
 test_options=(-parallel-testing-enabled NO -test-timeouts-enabled YES
-    -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 600)
+    -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 480)
 
 # xcode <log> <arguments>: xcodebuild with its whole log kept; the terminal gets what matters of it.
 xcode() {

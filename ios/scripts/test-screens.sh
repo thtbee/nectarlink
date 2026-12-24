@@ -31,5 +31,5 @@ simulator_wait
 status=0
 xcode ui-tests test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
     "${test_options[@]}" "${tests[@]}" -resultBundlePath "$out/ui.xcresult" || status=1
-export_pictures ui
+[ -n "${GITHUB_ACTIONS:-}" ] || export_pictures ui # CI does it in a step of its own
 exit $status

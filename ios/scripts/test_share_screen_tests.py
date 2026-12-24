@@ -18,32 +18,39 @@ final class Big: Base {
     func testA() {
         launch(); launch(); launch()
     }
-    func testB() { launch() }
-}
-
-final class Small: Base {
-    func testC() { launch() }
+    func testB() throws {
+        for state in states {
+            launch()
+        }
+    }
+    private func pictures(_ name: String) {
+        for place in places { launch(place) }
+        launch()
+    }
+    func testC() { pictures("c") }
+    func testD() async throws {
+        expect("nothing opened")
+    }
 }
 """
 
 
 class Shares(unittest.TestCase):
-    def test_classes_count_by_how_often_they_open_the_app(self):
-        self.assertEqual(share.classes([SOURCE]), {"Big": 4, "Small": 1})
+    def test_a_test_counts_by_how_often_it_opens_the_app(self):
+        self.assertEqual(share.tests([SOURCE]), {"Big/testA": 3, "Big/testB": share.ROUNDS, "Big/testC": 2, "Big/testD": 1})
 
-    def test_every_class_is_in_exactly_one_share(self):
-        found = {f"T{i}": i % 7 + 1 for i in range(20)}
-        for count in (1, 2, 3, 5):
+    def test_every_test_is_in_exactly_one_share(self):
+        found = {f"T/t{i}": i % 7 + 1 for i in range(80)}
+        for count in (1, 2, 3, 4, 5):
             split = share.shares(found, count)
             self.assertEqual(sorted(sum(split, [])), sorted(found))
             sizes = [sum(found[n] for n in names) for names in split]
-            self.assertLessEqual(max(sizes) - min(sizes), 7)
+            self.assertLessEqual(max(sizes) - min(sizes), 2)
 
     def test_the_real_tests_are_all_found(self):
         sources = [p.read_text(encoding="utf-8") for p in share.TESTS.rglob("*.swift")]
-        found = share.classes(sources)
-        named = {n for s in sources for n in re.findall(r"class (\w+Tests)\b", s)}
-        self.assertEqual(set(found), named)
+        named = sum(len(re.findall(r"^\s+func test\w+\(", s, re.M)) for s in sources)
+        self.assertEqual(len(share.tests(sources)), named)
 
 
 if __name__ == "__main__":

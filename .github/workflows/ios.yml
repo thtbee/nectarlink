@@ -320,18 +320,18 @@ jobs:
           retention-days: 7
 
   # Every screen in every state, looked at and photographed. Each test opens the app
-  # anew, so three Macs share them (share-screen-tests.py) instead of one taking most
-  # of an hour. They run when a unit test failed too: the app is there.
+  # anew, so four Macs share them (share-screen-tests.py) instead of one taking more
+  # than an hour. They run when a unit test failed too: the app is there.
   screens:
     name: Screens (${{ matrix.share }})
     needs: [changes, app]
     if: ${{ !cancelled() && needs.app.outputs.built == 'true' }}
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
-        share: [1, 2, 3]
+        share: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -339,12 +339,18 @@ jobs:
           name: ios-test-products
           path: ${{ runner.temp }}
       - name: Test the screens
-        timeout-minutes: 35
+        timeout-minutes: 40
         env:
           OUT: ${{ runner.temp }}/ios
         run: |
           zstd -dc "$RUNNER_TEMP/products.tar.zst" | tar -xf - -C "$RUNNER_TEMP"
-          ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/3
+          ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/${{ strategy.job-total }}
+      # Also when time ran out: what was looked at until then is worth having.
+      - name: The pictures
+        if: ${{ !cancelled() }}
+        run: |
+          [ ! -d "$RUNNER_TEMP/ios/ui.xcresult" ] || xcrun xcresulttool export attachments \
+            --path "$RUNNER_TEMP/ios/ui.xcresult" --output-path "$RUNNER_TEMP/ios/pictures/ui"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
