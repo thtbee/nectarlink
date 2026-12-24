@@ -235,6 +235,30 @@ struct BackupCenterTests {
         #expect(BackupCenter(defaults: defaults).lastCharge != nil)
     }
 
+    /// iOS starts the app for this alone: no PC is known until the core runs.
+    @Test func timeWhileChargingWaitsForTheCoreToKnowThePCs() async throws {
+        let center = center([])
+        var known: [PC] = []
+        center.attach(pcs: { known }, ask: { _ in }, workBegan: {
+            #expect(center.holdsNodeAwake)
+            try? await Task.sleep(for: .milliseconds(20))
+            known = [self.pc()]
+        })
+        let work = Task { await center.backUpWhileCharging() }
+        try await eventually { center.round?.toAsk.isEmpty == true }
+        center.note(said(.looking))
+        center.note(said(.done))
+        #expect(await work.value && !center.holdsNodeAwake)
+    }
+
+    @Test func timeThatIsTakenBackBeforeTheCoreRunsEndsIt() async {
+        let center = center([pc()])
+        var ends = 0
+        center.attach(pcs: { [self.pc()] }, ask: { _ in }, workBegan: { center.stop() }, workEnded: { ends += 1 })
+        #expect(await !center.backUpWhileCharging())
+        #expect(ends == 1 && center.round == nil && !center.holdsNodeAwake)
+    }
+
     @Test func whatThePCSaidIsKeptAndNeverLooksAliveWhenItIsnt() {
         let center = center([pc()])
         center.note(said(.copying, left: 9, copied: 3))

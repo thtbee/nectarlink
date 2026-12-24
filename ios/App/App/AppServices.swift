@@ -246,7 +246,7 @@ final class AppServices {
         lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen || backup.holdsNodeAwake }
         backup.attach(
             pcs: { [model] in model.pcs }, ask: { [model] pc in try await model.attempt { try await $0.photoBackupNow(peer: pc) } },
-            workBegan: { lifecycle.workBegan() }, workEnded: { lifecycle.workEnded() }
+            workBegan: { await lifecycle.workBegan() }, workEnded: { lifecycle.workEnded() }
         )
         backup.planChanged = { [weak self] in self?.planBackup() }
         mirror.attach(

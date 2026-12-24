@@ -47,7 +47,7 @@ final class BackupCenter {
     /// Asks a PC to look for new photos now.
     @ObservationIgnored private var ask: @Sendable (String) async throws -> Void = { _ in }
     @ObservationIgnored private var pcs: @MainActor () -> [PC] = { [] }
-    @ObservationIgnored private var workBegan: @MainActor () -> Void = {}
+    @ObservationIgnored private var workBegan: @MainActor () async -> Void = {}
     @ObservationIgnored private var workEnded: @MainActor () -> Void = {}
     @ObservationIgnored private var run: (any ContinuedRun)?
     @ObservationIgnored private var tapped: Task<Void, Never>?
@@ -75,11 +75,12 @@ final class BackupCenter {
     }
 
     /// - Parameters:
-    ///   - workBegan: Something needs the core, also with the app not on screen.
+    ///   - workBegan: Something needs the core, also with the app not on screen. Returns once it
+    ///     runs or can't: only then are the PCs known, when iOS started the app just for this.
     ///   - workEnded: Nothing here needs it any more.
     func attach(
         pcs: @escaping @MainActor () -> [PC], ask: @escaping @Sendable (String) async throws -> Void,
-        workBegan: @escaping @MainActor () -> Void = {}, workEnded: @escaping @MainActor () -> Void = {}
+        workBegan: @escaping @MainActor () async -> Void = {}, workEnded: @escaping @MainActor () -> Void = {}
     ) {
         self.pcs = pcs
         self.ask = ask
@@ -90,7 +91,10 @@ final class BackupCenter {
     // MARK: What there is
 
     /// Whether the core has to keep running although the app isn't on screen.
-    var holdsNodeAwake: Bool { round != nil && (reason == .charging || isContinuing) }
+    var holdsNodeAwake: Bool { isCharging || (round != nil && isContinuing) }
+    /// iOS gave the app time, and it isn't over.
+    @ObservationIgnored private var isCharging = false
+    @ObservationIgnored private var isStopped = false
 
     /// Whether a PC is copying photos now, on its own or because it was asked.
     var isActive: Bool { round != nil || statuses.values.contains(where: \.isActive) }
@@ -137,23 +141,30 @@ final class BackupCenter {
             await tapped.value
             return lastResult == .finished
         }
-        guard round == nil else { return false }
+        guard round == nil, !isCharging else { return false }
         lastCharge = .now
         defaults.set(lastCharge, forKey: Self.lastChargeKey)
-        return await go(.charging) == .finished
+        // Before the core is asked for: this is what keeps it awake.
+        isCharging = true
+        isStopped = false
+        await workBegan()
+        // The user may have opened the app meanwhile and started a round.
+        if !isStopped, round == nil { return await go(.charging) == .finished }
+        isCharging = false
+        workEnded()
+        return false
     }
 
     /// Ends the round: the user's wish, or iOS takes the time back. What's copied stays, and the
     /// PC goes on with the rest the next time.
     func stop() {
+        isStopped = true
         round?.stop()
     }
 
     private func go(_ reason: Reason) async -> BackupRound.Result {
         self.reason = reason
-        // Set before the core is asked for: this is what keeps it awake.
         round = BackupRound(pcs: candidates.map { ($0.id, $0.isConnected) }, limits: limits[reason] ?? BackupRound.Limits())
-        if reason == .charging { workBegan() }
         while var now = round, !now.isOver {
             now.tick()
             let toAsk = now.toAsk
@@ -169,6 +180,7 @@ final class BackupCenter {
         run?.finish(success: result == .finished)
         run = nil
         isContinuing = false
+        if reason == .charging { isCharging = false }
         workEnded()
         return result
     }
