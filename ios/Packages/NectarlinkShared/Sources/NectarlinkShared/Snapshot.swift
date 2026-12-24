@@ -34,8 +34,13 @@ public struct Snapshot: Codable, Equatable, Sendable {
         public var lastSeenMs: Int64?
         public var canWake: Bool
         public var deck: [Tile]
+        /// Where it was on the network when it was last connected, `192.168.1.5:41641`: only for
+        /// a PC the share sheet may send to by itself.
+        public var addresses: [String]?
 
-        public init(id: String, name: String, os: String, link: Link, lastSeenMs: Int64? = nil, canWake: Bool = false, deck: [Tile] = []) {
+        public init(
+            id: String, name: String, os: String, link: Link, lastSeenMs: Int64? = nil, canWake: Bool = false, deck: [Tile] = [], addresses: [String]? = nil
+        ) {
             self.id = id
             self.name = name
             self.os = os
@@ -43,10 +48,11 @@ public struct Snapshot: Codable, Equatable, Sendable {
             self.lastSeenMs = lastSeenMs
             self.canWake = canWake
             self.deck = deck
+            self.addresses = addresses
         }
 
         enum CodingKeys: String, CodingKey {
-            case id, name, os, link, deck
+            case id, name, os, link, deck, addresses
             case lastSeenMs = "last_seen_ms"
             case canWake = "can_wake"
         }
