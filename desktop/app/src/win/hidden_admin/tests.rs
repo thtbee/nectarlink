@@ -18,27 +18,50 @@ fn only_an_administrator_program_nobody_sees_loses_the_focus() {
     assert!(!blocks_unseen(HIDDEN_ADMIN, true));
 }
 
-/// Input every 250 ms, `looks` times from `start`; the seconds at which a try was due.
+/// Input every 100 ms, `looks` times from `start`; the milliseconds at which a try was due.
 fn tries(
     gate: &mut Gate,
     start: Instant,
     looks: u32,
     blocker: impl Fn(u32) -> Option<isize>,
     at: impl Fn(u32) -> Option<(i32, i32)>,
-) -> Vec<f32> {
+) -> Vec<u128> {
     (0..looks)
-        .filter(|&n| gate.look(blocker(n), at(n), start + LOOK_EVERY * n))
-        .map(|n| (LOOK_EVERY * n).as_secs_f32())
+        .filter(|&n| gate.look(blocker(n), at(n), FOR, start + LOOK_EVERY * n))
+        .map(|n| (LOOK_EVERY * n).as_millis())
         .collect()
 }
 
 #[test]
-fn it_tries_after_a_second_and_three_times_a_minute() {
+fn it_tries_after_a_third_of_a_second_and_three_times_a_minute() {
     let start = Instant::now();
-    let due = tries(&mut Gate::new(), start, 240, |_| Some(1), |_| AT);
-    assert_eq!(due, [1.0, 21.0, 41.0]);
+    let due = tries(&mut Gate::new(), start, 600, |_| Some(1), |_| AT);
+    assert_eq!(due, [300, 20_300, 40_300]);
     // The pointer's place not being known changes nothing.
-    assert_eq!(tries(&mut Gate::new(), start, 8, |_| Some(1), |_| None), [1.0]);
+    assert_eq!(tries(&mut Gate::new(), start, 8, |_| Some(1), |_| None), [300]);
+}
+
+#[test]
+fn a_program_that_just_started_has_a_second_to_show_its_window() {
+    assert_eq!(wait_for(Some(NEW)), FOR);
+    assert_eq!(wait_for(Some(NEW - Duration::from_millis(1))), FOR_NEW);
+    // One whose age can't be told may be starting.
+    assert_eq!(wait_for(None), FOR_NEW);
+    let start = Instant::now();
+    let mut gate = Gate::new();
+    let due: Vec<u32> =
+        (0..15).filter(|&n| gate.look(Some(1), AT, FOR_NEW, start + LOOK_EVERY * n)).collect();
+    assert_eq!(due, [10]);
+}
+
+#[test]
+fn a_programs_age_is_read() {
+    // SAFETY: a plain query.
+    let shell = unsafe { GetShellWindow() };
+    if !shell.is_invalid() {
+        assert!(program_age(shell).is_some_and(|age| age > Duration::ZERO));
+    }
+    assert_eq!(program_age(HWND::default()), None);
 }
 
 #[test]
@@ -47,26 +70,26 @@ fn input_that_gets_through_is_left_alone() {
     assert!(tries(&mut Gate::new(), start, 100, |_| None, |_| AT).is_empty());
     // The pointer moves.
     assert!(tries(&mut Gate::new(), start, 100, |_| Some(1), |n| Some((n as i32, 500))).is_empty());
-    // The focus passes from one window to the next, each for less than a second.
-    assert!(tries(&mut Gate::new(), start, 100, |n| Some((n / 4) as isize), |_| AT).is_empty());
+    // The focus passes from one window to the next, each for less than that.
+    assert!(tries(&mut Gate::new(), start, 100, |n| Some((n / 3) as isize), |_| AT).is_empty());
 }
 
 #[test]
 fn a_pause_starts_over() {
     let start = Instant::now();
     let mut gate = Gate::new();
-    assert!(!gate.look(Some(1), AT, start));
+    assert!(!gate.look(Some(1), AT, FOR, start));
     let later = start + PAUSE + Duration::from_secs(1);
-    assert!(!gate.look(Some(1), AT, later));
-    assert!(gate.look(Some(1), AT, later + FOR));
+    assert!(!gate.look(Some(1), AT, FOR, later));
+    assert!(gate.look(Some(1), AT, FOR, later + FOR));
 }
 
 #[test]
-fn it_looks_four_times_a_second() {
+fn it_looks_ten_times_a_second() {
     let start = Instant::now();
     let mut gate = Gate::new();
     assert!(gate.look_due(start));
-    gate.look(None, AT, start);
+    gate.look(None, AT, FOR, start);
     assert!(!gate.look_due(start + LOOK_EVERY / 2));
     assert!(gate.look_due(start + LOOK_EVERY));
 }
