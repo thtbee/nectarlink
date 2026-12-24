@@ -154,7 +154,7 @@ rest on a server.
 | `unlock.pc` | Unlocks its locked Windows session with a paired phone ([unlock](unlock.md)) | app update |
 | `unlock.pc.from-phone` | Takes `unlock.from-phone` so a paired phone can start a Windows unlock ([unlock](unlock.md)) | app update |
 | `unlock.linux.pc` | Requests a biometric signature to unlock a Linux session ([Linux session unlock](linux-unlock.md)) | Linux PAM service and desktop unlock relay |
-| `unlock.linux.from-phone` | Takes `unlock.linux.v1.from-phone` so a paired iPhone can start a Linux unlock ([Linux session unlock](linux-unlock.md#starting-from-the-phone)) | offered only while a lock screen waits for the phone |
+| `unlock.linux.from-phone` | Takes `unlock.linux.v1.from-phone` so a paired iPhone can start a Linux unlock ([Linux session unlock](linux-unlock.md#starting-from-the-phone)) | offered only while a lock screen waits for the phone, and only to one whose `unlock` toggle is on |
 | `photos.show` | Shows a phone's new photos and gallery ([photos](photos.md)) | app update |
 | `call.show` | Shows a phone's calls, recent calls and dialer ([calls](calls.md)) | app update |
 | `call.silenced` | Shows a silenced ringing call without playing the ringtone again ([calls](calls.md)) | app update (0.1.7) |

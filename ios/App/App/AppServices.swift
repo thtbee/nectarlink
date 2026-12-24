@@ -361,7 +361,11 @@ final class AppServices {
         observers.append(center.addObserver(
             forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.lifecycle.unlocked() }
+            MainActor.assumeIsolated {
+                self?.lifecycle.unlocked()
+                // What was shared can't be read while the iPhone is locked.
+                Task { await TransferCenter.shared.takeOutbox() }
+            }
         })
     }
 

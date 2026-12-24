@@ -492,6 +492,22 @@ struct TransferCenterTests {
         #expect(model.lastError?.text == "Something you shared couldn't be read. Share it again.")
     }
 
+    /// The iPhone is locked while the app goes on in the background: what was shared then used to
+    /// be thrown away as damaged.
+    @Test func aShareThatCantBeReadNowWaits() async throws {
+        let id = try share(to: PreviewModel.studio)
+        let manifest = folder.appending(path: "group/outbox/\(id.uuidString)/manifest.json"), away = folder.appending(path: "away.json")
+        try FileManager.default.moveItem(at: manifest, to: away)
+        try FileManager.default.createDirectory(at: manifest, withIntermediateDirectories: false)
+        let center = makeCenter()
+        await center.takeOutbox()
+        #expect(outbox.waiting().count == 1 && outbox.state(of: id) == nil && model.lastError == nil)
+        try FileManager.default.removeItem(at: manifest)
+        try FileManager.default.moveItem(at: away, to: manifest)
+        await center.takeOutbox()
+        #expect(outbox.waiting().isEmpty && node.sent.withLock { $0 }.count == 1)
+    }
+
     // MARK: Receiving
 
     @Test func whatArrivesOffScreenIsSaid() throws {

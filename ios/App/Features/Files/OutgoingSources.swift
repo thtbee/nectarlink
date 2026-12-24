@@ -147,12 +147,19 @@ final class OutgoingSources: Sendable {
         }
     }
 
-    func batch(_ id: UUID) -> Batch? {
+    func batch(_ id: UUID) -> Batch? { try? read(id) }
+
+    /// Nil when it never became a batch. Throws while that can't be told.
+    private func read(_ id: UUID) throws(KeptFileUnreadable) -> Batch? {
         if let known = state.withLock({ $0.batches[id] }) { return known }
-        guard
-            let data = try? Data(contentsOf: folder(id).appending(path: "batch.json")),
-            let batch = try? JSONDecoder().decode(Batch.self, from: data), batch.id == id
-        else { return nil }
+        let data: Data
+        do {
+            data = try Data(contentsOf: folder(id).appending(path: "batch.json"))
+        } catch {
+            if FileTrouble.isNoFile(error) { return nil }
+            throw KeptFileUnreadable()
+        }
+        guard let batch = try? JSONDecoder().decode(Batch.self, from: data), batch.id == id else { return nil }
         state.withLock { $0.batches[id] = batch }
         return batch
     }
@@ -190,13 +197,17 @@ final class OutgoingSources: Sendable {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
         var untaken: [Batch] = []
         for id in names.compactMap({ UUID(uuidString: $0) }) where !busy.contains(id) {
-            guard let batch = batch(id) else {
-                // Taken from an extension, and the app was stopped before it was a batch.
-                if let manifest = try? Outbox.manifest(in: folder(id), id: id).get() {
-                    let batch = Batch(manifest, through: Outbox.through(in: folder(id)), wasBegun: Outbox.wasBegun(in: folder(id)))
+            let found: Batch?
+            do { found = try read(id) } catch { continue }
+            guard let batch = found else {
+                switch Outbox.manifest(in: folder(id), id: id) {
+                case .success(let manifest):
+                    // Taken from an extension, and the app was stopped before it was a batch.
+                    let place = folder(id)
+                    let batch = Batch(manifest, through: Outbox.through(in: place), wasBegun: Outbox.wasBegun(in: place))
                     if (try? save(batch)) != nil { untaken.append(batch) }
-                } else {
-                    remove(id)
+                case .failure(.unreadable): break
+                case .failure: remove(id)
                 }
                 continue
             }

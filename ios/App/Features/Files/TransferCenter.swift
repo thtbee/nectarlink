@@ -522,6 +522,8 @@ final class TransferCenter {
             // "Tap to send" was the way here, or isn't needed any more.
             TransferNotices.clearShare(entry.id)
             await deliver(batch)
+        } catch OutboxError.unreadable {
+            // The iPhone is locked, and the app goes on in the background. It's taken once that's over.
         } catch {
             let why = TransferWords.failure(preparing: error) { model?.message(for: $0) ?? "" }
             outbox.report(.init(.failed, reason: why), for: entry.id)

@@ -204,10 +204,29 @@ struct SharedFoldersTests {
         let again = SharedFolders(own: own, list: place.appending(path: "list/shared.json"))
         #expect(again.folders.map(\.name) == ["Work"])
         #expect(try again.list("Work").map(\.name) == ["plan.txt"])
-        again.remove(again.folders[0].id)
+        try again.remove(again.folders[0].id)
         #expect(throws: StorageFailure.NotFound) { try again.list("Work") }
         #expect(SharedFolders(own: own, list: place.appending(path: "list/shared.json")).folders.isEmpty)
         #expect(text("plan.txt", in: work) == "text")
+    }
+
+    @Test func stoppingHoldsAlsoWhenItCantBeWrittenDown() throws {
+        let folder = try folders.add(work)
+        try make("plan.txt", in: work)
+        let file = try folders.read("Work/plan.txt")
+        guard case .uri(_, let address, _) = file.source else { return }
+        // Nothing can be written where the list is.
+        let place = place.appending(path: "list")
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: place.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: place.path) }
+        #expect(throws: (any Error).self) { try folders.remove(folder.id) }
+        #expect(try names("") == ["NectarLink"])
+        #expect(throws: StorageFailure.NotFound) { try folders.list("Work") }
+        #expect(folders.open(address) == nil, "an address the PC still has is no way in")
+        // With room again, it's written down.
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: place.path)
+        try folders.settle()
+        #expect(SharedFolders(own: own, list: place.appending(path: "shared.json")).folders.isEmpty)
     }
 
     @Test func nothingIsSharedTwice() throws {

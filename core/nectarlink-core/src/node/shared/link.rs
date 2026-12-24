@@ -50,6 +50,17 @@ impl Shared {
         self.local.read().unwrap_or_else(|e| e.into_inner()).capabilities()
     }
 
+    /// What this device offers `peer` right now. That a lock screen waits for a phone only
+    /// concerns one that may unlock this device: any other would learn from it when its user
+    /// is away.
+    pub(crate) fn capabilities_for(&self, peer: &DeviceId) -> Vec<String> {
+        let mut caps = self.local_capabilities();
+        if !self.toggle_on(peer, crate::unlock::TOGGLE) {
+            caps.retain(|cap| cap != crate::linux_unlock::FROM_PHONE);
+        }
+        caps
+    }
+
     /// Whether this device offers `cap` right now (checked per message, so it
     /// doesn't build the list).
     pub fn we_offer(&self, cap: &str) -> bool {

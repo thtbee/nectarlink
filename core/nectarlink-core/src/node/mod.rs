@@ -756,12 +756,14 @@ impl ProtocolHandler for SessionProtocol {
         if !shared.verify_usb_connection(&conn).await {
             tracing::debug!(peer = %peer.short(), "refusing session: USB hello identity mismatch");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
-            return Err(AcceptError::from_err(Error::Denied));
+            return Ok(());
         }
         if !shared.store.is_paired(&peer).unwrap_or(false) {
             tracing::debug!(peer = %peer.short(), "refusing session from unpaired device");
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
-            return Err(AcceptError::from_err(Error::NotPaired));
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         }
         // "Stop reconnecting": refused before the handshake, so the device
         // dialing never registers the session and shows this one online for a
@@ -776,7 +778,7 @@ impl ProtocolHandler for SessionProtocol {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
             return Err(AcceptError::from_err(Error::Offline));
         }
-        let hello = session::local_hello(&shared);
+        let hello = session::local_hello(&shared, &peer);
         let takes = |remote: &nectarlink_protocol::messages::Hello| shared.takes_hello(&peer, &conn, remote);
         match session::handshake_listener(&conn, &hello, takes).await {
             Ok((send, recv, remote)) => {
@@ -799,13 +801,15 @@ impl ProtocolHandler for PairProtocol {
     async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
         let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
         if !shared.verify_usb_connection(&conn).await {
+            tracing::debug!("refusing incoming pairing: USB hello identity mismatch");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
-            return Err(AcceptError::from_err(Error::Denied));
+            return Ok(());
         }
         if !shared.wait_connection_allowed(&conn).await {
             tracing::debug!("refusing incoming pairing on non-LAN path while away_mode is off");
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
-            return Err(AcceptError::from_err(Error::Offline));
+            // Not an error either, as above.
+            return Ok(());
         }
         pairing::accept(shared, conn).await;
         Ok(())
