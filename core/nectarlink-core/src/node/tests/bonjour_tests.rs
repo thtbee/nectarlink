@@ -9,7 +9,7 @@ use std::{
 
 use swarm_discovery::{
     Peer,
-    heard::{DnsSd, Heard, Known, MAX_DNS_SD, MAX_DNS_SD_PER_PACKET},
+    heard::{DnsSd, Heard, Known, MAX_DNS_SD, MAX_DNS_SD_PER_PACKET, MAX_SWARM},
     receiver::read_response,
 };
 
@@ -231,30 +231,54 @@ fn made_up_names_take_no_more_than_their_room() {
     assert!(there.contains("made-up999") && !there.contains("made-up0"));
 }
 
+/// One record of `name`: its type, its class, for how long it holds, and what it says.
+fn record(name: &[&str], kind: u16, class: u16, lifetime: u32, says: &[u8]) -> Vec<u8> {
+    let mut record = Vec::new();
+    for part in name {
+        record.push(part.len() as u8);
+        record.extend(part.bytes());
+    }
+    record.push(0);
+    record.extend(kind.to_be_bytes());
+    record.extend(class.to_be_bytes());
+    record.extend(lifetime.to_be_bytes());
+    record.extend((says.len() as u16).to_be_bytes());
+    record.extend(says);
+    record
+}
+
+fn response(records: &[Vec<u8>]) -> Vec<u8> {
+    let mut packet = vec![0, 0, 0x84, 0, 0, 0];
+    packet.extend((records.len() as u16).to_be_bytes());
+    packet.extend([0, 0, 0, 0]);
+    packet.extend(records.concat());
+    packet
+}
+
+/// The Internet's class, and with the bit that only a system's service sets.
+const IN: u16 = 1;
+const IN_BONJOUR: u16 = 0x8001;
+
+/// Says that `id` is at port 53319 of "h.local".
+fn at_h(id: &str, class: u16, lifetime: u32) -> Vec<u8> {
+    let target = [0, 0, 0, 0, 0xd0, 0x47, 1, b'h', 5, b'l', b'o', b'c', b'a', b'l', 0];
+    record(&[id, "_nectarlink", "_udp", "local"], 33, class, lifetime, &target)
+}
+
 /// A packet that announces `names` as Bonjour would, or says goodbye for them.
 fn made_up(names: std::ops::Range<u16>, lifetime: u32) -> Vec<u8> {
-    let count = names.len() as u16;
-    let mut packet = vec![0, 0, 0x84, 0, 0, 0];
-    packet.extend(count.to_be_bytes());
-    packet.extend([0, 0, 0, 0]);
-    for n in names {
-        let label = format!("n{n}");
-        packet.push(label.len() as u8);
-        packet.extend(label.bytes());
-        for part in ["_nectarlink", "_udp", "local"] {
-            packet.push(part.len() as u8);
-            packet.extend(part.bytes());
-        }
-        packet.push(0);
-        // SRV, with the bit only a system's service sets.
-        packet.extend([0, 33, 0x80, 1]);
-        packet.extend(lifetime.to_be_bytes());
-        // Port 53319 on "h.local".
-        let target = [0, 0, 0, 0, 0xd0, 0x47, 1, b'h', 5, b'l', b'o', b'c', b'a', b'l', 0];
-        packet.extend((target.len() as u16).to_be_bytes());
-        packet.extend(target);
-    }
-    packet
+    response(&names.map(|n| at_h(&format!("n{n}"), IN_BONJOUR, lifetime)).collect::<Vec<_>>())
+}
+
+/// An answer that gives only an address that leads nowhere without its interface: the
+/// iPhone is where the packet came from.
+#[test]
+fn an_iphone_that_gives_only_a_link_local_address_is_found() {
+    let fe80 = [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0xf8, 0x90, 0x95, 0xff, 0xfe, 0x95, 0x0a, 0x04];
+    let link_local = record(&["h", "local"], 28, IN_BONJOUR, 120, &fe80);
+    let answer = response(&[at_h("phone", IN_BONJOUR, 120), link_local]);
+    let heard = read_response(&answer, SERVICE, PHONE).expect("a response");
+    assert_eq!(entries(&heard), [("phone".into(), Some((vec![(PHONE, 53319)], None)))]);
 }
 
 /// One packet can't push many others off the list, whatever it's full of.
@@ -275,4 +299,24 @@ fn only_a_few_entries_of_one_packet_are_taken() {
     let mut gone = 0;
     known.heard(many, now, &mut |_, peer| gone += usize::from(peer.is_expiry()));
     assert_eq!(gone, MAX_DNS_SD_PER_PACKET);
+}
+
+/// The swarm's own list has an end too: made-up members don't fill the memory, and those who
+/// were there first stay.
+#[test]
+fn the_swarm_has_only_so_many_members() {
+    let (mut known, now) = (Known::default(), Instant::now());
+    let address = record(&["h", "local"], 1, IN, 120, &[192, 168, 77, 3]);
+    let member = |id: &str| {
+        let packet = response(&[at_h(id, IN, 120), address.clone()]);
+        read_response(&packet, SERVICE, PHONE).expect("a response")
+    };
+    let mut told = 0;
+    known.heard(member("first"), now, &mut |_, _| told += 1);
+    for n in 0..MAX_SWARM + 50 {
+        known.heard(member(&format!("m{n}")), now, &mut |_, _| told += 1);
+    }
+    assert_eq!((known.swarm_size(), told), (MAX_SWARM, MAX_SWARM));
+    known.heard(member("first"), now, &mut |_, _| told += 1);
+    assert_eq!(told, MAX_SWARM + 1, "one that's known is still heard");
 }
