@@ -100,15 +100,17 @@ final class AccessoryRadio: NSObject, DoorbellRadio {
         wanted.remove(pc)
         said(pc, false)
         if let peripheral = peripherals.removeValue(forKey: pc) { central?.cancelPeripheralConnection(peripheral) }
-        if let accessory = accessories.removeValue(forKey: pc) {
-            session?.removeAccessory(accessory) { error in
-                guard let text = error?.localizedDescription else { return }
-                Self.log.error("iOS keeps the PC in its list: \(text, privacy: .public)")
-            }
-        }
+        if let accessory = accessories.removeValue(forKey: pc) { remove(accessory) }
     }
 
     // MARK: iOS's list
+
+    private func remove(_ accessory: ASAccessory) {
+        session?.removeAccessory(accessory) { error in
+            guard let text = error?.localizedDescription else { return }
+            Self.log.error("iOS keeps the PC in its list: \(text, privacy: .public)")
+        }
+    }
 
     private func activated() async -> Bool {
         if isActive { return true }
@@ -132,7 +134,10 @@ final class AccessoryRadio: NSObject, DoorbellRadio {
         switch event.eventType {
         case .activated:
             for accessory in session?.accessories ?? [] {
-                if let id = accessory.bluetoothIdentifier { accessories[id] = accessory }
+                guard let id = accessory.bluetoothIdentifier else { continue }
+                // One whose doorbell ended before iOS said what it has. Bluetooth is only
+                // started once it's known which ones are set up.
+                if wanted.contains(id) { accessories[id] = accessory } else { remove(accessory) }
             }
             activationEnded(true)
         case .invalidated:
