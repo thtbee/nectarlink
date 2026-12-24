@@ -22,6 +22,9 @@ the first real one has to show. What goes over the air is in [the protocol](../p
   long as one is. Nothing is advertised before.
 - **A hello means someone listens.** The iPhone subscribes first and writes its hello after that, on
   every connection. The PC rings nobody that didn't.
+- **Nothing waits for Bluetooth but its own threads.** The core rings from async code, and on Linux
+  a D-Bus call that waits there ends the app. A ring goes out on a thread of its own; while the
+  system still holds one, no other follows.
 - **Every 20 seconds** the PC checks that Bluetooth still has the service, and makes a new one after
   Bluetooth was off or BlueZ was restarted. It checks at once when the PC wakes up.
 - **Windows and macOS ask the user themselves** when an iPhone wants to pair. On Linux NectarLink
@@ -51,15 +54,29 @@ the first real one has to show. What goes over the air is in [the protocol](../p
   (`core/nectarlink-core/tests/two_devices/doorbell.rs`).
 - On Linux the whole service against a pretend BlueZ on a private D-Bus, also an old one and an
   adapter with little room (`desktop/iphone-radio/src/linux/doorbell/tests.rs`).
-- The service's coming and going with a pretend Bluetooth (`desktop/app/src/doorbell/tests.rs`).
+- The service's coming and going with a pretend Bluetooth (`desktop/app/src/doorbell/tests.rs`):
+  missing, off, gone in the middle of a ring or while an iPhone pairs, and a ring that never comes
+  back. Rings are asked for from async code there, as the core does it: a system call that waits
+  would end the app.
+- BlueZ that stops while an iPhone is there.
 - Two devices over localhost: a visit takes what's small and leaves the rest, everything arrives
   once when the app is opened in the middle of it, and nobody without a doorbell gets in
   (`core/nectarlink-core/tests/two_devices/visit.rs`).
 - The iPhone's logic with a pretend Bluetooth: setup and every way it fails, repeated and foreign
   rings, a locked Keychain, a restart, and what's told how often (`ios/Tests/doorbell/`).
 
-The Windows and macOS calls are compiled. On Windows the service is started where the test machine
-has Bluetooth.
+## What they don't prove
+
+- **Windows: nothing of the service has run yet.** CI's machine is a Windows Server without any
+  Bluetooth (no device, its services stopped), so `serve` ends at its first question, "is there an
+  adapter?", with "missing". Making the service, advertising, hellos, rings, and what Windows does
+  when Bluetooth goes off meanwhile are compiled and no more. A Windows PC with Bluetooth shows the
+  start and the end of it without an iPhone:
+  `cargo test -p nectarlink-iphone-radio -- --nocapture windows::`.
+- **macOS: the same.** The Objective-C is compiled and linked. The tests only turn its numbers into
+  reasons and never start the service.
+- **The iPhone's Bluetooth** (`AccessoryRadio.swift`): no test runs it, as a simulator has none.
+- **No real iPhone** has been near any of it.
 
 ## What the first real iPhone has to show
 
