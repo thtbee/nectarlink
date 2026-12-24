@@ -25,6 +25,14 @@ impl Node {
         self.shared.doorbell_hello(hello)
     }
 
+    /// The app can ring `phone` from now on: call it after
+    /// [`Node::doorbell_hello`] said who it is. What waits is rung for, and a
+    /// doorbell that is new gets a first ring, so the iPhone can check that it
+    /// chose the right PC.
+    pub fn doorbell_ready(&self, phone: &DeviceId) {
+        self.shared.doorbell_ready(phone);
+    }
+
     /// Rings `phone` now, because the user asked, and waits until it came,
     /// `within` at most. `Unsupported` without a doorbell, `Offline` when it
     /// isn't in reach, `Timeout` when it was rung and didn't come.

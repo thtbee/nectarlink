@@ -2,6 +2,7 @@
 
 import Foundation
 import NectarlinkCore
+import NectarlinkShared
 import Observation
 import os
 
@@ -28,16 +29,24 @@ final class ChatOutbox {
     }
 
     private(set) var notes: [Note] = []
-    @ObservationIgnored private let file: URL?
+    @ObservationIgnored private let kept: KeptFile<[Note]>
+    /// What's in the file is in `notes`.
+    @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var sending: Set<String> = []
     @ObservationIgnored private static let log = Logger(subsystem: "app.nectarlink", category: "chat")
 
     /// Without a `file`, what waits is only kept in memory (previews, tests).
     init(file: URL?) {
-        self.file = file
-        guard let file, let data = try? Data(contentsOf: file) else { return }
-        notes = (try? JSONDecoder().decode([Note].self, from: data)) ?? []
+        kept = KeptFile(file, empty: [])
+        load()
+    }
+
+    /// Reads what waits if that didn't work yet. What was written meanwhile comes after it.
+    private func load() {
+        guard !isLoaded, let before = kept.value else { return }
+        isLoaded = true
+        notes = before + notes.filter { note in !before.contains { $0.id == note.id } }
     }
 
     /// Starts sending what waits, now and each time a PC connects. Calling it again changes nothing.
@@ -63,17 +72,20 @@ final class ChatOutbox {
     }
 
     func remove(_ id: UUID) {
+        load()
         notes.removeAll { $0.id == id }
         save()
     }
 
     func drop(pc: String) {
+        load()
         guard notes.contains(where: { $0.pc == pc }) else { return }
         notes.removeAll { $0.pc == pc }
         save()
     }
 
     private func flush(_ pc: String) {
+        load()
         guard let model, notes.contains(where: { $0.pc == pc }), sending.insert(pc).inserted else { return }
         Task {
             await flush(pc) { text in
@@ -98,14 +110,10 @@ final class ChatOutbox {
     }
 
     private func save() {
-        guard let file else { return }
+        load()
+        let notes = notes
         do {
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(notes).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            var url = file
-            try url.setResourceValues(values)
+            try kept.change { $0 = notes }
         } catch {
             Self.log.error("waiting notes couldn't be saved: \(error.localizedDescription, privacy: .private)")
         }
