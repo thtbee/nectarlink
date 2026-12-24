@@ -51,6 +51,17 @@ struct ArrivalBanner: View {
                     },
                     second: dismiss
                 )
+            case .capture:
+                NLNotice(
+                    arrival.text,
+                    button: CaptureWords.open,
+                    secondButton: String(localized: "action.not_now", defaultValue: "Not now"),
+                    action: {
+                        router.sheet = .capture
+                        CaptureCenter.shared.open()
+                    },
+                    second: { CaptureCenter.shared.decline() }
+                )
             case .logRequest:
                 NLNotice(
                     arrival.text,

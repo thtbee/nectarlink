@@ -14,6 +14,8 @@ final class Notifier: NSObject {
         case link(URL)
         case chat(String)
         case received
+        /// The camera, for a PC that asked for a photo or a scan.
+        case capture
         case home
 
         fileprivate static let key = "nl.open"
@@ -29,6 +31,8 @@ final class Notifier: NSObject {
                 self = .link(url)
             } else if text == "received" {
                 self = .received
+            } else if text == "capture" {
+                self = .capture
             } else {
                 self = .home
             }
@@ -39,6 +43,7 @@ final class Notifier: NSObject {
             case .link(let url): "link:" + url.absoluteString
             case .chat(let pc): "chat:" + pc
             case .received: "received"
+            case .capture: "capture"
             case .home: "home"
             }
         }

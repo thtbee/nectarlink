@@ -26,6 +26,9 @@ final class IOSPlatform: Platform {
         var mirrorStopped: @MainActor @Sendable (String) async -> Void = { _ in }
         /// The PC missed something and needs a whole picture.
         var wholePictureAskedFor: @Sendable (String) -> Void = { _ in }
+        /// A PC would like a photo or a scan, or doesn't any more: its ID, and its name for the request.
+        var captureAskedFor: @MainActor @Sendable (CaptureRequest) -> Void = { _ in }
+        var captureCancelled: @MainActor @Sendable (String, String) -> Void = { _, _ in }
         /// A PC offers to play here what plays there: its ID, its player, the title, a file.
         var watch: @MainActor @Sendable (String, String, String?, WatchFileOffer?) -> Void = { _, _, _, _ in }
     }
@@ -77,6 +80,20 @@ final class IOSPlatform: Platform {
     func mirrorKeyframeRequested(pcId: String, session: UInt32) {
         guard session == 0 else { return }
         screens.wholePictureAskedFor(pcId)
+    }
+
+    // MARK: The camera
+
+    /// True at once: the PC waits two seconds for an answer, and what the user says comes later.
+    func cameraCaptureRequested(pcId: String, requestId: String, mode: String) -> Bool {
+        guard CameraAccess.hasCamera else { return false }
+        let request = CaptureRequest(pc: pcId, id: requestId, isScan: mode == "scan")
+        Task { @MainActor in screens.captureAskedFor(request) }
+        return true
+    }
+
+    func cameraCaptureCancelled(pcId: String, requestId: String) {
+        Task { @MainActor in screens.captureCancelled(pcId, requestId) }
     }
 
     // MARK: Find my iPhone
@@ -218,7 +235,7 @@ enum IOSCapabilities {
         return false
     }
 
-    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false) -> [String] {
+    static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false, camera: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
         var ids = [CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch]
         // A PC then sends its screen in half the data.
@@ -227,6 +244,7 @@ enum IOSCapabilities {
         // iOS asks on the iPhone before a photo is deleted.
         if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }
         if screen { ids += [CapabilityID.mirrorCapture, CapabilityID.mirrorAudioPlayback] }
+        if camera { ids.append(CapabilityID.cameraCapture) }
         if contacts { ids += [CapabilityID.contactsRead, CapabilityID.backupContacts] }
         return ids
     }
