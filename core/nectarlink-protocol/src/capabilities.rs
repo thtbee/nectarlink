@@ -428,6 +428,10 @@ pub const PC_WAKE: &str = "pc.wake";
 /// phone/ios.
 pub const PERM_ASK: &str = "perm.ask";
 
+/// Says how the backup of a phone's photos is going and looks for new ones when asked (a PC), or
+/// shows that (a phone). Sent by phone/ios, pc/windows, pc/linux, pc/macos.
+pub const PHOTOS_BACKUP: &str = "photos.backup";
+
 /// Moves photos a PC deletes to the trash only after the user confirms on the phone;
 /// `photos.delete` answers `0` at once. Sent by phone/android, phone/ios.
 pub const PHOTOS_DELETE_ASK: &str = "photos.delete.ask";
@@ -708,6 +712,7 @@ pub const ALL: &[&str] = &[
     PC_RADIOS,
     PC_WAKE,
     PERM_ASK,
+    PHOTOS_BACKUP,
     PHOTOS_DELETE_ASK,
     PHOTOS_READ,
     PHOTOS_SHOW,

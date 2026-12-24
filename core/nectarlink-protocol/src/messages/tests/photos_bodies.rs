@@ -101,6 +101,7 @@ mod tests {
             height: 1080,
             duration: Some(5000),
             album: Some("b1".into()),
+            edited: None,
         };
         assert!(!format!("{item:?}").contains("secret_photo"));
         let env =
@@ -196,5 +197,22 @@ mod tests {
         assert_eq!(messy.shown_formats(), ["jpg", "png"]);
         let many = PhotoGet { shows: (0..100).map(|i| format!("f{i}")).collect(), ..Default::default() };
         assert_eq!(many.shown_formats().len(), photos::MAX_SHOWS);
+    }
+
+    #[test]
+    fn a_backup_step_from_a_newer_pc_is_read_as_unknown() {
+        #[derive(Serialize)]
+        struct Newer {
+            step: &'static str,
+            more: u32,
+        }
+        let env = Envelope::new(types::PHOTOS_BACKUP_STATE, &Newer { step: "resting", more: 1 }).unwrap();
+        let back: PhotoBackupState = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, PhotoBackupState { step: PhotoBackupStep::Unknown, ..Default::default() });
+
+        let state = PhotoBackupState { step: PhotoBackupStep::Copying, left: 4, ..Default::default() };
+        let env = Envelope::new(types::PHOTOS_BACKUP_STATE, &state).unwrap();
+        let back: PhotoBackupState = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, state);
     }
 }

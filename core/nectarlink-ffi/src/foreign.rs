@@ -223,6 +223,13 @@ pub trait Platform: Send + Sync {
     /// HEIC or HEIF photo at its full size, with its date and place, named
     /// `….jpg`; anything else, or one that can't be converted, as it is.
     fn open_photo_as_jpeg(&self, id: String) -> Option<FileToSend>;
+    /// Whether opening a photo can take long, as it may have to come from the
+    /// cloud first. The PC then hears at once that photos are coming, and
+    /// they're opened after that; otherwise it hears when they're open.
+    fn photos_open_slowly(&self) -> bool;
+    /// The transfer that `open_photo` or `open_photo_as_jpeg` gave the file at
+    /// `path` for is over: a copy made for it can go. Must not block.
+    fn photo_file_done(&self, path: String);
     /// Whether the user chose which photos the app may see, so there are more
     /// on the phone than `photo_list` gives. PCs say so.
     fn photos_limited(&self) -> bool;

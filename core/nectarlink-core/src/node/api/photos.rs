@@ -18,6 +18,21 @@ impl Node {
         self.shared.photos_changed().await;
     }
 
+    /// Asks a PC to look for this phone's new photos and back them up now.
+    /// It answers with [`NodeEvent::PhotoBackup`](crate::NodeEvent::PhotoBackup),
+    /// and again whenever that changes. `Unsupported`: the PC's app doesn't
+    /// tell how its backup goes.
+    pub async fn photo_backup_now(&self, peer: DeviceId) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::photos::backup_now(&self.shared, &session).await
+    }
+
+    /// Tells a phone how the backup of its photos is going, if it shows that.
+    pub async fn tell_photo_backup(&self, peer: DeviceId, state: crate::PhotoBackupState) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::photos::tell_backup(&self.shared, &session, &state).await
+    }
+
     /// Lists a paired phone's photo and video albums.
     pub async fn photo_albums(&self, peer: DeviceId) -> Result<Vec<crate::PhotoAlbum>> {
         let session = self.connected(&peer)?;

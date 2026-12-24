@@ -437,6 +437,10 @@ public enum CapabilityID {
     /// phone/ios.
     public static let permAsk = "perm.ask"
 
+    /// Says how the backup of a phone's photos is going and looks for new ones when asked (a PC),
+    /// or shows that (a phone). Sent by phone/ios, pc/windows, pc/linux, pc/macos.
+    public static let photosBackup = "photos.backup"
+
     /// Moves photos a PC deletes to the trash only after the user confirms on the phone;
     /// `photos.delete` answers `0` at once. Sent by phone/android, phone/ios.
     public static let photosDeleteAsk = "photos.delete.ask"
@@ -721,6 +725,7 @@ public enum CapabilityID {
         pcRadios,
         pcWake,
         permAsk,
+        photosBackup,
         photosDeleteAsk,
         photosRead,
         photosShow,

@@ -195,6 +195,11 @@ internal class PhonePlatform(
     // has lost its date and place, so one that's kept goes as it is.
     override fun openPhotoAsJpeg(id: String): FileToSend? = RecentPhotos.open(context, id)
 
+    /** Photos open from their content URIs, without a copy. */
+    override fun photosOpenSlowly(): Boolean = false
+
+    override fun photoFileDone(path: String) = Unit
+
     override fun photosLimited(): Boolean = RecentPhotos.hasPartialAccess(context)
 
     override fun openUri(uri: String): Int? = app.nectarlink.android.files.OutgoingFiles.openPersistedUri(context, uri)

@@ -120,6 +120,11 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
         NodeEvent::CallLogChanged { device } => say!("{}: call log changed", name(device)),
         NodeEvent::ContactsChanged { device } => say!("{}: contacts changed", name(device)),
         NodeEvent::PhotosChanged { device } => say!("{}: photo library changed", name(device)),
+        NodeEvent::PhotoBackupWanted { device } => say!("{}: wants its photos backed up", name(device)),
+        NodeEvent::PhotoBackup { device, state } => {
+            say!("{}: photo backup {:?}, {} left", name(device), state.step, state.left);
+        }
+        NodeEvent::PhotoBackupSending { .. } => {}
         NodeEvent::PhoneToggles { device, toggles } => {
             say!("{}: toggles {}", name(device), summarize_toggles(toggles));
         }
