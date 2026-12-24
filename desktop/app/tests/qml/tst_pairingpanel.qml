@@ -73,6 +73,14 @@ Item {
             }
         }
 
+        function test_installing_over_usb_leaves_for_its_page() {
+            cancelled.clear()
+            AppController.highlightTarget = ""
+            findChild(panel, "pairingInstall").clicked()
+            compare(AppController.highlightTarget, "settings:install_phone")
+            compare(cancelled.count, 1, "the page isn't left under this window")
+        }
+
         function test_the_way_out_is_beside_the_title() {
             const close = findChild(panel, "pairingClose")
             cancelled.clear()

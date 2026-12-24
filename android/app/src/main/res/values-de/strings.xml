@@ -183,7 +183,7 @@
     <string name="app_windows_text">Angezeigt auf %1$s. Sie laufen hier unabhängig neben deinem Gerätebildschirm.</string>
     <string name="app_window_ask_title">%1$s möchte %2$s öffnen</string>
     <string name="app_window_ask_text">Tippe, um es in einem Fenster auf dem PC anzuzeigen.</string>
-    <string name="pc_input_own_screen">Hier tippen kann nur das Telefon oder ein PC mit Zugriff per USB-Debugging. Raus mit „Zurück“ oder „Startbildschirm“.</string>
+    <string name="pc_input_own_screen">Hier tippen kann nur das Telefon oder ein PC mit Zugriff per USB-Debugging.</string>
     <string name="pc_input_answer_here">Tippe hier auf dem Telefon oder an einem PC mit Zugriff per USB-Debugging.</string>
     <string name="pc_own_screens_note">Die eigenen Bildschirme und Fragen von NectarLink auf diesem Telefon nehmen Tippen von diesem PC nur an, solange er per USB-Debugging Zugriff auf das Telefon hat, über das Kabel oder das Kabellose Debugging. Das hilft, wenn der Bildschirm des Telefons kaputt ist. Hier musst du dafür nichts antippen.</string>
     <string name="app_window_locked">Das Telefon ist gesperrt. Entsperre es und öffne die App dann noch einmal.</string>

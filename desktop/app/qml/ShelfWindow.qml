@@ -908,6 +908,11 @@ Window {
     Component.onDestruction: saveGeometry()
 
     onClosing: (event) => {
+        // Quitting asks every window: one that held its close would keep the app running.
+        if (AppController.isQuitting()) {
+            commitPendingSend()
+            return
+        }
         event.accepted = false
         dismiss()
     }

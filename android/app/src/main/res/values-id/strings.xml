@@ -1633,7 +1633,7 @@
     <string name="app_windows_text">Ditampilkan di %1$s. Aplikasi tetap berjalan di sini di samping tampilan layar Anda.</string>
     <string name="app_window_ask_title">%1$s ingin membuka %2$s</string>
     <string name="app_window_ask_text">Ketuk untuk menampilkannya di jendela pada PC.</string>
-    <string name="pc_input_own_screen">Hanya ponsel, atau PC dengan akses debug USB, yang bisa mengetuk di sini. Keluar dengan Kembali atau Beranda.</string>
+    <string name="pc_input_own_screen">Hanya ponsel, atau PC dengan akses debug USB, yang bisa mengetuk di sini.</string>
     <string name="pc_input_answer_here">Ketuk ini di ponsel, atau dari PC dengan akses debug USB.</string>
     <string name="pc_own_screens_note">Layar dan pertanyaan NectarLink di ponsel ini hanya menerima ketukan dari PC ini selama PC punya akses debug USB ke ponsel, lewat kabel atau Wireless debugging. Ini membantu saat layar ponsel rusak. Tidak ada yang perlu diketuk di sini.</string>
     <string name="app_window_locked">Ponsel terkunci. Buka kuncinya, lalu buka aplikasinya lagi.</string>

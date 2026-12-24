@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- Quitting works while the Shelf is open
+  Shelf 打开时也能正常退出
 - Beside this PC goes over quickly when you mean it, and not when you don't
   鼠标移到旁边的设备更快，也不再误移过去
 - NectarLink reopens itself when Windows runs out of resources

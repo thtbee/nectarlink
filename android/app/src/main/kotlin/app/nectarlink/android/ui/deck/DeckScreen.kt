@@ -217,15 +217,19 @@ fun DeckScreen(
 
     // Check remote_input access on entry, as the touchpad opens, and when a press or the
     // touchpad is refused, and poll while denied (only while visible) so the banner clears
-    // as soon as the user clicks Allow on the PC.
+    // as soon as the user clicks Allow on the PC. "Unsupported" is asked about too: a PC that
+    // takes the permission away no longer offers control, which looks the same to a press.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(device.id, device.online, lifecycle, touchpadOpen, access == Core.RemoteAccess.Denied) {
+    val checkedOpen = remember(device.id) { booleanArrayOf(touchpadOpen) }
+    LaunchedEffect(device.id, device.online, lifecycle, touchpadOpen, isBlocked(access)) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
+        val opened = checkedOpen[0] != touchpadOpen
+        checkedOpen[0] = touchpadOpen
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            access = core.remoteCheck(device.id)
+            access = accessAfter(access, core.remoteCheck(device.id), opened)
             while (access == Core.RemoteAccess.Denied && device.online) {
                 delay(1_500)
                 access = core.remoteCheck(device.id)

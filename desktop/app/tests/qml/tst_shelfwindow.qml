@@ -617,6 +617,15 @@ Item {
             compare(root.calls("dropToShelf").length, 0)
         }
 
+        function test_an_open_shelf_does_not_hold_up_quitting() {
+            verify(shelf.visible)
+            AppController.quitting = true
+            const closed = shelf.close()
+            AppController.quitting = false
+            verify(closed)
+            verify(!shelf.visible)
+        }
+
         function test_closing_sends_what_is_waiting() {
             shelf.queueSendToPhone([], "on the way out", "")
             shelf.dismiss()

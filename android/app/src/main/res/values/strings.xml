@@ -195,7 +195,7 @@
     <string name="app_windows_text">Shown on %1$s. They run here, beside what\'s on your screen.</string>
     <string name="app_window_ask_title">%1$s wants to open %2$s</string>
     <string name="app_window_ask_text">Tap to show it in a window on the PC.</string>
-    <string name="pc_input_own_screen">Only the phone, or a PC with USB debugging access to it, can tap here. Back or Home leaves.</string>
+    <string name="pc_input_own_screen">Only the phone, or a PC with USB debugging access to it, can tap here.</string>
     <string name="pc_input_answer_here">Tap this on the phone, or from a PC with USB debugging access to it.</string>
     <string name="pc_own_screens_note">NectarLink\'s own screens and questions on this phone take taps from this PC only while it has USB debugging access to the phone, over its cable or Wireless debugging. That helps when the phone\'s screen is broken. There\'s nothing to tap here for it.</string>
     <string name="app_window_locked">The phone is locked. Unlock it, then open the app again.</string>

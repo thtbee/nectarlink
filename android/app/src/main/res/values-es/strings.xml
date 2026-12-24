@@ -186,7 +186,7 @@
     <string name="app_windows_text">Se muestran en %1$s. Se ejecutan aquí, junto a lo que hay en tu pantalla.</string>
     <string name="app_window_ask_title">%1$s quiere abrir %2$s</string>
     <string name="app_window_ask_text">Toca para mostrarla en una ventana en el PC.</string>
-    <string name="pc_input_own_screen">Aquí solo se puede tocar en el teléfono o desde un PC con acceso por depuración USB. Sal con Atrás o Inicio.</string>
+    <string name="pc_input_own_screen">Aquí solo se puede tocar en el teléfono o desde un PC con acceso por depuración USB.</string>
     <string name="pc_input_answer_here">Toca esto en el teléfono o desde un PC con acceso por depuración USB.</string>
     <string name="pc_own_screens_note">Las pantallas y preguntas de NectarLink en este teléfono solo aceptan toques de este PC mientras tenga acceso por depuración USB al teléfono, por cable o por depuración inalámbrica. Sirve si la pantalla del teléfono está rota. Aquí no hay que tocar nada para ello.</string>
     <string name="app_window_locked">El teléfono está bloqueado. Desbloquéalo y vuelve a abrir la aplicación.</string>

@@ -186,7 +186,7 @@
     <string name="app_windows_text">%1$s에 표시됩니다. 앱은 화면에 표시된 내용과 함께 이 휴대폰에서 실행됩니다.</string>
     <string name="app_window_ask_title">%1$s에서 %2$s을(를) 열려고 합니다</string>
     <string name="app_window_ask_text">탭하면 PC의 창에 표시됩니다.</string>
-    <string name="pc_input_own_screen">여기는 휴대폰이나 USB 디버깅이 허용된 PC에서만 탭할 수 있습니다. 뒤로 또는 홈으로 나가세요.</string>
+    <string name="pc_input_own_screen">여기는 휴대폰이나 USB 디버깅이 허용된 PC에서만 탭할 수 있습니다.</string>
     <string name="pc_input_answer_here">휴대폰이나 USB 디버깅이 허용된 PC에서 탭하세요.</string>
     <string name="pc_own_screens_note">이 휴대폰의 NectarLink 자체 화면과 질문은 이 PC가 케이블이나 무선 디버깅으로 휴대폰에 USB 디버깅 접근 권한을 가진 동안에만 PC의 탭을 받습니다. 휴대폰 화면이 깨졌을 때 유용하며, 여기서 따로 탭할 것은 없습니다.</string>
     <string name="app_window_locked">휴대폰이 잠겨 있습니다. 잠금을 해제한 다음 앱을 다시 여세요.</string>

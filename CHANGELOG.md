@@ -385,6 +385,7 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Quitting works while the Shelf is open.** NectarLink stayed running until the Shelf was closed.
 - **Beside this PC goes over quickly when you mean it, and not when you don't.** With **Edge delay** on
   **Instant**, a move into the edge counts at any angle and with any mouse, and phones show their pointer
   sooner. Move away before it shows, or click, and the mouse stays on the PC. The corners stay with the PC

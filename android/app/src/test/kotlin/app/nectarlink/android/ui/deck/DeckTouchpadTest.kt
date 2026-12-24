@@ -110,6 +110,17 @@ class DeckTouchpadTest {
     }
 
     @Test
+    fun `a PC that takes the permission away is asked for the reason`() {
+        // A press finds control no longer offered, as with an old PC; asking tells the two apart.
+        assertTrue(isBlocked(RemoteAccess.Unsupported) && isBlocked(RemoteAccess.Denied))
+        assertFalse(isBlocked(RemoteAccess.Allowed) || isBlocked(RemoteAccess.Offline))
+        assertEquals(RemoteAccess.Denied, accessAfter(RemoteAccess.Unsupported, RemoteAccess.Denied, opened = false))
+        assertEquals("allowed again", RemoteAccess.Allowed, accessAfter(RemoteAccess.Denied, RemoteAccess.Allowed, opened = false))
+        assertEquals("only its tiles", RemoteAccess.Unsupported, accessAfter(RemoteAccess.Unsupported, RemoteAccess.Allowed, opened = false))
+        assertEquals("a new try", RemoteAccess.Allowed, accessAfter(RemoteAccess.Unsupported, RemoteAccess.Allowed, opened = true))
+    }
+
+    @Test
     fun `it fits a phone both ways, a tablet, a small window and large text`() {
         val rooms = listOf(
             DpSize(387.dp, 800.dp), // a phone

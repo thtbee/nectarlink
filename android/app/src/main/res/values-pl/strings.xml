@@ -185,7 +185,7 @@
     <string name="app_windows_text">Wyświetlane na urządzeniu %1$s. Działają tutaj, niezależnie od tego, co widać na ekranie telefonu.</string>
     <string name="app_window_ask_title">%1$s chce otworzyć %2$s</string>
     <string name="app_window_ask_text">Dotknij, aby pokazać ją w oknie na komputerze.</string>
-    <string name="pc_input_own_screen">Tu dotykać można tylko na telefonie lub z komputera z dostępem przez debugowanie USB. Wyjście: Wstecz lub Ekran główny.</string>
+    <string name="pc_input_own_screen">Tu dotykać można tylko na telefonie lub z komputera z dostępem przez debugowanie USB.</string>
     <string name="pc_input_answer_here">Dotknij tego na telefonie lub z komputera z dostępem przez debugowanie USB.</string>
     <string name="pc_own_screens_note">Ekrany i pytania samego NectarLink na tym telefonie przyjmują dotknięcia z tego komputera tylko wtedy, gdy ma on dostęp do telefonu przez debugowanie USB, po kablu lub przez debugowanie bezprzewodowe. Przydaje się to, gdy ekran telefonu jest uszkodzony. Nie trzeba tu niczego dotykać.</string>
     <string name="app_window_locked">Telefon jest zablokowany. Odblokuj go, a potem ponownie otwórz aplikację.</string>

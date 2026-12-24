@@ -184,7 +184,7 @@
     <string name="app_windows_text">تظهر على %1$s. وتعمل هنا، بجانب ما يظهر على شاشتك.</string>
     <string name="app_window_ask_title">يريد %1$s فتح %2$s</string>
     <string name="app_window_ask_text">انقر لعرضه في نافذة على الكمبيوتر.</string>
-    <string name="pc_input_own_screen">لا يُقبل النقر هنا إلا من الهاتف أو من كمبيوتر يُسمح له بتصحيح أخطاء USB. اخرج بزر الرجوع أو الشاشة الرئيسية.</string>
+    <string name="pc_input_own_screen">لا يُقبل النقر هنا إلا من الهاتف أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
     <string name="pc_input_answer_here">انقر على هذا من الهاتف، أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
     <string name="pc_own_screens_note">\u200FNectarLink لا يقبل النقر من هذا الكمبيوتر على شاشاته وأسئلته في هذا الهاتف إلا ما دام للكمبيوتر وصول إلى الهاتف عبر تصحيح أخطاء USB، بالكابل أو بتصحيح الأخطاء اللاسلكي. وهذا يفيد إذا كانت شاشة الهاتف مكسورة، ولا يحتاج إلى أي نقرة هنا.</string>
     <string name="action_close_all">إغلاق الكل</string>

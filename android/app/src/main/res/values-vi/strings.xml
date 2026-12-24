@@ -180,7 +180,7 @@
 <string name="app_windows_text">Được hiển thị trên %1$s. Chúng chạy ở đây, bên cạnh những gì trên màn hình của bạn.</string>
     <string name="app_window_ask_title">%1$s muốn mở %2$s</string>
     <string name="app_window_ask_text">Chạm để hiện trong cửa sổ trên PC.</string>
-    <string name="pc_input_own_screen">Chỉ điện thoại, hoặc PC có quyền gỡ lỗi USB, mới chạm được ở đây. Nhấn Quay lại hoặc Màn hình chính để thoát.</string>
+    <string name="pc_input_own_screen">Chỉ điện thoại, hoặc PC có quyền gỡ lỗi USB, mới chạm được ở đây.</string>
     <string name="pc_input_answer_here">Hãy chạm vào đây trên điện thoại hoặc từ PC có quyền gỡ lỗi USB.</string>
     <string name="pc_own_screens_note">Các màn hình và câu hỏi của chính NectarLink trên điện thoại này chỉ nhận thao tác chạm từ PC này khi PC có quyền gỡ lỗi USB với điện thoại, qua cáp hoặc Gỡ lỗi không dây. Điều này hữu ích khi màn hình điện thoại bị hỏng. Bạn không cần chạm gì ở đây.</string>
 <string name="app_window_locked">Điện thoại đang khóa. Hãy mở khóa rồi mở lại ứng dụng.</string>

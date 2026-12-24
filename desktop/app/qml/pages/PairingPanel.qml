@@ -308,13 +308,18 @@ Item {
             // For phones where installing from a browser is blocked, or simply easier.
             Button {
                 id: installButton
+                objectName: "pairingInstall"
                 width: parent.each; height: parent.tallest
                 variant: "tonal"
                 size: "sm"
                 wraps: true
                 iconPath: Icons.usb
                 text: qsTranslate("WalkthroughPage", "Install over USB")
-                onClicked: AppController.triggerHighlight("settings:install_phone")
+                onClicked: {
+                    AppController.triggerHighlight("settings:install_phone")
+                    // The page opens under this window.
+                    panel.cancelled()
+                }
             }
         }
 

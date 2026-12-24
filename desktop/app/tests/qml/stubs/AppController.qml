@@ -108,7 +108,8 @@ QtObject {
     property string islandTransferMenuAction: ""
     function liveWork() { return liveWorkJson }
     function hasTray() { return trayAvailable }
-    function isQuitting() { return false }
+    property bool quitting: false
+    function isQuitting() { return quitting }
     function quitApp() { quitAppCalls++ }
     function quitNow() { quitNowCalls++ }
     function showIslandTransferMenu(x, y) {

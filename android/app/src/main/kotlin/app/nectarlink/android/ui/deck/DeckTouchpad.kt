@@ -87,6 +87,18 @@ internal fun deckTouchpadState(online: Boolean, access: Core.RemoteAccess): Deck
     else -> DeckTouchpadState.Ready
 }
 
+/** Whether the PC turned control down, for whichever reason: worth asking which. */
+internal fun isBlocked(access: Core.RemoteAccess): Boolean =
+    access == Core.RemoteAccess.Denied || access == Core.RemoteAccess.Unsupported
+
+/**
+ * What to go by once the PC was asked ([found]) after [was]. A PC that takes no pointer at all can
+ * still say yes for its tiles: then the press that was turned down is right, until the touchpad is
+ * [opened] or closed again.
+ */
+internal fun accessAfter(was: Core.RemoteAccess, found: Core.RemoteAccess, opened: Boolean): Core.RemoteAccess =
+    if (!opened && was == Core.RemoteAccess.Unsupported && found == Core.RemoteAccess.Allowed) was else found
+
 /**
  * The panel's size in the room Deck has. Upright it leaves the top of Deck in sight, with more of
  * its height when text is large; sideways it takes the height there is, short of the full width.
