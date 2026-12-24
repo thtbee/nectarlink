@@ -208,6 +208,7 @@ enum Said {
     Hello(String, Vec<u8>),
     Gone(String),
     Asked(String),
+    Stopped,
 }
 
 /// Knows one hello, and takes one number.
@@ -237,6 +238,10 @@ impl Desk for TestDesk {
     fn may_pair(&self, code: &str) -> bool {
         self.say(Said::Asked(code.to_owned()));
         code == "000042"
+    }
+
+    fn stopped_pairing(&self) {
+        self.say(Said::Stopped);
     }
 }
 
@@ -338,8 +343,11 @@ fn it_can_be_found_and_paired_with_only_during_setup() {
     assert_eq!(said.recv_timeout(WITHIN), Ok(Said::Asked("000042".into())));
     assert!(asks(7).is_err());
     assert_eq!(said.recv_timeout(WITHIN), Ok(Said::Asked("000007".into())));
-    // It shows no number: it's refused, and the user never hears of it.
+    // The iPhone gave up: the question goes too.
     let agent = Some("org.bluez.Agent1");
+    conn.call_method(Some(app.as_str()), AGENT_PATH, agent, "Cancel", &()).unwrap();
+    assert_eq!(said.recv_timeout(WITHIN), Ok(Said::Stopped));
+    // It shows no number: it's refused, and the user never hears of it.
     let without =
         conn.call_method(Some(app.as_str()), AGENT_PATH, agent, "RequestAuthorization", &(&device,));
     assert!(without.is_err());

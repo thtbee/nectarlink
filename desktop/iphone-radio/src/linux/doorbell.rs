@@ -242,7 +242,10 @@ impl PairAgent {
 impl PairAgent {
     fn release(&self) {}
 
-    fn cancel(&self) {}
+    /// BlueZ doesn't wait for the answer any more.
+    fn cancel(&self) {
+        self.desk.stopped_pairing();
+    }
 
     async fn request_confirmation(
         &self,
