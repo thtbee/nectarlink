@@ -49,8 +49,7 @@ struct SoundActivityWidget: Widget {
         } else if let since = state.since {
             Text(since, style: .timer)
         } else {
-            Text(verbatim: Duration.seconds(state.seconds).formatted(.time(pattern: .minuteSecond))) + Text(verbatim: " · ")
-                + Text(String(localized: "recorder.paused", defaultValue: "Paused"))
+            Text(verbatim: Duration.seconds(state.seconds).formatted(.time(pattern: .minuteSecond)) + " · " + String(localized: "recorder.paused", defaultValue: "Paused"))
         }
     }
 

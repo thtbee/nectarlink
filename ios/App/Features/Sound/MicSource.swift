@@ -89,7 +89,10 @@ final class SystemMic: MicSource {
         try engine.start()
         self.engine = engine
         watch = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { _ = self?.goOn() }
+            MainActor.assumeIsolated {
+                // One that still runs has taken the change by itself.
+                if self?.engine?.isRunning == false { _ = self?.goOn() }
+            }
         }
     }
 

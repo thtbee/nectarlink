@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import NectarlinkDesign
 import SwiftUI
+import UIKit
 
 /// Sound between this iPhone and a PC, in both directions: the PC's comes out here, and the
 /// PC hears the microphone.
@@ -87,6 +88,8 @@ private struct SpeakerCard: View {
         }
     }
 
+    private func name(_ pc: String) -> String { model.pc(pc)?.name ?? String(localized: "problem.your_pc", defaultValue: "Your PC") }
+
     private var aloud: some View {
         NLButton(String(localized: "speaker.aloud", defaultValue: "Play aloud"), kind: .secondary, fills: true) { speaker.quiet(false) }
             .accessibilityIdentifier("speaker.aloud")
@@ -94,7 +97,7 @@ private struct SpeakerCard: View {
 
     private var status: String {
         guard isOn else {
-            if let other = speaker.pc { return String(localized: "speaker.elsewhere", defaultValue: "This iPhone plays the sound of \(model.pc(other)?.name ?? "") now.") }
+            if let other = speaker.pc { return String(localized: "speaker.elsewhere", defaultValue: "This iPhone plays the sound of \(name(other)) now.") }
             return String(localized: "speaker.what", defaultValue: "Hear everything \(pc.name) plays on this iPhone or its headphones.")
         }
         return switch speaker.phase {
@@ -114,6 +117,7 @@ private struct MicCard: View {
     @Environment(\.openURL) private var openURL
 
     private var isOn: Bool { mic.pc == pc.id }
+    private func name(_ pc: String) -> String { model.pc(pc)?.name ?? String(localized: "problem.your_pc", defaultValue: "Your PC") }
 
     var body: some View {
         NLCard {
@@ -153,7 +157,7 @@ private struct MicCard: View {
 
     private var status: String {
         guard isOn else {
-            if let other = mic.pc { return String(localized: "mic.elsewhere", defaultValue: "\(model.pc(other)?.name ?? "") hears it now.") }
+            if let other = mic.pc { return String(localized: "mic.elsewhere", defaultValue: "\(name(other)) hears it now.") }
             return String(localized: "mic.what", defaultValue: "Use this iPhone as a microphone in the apps on \(pc.name).")
         }
         return switch mic.phase {

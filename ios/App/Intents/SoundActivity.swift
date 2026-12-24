@@ -6,7 +6,7 @@ import Foundation
 // In the app and in the widget extension: the app starts and changes it, the extension draws it.
 
 /// The microphone or the recorder on the lock screen, as long as it's on.
-struct SoundActivity: ActivityAttributes {
+struct SoundActivity: ActivityAttributes, Sendable {
     enum Kind: String, Codable, Sendable { case microphone, recorder }
 
     struct ContentState: Codable, Hashable, Sendable {
