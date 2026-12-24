@@ -316,3 +316,113 @@ async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutd
     .await;
     assert_eq!(stopped, BluetoothWait::Shutdown);
 }
+
+#[tokio::test(start_paused = true)]
+async fn wait_without_copy_stays_parked_while_connected_and_fails_promptly_on_disconnect() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let connected = Arc::new(AtomicBool::new(true));
+    let open = Arc::new(AtomicBool::new(true));
+    let cancel = CancellationToken::new();
+    let shutdown = CancellationToken::new();
+    let notify = Arc::new(tokio::sync::Notify::new());
+    let (send_tx, mut send_rx) = tokio::sync::watch::channel(false);
+
+    let wait_for = Duration::from_secs(60);
+    let poll_every = Duration::from_secs(15);
+
+    let connected_task = connected.clone();
+    let open_task = open.clone();
+    let cancel_task = cancel.clone();
+    let shutdown_task = shutdown.clone();
+    let notify_task = notify.clone();
+    let mut handle = tokio::spawn(async move {
+        wait_without_copy_with(
+            || connected_task.load(Ordering::SeqCst),
+            || open_task.load(Ordering::SeqCst),
+            &cancel_task,
+            &shutdown_task,
+            &notify_task,
+            &mut send_rx,
+            poll_every,
+            wait_for,
+        )
+        .await
+    });
+
+    // While connected, staying queued well past `wait_for` must NOT return to
+    // re-attempt the failed copy.
+    tokio::time::advance(Duration::from_secs(180)).await;
+    tokio::task::yield_now().await;
+    assert!(!handle.is_finished(), "must stay parked while connected instead of looping every 60s");
+
+    // Once the link drops, unrelated queue notifications must not reset the 60s
+    // deadline, and the wait must fail after `wait_for` (not 2x `wait_for`).
+    connected.store(false, Ordering::SeqCst);
+    notify.notify_waiters();
+    tokio::time::advance(Duration::from_secs(30)).await;
+    notify.notify_waiters();
+    tokio::task::yield_now().await;
+    assert!(!handle.is_finished(), "must still give the link a full wait_for to return");
+
+    tokio::time::advance(Duration::from_secs(31)).await;
+    let outcome = tokio::time::timeout(Duration::from_secs(1), &mut handle)
+        .await
+        .expect("must fail promptly once offline for wait_for")
+        .unwrap();
+    assert_eq!(outcome, WaitWithoutCopy::Fail);
+    drop(send_tx);
+
+    // Reconnecting during the offline window cancels the failure timer, and
+    // starting to send wakes immediately with `Sent`.
+    connected.store(false, Ordering::SeqCst);
+    let (send_tx, mut send_rx) = tokio::sync::watch::channel(false);
+    let connected_task = connected.clone();
+    let open_task = open.clone();
+    let cancel_task = cancel.clone();
+    let shutdown_task = shutdown.clone();
+    let notify_task = notify.clone();
+    let mut handle = tokio::spawn(async move {
+        wait_without_copy_with(
+            || connected_task.load(Ordering::SeqCst),
+            || open_task.load(Ordering::SeqCst),
+            &cancel_task,
+            &shutdown_task,
+            &notify_task,
+            &mut send_rx,
+            poll_every,
+            wait_for,
+        )
+        .await
+    });
+    tokio::time::advance(Duration::from_secs(30)).await;
+    connected.store(true, Ordering::SeqCst);
+    notify.notify_waiters();
+    tokio::time::advance(Duration::from_secs(90)).await;
+    tokio::task::yield_now().await;
+    assert!(!handle.is_finished(), "reconnecting must disarm the offline timeout");
+    let _ = send_tx.send(true);
+    let outcome = tokio::time::timeout(Duration::from_secs(1), &mut handle).await.unwrap().unwrap();
+    assert_eq!(outcome, WaitWithoutCopy::Sent);
+
+    // Cancelling during the offline wait exits immediately with `Stop`.
+    connected.store(false, Ordering::SeqCst);
+    let (_send_tx, mut send_rx) = tokio::sync::watch::channel(false);
+    let cancel_now = CancellationToken::new();
+    let cancel_bg = cancel_now.clone();
+    let outcome = {
+        let fut = wait_without_copy_with(
+            || false,
+            || true,
+            &cancel_now,
+            &shutdown,
+            &notify,
+            &mut send_rx,
+            poll_every,
+            wait_for,
+        );
+        cancel_bg.cancel();
+        fut.await
+    };
+    assert_eq!(outcome, WaitWithoutCopy::Stop);
+}
