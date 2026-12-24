@@ -297,6 +297,17 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     }
     override func mirrorOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
 
+    override func listRemoteStorage(peer: String, path: String) throws -> [RemoteStorageEntry] {
+        try note("folder")
+        return try PCFilesPreview.list(path)
+    }
+    override func saveRemoteStorage(peer: String, remotePath: String, saveDir: String) async throws -> String {
+        try note("download")
+        let transfer = try PCFilesPreview.save(remotePath, in: saveDir)
+        await send?([.transfer(transfer: transfer)])
+        return transfer.id
+    }
+
     override func pauseTransfer(transferId: String) {}
     override func resumeTransfer(transferId: String) {}
     override func cancelTransfer(transferId: String) {}

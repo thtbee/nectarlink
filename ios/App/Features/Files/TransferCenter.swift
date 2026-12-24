@@ -393,6 +393,8 @@ final class TransferCenter {
         gathered.remove(transfer.id)
         switch transfer.status {
         case .done(let saved):
+            // A copy to look at isn't one that was received.
+            if incoming, PCFileFetcher.isOnlyToLookAt(saved) { return }
             if incoming {
                 received.arrived(saved, from: transfer, pc: pc)
                 if transfer.openOnArrival || transfer.shareOnArrival, isOnScreen() { showArrival(transfer, saved) }

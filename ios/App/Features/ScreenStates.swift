@@ -34,6 +34,8 @@ enum ScreenStates {
         /// Two things play, one without a cover or a length.
         case twoPlayers = "two-players"
         case nothingOffered = "nothing-offered"
+        /// The PC doesn't share its folders with this iPhone.
+        case foldersOff = "folders-off"
         /// The PC lacks the driver for a controller, or can't zoom.
         case gamepadDriver = "gamepad-driver"
         case noZoom = "no-zoom"
@@ -90,6 +92,8 @@ enum ScreenStates {
         case "timeline": router.jump(to: .home, .timeline)
         case "clipboard": router.jump(to: .home, .clipboard)
         case "chat": router.jump(to: .home, .chat(pc))
+        case "pcfiles": router.jump(to: .home, .pcFiles(pc: pc, path: ""))
+        case "pcfiles-documents": router.jump(to: .home, .pcFiles(pc: pc, path: "Documents"))
         case "controls": router.jump(to: .home, .pcControls(pc))
         case "deck": router.jump(to: .home, .deck(pc))
         case "pc": router.jump(to: .settings, .pc(pc))
@@ -155,6 +159,8 @@ enum ScreenStates {
             }
         case .gamepadDriver:
             node.screens.withLock { $0.errors["plug"] = .Unsupported }
+        case .foldersOff:
+            node.screens.withLock { $0.errors["folder"] = .Denied }
         case .noZoom:
             node.screens.withLock { $0.errors["magnify"] = .Unsupported }
         case .screenDenied:

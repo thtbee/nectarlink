@@ -19,6 +19,8 @@ final class Router {
         case pcControls(String)
         case deck(String)
         case received
+        /// A folder a PC shares: the PC's ID, and where in its shared folders.
+        case pcFiles(pc: String, path: String)
         case pc(String)
         case bluetooth(String)
         case appearance
@@ -97,7 +99,7 @@ final class Router {
         if watch?.pc == id { watch = nil }
         let isAbout: (Destination) -> Bool = { destination in
             switch destination {
-            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc): pc == id
+            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc), .pcFiles(let pc, _): pc == id
             default: false
             }
         }
