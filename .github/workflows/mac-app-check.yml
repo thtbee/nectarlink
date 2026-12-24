@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # For this branch while it's being written: ci.yml's one Mac job for the desktop app, by
-# itself, with the held-up texts fixed. Removed with pc-check.yml.
+# itself, with the texts fixed and dated. Removed with pc-check.yml.
 name: Mac app check
 
 on:

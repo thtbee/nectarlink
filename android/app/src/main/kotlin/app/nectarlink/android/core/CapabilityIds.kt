@@ -66,8 +66,8 @@ object CapabilityIds {
     const val BRIDGE_IOS = "bridge.ios"
 
     /**
-     * Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the
-     * keypad (`bridge.state`). Sent by pc/linux.
+     * Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and
+     * the keypad (`bridge.state`). Sent by pc/linux.
      */
     const val BRIDGE_IOS_CALLS = "bridge.ios.calls"
 
