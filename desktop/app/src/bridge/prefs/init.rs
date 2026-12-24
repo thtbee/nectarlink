@@ -194,6 +194,7 @@ impl qobject::Preferences {
         self.as_mut().set_beside_switch_hotkey(QString::from(&settings.beside_switch_hotkey));
         self.as_mut().set_beside_left_hotkey(QString::from(&settings.beside_left_hotkey));
         self.as_mut().set_beside_right_hotkey(QString::from(&settings.beside_right_hotkey));
+        self.as_mut().set_beside_top_hotkey(QString::from(&settings.beside_top_hotkey));
         self.as_mut().set_lock_phone_hotkey(QString::from(&settings.lock_phone_hotkey));
         self.as_mut().set_taken_hotkeys(QString::from(&crate::hotkey_keys::taken().join("\n")));
         crate::otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
@@ -861,6 +862,7 @@ impl qobject::Preferences {
             lock: String::from(&self.lock_phone_hotkey),
             left: String::from(&self.beside_left_hotkey),
             right: String::from(&self.beside_right_hotkey),
+            top: String::from(&self.beside_top_hotkey),
         });
         self.save();
     }
@@ -870,6 +872,7 @@ impl qobject::Preferences {
         self.as_mut().on_beside_switch_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_beside_left_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_beside_right_hotkey_changed(Self::beside_hotkeys_changed).release();
+        self.as_mut().on_beside_top_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_lock_phone_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut()
             .on_continuity_photo_hotkey_changed(|p| {

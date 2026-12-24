@@ -139,7 +139,7 @@
     <string name="elevated_shizuku_waiting">في انتظار Shizuku. شغّله من تطبيق Shizuku، ثم افتح NectarLink.</string>
     <string name="elevated_shizuku_not_running">\u200FShizuku لا يعمل. ابدأ تشغيله في تطبيق Shizuku، ثم حاول مرة أخرى.</string>
     <string name="elevated_shizuku_denied">لم يسمح Shizuku لـ NectarLink بالوصول. اسمح له في Shizuku (وحدّث Shizuku إن كان قديمًا)، ثم حاول مرة أخرى.</string>
-    <string name="elevated_shizuku_root">يعمل Shizuku بصلاحيات الجذر، بينما لا تشغّل ميزة Elevated أداتها المساعدة إلا بصفة مستخدم shell. شغّل Shizuku باستخدام تصحيح الأخطاء اللاسلكي بدلاً من ذلك، أو استخدم صلاحيات الجذر.</string>
+    <string name="elevated_shizuku_root">يعمل Shizuku بصلاحيات الجذر، ولم يتمكن NectarLink من تشغيل أداة Elevated المساعدة من خلاله بصفة مستخدم shell، وهي لا تعمل إلا بهذه الصفة. شغّل Shizuku باستخدام تصحيح الأخطاء اللاسلكي بدلاً من ذلك، أو استخدم صلاحيات الجذر.</string>
     <string name="elevated_open_shizuku">افتح Shizuku</string>
     <string name="elevated_turn_off">إيقاف</string>
     <string name="elevated_try_again">حاول مرة أخرى</string>
@@ -185,8 +185,9 @@
     <string name="app_windows_text">تظهر على %1$s. وتعمل هنا، بجانب ما يظهر على شاشتك.</string>
     <string name="app_window_ask_title">يريد %1$s فتح %2$s</string>
     <string name="app_window_ask_text">انقر لعرضه في نافذة على الكمبيوتر.</string>
-    <string name="pc_input_own_screen">شاشات NectarLink نفسها لا تستجيب للنقر إلا على الهاتف. اخرج منها بزر الرجوع أو الشاشة الرئيسية.</string>
-    <string name="pc_input_answer_here">انقر على هذا من الهاتف نفسه.</string>
+    <string name="pc_input_own_screen">لا يُقبل النقر هنا إلا من الهاتف أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
+    <string name="pc_input_answer_here">انقر على هذا من الهاتف، أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
+    <string name="pc_own_screens_note">\u200FNectarLink لا يقبل النقر من هذا الكمبيوتر على شاشاته وأسئلته في هذا الهاتف إلا ما دام للكمبيوتر وصول إلى الهاتف عبر تصحيح أخطاء USB، بالكابل أو بتصحيح الأخطاء اللاسلكي. وهذا يفيد إذا كانت شاشة الهاتف مكسورة، ولا يحتاج إلى أي نقرة هنا.</string>
     <string name="action_close_all">إغلاق الكل</string>
     <string name="sms_title">الرسائل النصية من الكمبيوتر</string>
     <string name="sms_off">اقرأ الرسائل النصية وأرسلها من الكمبيوتر. يحتاج إلى الوصول إلى الرسائل وجهات الاتصال.</string>
@@ -549,6 +550,10 @@
     <string name="remote_scroll_strip">عجلة التمرير: اسحب لأعلى أو لأسفل للتمرير على الكمبيوتر</string>
     <string name="remote_scroll_up">التمرير لأعلى</string>
     <string name="remote_scroll_down">التمرير لأسفل</string>
+    <string name="remote_pointer_left">تحريك المؤشر إلى اليسار</string>
+    <string name="remote_pointer_right">تحريك المؤشر إلى اليمين</string>
+    <string name="remote_pointer_up">تحريك المؤشر إلى الأعلى</string>
+    <string name="remote_pointer_down">تحريك المؤشر إلى الأسفل</string>
     <string name="remote_left_click">أيسر</string>
     <string name="remote_right_click">أيمن</string>
     <string name="remote_middle_click">أوسط</string>
@@ -722,6 +727,7 @@
     <string name="deck_commands_denied_title">السماح بالأوامر على %1$s</string>
     <string name="deck_commands_denied_text">لتشغيل أوامر shell من هذا الهاتف، فعّل \"تشغيل أوامر shell من Deck\" لهذا الهاتف في NectarLink › الإعدادات › التحكم على %1$s.</string>
     <string name="deck_hint">تخصيص المربعات في Deck على %1$s</string>
+    <string name="deck_touchpad_close">إغلاق لوحة اللمس</string>
     <string name="pc_audio_volume">مستوى الصوت</string>
     <string name="pc_audio_mute">كتم الصوت</string>
     <string name="pc_audio_unmute">إلغاء كتم الصوت</string>
@@ -1491,6 +1497,7 @@
     <string name="guide_deck_phone_1">في الرئيسية، انقر على Deck ضمن \"التحكم\"، ثم انقر على أي مربع لتنفيذ إجرائه.</string>
     <string name="guide_deck_pc_1">خصّص صفحات Deck ومربعاته في NectarLink على الكمبيوتر.</string>
     <string name="guide_deck_opt_1">ملء الشاشة: يوسّع شبكة Deck لتملأ شاشة هاتفك.</string>
+    <string name="guide_deck_opt_2">مربع لوحة اللمس: يفتح لوحة لمس صغيرة فوق Deck لحركة أو نقرة سريعة. أضفه من Deck على الكمبيوتر.</string>
     <string name="guide_deck_privacy">تظل تخطيطات Deck وإحصائيات النظام بين هاتفك والكمبيوتر المقترن.</string>
     <string name="guide_deck_limits">تتطلب مربعات أوامر Shell تفعيل خيار تشغيل أوامر shell من Deck لهذا الهاتف في إعدادات الكمبيوتر › التحكم.</string>
     <string name="guide_desk_title">وضع المكتب</string>
@@ -1760,6 +1767,9 @@
     <string name="pc_battery_low_text">تبقّى %1$d%%. اشحنه قريبًا.</string>
     <string name="device_battery_full_title">\u200F%1$s مشحون بالكامل</string>
     <string name="device_battery_full_text">يمكنك فصله.</string>
+    <string name="device_battery_alerts_title">تنبيهات بطارية الأجهزة الأخرى</string>
+    <string name="device_battery_alerts_hint">يظهر على هذا الهاتف عندما تنخفض بطارية كمبيوتر أو هاتف أو جهاز لوحي مقترن أو تكتمل شحنتها.</string>
+    <string name="device_battery_alerts_blocked">متوقفة في إعدادات Android، لذا لا يمكن عرضها.</string>
     <string name="report_reply_title">هناك رد على تقريرك</string>
     <string name="report_closed_title">تم إغلاق تقريرك</string>
     <string name="crash_card_sent">شكرًا، تم إرسال تقرير العطل</string>

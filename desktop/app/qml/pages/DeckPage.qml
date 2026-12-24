@@ -88,6 +88,7 @@ Item {
         case "zoom_in": return Icons.zoomIn
         case "zoom_out": return Icons.zoomOut
         case "magnifier_off": return Icons.magnifierOff
+        case "touchpad": return Icons.touchpad
         default: return Icons.deck
         }
     }
@@ -107,7 +108,7 @@ Item {
         "screenshot", "shortcut", "globe", "text",
         "app", "terminal", "bolt", "star",
         "power", "restart", "toggle",
-        "zoom_in", "zoom_out", "magnifier_off"
+        "zoom_in", "zoom_out", "magnifier_off", "touchpad"
     ]
 
     property bool onMac: Qt.platform.os === "osx"
@@ -129,6 +130,8 @@ Item {
         { id: "zoom_in",          group: "pc", label: qsTr("Zoom in (magnifier)"), hidden: page.onMac },
         { id: "zoom_out",         group: "pc", label: qsTr("Zoom out (magnifier)"), hidden: page.onMac },
         { id: "magnifier_off",    group: "pc", label: qsTr("Magnifier off"), hidden: page.onMac },
+        // Opens on the phone, over its Deck (#1704). Not on macOS either, for the same reason.
+        { id: "touchpad",         group: "pc", label: qsTr("Touchpad (on the phone)"), hidden: page.onMac },
         { id: "shortcut", hidden: page.onMac,         group: "type", label: qsTr("Keyboard shortcut") },
         { id: "open_url",         group: "open", label: qsTr("Open website") },
         { id: "type_text", hidden: page.onMac,        group: "type", label: qsTr("Type text snippet") },
@@ -180,6 +183,7 @@ Item {
         case "zoom_in": return qsTr("Zoom in")
         case "zoom_out": return qsTr("Zoom out")
         case "magnifier_off": return qsTr("Magnifier off")
+        case "touchpad": return qsTr("Touchpad")
         }
         return DeckController.defaultLabelFor(kind)
     }
@@ -191,7 +195,7 @@ Item {
     }
 
     // A click runs the tile, as on the phone. One that can't be run from here
-    // (Restart, Shut down) opens in the editor instead.
+    // (Restart, Shut down, the phone's touchpad) opens in the editor instead.
     function runTile(tile) {
         if (canTest(tile))
             DeckController.testTile(tile.id)
@@ -210,7 +214,7 @@ Item {
         tileMenu.openAt(source, x, y, entries, fromKeyboard)
     }
     // What a macro step can be: the plain actions (#490).
-    readonly property var stepChoices: availableChoices.filter(c => c.id !== "macro" && c.id !== "toggle" && c.id !== "restart_pc" && c.id !== "shut_down_pc")
+    readonly property var stepChoices: availableChoices.filter(c => !["macro", "toggle", "restart_pc", "shut_down_pc", "touchpad"].includes(c.id))
     function choiceLabel(kind) {
         const c = actionChoices.find(x => x.id === kind)
         return c && !c.hidden ? c.label : kind
@@ -218,7 +222,7 @@ Item {
 
     // Test runs the saved tile, not the changes in the open editor.
     function canTest(tile) {
-        if (!tile || tile.kind === "restart_pc" || tile.kind === "shut_down_pc")
+        if (!tile || ["restart_pc", "shut_down_pc", "touchpad"].includes(tile.kind))
             return false
         if (!onMac)
             return true

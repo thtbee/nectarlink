@@ -136,7 +136,7 @@
     <string name="elevated_shizuku_waiting">Ожидание Shizuku. Запустите его в приложении Shizuku, затем откройте NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku не запущен. Запустите его в приложении Shizuku и попробуйте снова.</string>
     <string name="elevated_shizuku_denied">Shizuku не пустил NectarLink. Разрешите это в Shizuku (и обновите Shizuku, если он старый), затем попробуйте снова.</string>
-    <string name="elevated_shizuku_root">Shizuku работает с root, а Elevated запускает помощник только от имени пользователя shell. Запустите Shizuku через отладку по Wi-Fi или используйте root.</string>
+    <string name="elevated_shizuku_root">Shizuku работает с root, но NectarLink не смог запустить оттуда помощник Elevated от имени пользователя shell, а иначе он не работает. Запустите Shizuku через отладку по Wi-Fi или используйте root.</string>
     <string name="elevated_open_shizuku">Открыть Shizuku</string>
     <string name="elevated_turn_off">Выключить</string>
     <string name="elevated_try_again">Повторить</string>
@@ -180,8 +180,9 @@
     <string name="app_windows_text">Показываются на %1$s. Они работают здесь, рядом с тем, что на вашем экране.</string>
     <string name="app_window_ask_title">%1$s хочет открыть %2$s</string>
     <string name="app_window_ask_text">Нажмите, чтобы показать его в окне на ПК.</string>
-    <string name="pc_input_own_screen">Экраны самого NectarLink реагируют на нажатия только на телефоне. Выйти из них можно кнопкой «Назад» или «Домой».</string>
-    <string name="pc_input_answer_here">Нажмите это на самом телефоне.</string>
+    <string name="pc_input_own_screen">Нажимать можно только на телефоне или с ПК с USB-отладкой.</string>
+    <string name="pc_input_answer_here">Нажмите это на телефоне или с ПК с доступом по USB-отладке.</string>
+    <string name="pc_own_screens_note">Экраны и вопросы самого NectarLink на этом телефоне принимают нажатия с этого ПК, только пока у него есть доступ к телефону по USB-отладке: через кабель или отладку по Wi-Fi. Это помогает, если экран телефона разбит. Нажимать здесь ничего не нужно.</string>
     <string name="app_window_locked">Телефон заблокирован. Разблокируйте его и снова откройте приложение.</string>
     <string name="action_close_all">Закрыть все</string>
     <string name="sms_title">Сообщения с ПК</string>
@@ -540,6 +541,10 @@
     <string name="remote_scroll_strip">Колесо прокрутки: проведите вверх или вниз, чтобы прокручивать на ПК</string>
     <string name="remote_scroll_up">Прокрутить вверх</string>
     <string name="remote_scroll_down">Прокрутить вниз</string>
+    <string name="remote_pointer_left">Сдвинуть указатель влево</string>
+    <string name="remote_pointer_right">Сдвинуть указатель вправо</string>
+    <string name="remote_pointer_up">Сдвинуть указатель вверх</string>
+    <string name="remote_pointer_down">Сдвинуть указатель вниз</string>
     <string name="remote_left_click">Левая</string>
     <string name="remote_right_click">Правая</string>
     <string name="remote_middle_click">Средняя</string>
@@ -711,6 +716,7 @@
     <string name="deck_commands_denied_title">Разрешите команды на %1$s</string>
     <string name="deck_commands_denied_text">Чтобы выполнять команды с этого телефона, включите для него «Выполнять команды Deck» в NectarLink › Настройки › Управление на %1$s.</string>
     <string name="deck_hint">Настройте плитки в Deck на %1$s</string>
+    <string name="deck_touchpad_close">Закрыть тачпад</string>
     <string name="pc_audio_volume">Громкость</string>
     <string name="pc_audio_mute">Выключить звук</string>
     <string name="pc_audio_unmute">Включить звук</string>
@@ -1476,6 +1482,7 @@
     <string name="guide_deck_phone_1">На главной нажмите «Deck» в разделе «Управление», а затем любую плитку, чтобы выполнить её действие.</string>
     <string name="guide_deck_pc_1">Настраивайте страницы и плитки Deck в NectarLink на ПК.</string>
     <string name="guide_deck_opt_1">Полный экран: разворачивает сетку Deck на весь экран телефона.</string>
+    <string name="guide_deck_opt_2">Плитка «Тачпад»: открывает небольшой тачпад поверх Deck, чтобы быстро сдвинуть указатель или щёлкнуть. Добавьте её в Deck на ПК.</string>
     <string name="guide_deck_privacy">Раскладки Deck и данные о системе остаются между телефоном и связанным ПК.</string>
     <string name="guide_deck_limits">Для плиток с командами оболочки в настройках ПК › Управление должно быть включено «Выполнять команды Deck» для этого телефона.</string>
     <string name="guide_desk_title">Настольный режим</string>
@@ -1830,6 +1837,9 @@
     <string name="pc_battery_low_text">Осталось %1$d%%. Скоро нужно зарядить.</string>
     <string name="device_battery_full_title">%1$s полностью заряжен</string>
     <string name="device_battery_full_text">Можно отключить от зарядки.</string>
+    <string name="device_battery_alerts_title">Оповещения о заряде других устройств</string>
+    <string name="device_battery_alerts_hint">Показывает на этом телефоне, когда у сопряжённого ПК, телефона или планшета низкий заряд или батарея заряжена полностью.</string>
+    <string name="device_battery_alerts_blocked">Выключены в настройках Android, поэтому не появятся.</string>
     <string name="battery_limits_title">Оповещения о пределах заряда</string>
     <string name="battery_limits_hint">Напоминает отключить или подключить зарядное устройство. Android не позволяет приложениям остановить зарядку.</string>
     <string name="battery_limits_upper">Напоминание отключить</string>

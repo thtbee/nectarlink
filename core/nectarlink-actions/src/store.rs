@@ -5,7 +5,7 @@
 
 use std::{
     collections::BTreeSet,
-    path::Path,
+    path::{Path, PathBuf},
     sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -23,7 +23,8 @@ pub const ACTIVITY_DAYS: i64 = 30;
 pub const ACTIVITY_ROWS: i64 = 20_000;
 /// What has been done to the database once, in `PRAGMA user_version`.
 /// 1: agents from before new permission areas got today's presets.
-const VERSION: i64 = 1;
+/// 2: agents always allowed to send files ask again (see [`Store::upgrade`]).
+const VERSION: i64 = 2;
 
 /// One agent installation: "Claude Code", "Cursor", "my backup script".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -156,6 +157,10 @@ impl Store {
                error_code TEXT,
                duration_ms INTEGER NOT NULL DEFAULT 0
              );
+             CREATE TABLE IF NOT EXISTS agent_send_folders (
+               path TEXT PRIMARY KEY,
+               added INTEGER NOT NULL
+             );
              CREATE INDEX IF NOT EXISTS agent_activity_ts ON agent_activity(ts);
              CREATE INDEX IF NOT EXISTS agent_activity_client ON agent_activity(client_id, id);",
         )?;
@@ -167,14 +172,24 @@ impl Store {
     /// Agents saved with a preset from before new permission areas existed get
     /// the preset as it is now, so "Read only" still means every read. Once for
     /// a database: later, the same permissions are ones the user narrowed.
+    ///
+    /// "Always allow" for sending files used to mean any file on the PC. Now it's
+    /// about folders, so those answers go, once: the user says which folders.
     fn upgrade(&self) -> Result<(), StoreError> {
         let version: i64 = self.lock().query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version >= VERSION {
             return Ok(());
         }
         for client in self.clients()? {
-            if let Some(grants) = crate::upgrade_preset(&client.grants) {
-                self.change_client(&client.id, |c| c.grants = grants)?;
+            let grants = (version < 1).then(|| crate::upgrade_preset(&client.grants)).flatten();
+            let sends = |action: &String| crate::folders::SENDS.contains(&action.as_str());
+            if grants.is_some() || client.remembered.iter().any(sends) {
+                self.change_client(&client.id, |c| {
+                    c.remembered.retain(|action| !sends(action));
+                    if let Some(grants) = grants {
+                        c.grants = grants;
+                    }
+                })?;
             }
         }
         self.lock().pragma_update(None, "user_version", VERSION)?;
@@ -306,6 +321,31 @@ impl Store {
 
     pub fn delete_client(&self, id: &str) -> Result<bool, StoreError> {
         Ok(self.lock().execute("DELETE FROM agent_clients WHERE id = ?1", [id])? > 0)
+    }
+
+    /// The folders agents may send files from without asking, resolved
+    /// ([`crate::folders`]), oldest first.
+    pub fn send_folders(&self) -> Result<Vec<PathBuf>, StoreError> {
+        let conn = self.lock();
+        let mut stmt = conn.prepare("SELECT path FROM agent_send_folders ORDER BY added, path")?;
+        let folders = stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
+        Ok(folders.into_iter().map(PathBuf::from).collect())
+    }
+
+    /// Adds a folder to them. Only [`crate::folders::add`] should.
+    pub(crate) fn add_send_folder(&self, folder: &Path) -> Result<(), StoreError> {
+        let path = folder.to_str().ok_or_else(|| StoreError("the folder's name isn't text".into()))?;
+        self.lock().execute(
+            "INSERT OR IGNORE INTO agent_send_folders (path, added) VALUES (?1, ?2)",
+            params![path, now()],
+        )?;
+        Ok(())
+    }
+
+    /// Agents ask again before they send from `folder`, one of [`Store::send_folders`].
+    pub fn remove_send_folder(&self, folder: &Path) -> Result<bool, StoreError> {
+        let Some(path) = folder.to_str() else { return Ok(false) };
+        Ok(self.lock().execute("DELETE FROM agent_send_folders WHERE path = ?1", [path])? > 0)
     }
 
     /// Appends an activity row, notes that its agent was here, and prunes that
@@ -540,6 +580,43 @@ mod tests {
         for _ in 0..2 {
             assert_eq!(grants(&Store::open(&path).unwrap()), old);
         }
+    }
+
+    #[test]
+    fn always_allow_for_files_ends_once_and_the_rest_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("agents.db");
+        let id = {
+            let store = Store::open(&path).unwrap();
+            let (client, _) = store.create_client("old", "Old", "cli", &crate::preset_everyday()).unwrap();
+            let always = ["files.send", "storage.upload", "phone.settings_set"];
+            store.change_client(&client.id, |c| c.remembered = always.map(str::to_owned).into()).unwrap();
+            // As 0.1.8's first Nightlies and older left it.
+            store.lock().pragma_update(None, "user_version", 1).unwrap();
+            client.id
+        };
+        let client = |store: &Store| store.client(&id).unwrap().unwrap();
+        let store = Store::open(&path).unwrap();
+        assert_eq!(client(&store).remembered, ["phone.settings_set".to_owned()].into());
+        assert_eq!(client(&store).grants, crate::preset_everyday());
+        // An answer given since is one about folders, and stays.
+        store.change_client(&id, |c| c.remembered.extend(["storage.upload".to_owned()])).unwrap();
+        drop(store);
+        assert!(client(&Store::open(&path).unwrap()).remembered.contains("storage.upload"));
+    }
+
+    #[test]
+    fn send_folders_are_kept_in_order_and_go_one_by_one() {
+        let store = Store::in_memory().unwrap();
+        assert!(store.send_folders().unwrap().is_empty(), "none until the user chooses one");
+        for folder in ["/a/Reports", "/a/Reports", "/b, c/Ünï"] {
+            store.add_send_folder(Path::new(folder)).unwrap();
+        }
+        let folders = [PathBuf::from("/a/Reports"), PathBuf::from("/b, c/Ünï")];
+        assert_eq!(store.send_folders().unwrap(), folders);
+        assert!(store.remove_send_folder(&folders[0]).unwrap());
+        assert!(!store.remove_send_folder(&folders[0]).unwrap());
+        assert_eq!(store.send_folders().unwrap(), folders[1..]);
     }
 
     #[test]

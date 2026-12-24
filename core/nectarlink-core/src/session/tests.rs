@@ -171,6 +171,7 @@ fn slow_phone_requests_run_beside_the_control_stream() {
     for t in [
         types::DIAG_ASK,
         types::ELEVATED_USB_START,
+        types::ADB_PROVE,
         types::MIRROR_APPS,
         types::MIRROR_APP_UNINSTALL,
         types::MIRROR_APP_MANAGE,

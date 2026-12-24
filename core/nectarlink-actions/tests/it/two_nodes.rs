@@ -102,6 +102,7 @@ struct Host {
     hidden_apps: Mutex<BTreeSet<String>>,
     hidden_keys: Mutex<BTreeSet<(DeviceId, String)>>,
     confirm_delay: Mutex<Duration>,
+    answer: Mutex<Decision>,
 }
 
 impl Host {
@@ -116,6 +117,8 @@ impl Host {
             hidden_apps: Mutex::new(BTreeSet::new()),
             hidden_keys: Mutex::new(BTreeSet::new()),
             confirm_delay: Mutex::new(Duration::ZERO),
+            // "Always allow" where it's offered, to show when it isn't kept.
+            answer: Mutex::new(Decision::AllowAlways),
         }
     }
 }
@@ -124,12 +127,12 @@ impl ActionHost for Host {
     fn confirm(&self, request: ConfirmRequest, _expires_s: u64) -> BoxFuture<Decision> {
         self.asked.lock().unwrap().push(request);
         let delay = *self.confirm_delay.lock().unwrap();
-        // "Always allow" where it's offered, to show when it isn't kept.
+        let answer = *self.answer.lock().unwrap();
         Box::pin(async move {
             if !delay.is_zero() {
                 tokio::time::sleep(delay).await;
             }
-            Decision::AllowAlways
+            answer
         })
     }
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
@@ -653,6 +656,113 @@ async fn agent_command_tile_always_asks_and_follows_the_commands_switch() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn files_go_unasked_only_from_folders_the_user_chose() {
+    let (phone_dir, pc_dir, sources) =
+        (TempDir::new().unwrap(), TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    pc.set_device_toggle(phone.device_id(), "files", true).unwrap();
+
+    let file = |folder: &str, name: &str| {
+        let folder = sources.path().join(folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(name), "x").unwrap();
+        folder.join(name).to_string_lossy().into_owned()
+    };
+    let (report, notes) = (file("Reports", "report.pdf"), file("Reports", "notes.txt"));
+    let (plan, draft) = (file("Work", "plan.txt"), file("Work", "draft.txt"));
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Files, Access::Write)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    // However it was always allowed: that isn't about folders.
+    store.change_client(&client.id, |c| c.remembered.extend(["files.send".to_owned()])).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+    let send = |paths: &[&str]| {
+        let (gw, caller, args) = (&gw, &caller, json!({ "paths": paths }));
+        async move { gw.invoke(caller, "files.send", args).await }
+    };
+    let asked = || host.asked.lock().unwrap().len();
+
+    // Sent once: the next one from there is asked about again.
+    *host.answer.lock().unwrap() = Decision::Allow;
+    send(&[&report]).await.unwrap();
+    send(&[&notes]).await.unwrap();
+    assert_eq!(asked(), 2);
+    {
+        let request = host.asked.lock().unwrap()[0].clone();
+        assert!(request.outside && request.can_remember);
+        assert_eq!(request.client, "E2E");
+        let folder = sources.path().join("Reports").canonicalize().unwrap();
+        let folder = nectarlink_actions::folders::shown(&folder);
+        assert_eq!(
+            request.target,
+            [("file".to_owned(), "report.pdf".to_owned()), ("folder".to_owned(), folder)]
+        );
+    }
+    assert!(store.send_folders().unwrap().is_empty());
+
+    // Always from this folder: that one, and no other.
+    *host.answer.lock().unwrap() = Decision::AllowAlways;
+    send(&[&report]).await.unwrap();
+    assert_eq!(store.send_folders().unwrap().len(), 1);
+    send(&[&notes]).await.unwrap();
+    assert_eq!(asked(), 3, "in the folder now");
+
+    // The same file twice, or beside the folder it's in, is sent once.
+    assert_eq!(send(&[&notes, &notes]).await.unwrap()["files"], 1);
+    let reports = sources.path().join("Reports").to_string_lossy().into_owned();
+    assert_eq!(send(&[&notes, &reports]).await.unwrap()["files"], 2);
+    assert_eq!(asked(), 3);
+
+    // From two folders there's nothing to allow for good, whatever the answer.
+    send(&[&notes, &plan]).await.unwrap();
+    assert!(!host.asked.lock().unwrap()[3].can_remember);
+    assert_eq!(store.send_folders().unwrap().len(), 1);
+
+    // A no says why it was asked.
+    *host.answer.lock().unwrap() = Decision::Deny;
+    let no = send(&[&draft]).await.unwrap_err();
+    assert_eq!(no.code, Code::ConfirmDenied);
+    assert!(no.message.contains("isn't in a folder agents may send from"), "{}", no.message);
+
+    // Taken off the list, it's asked about again.
+    let folder = store.send_folders().unwrap().remove(0);
+    assert!(store.remove_send_folder(&folder).unwrap());
+    assert_eq!(send(&[&report]).await.unwrap_err().code, Code::ConfirmDenied);
+    assert_eq!(asked(), 6);
+
+    // What holds keys is refused, chosen folder or not.
+    nectarlink_actions::folders::add(&store, &folder).unwrap();
+    let key = file("Reports", "server.pem");
+    assert_eq!(send(&[&key]).await.unwrap_err().code, Code::Denied);
+    assert_eq!(asked(), 6);
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn devices_list_and_transfers_list_enforce_device_allowlist_and_files_toggle() {
     let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
     let phone = Node::start(
@@ -1146,13 +1256,14 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     let store = Arc::new(Store::in_memory().unwrap());
     let grants: BTreeSet<Grant> =
         [Scope::Storage, Scope::Files].into_iter().map(|s| Grant::new(s, Access::Write)).collect();
-    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
     let short_timeout = Duration::from_millis(500);
-    let gw =
-        Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store).with_run_timeout(short_timeout);
+    let host = Arc::new(Host::new(save.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store.clone()).with_run_timeout(short_timeout);
     gw.set_switches(Switches { enabled: true, read_only: false });
     gw.set_node(Some(Arc::new(pc.clone())));
     let caller = Caller { token, channel: "cli".into() };
+    let remembered = || store.client(&client.id).unwrap().unwrap().remembered;
 
     let payload: Vec<u8> = (0..(300 * 1024)).map(|i| (i % 251) as u8).collect();
     let source = sources.path().join("video.bin");
@@ -1171,6 +1282,10 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     let done = wait_transfer(&gw, &caller, &id, "done").await;
     assert_eq!(done["bytes_done"], payload.len());
     assert_eq!(std::fs::read(files.path().join("Download").join("video.bin")).unwrap(), payload);
+    // "Always from this folder" was about the folder, not about the phone.
+    assert!(host.asked.lock().unwrap()[0].outside);
+    assert_eq!(store.send_folders().unwrap().len(), 1);
+    assert!(remembered().is_empty(), "{:?}", remembered());
 
     // 2. Cancelling answers at once, whatever the phone is doing.
     let started = gw.invoke(&caller, "storage.upload", upload("Download/other.bin")).await.unwrap();
@@ -1178,6 +1293,13 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     gw.invoke(&caller, "transfer.control", json!({ "id": id, "action": "cancel" })).await.unwrap();
     wait_transfer(&gw, &caller, &id, "cancelled").await;
     finish.send(()).unwrap();
+    // From the folder now, it asked its own question: may it put files on the phone.
+    {
+        let asked = host.asked.lock().unwrap();
+        assert_eq!(asked.len(), 2);
+        assert!(!asked[1].outside && asked[1].can_remember);
+    }
+    assert!(remembered().contains("storage.upload"), "that answer is kept, as before");
 
     // 3. What can't start says so right away.
     let missing = json!({ "source": sources.path().to_string_lossy(), "path": "Download/x.bin" });

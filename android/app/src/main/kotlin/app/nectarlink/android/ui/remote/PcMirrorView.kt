@@ -110,6 +110,7 @@ import app.nectarlink.android.ui.deck.deckTileIcon
 import app.nectarlink.android.ui.deck.deckTileLabel
 import app.nectarlink.android.ui.deck.isLiveHighlighted
 import app.nectarlink.android.ui.deck.liveBadgeText
+import app.nectarlink.android.ui.deck.opensTouchpad
 import app.nectarlink.android.ui.deck.rememberDeckTilePress
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -1182,7 +1183,8 @@ internal fun PcMirrorView(
         }
         val state = pcInfo.deckState
         for (ref in activeActions.filterIsInstance<ScreenAction.Deck>()) {
-            val tile = deckTiles[ref.id]?.takeUnless { isNumberedDeckTileId(it.id) } ?: continue
+            // The viewer has a pointer of its own: Deck's touchpad is no button here.
+            val tile = deckTiles[ref.id]?.takeUnless { isNumberedDeckTileId(it.id) || opensTouchpad(it) } ?: continue
             key(ref) {
                 val label = deckTileLabel(tile)
                 val badge = state?.let { liveBadgeText(tile, it) }

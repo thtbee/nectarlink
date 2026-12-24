@@ -142,7 +142,7 @@
     <string name="elevated_shizuku_waiting">Aguardando o Shizuku. Inicie-o no app Shizuku e abra o NectarLink.</string>
     <string name="elevated_shizuku_not_running">O Shizuku não está em execução. Inicie-o no app Shizuku e tente de novo.</string>
     <string name="elevated_shizuku_denied">O Shizuku não autorizou o NectarLink. Permita o acesso no Shizuku (e atualize o app se estiver desatualizado) e tente de novo.</string>
-    <string name="elevated_shizuku_root">O Shizuku está rodando com root, e o Elevated só inicia o auxiliar como usuário shell. Inicie o Shizuku pela depuração por Wi-Fi ou use root.</string>
+    <string name="elevated_shizuku_root">O Shizuku está rodando com root, e o NectarLink não conseguiu iniciar a partir dele o auxiliar do Elevated como usuário shell, a única forma como ele roda. Inicie o Shizuku pela depuração por Wi-Fi ou use root.</string>
     <string name="elevated_open_shizuku">Abrir Shizuku</string>
     <string name="elevated_turn_off">Desligar</string>
     <string name="elevated_try_again">Tentar de novo</string>
@@ -184,8 +184,9 @@
     <string name="app_windows_text">Aparecem em %1$s, mas rodam aqui, ao lado do que está na sua tela.</string>
     <string name="app_window_ask_title">%1$s quer abrir %2$s</string>
     <string name="app_window_ask_text">Toque para mostrar em uma janela no PC.</string>
-    <string name="pc_input_own_screen">As telas do próprio NectarLink só respondem a toques no celular. Use Voltar ou Início para sair delas.</string>
-    <string name="pc_input_answer_here">Toque nisto no próprio celular.</string>
+    <string name="pc_input_own_screen">Aqui só dá para tocar no celular ou de um PC com acesso por depuração USB.</string>
+    <string name="pc_input_answer_here">Toque nisto no celular ou de um PC com acesso por depuração USB.</string>
+    <string name="pc_own_screens_note">As telas e perguntas do próprio NectarLink neste celular só aceitam toques deste PC enquanto ele tiver acesso ao celular por depuração USB, pelo cabo ou pela depuração por Wi-Fi. Isso ajuda quando a tela do celular está quebrada. Não é preciso tocar em nada aqui.</string>
     <string name="app_window_locked">O celular está bloqueado. Desbloqueie e abra o app de novo.</string>
     <string name="action_close_all">Fechar tudo</string>
     <string name="sms_title">Mensagens pelo PC</string>
@@ -544,6 +545,10 @@
     <string name="remote_scroll_strip">Roda de rolagem: arraste para cima ou para baixo para rolar no PC</string>
     <string name="remote_scroll_up">Rolar para cima</string>
     <string name="remote_scroll_down">Rolar para baixo</string>
+    <string name="remote_pointer_left">Mover o ponteiro para a esquerda</string>
+    <string name="remote_pointer_right">Mover o ponteiro para a direita</string>
+    <string name="remote_pointer_up">Mover o ponteiro para cima</string>
+    <string name="remote_pointer_down">Mover o ponteiro para baixo</string>
     <string name="remote_left_click">Clique esquerdo</string>
     <string name="remote_right_click">Clique direito</string>
     <string name="remote_middle_click">Clique do meio</string>
@@ -718,6 +723,7 @@
     <string name="deck_commands_denied_title">Permitir comandos em %1$s</string>
     <string name="deck_commands_denied_text">Para executar comandos do shell por este celular, ative “Executar comandos do shell do Deck” para este celular em NectarLink › Configurações › Controle em %1$s.</string>
     <string name="deck_hint">Personalize os botões do Deck em %1$s</string>
+    <string name="deck_touchpad_close">Fechar o touchpad</string>
     <string name="pc_audio_volume">Volume</string>
     <string name="pc_audio_mute">Silenciar</string>
     <string name="pc_audio_unmute">Ativar som</string>
@@ -1588,6 +1594,7 @@
     <string name="guide_deck_phone_1">Na tela Início, toque em Deck em Controle e depois em qualquer botão para executar a ação.</string>
     <string name="guide_deck_pc_1">Personalize as páginas e os botões do Deck no NectarLink do PC.</string>
     <string name="guide_deck_opt_1">Tela inteira: amplia a grade do Deck para ocupar a tela do celular.</string>
+    <string name="guide_deck_opt_2">Botão Touchpad: abre um pequeno touchpad sobre o Deck para um movimento ou clique rápido. Adicione-o no Deck do PC.</string>
     <string name="guide_deck_privacy">Os layouts do Deck e as estatísticas do sistema são compartilhados somente entre este celular e o PC pareado.</string>
     <string name="guide_deck_limits">Botões com comando do shell exigem “Executar comandos do shell do Deck” ativado para este celular em Configurações › Controle no PC.</string>
 
@@ -1954,6 +1961,9 @@
     <string name="pc_battery_low_text">Restam %1$d%% de bateria. Carregue em breve.</string>
     <string name="device_battery_full_title">A bateria de %1$s está totalmente carregada</string>
     <string name="device_battery_full_text">Já pode tirar da tomada.</string>
+    <string name="device_battery_alerts_title">Alertas de bateria de outros dispositivos</string>
+    <string name="device_battery_alerts_hint">Mostra neste celular quando um PC, celular ou tablet pareado está com pouca bateria ou totalmente carregado.</string>
+    <string name="device_battery_alerts_blocked">Desativados nas configurações do Android, então não podem aparecer.</string>
     <string name="battery_limits_title">Alertas de limite da bateria</string>
     <string name="battery_limits_hint">Lembra você de desconectar ou conectar o carregador. O Android não deixa apps interromperem a recarga.</string>
     <string name="battery_limits_upper">Alerta para desconectar</string>

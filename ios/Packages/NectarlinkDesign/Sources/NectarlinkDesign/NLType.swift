@@ -132,6 +132,19 @@ struct Typesetting {
         case (.caption, _):
             font = .system(style.base, weight: .medium)
         }
+        if Self.keepsItsOwnSpacing(text) { tracking = 0 }
+    }
+
+    /// Arabic and Persian letters join, and any tracking pulls them apart; tight tracking crowds
+    /// Chinese, Japanese and Korean.
+    private static func keepsItsOwnSpacing(_ text: String) -> Bool {
+        text.unicodeScalars.contains {
+            switch $0.value {
+            case 0x0600...0x08FF, 0xFB50...0xFDFF, 0xFE70...0xFEFC: true
+            case 0x1100...0x11FF, 0x2E80...0xD7FF, 0xF900...0xFAFF: true
+            default: false
+            }
+        }
     }
 }
 

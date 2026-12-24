@@ -32,6 +32,10 @@ QtObject {
             item.restoreAndBringToFront()
         }
     }
+    // Opened again after its core stopped, NectarLink opens the way it was.
+    readonly property bool mainOnScreen: Boolean(mainLoader.item) && mainLoader.item.visible
+        && mainLoader.item.visibility !== Window.Minimized
+    onMainOnScreenChanged: AppController.noteMainWindow(mainOnScreen)
     readonly property LaserDot laserDot: LaserDot {}
     property var islandWindow: null
     readonly property Component islandWindowComponent: Component {
@@ -128,7 +132,7 @@ QtObject {
             return
         const deviceId = Preferences.phoneBeside
         const side = Preferences.phoneBesideSide
-        if (!deviceId || (side !== "left" && side !== "right")) {
+        if (!deviceId || (side !== "left" && side !== "right" && side !== "top")) {
             besideZonePreview.hide()
             return
         }

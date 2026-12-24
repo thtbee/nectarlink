@@ -123,6 +123,7 @@ internal fun DevicePage(
                 )
             }
         }
+        if (pc) PageNote(stringResource(R.string.pc_own_screens_note))
 
         if (pc) {
             SettingsGroup(stringResource(R.string.settings_device_mic_camera)) {

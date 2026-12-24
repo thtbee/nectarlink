@@ -281,6 +281,283 @@ Item {
             compare(rowIds(), ["#Recent", "big"])
         }
 
+        // ---- Clips of several lines open in place (#1695) ----
+        function lines(count, word) {
+            const out = []
+            for (let i = 1; i <= count; i++)
+                out.push((word || "line") + " " + i)
+            return out.join("\n")
+        }
+        function preview(id) { return root.named(shelf, "shelfClipPreview_" + id) }
+        function wholeText(id) { return root.named(shelf, "shelfClipText_" + id) }
+        // Where a clip's row is in the window, once the list is laid out.
+        function placeOf(id) {
+            verify(waitForPolish(shelf, 1000))
+            return preview(id).mapToItem(null, 0, 0).y
+        }
+        function showClips(clips, motion) {
+            Appearance.reduceMotion = !motion
+            ClipboardHistory.setClips(clips)
+            tryVerify(() => preview(clips[0].id) !== null)
+            waitForRendering(preview(clips[0].id), 500)
+        }
+
+        function test_a_clip_of_several_lines_opens_in_place_and_closes() {
+            const text = "first line\n    second, indented\n\nfourth"
+            showClips([root.clip("m1", text), root.clip("s1", "single"), root.clip("s2", "a line break after it\n")])
+            const flick = root.named(shelf, "shelfContent")
+            const before = [placeOf("m1"), placeOf("s1"), flick.contentHeight]
+            mouseClick(preview("m1"))
+            compare(shelf.openClip, "m1")
+            const whole = wholeText("m1")
+            verify(whole)
+            compare(whole.parts, [text], "all of it, its spaces too")
+            verify(!whole.scrolls)
+            compare(whole.height, Math.ceil(whole.line * 4))
+            compare(root.findAll(preview("m1"), it => it.objectName === "shelfClipTitle")[0].text.indexOf("first"), -1,
+                "the first line isn't there twice")
+            compare(placeOf("m1"), before[0])
+            compare(placeOf("s1"), before[1] + shelf.openHeight)
+            tryCompare(flick, "contentHeight", before[2] + shelf.openHeight)
+            compare(root.calls("copyClip").length + root.calls("pasteClip").length, 0)
+
+            // A click on the text itself closes it, as one on the row does.
+            mouseClick(whole)
+            compare(shelf.openClip, "")
+            tryVerify(() => wholeText("m1") === null)
+            compare(placeOf("s1"), before[1])
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+
+            // One line stays as it was.
+            for (const id of ["s1", "s2"]) {
+                mouseClick(preview(id))
+                compare(shelf.openClip, "", id)
+                verify(!preview(id).activeFocusOnTab, id)
+            }
+        }
+
+        function test_opening_a_clip_closes_the_other_and_keeps_its_row_in_place() {
+            const clips = []
+            for (let i = 0; i < 40; i++)
+                clips.push(root.clip("c" + i, lines(5, "clip " + i)))
+            showClips(clips)
+            const flick = root.named(shelf, "shelfContent")
+            mouseClick(preview("c1"))
+            compare(shelf.openClip, "c1")
+            // Its page is as long as its rows, and those after it know where they start.
+            compare(placeOf("c9") - placeOf("c0"), 9 * 60 + shelf.openHeight)
+            flick.contentY = 440
+            const there = placeOf("c8")
+            mouseClick(preview("c8"))
+            compare(shelf.openClip, "c8")
+            tryVerify(() => wholeText("c1") === null)
+            compare(placeOf("c8"), there, "the list doesn't move under the pointer")
+            compare(placeOf("c9") - placeOf("c0"), 9 * 60 + shelf.openHeight)
+        }
+
+        // An open clip that isn't in the list now takes nothing from it as another opens.
+        function test_an_open_clip_out_of_sight_does_not_move_the_list() {
+            const clips = [root.clip("p", lines(9), { pinned: true })]
+            for (let i = 0; i < 40; i++)
+                clips.push(root.clip("c" + i, lines(3, "clip " + i)))
+            showClips(clips)
+            const flick = root.named(shelf, "shelfContent")
+            mouseClick(preview("p"))
+            compare(shelf.openClip, "p")
+            shelf.setPinnedCollapsed(true)
+            verify(waitForPolish(shelf, 1000))
+            flick.contentY = 300
+            const there = placeOf("c6")
+            mouseClick(preview("c6"))
+            compare(shelf.openClip, "c6")
+            compare(placeOf("c6"), there)
+            compare(flick.contentY, 300)
+        }
+
+        function test_a_clip_opened_at_the_bottom_comes_into_sight() {
+            const clips = []
+            for (let i = 0; i < 40; i++)
+                clips.push(root.clip("c" + i, lines(8, "clip " + i)))
+            showClips(clips)
+            const flick = root.named(shelf, "shelfContent")
+            const last = Math.floor((flick.height - 60) / 60)
+            mouseClick(preview("c" + last))
+            verify(waitForPolish(shelf, 1000))
+            const whole = wholeText("c" + last)
+            const bottom = whole.mapToItem(flick, 0, whole.height).y
+            verify(bottom <= flick.height, bottom + " in " + flick.height)
+        }
+
+        function test_a_double_tap_pastes_and_leaves_the_clip_as_it_was() {
+            showClips([root.clip("m1", lines(3)), root.clip("m2", lines(3))])
+            doubleTap(preview("m1"))
+            compare(root.calls("pasteClip").map(call => call.args), [["m1"]])
+            compare(shelf.openClip, "")
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            mouseClick(preview("m1"))
+            compare(shelf.openClip, "m1")
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            verify(waitForPolish(shelf, 1000))
+            doubleTap(preview("m1"))
+            compare(root.calls("pasteClip").length, 2)
+            compare(shelf.openClip, "m1", "still open")
+        }
+
+        // Closing the first clip moves the second one up, so the second click
+        // of a double click is on something else by then.
+        function test_a_double_click_pastes_the_clip_it_began_on() {
+            for (const count of [3, 9]) {
+                ClipboardOverlays.shelfCalls = []
+                showClips([root.clip("a", lines(9)), root.clip("b", lines(count)), root.clip("c", "one"), root.clip("d", "two"),
+                    root.clip("e", "three"), root.clip("f", "four")])
+                mouseClick(preview("a"))
+                wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+                verify(waitForPolish(shelf, 1000))
+                const at = preview("b").mapToItem(shelf.contentItem, 60, 20)
+                mouseClick(shelf.contentItem, at.x, at.y)
+                compare(shelf.openClip, "b")
+                verify(waitForPolish(shelf, 1000))
+                mouseClick(shelf.contentItem, at.x, at.y)
+                compare(root.calls("pasteClip").map(call => call.args), [["b"]])
+                compare(shelf.openClip, "a", "and all is as it was")
+                shelf.setOpenClip("", null)
+                wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            }
+        }
+
+        function test_a_long_clip_shows_ten_lines_and_scrolls_inside() {
+            showClips([root.clip("long", lines(5000)), root.clip("next", "after it")])
+            mouseClick(preview("long"))
+            verify(waitForPolish(shelf, 1000))
+            const whole = wholeText("long")
+            const flick = root.named(shelf, "shelfContent")
+            tryVerify(() => whole.scrolls)
+            verify(whole.height <= Math.ceil(whole.line * 10.5), whole.height)
+            verify(whole.height < flick.height)
+            compare(whole.parts.join("\n"), lines(5000), "nothing of it is left out")
+            const shown = () => root.findAll(whole, it => typeof it.text === "string" && it.visible && it.text.indexOf("line") === 0)
+            verify(shown().length < 5, "only the parts in sight are laid out")
+
+            // The keys scroll it, not the list around it.
+            preview("long").forceActiveFocus(Qt.TabFocusReason)
+            const outside = flick.contentY
+            const inside = root.named(shelf, "shelfClipLines")
+            keyClick(Qt.Key_Down)
+            verify(inside.contentY > inside.originY)
+            keyClick(Qt.Key_End)
+            tryVerify(() => shown().some(it => it.text.endsWith("line 5000")))
+            compare(flick.contentY, outside)
+            keyClick(Qt.Key_Home)
+            tryVerify(() => shown().some(it => it.text.startsWith("line 1\n")))
+        }
+
+        function test_one_endless_line_is_cut_between_words_and_never_in_an_emoji() {
+            showClips([root.clip("m1", "a\nb")])
+            mouseClick(preview("m1"))
+            const whole = wholeText("m1")
+            const words = "word ".repeat(3000).trim()
+            const cut = whole.split("top\n" + words)
+            compare(cut.slice(1).join(""), words)
+            verify(cut.every(part => part.length <= 4000))
+            verify(cut.slice(1, -1).every(part => part.endsWith(" ")))
+            const faces = "\ud83d\ude00".repeat(5001)
+            for (const part of whole.split("x" + faces))
+                verify(!/^[\udc00-\udfff]|[\ud800-\udbff]$/.test(part))
+            compare(whole.split("a\r\nb\rc\n\n"), ["a\nb\nc"])
+        }
+
+        function test_the_keyboard_and_a_screen_reader_open_a_clip() {
+            showClips([root.clip("m1", lines(3)), root.clip("s1", "single")])
+            const row = preview("m1")
+            verify(row.activeFocusOnTab)
+            verify(!row.Accessible.ignored)
+            compare(row.Accessible.name, "line 1 line 2 line 3")
+            verify(!row.Accessible.expanded)
+            verify(preview("s1").Accessible.ignored, "nothing to open there")
+            row.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            compare(shelf.openClip, "m1")
+            verify(row.Accessible.expanded)
+            compare(row.Accessible.name, "line 1 line 2 line 3", "still called what it is")
+            keyClick(Qt.Key_Left)
+            compare(shelf.openClip, "")
+            keyClick(Qt.Key_Left)
+            compare(shelf.openClip, "", "closed stays closed")
+            keyClick(Qt.Key_Right)
+            compare(shelf.openClip, "m1")
+            keyClick(Qt.Key_Space)
+            compare(shelf.openClip, "")
+        }
+
+        function test_an_open_clip_outlives_a_new_clip_but_not_its_own_end() {
+            const long = root.clip("m1", lines(400))
+            showClips([long, root.clip("s1", "single")])
+            mouseClick(preview("m1"))
+            verify(waitForPolish(shelf, 1000))
+            root.named(shelf, "shelfClipLines").contentY = 300
+            const height = shelf.openHeight
+            // Another clip arrives: every row is made again.
+            ClipboardHistory.setClips([root.clip("new", "just in"), long, root.clip("s1", "single")])
+            compare(shelf.openClip, "m1")
+            tryVerify(() => wholeText("m1") !== null)
+            compare(shelf.openHeight, height)
+            tryVerify(() => root.named(shelf, "shelfClipLines").contentY > 200, 1000, "and it's where it was in the text")
+
+            // Edited down to one line, then deleted.
+            ClipboardHistory.setClips([root.clip("m1", "short now")])
+            compare(shelf.openClip, "")
+            ClipboardHistory.setClips([long])
+            shelf.setOpenClip("m1", null)
+            ClipboardHistory.setClips([root.clip("s1", "single")])
+            compare(shelf.openClip, "")
+            compare(shelf.openExtra, 0)
+        }
+
+        function test_opening_a_clip_moves_only_with_motion() {
+            const clips = [root.clip("m1", lines(6)), root.clip("m2", lines(6))]
+            showClips(clips, false)
+            const anim = findChild(shelf, "shelfOpenClip")
+            mouseClick(preview("m1"))
+            verify(!anim.running, "at once with reduced motion")
+            compare(shelf.openExtra, shelf.openHeight)
+            shelf.setOpenClip("", null)
+
+            showClips(clips, true)
+            mouseClick(preview("m1"))
+            verify(anim.running)
+            verify(shelf.openExtra < shelf.openHeight)
+            tryVerify(() => !anim.running)
+            compare(shelf.openExtra, shelf.openHeight)
+            // Turned round halfway, it goes back from where it is.
+            shelf.setOpenClip("", null)
+            verify(anim.running)
+            compare(shelf.closingClip, "m1")
+            tryVerify(() => shelf.closingExtra < shelf.closingHeight)
+            const left = shelf.closingExtra
+            shelf.setOpenClip("m1", null)
+            verify(Math.abs(shelf.openExtra - left) < 2, shelf.openExtra + " from " + left)
+            shelf.setOpenClip("m2", null)
+            tryVerify(() => !anim.running)
+            compare([shelf.openClip, shelf.closingClip, shelf.closingExtra], ["m2", "", 0])
+        }
+
+        function test_what_is_on_the_clipboard_now_opens_too() {
+            ClipboardHistory.setClips([])
+            const live = root.shelfItems("d1")
+            live.currentClip = { id: "", kind: "text", text: "two\nlines", imageDataUrl: "", deviceName: "This PC" }
+            ShelfItems.setShelf(live)
+            tryVerify(() => preview("live") !== null)
+            waitForRendering(preview("live"), 500)
+            mouseClick(preview("live"))
+            compare(shelf.openClip, "live")
+            verify(wholeText("live"))
+            // Something else is copied.
+            const next = root.shelfItems("d1")
+            next.currentClip = { id: "", kind: "text", text: "other\nlines", imageDataUrl: "", deviceName: "This PC" }
+            ShelfItems.setShelf(next)
+            compare(shelf.openClip, "")
+        }
+
         function test_the_files_tab_is_built_when_it_shows() {
             const items = root.shelfItems("d1")
             items.recentFiles = [{ name: "a.pdf", path: "C:/a.pdf", size: 10, deviceName: "Pixel" }]
@@ -338,6 +615,15 @@ Item {
             shelf.commitPendingSend()
             compare(root.calls("sendClipboardHistory").map(call => call.args), [["d1", "r3"]])
             compare(root.calls("dropToShelf").length, 0)
+        }
+
+        function test_an_open_shelf_does_not_hold_up_quitting() {
+            verify(shelf.visible)
+            AppController.quitting = true
+            const closed = shelf.close()
+            AppController.quitting = false
+            verify(closed)
+            verify(!shelf.visible)
         }
 
         function test_closing_sends_what_is_waiting() {

@@ -41,6 +41,15 @@
             ]
           }
         },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "کامپیوترم را با ${applicationName} قفل کن",
+              "${pc} را با ${applicationName} قفل کن"
+            ]
+          }
+        },
         "fr" : {
           "stringSet" : {
             "state" : "translated",
@@ -187,6 +196,14 @@
             ]
           }
         },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "لینکی را با ${applicationName} روی کامپیوترم باز کن"
+            ]
+          }
+        },
         "fr" : {
           "stringSet" : {
             "state" : "translated",
@@ -322,6 +339,15 @@
             "values" : [
               "Pulsa ${tile} con ${applicationName}",
               "Pulsa un botón de Deck con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${tile} را با ${applicationName} بزن",
+              "یک کاشی Deck را با ${applicationName} بزن"
             ]
           }
         },
@@ -475,6 +501,15 @@
             ]
           }
         },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "کامپیوترم را با ${applicationName} به صدا دربیاور",
+              "کامپیوترم را با ${applicationName} پیدا کن"
+            ]
+          }
+        },
         "fr" : {
           "stringSet" : {
             "state" : "translated",
@@ -622,6 +657,15 @@
             "values" : [
               "Envía archivos con ${applicationName}",
               "Envía archivos a mi PC con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "با ${applicationName} فایل بفرست",
+              "با ${applicationName} به کامپیوترم فایل بفرست"
             ]
           }
         },
@@ -775,6 +819,15 @@
             ]
           }
         },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "کلیپ‌بوردم را با ${applicationName} بفرست",
+              "کلیپ‌بورد را با ${applicationName} به کامپیوترم بفرست"
+            ]
+          }
+        },
         "fr" : {
           "stringSet" : {
             "state" : "translated",
@@ -921,6 +974,14 @@
             ]
           }
         },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "با ${applicationName} متن بفرست"
+            ]
+          }
+        },
         "fr" : {
           "stringSet" : {
             "state" : "translated",
@@ -1056,6 +1117,15 @@
             "values" : [
               "Activa mi PC con ${applicationName}",
               "Activa ${pc} con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "کامپیوترم را با ${applicationName} بیدار کن",
+              "${pc} را با ${applicationName} بیدار کن"
             ]
           }
         },

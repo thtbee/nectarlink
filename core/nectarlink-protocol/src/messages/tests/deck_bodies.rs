@@ -83,6 +83,13 @@ mod tests {
         assert_eq!(fallback.icon, deck_icons::TERMINAL);
         assert_eq!(fallback.color, deck_colors::CORAL);
 
+        // A phone that doesn't know a kind yet leaves that tile out and keeps the rest.
+        let mut newer = layout.clone();
+        newer.pages[0].tiles[1].kind = "from_a_newer_pc".into();
+        let kept = newer.sanitized().unwrap();
+        assert_eq!(kept.pages[0].tiles.len(), layout.pages[0].tiles.len() - 1);
+        assert!(kept.is_valid());
+
         // Empty pages list is rejected.
         assert!(!DeckLayout { pages: vec![] }.is_valid());
         assert_eq!(DeckLayout { pages: vec![] }.sanitized(), None);

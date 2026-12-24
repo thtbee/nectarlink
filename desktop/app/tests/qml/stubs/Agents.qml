@@ -9,6 +9,9 @@ QtObject {
     function clearActivity() {}
     property string clients: "[]"
     property string devices: "[]"
+    property string sendFolders: "[]"
+    function addSendFolder(path) { called(["addSendFolder", path]) }
+    function removeSendFolder(path) { called(["removeSendFolder", path]) }
     property string confirmation: ""
     property var answers: []
     // What the page asked for, each as [function, arguments...].

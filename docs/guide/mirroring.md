@@ -42,6 +42,16 @@ Once `Assist` or `Elevated` is enabled on your phone:
 
 On Xiaomi, Redmi and POCO phones, `Elevated` control also needs **USB debugging (Security settings)** turned on in **Developer options**.
 
+### Using a Phone with a Broken Screen
+
+NectarLink's own screens and questions on the phone, such as its settings or a pairing code to confirm, take taps from the phone itself. If your phone's screen no longer takes touches, a PC with **USB debugging** access to the phone can tap and type there too:
+
+1. Connect the phone to the PC with a USB cable, with **USB debugging** on in the phone's **Developer options** and this PC allowed under **Allow USB debugging?**. A PC connected through **Wireless debugging** counts too.
+2. Leave **Use USB debugging** on in the PC app's **Settings › Connection**.
+3. Mirror the phone, and tap NectarLink's screens like any other app. There's nothing to turn on or tap in NectarLink on the phone.
+
+The phone checks this with that PC by itself, and again every couple of minutes. A PC that only could connect earlier, or one that's paired but has no USB debugging access, can't: the phone says so when you tap, and **Back** or **Home** leaves the screen. When you unplug the cable or turn USB debugging off, it stops right away. A PC with USB debugging access can already control everything on your phone, so allow it only for PCs you trust, and use **Revoke USB debugging authorizations** in **Developer options** to take it back.
+
 ### Controlling a HarmonyOS Phone Through HDC
 
 HarmonyOS 5 and later don't let NectarLink's app control the phone, but Huawei's HDC tool can. It's optional and off until you set it up:

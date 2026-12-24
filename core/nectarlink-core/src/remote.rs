@@ -11,7 +11,7 @@ use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
     ButtonAction, KeyMod, MagnifyAction, MouseButton, PadState, RemoteInput, SlideAction, TouchGesture,
-    remote_keys,
+    key_positions, remote_keys,
 };
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
@@ -35,6 +35,10 @@ pub const INPUT_GESTURES: &str = "input.gestures";
 /// A PC that zooms its screen with its magnifier for a phone's `magnify`
 /// input (`docs/protocol/remote.md` §3.3), under the same per-device toggle.
 pub const INPUT_MAGNIFIER: &str = "input.magnifier";
+/// A PC that types a key by where it is on the keyboard (`press` input), in
+/// its own keyboard language (`docs/protocol/remote.md` §3.4), under the same
+/// per-device toggle.
+pub const INPUT_POSITIONS: &str = "input.positions";
 
 /// What a PC's platform answers (and the PC sends back as `unsupported`)
 /// when its magnifier can't be used right now: on a Mac whose zoom
@@ -253,6 +257,7 @@ fn takes(shared: &Shared, event: &RemoteInput) -> bool {
     (!is_pad(event) || shared.we_offer(INPUT_GAMEPAD))
         && (!matches!(event, RemoteInput::Gesture { .. }) || shared.we_offer(INPUT_GESTURES))
         && (!matches!(event, RemoteInput::Magnify { .. }) || shared.we_offer(INPUT_MAGNIFIER))
+        && (!matches!(event, RemoteInput::Press { .. }) || shared.we_offer(INPUT_POSITIONS))
 }
 
 /// Hands `event` to the platform; `wait` for a reliable request.
@@ -296,6 +301,7 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
         || (is_pad(&event) && !offers(INPUT_GAMEPAD))
         || (matches!(event, RemoteInput::Gesture { .. }) && !offers(INPUT_GESTURES))
         || (matches!(event, RemoteInput::Magnify { .. }) && !offers(INPUT_MAGNIFIER))
+        || (matches!(event, RemoteInput::Press { .. }) && !offers(INPUT_POSITIONS))
     {
         return Err(Error::Unsupported);
     }
@@ -432,10 +438,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     input_drops::dropped(&session.peer, DROP_KIND, "kind_not_offered");
                     Envelope::error(
                         ErrorCode::Unsupported,
-                        if matches!(event, RemoteInput::Magnify { .. }) {
-                            MAGNIFIER_UNAVAILABLE
-                        } else {
-                            "no game controller here"
+                        match event {
+                            RemoteInput::Magnify { .. } => MAGNIFIER_UNAVAILABLE,
+                            RemoteInput::Press { .. } => "keys by position aren't taken here",
+                            _ => "no game controller here",
                         },
                     )
                 }

@@ -18,6 +18,9 @@ QtObject {
     signal islandShowRequested()
     property bool islandHiddenForTray: false
     function setIslandHidden(hidden) { islandHiddenForTray = Boolean(hidden) }
+    property int reopenAppCalls: 0
+    function reopenApp() { reopenAppCalls++ }
+    function noteMainWindow(shown) {}
     property var workAreaForTest: null
     function workArea() { return workAreaForTest }
     // What's around Nectar Island (#949), set by the tests.
@@ -106,7 +109,8 @@ QtObject {
     property string islandTransferMenuAction: ""
     function liveWork() { return liveWorkJson }
     function hasTray() { return trayAvailable }
-    function isQuitting() { return false }
+    property bool quitting: false
+    function isQuitting() { return quitting }
     function quitApp() { quitAppCalls++ }
     function quitNow() { quitNowCalls++ }
     function showIslandTransferMenu(x, y) {
@@ -161,6 +165,8 @@ QtObject {
     function peerTakesPointer(device) {
         return pointerPeers[device] !== undefined ? Boolean(pointerPeers[device]) : true
     }
+    property var oldPointerPeers: ({})
+    function peerTooOldForTop(device) { return Boolean(oldPointerPeers[device]) }
     property bool accessibilityGrantedForTest: true
     property int openAccessibilitySettingsCalls: 0
     function accessibilityGranted() { return accessibilityGrantedForTest }

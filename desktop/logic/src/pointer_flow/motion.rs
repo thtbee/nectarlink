@@ -117,13 +117,18 @@ impl Speed {
     }
 }
 
+/// The last column and row of `screen`.
+fn last_pixel(screen: &PointerScreen) -> (f32, f32) {
+    (screen.width.max(1) as f32 - 1.0, screen.height.max(1) as f32 - 1.0)
+}
+
 /// The phone's pointer, as the PC follows it.
 #[derive(Debug, Clone)]
 pub struct OnPhone {
     screen: PointerScreen,
     edge: PointerEdge,
     pub(super) x: f32,
-    y: f32,
+    pub(super) y: f32,
     carry_x: f32,
     carry_y: f32,
     /// Where the phone last said its pointer was, short of the edge.
@@ -185,19 +190,21 @@ pub enum Report {
 }
 
 impl OnPhone {
-    /// The pointer came in at `edge`, `y` (0 to 1) of the way down.
-    pub fn new(screen: PointerScreen, edge: PointerEdge, y: f32) -> Self {
-        let width = screen.width.max(1) as f32;
-        let height = screen.height.max(1) as f32;
-        let x = match edge {
-            PointerEdge::Left => 0.0,
-            PointerEdge::Right => width - 1.0,
+    /// The pointer came in at `edge`, `along` (0 to 1) of the way along it.
+    pub fn new(screen: PointerScreen, edge: PointerEdge, along: f32) -> Self {
+        let (max_x, max_y) = last_pixel(&screen);
+        let along = along.clamp(0.0, 1.0);
+        let (x, y) = match edge {
+            PointerEdge::Left => (0.0, along * max_y),
+            PointerEdge::Right => (max_x, along * max_y),
+            PointerEdge::Top => (along * max_x, 0.0),
+            PointerEdge::Bottom => (along * max_x, max_y),
         };
         OnPhone {
             screen,
             edge,
             x,
-            y: y.clamp(0.0, 1.0) * (height - 1.0),
+            y,
             carry_x: 0.0,
             carry_y: 0.0,
             last_report: None,
@@ -218,6 +225,33 @@ impl OnPhone {
         self
     }
 
+    /// How far (`x`, `y`) is from the edge facing the PC, in the phone's pixels.
+    fn distance_to_exit(&self, x: f32, y: f32) -> f32 {
+        let (max_x, max_y) = last_pixel(&self.screen);
+        match self.edge {
+            PointerEdge::Left => x,
+            PointerEdge::Right => max_x - x,
+            PointerEdge::Top => y,
+            PointerEdge::Bottom => max_y - y,
+        }
+    }
+
+    /// The furthest from that edge there is.
+    fn furthest(&self) -> f32 {
+        let (max_x, max_y) = last_pixel(&self.screen);
+        if self.edge.is_level() { max_y } else { max_x }
+    }
+
+    /// How much of a move goes towards that edge.
+    fn towards(&self, dx: i32, dy: i32) -> i32 {
+        match self.edge {
+            PointerEdge::Left => dx.saturating_neg(),
+            PointerEdge::Right => dx,
+            PointerEdge::Top => dy.saturating_neg(),
+            PointerEdge::Bottom => dy,
+        }
+    }
+
     /// The PC's mouse moved `dx`, `dy` of its pixels at `ms` (the hook's
     /// clock). The phone's pointer moves as many of the phone's, in counts of
     /// `scale` pixels; what doesn't make a whole count is kept for the next move.
@@ -229,14 +263,13 @@ impl OnPhone {
         let counts_y = want_y.trunc();
         self.carry_x = want_x - counts_x;
         self.carry_y = want_y - counts_y;
-        let (max_x, max_y) = (self.screen.width.max(1) as f32 - 1.0, self.screen.height.max(1) as f32 - 1.0);
+        let (max_x, max_y) = last_pixel(&self.screen);
         self.x = (self.x + counts_x * scale).clamp(0.0, max_x);
         self.y = (self.y + counts_y * scale).clamp(0.0, max_y);
         let speed = self.speed.moved(ms, (dx as f32).hypot(dy as f32));
-        let (towards, pushing, counted_at_edge) = match self.edge {
-            PointerEdge::Left => (-counts_x as i32, dx < 0, self.x <= 0.0),
-            PointerEdge::Right => (counts_x as i32, dx > 0, self.x >= max_x),
-        };
+        let towards = self.towards(counts_x as i32, counts_y as i32);
+        let pushing = self.towards(dx, dy) > 0;
+        let counted_at_edge = self.distance_to_exit(self.x, self.y) <= 0.0;
         if !counted_at_edge {
             self.at_exit_since = None;
         } else if pushing {
@@ -247,7 +280,7 @@ impl OnPhone {
         self.reach = if along > 0.0 {
             (self.reach - along * slowest_acceleration(speed)).max(0.0)
         } else {
-            (self.reach - along * fastest_acceleration(speed)).min(max_x)
+            (self.reach - along * fastest_acceleration(speed)).min(self.furthest())
         };
         self.towards_exit = (self.towards_exit + towards).max(0);
         // A phone that can't say where its pointer is can't correct the count
@@ -261,11 +294,7 @@ impl OnPhone {
 
     /// Whether the phone's pointer, really at `at`, is at the edge facing the PC.
     pub fn at_exit(&self, at: PointerAt) -> bool {
-        let max_x = self.screen.width.max(1) as f32 - 1.0;
-        match self.edge {
-            PointerEdge::Left => at.x <= 1.0,
-            PointerEdge::Right => at.x >= max_x - 1.0,
-        }
+        self.distance_to_exit(at.x, at.y) <= 1.0
     }
 
     /// What the phone's answer to "where is your pointer?" means for the mouse.
@@ -327,13 +356,10 @@ impl OnPhone {
     /// Where the phone says its pointer really is (Android moved it on its
     /// own, or acceleration was on).
     pub fn resync(&mut self, at: PointerAt) {
-        let (max_x, max_y) = (self.screen.width.max(1) as f32 - 1.0, self.screen.height.max(1) as f32 - 1.0);
+        let (max_x, max_y) = last_pixel(&self.screen);
         self.x = at.x.clamp(0.0, max_x);
         self.y = at.y.clamp(0.0, max_y);
-        self.reach = match self.edge {
-            PointerEdge::Left => self.x,
-            PointerEdge::Right => max_x - self.x,
-        };
+        self.reach = self.distance_to_exit(self.x, self.y);
     }
 
     /// How long, at `now` (the hook's clock), the mouse has been pushing on at
@@ -342,11 +368,12 @@ impl OnPhone {
         self.at_exit_since.map(|since| now.wrapping_sub(since)).filter(|&ms| ms <= u32::MAX / 2)
     }
 
-    /// How far down the phone's screen the pointer is (0 to 1), to bring the
-    /// PC's mouse back at the same height.
-    pub fn height_fraction(&self) -> f32 {
-        let max_y = (self.screen.height.max(1) as f32 - 1.0).max(1.0);
-        (self.y / max_y).clamp(0.0, 1.0)
+    /// How far along the edge facing the PC the pointer is (0 to 1), to bring
+    /// the PC's mouse back as far along its own.
+    pub fn along_fraction(&self) -> f32 {
+        let (max_x, max_y) = last_pixel(&self.screen);
+        let (at, max) = if self.edge.is_level() { (self.x, max_x) } else { (self.y, max_y) };
+        (at / max.max(1.0)).clamp(0.0, 1.0)
     }
 
     /// The pointer's tracked position on the phone, in phone pixels.
