@@ -291,7 +291,7 @@ async fn serve(shared: &Arc<Shared>, conn: &Connection, key: DeviceId, peer: Dev
                 Ok(permit) => {
                     let shared = shared.clone();
                     tokio::spawn(async move {
-                        take(&shared, peer, send, recv).await;
+                        take(&shared, key, peer, send, recv).await;
                         drop(permit);
                     });
                 }
@@ -308,7 +308,13 @@ async fn serve(shared: &Arc<Shared>, conn: &Connection, key: DeviceId, peer: Dev
 }
 
 /// Takes one thing `peer`'s share sheet hands over.
-async fn take(shared: &Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
+async fn take(
+    shared: &Arc<Shared>,
+    key: DeviceId,
+    peer: DeviceId,
+    mut send: SendStream,
+    mut recv: RecvStream,
+) {
     let header = async {
         let bytes = read_frame(&mut recv).await.ok()??;
         Envelope::from_cbor(&bytes).ok()?.expect_body::<StreamHeader>(types::STREAM).ok()
@@ -320,7 +326,7 @@ async fn take(shared: &Arc<Shared>, peer: DeviceId, mut send: SendStream, mut re
     if is(files::SERVICE, files::OP_SEND, files::VERSION) {
         crate::transfer::receive_shared(shared.clone(), peer, send, recv).await;
     } else if is(send_helper::SERVICE, send_helper::OP_NOTE, send_helper::VERSION) {
-        answer_note(shared, peer, send, recv, true).await;
+        answer_note(shared, peer, send, recv, Some(key)).await;
     } else {
         refuse(&mut send, ErrorCode::Unsupported, "not taken from a share sheet").await;
     }
@@ -337,17 +343,18 @@ pub(crate) async fn receive_note(
     if !shared.we_offer(CAP) {
         return refuse(&mut send, ErrorCode::Unsupported, "not taken here").await;
     }
-    answer_note(shared, peer, send, recv, false).await;
+    answer_note(shared, peer, send, recv, None).await;
 }
 
+/// `key` is the share sheet's, or `None` from the app's session.
 async fn answer_note(
     shared: &Arc<Shared>,
     peer: DeviceId,
     mut send: SendStream,
     mut recv: RecvStream,
-    from_share_sheet: bool,
+    key: Option<DeviceId>,
 ) {
-    let reply = take_note(shared, peer, &mut recv, from_share_sheet).await;
+    let reply = take_note(shared, peer, &mut recv, key).await;
     say(&mut send, &reply).await;
     // Let the answer reach the other side before the stream goes.
     let _ = tokio::time::timeout(ANSWER_WITHIN, send.stopped()).await;
@@ -366,7 +373,7 @@ async fn take_note(
     shared: &Arc<Shared>,
     peer: DeviceId,
     recv: &mut RecvStream,
-    from_share_sheet: bool,
+    key: Option<DeviceId>,
 ) -> Envelope {
     let both = async {
         let mut next = async || Envelope::from_cbor(&read_frame(recv).await.ok()??).ok();
@@ -382,28 +389,35 @@ async fn take_note(
         return Envelope::error(ErrorCode::Unsupported, "only a text or a link");
     }
     let _turn = shared.send_helpers.one_at_a_time.lock().await;
+    // Its key or its pairing can have gone while it waited.
+    let still_may = || match key {
+        Some(key) => shared.send_helper_of(&key) == Some(peer),
+        None => shared.store.is_paired(&peer).unwrap_or(false),
+    };
+    let gone = || Envelope::error(ErrorCode::Unpaired, "taken away");
+    if !still_may() {
+        return gone();
+    }
     // Kept beside the finished transfers, whose IDs have no `/`.
     let kept_as = format!("note/{}", note.id);
     if shared.store.is_transfer_finished(&peer, &kept_as).unwrap_or(false) {
         tracing::debug!(peer = %peer.short(), t = %env.t, "taken before");
         return Envelope::empty(types::OK);
     }
-    if from_share_sheet
-        && !may_note(lock(&shared.send_helpers.notes).entry(peer).or_default(), Instant::now())
-    {
+    if key.is_some() && !may_note(lock(&shared.send_helpers.notes).entry(peer).or_default(), Instant::now()) {
         return Envelope::error(ErrorCode::Busy, "too many at once");
     }
     let reply = if env.t == types::CLIP_SET {
         crate::clipboard::take_text(shared, peer, &env).await
     } else {
-        crate::actions::open_sent_link(shared, peer, &env).await
+        crate::actions::open_sent_link(shared, peer, &env, still_may).await.unwrap_or_else(gone)
     };
     if reply.t == types::OK
         && let Err(e) = shared.store.record_finished_transfer(&peer, &kept_as, crate::now_unix())
     {
         tracing::warn!(error = %e, "can't note a text or link that was taken");
     }
-    if from_share_sheet {
+    if key.is_some() {
         tracing::info!(peer = %peer.short(), t = %env.t, state = %reply.t, via = VIA, "taken from a share sheet");
     }
     reply

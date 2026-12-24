@@ -54,6 +54,8 @@ pub(super) struct RecordingPlatform {
     /// Makes locking fail, as when Windows doesn't lock.
     pub(super) lock_fails: std::sync::atomic::AtomicBool,
     pub(super) links: Mutex<Vec<String>>,
+    /// How long opening one link takes, in ms.
+    pub(super) link_opens_ms: std::sync::atomic::AtomicU64,
     pub(super) calls: Mutex<Vec<(String, nectarlink_core::CallCommand)>>,
     pub(super) dialed: Mutex<Vec<String>>,
     pub(super) texts: Mutex<Vec<(Vec<String>, String)>>,
@@ -236,6 +238,8 @@ impl Platform for RecordingPlatform {
         Ok(())
     }
     fn open_link(&self, _from: &nectarlink_core::DeviceId, url: &str) -> Result<(), String> {
+        let ms = self.link_opens_ms.load(std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(ms));
         self.links.lock().unwrap().push(url.to_owned());
         Ok(())
     }

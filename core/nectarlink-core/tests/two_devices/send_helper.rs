@@ -530,3 +530,59 @@ async fn a_sender_that_takes_no_answers_holds_nothing_up() {
     send.write_all(&[0x80]).await.unwrap();
     tokio::time::timeout(Duration::from_secs(6), conn.closed()).await.expect("the PC looked again");
 }
+
+/// What waits its turn when the key or the pairing goes isn't done any more.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_waits_its_turn_ends_with_the_key_and_the_pairing() {
+    use std::sync::atomic::Ordering;
+    for unpairs in [false, true] {
+        let p = paired().await;
+        let sheet = Arc::new(p.sheet().await);
+        p.pc.platform.link_opens_ms.store(1500, Ordering::SeqCst);
+        // The link is being opened, so the text waits.
+        let send = |text: bool| {
+            let sheet = sheet.clone();
+            tokio::spawn(async move {
+                if text {
+                    sheet.send_text(&note(), "too late").await
+                } else {
+                    sheet.send_link(&note(), "https://example.org/", None).await
+                }
+            })
+        };
+        let link = send(false);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let text = send(true);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if unpairs {
+            p.pc.node.unpair(p.phone_id).await.unwrap();
+        } else {
+            p.phone.node.set_share_key(p.pc_id, None).await.unwrap();
+        }
+        assert!(link.await.unwrap().is_err() && text.await.unwrap().is_err());
+        eventually("the link was open already", || p.pc.platform.links.lock().unwrap().len() == 1).await;
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(p.pc.platform.clipboard.lock().unwrap().is_empty(), "unpaired: {unpairs}");
+    }
+}
+
+/// The same for links past the pace at which one device may open them, from its app.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_that_waits_for_its_pace_ends_with_the_pairing() {
+    let p = paired().await;
+    let (app, pc_id) = (p.phone.node.clone(), p.pc_id);
+    let mut links = tokio::task::JoinSet::new();
+    for n in 0..40 {
+        let app = app.clone();
+        let url = format!("https://example.org/{n}");
+        links.spawn(async move { app.finish_shared_link(pc_id, &note(), &url, None).await });
+    }
+    let opened = || p.pc.platform.links.lock().unwrap().len();
+    eventually("as many as go at once", || opened() >= 30).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    p.pc.node.unpair(p.phone_id).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let before = opened();
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(opened(), before, "none opened once it was unpaired");
+}
