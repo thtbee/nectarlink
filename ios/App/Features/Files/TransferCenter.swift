@@ -76,6 +76,7 @@ final class TransferCenter {
     @ObservationIgnored private var moving: Set<String> = []
     @ObservationIgnored private var isTakingOutbox = false
     @ObservationIgnored private var outboxChangedMeanwhile = false
+    @ObservationIgnored private var again: Task<Void, Never>?
     @ObservationIgnored private static let log = Logger(subsystem: "app.nectarlink", category: "transfers")
 
     private static let pausedKey = "transfers.paused"
@@ -485,12 +486,24 @@ final class TransferCenter {
         defer { isTakingOutbox = false }
         repeat {
             outboxChangedMeanwhile = false
-            let entries = await Task.detached { () -> [Outbox.Entry] in
+            let (entries, isBusy) = await Task.detached { () -> ([Outbox.Entry], Bool) in
                 outbox.cleanUp()
-                return outbox.waiting()
+                let isBusy = outbox.takeBack()
+                return (outbox.waiting(), isBusy)
             }.value
+            if isBusy { lookAgain() }
             for entry in entries { await take(entry, from: outbox) }
         } while outboxChangedMeanwhile
+    }
+
+    /// The share sheet is sending something itself. If iOS ends it, the rest is the app's.
+    private func lookAgain() {
+        guard again == nil else { return }
+        again = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Outbox.claimLifetime))
+            self?.again = nil
+            await self?.takeOutbox()
+        }
     }
 
     private func take(_ entry: Outbox.Entry, from outbox: Outbox) async {
@@ -498,7 +511,7 @@ final class TransferCenter {
         do {
             let batch = try await Self.inBackground {
                 let manifest = try outbox.take(entry, to: sources.folder(entry.id))
-                let batch = OutgoingSources.Batch(manifest)
+                let batch = OutgoingSources.Batch(manifest, through: Outbox.through(in: sources.folder(entry.id)))
                 try sources.save(batch)
                 return batch
             }

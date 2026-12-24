@@ -67,10 +67,11 @@ final class OutgoingSources: Sendable {
         }
 
         /// What an extension left. Its files are in the batch's folder by now.
-        init(_ manifest: OutboxManifest) {
+        /// Without what the PC has already: `through` are places in the manifest.
+        init(_ manifest: OutboxManifest, through: Set<Int> = []) {
             self.init(id: manifest.id, pc: manifest.pc ?? "", created: Date(timeIntervalSince1970: Double(manifest.createdMs) / 1000))
             fromApp = true
-            for item in manifest.items {
+            for (number, item) in manifest.items.enumerated() where !through.contains(number) {
                 switch item.kind {
                 case .file:
                     guard let file = item.file else { continue }
