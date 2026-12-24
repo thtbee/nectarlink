@@ -197,7 +197,7 @@ final class MicCenter {
         guard model?.pc(pc)?.isConnected != true else { return end(pc, nil) }
         let why = String(localized: "webcam.lost", defaultValue: "The connection to \(name(pc)) was lost.")
         end(pc, why)
-        stopped(pc, String(localized: "mic.lost", defaultValue: "The microphone is off. \(why)"))
+        stopped(pc, String(localized: "mic.lost", defaultValue: "The microphone is off: the connection was lost."))
     }
 
     private func words(for error: any Error, _ pc: String) -> String {

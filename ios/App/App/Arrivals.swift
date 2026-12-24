@@ -16,6 +16,8 @@ struct Arrival: Identifiable, Equatable, Sendable {
         case watch(WatchOffer)
         /// The PC would like to have this iPhone's camera as its webcam.
         case webcamRequest
+        /// The PC would like to hear this iPhone's microphone.
+        case micRequest
     }
 
     let id: String
@@ -42,6 +44,8 @@ struct Arrival: Identifiable, Equatable, Sendable {
             String(localized: "arrival.watch", defaultValue: "Watch \(offer.shownTitle) from \(pcName)")
         case .webcamRequest:
             String(localized: "arrival.webcam", defaultValue: "\(pcName) wants to use your camera.")
+        case .micRequest:
+            String(localized: "arrival.mic", defaultValue: "\(pcName) wants to use your microphone.")
         case .logRequest:
             String(localized: "arrival.log_request", defaultValue: "\(pcName) is making a problem report. Share this iPhone's NectarLink log with it?")
         }

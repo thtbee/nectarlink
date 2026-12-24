@@ -403,6 +403,9 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         if screens.withLock({ $0.isCovered }) { stream?([.pcMirrorSecureScreen(id: pcId, on: true, locked: true)]) }
     }
     override func mirrorStop(pcId: String, session: UInt32) async throws { try note("screen stop") }
+    override func micOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
+    override func micStop(pcId: String) async throws { try note("mic stop") }
+    override func sendRecording(id: String, file: FileToSend, markers: [RecordingMarker]) async throws -> String { "recording" }
     override func webcamOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
     override func webcamCodecs(pcId: String) throws -> [String] { ["h264"] }
     override func webcamStop(pcId: String) async throws { try note("webcam stop") }

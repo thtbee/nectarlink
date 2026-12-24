@@ -14,6 +14,7 @@ final class Notifier: NSObject {
         case link(URL)
         case chat(String)
         case webcam(String)
+        case sound(String)
         case received
         case home
 
@@ -28,6 +29,8 @@ final class Notifier: NSObject {
                 self = .chat(String(text.dropFirst(5)))
             } else if text.hasPrefix("webcam:") {
                 self = .webcam(String(text.dropFirst(7)))
+            } else if text.hasPrefix("sound:") {
+                self = .sound(String(text.dropFirst(6)))
             } else if text.hasPrefix("link:"), let url = URL(string: String(text.dropFirst(5))) {
                 self = .link(url)
             } else if text == "received" {
@@ -42,6 +45,7 @@ final class Notifier: NSObject {
             case .link(let url): "link:" + url.absoluteString
             case .chat(let pc): "chat:" + pc
             case .webcam(let pc): "webcam:" + pc
+            case .sound(let pc): "sound:" + pc
             case .received: "received"
             case .home: "home"
             }

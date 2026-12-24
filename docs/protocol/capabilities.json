@@ -330,7 +330,7 @@
     {
       "id": "mic.stream",
       "doc": "Streams its microphone when its user agrees",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["media.phone_mic: phone"]
     },
     {
