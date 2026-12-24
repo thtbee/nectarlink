@@ -48,6 +48,7 @@ mod proximity;
 mod queue;
 mod reconnect;
 mod resume;
+mod send_helper;
 mod sleep;
 mod status;
 mod storage;

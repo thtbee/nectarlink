@@ -58,6 +58,7 @@ pub mod relays;
 pub mod remote;
 mod resync;
 mod ring;
+pub mod send_helper;
 mod session;
 mod sms;
 pub mod state_file;

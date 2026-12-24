@@ -593,7 +593,7 @@ pub(super) fn dial_failed(
 
 /// Whether the other device closed `conn` because this one isn't paired with it any more.
 /// The connection proved who the other device is, so nobody else can say this.
-pub(super) fn closed_as_unpaired(conn: &Connection) -> bool {
+pub(crate) fn closed_as_unpaired(conn: &Connection) -> bool {
     matches!(
         conn.close_reason(),
         Some(iroh::endpoint::ConnectionError::ApplicationClosed(close))

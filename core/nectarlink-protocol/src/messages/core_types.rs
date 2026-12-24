@@ -34,6 +34,10 @@ pub mod types {
     pub const LINUX_UNLOCK_FORGET: &str = "unlock.linux.v1.forget";
     pub const LINUX_UNLOCK_CANCEL: &str = "unlock.linux.v1.cancel";
     pub const LINUX_UNLOCK_FROM_PHONE: &str = "unlock.linux.v1.from-phone";
+    /// iPhone → PC: take what my share sheet sends with this key. A new one replaces it.
+    pub const SEND_HELPER_SET: &str = "send.helper.set";
+    /// iPhone → PC: my share sheet has no key any more.
+    pub const SEND_HELPER_CLEAR: &str = "send.helper.clear";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";
@@ -556,6 +560,31 @@ pub struct HelloUpdate {
     /// sender. Absent from apps before 0.1.7: the receiver then can't tell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allows: Option<Vec<String>>,
+}
+
+/// A key for an iPhone's share sheet (docs/protocol/send-helper.md).
+pub mod send_helper {
+    /// Offered by a PC that takes one.
+    pub const CAP: &str = "send.helper";
+    /// A text or a link, on a stream of [`crate::ALPN_SEND`]. Files use their own service.
+    pub const SERVICE: &str = "send";
+    pub const OP_NOTE: &str = "note";
+    pub const VERSION: u32 = 0;
+}
+
+/// `send.helper.set`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SendHelperSet {
+    /// The public half: 32 bytes, as a device's ID.
+    #[serde(with = "serde_bytes")]
+    pub key: [u8; 32],
+}
+
+/// Never prints the key.
+impl std::fmt::Debug for SendHelperSet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SendHelperSet").finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
