@@ -13,6 +13,9 @@ PAM = ["-p", "nectarlink-pam-unlock", "--"]
 FFI = ["-p", "nectarlink-ffi", "--lib", "--"]
 BELL = "core/nectarlink-core/src/doorbell.rs"
 SETS = {
+    "late": ("de6ccb604", [
+        ("noted at setup", [(BELL, "            pace.is_here(here, now);\n            pace.new_since", "            let _ = here;\n            pace.new_since")], TWO, "an_iphone_that_leaves_right_after_its_setup_isnt_rung_at_once"),
+    ]),
     "bell2": ("168d551e6", [
         ("neon D-3", [("core/nectarlink-core/src/node/shared/sessions.rs", "self.sleeps_here() || self.doorbell_is_set(&peer)", "self.doorbell_is_set(&peer)")], TWO, "it_ends_on_the_iphone_when_the_pc_unpaired_it"),
         ("neon D-5", [("core/nectarlink-core/src/node/visit.rs", "let _ = tokio::time::timeout_at(until, visit.conn.closed()).await;", "tokio::time::timeout_at(until, visit.conn.closed()).await.map_err(|_| Error::Timeout)?;")], TWO, "what_the_pc_said_counts_when_time_is_up"),
