@@ -195,6 +195,9 @@ internal class PhonePlatform(
     // has lost its date and place, so one that's kept goes as it is.
     override fun openPhotoAsJpeg(id: String): FileToSend? = RecentPhotos.open(context, id)
 
+    /** A motion photo's video is in the photo's own file. */
+    override fun openLiveVideo(id: String): FileToSend? = null
+
     /** Photos open from their content URIs, without a copy. */
     override fun photosOpenSlowly(): Boolean = false
 

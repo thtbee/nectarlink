@@ -40,7 +40,7 @@ t = "photos.list"        id = n      b = { album?: text, before?: int, before_id
 t = "photos.items"       re = n      b = { items: [ PhotoItem, ... ], limited?: bool }
 t = "photos.thumbs"      id = n      b = { ids: [ text, ... ] }
 t = "photos.thumbs.list" re = n      b = { thumbs: [ PhotoThumb, ... ] }
-t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ], shows?: [ text, ... ], jpeg?: bool, backup?: bool }
+t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ], shows?: [ text, ... ], jpeg?: bool, backup?: bool, live?: bool }
 t = "photos.sending"     re = n      b = { transfer: text }
 t = "photos.changed"                 b = {}
 t = "photos.backup.now"              b = {}
@@ -65,6 +65,7 @@ PhotoItem = {
   duration?: uint,       // Video duration in milliseconds (absent for photos)
   album?:    text,       // Album bucket ID
   edited?:   int,        // When it was last edited (Unix ms), since 0.1.8
+  live?:     bool,       // A Live Photo, with a short video of its own, since 0.1.8
 }
 
 PhotoThumb = {
@@ -142,6 +143,9 @@ the files as they are, so here too the PC goes by the file name's extension.
 `backup` (since 0.1.8, left out when false) says the PC's photo backup asks, not
 its user. A phone that offers `photos.backup` then keeps the transfer out of its
 own transfers and Timeline.
+
+`live` (since 0.1.8, left out when false) asks for the video of each Live Photo too.
+It comes as a file of its own right after the photo's.
 
 A phone whose photos may have to come from a cloud first **MAY** answer before
 it knows whether it can open them. When none can be, it sends `files.cancel` as

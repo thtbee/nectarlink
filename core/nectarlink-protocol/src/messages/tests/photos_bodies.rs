@@ -102,6 +102,7 @@ mod tests {
             duration: Some(5000),
             album: Some("b1".into()),
             edited: None,
+            live: false,
         };
         assert!(!format!("{item:?}").contains("secret_photo"));
         let env =

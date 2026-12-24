@@ -831,7 +831,7 @@ async fn a_phone_that_shows_its_backup_hears_how_it_goes() {
     let barrier = Arc::new(std::sync::Barrier::new(2));
     *phone.platform.photo_barrier.lock().unwrap() = Some(barrier.clone());
     let to = pc.dir.path().join("Backup");
-    let ask = |id: &str| pc.node.fetch_photos_quietly_to(phone_id, vec![id.to_owned()], to.clone());
+    let ask = |id: &str| pc.node.fetch_photo_for_backup(phone_id, id.to_owned(), true, to.clone());
     let id = with_timeout("the answer, while it's opened", ask("media:1")).await.unwrap();
     let opening = barrier.clone();
     tokio::task::spawn_blocking(move || {
@@ -861,6 +861,15 @@ async fn a_phone_that_shows_its_backup_hears_how_it_goes() {
     assert_eq!(*phone.platform.photo_files_done.lock().unwrap(), [path], "its copy can go");
     let entries = phone.node.timeline_page(&TimelineQuery::default()).unwrap().entries;
     assert!(entries.iter().all(|e| e.kind != TimelineKind::Photo), "nothing in the Timeline");
+
+    // A Live Photo brings its video, right after the photo.
+    let video = phone.dir.path().join("IMG_1.MOV");
+    std::fs::write(&video, data(5_000, 6)).unwrap();
+    phone.platform.live_videos.lock().unwrap().insert("media:1".into(), video);
+    let id = with_timeout("a Live Photo", ask("media:1")).await.unwrap();
+    let files = wait_transfer(&mut pc, &id, "both files", saved).await;
+    let sizes: Vec<u64> = files.iter().map(|f| std::fs::metadata(f).unwrap().len()).collect();
+    assert_eq!(sizes, [300_000, 5_000]);
 
     // Gone meanwhile: the PC was told it comes, and hears that it doesn't.
     let id = with_timeout("answer", ask("media:gone")).await.unwrap();

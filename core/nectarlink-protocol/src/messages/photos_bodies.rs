@@ -188,6 +188,10 @@ pub struct PhotoItem {
     /// here. Left out by apps before 0.1.8.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edited: Option<i64>,
+    /// A Live Photo: a photo with a short video of its own, which comes when
+    /// asked for with [`PhotoGet::live`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
 }
 
 /// Never prints the file name (protocol v0 §11).
@@ -276,6 +280,10 @@ pub struct PhotoGet {
     /// the backup (`photos.backup`) keeps it out of its transfers and Timeline.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub backup: bool,
+    /// The video of each Live Photo too, as a file of its own right after the
+    /// photo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
 }
 
 impl PhotoGet {

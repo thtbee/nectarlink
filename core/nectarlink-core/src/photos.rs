@@ -195,19 +195,22 @@ pub(crate) async fn fetch_many_as_jpeg_to(
         .await
 }
 
-/// Like [`fetch_many`], but the transfer leaves nothing in the Timeline.
-pub(crate) async fn fetch_quietly(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
-    fetch_quietly_to(shared, session, ids, None).await
-}
-
-/// Like [`fetch_quietly`], optionally saving directly into `save_to`.
-pub(crate) async fn fetch_quietly_to(
+/// Asks for one item for a photo backup: like [`fetch_quietly`], and with
+/// `live` a Live Photo brings its video too.
+pub(crate) async fn fetch_for_backup(
     shared: &Shared,
     session: &Session,
-    ids: Vec<String>,
-    save_to: Option<std::path::PathBuf>,
+    id: String,
+    live: bool,
+    save_to: std::path::PathBuf,
 ) -> Result<String> {
-    fetch_inner(shared, session, PhotoGet { ids, backup: true, ..Default::default() }, true, save_to).await
+    let get = PhotoGet { ids: vec![id], backup: true, live, ..Default::default() };
+    fetch_inner(shared, session, get, true, Some(save_to)).await
+}
+
+/// Like [`fetch_many`], but the transfer leaves nothing in the Timeline.
+pub(crate) async fn fetch_quietly(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
+    fetch_inner(shared, session, PhotoGet { ids, ..Default::default() }, true, None).await
 }
 
 async fn fetch_inner(
@@ -516,7 +519,7 @@ async fn send_photos(
     // Only for a phone that shows the backup itself.
     let quiet = get.backup && shared.we_offer(photos::BACKUP);
     let platform = shared.platform.clone();
-    let as_jpeg = get.jpeg;
+    let (as_jpeg, live) = (get.jpeg, get.live);
     let slow = platform.photos_open_slowly();
     let open = move || {
         let mut out = Vec::with_capacity(ids.len());
@@ -524,7 +527,12 @@ async fn send_photos(
             let opened =
                 if as_jpeg { platform.open_photo_as_jpeg(id) } else { platform.open_photo(id, &shows) };
             match opened {
-                Ok(file) => out.push(file),
+                Ok(file) => {
+                    out.push(file);
+                    if live {
+                        out.extend(platform.open_live_video(id));
+                    }
+                }
                 // Gone since it was listed: the others still go, and the PC counts what came.
                 Err(reason) => tracing::info!(reason, "a requested photo can't be opened"),
             }
@@ -569,6 +577,7 @@ mod tests {
                 duration: None,
                 album: Some(" b1 ".into()),
                 edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "bad id".into(),
@@ -580,6 +589,7 @@ mod tests {
                 duration: None,
                 album: None,
                 edited: None,
+                live: false,
             },
         ]);
         assert_eq!(items.len(), 1);

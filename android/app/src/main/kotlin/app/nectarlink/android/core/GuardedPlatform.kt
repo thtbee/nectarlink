@@ -172,6 +172,8 @@ internal class GuardedPlatform internal constructor(
     override fun openPhotoAsJpeg(id: String): FileToSend? =
         guard("openPhotoAsJpeg", null) { inner.openPhotoAsJpeg(id) }
 
+    override fun openLiveVideo(id: String): FileToSend? = guard("openLiveVideo", null) { inner.openLiveVideo(id) }
+
     override fun photosOpenSlowly(): Boolean = guard("photosOpenSlowly", false) { inner.photosOpenSlowly() }
 
     override fun photoFileDone(path: String) = guard("photoFileDone", Unit) { inner.photoFileDone(path) }

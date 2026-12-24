@@ -672,6 +672,9 @@ pub struct PhotoItem {
     /// an edited photo is backed up again.
     #[uniffi(default = None)]
     pub edited: Option<i64>,
+    /// A Live Photo, whose video `open_live_video` gives.
+    #[uniffi(default = false)]
+    pub live: bool,
 }
 
 /// What a PC's backup of this phone's photos is doing (docs/protocol/photos.md).

@@ -131,23 +131,26 @@ impl Node {
         crate::photos::fetch_many_as_jpeg_to(&self.shared, &session, ids, save_to).await
     }
 
-    /// Like [`fetch_photos`](Self::fetch_photos), for a backup: the files are
+    /// Like [`fetch_photos`](Self::fetch_photos), for the app itself: the files are
     /// saved as usual, but the transfer leaves nothing in the Timeline.
     pub async fn fetch_photos_quietly(&self, peer: DeviceId, ids: Vec<String>) -> Result<String> {
         let session = self.connected(&peer)?;
         crate::photos::fetch_quietly(&self.shared, &session, ids).await
     }
 
-    /// Like [`fetch_photos_quietly`](Self::fetch_photos_quietly), saving
-    /// directly into `save_to` so partial files stay on `save_to`'s drive.
-    pub async fn fetch_photos_quietly_to(
+    /// Asks a phone for one item for a photo backup, saved directly into
+    /// `save_to` so partial files stay on its drive. Quiet, as
+    /// [`fetch_photos_quietly`](Self::fetch_photos_quietly), and on the phone too if that
+    /// shows the backup itself. With `live`, a Live Photo's video comes as a second file.
+    pub async fn fetch_photo_for_backup(
         &self,
         peer: DeviceId,
-        ids: Vec<String>,
+        id: String,
+        live: bool,
         save_to: std::path::PathBuf,
     ) -> Result<String> {
         let session = self.connected(&peer)?;
-        crate::photos::fetch_quietly_to(&self.shared, &session, ids, Some(save_to)).await
+        crate::photos::fetch_for_backup(&self.shared, &session, id, live, save_to).await
     }
 
     /// Keeps a transfer started by [`fetch_photos_quietly`](Self::fetch_photos_quietly)

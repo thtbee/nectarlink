@@ -403,6 +403,11 @@ pub trait Platform: Send + Sync + 'static {
         self.open_photo(id, &[])
     }
 
+    /// The video of the Live Photo `id`; `None` for any other photo.
+    fn open_live_video(&self, _id: &str) -> Option<crate::OutgoingFile> {
+        None
+    }
+
     /// Whether opening a photo can take long: one that's only in the cloud has
     /// to come from there first. A PC that asks for photos then hears at once
     /// that they're coming, and they're opened after that.

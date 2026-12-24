@@ -223,6 +223,9 @@ pub trait Platform: Send + Sync {
     /// HEIC or HEIF photo at its full size, with its date and place, named
     /// `….jpg`; anything else, or one that can't be converted, as it is.
     fn open_photo_as_jpeg(&self, id: String) -> Option<FileToSend>;
+    /// The video of the Live Photo `id`, for a PC's backup; `null` for any
+    /// other photo.
+    fn open_live_video(&self, id: String) -> Option<FileToSend>;
     /// Whether opening a photo can take long, as it may have to come from the
     /// cloud first. The PC then hears at once that photos are coming, and
     /// they're opened after that; otherwise it hears when they're open.
