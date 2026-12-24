@@ -105,6 +105,13 @@ QtObject {
             ? String(text).replace(/[0-9]/g, (digit) => String.fromCharCode(0x06F0 + Number(digit))) : String(text)
     }
 
+    // A device's, file's or folder's name for a sentence. Written from right to left, a name
+    // in Latin letters takes the digits and marks beside it along, and lands in the wrong
+    // place; set apart, it stays where the sentence has it (i18n::name does the same).
+    function name(text) {
+        return text.length > 0 && /^(ar|fa)/.test(Preferences.uiLanguage) ? "\u2068" + text + "\u2069" : text
+    }
+
     // "42%", with the sign where the language puts it.
     function percent(value) {
         return qsTr("%1%").arg(value)

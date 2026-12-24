@@ -32,6 +32,17 @@ TestCase {
             compare(new Date(2026, 2, 3).toLocaleDateString(locale, pattern), data.day)
     }
 
+    function test_names_are_set_apart_only_from_right_to_left() {
+        const language = Preferences.uiLanguage
+        compare(Format.name("BEE-PC"), "BEE-PC")
+        for (const rtl of ["ar", "fa"]) {
+            Preferences.uiLanguage = rtl
+            compare(Format.name("BEE-PC (2)"), "\u2068BEE-PC (2)\u2069")
+            compare(Format.name(""), "")
+        }
+        Preferences.uiLanguage = language
+    }
+
     function test_numbers_by_themselves_are_in_persians_digits_only_in_persian() {
         const language = Preferences.uiLanguage
         compare(Format.digits(1250), "1250")
