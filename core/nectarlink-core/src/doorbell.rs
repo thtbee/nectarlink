@@ -450,9 +450,9 @@ impl Shared {
             let (here, now) = (self.session(&phone).is_some(), Instant::now());
             let mut paces = lock(&self.doorbell.paces);
             let pace = paces.entry(phone).or_default();
-            pace.new_since = Some(now);
-            // Its app is open, as a rule: nothing rings it right after that ends.
+            // It's set up with the app open. Noted now, or nobody would notice it leave.
             pace.is_here(here, now);
+            pace.new_since = Some(now);
             drop(paces);
             self.emit(NodeEvent::DoorbellChanged { device: phone, set: true });
         }
