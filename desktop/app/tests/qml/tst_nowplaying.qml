@@ -26,6 +26,7 @@ Item {
         canPause: true
         canNext: true
         canPrevious: true
+        volumeSteps: false
         canSeek: false
     }
 
@@ -474,6 +475,23 @@ Item {
             mouseClick(metaCol)
             compare(MediaList.lastCommands.length, 1)
             compare(MediaList.lastCommands[0].action, "open_app")
+        }
+
+        // An iPhone's volume goes in steps, over Bluetooth: two buttons and no level.
+        function test_an_iphones_volume_goes_in_steps() {
+            Preferences.mediaLayout = "controls"
+            waitForRendering(card, 500)
+            const steps = root.findByObjectName("volumeSteps")
+            verify(!steps.visible)
+            card.volumeSteps = true
+            tryVerify(() => steps.visible && steps.width > 0)
+            const before = MediaList.lastCommands.length
+            root.findByObjectName("volumeUp").clicked()
+            root.findByObjectName("volumeDown").clicked()
+            compare(MediaList.lastCommands.slice(before).map(c => c.action), ["volume_up", "volume_down"])
+            card.volumeSteps = false
+            Preferences.mediaLayout = "compact"
+            waitForRendering(card, 500)
         }
 
         // #1106: Controls layout shows 5 transport buttons without the volume bar.

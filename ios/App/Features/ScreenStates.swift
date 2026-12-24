@@ -45,6 +45,10 @@ enum ScreenStates {
         case deskTasks = "desk-tasks"
         case deskDue = "desk-due"
         case deskNight = "desk-night"
+        /// The PC's Bluetooth connection to this iPhone.
+        case bridgeOn = "bridge-on"
+        case bridgeSetup = "bridge-setup"
+        case bridgeBlocked = "bridge-blocked"
     }
 
     nonisolated static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-nl-ui-test") }
@@ -94,6 +98,7 @@ enum ScreenStates {
         case "reports": router.jump(to: .settings, .yourReports)
         case "about": router.jump(to: .settings, .about)
         case "licences": router.jump(to: .settings, .licences)
+        case "bluetooth": router.jump(to: .settings, .bluetooth(pc))
         case "desk": router.showsDesk = true
         case "watch": router.watch = WatchOffer(pc: pc, pcName: "Studio PC", player: "music", title: "A talk about bees")
         case "screen": router.viewer = ScreenRequest(pc: pc)
@@ -153,6 +158,9 @@ enum ScreenStates {
             node.screens.withLock { $0.errors["screen"] = .NotFound }
         case .screenLocked:
             node.screens.withLock { $0.isCovered = true }
+        case .bridgeOn: node.screens.withLock { $0.bridge = "on" }
+        case .bridgeSetup: node.screens.withLock { $0.bridge = "setup" }
+        case .bridgeBlocked: node.screens.withLock { $0.bridge = "blocked" }
         case .deskTasks:
             let store = DeskTaskStore.shared
             store.add("Water the plants")
@@ -192,6 +200,8 @@ struct PreviewScreens: Sendable {
     var errors: [String: NectarlinkError] = [:]
     /// The PC's screen shows its lock screen.
     var isCovered = false
+    /// How its Bluetooth connection to this iPhone stands.
+    var bridge = "off"
     /// The video file it offers.
     var movie = Data()
 

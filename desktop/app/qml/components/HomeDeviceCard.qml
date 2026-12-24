@@ -98,7 +98,8 @@ HomeCardFrame {
                     wrapMode: Text.Wrap
                     elide: Text.ElideNone
                     text: deviceFrame.removed ? deviceFrame.removedLine
-                        : deviceFrame.asleep ? deviceFrame.linkLine + " · " + deviceFrame.asleepLine
+                        : deviceFrame.asleep ? [deviceFrame.linkLine, Iphone.onBluetooth(home.deviceId) ? home.batteryText() : "",
+                                                deviceFrame.asleepLine].filter(s => s.length > 0).join(" · ")
                         : [deviceFrame.linkLine, home.online ? home.batteryText() : ""].filter(s => s.length > 0).join(" · ")
                 }
             }

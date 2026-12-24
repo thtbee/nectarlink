@@ -153,15 +153,18 @@ rest on a server.
 | `unlock.pc` | Unlocks its locked Windows session with a paired phone ([unlock](unlock.md)) | app update |
 | `unlock.pc.from-phone` | Takes `unlock.from-phone` so a paired phone can start a Windows unlock ([unlock](unlock.md)) | app update |
 | `unlock.linux.pc` | Requests a biometric signature to unlock a Linux session ([Linux session unlock](linux-unlock.md)) | Linux PAM service and desktop unlock relay |
+| `unlock.linux.from-phone` | Takes `unlock.linux.v1.from-phone` so a paired iPhone can start a Linux unlock ([Linux session unlock](linux-unlock.md#starting-from-the-phone)) | offered only while a lock screen waits for the phone |
 | `photos.show` | Shows a phone's new photos and gallery ([photos](photos.md)) | app update |
 | `call.show` | Shows a phone's calls, recent calls and dialer ([calls](calls.md)) | app update |
 | `call.silenced` | Shows a silenced ringing call without playing the ringtone again ([calls](calls.md)) | app update (0.1.7) |
 | `contacts.show` | Shows a phone's contacts ([contacts](contacts.md)) | app update |
 | `sms.show` | Shows a phone's text messages ([messages](sms.md)) | app update |
+| `bridge.ios` | Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`, [Bluetooth](bluetooth.md#an-iphones-notifications)); Windows, Linux | app update (0.1.8) |
 | `backup.show` | Keeps a backup of a phone's texts, picture messages and call history ([backup](backup.md)) | app update |
 | `backup.contacts.show` | Keeps a backup of a phone's contacts as a file ([backup](backup.md)) | app update |
 | `toggles.show` | Shows a phone's quick settings and sends toggle changes ([toggles](toggles.md)) | app update |
 | `mirror.view` | Shows a phone's screen ([mirroring](mirror.md)) | app update |
+| `mirror.view.ask` | Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it ([mirroring](mirror.md)) | app update |
 | `mirror.listen` | Plays a mirrored phone's sound ([mirroring](mirror.md)) | app update |
 | `mirror.listen.ask` | Takes a phone's `mirror.listen.ask` and plays its sound as if its user had turned it on ([mirroring](mirror.md)) | app update |
 | `mirror.audio.opus` | Plays a phone's sound sent as Opus, about a tenth of the data of PCM ([mirroring](mirror.md) §5) | app update |

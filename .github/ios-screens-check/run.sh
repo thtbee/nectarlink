@@ -29,7 +29,7 @@ a=ios/App
 cp $a/App/{PC,AppModel,EventBridge,Router,PairingLink,Problem,Arrivals,SnapshotWriter,PreviewModel}.swift \
   $a/Features/Pairing/{PairingFlow,PairingTrouble}.swift "$p/Sources/NectarLink/"
 f=$a/Features
-cp $f/Remote/Input/*.swift $f/PcScreen/Input/*.swift $f/PcScreen/{ScreenQuality,PcScreenModel}.swift $f/Desk/{DeskTask,DeskStyle,DeskTaskStore}.swift $f/Watch/{WatchOffer,PieceReader}.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.swift $f/Clipboard/ClipSearch.swift \
+cp $f/Remote/Input/*.swift $f/PcScreen/Input/*.swift $f/PcScreen/{ScreenQuality,PcScreenModel}.swift $f/Desk/{DeskTask,DeskStyle,DeskTaskStore}.swift $f/Watch/{WatchOffer,PieceReader}.swift $f/Bluetooth/PhoneBridge.swift $f/Timeline/{SecretText,HistoryText,TimelineModel}.swift $f/Clipboard/ClipSearch.swift \
   $f/Chat/{ChatItems,ChatOutbox}.swift $f/Home/HomeActivity.swift $f/PcControls/{PCSwitches,TrackPosition}.swift \
   $f/Deck/{DeckTiles,DeckModel}.swift $f/Doctor/DoctorChecks.swift $f/About/LicenceNotice.swift $f/Reports/ReportDraft.swift \
   $a/Platform/Folders.swift "$p/Sources/NectarLink/"

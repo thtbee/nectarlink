@@ -30,6 +30,8 @@ nectarlink-adb.workspace = true
 nectarlink-core = { workspace = true, features = ["adb", "opus"] }
 # The app's logic that needs no Qt (desktop/logic).
 nectarlink-desktop-logic.workspace = true
+nectarlink-iphone-bt.workspace = true
+nectarlink-iphone-radio.workspace = true
 nectarlink-feed-signature.workspace = true
 nectarlink-actions.workspace = true
 # Protocol names the core doesn't re-export (the chat's capability, Linux messages).
@@ -178,6 +180,7 @@ cxx-qt-build = { workspace = true, features = ["link_qt_object_files"] }
 embed-resource.workspace = true
 
 [dev-dependencies]
+nectarlink-iphone-bt = { workspace = true, features = ["fake"] }
 tempfile.workspace = true
 
 [lints]

@@ -62,6 +62,34 @@ struct DiscoveryTests {
     }
 }
 
+@Suite("Announcer")
+struct AnnouncerTests {
+    @Test func aRecordHasTheLengthBeforeEachString() {
+        #expect(Announcer.record(["a=b", "é"]) == Data([3, 0x61, 0x3D, 0x62, 2, 0xC3, 0xA9]))
+        #expect(Announcer.record([]) == Data([0]))
+        #expect(Announcer.record([String(repeating: "x", count: 256)]) == nil)
+    }
+
+    /// Found by the app's own search, through the system: as a PC would see it, then gone.
+    @Test(.timeLimit(.minutes(1))) func theIPhoneIsThereOnlyWhileItsAnnounced() async throws {
+        let id = "aeaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+        let (events, continuation) = AsyncStream.makeStream(of: Discovery.Event.self)
+        let discovery = Discovery { continuation.yield($0) }
+        discovery.start()
+        defer { discovery.stop() }
+        let announcer = Announcer()
+        announcer.announce(.init(service: Discovery.service, instance: id, port: 41_234, txt: ["user-data=My iPhone"]))
+        for await event in events {
+            if case .seen(let phone) = event, phone.id == id {
+                #expect(phone.name == "My iPhone")
+                #expect(phone.port == 41_234)
+                announcer.announce(nil)
+            }
+            if event == .lost(id) { break }
+        }
+    }
+}
+
 @Suite("Platform")
 struct PlatformTests {
     @Test func theRingIsASoundThatPlays() throws {

@@ -12,10 +12,13 @@ members = [
     "desktop/app",
     "desktop/logic",
     "desktop/credprov",
+    "desktop/iphone-bt",
+    "desktop/iphone-radio",
     "desktop/pam-unlock",
     "desktop/shellmenu",
     "desktop/thumbprov",
     "desktop/vcam",
+    "tools/iphone-test",
     "tools/xtask",
 ]
 # Patched crates, used through [patch.crates-io] below; the Qt spike builds on
@@ -42,6 +45,8 @@ nectarlink-feed-signature = { path = "core/nectarlink-feed-signature", version =
 nectarlink-core = { path = "core/nectarlink-core", version = "0.1.7", default-features = false }
 nectarlink-actions = { path = "core/nectarlink-actions", version = "0.1.7" }
 nectarlink-mcp = { path = "core/nectarlink-mcp", version = "0.1.7" }
+nectarlink-iphone-bt = { path = "desktop/iphone-bt", version = "0.1.7" }
+nectarlink-iphone-radio = { path = "desktop/iphone-radio", version = "0.1.7" }
 nectarlink-desktop-logic = { path = "desktop/logic", version = "0.1.7" }
 nectarlink-vcam = { path = "desktop/vcam", version = "0.1.7" }
 
@@ -134,6 +139,8 @@ strip = "debuginfo"
 # iroh's mDNS with one fix, until upstream has it: third_party/iroh-mdns-address-lookup/NECTARLINK.md.
 [patch.crates-io]
 iroh-mdns-address-lookup = { path = "third_party/iroh-mdns-address-lookup" }
+# The mDNS under it, reading what Bonjour announces too: third_party/swarm-discovery/NECTARLINK.md.
+swarm-discovery = { path = "third_party/swarm-discovery" }
 # iroh's UDP sockets, without dropping packets a busy connection sends: third_party/netwatch/NECTARLINK.md.
 netwatch = { path = "third_party/netwatch" }
 # cxx-qt-build's QML step, on all cores and in batches: third_party/qt-build-utils/NECTARLINK.md.

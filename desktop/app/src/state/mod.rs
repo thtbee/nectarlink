@@ -96,6 +96,8 @@ impl Changes {
     /// AI agents: what they did, their settings, or a request for the user
     /// (kept by crate::agents).
     pub const AGENTS: Changes = Changes(1 << 39);
+    /// How an iPhone's Bluetooth bridge stands, or its setup (kept by crate::iphone_bridge).
+    pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 40);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

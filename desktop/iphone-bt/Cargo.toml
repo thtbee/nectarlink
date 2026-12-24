@@ -1,0 +1,20 @@
+[package]
+name = "nectarlink-iphone-bt"
+description = "What an iPhone tells a PC over Bluetooth: notifications, calls, music and battery, without system code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license = "GPL-3.0-or-later"
+publish = false
+
+[features]
+# The pretend iPhone, for the tests of what uses this crate.
+fake = []
+
+[dependencies]
+blake3.workspace = true
+
+[lints]
+workspace = true

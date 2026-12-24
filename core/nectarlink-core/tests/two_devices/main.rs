@@ -32,10 +32,12 @@ mod files;
 mod harness;
 mod history;
 mod input;
+mod iphone_bridge;
 mod links;
 mod localsend;
 mod media;
 mod mirror;
+mod mirror_iphone;
 mod notifications;
 #[cfg(unix)]
 mod open_files;
@@ -50,6 +52,7 @@ mod sleep;
 mod status;
 mod storage;
 mod unlock;
+mod unlock_iphone;
 mod usb;
 
 use harness::*;

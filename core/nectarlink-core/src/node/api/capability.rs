@@ -126,6 +126,9 @@ impl Node {
         if toggle == crate::media::TOGGLE {
             self.shared.media_toggled(peer, enabled);
         }
+        if [notifications::TOGGLE, crate::media::TOGGLE, crate::calls::TOGGLE].contains(&toggle) {
+            self.shared.bridge_toggled(peer, enabled);
+        }
         if toggle == crate::toggles::TOGGLE {
             self.shared.toggles_toggled(peer, enabled);
         }

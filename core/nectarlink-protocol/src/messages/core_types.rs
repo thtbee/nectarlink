@@ -33,6 +33,7 @@ pub mod types {
     pub const LINUX_UNLOCK_SIGNED: &str = "unlock.linux.v1.signed";
     pub const LINUX_UNLOCK_FORGET: &str = "unlock.linux.v1.forget";
     pub const LINUX_UNLOCK_CANCEL: &str = "unlock.linux.v1.cancel";
+    pub const LINUX_UNLOCK_FROM_PHONE: &str = "unlock.linux.v1.from-phone";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";
@@ -128,6 +129,9 @@ pub mod types {
     /// Phone → PC: play my sound (#398). The PC starts its phone sound as
     /// if its user had turned it on; answered `ok`.
     pub const MIRROR_LISTEN_ASK: &str = "mirror.listen.ask";
+    /// Phone → PC: show my screen. The PC asks for it with an ordinary
+    /// `mirror.start`; answered `ok`.
+    pub const MIRROR_VIEW_ASK: &str = "mirror.view.ask";
     pub const MIRROR_KEYFRAME: &str = "mirror.keyframe";
     /// PC → phone: open a notification's screen in an app window that's
     /// already open (`mirror::NOTIFICATION_LINK`); not answered.
@@ -159,6 +163,8 @@ pub mod types {
     pub const DECK_IMAGE: &str = "deck.image";
     pub const DECK_IMAGE_DATA: &str = "deck.image.data";
     pub const PC_AUDIO_SET: &str = "pc.audio.set";
+    /// PC to an iPhone: how its Bluetooth bridge to it stands.
+    pub const BRIDGE_STATE: &str = "bridge.state";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";

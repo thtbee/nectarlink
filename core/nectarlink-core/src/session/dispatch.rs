@@ -204,6 +204,8 @@ pub(super) fn is_background_rpc(t: &str) -> bool {
             | types::LINUX_UNLOCK_ENROLL
             | types::LINUX_UNLOCK_SIGN
             | types::LINUX_UNLOCK_FORGET
+            // Waits a moment for the connection's direct path.
+            | types::LINUX_UNLOCK_FROM_PHONE
     )
 }
 
@@ -222,6 +224,7 @@ pub(super) async fn handle(
         }
         types::EVENT_BATTERY => {
             let battery = env.body::<Battery>()?.sanitized();
+            shared.bridges.note_battery(peer, &battery);
             shared.emit(NodeEvent::Battery { device: peer, battery });
         }
         types::EVENT_UPDATE => {
@@ -320,6 +323,7 @@ pub(super) async fn handle(
         t if t.starts_with("camera.capture.")
             && crate::continuity_camera::handle(shared, session, &env).await? => {}
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
+        types::BRIDGE_STATE => shared.bridge_told(&peer, env.body()?),
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
         t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}
         t if (t.starts_with("proximity.") || t == nectarlink_protocol::messages::proximity::BEACON_STATE)

@@ -297,7 +297,7 @@ private struct PasteButtonLook: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .tint(theme.colors.primary)
+            .tint(theme.roles.paste.color)
             .buttonBorderShape(theme.isGraphite ? .roundedRectangle(radius: theme.shape.button) : .capsule)
             .controlSize(.large)
     }

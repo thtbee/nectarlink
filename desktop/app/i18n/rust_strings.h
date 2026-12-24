@@ -782,6 +782,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "The text wasn't sent: this conversation isn't loaded yet. Try again in a moment."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "To reply to a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "To text a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
+    QT_TRANSLATE_NOOP("Mirror", "%1 can't share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 is away from this PC. Bring it closer to mirror its screen."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Controlling through HDC"), // desktop/app/src/hdc/input.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't copy screenshot"), // desktop/app/src/mirror/record.rs
@@ -797,6 +798,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Mirror screenshot"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Mirroring is turned off for this phone."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Mirroring stopped because %1 moved away."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "NectarLink isn't open on %1. Open it there and share the screen again."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Nothing was recorded, because no video arrived."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "On your phone, turn on Assist in NectarLink's settings"), // desktop/app/src/mirror/input.rs
     QT_TRANSLATE_NOOP("Mirror", "Open"), // desktop/app/src/mirror/record.rs

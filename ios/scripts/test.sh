@@ -3,15 +3,21 @@
 # Builds the app and runs its tests in the simulator, with the command-line client
 # on this Mac as the PC they pair with.
 #
-#   ios/scripts/test.sh [<nectarlink>]
+#   ios/scripts/test.sh [--without-screens] [<nectarlink>]
 #
 # <nectarlink> is the client (default: target/debug/nectarlink, from
 # `cargo build -p nectarlink-cli`). Run scripts/build-ios-core.sh first. DEVICE and
 # SYSTEM pick another simulator (default: iPhone 17, iOS 27.2), OUT another folder for
-# the results (default: ios/build).
+# the results (default: ios/build). The screen tests come last, unless they run
+# elsewhere (test-screens.sh).
 set -euo pipefail
 
 ios=$(cd "$(dirname "$0")/.." && pwd)
+screens=true
+if [ "${1:-}" = --without-screens ]; then
+    screens=false
+    shift
+fi
 client=${1:-$ios/../target/debug/nectarlink}
 if [ ! -x "$client" ]; then
     echo "No command-line client at $client: run cargo build -p nectarlink-cli." >&2
@@ -23,52 +29,25 @@ client=$folder/$(basename "$client")
 cd "$ios"
 # shellcheck source=ios/scripts/files-pc.sh
 source scripts/files-pc.sh
-device=${DEVICE:-iPhone 17}
-system=${SYSTEM:-27.2}
 out=${OUT:-build}
 mkdir -p "$out"
 # xcodebuild refuses to write over the results of an earlier run.
 rm -rf "${out:?}"/*.xcresult
 
-simulator=$(xcrun simctl list devices available --json | python3 -c '
-import json, sys
-name, system = sys.argv[1:]
-for runtime, devices in json.load(sys.stdin)["devices"].items():
-    if runtime.endswith("iOS-" + system.replace(".", "-")):
-        for device in devices:
-            if device["name"] == name:
-                sys.exit(print(device["udid"]))
-sys.exit(f"no simulator {name} with iOS {system}")
-' "$device" "$system")
-# Its first start takes minutes on a new Mac, so it gets going while the app builds.
-started=$SECONDS
-(xcrun simctl bootstatus "$simulator" -b >"$out/simulator.log" 2>&1 &&
-    echo "NL-MEASURED simulator_start_seconds $((SECONDS - started))" >"$out/simulator.txt") &
-booting=$!
+# shellcheck source=ios/scripts/simulator.sh
+source scripts/simulator.sh
+simulator_start
 
 xcodegen --quiet
 
-xcode() {
-    local log=$1
-    shift
-    # The whole log is kept; the terminal gets what matters of it.
-    if command -v xcbeautify >/dev/null; then
-        xcodebuild "$@" 2>&1 | tee "$out/$log.log" | xcbeautify --quieter
-    else
-        xcodebuild "$@" 2>&1 | tee "$out/$log.log"
-    fi
-}
 common=(-project NectarLink.xcodeproj -scheme NectarLink -destination "id=$simulator" -derivedDataPath "$out/DerivedData")
 
+started=$SECONDS
 xcode build build-for-testing "${common[@]}"
 echo "NL-MEASURED app_build_seconds $((SECONDS - started))" >"$out/measured.txt"
 
 # A pairing code is good for five minutes: no PC before the phone is up.
-wait "$booting" || {
-    echo "The simulator didn't start:" >&2
-    tail -20 "$out/simulator.log" >&2
-    exit 1
-}
+simulator_wait
 cat "$out/simulator.txt" >>"$out/measured.txt"
 
 # A PC of its own, away from any NectarLink on this Mac. /tmp, because a socket's
@@ -127,18 +106,15 @@ from_phone="from the iPhone $RANDOM$RANDOM"
 status=0
 # xcodebuild hands variables that start with TEST_RUNNER_ to the tests, without it.
 TEST_RUNNER_NL_FILES_PC=$files_pc TEST_RUNNER_NL_PC_LINK=$link TEST_RUNNER_NL_PC_TEXT=$from_pc TEST_RUNNER_NL_PHONE_TEXT=$from_phone \
-    xcode unit-tests test-without-building "${common[@]}" -parallel-testing-enabled NO -only-testing:NectarLinkTests \
+    xcode unit-tests test-without-building "${common[@]}" "${test_options[@]}" -only-testing:NectarLinkTests \
     -resultBundlePath "$out/unit.xcresult" || status=1
 if ! grep -qF "$from_phone" "$pc/files/clipboard.txt" 2>/dev/null; then
     echo "The PC never got the iPhone's text." >&2
     status=1
 fi
-xcode ui-tests test-without-building "${common[@]}" -parallel-testing-enabled NO -only-testing:NectarLinkUITests \
-    -resultBundlePath "$out/ui.xcresult" || status=1
-
 grep -h -o 'NL-MEASURED .*' "$out/unit-tests.log" >>"$out/measured.txt" || true
-for result in unit ui; do
-    [ -d "$out/$result.xcresult" ] || continue
-    xcrun xcresulttool export attachments --path "$out/$result.xcresult" --output-path "$out/pictures/$result" || true
-done
+export_pictures unit
+if $screens; then
+    scripts/test-screens.sh "$out/DerivedData/Build/Products" || status=1
+fi
 exit $status

@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use nectarlink_protocol::{
     DeviceId, capabilities as cap,
-    messages::{DeviceInfo, DeviceKind, PowerLevel, platform::ASSIST_BLOCKED},
+    messages::{BridgePart, BridgeState, DeviceInfo, DeviceKind, PowerLevel, platform::ASSIST_BLOCKED},
 };
 
 use crate::events::ConnectionPath;
@@ -150,6 +150,9 @@ pub enum UpgradeAction {
     AllowOnPhone(&'static str),
     /// Update the app on that device.
     UpdateApp(Role),
+    /// Set the iPhone up on this PC over Bluetooth: what it gives comes that
+    /// way, with no app open.
+    SetUpBluetooth,
 }
 
 impl UpgradeAction {
@@ -177,6 +180,7 @@ impl UpgradeAction {
             UpgradeAction::AllowOnPhone(toggle) => ("allowOnPhone", toggle.into()),
             UpgradeAction::UpdateApp(Role::Phone) => ("updateApp", "phone".into()),
             UpgradeAction::UpdateApp(Role::Desktop) => ("updateApp", "desktop".into()),
+            UpgradeAction::SetUpBluetooth => ("setUpBluetooth", String::new()),
         }
     }
 }
@@ -201,6 +205,7 @@ impl Upgrade {
             UpgradeAction::RaisePower(_) => Effort::Minutes(1),
             UpgradeAction::EnableAddon(_) => Effort::Minutes(1),
             UpgradeAction::UpdateApp(_) => Effort::Minutes(2),
+            UpgradeAction::SetUpBluetooth => Effort::Minutes(5),
             UpgradeAction::GrantPermission(_)
             | UpgradeAction::EnablePath(_)
             | UpgradeAction::EnableDeviceToggle(_)
@@ -303,11 +308,20 @@ pub struct DeviceFacts {
     pub os_ver: String,
     pub caps: BTreeSet<String>,
     pub power: PowerLevel,
+    /// On an iPhone: how the PC's Bluetooth bridge to it stands.
+    pub bridge: BridgeState,
 }
 
 impl DeviceFacts {
     pub fn new(info: &DeviceInfo, caps: BTreeSet<String>, power: PowerLevel) -> Self {
-        DeviceFacts { kind: info.kind, os: info.os.clone(), os_ver: info.os_ver.clone(), caps, power }
+        DeviceFacts {
+            kind: info.kind,
+            os: info.os.clone(),
+            os_ver: info.os_ver.clone(),
+            caps,
+            power,
+            bridge: BridgeState::default(),
+        }
     }
 
     /// Creates baseline [`DeviceFacts`] for a desktop or phone OS.
@@ -317,7 +331,14 @@ impl DeviceFacts {
             iphone::OS => (DeviceKind::Phone, PowerLevel::NotApplicable),
             _ => (DeviceKind::Desktop, PowerLevel::NotApplicable),
         };
-        DeviceFacts { kind, os: os.to_owned(), os_ver: String::new(), caps: BTreeSet::new(), power }
+        DeviceFacts {
+            kind,
+            os: os.to_owned(),
+            os_ver: String::new(),
+            caps: BTreeSet::new(),
+            power,
+            bridge: BridgeState::default(),
+        }
     }
 
     fn role(&self) -> Option<Role> {
@@ -472,24 +493,26 @@ pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
                     {
                         FeatureState::Unsupported { reason: UnsupportedReason::Headless }
                     }
-                    Some((phone, desktop)) => match iphone_blocks(def.id, phone, desktop) {
-                        // What iOS doesn't allow, or its app doesn't do yet:
-                        // never something to unlock or update.
-                        Some(reason) => FeatureState::Unsupported { reason },
-                        None => {
-                            let ctx = Context {
-                                feature: def.id,
-                                phone,
-                                desktop,
-                                local,
-                                peer,
-                                paths: inputs.paths,
-                                toggles: inputs.toggles,
-                                peer_allows: inputs.peer_allows,
-                            };
-                            evaluate(def, &ctx)
+                    Some((phone, desktop)) => {
+                        let ctx = Context {
+                            feature: def.id,
+                            phone,
+                            desktop,
+                            local,
+                            peer,
+                            paths: inputs.paths,
+                            toggles: inputs.toggles,
+                            peer_allows: inputs.peer_allows,
+                        };
+                        match (bridged(def, &ctx), iphone_blocks(def.id, phone, desktop)) {
+                            // What an iPhone gives over Bluetooth, not through its app.
+                            (Some(state), _) => state,
+                            // What iOS doesn't allow, or its app doesn't do yet:
+                            // never something to unlock or update.
+                            (None, Some(reason)) => FeatureState::Unsupported { reason },
+                            (None, None) => evaluate(def, &ctx),
                         }
-                    },
+                    }
                     None => FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds },
                 };
                 (def.id, state)
@@ -533,6 +556,31 @@ fn iphone_blocks(feature: &str, phone: &DeviceFacts, other: &DeviceFacts) -> Opt
         return iphone::blocks_pair(feature, other.iphone(), phone.iphone());
     }
     phone.iphone().then(|| iphone::blocks(feature, |cap| phone.caps.contains(cap))).flatten()
+}
+
+/// The state of a feature an iPhone gives over Bluetooth ("An iPhone's
+/// notifications" in docs/protocol/bluetooth.md); `None` when it isn't one, or
+/// this PC has no such bridge.
+fn bridged(def: &FeatureDef, ctx: &Context<'_>) -> Option<FeatureState> {
+    if !ctx.phone.iphone() || !ctx.desktop.caps.contains(cap::BRIDGE_IOS) {
+        return None;
+    }
+    let (part, limit) = iphone::over_bluetooth(def.id, &ctx.phone.bridge)?;
+    if part != BridgePart::On {
+        return Some(FeatureState::Locked { upgrade: Upgrade::new(UpgradeAction::SetUpBluetooth) });
+    }
+    // Only the PC's own switch decides: the iPhone's app has no part in it.
+    let off = def.requires.iter().find_map(|req| match req {
+        Requirement::DeviceToggle(toggle) => match local_toggle(toggle, ctx) {
+            Check::Unlockable(upgrade) => Some(upgrade),
+            _ => None,
+        },
+        _ => None,
+    });
+    Some(match off {
+        Some(upgrade) => FeatureState::Locked { upgrade },
+        None => FeatureState::Partial { limit, upgrade: None },
+    })
 }
 
 struct Context<'a> {
@@ -582,6 +630,11 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
                 && let Some(reason) = iphone_lacks(unlock, ctx)
             {
                 return Check::Impossible(reason);
+            }
+            // Offered while a lock screen waits for the phone: until then
+            // there's nothing to unlock, and no update would bring it.
+            if id == cap::UNLOCK_LINUX_FROM_PHONE {
+                return Check::Impossible(UnsupportedReason::NotOnThisDevice);
             }
             match unlock {
                 // Assist is the phone's accessibility service, which the
@@ -758,10 +811,12 @@ fn summarize(requires: &[Requirement], ctx: &Context<'_>) -> Summary {
 /// of the feature works even if the rest never will); else Unsupported if
 /// something can't be met on this pair; else Locked with the easiest upgrade.
 fn evaluate(def: &FeatureDef, ctx: &Context<'_>) -> FeatureState {
-    let requires = if def.id == "device.unlock" && ctx.desktop.os == "linux" {
-        LINUX_UNLOCK_REQUIREMENTS
-    } else {
-        def.requires
+    let requires = match def.id {
+        "device.unlock" if ctx.desktop.os == "linux" => LINUX_UNLOCK_REQUIREMENTS,
+        "device.unlock_from_phone" if ctx.desktop.os == "linux" && ctx.phone.iphone() => {
+            LINUX_UNLOCK_FROM_PHONE_REQUIREMENTS
+        }
+        _ => def.requires,
     };
     let full = summarize(requires, ctx);
     if full.met {

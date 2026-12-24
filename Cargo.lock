@@ -1981,6 +1981,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "iphone-test"
+version = "0.1.7"
+dependencies = [
+ "embed-resource",
+ "nectarlink-iphone-bt",
+ "nectarlink-iphone-radio",
+ "windows 0.101.0",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2648,6 +2658,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "socket2",
+ "swarm-discovery",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
@@ -2693,6 +2704,8 @@ dependencies = [
  "nectarlink-core",
  "nectarlink-desktop-logic",
  "nectarlink-feed-signature",
+ "nectarlink-iphone-bt",
+ "nectarlink-iphone-radio",
  "nectarlink-protocol",
  "nectarlink-vcam",
  "percent-encoding",
@@ -2754,6 +2767,24 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uniffi",
+]
+
+[[package]]
+name = "nectarlink-iphone-bt"
+version = "0.1.7"
+dependencies = [
+ "blake3",
+]
+
+[[package]]
+name = "nectarlink-iphone-radio"
+version = "0.1.7"
+dependencies = [
+ "nectarlink-iphone-bt",
+ "tokio",
+ "tracing",
+ "windows 0.101.0",
+ "zbus",
 ]
 
 [[package]]
@@ -4355,8 +4386,6 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 [[package]]
 name = "swarm-discovery"
 version = "0.6.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c349937bc28998d12eed97a4fabcf71e78e15342b10af81eb99e6e0c248ba5fd"
 dependencies = [
  "acto",
  "hickory-proto",

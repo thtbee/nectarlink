@@ -30,6 +30,7 @@ private let themes: [NLTheme] = [false, true].flatMap { dark in
         }
         #expect(roles.onPrimary.contrast(with: roles.primary) >= 4.5)
         #expect(roles.onDanger.contrast(with: roles.danger) >= 4.5)
+        #expect(RGB(0xFFFFFF).contrast(with: roles.paste) >= 4.5)
         // The dot, a filled bar and a chosen edge aren't words: 3 to 1.
         #expect(roles.primary.contrast(with: roles.hero.background) >= 3)
         #expect(roles.primary.contrast(with: roles.page.background) >= 3)

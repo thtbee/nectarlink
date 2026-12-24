@@ -62,6 +62,9 @@ $stubs | Copy-Item -Destination $module
 $itemStubs = Get-ChildItem (Join-Path $tests 'stubs\items') -Filter *.qml
 $itemStubs | Copy-Item -Destination $module
 
+# And for Quickshell, which the guide's lock screen example runs in.
+Copy-Item -Recurse (Join-Path $tests 'stubs\quickshell\Quickshell') $imports
+
 $lines = @('module app.nectarlink')
 foreach ($name in $singletons + @($stubs | ForEach-Object BaseName)) {
     $lines += "singleton $name 1.0 $name.qml"
@@ -98,7 +101,7 @@ $env:QT_QPA_FONTDIR = Join-Path $repo 'assets\fonts'
 
 # qmltestrunner takes one folder, so each group gets a copy of its tests, as
 # deep in a small copy of the repository as in the real one: some reach for
-# ../../qml or the fonts in ../../../../assets.
+# ../../qml, or the fonts and the guide's example in ../../../..
 $run = Join-Path $imports 'run'
 foreach ($files in 'assets\fonts\*.ttf', 'assets\icons\*.ttf') {
     $to = Join-Path $run (Split-Path -Parent $files)
@@ -107,6 +110,8 @@ foreach ($files in 'assets\fonts\*.ttf', 'assets\icons\*.ttf') {
 }
 New-Item -ItemType Directory -Force (Join-Path $run 'desktop\app\tests') | Out-Null
 Copy-Item -Recurse $qml (Join-Path $run 'desktop\app\qml')
+New-Item -ItemType Directory -Force (Join-Path $run 'docs\guide\examples') | Out-Null
+Copy-Item (Join-Path $repo 'docs\guide\examples\*.qml') (Join-Path $run 'docs\guide\examples')
 
 # About how long the slow ones take, in seconds, to spread them evenly. One
 # that's missing here only makes its group a little longer.

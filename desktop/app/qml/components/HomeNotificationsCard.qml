@@ -166,19 +166,21 @@ HomeCardFrame {
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
-            text: feed.state.state === "available"
+            text: feed.state.state === "available" || feed.state.state === "partial"
                   ? qsTranslate("HomePage", "No notifications")
+                  : Iphone.needsBluetooth(feed.state)
+                    ? qsTranslate("HomePage", "They come over Bluetooth once that's set up.")
                   : home.lastSeen > 0 || home.online
                     ? qsTranslate("HomePage", "Notifications unavailable")
                     : qsTranslate("HomePage", "Connect %1 to view notifications").arg(home.name)
         }
-        LockChip { id: lockedHint; anchors.left: parent.left; visible: feed.count === 0 && label.length > 0; feature: feed.state }
+        LockChip { id: lockedHint; anchors.left: parent.left; visible: feed.count === 0 && label.length > 0; feature: feed.state; deviceId: home.deviceId }
         // Windows hides every app's notifications when they're
         // turned off in Settings; say so instead of staying quiet.
         Rectangle {
             width: parent.width
             height: toastsOff.height + 20
-            visible: !Appearance.toastsEnabled && feed.state.state === "available"
+            visible: !Appearance.toastsEnabled && (feed.state.state === "available" || feed.state.state === "partial")
             radius: Theme.radiusMd
             color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
             border.width: Theme.graphite ? 1 : 0

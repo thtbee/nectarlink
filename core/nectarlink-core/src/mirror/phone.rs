@@ -20,6 +20,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             session.send(reply.reply_to(env.id)).await?;
         }
+        // A phone asks this PC to show its screen: the same, so its own user still
+        // chooses what to share.
+        types::MIRROR_VIEW_ASK if is_local_desktop(shared) => {
+            let reply = if shared.we_offer(mirror::VIEW_ASK) && shared.toggle_on(&peer, TOGGLE) {
+                tokio::task::spawn_blocking(move || platform.phone_screen_asked(&peer));
+                Envelope::empty(types::OK)
+            } else {
+                Envelope::error(ErrorCode::Denied, "this PC doesn't show this phone's screen")
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
         types::MIRROR_WINDOWS => {
             let reply = if !is_local_desktop(shared) || !shared.we_offer(mirror::WINDOWS) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't list windows")

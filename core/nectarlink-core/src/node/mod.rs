@@ -58,6 +58,7 @@ use dial::*;
 use endpoint::*;
 use lan::*;
 pub(crate) use queue::*;
+pub use sleep::LanAnnouncement;
 pub(crate) use sleep::peer_sleeps;
 use sleep::*;
 
@@ -349,6 +350,8 @@ pub(crate) struct Shared {
     /// them (`hello.update.allows`). Kept while it's away; unknown for
     /// peers before 0.1.7.
     peer_allows: Mutex<HashMap<DeviceId, std::collections::BTreeSet<String>>>,
+    /// A PC's Bluetooth bridges to its iPhones (`crate::iphone_bridge`).
+    pub(crate) bridges: crate::iphone_bridge::Bridges,
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,
     /// announced or looked up over any network.

@@ -29,6 +29,7 @@ const PC_TO_PHONE: &[&str] = &[
     "media.",
     "deck.",
     "unlock.",
+    "bridge.",
 ];
 
 /// What a PC takes from a phone or tablet only.
@@ -39,6 +40,8 @@ const PHONE_TO_PC: &[&str] = &[
     types::MEDIA_COMMAND,
     types::DECK_PRESS,
     types::DECK_IMAGE,
+    types::LINUX_UNLOCK_FROM_PHONE,
+    types::MIRROR_VIEW_ASK,
 ];
 
 /// The services a phone opens streams for with a PC only.
@@ -99,6 +102,7 @@ mod tests {
             types::WALLPAPER_WATCH,
             types::PHONE_TOGGLE_SET,
             types::MEDIA_COMMAND,
+            types::BRIDGE_STATE,
             types::UNLOCK_REQUEST,
             types::LINUX_UNLOCK_SIGN,
         ] {

@@ -158,6 +158,19 @@ pub struct DiscoveredDevice {
     pub name: Option<String>,
 }
 
+/// An entry for the system to announce with Bonjour
+/// (`NectarlinkNode::bonjour_announcement`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BonjourAnnouncement {
+    /// The service type, `_nectarlink._udp`.
+    pub service: String,
+    /// The entry's name, as it is.
+    pub instance: String,
+    pub port: u16,
+    /// The TXT record: one `key=value` string each.
+    pub txt: Vec<String>,
+}
+
 /// A LocalSend device discovered on the local network (`docs/protocol/v0.md`).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct LocalSendPeer {
@@ -205,7 +218,7 @@ pub enum PairingUnreached {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Upgrade {
     /// "raisePower", "grantPermission", "enableAddon", "enablePath",
-    /// "enableToggle" or "updateApp".
+    /// "enableToggle", "updateApp" or "setUpBluetooth".
     pub action: String,
     /// E.g. "elevated", "notification_access", "clipboard", "phone".
     pub target: String,
@@ -234,6 +247,17 @@ pub enum FeatureStatus {
 pub struct Feature {
     pub id: String,
     pub status: FeatureStatus,
+}
+
+/// How a PC's Bluetooth bridge to this iPhone stands: what it takes from the
+/// iPhone with no app open. Each part is "off" (not set up), "setup" (nothing
+/// came yet), "blocked" (the user has to allow it or pair again) or "on".
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeState {
+    /// Notifications and calls.
+    pub notifications: String,
+    pub media: String,
+    pub battery: String,
 }
 
 /// How near counts for proximity awareness (#862).

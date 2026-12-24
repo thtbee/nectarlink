@@ -77,7 +77,8 @@ app=$archive/Products/Applications/NectarLink.app
     echo "| Compressed, about what is downloaded | $(du -h "$out/size.zip" | cut -f1) |"
     rm -f "$out/size.zip"
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q group.app.nectarlink.shared || {
+entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null)
+[[ $entitlements == *group.app.nectarlink.shared* ]] || {
     echo "The archived app lost its app group." >&2
     exit 1
 }

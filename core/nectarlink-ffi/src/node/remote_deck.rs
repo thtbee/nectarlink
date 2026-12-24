@@ -6,7 +6,8 @@ use super::*;
 
 #[uniffi::export]
 impl NectarlinkNode {
-    /// Requests an unlock prompt for an already signed-in, locked Windows session.
+    /// Requests an unlock prompt for an already signed-in, locked Windows session, or a
+    /// Linux one whose lock screen waits for the phone.
     pub async fn unlock_from_phone(&self, id: String) -> Result<()> {
         let id = parse_id(&id)?;
         let node = self.node.clone();
@@ -26,6 +27,14 @@ impl NectarlinkNode {
         let id = parse_id(&id)?;
         let node = self.node.clone();
         self.run(async move { Ok(node.ask_pc_for_phone_sound(id).await?) }).await
+    }
+
+    /// Asks a paired PC to show this phone's screen. The PC then asks for it as it
+    /// always does, with `mirror_requested`, which its user already said yes to.
+    pub async fn ask_pc_to_show_screen(&self, id: String) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.ask_pc_to_show_screen(id).await?) }).await
     }
 
     /// Shuts a paired PC down (only one that offers `pc.power.shutdown`).

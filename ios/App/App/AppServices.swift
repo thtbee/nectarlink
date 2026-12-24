@@ -29,6 +29,7 @@ final class AppServices {
     private let sightings = DispatchQueue(label: "app.nectarlink.sightings")
     private let notes = NotesBox()
     private var discovery: Discovery?
+    private let announcer = Announcer()
     private var networkWatch: NetworkWatch?
     private var networks = NetworkWatch.Networks(local: true, interfaces: [])
     private var networkRefused = false
@@ -74,6 +75,7 @@ final class AppServices {
         }
         TransferCenter.shared.attach(model, router: router) {}
         FilesPreview.prepare(model, router)
+        MirrorPreview.prepare(model, router)
     }
     #endif
 
@@ -115,6 +117,9 @@ final class AppServices {
                     Self.notify(notifier, arrival, opens: .home)
                 },
                 photosAskedFor: { access.photosWereAskedFor() },
+                mirrorAskedFor: { MirrorCenter.shared.requested($0) },
+                mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0) },
+                wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
                 watch: { [router] pc, player, title, file in
                     let offer = WatchOffer(pc: pc, pcName: Self.name(of: pc, in: model), player: player, title: title, file: file)
                     // Somebody just asked for it at the PC: it opens, unless that would close something here.
@@ -199,7 +204,8 @@ final class AppServices {
         IOSCapabilities.now(
             canUnlock: hasBiometrics,
             photos: PCAccess.isShared(.photos, in: defaults),
-            contacts: PCAccess.isShared(.contacts, in: defaults)
+            contacts: PCAccess.isShared(.contacts, in: defaults),
+            screen: IOSCapabilities.showsScreen
         )
     }
 
@@ -220,11 +226,29 @@ final class AppServices {
         model.observe { [weak self] event in self?.note(event) }
         let transfers = TransferCenter.shared, lifecycle = lifecycle
         transfers.attach(model, router: router) { lifecycle.workEnded() }
-        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || WatchWindow.isOpen }
+        let mirror = MirrorCenter.shared
+        lifecycle.holdsNodeAwake = { transfers.holdsNodeAwake || mirror.holdsNodeAwake || WatchWindow.isOpen }
+        mirror.attach(
+            model, openScreen: { [router] in router.sheet = .showScreen($0) },
+            notify: { [notifier = model.notifier] pc, title, text in notifier.post(id: "mirror:\(pc)", title: title, body: text, opens: .home) },
+            workEnded: { lifecycle.workEnded() }
+        )
         PCActionRunner(model: model).activate()
         model.access.changed = { [weak self] in self?.accessChanged() }
         lifecycle.onAwake = { [weak self] node in self?.awake(node) }
-        lifecycle.onAsleep = { [weak self] in self?.discovery?.stop() }
+        lifecycle.onAsleep = { [weak self] in
+            self?.discovery?.stop()
+            self?.announcer.announce(nil)
+        }
+        model.unlockDesk.keyGone = { [weak self] pcName, loss in
+            let text = switch loss {
+            case .changed:
+                String(localized: "unlock.key_changed", defaultValue: "Face ID or Touch ID changed. Turn on Unlock again on \(pcName).")
+            case .missing:
+                String(localized: "unlock.key_missing", defaultValue: "This iPhone can't unlock \(pcName) any more. Turn on Unlock again there.")
+            }
+            self?.model.lastError = Problem(text)
+        }
         model.unlockDesk.notify = { [weak self] question in
             self?.model.notifier.post(
                 id: "unlock:\(question.pc)",
@@ -306,6 +330,7 @@ final class AppServices {
 
     private func awake(_ node: NectarlinkNode) {
         discovery?.start()
+        announce()
         let local = networks.local
         Task.detached { node.setLocalNetwork(available: local) }
         reportBattery()
@@ -313,9 +338,19 @@ final class AppServices {
         TransferCenter.shared.nodeStarted()
     }
 
+    /// Asks the core what to show of this iPhone on the network now. There's something only
+    /// while the pairing screen lets PCs in.
+    private func announce() {
+        guard let node = model.node else { return }
+        let announcer = announcer
+        // In line with the other calls about Bonjour, so an old answer never comes last.
+        sightings.async { announcer.announce(node.bonjourAnnouncement()) }
+    }
+
     private func note(_ event: Event) {
         pairing.note(event)
         switch event {
+        case .lanAnnouncementChanged: announce()
         case .transfer(let transfer): TransferCenter.shared.apply(transfer)
         case .queueChanged, .queueDroppedOnUnpair: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):

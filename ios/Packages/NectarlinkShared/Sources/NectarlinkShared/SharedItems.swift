@@ -65,14 +65,21 @@ public enum SharedItems {
         }
     }
 
-    /// The name of the file something was made from: its address, which is there also when the
-    /// file itself may not be opened.
+    /// The name of the file something was made from, when the app didn't say.
     static func fileName(of provider: NSItemProvider) async -> String? {
-        guard provider.registeredContentTypes.contains(where: { $0.conforms(to: .fileURL) }) else { return nil }
-        let data = try? await load { done in
-            provider.loadDataRepresentation(for: .fileURL) { data, error in done(answer(data, error)) }
+        // Lent where it lies, it still has its own name. A copy has the one iOS made up.
+        if let lent = provider.registeredTypeIdentifiers(fileOptions: .openInPlace).first {
+            let name = try? await load { done in
+                provider.loadInPlaceFileRepresentation(forTypeIdentifier: lent) { url, isInPlace, error in
+                    done(answer(isInPlace ? url?.lastPathComponent : nil, error))
+                }
+            }
+            if let name { return name }
         }
-        guard let data, let url = URL(dataRepresentation: data, relativeTo: nil), url.isFileURL, !url.lastPathComponent.isEmpty else { return nil }
+        // Or it brings its address, which is there also when the file itself may not be opened.
+        guard provider.registeredContentTypes.contains(where: { $0.conforms(to: .fileURL) }),
+            let url = try? await url(of: provider), url.isFileURL, !url.lastPathComponent.isEmpty
+        else { return nil }
         return url.lastPathComponent
     }
 

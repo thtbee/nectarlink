@@ -49,10 +49,12 @@ CHECKS_ONLY = re.compile(
 # the core embeds the design tokens and the changelog (its tests check both),
 # the Linux app embeds its tray icon from the Linux packaging, and the Windows
 # installers run `cargo xtask notices`. The desktop app's Qt-free logic
-# (desktop/logic) is tested with the core crates; its Home layout tests and
-# the Android app's read the shared Home layout cases.
+# (desktop/logic, and the iPhone's Bluetooth in desktop/iphone-*) is tested with
+# the core crates; its Home layout tests and the Android app's read the shared
+# Home layout cases.
 CORE = re.compile(
-    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$|docs/CHANGELOG\.zh-CN\.md$"
+    r"^(core/|tools/xtask/|desktop/logic/|desktop/iphone-|tools/iphone-test/"
+    r"|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$|docs/CHANGELOG\.zh-CN\.md$"
     # The capability list, its Kotlin output and the pins its check reads.
     r"|docs/protocol/capabilities\.json$|desktop/app/src/core_host\.rs$"
     r"|android/app/src/main/kotlin/app/nectarlink/android/core/CapabilityIds\.kt$"
@@ -90,6 +92,8 @@ LINUX_PACKAGES = re.compile(
 REPORT_SERVICE = re.compile(r"^tools/report-worker/")
 # The guide's PowerToys example is its own crate, outside the workspace.
 POWERTOYS = re.compile(r"^docs/guide/examples/powertoys/")
+# The guide's lock screen example, which the QML tests run.
+QML_EXAMPLES = re.compile(r"^docs/guide/examples/[^/]+\.qml$")
 
 # The platform code behind the jobs that only run on a pull request touching it.
 # The DMG's icon comes from assets/brand. The notices read the bundled Qt's
@@ -186,9 +190,9 @@ def classify(paths, mode, root=Path(".")):
     if mode == "all":
         return everything(fast_profile=False)
     # The changelog is docs for publishing, but compiled into both apps, and the
-    # PowerToys example is code among the docs.
+    # PowerToys and lock screen examples are code among the docs.
     def built(p):
-        return not is_docs(p) or CORE.match(p) or POWERTOYS.match(p)
+        return not is_docs(p) or CORE.match(p) or POWERTOYS.match(p) or QML_EXAMPLES.match(p)
 
     if paths and not any(built(p) for p in paths):
         return nothing()
@@ -205,7 +209,8 @@ def classify(paths, mode, root=Path(".")):
     for p in code:
         known = any(
             r.match(p)
-            for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, IOS, LINUX_PACKAGES, REPORT_SERVICE, POWERTOYS, MACOS_DESKTOP)
+            for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, IOS, LINUX_PACKAGES, REPORT_SERVICE, POWERTOYS, QML_EXAMPLES,
+                      MACOS_DESKTOP)
         )
         if EVERYTHING.match(p) or not known:
             return everything(fast_profile=True)
@@ -222,7 +227,7 @@ def classify(paths, mode, root=Path(".")):
     out = {
         "code": True,
         "core": touched(CORE),
-        "desktop": touched(DESKTOP) or changelog,
+        "desktop": touched(DESKTOP) or touched(QML_EXAMPLES) or changelog,
         "android": touched(ANDROID) or changelog,
         "play": touched(PLAY),
         "ios": touched(IOS),

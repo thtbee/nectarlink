@@ -61,6 +61,7 @@ mod hotspot;
 mod i18n;
 pub(crate) use nectarlink_desktop_logic::icons;
 mod input_share;
+mod iphone_bridge;
 mod keymap;
 mod launch;
 pub(crate) use nectarlink_desktop_logic::link_change;
@@ -338,6 +339,16 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     #[cfg(target_os = "linux")]
+    if options.linux_unlock_wait {
+        return match platform::phone_unlock::run_wait() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("nectarlink: phone unlock: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    #[cfg(target_os = "linux")]
     if let Some(request) = options.linux_unlock_request {
         let request = match request {
             Ok(request) => request,
@@ -567,7 +578,8 @@ fn main() -> ExitCode {
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
             platform::ble_beacon::start(node.clone());
-            platform::bluetooth_link::start(node);
+            platform::bluetooth_link::start(node.clone());
+            iphone_bridge::start(&node, &core_host::host().data_dir);
         }
     });
     core_host::host().hub.update(|s| {

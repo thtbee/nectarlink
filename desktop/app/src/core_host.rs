@@ -239,6 +239,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         cap::BACKUP_CONTACTS_SHOW.into(),
         cap::TOGGLES_SHOW.into(),
         cap::MIRROR_VIEW.into(),
+        cap::MIRROR_VIEW_ASK.into(),
         cap::MIRROR_APP_PROFILES.into(),
         cap::MIRROR_LISTEN.into(),
         // The phone's sound may come as Opus, about a tenth of PCM's data (#1043);
@@ -253,6 +254,9 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     if crate::platform::shell::can_screen_off() {
         caps.push(cap::PC_POWER_SCREEN_OFF.into());
     }
+    // Takes an iPhone's notifications over Bluetooth. A Mac doesn't: its system does.
+    #[cfg(not(target_os = "macos"))]
+    caps.push(cap::BRIDGE_IOS.into());
     // Plays a phone app's voice chat (call.audio.app), as it plays a call's sound.
     #[cfg(any(windows, target_os = "macos"))]
     caps.push(cap::CALL_AUDIO_APP.into());
@@ -361,6 +365,9 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     #[cfg(target_os = "linux")]
     if crate::platform::phone_unlock::available() {
         caps.push(cap::UNLOCK_LINUX_PC.into());
+        if crate::platform::phone_unlock::lock_screen_waits() {
+            caps.push(cap::UNLOCK_LINUX_FROM_PHONE.into());
+        }
     }
     caps
 }
@@ -483,8 +490,11 @@ fn push_switch_capabilities(
 /// Recomputes and broadcasts this PC's advertised capabilities when feature toggles
 /// (`pc_mirror`, `remote_input`) or active sessions change.
 pub fn refresh_capabilities() {
+    /// One after another, so what was worked out last is also what's announced last.
+    static ORDER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let Some(node) = node() else { return };
     spawn(async move {
+        let _order = ORDER.lock().await;
         let caps = compute_capabilities(Some(&node));
         node.update_power(nectarlink_core::PowerLevel::Basic, caps).await;
     });
@@ -864,6 +874,7 @@ const FOLLOWERS: &[Follower] = &[
     ("battery", crate::battery::on_event),
     ("disconnect_alerts", crate::disconnect_alerts::on_event),
     ("sleepers", crate::sleepers::on_event),
+    ("iphone_bridge", crate::iphone_bridge::on_event),
     ("update_relay", crate::update_relay::on_event),
     ("storage", crate::storage::on_event),
     ("pc_storage", crate::pc_storage::on_event),
@@ -1492,7 +1503,7 @@ mod capability_tests {
     use super::*;
 
     /// Advertised first, in this order, on every OS.
-    const EVERY_OS: [&str; 19] = [
+    const EVERY_OS: [&str; 20] = [
         "pc.power",
         "clip.write",
         "photos.show",
@@ -1505,6 +1516,7 @@ mod capability_tests {
         "backup.contacts.show",
         "toggles.show",
         "mirror.view",
+        "mirror.view.ask",
         "mirror.app_profiles",
         "mirror.listen",
         "mirror.audio.opus",
@@ -1522,6 +1534,8 @@ mod capability_tests {
         if crate::platform::shell::can_screen_off() {
             caps.push("pc.power.screen-off");
         }
+        #[cfg(not(target_os = "macos"))]
+        caps.push("bridge.ios");
         #[cfg(any(windows, target_os = "macos"))]
         caps.push("call.audio.app");
         #[cfg(target_os = "macos")]
@@ -1601,6 +1615,9 @@ mod capability_tests {
         #[cfg(target_os = "linux")]
         if crate::platform::phone_unlock::available() {
             caps.push("unlock.linux.pc");
+            if crate::platform::phone_unlock::lock_screen_waits() {
+                caps.push("unlock.linux.from-phone");
+            }
         }
         caps.into_iter().map(str::to_owned).collect()
     }

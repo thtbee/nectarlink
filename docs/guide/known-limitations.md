@@ -19,6 +19,10 @@ NectarLink aims to be completely transparent about what works out of the box, wh
 | **Wake-on-LAN & BLE Proximity Wake: Hardware dependencies** | Waking a powered-off PC over Wi-Fi rarely works, and [Wake when PC is nearby](wake-when-nearby.md) requires a Bluetooth LE radio that supports advertising on the PC and Bluetooth LE on the phone. | Most PC motherboards cut power to Wi-Fi cards during shutdown (`S5`), supporting Wake-on-LAN only over wired Ethernet or from low-power standby (`S0ix`/`S3`). Android emulators lack a Bluetooth LE controller. | Connect your desktop PC via Ethernet and enable **Wake on LAN** in Windows Device Manager and BIOS/UEFI for reliable Wake-on-LAN. |
 | **Linux: free space on the phone storage mount** | `df` and file managers show the mount as 64 GB with 32 GB free, whatever the phone has. | The phone doesn't report its storage size to the PC yet, and a mount has to report something. | Check free space on the phone. Copying still fails normally if the phone runs out of room. |
 
+## With an iPhone
+
+[iPhone over Bluetooth](notifications.md#an-iphones-notifications) is a preview. It gives no replies, no pictures and no texts from before, a call's sound stays on the iPhone, and it reaches about a room or two. Phone Link on the same PC may interrupt it. On a Mac, the system itself shows an iPhone's notifications.
+
 ## On Linux
 
 The Linux app is new in 0.1.5 and does what the Windows app does, with these differences:

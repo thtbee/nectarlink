@@ -29,6 +29,8 @@ enum PreviewModel {
         case pair
         case pairConnecting = "pair-connecting"
         case pairCompare = "pair-compare"
+        /// A PC started it.
+        case pairAsked = "pair-asked"
         case paired
         case pairNoAnswer = "pair-no-answer"
         case pairNoNetwork = "pair-no-network"
@@ -87,7 +89,7 @@ enum PreviewModel {
             model.setStatus(.failed)
         case .locked:
             model.setStatus(.waitingForUnlock)
-        case .pair, .pairConnecting, .pairCompare, .paired, .pairNoAnswer, .pairNoNetwork, .pairTooOld:
+        case .pair, .pairAsked, .pairConnecting, .pairCompare, .paired, .pairNoAnswer, .pairNoNetwork, .pairTooOld:
             model.startPreview()
         case .pairNetworkRefused:
             model.startPreview()
@@ -119,7 +121,7 @@ enum PreviewModel {
             PairingFlow.Step.failed(.from(failure, unreached: why, network: network))
         }
         let step: PairingFlow.Step? = switch state {
-        case .pair: .looking
+        case .pair, .pairAsked: .looking
         case .pairConnecting: .connecting(name: "Studio PC")
         case .pairCompare: .comparing(compared)
         case .paired: .paired(id: studio, name: "Studio PC")
@@ -130,7 +132,7 @@ enum PreviewModel {
         default: nil
         }
         if let step {
-            flow.show(step)
+            flow.show(step, ask: state == .pairAsked ? compared : nil)
             router.sheet = .pair
         }
         if state == .pairLink, let link = PairingLink("nectarlink://pair?v=0&id=\(studio)&s=c2VjcmV0&n=Studio%20PC") {
@@ -289,6 +291,12 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         return transfer.id
     }
 
+    /// The PC asks for the picture as soon as it's told that there's one.
+    override func askPcToShowScreen(id: String) async throws {
+        await MainActor.run { MirrorCenter.shared.requested(MirrorRequest(pc: id)) }
+    }
+    override func mirrorOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
+
     override func pauseTransfer(transferId: String) {}
     override func resumeTransfer(transferId: String) {}
     override func cancelTransfer(transferId: String) {}
@@ -405,6 +413,11 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         return WatchFileChunk(size: UInt64(file.count), data: file.subdata(in: start..<min(start + Int(length), file.count)))
     }
     override func sendPcMirrorInput(pcId: String, input: MirrorInputEvent) async throws { try note("input \(input)") }
+
+    override func bridgeState(id: String) throws -> BridgeState {
+        let part = screens.withLock { $0.bridge }
+        return BridgeState(notifications: part, media: part == "blocked" ? "on" : part, battery: part == "blocked" ? "on" : part)
+    }
 
     override func deviceToggles(id: String) throws -> [DeviceToggle] {
         ["clipboard_receive", "files", "links"].map { DeviceToggle(name: $0, enabled: true) } + [DeviceToggle(name: "unlock", enabled: false)]

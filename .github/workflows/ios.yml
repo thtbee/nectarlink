@@ -222,8 +222,8 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-  # The app in the simulator: unit tests inside it, one of which pairs with the
-  # command-line client on the same Mac, then the screen tests.
+  # The app in the simulator, and the unit tests inside it. Some of them pair with
+  # the command-line client on the same Mac.
   app:
     name: App and tests
     needs: [changes, core]
@@ -233,6 +233,8 @@ jobs:
       && (needs.core.result == 'success' || needs.core.result == 'skipped')
     runs-on: xcode-27
     timeout-minutes: 60
+    outputs:
+      built: ${{ steps.products.outputs.built }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install XcodeGen
@@ -247,9 +249,11 @@ jobs:
         run: zstd -dc "$RUNNER_TEMP/core.tar.zst" | tar -xf -
       - name: Build the app and run its tests
         id: tests
+        # Before the job's own limit, which would throw the results away.
+        timeout-minutes: 45
         env:
           OUT: ${{ runner.temp }}/ios
-        run: ios/scripts/test.sh out/nectarlink
+        run: ios/scripts/test.sh --without-screens out/nectarlink
       - name: Measurements
         if: ${{ !cancelled() }}
         run: |
@@ -271,10 +275,25 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
-          name: ios-pictures
+          name: ios-pictures-unit
           path: ${{ runner.temp }}/ios/pictures
-          if-no-files-found: warn
+          if-no-files-found: ignore
           retention-days: 14
+      - name: Pack what the screen tests need
+        id: products
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        run: |
+          tar -cf - -C "$RUNNER_TEMP/ios/DerivedData/Build" Products | zstd -T0 -o "$RUNNER_TEMP/products.tar.zst"
+          ls -lh "$RUNNER_TEMP/products.tar.zst"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() && steps.products.outcome == 'success' }}
+        with:
+          name: ios-test-products
+          path: ${{ runner.temp }}/products.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
       # Not zipped again: the download is the file itself, ready to install.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: app_file
@@ -300,15 +319,58 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Every screen in every state, looked at and photographed. Each test opens the app
+  # anew, so three Macs share them (share-screen-tests.py) instead of one taking most
+  # of an hour. They run when a unit test failed too: the app is there.
+  screens:
+    name: Screens (${{ matrix.share }})
+    needs: [changes, app]
+    if: ${{ !cancelled() && needs.app.outputs.built == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ios-test-products
+          path: ${{ runner.temp }}
+      - name: Test the screens
+        timeout-minutes: 35
+        env:
+          OUT: ${{ runner.temp }}/ios
+        run: |
+          zstd -dc "$RUNNER_TEMP/products.tar.zst" | tar -xf - -C "$RUNNER_TEMP"
+          ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-pictures-${{ matrix.share }}
+          path: ${{ runner.temp }}/ios/pictures
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-screens-results-${{ matrix.share }}
+          path: |
+            ${{ runner.temp }}/ios/*.log
+            ${{ runner.temp }}/ios/*.xcresult
+          if-no-files-found: warn
+          retention-days: 7
+
   # The app as it would go to the store, for real iPhones, without Apple's
   # signature: it links, and this is its size. On the ios/ branches only when the
-  # core is new too.
+  # core is new too, but always on the one where they come together.
   device:
     name: App for iPhones (unsigned)
     needs: changes
     if: >-
       needs.changes.outputs.ios == 'true' && !inputs.testflight
-      && (needs.changes.outputs.core_run == '' || !startsWith(github.ref, 'refs/heads/ios/'))
+      && (needs.changes.outputs.core_run == '' || !startsWith(github.ref, 'refs/heads/ios/') || github.ref == 'refs/heads/ios/integrate')
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -333,7 +395,7 @@ jobs:
   # the five secrets in place: without them it says so and does nothing.
   testflight:
     name: TestFlight
-    needs: [changes, app]
+    needs: [changes, app, screens]
     if: inputs.testflight && github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 90

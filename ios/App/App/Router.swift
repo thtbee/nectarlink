@@ -20,6 +20,7 @@ final class Router {
         case deck(String)
         case received
         case pc(String)
+        case bluetooth(String)
         case appearance
         case connection
         case files
@@ -43,6 +44,8 @@ final class Router {
         case sendFiles
         case sendPhotos
         case scan
+        /// This iPhone's screen on a PC, by the PC's ID.
+        case showScreen(String)
         /// Something from the share sheet that waits because its PC is gone or none was chosen.
         case sendWaiting
 
@@ -94,7 +97,7 @@ final class Router {
         if watch?.pc == id { watch = nil }
         let isAbout: (Destination) -> Bool = { destination in
             switch destination {
-            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc): pc == id
+            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc): pc == id
             default: false
             }
         }

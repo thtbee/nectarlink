@@ -8,6 +8,8 @@ Rectangle {
     id: chip
     property var feature: ({})
     property real maxWidth: parent ? parent.width : 0
+    // Whose feature it is, when it's set up on this PC (an iPhone's Bluetooth).
+    property string deviceId
 
     readonly property string label: {
         const s = feature || {}
@@ -23,6 +25,7 @@ Rectangle {
         case "enableToggle": return qsTr("Off")
         case "allowOnPhone": return qsTr("Allow on phone")
         case "updateApp": return qsTr("Update app")
+        case "setUpBluetooth": return qsTr("Set up Bluetooth")
         default: return s.state === "unsupported" ? unsupportedLabel(s.reason || "") : ""
         }
     }
@@ -74,6 +77,8 @@ Rectangle {
             return qsTr("This feature is turned off for this device. Its switch is in the feature's section of Settings.")
         case "allowOnPhone":
             return qsTr("The phone hasn't allowed this for this PC yet. Settings › Permissions can ask it.")
+        case "setUpBluetooth":
+            return qsTr("An iPhone gives this to a PC over Bluetooth, with no app open. It takes about five minutes to set up.")
         default:
             return Iphone.out(s) ? Iphone.words(s) : label
         }
@@ -125,6 +130,11 @@ Rectangle {
     // phone, how.
     function activate() {
         const s = feature || {}
+        if (lockKind === "setUpBluetooth") {
+            hideHelp()
+            Iphone.openBluetooth(deviceId)
+            return
+        }
         const page = lockKind === "enableAddon" ? "camera"
             : lockKind === "enableToggle" ? sectionForToggle(s.target || "")
             : lockKind === "allowOnPhone" ? "permissions"

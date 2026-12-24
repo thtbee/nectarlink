@@ -69,6 +69,14 @@ final class FirstRunTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["The codes didn't match, so nothing was paired."].waitForExistence(timeout: 5))
     }
 
+    func testAPCCanStartIt() {
+        let app = open("pair-asked")
+        XCTAssertTrue(app.staticTexts["Studio PC wants to pair with this iPhone."].waitForExistence(timeout: 10))
+        picture(app, "asked")
+        tap(app, "Compare codes")
+        XCTAssertTrue(app.buttons["pair.match"].waitForExistence(timeout: 5))
+    }
+
     func testALinkFromOutsideAsksFirst() {
         let app = open("pair-link")
         XCTAssertTrue(app.staticTexts["Pair with Studio PC?"].waitForExistence(timeout: 10))

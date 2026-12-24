@@ -188,7 +188,8 @@ final class AppModel {
     /// Unlocks a PC with Face ID: asks it, and it asks back for the key.
     func unlock(_ id: String) async {
         unlockDesk.expect(id)
-        await perform(pc: id) { try await $0.unlockFromPhone(id: id) }
+        let taken: Void? = await perform(pc: id) { try await $0.unlockFromPhone(id: id) }
+        if taken == nil { unlockDesk.expectNothing(id) }
     }
 
     /// Stops ringing, here and on the PC that asked for it.

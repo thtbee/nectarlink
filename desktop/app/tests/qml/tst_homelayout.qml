@@ -1012,7 +1012,7 @@ Item {
                 canPause: true,
                 canNext: true,
                 canPrevious: true,
-                canSeek: false,
+                canSeek: false, volumeSteps: false,
                 duration: -1,
                 position: -1,
                 positionAt: 0

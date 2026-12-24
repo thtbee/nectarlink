@@ -222,6 +222,15 @@ private struct LookForPC: View {
             NLText(
                 String(localized: "pair.instructions", defaultValue: "On your PC, open NectarLink and choose Pair a phone."), .body
             )
+            if let ask = flow.ask {
+                NLNotice(
+                    String(localized: "pair.asked", defaultValue: "\(ask.name) wants to pair with this iPhone."),
+                    button: String(localized: "pair.compare_codes", defaultValue: "Compare codes"),
+                    secondButton: String(localized: "pair.ignore", defaultValue: "Ignore"),
+                    action: flow.compareAsk, second: flow.ignoreAsk
+                )
+                .accessibilityIdentifier("pair.asked")
+            }
             picture
             if flow.scannedSomethingElse {
                 NLErrorLine(PairingTrouble.notOurCode.text)

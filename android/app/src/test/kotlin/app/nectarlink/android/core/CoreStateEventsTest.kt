@@ -150,6 +150,7 @@ class CoreStateEventsTest {
         Event.ProximityAsked(PC),
         Event.TooOldChanged(PC, true),
         Event.NetworkStuck,
+        Event.LanAnnouncementChanged,
         // Test calls of a PC's audio: Core plays and ends them; the state is left alone.
         Event.CallAudioTestUplink(PC, ByteArray(4)),
         Event.CallAudioTestEnded(PC),
@@ -191,7 +192,7 @@ class CoreStateEventsTest {
         val covered = (quiet + shown).map { it.javaClass.simpleName }
         assertEquals("each kind once", covered.size, covered.toSet().size)
         assertEquals(kinds, covered.toSet())
-        assertEquals(60, kinds.size)
+        assertEquals(61, kinds.size)
     }
 
     @Test

@@ -146,6 +146,10 @@ class PullRequests(unittest.TestCase):
     def test_report_service(self):
         self.assertEqual(ran(pr("tools/report-worker/src/index.ts")), {"code", "worker", "fast_profile"})
 
+    def test_the_lock_screen_example_runs_the_qml_tests(self):
+        self.assertIn("desktop", ran(pr("docs/guide/examples/PhoneUnlock.qml")))
+        self.assertNotIn("desktop", ran(pr("docs/guide/linux-phone-unlock.md")))
+
     def test_powertoys_example(self):
         self.assertEqual(ran(pr("docs/guide/examples/powertoys/src/main.rs")), {"code", "powertoys", "fast_profile"})
         self.assertIn("powertoys", ran(classify([], "all")))
@@ -171,6 +175,8 @@ class PullRequests(unittest.TestCase):
         self.assertTrue({"core", "desktop"} <= ran(result))
         self.assertNotIn("android", ran(result))
         self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+        for crate in ("bt", "radio"):
+            self.assertTrue({"core", "desktop"} <= ran(pr(f"desktop/iphone-{crate}/src/lib.rs")))
 
     def test_the_home_layout_cases_reach_both_apps(self):
         # The logic crate's Home layout tests and HomeLayoutSharedCasesTest read them.
