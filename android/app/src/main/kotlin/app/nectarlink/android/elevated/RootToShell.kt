@@ -48,12 +48,16 @@ internal object RootToShell {
         val inet: Boolean get() = RootShell.INET_GROUP.toInt() in groups
     }
 
-    /** Reads [answer] to [WHO_AM_I]; null when it didn't run, or said something else. */
+    /**
+     * Reads [answer] to [WHO_AM_I]; null when it didn't run, or said something else. Every
+     * process has a group, so an answer without one says nothing about its groups.
+     */
     fun who(answer: RootShell.Answer?): Who? {
         if (answer == null || answer.exit != 0) return null
         fun said(mark: String) = answer.out.lineSequence().map { it.trim() }.firstOrNull { it.startsWith(mark) }?.removePrefix(mark)?.trim()
         val uid = said("nl-uid:")?.toIntOrNull() ?: return null
         val groups = said("nl-groups:").orEmpty().split(' ').filter { it.isNotEmpty() }.map { it.toIntOrNull() ?: return null }
+        if (groups.isEmpty()) return null
         return Who(uid, groups, said(CONTEXT_MARK).orEmpty())
     }
 
@@ -62,7 +66,7 @@ internal object RootToShell {
 
     /** What keeps [who] from starting the helper, or null when it's the shell user and no more. */
     fun tooMuch(who: Who?): String? = when {
-        who == null -> "didn't run"
+        who == null -> "didn't run, or didn't say as whom"
         who.uid != SHELL -> "ran as uid ${who.uid}"
         who.groups.any { !isShells(it) } -> "kept the groups ${who.groups.filterNot(::isShells).joinToString(" ")}"
         else -> null

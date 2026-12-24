@@ -78,6 +78,15 @@ class RootToShellTest {
     }
 
     @Test
+    fun aWayThatDoesntSayItsGroupsStartsNothing() {
+        val context = "nl-context:u:r:magisk:s0\n"
+        for (out in listOf("nl-uid:2000\nnl-groups:\n$context", "nl-uid:2000\nnl-groups: \n$context", "nl-uid:2000\n$context", "nl-uid:2000\nnl-groups:2000 shell\n$context")) {
+            assertNull(out, RootToShell.who(Answer(0, out, "")))
+            assertNull(out, find(Phone { Answer(0, out, "id: unknown option G") }, "su").first)
+        }
+    }
+
+    @Test
     fun theOneWithTheShellsGroupsWinsOverAnEarlierOneWithout() {
         val phone = Phone { if (isOwn(it)) says(2000, "2000", "u:r:magisk:s0") else if (it.size == 2) says(2000, allGroups, "u:r:magisk:s0") else null }
         assertEquals(listOf("su", "2000"), find(phone, "su").first!!.way.args)
