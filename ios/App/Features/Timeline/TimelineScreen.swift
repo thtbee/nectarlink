@@ -78,7 +78,8 @@ struct TimelineScreen: View {
     }
 
     /// Nothing ever moved between the devices: then there's nothing to search or sort either.
-    private var isBare: Bool { list.entries.isEmpty && list.filter.isEverything && list.loaded?.isEverything != false }
+    /// Not before that's known, or the search would come in late and push the page under the bar.
+    private var isBare: Bool { list.entries.isEmpty && list.filter.isEverything && list.loaded?.isEverything == true }
 
     private var page: TimelineModel.Page {
         let model = model

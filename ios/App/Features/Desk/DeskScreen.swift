@@ -38,7 +38,7 @@ struct DeskScreen: View {
         var id: Self { self }
     }
 
-    private static let controlsStay: TimeInterval = 6
+    private static let controlsStay = Stays.seconds(6)
 
     var body: some View {
         TimelineView(.everyMinute) { context in
