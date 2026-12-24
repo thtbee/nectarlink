@@ -96,6 +96,12 @@ pub struct Clock {
     pub offset_ms: Box<dyn Fn(i64) -> i64 + Send>,
 }
 
+impl std::fmt::Debug for Clock {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Clock")
+    }
+}
+
 /// One iPhone's texts. They stop with the last of these.
 #[derive(Clone)]
 pub struct Handle {

@@ -144,7 +144,7 @@ impl Store {
             thread.unread += u32::from(!text.read && !text.outgoing);
         }
         let mut threads: Vec<Thread> = threads.into_values().collect();
-        threads.sort_by(|a, b| b.last.date.cmp(&a.last.date));
+        threads.sort_by_key(|t| std::cmp::Reverse(t.last.date));
         threads.truncate(limit);
         threads
     }

@@ -19,7 +19,11 @@ pub const fn uuid(short: u16) -> u128 {
 
 /// Listens to an iPhone that connected to this PC, on a thread of its own.
 #[cfg(any(windows, target_os = "linux"))]
-fn listen_to(mut stream: Box<dyn nectarlink_iphone_texts::Stream>, address: Option<String>, news: News) {
+pub(crate) fn listen_to(
+    mut stream: Box<dyn nectarlink_iphone_texts::Stream>,
+    address: Option<String>,
+    news: News,
+) {
     let spawned = std::thread::Builder::new().name("iphone-news".into()).spawn(move || {
         if let Err(e) = nectarlink_iphone_texts::map::hear(&mut stream, || news(address.as_deref())) {
             tracing::debug!(error = %e, "an iPhone that brought news left");
