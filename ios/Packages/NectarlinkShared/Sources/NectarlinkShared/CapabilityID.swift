@@ -98,8 +98,8 @@ public enum CapabilityID {
     /// Sent by pc/windows, pc/linux, pc/macos. Needed by camera.webcam_screen: desktop.
     public static let cameraScreen = "camera.screen"
 
-    /// Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone.
-    /// Comes with the camera permission.
+    /// Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+    /// phone. Comes with the camera permission.
     public static let cameraStream = "camera.stream"
 
     /// Receives and decodes a phone's camera stream. Sent by pc/windows, pc/linux, pc/macos. Needed

@@ -142,8 +142,8 @@ object CapabilityIds {
     const val CAMERA_SCREEN = "camera.screen"
 
     /**
-     * Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone.
-     * Comes with the camera permission.
+     * Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+     * phone. Comes with the camera permission.
      */
     const val CAMERA_STREAM = "camera.stream"
 
