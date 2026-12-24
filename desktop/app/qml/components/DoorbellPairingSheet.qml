@@ -43,11 +43,10 @@ Sheet {
         Txt {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: sheet.code.length > 0 ? qsTr("Does the iPhone show this number?") : qsTr("It asks so this PC can wake NectarLink on it.")
+            text: qsTr("Does the iPhone show this number?")
         }
         CodeDigits {
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: sheet.code.length > 0
             code: sheet.code
         }
     }
@@ -61,14 +60,14 @@ Sheet {
             Button {
                 objectName: "pairingNo"
                 variant: "text"
-                text: sheet.code.length > 0 ? qsTr("It's another number") : qsTr("Cancel")
+                text: qsTr("It's another number")
                 onClicked: IphoneBluetooth.answerPairing(false)
             }
             Button {
                 objectName: "pairingYes"
                 // The question may have come up under the pointer.
                 armAfterMs: 500
-                text: sheet.code.length > 0 ? qsTr("Same number") : qsTr("Pair")
+                text: qsTr("Same number")
                 onClicked: IphoneBluetooth.answerPairing(true)
             }
         }

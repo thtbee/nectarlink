@@ -126,6 +126,26 @@ async fn a_pc_without_bluetooth_says_so() {
     assert!(matches!(none, Err(Error::Unsupported)), "{none:?}");
 }
 
+/// While it's set up, the iPhone gets a ring for its hello and knows by it that
+/// it chose the right PC. Lost, it's there again for the next hello.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_doorbell_proves_which_pc_it_is() {
+    let (pc, phone, bluetooth, pc_id, phone_id) = paired().await;
+    let key = with_timeout("a key", phone.node.doorbell_setup(pc_id)).await.unwrap();
+    bluetooth.reaches(true);
+    let mut last = 0;
+    for hellos in 1..=3 {
+        assert_eq!(pc.node.doorbell_hello(&hello(&key, hellos)), Some(phone_id));
+        pc.node.doorbell_ready(&phone_id);
+        let rings = bluetooth.rings();
+        assert_eq!(rings.len() as u64, hellos, "with the app open, and nothing waiting");
+        last = check_ring(&key, last, rings.last().unwrap()).expect("this PC's, and newer than the last");
+    }
+    // Someone with the same service has no such key.
+    let other = with_timeout("a key", phone.node.doorbell_setup(pc_id)).await.unwrap();
+    assert_eq!(check_ring(&other, 0, bluetooth.rings().last().unwrap()), None);
+}
+
 /// Something sent to a sleeping iPhone rings it at once, with nothing in the
 /// ring but a counter the iPhone can check. With the app open nothing rings.
 #[tokio::test(flavor = "multi_thread")]
@@ -143,6 +163,9 @@ async fn what_waits_for_a_sleeping_iphone_rings_it() {
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert!(bluetooth.rings().is_empty(), "it was here a moment ago");
     pc.node.doorbell_hello(&hello(&key, next_counter(0) + 1)).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(bluetooth.rings().is_empty(), "the app can't reach it yet");
+    pc.node.doorbell_ready(&phone_id);
     eventually("a ring", || bluetooth.rings().len() == 1).await;
     let ring = bluetooth.rings()[0];
     let counter = check_ring(&key, 0, &ring).expect("this PC's ring");

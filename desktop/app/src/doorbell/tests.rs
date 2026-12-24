@@ -22,6 +22,10 @@ struct World {
     set: Mutex<Vec<DeviceId>>,
     /// Bluetooth takes a ring and never comes back, until this is false again.
     hangs: AtomicBool,
+    /// The iPhones the core heard can be rung, and whether that was so.
+    ready: Mutex<Vec<(DeviceId, bool)>>,
+    /// The way back into the app, to look.
+    doorbells: Mutex<std::sync::Weak<Doorbells>>,
     /// It has nobody who listens.
     deaf: AtomicBool,
 }
@@ -77,6 +81,12 @@ impl Keys for TestKeys {
     fn any(&self) -> bool {
         !self.0.set.lock().unwrap().is_empty()
     }
+
+    fn ready(&self, phone: &DeviceId) {
+        let doorbells = self.0.doorbells.lock().unwrap().upgrade();
+        let there = doorbells.is_some_and(|d| d.now().here.contains_key(phone));
+        self.0.ready.lock().unwrap().push((*phone, there));
+    }
 }
 
 struct Test {
@@ -100,6 +110,7 @@ impl Test {
         });
         let keys = Box::new(TestKeys(world.clone()));
         let doorbells = Doorbells::new(keys, Box::new(|| {}), serve).unwrap();
+        *world.doorbells.lock().unwrap() = Arc::downgrade(&doorbells);
         Test { world, doorbells }
     }
 
@@ -140,6 +151,7 @@ fn nothing_runs_until_an_iphone_asks() {
     assert_eq!(t.hand().show(PHONE), Ok(()));
     assert!(t.world.found.load(SeqCst), "it can be found");
     assert!(t.doorbells.hello("one", &[5]), "it's the one that asked");
+    t.eventually("the core knows it can ring", |w| *w.ready.lock().unwrap() == [(PHONE, true)]);
     t.eventually("not found by others any more", |w| !w.found.load(SeqCst));
     assert_eq!((t.world.runs.load(SeqCst), t.world.starts.load(SeqCst)), (1, 1), "it goes on");
 
@@ -201,6 +213,8 @@ fn pairing_asks_the_user_during_setup_only() {
     let t = Test::new(World { set: Mutex::new(vec![OTHER]), ..World::default() });
     assert!(!t.doorbells.may_pair("000042"));
     assert_eq!(t.hand().show(PHONE), Ok(()));
+    assert!(!t.doorbells.may_pair(""), "without a number it could be anyone's");
+    assert!(t.doorbells.now().question.is_none());
     for same in [true, false] {
         let asked = {
             let doorbells = t.doorbells.clone();

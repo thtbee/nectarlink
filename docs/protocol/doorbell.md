@@ -23,12 +23,20 @@ t = "doorbell.offer"   b = { key: bytes }   32 random bytes
 
 The PC answers `busy` while its Bluetooth is off and `unsupported` when it has
 none that can do this. With its answer the PC can be found over Bluetooth for
-three minutes, by the service below. After that it's still advertised, as
-connectable but not to be found, so an iPhone that was there before connects.
-(macOS has one way of advertising only: there it's the same all the time.)
+three minutes, by the service below. After that an iPhone that was there before
+still connects, by the address it knows, and nobody should find the PC by the
+service. Linux leaves the ID out of the advertisement then. Windows is told that
+the PC isn't to be found, and Microsoft names the ID only for one that is. macOS
+has one way of advertising: there the ID is always in it.
 
 The PC uses the key once it hears something made with it. Until then a key
 from before still counts, so a setup that isn't finished breaks nothing.
+
+Any device can advertise the service's ID and take a hello. So once the PC hears
+a new key it rings at once, and for three minutes it answers every hello with a
+ring. Only a PC with the key can make one. The iPhone counts the setup as done
+when such a ring checked out, and not because its hello was taken. The ring can
+arrive before the answer to the write.
 
 `doorbell.forget` (either way, no body) ends it. Both sides delete the key. A
 device that's away hears it when it next connects. Unpairing ends it too.
@@ -46,7 +54,9 @@ every PC.
 | Ring | `8785472e-418d-4a40-9b58-fb6b884b0af1` | notify, PC → iPhone |
 | Hello | `345adffc-753d-4349-9086-27e32313c8e3` | write, iPhone → PC |
 
-Both need an encrypted link, so the two are bonded. A PC that doesn't know a
+Both need an encrypted link, so the two are bonded. For that both show a number
+to compare; on Linux, where NectarLink asks, a device that shows none is
+refused. A PC that doesn't know a
 hello answers the write with the error `0x80` (some versions of BlueZ turn that
 into another one).
 
@@ -75,7 +85,8 @@ By itself, when something is queued for an iPhone that isn't connected:
   session;
 - again after 1, 5 and 15 minutes and then every hour, while something still
   waits and the iPhone didn't come;
-- at once when the iPhone comes back into Bluetooth reach.
+- when the iPhone comes back into Bluetooth reach: at once if the last ring
+  reached nobody, else 30 seconds after it.
 
 What a woken iPhone leaves behind, because it's too big for a few seconds, is
 rung for once an hour. It isn't rung while it's told to stay disconnected.

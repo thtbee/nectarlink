@@ -29,7 +29,11 @@ the first real one has to show. What goes over the air is in [the protocol](../p
   Bluetooth was off or BlueZ was restarted. It checks at once when the PC wakes up.
 - **Windows and macOS ask the user themselves** when an iPhone wants to pair. On Linux NectarLink
   asks, and only during those three minutes: not every desktop has something that would. It lets the
-  iPhone pair and nothing else come with it.
+  iPhone pair and nothing else come with it. A device that shows no number is refused without a
+  question: the user expects one about their iPhone and would say yes. Devices that were paired
+  before go on as always.
+- **The app says when the core may ring** (`doorbell_ready`): a ring asked for before the app noted
+  which iPhone said hello would be lost.
 - **On Linux a ring reaches every iPhone that's connected to the service.** BlueZ has no way to
   notify one of them. The others drop it: it isn't made with their key.
 - **On macOS anyone near can find the service** for as long as it runs. macOS has one way of
@@ -45,6 +49,22 @@ the first real one has to show. What goes over the air is in [the protocol](../p
 - **iOS wakes the app for nobody** after its user swiped it away, after Bluetooth was turned off in
   Settings, and before the first unlock after a restart. The page in the app says so for the first two.
 - **A visit is no session.** The core stays asleep for it, and the PC shows the iPhone asleep.
+
+## What a stranger in range can do
+
+- **Without pairing:** connect, and no more. Rings and hellos need an encrypted link.
+- **Look like the PC:** advertise the same service and take the iPhone's hello. It can't make the
+  ring that has to follow, so the iPhone doesn't count the setup as done.
+- **Make the system ask about pairing,** by touching the service. On Linux NectarLink answers only
+  during the three minutes of a setup; at any other time the desktop's own agent decides. On Windows
+  and macOS the system asks, and the app has no say in it. Whether that can be repeated again and
+  again isn't written down. Microsoft's pages on
+  [GATT servers](https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/gatt-server) don't say
+  what an app's protected service brings up; the call that would hand such questions to the app
+  ([`TryRegisterForAllInboundPairingRequests`](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.deviceinformationpairing.tryregisterforallinboundpairingrequests))
+  "only works with Windows 10 IoT Core". Apple's
+  [guide](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/BestPracticesForSettingUpYourIOSDeviceAsAPeripheral/BestPracticesForSettingUpYourIOSDeviceAsAPeripheral.html)
+  says that touching a protected value starts pairing and names no limit. So it has to be tried (13).
 
 ## What the tests prove
 
@@ -96,7 +116,10 @@ Nothing below is proven yet.
 | 10 | Notifications over Bluetooth and the doorbell run side by side for a day | Whether Windows shares the connection |
 | 11 | The iPhone's battery after a day with it on, against a day with it off | The waits in `RING_AGAIN` |
 | 12 | Linux: pairing from the iPhone shows our question on GNOME and KDE, and the desktop's own one doesn't come up as well | `agent` in `linux/doorbell.rs` |
-| 13 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides | `accessoryRemoved` in `AccessoryRadio.swift` |
-| 14 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`) |
-| 15 | After an update of the app from the App Store the doorbell still wakes it | `willRestoreState` |
-| 16 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |
+| 13 | Windows and macOS: a second phone that isn't paired touches the service ten times in a row. How often does the system ask, and does it stop after a no? | If it doesn't stop: run the service only while something waits, or turn it off for a while after a no |
+| 14 | Linux: BlueZ asks with a number for a real iPhone, also on an adapter from before Bluetooth 4.2 | `request_authorization` in `linux/doorbell.rs` refuses a device without one |
+| 15 | Linux: the iPhone comes back by itself although the service's ID isn't in the advertisement any more | `service_uuids` in `linux/doorbell.rs`; then the ID has to stay, and the protocol page has to say so |
+| 16 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides | `accessoryRemoved` in `AccessoryRadio.swift` |
+| 17 | No question about Bluetooth comes besides iOS's own list | When `CBCentralManager` is made (`connect`) |
+| 18 | After an update of the app from the App Store the doorbell still wakes it | `willRestoreState` |
+| 19 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |

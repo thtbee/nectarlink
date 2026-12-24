@@ -26,9 +26,10 @@ pub trait Desk: Send + Sync {
 
     fn gone(&self, from: &str);
 
-    /// `from` wants to pair and shows this number (or none): is it the user's
-    /// iPhone? Asked only while this PC can be found, and only where the system
-    /// doesn't ask by itself. May take its time.
+    /// A device wants to pair and shows this number: is it the user's iPhone?
+    /// Asked only while this PC can be found, and only where the system doesn't
+    /// ask by itself. One that shows none is refused without asking. May take
+    /// its time.
     fn may_pair(&self, code: &str) -> bool;
 }
 
