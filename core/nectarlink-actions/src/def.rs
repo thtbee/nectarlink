@@ -156,7 +156,36 @@ impl Scope {
             Scope::Deck => None,
         }
     }
+
+    /// What the switch of [`Scope::device_toggle`] is called on a device's card in the
+    /// app, and the page of Settings it's on.
+    pub fn device_switch(self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Scope::Devices | Scope::Deck => None,
+            Scope::Notifications | Scope::NotificationsSensitive => Some(("Notifications", "Notifications")),
+            Scope::Messages => Some(("Messages", "Messages")),
+            Scope::Calls => Some(("Calls", "Calls")),
+            Scope::Contacts => Some(("Contacts", "Calls")),
+            Scope::Clipboard => Some(("Clipboard", "Clipboard")),
+            Scope::Files => Some(("Files", "Files")),
+            Scope::Media => Some(("Media controls", "Sound and media")),
+            Scope::PcActions => Some(("Lock, sleep and wake PC", "Lock, unlock and wake")),
+            Scope::Photos => Some(("Photos", "Photos")),
+            Scope::Storage => Some((SHOW_PHONE, "Files")),
+            Scope::PhoneSettings => Some(("Phone controls", "Control")),
+            Scope::Mirroring => Some(("Screen mirroring", "Screen")),
+        }
+    }
 }
+
+/// The switch for a phone's storage, which has the file manager's name in its own.
+const SHOW_PHONE: &str = if cfg!(windows) {
+    "Show the phone in File Explorer"
+} else if cfg!(target_os = "macos") {
+    "Show the phone in Finder"
+} else {
+    "Show the phone in the file manager"
+};
 
 /// Reading leaves everything as it was; writing changes something or reaches
 /// someone.

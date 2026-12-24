@@ -385,6 +385,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **An AI agent that can't use a phone's storage says which switch to turn on.** It named one that doesn't
+  exist. It's **Settings › Files › Show the phone in File Explorer** (**Finder** on a Mac, **the file manager**
+  on Linux), and the other switches go by their real names now too.
 - **The phone's pairing page goes on accepting a PC after Cancel or Try again.** It looked ready, but a PC that
   picked the phone from its list was refused until you left the page and came back.
 - **Two Windows accounts on one PC both stay paired with your phone.** The phone took them for one PC that

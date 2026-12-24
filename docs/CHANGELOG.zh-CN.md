@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- An AI agent that can't use a phone's storage says which switch to turn on
+  AI 智能体无法使用手机存储时，会说明要打开哪个开关
 - The phone's pairing page goes on accepting a PC after Cancel or Try again
   手机配对页取消或重试后，仍可接受电脑的配对
 - Two Windows accounts on one PC both stay paired with your phone
