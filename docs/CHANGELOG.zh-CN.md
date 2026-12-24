@@ -231,6 +231,8 @@ missing.
   手机配对页取消或重试后，仍可接受电脑的配对
 - Two Windows accounts on one PC both stay paired with your phone
   同一台电脑上的两个 Windows 账户可同时与手机配对
+- Nearby devices keep showing up on busy networks
+  网络繁忙时，附近的设备也能持续显示
 - The phone app speaks Indonesian when you pick it
   手机应用选择印尼语后可正常显示
 - Quitting works while the Shelf is open

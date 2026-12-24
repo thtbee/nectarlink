@@ -59,6 +59,10 @@ libc = "0.2"
 
 [dev-dependencies]
 tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+# The mDNS under iroh-mdns-address-lookup (third_party/swarm-discovery): its reading of
+# packets is tested here, as nothing builds the tests of a patched crate.
+swarm-discovery = "0.6.6"
 # This crate's own tests build it with test-support; nothing else turns that on.
 nectarlink-core = { path = ".", features = ["test-support", "opus"] }
 
