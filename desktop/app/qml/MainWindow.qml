@@ -784,6 +784,17 @@ NativeWindow {
                 onClicked: window.page = "guide"
             }
             NavItem {
+                iconPath: Icons.mirror
+                text: qsTr("Second screen")
+                selected: window.page === "secondScreen"
+                activeHover: rail.hoveredNav === "secondScreen"
+                onHoveredChanged: {
+                    if (hovered) rail.hoveredNav = "secondScreen"
+                    else if (rail.hoveredNav === "secondScreen") rail.hoveredNav = ""
+                }
+                onClicked: window.page = "secondScreen"
+            }
+            NavItem {
                 iconPath: Icons.settings
                 text: qsTr("Settings")
                 selected: window.page === "settings"
@@ -941,6 +952,7 @@ NativeWindow {
                     : window.page === "apps" ? qsTr("Apps")
                     : window.page === "deck" ? qsTr("Deck")
                     : window.page === "guide" ? qsTr("Features guide")
+                    : window.page === "secondScreen" ? qsTr("Second screen")
                     : qsTr("Settings")
                 role: "headline"
                 size: 20
@@ -1170,6 +1182,7 @@ NativeWindow {
                     case "apps": return "qrc:/qt/qml/app/nectarlink/qml/pages/AppsPage.qml"
                     case "deck": return "qrc:/qt/qml/app/nectarlink/qml/pages/DeckPage.qml"
                     case "guide": return "qrc:/qt/qml/app/nectarlink/qml/pages/FeaturesGuidePage.qml"
+                    case "secondScreen": return "qrc:/qt/qml/app/nectarlink/qml/pages/SecondScreenPage.qml"
                     case "settings": return "qrc:/qt/qml/app/nectarlink/qml/pages/SettingsPage.qml"
                     default: return "qrc:/qt/qml/app/nectarlink/qml/pages/HomePage.qml"
                     }
@@ -1186,6 +1199,8 @@ NativeWindow {
                     }
                     if (item.pairRequested)
                         item.pairRequested.connect(window.openPairing)
+                    if (item.settingsRequested)
+                        item.settingsRequested.connect(window.navigateAndHighlight)
                     if (item.showMeRequested)
                         item.showMeRequested.connect(window.navigateAndHighlight)
                     if (item.restartWalkthroughRequested)

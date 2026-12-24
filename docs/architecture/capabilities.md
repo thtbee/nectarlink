@@ -157,6 +157,7 @@ Available. Everything else in the matrix is identical on both devices.
 | `mirroring.app_windows` | phone `mirror.virtual_display` (Elevated), Elevated, Android ≥ 11 | None | Locked → Elevated |
 | `mirroring.pc_screen` | phone `mirror.pc`, desktop `mirror.pc`, toggle `pc_mirror` | None | Locked → toggle `pc_mirror` / update app |
 | `mirroring.pc_screen.control` | phone `mirror.pc`, desktop `mirror.pc`, desktop `input.inject`, toggle `pc_mirror` + `remote_input` | None | Locked → toggles |
+| `mirroring.pc_screen.pen` | phone `mirror.pc` + `mirror.pc.pen`, desktop `mirror.pc` + `mirror.pc.pen`, desktop `input.inject`, toggle `pc_mirror` + `remote_input` | None | Locked → toggles / update app |
 | `camera.webcam` | phone `camera.stream` (camera permission), desktop `camera.virtual`, desktop `addon.vcam`, Windows build ≥ 22000, toggle `webcam` | None | Locked → install virtual camera · ~1 min |
 | `media.play_on_phone` | desktop `media.stream`, phone `media.watch`, toggle `media` | None | Available |
 | `media.phone_mic` | phone `mic.stream`, desktop `mic.listen`, toggle `mic` | None | Available |

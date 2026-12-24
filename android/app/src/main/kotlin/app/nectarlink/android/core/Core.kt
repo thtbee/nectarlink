@@ -54,6 +54,7 @@ import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.NodeOptions
 import app.nectarlink.core.Notification
 import app.nectarlink.core.PairingFailure
+import app.nectarlink.core.PcScreenOptions
 import app.nectarlink.core.PowerLevel
 import app.nectarlink.core.RecordingMarker
 import app.nectarlink.core.RelayEdit
@@ -414,6 +415,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val height: Int,
     )
 
+    data class PcScreenRequestState(
+        val pcId: String,
+        val open: ULong,
+        val display: UInt?,
+        val fps: UInt,
+        val maxSize: UInt,
+        val bitrate: UInt,
+        val orientation: String,
+        val touch: Boolean,
+        val pen: Boolean,
+        val cursor: Boolean,
+        val stayAwake: Boolean,
+    )
+
     data class PcMirrorPacket(
         val pcId: String,
         val keyframe: Boolean,
@@ -423,6 +438,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     private val _pcMirrorConfig = MutableStateFlow<PcMirrorConfigState?>(null)
     val pcMirrorConfig: StateFlow<PcMirrorConfigState?> = _pcMirrorConfig.asStateFlow()
+    private val _pcScreenRequest = MutableStateFlow<PcScreenRequestState?>(null)
+    val pcScreenRequest: StateFlow<PcScreenRequestState?> = _pcScreenRequest.asStateFlow()
+    private val _pcScreenOrient = MutableStateFlow<Pair<String, String>?>(null)
+    val pcScreenOrient: StateFlow<Pair<String, String>?> = _pcScreenOrient.asStateFlow()
     private val _pcMirrorCaptureFailed = MutableStateFlow<String?>(null)
     val pcMirrorCaptureFailed: StateFlow<String?> = _pcMirrorCaptureFailed.asStateFlow()
 
@@ -1026,8 +1045,31 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     lastPcMirrorKeyframe = null
                 }
             }
-            is Event.PcMirrorCaptureFailed -> {
+                       is Event.PcMirrorCaptureFailed -> {
                 _pcMirrorCaptureFailed.value = event.id
+            }
+            is Event.PcScreenRequested -> {
+                _pcScreenRequest.value = PcScreenRequestState(
+                    pcId = event.id,
+                    open = event.open,
+                    display = event.display,
+                    fps = event.fps,
+                    maxSize = event.maxSize,
+                    bitrate = event.bitrate,
+                    orientation = event.orientation,
+                    touch = event.touch,
+                    pen = event.pen,
+                    cursor = event.cursor,
+                    stayAwake = event.stayAwake,
+                )
+                val pcName = _state.value.devices.firstOrNull { it.id == event.id }?.name.orEmpty()
+                app.nectarlink.android.notifications.SecondScreenNotifications.show(context, pcName)
+            }
+            is Event.PcScreenOrient -> {
+                _pcScreenOrient.value = event.id to event.orientation
+            }
+            is Event.PcScreenOptions -> {
+                // The PC took the change; its fresh open carries the values.
             }
             // A PC that's gone isn't playing for this phone anymore; it
             // sends what plays when it's back.
@@ -3140,18 +3182,70 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         bitrate: Int = 4_000_000,
         watch: String? = null,
         display: Int? = null,
+        open: ULong? = null,
+        cursor: Boolean = true,
     ) {
         _pcMirrorCaptureFailed.compareAndSet(id, null)
         command {
             it.startPcMirror(
                 id,
                 maxSize.coerceIn(320, 1920).toUInt(),
-                fps.coerceIn(10, 60).toUInt(),
+                fps.coerceIn(10, 120).toUInt(),
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
                 display?.takeIf { it >= 0 }?.toUInt(),
+                open,
+                cursor,
             )
         }
+    }
+
+    /**
+     * Changes options of the PC's Second screen this phone is showing. The PC
+     * saves them and answers with a fresh `mirror.pc.open` carrying them.
+     * Null leaves an option as it is.
+     */
+    @Suppress("LongParameterList")
+    fun setPcScreenOptions(
+        pcId: String,
+        orientation: String? = null,
+        fps: Int? = null,
+        quality: String? = null,
+        resolution: String? = null,
+        scalePct: Int? = null,
+        touch: Boolean? = null,
+        pen: Boolean? = null,
+        cursor: Boolean? = null,
+        stayAwake: Boolean? = null,
+        width: Int? = null,
+        height: Int? = null,
+        refresh: Int? = null,
+    ) {
+        command {
+            it.setPcScreenOptions(
+                pcId,
+                PcScreenOptions(
+                    orientation = orientation,
+                    fps = fps?.toUInt(),
+                    quality = quality,
+                    resolution = resolution,
+                    scalePct = scalePct?.toUInt(),
+                    touch = touch,
+                    pen = pen,
+                    cursor = cursor,
+                    stayAwake = stayAwake,
+                    width = width?.toUInt(),
+                    height = height?.toUInt(),
+                    refresh = refresh?.toUInt(),
+                ),
+            )
+        }
+    }
+
+    /** Consumes a Second screen request once its view is open. */
+    fun clearPcScreenRequest(id: String? = null) {
+        val current = _pcScreenRequest.value ?: return
+        if (id == null || current.pcId == id) _pcScreenRequest.value = null
     }
 
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */

@@ -8,7 +8,11 @@
 
 use std::{
     collections::HashMap,
-    sync::{Mutex, OnceLock},
+    sync::{
+        Condvar, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::DeviceId;
@@ -20,6 +24,7 @@ use windows::{
     },
     Foundation::TypedEventHandler,
     Storage::Streams::{DataReader, DataWriter},
+    Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx},
 };
 
 /// Bluetooth SIG test/internal company identifier used for NectarLink proximity frames.
@@ -34,9 +39,26 @@ pub const NEAR_RSSI_DBM: i16 = -72;
 /// Walk-away RSSI threshold (dBm) below which `phone_walked_away` fires.
 pub const WALK_AWAY_RSSI_DBM: i16 = -85;
 
+/// How often the supervisor retries after Windows refuses the radio or stops
+/// the beacon.
+const RETRY_AFTER: Duration = Duration::from_secs(3);
+/// How often a running publisher is checked.
+const CHECK_EVERY: Duration = Duration::from_millis(500);
+/// The longest a brand-new publisher may stay in `Created`.
+const START_GRACE: Duration = Duration::from_secs(5);
+
 static PUBLISHER: OnceLock<Mutex<Option<BluetoothLEAdvertisementPublisher>>> = OnceLock::new();
 static WATCHER: OnceLock<Mutex<Option<BluetoothLEAdvertisementWatcher>>> = OnceLock::new();
 static RSSI_TRACKER: OnceLock<Mutex<RssiTracker>> = OnceLock::new();
+static LAST_ERROR: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+
+/// The beacon is wanted (started and not stopped yet).
+static ACTIVE: AtomicBool = AtomicBool::new(false);
+/// A supervisor thread is already running.
+static RUNNING: AtomicBool = AtomicBool::new(false);
+/// Wakes the supervisor early when `stop()` is called.
+static WAKE: Condvar = Condvar::new();
+static WAKE_LOCK: Mutex<()> = Mutex::new(());
 
 fn publisher_slot() -> &'static Mutex<Option<BluetoothLEAdvertisementPublisher>> {
     PUBLISHER.get_or_init(|| Mutex::new(None))
@@ -48,6 +70,10 @@ fn watcher_slot() -> &'static Mutex<Option<BluetoothLEAdvertisementWatcher>> {
 
 fn rssi_tracker() -> &'static Mutex<RssiTracker> {
     RSSI_TRACKER.get_or_init(|| Mutex::new(RssiTracker::default()))
+}
+
+fn last_error_slot() -> &'static Mutex<Option<String>> {
+    LAST_ERROR.get_or_init(|| Mutex::new(None))
 }
 
 /// Rolling BLE RSSI hysteresis tracker per 8-byte peer ID prefix (`docs/PLAN.md` §8.6 / 2.1).
@@ -101,22 +127,33 @@ pub fn build_manufacturer_payload(device_id: &DeviceId) -> [u8; 13] {
 
 /// Starts advertising the NectarLink BLE proximity beacon for `device_id`.
 ///
+/// Windows can refuse the radio (Bluetooth off, adapter busy) or abort a
+/// running publisher at any time; a small supervisor thread keeps retrying
+/// and restarts the beacon until `stop()` is called.
+///
 /// The RSSI watcher (`try_start_watcher`) stays off: phones don't broadcast a
 /// beacon yet, so it would scan all the time and only ever hear other PCs.
 pub fn start(device_id: DeviceId) {
-    // Phones find this PC by it ("Wake when PC is nearby"), so say when it can't run.
-    if let Err(e) = try_start(&device_id) {
-        tracing::warn!(error = %e, "this PC can't broadcast its Bluetooth beacon");
+    ACTIVE.store(true, Ordering::SeqCst);
+    if RUNNING.swap(true, Ordering::SeqCst) {
+        return;
     }
+    std::thread::spawn(move || {
+        // SAFETY: `CoInitializeEx` only initializes this thread's COM
+        // apartment and no pointers are passed; it is harmless if already set.
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        }
+        supervise(device_id);
+        RUNNING.store(false, Ordering::SeqCst);
+    });
 }
 
 /// Stops the active BLE proximity beacon publisher and RSSI watcher, if running.
 pub fn stop() {
-    if let Ok(mut guard) = publisher_slot().lock()
-        && let Some(publisher) = guard.take()
-    {
-        let _ = publisher.Stop();
-    }
+    ACTIVE.store(false, Ordering::SeqCst);
+    WAKE.notify_all();
+    stop_publisher();
     if let Ok(mut guard) = watcher_slot().lock()
         && let Some(watcher) = guard.take()
     {
@@ -124,7 +161,116 @@ pub fn stop() {
     }
 }
 
-fn try_start(device_id: &DeviceId) -> windows::core::Result<()> {
+fn stop_publisher() {
+    if let Ok(mut guard) = publisher_slot().lock()
+        && let Some(publisher) = guard.take()
+    {
+        let _ = publisher.Stop();
+    }
+}
+
+fn publish(publisher: BluetoothLEAdvertisementPublisher) -> bool {
+    let Ok(mut guard) = publisher_slot().lock() else {
+        let _ = publisher.Stop();
+        return false;
+    };
+    if !ACTIVE.load(Ordering::SeqCst) {
+        drop(guard);
+        let _ = publisher.Stop();
+        return false;
+    }
+    if let Some(prev) = guard.replace(publisher) {
+        let _ = prev.Stop();
+    }
+    true
+}
+
+fn publisher_status() -> Option<BluetoothLEAdvertisementPublisherStatus> {
+    publisher_slot().lock().ok()?.as_ref()?.Status().ok()
+}
+
+fn wait_or_stop(timeout: Duration) {
+    let guard = WAKE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _ = WAKE.wait_timeout(guard, timeout);
+}
+
+fn take_last_error() -> Option<String> {
+    last_error_slot().lock().unwrap_or_else(|e| e.into_inner()).take()
+}
+
+/// Keeps the publisher alive: creates it, retries on failure, and replaces it
+/// when Windows stops or aborts it (e.g. Bluetooth turned off and back on).
+fn supervise(device_id: DeviceId) {
+    let mut failure_logged = false;
+    while ACTIVE.load(Ordering::SeqCst) {
+        let publisher = match try_start(&device_id) {
+            Ok(publisher) => publisher,
+            Err(e) => {
+                if !failure_logged {
+                    failure_logged = true;
+                    tracing::warn!(error = %e, "this PC can't broadcast its Bluetooth beacon; retrying");
+                }
+                wait_or_stop(RETRY_AFTER);
+                continue;
+            }
+        };
+
+        let created_at = Instant::now();
+        let mut started = false;
+        let mut running_logged = false;
+        if !publish(publisher) {
+            break;
+        }
+
+        // Watch the active publisher until it fails or the beacon is stopped.
+        while ACTIVE.load(Ordering::SeqCst) {
+            let Some(status) = publisher_status() else {
+                if ACTIVE.load(Ordering::SeqCst) {
+                    wait_or_stop(RETRY_AFTER);
+                }
+                break;
+            };
+            match status {
+                BluetoothLEAdvertisementPublisherStatus::Started => {
+                    started = true;
+                    if !running_logged {
+                        running_logged = true;
+                        failure_logged = false;
+                        tracing::info!("broadcasting the Bluetooth beacon");
+                    }
+                    wait_or_stop(CHECK_EVERY);
+                }
+                BluetoothLEAdvertisementPublisherStatus::Waiting => wait_or_stop(CHECK_EVERY),
+                BluetoothLEAdvertisementPublisherStatus::Created
+                    if !started && created_at.elapsed() <= START_GRACE =>
+                {
+                    wait_or_stop(Duration::from_millis(100));
+                }
+                _ => {
+                    // Aborted / Stopped / Stopping, or Start never took effect:
+                    // drop this publisher and try again.
+                    stop_publisher();
+                    if ACTIVE.load(Ordering::SeqCst) {
+                        let error = take_last_error();
+                        if !failure_logged {
+                            failure_logged = true;
+                            tracing::warn!(
+                                status = ?status,
+                                error = error.as_deref(),
+                                "the Bluetooth beacon stopped; retrying"
+                            );
+                        }
+                        wait_or_stop(RETRY_AFTER);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    stop_publisher();
+}
+
+fn try_start(device_id: &DeviceId) -> windows::core::Result<BluetoothLEAdvertisementPublisher> {
     let payload = build_manufacturer_payload(device_id);
     let writer = DataWriter::new()?;
     writer.WriteBytes(&payload)?;
@@ -133,28 +279,28 @@ fn try_start(device_id: &DeviceId) -> windows::core::Result<()> {
     let mfg_data = BluetoothLEManufacturerData::Create(COMPANY_ID, &buffer)?;
     let publisher = BluetoothLEAdvertisementPublisher::new()?;
     publisher.Advertisement()?.ManufacturerData()?.Append(&mfg_data)?;
-    // Windows can accept Start and stop a moment later (an adapter that can't
-    // advertise, Bluetooth turned off), so log why it stops.
+    // Remember why Windows stopped it, so the supervisor can log one line
+    // instead of one warning for every attempt.
     publisher.StatusChanged(&TypedEventHandler::<
         BluetoothLEAdvertisementPublisher,
         BluetoothLEAdvertisementPublisherStatusChangedEventArgs,
     >::new(|_, args| {
         if let Some(args) = args.as_ref()
-            && args.Status()? == BluetoothLEAdvertisementPublisherStatus::Aborted
+            && let Ok(status) = args.Status()
+            && matches!(
+                status,
+                BluetoothLEAdvertisementPublisherStatus::Aborted
+                    | BluetoothLEAdvertisementPublisherStatus::Stopped
+            )
+            && let Ok(e) = args.Error()
+            && let Ok(mut slot) = last_error_slot().lock()
         {
-            tracing::warn!(error = ?args.Error()?, "the Bluetooth beacon stopped");
+            *slot = Some(format!("{e:?}"));
         }
         Ok(())
     }))?;
     publisher.Start()?;
-
-    if let Ok(mut guard) = publisher_slot().lock()
-        && let Some(prev) = guard.replace(publisher)
-    {
-        let _ = prev.Stop();
-    }
-    tracing::info!("broadcasting the Bluetooth beacon");
-    Ok(())
+    Ok(publisher)
 }
 
 fn try_start_watcher(own_id: DeviceId) -> windows::core::Result<()> {

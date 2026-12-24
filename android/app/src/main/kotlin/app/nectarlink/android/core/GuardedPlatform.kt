@@ -21,6 +21,7 @@ import app.nectarlink.core.PhotoThumb
 import app.nectarlink.core.PointerPosition
 import app.nectarlink.core.PointerScreen
 import app.nectarlink.core.ReportDevice
+import app.nectarlink.core.ScreenMetrics
 import app.nectarlink.core.SmsAttachment
 import app.nectarlink.core.SmsMessage
 import app.nectarlink.core.SmsPartData
@@ -119,6 +120,8 @@ internal class GuardedPlatform(context: Context, private val inner: Platform) : 
     override fun mirrorSoundRequested(pcId: String, on: Boolean) = guard("mirrorSoundRequested", Unit) { inner.mirrorSoundRequested(pcId, on) }
 
     override fun mirrorVolumeChanged(pcId: String, level: UByte) = guard("mirrorVolumeChanged", Unit) { inner.mirrorVolumeChanged(pcId, level) }
+
+    override fun screenMetrics(): ScreenMetrics? = guard("screenMetrics", null) { inner.screenMetrics() }
 
     override fun mirrorInput(pcId: String, session: UInt, input: MirrorInputEvent) = guard("mirrorInput", Unit) { inner.mirrorInput(pcId, session, input) }
 

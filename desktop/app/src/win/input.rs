@@ -213,6 +213,7 @@ pub fn move_to_main(x: f32, y: f32) {
 /// Injects a normalized pen event (`0.0..=1.0`) from the Second screen as a
 /// pointer with pressure and tilt. Falls back to the finger (mouse) when the
 /// synthetic pen API isn't available, so a stylus still drives the PC.
+#[allow(clippy::too_many_arguments)] // One argument per field of `MirrorInput::Pen`.
 pub fn mirror_pen(
     action: TouchAction,
     x: f32,

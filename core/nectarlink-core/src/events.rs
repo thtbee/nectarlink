@@ -225,12 +225,23 @@ pub enum NodeEvent {
         device: DeviceId,
         options: crate::MirrorStart,
     },
-    /// A paired PC asked this phone to view its screen (Second screen, A2):
-    /// the phone opens the view with these options, or shows a notification
-    /// asking to open it when it is in the background.
+    /// A paired PC asked this phone to view its screen (Second screen,
+    /// A-delta): the phone opens the view with these options and answers with
+    /// the open; when the view really starts it sends `mirror.start` with
+    /// that open, so the PC applies the options it recorded.
     PcScreenRequested {
         device: DeviceId,
         open: crate::MirrorPcOpen,
+    },
+    /// A paired PC changed the Second screen orientation while the view is open.
+    PcScreenOrient {
+        device: DeviceId,
+        orientation: String,
+    },
+    /// The phone showing a PC's Second screen asked to change its options.
+    PcScreenOptions {
+        device: DeviceId,
+        options: crate::MirrorPcOptions,
     },
     /// A paired phone's quick settings state (on connect and on change).
     PhoneToggles {

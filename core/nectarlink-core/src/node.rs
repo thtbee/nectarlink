@@ -6,7 +6,7 @@ use std::{
     collections::HashMap,
     net::SocketAddr,
     sync::{Arc, Mutex, RwLock, Weak},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use iroh::{
@@ -244,6 +244,12 @@ pub(crate) struct Shared {
     pub(crate) outgoing_mirror_sessions: Mutex<std::collections::HashSet<(DeviceId, u32)>>,
     /// Peers granted one-time reverse-mirror consent for the current session.
     pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Second screen (A-delta): opens this PC sent, waiting for the phone's
+    /// `mirror.start`, by phone.
+    pub(crate) pc_opens: Mutex<HashMap<DeviceId, crate::mirror::PendingPcOpen>>,
+    /// Second screen: opens this phone accepted whose view hasn't started
+    /// yet, by PC (the open and when it was taken).
+    pub(crate) pc_screen_views: Mutex<HashMap<DeviceId, (u64, Instant)>>,
     /// Play on phone offers this PC made, by phone: the player and when.
     pub(crate) watch_offers: Mutex<HashMap<DeviceId, crate::media::WatchOffer>>,
     /// Stop signals for phone webcam streams arriving here, by phone.
@@ -1468,6 +1474,8 @@ impl Shared {
         // The session was removed above, so `on_session_end` won't clear these:
         // a one-time "show my screen" must not outlive the pairing.
         lock(&self.pc_mirror_sessions).remove(peer);
+        lock(&self.pc_opens).remove(peer);
+        lock(&self.pc_screen_views).remove(peer);
         lock(&self.watch_offers).remove(peer);
         self.stop_mic(peer);
         self.stop_showing_all(peer);
@@ -1641,6 +1649,8 @@ impl Shared {
             sessions.remove(&ended.peer);
             self.clear_remote_ring(ended.peer, None);
             lock(&self.pc_mirror_sessions).remove(&ended.peer);
+            lock(&self.pc_opens).remove(&ended.peer);
+            lock(&self.pc_screen_views).remove(&ended.peer);
             lock(&self.watch_offers).remove(&ended.peer);
             lock(&self.storage).remove_peer(&ended.peer);
             self.toggles.remove_peer(&ended.peer);
@@ -2161,6 +2171,8 @@ impl Node {
             mirror_stops: Mutex::new(HashMap::new()),
             outgoing_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
+            pc_opens: Mutex::new(HashMap::new()),
+            pc_screen_views: Mutex::new(HashMap::new()),
             watch_offers: Mutex::new(HashMap::new()),
             webcam_stops: Mutex::new(HashMap::new()),
             mic_stops: Mutex::new(HashMap::new()),
@@ -2865,6 +2877,8 @@ impl Node {
         if (toggle == crate::mirror::TOGGLE || toggle == crate::mirror::PC_MIRROR_TOGGLE) && !enabled {
             if toggle == crate::mirror::PC_MIRROR_TOGGLE {
                 lock(&self.shared.pc_mirror_sessions).remove(&peer);
+                lock(&self.shared.pc_opens).remove(&peer);
+                lock(&self.shared.pc_screen_views).remove(&peer);
             }
             let mut sessions_to_stop = self.shared.stop_showing_all(&peer);
             for s in self.shared.take_outgoing_mirror_sessions(&peer) {
@@ -3563,10 +3577,46 @@ impl Node {
         crate::mirror::start(&self.shared, &session, options).await
     }
 
+    /// Second screen (A-delta): asks a paired phone to open a full-screen view
+    /// of this PC's screen with `options`. The PC numbers the open itself;
+    /// the phone's answer says it took the request. The phone then sends the
+    /// `mirror.start` that matches the open, and the PC captures with these
+    /// same options.
+    pub async fn mirror_pc_open(
+        &self,
+        peer: DeviceId,
+        options: crate::MirrorPcOpen,
+    ) -> Result<crate::MirrorPcReady> {
+        let session = self.connected(&peer)?;
+        crate::mirror::pc_open(&self.shared, &session, options).await
+    }
+
+    /// Second screen (A-delta): the phone showing this PC's screen changes
+    /// options (fps, quality, orientation...). Answered `ok`; the PC's UI
+    /// applies them and starts a fresh `mirror.pc.open`.
+    pub async fn mirror_pc_options(&self, peer: DeviceId, options: crate::MirrorPcOptions) -> Result<()> {
+        let session = self.connected(&peer)?;
+        let env = Envelope::new(types::MIRROR_PC_OPTIONS, &options)?;
+        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+        Ok(())
+    }
+
+    /// Second screen (A-delta): tells the phone which orientation to hold
+    /// (`auto`, `portrait`, `landscape`) while viewing this PC's screen.
+    pub async fn mirror_pc_orient(&self, peer: DeviceId, orientation: &str) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::mirror::pc_orient(&self.shared, &session, orientation).await
+    }
+
     /// Stops showing a phone's screen or app window (`mirroring`), and
     /// tells the phone.
     pub async fn mirror_stop(&self, peer: DeviceId, mirroring: u32) {
         self.shared.stop_showing(&peer, mirroring);
+        if mirroring == crate::MIRROR_SCREEN {
+            // Second screen (A-delta): no open or view survives a stop.
+            lock(&self.shared.pc_opens).remove(&peer);
+            lock(&self.shared.pc_screen_views).remove(&peer);
+        }
         if let Ok(session) = self.connected(&peer) {
             let _ = crate::mirror::stop(&session, mirroring).await;
         }

@@ -1018,6 +1018,22 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // The phone's stylus on the PC's screen (A-delta): both sides take the
+    // pen variant of `mirror.input`, and the PC can inject a pen pointer.
+    FeatureDef {
+        id: "mirroring.pc_screen.pen",
+        group: FeatureGroup::Mirroring,
+        requires: &[
+            phone("mirror.pc", UPDATE),
+            phone("mirror.pc.pen", UPDATE),
+            desktop("mirror.pc", UPDATE),
+            desktop("mirror.pc.pen", UPDATE),
+            desktop("input.inject", UPDATE),
+            DeviceToggle("pc_mirror"),
+            DeviceToggle("remote_input"),
+        ],
+        partial: None,
+    },
     FeatureDef {
         id: "mirroring.control",
         group: FeatureGroup::Mirroring,
@@ -1418,6 +1434,21 @@ mod tests {
             &HashMap::from([("pc_mirror".to_owned(), true), ("remote_input".to_owned(), true)]),
         );
         assert_eq!(m_control.state("mirroring.pc_screen.control"), Some(FeatureState::Available));
+        // A pen needs the pen capability on both sides (A-delta): without it
+        // the feature is an app update away, not silently a finger.
+        assert!(matches!(m_control.state("mirroring.pc_screen.pen"), Some(FeatureState::Locked { .. })));
+        let mut pen_phone_caps = phone_caps.clone();
+        pen_phone_caps.push("mirror.pc.pen");
+        let phone_pen = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &pen_phone_caps);
+        let pc_pen_caps: &[&str] = &["mirror.pc", "mirror.pc.pen", "input.inject"];
+        let pc_pen =
+            facts(DeviceKind::Desktop, "windows", "10.0.26200", PowerLevel::NotApplicable, pc_pen_caps);
+        let m_pen = matrix_with(
+            &phone_pen,
+            &pc_pen,
+            &HashMap::from([("pc_mirror".to_owned(), true), ("remote_input".to_owned(), true)]),
+        );
+        assert_eq!(m_pen.state("mirroring.pc_screen.pen"), Some(FeatureState::Available));
 
         // An older phone that doesn't offer `mirror.pc` yet: an app update unlocks it.
         let old_phone = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, BASIC_PHONE);

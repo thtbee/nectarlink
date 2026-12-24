@@ -1737,6 +1737,32 @@
     <string name="chat_file_missing">Not on this device</string>
     <string name="chat_file_options">File options</string>
     <string name="timeline_filter_notes">Notes</string>
+    <string name="action_second_screen_pc">Second screen</string>
+    <string name="second_screen_title">Second screen</string>
+    <string name="second_screen_waiting_body">Start Second screen on %1$s, or wait here until it opens.</string>
+    <string name="second_screen_pc_offline">%1$s is offline. Connect to it and try again.</string>
+    <string name="second_screen_controls">Controls</string>
+    <string name="second_screen_orientation">Orientation</string>
+    <string name="second_screen_auto">Auto</string>
+    <string name="second_screen_portrait">Portrait</string>
+    <string name="second_screen_landscape">Landscape</string>
+    <string name="second_screen_fps">Frame rate</string>
+    <string name="second_screen_quality">Quality</string>
+    <string name="second_screen_smoother">Smoother</string>
+    <string name="second_screen_balanced">Balanced</string>
+    <string name="second_screen_sharper">Sharper</string>
+    <string name="second_screen_resolution">Resolution</string>
+    <string name="second_screen_fit">Fit</string>
+    <string name="second_screen_native">Native</string>
+    <string name="second_screen_scaled">Scaled</string>
+    <string name="second_screen_scale">Scale</string>
+    <string name="second_screen_input">Input</string>
+    <string name="second_screen_touch">Touch</string>
+    <string name="second_screen_pen">Pen</string>
+    <string name="second_screen_cursor">Show PC cursor</string>
+    <string name="second_screen_stay_awake">Keep phone awake</string>
+    <string name="second_screen_stop">Stop Second screen</string>
+    <string name="second_screen_close">Close</string>
 </resources>
 
 

@@ -1753,6 +1753,32 @@
     <string name="chat_file_missing">Nie ma go na tym urządzeniu</string>
     <string name="chat_file_options">Opcje pliku</string>
     <string name="timeline_filter_notes">Notatki</string>
+    <string name="action_second_screen_pc">Drugi ekran</string>
+    <string name="second_screen_title">Drugi ekran</string>
+    <string name="second_screen_waiting_body">Uruchom drugi ekran na %1$s lub poczekaj tutaj, aż się otworzy.</string>
+    <string name="second_screen_pc_offline">%1$s jest offline. Połącz się i spróbuj ponownie.</string>
+    <string name="second_screen_controls">Sterowanie</string>
+    <string name="second_screen_orientation">Orientacja</string>
+    <string name="second_screen_auto">Automatyczna</string>
+    <string name="second_screen_portrait">Pionowa</string>
+    <string name="second_screen_landscape">Pozioma</string>
+    <string name="second_screen_fps">Liczba klatek</string>
+    <string name="second_screen_quality">Jakość</string>
+    <string name="second_screen_smoother">Płynniejsza</string>
+    <string name="second_screen_balanced">Zrównoważona</string>
+    <string name="second_screen_sharper">Ostrzejsza</string>
+    <string name="second_screen_resolution">Rozdzielczość</string>
+    <string name="second_screen_fit">Dopasuj</string>
+    <string name="second_screen_native">Natywna</string>
+    <string name="second_screen_scaled">Skalowana</string>
+    <string name="second_screen_scale">Skala</string>
+    <string name="second_screen_input">Wejście</string>
+    <string name="second_screen_touch">Dotyk</string>
+    <string name="second_screen_pen">Pióro</string>
+    <string name="second_screen_cursor">Pokaż kursor PC</string>
+    <string name="second_screen_stay_awake">Nie usypiaj telefonu</string>
+    <string name="second_screen_stop">Zatrzymaj drugi ekran</string>
+    <string name="second_screen_close">Zamknij</string>
 </resources>
 
 

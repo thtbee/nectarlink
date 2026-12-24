@@ -8,7 +8,7 @@ This page explains every setting in the PC app (Windows and Linux) and the Andro
 
 ## Windows 11 App Settings
 
-On Windows, **Settings** uses a two-pane layout with 9 categories in the left navigation rail (or a scrollable top pill bar when the window is narrower than 680 pixels). Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`, while per-device permissions live in your local SQLite database (`nectarlink.db`).
+On Windows, **Settings** uses a two-pane layout with a category per feature area in the left navigation rail (or a scrollable top pill bar when the window is narrower than 680 pixels). Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`, while per-device permissions live in your local SQLite database (`nectarlink.db`).
 
 ---
 
@@ -92,7 +92,30 @@ Lists your paired phones (with a device selector pill bar at the top when more t
 
 ---
 
-### 4. Camera & Audio
+### 4. Second screen
+
+Shows this PC's screen on a paired phone, with the phone as the viewer. The same rows are on the **Second screen** page in the sidebar and in this section: both change the one set of per-phone options. **Share PC screen to phone** (`pc_mirror`) must be on for that phone in **Settings › Devices**; **Remote mouse, keyboard & Deck** (`remote_input`) is also needed for touch and pen.
+
+Open **Second screen** in the sidebar (or this section), pick the phone, then click **Start**. The phone opens a full-screen view, or shows a notification first when NectarLink is in the background. **Stop** ends it, and the **Sharing screen with …** pill in the PC title bar has its own **Stop**.
+
+| Setting | Options / Default | What It Does |
+| :--- | :--- | :--- |
+| **Mode** | `Duplicate` (default) | Mirrors the chosen monitor on the phone. `Extended` (a separate virtual display) is not available in this build. |
+| **Monitor** | `Primary display` (default), or any connected screen | Picks which screen to share. The list comes from Windows and updates when a monitor is added or removed. |
+| **Resolution** | `Fit phone` (default), `Native`, `Scaled` | Fits the phone's long edge, uses the monitor's own long edge, or uses **Scale**. |
+| **Scale** *(Scaled only)* | `25%` to `200%` (default `100%`) | Sets the percentage of the monitor's long edge. |
+| **Orientation** | `Auto` (default), `Portrait`, `Landscape` | Tells the phone how to hold the picture. `Auto` follows the phone. |
+| **Rotate now** | Button | Turns the phone's picture a quarter turn during a session. |
+| **Frame rate** | `30 fps`, `60 fps` (default), `120 fps` | How many frames per second the PC sends. 120 falls back to 60 with a message when the phone or PC can't keep up. |
+| **Quality** | `Smoother`, `Balanced` (default), `Sharper` | Chooses the bitrate: about 4, 8 or 12 Mbps. |
+| **Touch as mouse** | **On** (default) | Lets touch and drag on the phone move the PC's pointer. Needs **Remote mouse, keyboard & Deck**. |
+| **Pen pressure** | **On** (default) | Sends pen pressure and tilt where the phone and Windows support it. |
+| **PC cursor on phone** | **On** (default) | Includes this PC's cursor in the picture. |
+| **Keep phone awake** | **On** (default) | Keeps the phone's screen on while it shows the PC. |
+| **Remove virtual display when done** | Disabled in this build | Belongs to `Extended`, which is not available in this build. |
+| **Export** / **Import** | Buttons | Writes or reads a versioned JSON file with these options only. No device names, IDs, or keys are included. |
+
+### 5. Camera & Audio
 
 Configures **Phone as speaker**, call media pausing, the **NectarLink Webcam** virtual camera add-on, and live camera stream settings.
 
@@ -109,7 +132,7 @@ Configures **Phone as speaker**, call media pausing, the **NectarLink Webcam** v
 
 ---
 
-### 5. Notifications
+### 6. Notifications
 
 Configures Do Not Disturb synchronization, PC-to-phone notification forwarding, Windows Quiet Hours, and per-app notification rules.
 
@@ -122,7 +145,7 @@ Configures Do Not Disturb synchronization, PC-to-phone notification forwarding, 
 
 ---
 
-### 6. Files & Sync
+### 7. Files & Sync
 
 Configures File Explorer integration, PC folder sharing, LocalSend, voice recording output, and automatic folder synchronization.
 
@@ -137,7 +160,7 @@ Configures File Explorer integration, PC folder sharing, LocalSend, voice record
 
 ---
 
-### 7. Shortcuts & Rules
+### 8. Shortcuts & Rules
 
 Configures global Windows keyboard shortcuts and trigger-action automation rules.
 
@@ -156,7 +179,7 @@ Configures global Windows keyboard shortcuts and trigger-action automation rules
 
 ---
 
-### 8. Storage & Privacy
+### 9. Storage & Privacy
 
 Displays live item counts and disk usage for every local history store and cache, with individual **Clear** buttons and a master **Clear everything** action.
 
@@ -177,7 +200,7 @@ Displays live item counts and disk usage for every local history store and cache
 
 ---
 
-### 9. Connection & About
+### 10. Connection & About
 
 Provides network diagnostics, **Connect over mobile data**, Wake-on-LAN readiness, the local HTTP automation API, version info and logs. Updates have a section of their own.
 
@@ -198,7 +221,7 @@ Provides network diagnostics, **Connect over mobile data**, Wake-on-LAN readines
 
 ---
 
-### 10. Updates
+### 11. Updates
 
 The version and everything about updates, with when the PC last checked.
 

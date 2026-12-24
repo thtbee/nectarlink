@@ -51,6 +51,14 @@ pub struct ScreenCorners {
 
 impl Eq for ScreenCorners {}
 
+/// This phone's screen size and refresh rate, when known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct ScreenMetrics {
+    pub width: u32,
+    pub height: u32,
+    pub refresh: Option<u32>,
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct ScreenShape {
     #[uniffi(default = 1)]
@@ -811,6 +819,30 @@ pub enum Event {
     PcMirrorCaptureFailed {
         id: String,
     },
+    /// A paired PC requested to start Second screen on this phone.
+    PcScreenRequested {
+        id: String,
+        open: u64,
+        display: Option<u32>,
+        fps: u32,
+        max_size: u32,
+        bitrate: u32,
+        orientation: String,
+        touch: bool,
+        pen: bool,
+        cursor: bool,
+        stay_awake: bool,
+    },
+    /// A paired PC changed Second screen orientation.
+    PcScreenOrient {
+        id: String,
+        orientation: String,
+    },
+    /// The PC applied a phone's Second screen option change (new open
+    /// follows with the values it chose).
+    PcScreenOptions {
+        id: String,
+    },
     /// The persistent outgoing send queue changed.
     QueueChanged,
     /// Pending outgoing queue items were dropped because the peer was unpaired.
@@ -1343,6 +1375,30 @@ pub fn mirror_config(width: u32, height: u32, session: u32) -> Vec<u8> {
 #[uniffi::export]
 pub fn mirror_config_codec(codec: String, width: u32, height: u32, session: u32) -> Vec<u8> {
     core::MirrorConfig { codec, width, height, session }.to_cbor()
+}
+
+/// Options a phone changes on the PC's Second screen it is showing (only what
+/// is set changes).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PcScreenOptions {
+    /// `auto`, `portrait` or `landscape`.
+    pub orientation: Option<String>,
+    /// 30, 60 or 120.
+    pub fps: Option<u32>,
+    /// `smoother`, `balanced` or `sharper`.
+    pub quality: Option<String>,
+    /// `fit`, `native` or `scaled`.
+    pub resolution: Option<String>,
+    /// The longer side as a percentage of the monitor's, for `scaled`.
+    pub scale_pct: Option<u32>,
+    pub touch: Option<bool>,
+    pub pen: Option<bool>,
+    pub cursor: Option<bool>,
+    pub stay_awake: Option<bool>,
+    /// The phone's screen size and refresh rate for the virtual monitor.
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub refresh: Option<u32>,
 }
 
 /// What a PC asked to mirror, and how (docs/protocol/mirror.md).
@@ -2717,12 +2773,31 @@ impl Event {
             {
                 Event::PcMirrorCaptureFailed { id: device.to_string() }
             }
-            NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
+                       NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
+            NodeEvent::PcScreenRequested { device, open } => Event::PcScreenRequested {
+                id: device.to_string(),
+                open: open.open,
+                display: open.display,
+                fps: open.fps,
+                max_size: open.max_size,
+                bitrate: open.bitrate,
+                orientation: open.orientation,
+                touch: open.touch,
+                pen: open.pen,
+                cursor: open.cursor,
+                stay_awake: open.stay_awake,
+            },
+            NodeEvent::PcScreenOrient { device, orientation } => Event::PcScreenOrient {
+                id: device.to_string(),
+                orientation,
+            },
+            NodeEvent::PcScreenOptions { device, .. } => {
+                Event::PcScreenOptions { id: device.to_string() }
+            }
             NodeEvent::CameraCaptureRequested { .. }
             | NodeEvent::CameraCaptureReceived { .. }
             | NodeEvent::CameraCaptureCancelled { .. }
             | NodeEvent::PcMirrorRequested { .. }
-            | NodeEvent::PcScreenRequested { .. }
             // Shown on PCs only.
             | NodeEvent::MirrorNotice { .. }
             // A phone's microphone arrives on PCs only.
@@ -3002,6 +3077,8 @@ pub trait Platform: Send + Sync {
     /// A PC asked for contacts matching `query` (or all with phone numbers
     /// when null), favorites first then alphabetical, skipping `offset`.
     fn contacts(&self, query: Option<String>, offset: u32, limit: u32) -> Vec<Contact>;
+    /// This phone's screen size and refresh rate, when known.
+    fn screen_metrics(&self) -> Option<ScreenMetrics>;
     /// This phone's part of a problem report a paired PC is making: what it
     /// says about itself and its checks (`Reports.phone`).
     fn diag_facts(&self) -> Option<ReportDevice>;
@@ -3357,6 +3434,9 @@ impl core::Platform for PlatformAdapter {
     }
     fn mirror_volume_changed(&self, peer: &DeviceId, level: u8) {
         self.0.mirror_volume_changed(peer.to_string(), level);
+    }
+    fn screen_metrics(&self) -> Option<(u32, u32, Option<u32>)> {
+        self.0.screen_metrics().map(|m| (m.width, m.height, m.refresh))
     }
     fn mirror_input(&self, peer: &DeviceId, session: u32, input: core::MirrorInput) {
         self.0.mirror_input(peer.to_string(), session, input.into());
@@ -5070,6 +5150,7 @@ impl NectarlinkNode {
     /// Asks a paired PC to stream its screen to this phone (`mirror.start`, `session == 0`),
     /// or with `watch`, what that PC player plays, with its sound (Play on phone, after the
     /// PC offered it).
+    #[allow(clippy::too_many_arguments)]
     pub async fn start_pc_mirror(
         &self,
         pc_id: String,
@@ -5078,6 +5159,8 @@ impl NectarlinkNode {
         bitrate: u32,
         watch: Option<String>,
         display: Option<u32>,
+        open: Option<u64>,
+        cursor: bool,
     ) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
@@ -5093,8 +5176,35 @@ impl NectarlinkNode {
             watch,
             sound_only: false,
             display,
+            // Second screen: the PC's `mirror.pc.open` this view answers.
+            // Without it the PC takes this as a phone-started view.
+            open,
+            cursor,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
+    }
+
+    /// Asks a paired PC to change options of the Second screen this phone is
+    /// showing (only what is set changes). The PC answers `ok`, then starts a
+    /// fresh `mirror.pc.open` with the new values.
+    pub async fn set_pc_screen_options(&self, pc_id: String, options: PcScreenOptions) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        let options = core::MirrorPcOptions {
+            orientation: options.orientation,
+            fps: options.fps,
+            quality: options.quality,
+            resolution: options.resolution,
+            scale_pct: options.scale_pct,
+            touch: options.touch,
+            pen: options.pen,
+            cursor: options.cursor,
+            stay_awake: options.stay_awake,
+            width: options.width,
+            height: options.height,
+            refresh: options.refresh,
+        };
+        self.run(async move { Ok(node.mirror_pc_options(id, options).await?) }).await
     }
 
     /// A paired PC's screens, the main one first, to pick the one to view;

@@ -147,6 +147,83 @@ pub fn sane_mirror_fps(fps: u32) -> u32 {
     if matches!(fps, 30 | 60 | 90 | 120) { fps } else { 60 }
 }
 
+/// Second screen options are versioned on their own, so a backup from an
+/// older build can still be read (E3).
+pub const SECOND_SCREEN_SCHEMA: u32 = 1;
+/// What a Second screen backup file says it is, so another JSON file isn't
+/// mistaken for one.
+#[allow(dead_code)] // The Second screen page exports backups (D7).
+pub const SECOND_SCREEN_BACKUP_FORMAT: &str = "nectarlink.second-screen";
+/// Backups are a few hundred bytes; anything this big isn't one.
+#[allow(dead_code)] // The Second screen page exports backups (D7).
+pub const SECOND_SCREEN_BACKUP_MAX_BYTES: usize = 64 * 1024;
+/// Frame rates the PC offers for Second screen (D4): 30, 60 or 120.
+pub const SECOND_SCREEN_FPS: &[u32] = &[30, 60, 120];
+/// How the picture is sized for the phone (B3).
+pub const SECOND_SCREEN_RESOLUTIONS: &[&str] = &["fit", "native", "scaled"];
+/// Where the phone shows the picture (D2).
+pub const SECOND_SCREEN_ORIENTATIONS: &[&str] = &["auto", "portrait", "landscape"];
+/// Scaled resolution is a percentage of the monitor's long edge.
+pub const SECOND_SCREEN_SCALE_MIN: u32 = 25;
+pub const SECOND_SCREEN_SCALE_MAX: u32 = 400;
+
+fn default_second_screen_fps() -> u32 {
+    60
+}
+
+fn default_second_screen_quality() -> String {
+    "balanced".into()
+}
+
+fn default_second_screen_resolution() -> String {
+    "fit".into()
+}
+
+fn default_second_screen_orientation() -> String {
+    "auto".into()
+}
+
+fn default_second_screen_scale() -> u32 {
+    100
+}
+
+/// A frame rate Second screen asks the PC encoder for: 30, 60 or 120 (60
+/// otherwise). 120 still falls back to 60 on the host when the encoder or the
+/// phone can't keep up (B2, D4).
+pub fn sane_second_screen_fps(fps: u32) -> u32 {
+    if SECOND_SCREEN_FPS.contains(&fps) { fps } else { default_second_screen_fps() }
+}
+
+fn sane_second_screen_quality(quality: &str) -> String {
+    match crate::mirror::Quality::parse(quality) {
+        crate::mirror::Quality::Sharper => "sharper".into(),
+        crate::mirror::Quality::Smoother => "smoother".into(),
+        _ => default_second_screen_quality(),
+    }
+}
+
+fn sane_second_screen_resolution(resolution: &str) -> String {
+    let resolution = resolution.trim().to_ascii_lowercase();
+    if SECOND_SCREEN_RESOLUTIONS.contains(&resolution.as_str()) {
+        resolution
+    } else {
+        default_second_screen_resolution()
+    }
+}
+
+fn sane_second_screen_orientation(orientation: &str) -> String {
+    let orientation = orientation.trim().to_ascii_lowercase();
+    if SECOND_SCREEN_ORIENTATIONS.contains(&orientation.as_str()) {
+        orientation
+    } else {
+        default_second_screen_orientation()
+    }
+}
+
+fn sane_second_screen_scale(scale: u32) -> u32 {
+    scale.clamp(SECOND_SCREEN_SCALE_MIN, SECOND_SCREEN_SCALE_MAX)
+}
+
 fn default_island_position() -> String {
     "center".into()
 }
@@ -623,6 +700,212 @@ pub fn set_window_geometry(
     );
 }
 
+/// The options chosen for one phone on the Second screen page (D2–D6), saved
+/// by device ID like the existing per-device switches. Options only: nothing
+/// here identifies the phone or holds a key.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SecondScreenDeviceSettings {
+    /// 30, 60 or 120 (D4).
+    #[serde(default = "default_second_screen_fps")]
+    pub fps: u32,
+    /// "balanced", "sharper" or "smoother".
+    #[serde(default = "default_second_screen_quality")]
+    pub quality: String,
+    /// "fit" (the phone's long edge), "native" (the monitor's) or "scaled".
+    #[serde(default = "default_second_screen_resolution")]
+    pub resolution: String,
+    /// The percentage of the monitor's long edge, used only with "scaled".
+    #[serde(default = "default_second_screen_scale")]
+    pub scale_pct: u32,
+    /// "auto", "portrait" or "landscape".
+    #[serde(default = "default_second_screen_orientation")]
+    pub orientation: String,
+    /// Touch and drag move the PC's mouse.
+    pub touch: bool,
+    /// The pen sends pressure and tilt.
+    pub pen: bool,
+    /// The PC's cursor is part of the picture.
+    pub cursor: bool,
+    /// Keep the phone's screen on while it shows the PC.
+    pub stay_awake: bool,
+    /// Extended only (G): remove the virtual display on exit.
+    pub remove_virtual_display: bool,
+}
+
+impl Default for SecondScreenDeviceSettings {
+    fn default() -> Self {
+        SecondScreenDeviceSettings {
+            fps: default_second_screen_fps(),
+            quality: default_second_screen_quality(),
+            resolution: default_second_screen_resolution(),
+            scale_pct: default_second_screen_scale(),
+            orientation: default_second_screen_orientation(),
+            touch: true,
+            pen: true,
+            cursor: true,
+            stay_awake: true,
+            remove_virtual_display: true,
+        }
+    }
+}
+
+impl SecondScreenDeviceSettings {
+    /// Everything within its bounds, so a hand-edited file can't ask an
+    /// encoder for a frame rate or scale it refuses.
+    pub fn sanitized(mut self) -> Self {
+        // Display IDs are 0-based (`win::displays`), so 0 is the primary
+        // screen and must stay valid.
+        self.fps = sane_second_screen_fps(self.fps);
+        self.quality = sane_second_screen_quality(&self.quality);
+        self.resolution = sane_second_screen_resolution(&self.resolution);
+        self.scale_pct = sane_second_screen_scale(self.scale_pct);
+        self.orientation = sane_second_screen_orientation(&self.orientation);
+        self
+    }
+}
+
+/// The exported backup: the options only, never device IDs, names or keys
+/// (D3, D7).
+#[allow(dead_code)] // The Second screen page exports backups (D7).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecondScreenBackup {
+    /// Always [`SECOND_SCREEN_BACKUP_FORMAT`], so another JSON file isn't
+    /// taken for a backup.
+    pub format: String,
+    pub schema: u32,
+    pub options: SecondScreenDeviceSettings,
+}
+
+#[allow(dead_code)] // The Second screen page reads and writes these (D2a).
+impl SecondScreenDeviceSettings {
+    /// A versioned JSON file with just these options.
+    pub fn to_backup_json(&self) -> String {
+        let backup = SecondScreenBackup {
+            format: SECOND_SCREEN_BACKUP_FORMAT.to_owned(),
+            schema: SECOND_SCREEN_SCHEMA,
+            options: self.clone().sanitized(),
+        };
+        serde_json::to_string_pretty(&backup).unwrap_or_default()
+    }
+
+    /// Reads a backup made by [`Self::to_backup_json`]. Anything unknown in
+    /// the file is ignored, so a newer file still loads what it understands.
+    pub fn from_backup_json(text: &str) -> Result<SecondScreenDeviceSettings, String> {
+        if text.len() > SECOND_SCREEN_BACKUP_MAX_BYTES {
+            return Err("this file is too big to be a Second screen backup".to_owned());
+        }
+        let backup: SecondScreenBackup =
+            serde_json::from_str(text).map_err(|e| format!("invalid Second screen backup: {e}"))?;
+        if backup.format != SECOND_SCREEN_BACKUP_FORMAT {
+            return Err("this isn't a Second screen backup".to_owned());
+        }
+        if backup.schema > SECOND_SCREEN_SCHEMA {
+            return Err(format!(
+                "this backup was made by a newer version of NectarLink (schema {}; this build reads {}); update the app to import it",
+                backup.schema, SECOND_SCREEN_SCHEMA
+            ));
+        }
+        if backup.schema == 0 {
+            return Err("this Second screen backup has an invalid schema".to_owned());
+        }
+        Ok(backup.options.sanitized())
+    }
+}
+
+/// All Second screen options, by device ID (E3). A phone not in the map gets
+/// the defaults, so a newly paired phone starts from a safe state. A
+/// `BTreeMap` keeps the saved file stable from one run to the next.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SecondScreenSettings {
+    pub schema: u32,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub per_device: std::collections::BTreeMap<String, SecondScreenDeviceSettings>,
+}
+
+impl Default for SecondScreenSettings {
+    fn default() -> Self {
+        SecondScreenSettings { schema: SECOND_SCREEN_SCHEMA, per_device: std::collections::BTreeMap::new() }
+    }
+}
+
+#[allow(dead_code)] // The Second screen page reads and writes these (D2a).
+impl SecondScreenSettings {
+    pub fn for_device(&self, device: &str) -> SecondScreenDeviceSettings {
+        self.per_device.get(device).cloned().unwrap_or_default()
+    }
+
+    pub fn set_device(&mut self, device: impl Into<String>, options: SecondScreenDeviceSettings) {
+        let device = device.into();
+        let device = device.trim();
+        if !device.is_empty() {
+            self.per_device.insert(device.to_owned(), options.sanitized());
+        }
+    }
+
+    /// Changes one phone's options in place, creating them from the defaults
+    /// the first time.
+    pub fn update_device(&mut self, device: &str, change: impl FnOnce(&mut SecondScreenDeviceSettings)) {
+        let mut options = self.for_device(device);
+        change(&mut options);
+        self.set_device(device, options);
+    }
+
+    /// Forgets a phone that was unpaired: its options don't come back if a
+    /// different phone later gets the same ID.
+    pub fn remove_device(&mut self, device: &str) {
+        self.per_device.remove(device.trim());
+    }
+
+    pub fn sanitized(mut self) -> Self {
+        self.schema = SECOND_SCREEN_SCHEMA;
+        self.per_device = std::mem::take(&mut self.per_device)
+            .into_iter()
+            .filter_map(|(device, options)| {
+                let device = device.trim();
+                (!device.is_empty()).then(|| (device.to_owned(), options.sanitized()))
+            })
+            .collect();
+        self
+    }
+}
+
+static SECOND_SCREEN: std::sync::OnceLock<std::sync::Mutex<SecondScreenSettings>> =
+    std::sync::OnceLock::new();
+
+fn second_screen_lock() -> &'static std::sync::Mutex<SecondScreenSettings> {
+    SECOND_SCREEN.get_or_init(|| std::sync::Mutex::new(SecondScreenSettings::default()))
+}
+
+/// The live Second screen options. The QML singleton reads this; the settings
+/// file is written from it.
+pub fn second_screen_settings() -> SecondScreenSettings {
+    second_screen_lock().lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_second_screen_settings(settings: SecondScreenSettings) {
+    *second_screen_lock().lock().unwrap_or_else(|e| e.into_inner()) = settings.sanitized();
+}
+
+/// Removes a phone's Second screen options when it's unpaired, from memory and
+/// from the settings file.
+pub fn forget_second_screen_device(device: &str) {
+    let device = device.trim().to_owned();
+    if device.is_empty() {
+        return;
+    }
+    second_screen_lock().lock().unwrap_or_else(|e| e.into_inner()).remove_device(&device);
+    let dir = crate::core_host::host().data_dir.clone();
+    let _ = std::thread::Builder::new().name("forget-second-screen".into()).spawn(move || {
+        // Read and written under one lock, so a save can't put it back.
+        if let Err(e) = Settings::update(&dir, |settings| settings.second_screen.remove_device(&device)) {
+            tracing::warn!(error = %e, "can't forget a phone's Second screen settings");
+        }
+    });
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -865,6 +1148,10 @@ pub struct Settings {
     /// Frames per second for mirroring and app windows: 30, 60, 90 or 120.
     #[serde(default = "default_mirror_fps", alias = "mirror_fps")]
     pub mirror_fps: u32,
+    /// Second screen options, by device ID (E3). Separate from `mirror_fps`
+    /// and `mirror_quality`, which are for the phone → PC direction.
+    #[serde(default)]
+    pub second_screen: SecondScreenSettings,
     /// Send the PC's clipboard to the phone when control moves to it: the mouse
     /// enters the phone's window, or a remote control session starts.
     #[serde(default = "default_true", alias = "flow_follow_clipboard")]
@@ -1095,6 +1382,7 @@ impl Default for Settings {
             notification_history_days: 1,
             mirror_quality: String::new(),
             mirror_fps: 60,
+            second_screen: SecondScreenSettings::default(),
             flow_follow_clipboard: true,
             phone_beside: String::new(),
             phone_beside_side: String::new(),
@@ -1152,6 +1440,7 @@ impl Settings {
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
         self.window_height = self.window_height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
+        self.second_screen = std::mem::take(&mut self.second_screen).sanitized();
         if self.window_x.is_none() || self.window_y.is_none() {
             self.window_x = None;
             self.window_y = None;
@@ -1184,6 +1473,7 @@ impl Settings {
         crate::state::set_history_days(self.notification_history_days);
         set_mirror_quality(&self.mirror_quality);
         set_mirror_fps(self.mirror_fps);
+        set_second_screen_settings(self.second_screen.clone());
         set_flow_follow_clipboard(self.flow_follow_clipboard);
         set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
@@ -1375,6 +1665,112 @@ mod tests {
         assert!(answered.star_prompt_done);
     }
 
+    #[test]
+    fn second_screen_defaults_and_per_device_options() {
+        let mut settings = SecondScreenSettings::default();
+        let defaults = settings.for_device("phone-a");
+        assert_eq!(defaults.fps, 60);
+        assert_eq!(defaults.quality, "balanced");
+        assert_eq!(defaults.resolution, "fit");
+        assert_eq!(defaults.orientation, "auto");
+        assert!(defaults.touch && defaults.pen && defaults.cursor && defaults.stay_awake);
+        assert!(defaults.remove_virtual_display);
+        assert_eq!(defaults.scale_pct, 100);
+
+        settings.update_device("phone-a", |options| {
+            options.fps = 120;
+            options.resolution = "scaled".into();
+            options.scale_pct = 75;
+        });
+        assert_eq!(settings.for_device("phone-a").fps, 120);
+        assert_eq!(settings.for_device("phone-a").scale_pct, 75);
+        // Another phone keeps its own defaults.
+        assert_eq!(settings.for_device("phone-b").fps, 60);
+        // Unpairing forgets the phone's options.
+        settings.remove_device("phone-a");
+        assert_eq!(settings.for_device("phone-a"), SecondScreenDeviceSettings::default());
+        // An empty key is not a device.
+        settings.set_device("  ", SecondScreenDeviceSettings::default());
+        assert!(settings.per_device.keys().all(|id| !id.trim().is_empty()));
+    }
+
+    #[test]
+    fn second_screen_sanitizes_values_from_a_hand_edited_file() {
+        let options = SecondScreenDeviceSettings {
+            fps: 144,
+            quality: "ultra".into(),
+            resolution: "Tiny".into(),
+            scale_pct: 900,
+            orientation: "sideways".into(),
+            ..SecondScreenDeviceSettings::default()
+        }
+        .sanitized();
+        assert_eq!(options.fps, 60);
+        assert_eq!(options.quality, "balanced");
+        assert_eq!(options.resolution, "fit");
+        assert_eq!(options.orientation, "auto");
+        assert_eq!(options.scale_pct, SECOND_SCREEN_SCALE_MAX);
+
+        let too_small =
+            SecondScreenDeviceSettings { scale_pct: 10, ..SecondScreenDeviceSettings::default() }.sanitized();
+        assert_eq!(too_small.scale_pct, SECOND_SCREEN_SCALE_MIN);
+    }
+
+    #[test]
+    fn second_screen_backup_has_options_but_no_device_id() {
+        let mut settings = SecondScreenSettings::default();
+        settings.update_device("0123abcd", |options| {
+            options.fps = 120;
+            options.pen = false;
+            options.resolution = "scaled".into();
+            options.scale_pct = 90;
+        });
+        let options = settings.for_device("0123abcd");
+        let json = options.to_backup_json();
+        assert!(json.contains("\"format\": \"nectarlink.second-screen\""));
+        assert!(json.contains("\"schema\": 1"));
+        assert!(json.contains("\"fps\": 120"));
+        assert!(!json.contains("0123abcd"));
+        assert!(!json.contains("perDevice"));
+        assert!(!json.contains("device"));
+
+        let imported = SecondScreenDeviceSettings::from_backup_json(&json).unwrap();
+        assert_eq!(imported, options.sanitized());
+        assert_eq!(imported.scale_pct, 90);
+
+        assert!(SecondScreenDeviceSettings::from_backup_json("not json").is_err());
+        assert!(
+            SecondScreenDeviceSettings::from_backup_json(
+                r#"{"format":"nectarlink.second-screen","schema":99,"options":{}}"#
+            )
+            .unwrap_err()
+            .contains("newer version")
+        );
+        assert!(
+            SecondScreenDeviceSettings::from_backup_json(
+                r#"{"format":"something-else","schema":1,"options":{}}"#
+            )
+            .is_err()
+        );
+        // Values are sanitized after import too.
+        let imported = SecondScreenDeviceSettings::from_backup_json(
+            r#"{"format":"nectarlink.second-screen","schema":1,"options":{"fps":999}}"#,
+        )
+        .unwrap();
+        assert_eq!(imported.fps, 60);
+        // A file too big to be a backup is refused before parsing.
+        let huge = " ".repeat(SECOND_SCREEN_BACKUP_MAX_BYTES + 1);
+        assert!(SecondScreenDeviceSettings::from_backup_json(&huge).is_err());
+    }
+
+    #[test]
+    fn an_older_settings_file_still_loads() {
+        let settings: Settings = serde_json::from_str(r#"{"theme":"bloom","mirrorFps":120}"#).unwrap();
+        assert_eq!(settings.second_screen.schema, SECOND_SCREEN_SCHEMA);
+        assert!(settings.second_screen.per_device.is_empty());
+        assert_eq!(settings.mirror_fps, 120);
+    }
+
     #[cfg(unix)]
     #[test]
     fn settings_and_token_files_are_private() {
@@ -1484,6 +1880,7 @@ mod tests {
             notification_history_days: 7,
             mirror_quality: "sharper".into(),
             mirror_fps: 120,
+            second_screen: SecondScreenSettings::default(),
             flow_follow_clipboard: false,
             phone_beside: String::new(),
             phone_beside_side: String::new(),

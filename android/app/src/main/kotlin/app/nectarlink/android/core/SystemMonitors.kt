@@ -47,6 +47,7 @@ import app.nectarlink.core.Battery
 import app.nectarlink.core.DeviceInfo
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.ScreenCorners
+import app.nectarlink.core.ScreenMetrics
 import app.nectarlink.core.ScreenRect
 import app.nectarlink.core.ScreenShape
 import java.util.Locale
@@ -186,6 +187,26 @@ fun deviceInfo(context: Context, activeMediaColor: UInt? = null): DeviceInfo {
 private fun installId(context: Context): String? = runCatching {
     Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
         ?.let { app.nectarlink.core.installIdFrom(it) }
+}.getOrNull()
+
+/**
+ * Measures the current display size in pixels (as rotated) and refresh rate
+ * in Hz, sent to a PC for its virtual monitor.
+ */
+fun measureScreenMetrics(context: Context): ScreenMetrics? = runCatching {
+    val dm = context.getSystemService(DisplayManager::class.java)
+        ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return null
+    val metrics = DisplayMetrics()
+    @Suppress("DEPRECATION")
+    dm.getRealMetrics(metrics)
+    val width = metrics.widthPixels
+    val height = metrics.heightPixels
+    if (width <= 0 || height <= 0) return null
+    val rate = dm.refreshRate
+    val refresh = rate
+        .takeIf { it.isFinite() && it > 0f }
+        ?.let { kotlin.math.round(it).toInt().coerceIn(1, 360) }
+    ScreenMetrics(width.toUInt(), height.toUInt(), refresh?.toUInt())
 }.getOrNull()
 
 /**

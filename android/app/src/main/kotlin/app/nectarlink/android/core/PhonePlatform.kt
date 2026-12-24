@@ -55,6 +55,7 @@ import app.nectarlink.core.NotificationFailure
 import app.nectarlink.core.Platform
 import app.nectarlink.core.PointerPosition
 import app.nectarlink.core.PointerScreen
+import app.nectarlink.core.ScreenMetrics
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageReadFile
 import app.nectarlink.core.StorageWriteDone
@@ -223,6 +224,8 @@ internal class PhonePlatform(
     override fun mirrorSoundRequested(pcId: String, on: Boolean) = MirrorService.setSound(pcId, on)
 
     override fun mirrorVolumeChanged(pcId: String, level: UByte) = PcSoundVolume.fromPc(context, pcId, level.toInt())
+
+    override fun screenMetrics(): ScreenMetrics? = measureScreenMetrics(context)
 
     override fun mirrorRotateRequested(pcId: String, landscape: Boolean) = MirrorService.rotate(pcId, landscape)
 

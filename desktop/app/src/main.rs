@@ -918,6 +918,9 @@ fn main() -> ExitCode {
     deck::init(&data_dir);
     let settings = settings::Settings::load(&data_dir);
     settings.apply_runtime();
+    // A virtual monitor left by a crash goes before anything can stream.
+    #[cfg(windows)]
+    win::virtual_display::cleanup_orphan();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
     clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
@@ -1094,6 +1097,8 @@ fn main() -> ExitCode {
     mirror::stop_decoders();
     pc_audio_stream::set_enabled(false);
     pc_mirror::stop_all();
+    #[cfg(windows)]
+    win::virtual_display::shutdown();
     photos::clear_shared_files();
     local_api::stop();
     agents::stop();

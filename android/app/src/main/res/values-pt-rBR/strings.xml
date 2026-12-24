@@ -1736,6 +1736,32 @@
     <string name="chat_file_missing">Não está neste dispositivo</string>
     <string name="chat_file_options">Opções do arquivo</string>
     <string name="timeline_filter_notes">Notas</string>
+    <string name="action_second_screen_pc">Segunda tela</string>
+    <string name="second_screen_title">Segunda tela</string>
+    <string name="second_screen_waiting_body">Inicie a segunda tela em %1$s ou aguarde aqui até que ela abra.</string>
+    <string name="second_screen_pc_offline">%1$s está offline. Conecte-se e tente novamente.</string>
+    <string name="second_screen_controls">Controles</string>
+    <string name="second_screen_orientation">Orientação</string>
+    <string name="second_screen_auto">Automática</string>
+    <string name="second_screen_portrait">Retrato</string>
+    <string name="second_screen_landscape">Paisagem</string>
+    <string name="second_screen_fps">Taxa de quadros</string>
+    <string name="second_screen_quality">Qualidade</string>
+    <string name="second_screen_smoother">Mais fluida</string>
+    <string name="second_screen_balanced">Equilibrada</string>
+    <string name="second_screen_sharper">Mais nítida</string>
+    <string name="second_screen_resolution">Resolução</string>
+    <string name="second_screen_fit">Ajustar</string>
+    <string name="second_screen_native">Nativa</string>
+    <string name="second_screen_scaled">Escalonada</string>
+    <string name="second_screen_scale">Escala</string>
+    <string name="second_screen_input">Entrada</string>
+    <string name="second_screen_touch">Toque</string>
+    <string name="second_screen_pen">Caneta</string>
+    <string name="second_screen_cursor">Mostrar cursor do PC</string>
+    <string name="second_screen_stay_awake">Manter o telefone ativo</string>
+    <string name="second_screen_stop">Parar segunda tela</string>
+    <string name="second_screen_close">Fechar</string>
 </resources>
 
 

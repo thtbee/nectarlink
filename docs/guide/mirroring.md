@@ -14,7 +14,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 | **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Permissions › Control from your PC**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, XInput gamepad passthrough, and stylus pressure/tilt. |
 | **Turn off physical phone screen while mirroring** | `Elevated` power level. |
 | **Phone apps in individual PC windows (`app window`)** | `Elevated` power level on Android 11 or newer. |
-| **Reverse mirroring (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Devices** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. Controlling the PC from the reverse-mirror view also requires **Remote mouse, keyboard & Deck** (`remote_input`, off by default). |
+| **Reverse mirroring / Second screen (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Devices** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. The PC can also start it from **Second screen** in the sidebar. Controlling the PC from that view also requires **Remote mouse, keyboard & Deck** (`remote_input`, off by default). |
 
 ## Step-by-Step Use
 
@@ -79,15 +79,24 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 
 On phones that support a desktop launcher layout on secondary displays (such as Samsung DeX or Android 14+ Desktop Mode), you can launch a 16:9 desktop workspace in a window on your PC from the mirroring menu (`Elevated`).
 
-### Reverse Mirroring: Viewing Your PC Screen on Your Phone
+### Second Screen: Viewing Your PC Screen on Your Phone
 
-You can also view (and optionally control) your PC's desktop from your phone:
+The same feature starts from either side. The phone can ask to view the PC, and the PC can send its screen to the phone from **Second screen**.
+
+#### Starting from the PC
+
+1. Open **Second screen** in the PC sidebar (or **Settings › Second screen**), pick the phone, and choose the monitor, resolution, frame rate, quality, orientation and input options.
+2. Click **Start**. If the phone app is open, the view opens right away; if NectarLink is in the background, the phone shows a notification first. The phone answers **BUSY** when it is already showing a Second screen or sharing its own screen. A phone with an older app says it needs an update.
+3. Use **Stop** in the **Connection** card, **Rotate now** under **Display**, or the **Sharing screen with …** pill in the PC title bar to end or turn the view.
+4. The same options are in **Settings › Second screen**. Changes apply the next time a session starts.
+
+#### Starting from the phone
 
 1. On your phone, open **NectarLink** and tap **View PC screen** under **Screen, Camera & Input** (or open the **Control PC** screen and switch to the screen view).
 2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Devices**). If it is not already enabled for your phone, your PC displays a modal consent prompt asking whether to **Not now**, **Allow** (for this session only, cleared automatically on disconnect), or **Allow for this device** (enables **Share PC screen to phone** for that phone).
-3. **Sharing indicator**: Throughout any active reverse-mirroring session, the PC window's title bar shows a live pill (**Sharing screen with `<Phone>`**) with a **Stop** button.
-4. **Input Gating**: Viewing the PC screen from your phone is read-only unless you have also enabled **Remote mouse, keyboard & Deck** (`remote_input`) for that phone on your PC.
-5. **Primary display**: The phone sees the PC's primary display. On a PC with several monitors, the others are not shared. To share a different monitor, make it the primary display in Windows **Settings › System › Display**.
+3. **Sharing indicator**: Throughout any active session, the PC window's title bar shows a live pill (**Sharing screen with `<Phone>`**) with a **Stop** button.
+4. **Input Gating**: Viewing the PC screen from your phone is read-only unless you have also enabled **Remote mouse, keyboard & Deck** (`remote_input`) for that phone on your PC. Touch, pen and the PC cursor are then controlled by the same options as on the **Second screen** page.
+5. **Monitor**: By default the phone sees the PC's primary display. On a PC with several monitors, pick another one under **Monitor** on the **Second screen** page, or ask for it from the phone; NectarLink shares the screen that was chosen (`mirror.displays`).
 6. **Slow connections**: On a slow link (mobile data through the relay), the PC lowers the video bitrate until the picture flows smoothly, and raises it again once the link recovers.
 
 On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for HEVC when all active displays are on NVIDIA and GStreamer provides the required plugins (including `cudaupload` and `nvh265enc`). If the path cannot start or stops producing frames, NectarLink falls back to regular capture. No setting is required. For troubleshooting, restart NectarLink with `NECTARLINK_DISABLE_WAYLAND_NVENC=1` to skip this path.
@@ -98,8 +107,9 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 - **Frame rate** (`Settings › Camera & Audio`, default: **60**): How many pictures a second the phone sends for screen mirroring and app windows. **90** and **120** are smoother where the phone's screen refreshes that fast, and use more battery and Wi-Fi; **30** is easier on both. Over mobile data through the relay it stays at most 60.
 - **Pin an app to the taskbar** (Windows): right-click an app window's taskbar button and pick **Pin to taskbar**. The pinned icon opens that app in a window, starting NectarLink first if it isn't running.
 - **Dark picture** (the moon button on a mirroring or app window): Swaps light and dark in the picture, for apps with no dark mode of their own, such as a white map. Colors keep their hue. It's remembered for each app and for the phone's screen.
+- **Second screen** (`Settings › Second screen`, or the **Second screen** page): Chooses the monitor, resolution (Fit phone / Native / Scaled), orientation, frame rate, quality, touch, pen, cursor and stay-awake options for showing this PC on the phone. Settings and the page share the same per-phone options; changes apply the next time a session starts.
 - **Screen mirroring** (`Settings › Devices` on PC, default: **On**): Allows your PC and phone to start phone-to-PC screen mirroring and `app window` sessions.
-- **Share PC screen to phone** (`Settings › Devices` on PC, default: **Off**): Allows the selected phone to view this PC's screen without showing the one-time consent dialog each time.
+- **Share PC screen to phone** (`Settings › Devices` on PC, default: **Off**): Allows the selected phone to view this PC's screen, from the phone or from the PC's **Second screen** page, without showing the one-time consent dialog each time.
 - **Remote mouse, keyboard & Deck** (`Settings › Devices` on PC, default: **Off**): Allows the selected phone to send touch/mouse clicks and keystrokes to this PC (including during reverse mirroring).
 - **Use your PC's mouse and keyboard** (`Settings › Permissions › Control from your PC` on Android): Opens Android Accessibility settings to enable or disable `Assist` mode.
 - **Elevated** (`Settings › Permissions › Control from your PC` on Android): Guides you through setting up or turning off `Elevated` mode.
@@ -115,3 +125,7 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 - **`FLAG_SECURE` Protected Content**: Android apps that set the `FLAG_SECURE` window flag (such as banking apps, password managers, and DRM-protected video streaming apps like Netflix) render black inside `Standard` and `Assist` `MediaProjection` streams by Android OS design.
 - **Audio Capture Rules and `REMOTE_SUBMIX`**: Standard Android 10+ `AudioPlaybackCapture` captures apps that allow playback capture (`USAGE_MEDIA`, `USAGE_GAME`). Apps that opt out of playback capture in their manifest cannot be captured at `Standard` or `Assist`. At `Elevated`, NectarLink attempts internal audio capture via `REMOTE_SUBMIX` (`UID 2000`), which works on AOSP/Pixel builds but may be blocked by custom SELinux policies on some OEM ROMs (falling back automatically to standard playback capture).
 - **UHID Kernel/SELinux Access**: The virtual gamepad at `Elevated` opens `/dev/uhid` as `shell` (`UID 2000`). On OEM ROMs whose SELinux policy denies `shell` access to `/dev/uhid`, NectarLink falls back automatically to standard Android `InputManager` key and motion injection.
+
+## Credits
+
+The idea of using a phone as a second screen for a PC inspired this feature; the implementation is NectarLink's own. Thanks to the SlothMon project for the inspiration.

@@ -308,6 +308,12 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't share photos".into())
     }
 
+    /// This phone's screen size in pixels and refresh rate in Hz, when it
+    /// knows it (sent to a PC in the `mirror.pc.open` answer).
+    fn screen_metrics(&self) -> Option<(u32, u32, Option<u32>)> {
+        None
+    }
+
     /// Where a phone's screen (`session` 0, with its sound) or app window
     /// goes on this PC, when it starts streaming (after
     /// [`Node::mirror_start`](crate::Node::mirror_start)). `None` refuses

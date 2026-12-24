@@ -10,6 +10,15 @@ Item {
     id: page
     property bool active: false
     property string currentSection: "appearance"
+    // The phone picked in the sidebar, so Second screen options here match the
+    // Second screen page (E2).
+    property string deviceId
+    property string deviceName
+
+    onDeviceIdChanged: {
+        if ((page.deviceId || "").length > 0 && SecondScreen.deviceId !== page.deviceId)
+            SecondScreen.setSelectedDevice(page.deviceId)
+    }
 
     // ---- Search (#522): every row's title and description, in every section ----
     property string searchQuery: ""
@@ -96,6 +105,7 @@ Item {
         { id: "appearance", title: qsTr("Appearance"), icon: Icons.palette, subtitle: qsTr("Theme, mode & colors") },
         { id: "general", title: qsTr("General"), icon: Icons.laptop, subtitle: qsTr("Startup, clipboard & desktop") },
         { id: "devices", title: qsTr("Devices"), icon: Icons.phone, subtitle: qsTr("Paired phones & permissions") },
+        { id: "second_screen", title: qsTr("Second screen"), icon: Icons.window, subtitle: qsTr("Your PC on your phone") },
         { id: "install_phone", title: qsTr("Install on a phone"), icon: Icons.usb, subtitle: qsTr("The phone app, over a USB cable") },
         { id: "camera_audio", title: qsTr("Camera & Audio"), icon: Icons.video, subtitle: qsTr("Webcam, speaker & calls") },
         { id: "notifications", title: qsTr("Notifications"), icon: Icons.bell, subtitle: qsTr("Do not disturb & app rules") },
@@ -2301,7 +2311,59 @@ Item {
             }
 
             // ================================================================
-            // 4. CAMERA & AUDIO
+            // 4. SECOND SCREEN
+            // ================================================================
+            Column {
+                readonly property string settingsSection: "second_screen"
+                visible: page.currentSection === "second_screen"
+                width: visible ? parent.width : 0
+                spacing: Theme.gutter
+
+                Txt {
+                    width: parent.width
+                    visible: (page.deviceName || "").length > 0
+                    role: "body"
+                    muted: true
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Second screen options for %1.").arg(page.deviceName)
+                }
+
+                Card {
+                    width: parent.width
+                    visible: (SecondScreen.deviceId || "").length === 0
+
+                    Column {
+                        width: parent.width
+                        spacing: Theme.gutter
+
+                        Txt { width: parent.width; role: "title"; text: qsTr("No phone paired"); wrapMode: Text.WordWrap }
+                        Txt { width: parent.width; role: "body"; muted: true; wrapMode: Text.WordWrap; text: qsTr("Pair a phone to use it as a second screen for this PC.") }
+                        Row {
+                            spacing: Theme.space(2)
+                            Button { text: qsTr("Pair a phone"); onClicked: page.pairRequested() }
+                        }
+                    }
+                }
+
+                // The same rows as the Second screen page; both read and write
+                // the one SecondScreen singleton. Loaded only while the section
+                // is open, so the other sections never build these rows.
+                Loader {
+                    id: secondScreenOptions
+                    width: parent.width
+                    visible: active
+                    active: page.currentSection === "second_screen" && (SecondScreen.deviceId || "").length > 0
+                    sourceComponent: Component {
+                        SecondScreenOptions {
+                            width: secondScreenOptions.width
+                            onSettingsRequested: (target) => { page.currentSection = "devices" }
+                        }
+                    }
+                }
+            }
+
+            // ================================================================
+            // 5. CAMERA & AUDIO
             // ================================================================
             Column {
                 readonly property string settingsSection: "camera_audio"

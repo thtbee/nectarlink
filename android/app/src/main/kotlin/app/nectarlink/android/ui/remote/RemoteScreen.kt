@@ -128,6 +128,23 @@ import kotlinx.coroutines.delay
 
 enum class RemoteMode { Touchpad, AirMouse, Presentation, Screen }
 
+/**
+ * A Second screen the PC asked this phone to show: the screen to view, the
+ * open that answers the PC's request, and the orientation to hold it in.
+ */
+data class SecondScreenLaunch(
+    val display: Int?,
+    val open: ULong,
+    val orientation: String,
+    val fps: Int = 60,
+    val maxSize: Int = 1280,
+    val bitrate: Int = 8_000_000,
+    val touch: Boolean = true,
+    val pen: Boolean = true,
+    val cursor: Boolean = false,
+    val stayAwake: Boolean = false,
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RemoteScreen(
@@ -137,6 +154,7 @@ fun RemoteScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     initialMode: RemoteMode = RemoteMode.Touchpad,
+    secondScreen: SecondScreenLaunch? = null,
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -160,7 +178,7 @@ fun RemoteScreen(
     }
 
     var mode by rememberSaveable(initialMode) { mutableStateOf(initialMode) }
-    var screenFullScreen by rememberSaveable { mutableStateOf(false) }
+    var screenFullScreen by rememberSaveable { mutableStateOf(secondScreen != null) }
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
     // In landscape the touchpad takes the screen, with its buttons under it.
     var touchpadOnlyChosen by rememberSaveable { mutableStateOf(true) }
@@ -198,6 +216,15 @@ fun RemoteScreen(
         while (access == Core.RemoteAccess.Denied && device.online) {
             delay(1_500)
             access = core.remoteCheck(device.id)
+        }
+    }
+
+    // PC-initiated Second screen: show the extended screen at once, full
+    // screen, not the touchpad or the main screen.
+    LaunchedEffect(secondScreen) {
+        if (secondScreen != null) {
+            mode = RemoteMode.Screen
+            screenFullScreen = true
         }
     }
 
@@ -398,6 +425,7 @@ fun RemoteScreen(
                         onFullScreenChange = { screenFullScreen = it },
                         touchpadSensitivity = sensitivity,
                         onStatus = onStatus,
+                        secondScreen = secondScreen,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                     // The touchpad under the screen: watch the PC and move its pointer together.

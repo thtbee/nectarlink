@@ -26,9 +26,9 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, PacketKind,
     messages::{
         MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput, MirrorNotice,
-        MirrorPcOpen, MirrorPcOrient, MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound,
-        MirrorStart, MirrorVolume, PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove,
-        PointerScreen, StreamHeader, mirror, types,
+        MirrorPcOpen, MirrorPcOptions, MirrorPcOrient, MirrorPcReady, MirrorPower, MirrorResize,
+        MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorVolume, PhoneApp, PhoneApps, PointerAt,
+        PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader, mirror, types,
     },
     read_video_packet, video_packet_header, write_frame,
 };
@@ -49,6 +49,106 @@ fn is_local_desktop(shared: &Shared) -> bool {
 fn pc_mirror_allowed(shared: &Shared, peer: &DeviceId) -> bool {
     shared.toggle_on(peer, PC_MIRROR_TOGGLE)
         || shared.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer)
+}
+
+/// How long a Second screen open waits for the phone to start its view. Long
+/// enough for a notification the person has to tap, short enough that a stale
+/// open can't be matched by a view much later.
+const PC_OPEN_TTL: Duration = Duration::from_secs(10 * 60);
+
+/// A `mirror.pc.open` this PC sent, waiting for the phone's `mirror.start`
+/// (A-delta). The PC's options win over the ones the phone echoes.
+pub(crate) struct PendingPcOpen {
+    open: u64,
+    options: MirrorPcOpen,
+    since: Instant,
+}
+
+impl PendingPcOpen {
+    /// The `mirror.start` this PC starts capturing with once the phone opens
+    /// the view: the options the PC's user chose, not the phone's echo.
+    fn start_options(&self) -> MirrorStart {
+        MirrorStart {
+            max_size: self.options.max_size,
+            fps: self.options.fps,
+            bitrate: self.options.bitrate,
+            audio: false,
+            session: mirror::SCREEN,
+            app: None,
+            stay_awake: self.options.stay_awake,
+            screen_off: false,
+            watch: None,
+            sound_only: false,
+            display: self.options.display,
+            open: Some(self.open),
+            cursor: self.options.cursor,
+        }
+    }
+}
+
+fn next_pc_open() -> u64 {
+    // A counter, not a random value: it only has to tell this PC's opens
+    // apart for ten minutes on one connection.
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+fn is_fresh(since: Instant, now: Instant) -> bool {
+    now.duration_since(since) < PC_OPEN_TTL
+}
+
+/// Takes the open `open` of `peer` if it's still ours and fresh.
+fn take_pc_open(shared: &Shared, peer: &DeviceId, open: u64) -> Option<MirrorStart> {
+    let mut opens = shared.pc_opens.lock().unwrap_or_else(|e| e.into_inner());
+    let now = Instant::now();
+    let pending = opens.get(peer)?;
+    if !is_fresh(pending.since, now) {
+        opens.remove(peer);
+        return None;
+    }
+    if pending.open != open {
+        // A start for another open (a stale view, say) leaves this one
+        // waiting: the phone can still start it.
+        return None;
+    }
+    let pending = opens.remove(peer)?;
+    Some(pending.start_options())
+}
+
+/// Whether this phone already has a Second screen busy with `peer`: a view
+/// that was accepted and hasn't started, or its own screen being shared.
+fn second_screen_busy(shared: &Shared, peer: &DeviceId) -> bool {
+    let now = Instant::now();
+    let mut views = shared.pc_screen_views.lock().unwrap_or_else(|e| e.into_inner());
+    views.retain(|_, (_, since)| is_fresh(*since, now));
+    views.contains_key(peer)
+        || shared
+            .outgoing_mirror_sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&(*peer, mirror::SCREEN))
+}
+
+/// Remembers that this phone took `open` and is opening its view.
+fn note_pc_view(shared: &Shared, peer: DeviceId, open: u64) {
+    let mut views = shared.pc_screen_views.lock().unwrap_or_else(|e| e.into_inner());
+    views.insert(peer, (open, Instant::now()));
+}
+
+/// Whether this phone took `open` and its view hasn't started yet.
+fn has_pc_view(shared: &Shared, peer: &DeviceId, open: u64) -> bool {
+    let now = Instant::now();
+    let mut views = shared.pc_screen_views.lock().unwrap_or_else(|e| e.into_inner());
+    views.retain(|_, (_, since)| is_fresh(*since, now));
+    views.get(peer).is_some_and(|(taken, _)| *taken == open)
+}
+
+/// The view for `open` started (or ended): forget it.
+fn forget_pc_view(shared: &Shared, peer: &DeviceId, open: u64) {
+    let mut views = shared.pc_screen_views.lock().unwrap_or_else(|e| e.into_inner());
+    if views.get(peer).is_some_and(|(taken, _)| *taken == open) {
+        views.remove(peer);
+    }
 }
 /// Packets waiting to go out, at most. Beyond this the network is behind:
 /// sending more would only add delay.
@@ -95,7 +195,21 @@ impl std::fmt::Debug for dyn MirrorSink {
 // ---- The PC ----
 
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
-    let allowed = if is_local_desktop(shared) {
+    let desktop = is_local_desktop(shared);
+    if desktop && options.open.is_some() {
+        // Only a phone opens a Second screen, and only after the PC's
+        // `mirror.pc.open`; a desktop sending one here is a bug.
+        return Err(Error::Protocol("a PC doesn't start a Second screen".into()));
+    }
+    if !desktop
+        && let Some(open) = options.open
+        && !has_pc_view(shared, &session.peer, open)
+    {
+        // The view doesn't match an open this phone took, or it expired (or
+        // the PC already moved on). The PC's user starts it again.
+        return Err(Error::Denied);
+    }
+    let allowed = if desktop {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
         shared.store.toggle(&session.peer, PC_MIRROR_TOGGLE)?.unwrap_or(true)
@@ -116,8 +230,13 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
         );
         return Err(Error::Protocol("invalid mirroring options".into()));
     }
+    let open = options.open;
     let env = Envelope::new(types::MIRROR_START, &options)?;
     session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    if let Some(open) = open {
+        // The view is running now; the PC has what it needs from the open.
+        forget_pc_view(shared, &session.peer, open);
+    }
     Ok(())
 }
 
@@ -197,9 +316,18 @@ pub(crate) async fn rotate(shared: &Shared, session: &Session, landscape: bool) 
     session.send(Envelope::new(types::MIRROR_ROTATE, &MirrorRotate { landscape })?).await
 }
 
-/// Second screen (A2): the PC asks a phone to view its screen, with the
-/// options the user chose; the reply decides (denied, unsupported or ok).
-pub(crate) async fn pc_open(shared: &Shared, session: &Session, open: MirrorPcOpen) -> Result<()> {
+/// Second screen (A-delta): the PC asks a phone to view its screen, with the
+/// options the user chose. The phone answers `ok` with a [`MirrorPcReady`]
+/// (echoing the open); when its view starts it sends the `mirror.start` that
+/// carries the open, and [`start`] here captures with these same options.
+pub(crate) async fn pc_open(
+    shared: &Shared,
+    session: &Session,
+    mut open: MirrorPcOpen,
+) -> Result<MirrorPcReady> {
+    // The PC numbers every open itself, so a stale or forged value from an
+    // app can't collide with another open.
+    open.open = next_pc_open();
     if !open.is_valid() {
         return Err(Error::Protocol("invalid second screen options".into()));
     }
@@ -209,20 +337,38 @@ pub(crate) async fn pc_open(shared: &Shared, session: &Session, open: MirrorPcOp
     if !shared.we_offer(mirror::PC) {
         return Err(Error::Unsupported);
     }
-    let start_opts = MirrorStart {
-        max_size: open.max_size,
-        fps: open.fps,
-        bitrate: open.bitrate,
-        audio: false,
-        session: mirror::SCREEN,
-        app: None,
-        stay_awake: false,
-        screen_off: false,
-        watch: None,
-        sound_only: false,
-        display: open.display,
-    };
-    start(shared, session, start_opts).await
+    // Recorded before asking: the phone's view can start (and its
+    // `mirror.start` arrive) before the answer does. An earlier open that's
+    // still fresh is kept aside: if this one is refused (BUSY, say), the
+    // phone's view of the earlier one can still start.
+    let previous = shared.pc_opens.lock().unwrap_or_else(|e| e.into_inner()).insert(
+        session.peer,
+        PendingPcOpen { open: open.open, options: open.clone(), since: Instant::now() },
+    );
+    let result = async {
+        let env = Envelope::new(types::MIRROR_PC_OPEN, &open)?;
+        let reply = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
+        let ready: MirrorPcReady = reply.expect_body(types::OK)?;
+        if !ready.is_valid() || ready.open != open.open {
+            return Err(Error::Protocol("the phone lost track of the Second screen".into()));
+        }
+        Ok(ready)
+    }
+    .await;
+    if result.is_err() {
+        let mut opens = shared.pc_opens.lock().unwrap_or_else(|e| e.into_inner());
+        if opens.get(&session.peer).is_some_and(|p| p.open == open.open) {
+            match previous.filter(|p| is_fresh(p.since, Instant::now())) {
+                Some(previous) => {
+                    opens.insert(session.peer, previous);
+                }
+                None => {
+                    opens.remove(&session.peer);
+                }
+            }
+        }
+    }
+    result
 }
 
 /// Second screen rotation (A2): `auto`, `portrait` or `landscape`; not
@@ -586,8 +732,24 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::MIRROR_START => {
-            let options: MirrorStart = env.body()?;
             let desktop = is_local_desktop(shared);
+            let mut options: MirrorStart = env.body()?;
+            // Second screen (A-delta): the phone starts the view carrying the
+            // open this PC sent. The PC's recorded options replace whatever
+            // the phone echoed, so the person at the PC always gets their
+            // choices. Without that open the start is not this flow.
+            let from_open = desktop && options.open.is_some();
+            let open_matched = if from_open {
+                match options.open.and_then(|open| take_pc_open(shared, &peer, open)) {
+                    Some(from_pc) => {
+                        options = from_pc;
+                        true
+                    }
+                    None => false,
+                }
+            } else {
+                options.open.is_none()
+            };
             let needs = if options.sound_only {
                 mirror::SOUND
             } else if options.app.is_some() {
@@ -606,7 +768,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 None if desktop => pc_mirror_allowed(shared, &peer),
                 None => shared.toggle_on(&peer, TOGGLE),
             };
-            let reply = if !options.is_valid() {
+            let reply = if !open_matched {
+                if from_open {
+                    Envelope::error(ErrorCode::Denied, "no Second screen is waiting for this view")
+                } else {
+                    Envelope::error(ErrorCode::BadMessage, "a phone starts a Second screen")
+                }
+            } else if !options.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "invalid mirroring options")
             } else if !allowed {
                 if desktop && options.app.is_none() && options.watch.is_none() {
@@ -644,6 +812,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             shared.remove_outgoing_mirror_session(&peer, mirroring);
             if mirroring == mirror::SCREEN {
                 shared.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                // Second screen (A-delta): a stop ends the view and any open
+                // still waiting for it.
+                shared.pc_opens.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                shared.pc_screen_views.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
                 // Watching stopped: the phone may come back to it for a while
                 // (the screen rotated, the app went to the background).
                 crate::media::renew_watch(shared, &peer);
@@ -700,19 +872,51 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
         }
         types::MIRROR_PC_OPEN => {
-            // Second screen (A2): the PC opens a phone view of its screen, or a
-            // phone that offers the flow answers such an open.
+            // Second screen (A-delta): a PC asks this phone to view its
+            // screen. The phone answers with the open echoed and, when the
+            // view starts, sends `mirror.start` with that open.
             let open: MirrorPcOpen = env.body()?;
             let reply = if is_local_desktop(shared) {
-                pc_open(shared, session, open).await
+                Envelope::error(ErrorCode::Unsupported, "only a phone views a PC's screen")
+            } else if !open.is_valid() {
+                Envelope::error(ErrorCode::BadMessage, "invalid second screen options")
             } else if !shared.we_offer(mirror::PC) {
-                Err(Error::Unsupported)
-            } else if !pc_mirror_allowed(shared, &peer) {
-                Err(Error::Denied)
+                Envelope::error(ErrorCode::Unsupported, "this phone doesn't show a PC's screen")
+            } else if second_screen_busy(shared, &peer) {
+                // The wire says BUSY (the desktop's `Error` collapses it with
+                // denied, so this is built directly).
+                Envelope::error(ErrorCode::Busy, "a Second screen is already open")
             } else {
-                // Tell the phone's app to open the Second screen (or show a
-                // notification when it's in the background).
+                // The view may need a notification the person taps, hence the
+                // open is remembered until the view starts or expires.
+                note_pc_view(shared, peer, open.open);
                 shared.emit(NodeEvent::PcScreenRequested { device: peer, open: open.clone() });
+                let (width, height, refresh) = match platform.screen_metrics() {
+                    Some((w, h, refresh)) if (1..=16_384).contains(&w) && (1..=16_384).contains(&h) => {
+                        (Some(w), Some(h), refresh.filter(|r| (1..=360).contains(r)))
+                    }
+                    _ => (None, None, None),
+                };
+                let ready = MirrorPcReady { open: open.open, width, height, refresh };
+                match Envelope::new(types::OK, &ready) {
+                    Ok(reply) => reply,
+                    Err(_) => Envelope::error(ErrorCode::Internal, "invalid ready"),
+                }
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
+        types::MIRROR_PC_ORIENT => {
+            // Second screen rotation (A2).
+            let orient: MirrorPcOrient = env.body()?;
+            let reply = if is_local_desktop(shared) {
+                pc_orient(shared, session, &orient.orientation).await
+            } else if !MirrorPcOrient::is_valid(&orient) {
+                Err(Error::Protocol("invalid second screen orientation".into()))
+            } else {
+                shared.emit(NodeEvent::PcScreenOrient {
+                    device: peer,
+                    orientation: orient.orientation.clone(),
+                });
                 Ok(())
             };
             let reply = match reply {
@@ -728,26 +932,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             session.send(reply.reply_to(env.id)).await?;
         }
-        types::MIRROR_PC_ORIENT => {
-            // Second screen rotation (A2).
-            let orient: MirrorPcOrient = env.body()?;
-            let reply = if is_local_desktop(shared) {
-                pc_orient(shared, session, &orient.orientation).await
-            } else if !MirrorPcOrient::is_valid(&orient) {
-                Err(Error::Protocol("invalid second screen orientation".into()))
+        types::MIRROR_PC_OPTIONS => {
+            // Second screen: the phone changes the options the PC applies.
+            let options: MirrorPcOptions = env.body()?;
+            let reply = if !is_local_desktop(shared) {
+                Envelope::error(ErrorCode::Unsupported, "only a PC takes Second screen options")
+            } else if !options.is_valid() {
+                Envelope::error(ErrorCode::BadMessage, "invalid second screen options")
             } else {
-                Ok(())
-            };
-            let reply = match reply {
-                Ok(()) => Envelope::empty(types::OK),
-                Err(Error::Denied) => {
-                    Envelope::error(ErrorCode::Denied, "this PC doesn't share its screen with this device")
-                }
-                Err(Error::Unsupported) => {
-                    Envelope::error(ErrorCode::Unsupported, "this device doesn't show a PC's screen")
-                }
-                Err(Error::Protocol(reason)) => Envelope::error(ErrorCode::BadMessage, reason),
-                Err(e) => Envelope::error(ErrorCode::Internal, e.to_string()),
+                shared.emit(NodeEvent::PcScreenOptions { device: peer, options });
+                Envelope::empty(types::OK)
             };
             session.send(reply.reply_to(env.id)).await?;
         }

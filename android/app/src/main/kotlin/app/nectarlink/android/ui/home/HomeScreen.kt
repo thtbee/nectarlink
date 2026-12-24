@@ -198,6 +198,8 @@ fun HomeScreen(
     onDesk: (pcId: String) -> Unit = {},
     onRecord: (pcId: String) -> Unit,
     onWebcam: (pcId: String) -> Unit = {},
+    /** Opens the dedicated Second screen section (PC's extended view). */
+    onSecondScreen: (pcId: String) -> Unit = {},
     /** Opens the chat with a paired device (#698). */
     onChat: (deviceId: String) -> Unit = {},
     updater: AppUpdater,
@@ -410,6 +412,7 @@ fun HomeScreen(
                     onDesk = onDesk,
                     onRecord = onRecord,
                     onWebcam = onWebcam,
+                    onSecondScreen = onSecondScreen,
                     onSetPcAudio = onSetPcAudio,
                     onSetPcRadio = onSetPcRadio,
                     onBrowsePcFiles = { browseFilesPcId = it },
@@ -1611,6 +1614,7 @@ private fun PcCard(
     onDeck: (String) -> Unit,
     onRecord: (String) -> Unit,
     onWebcam: (String) -> Unit,
+    onSecondScreen: (String) -> Unit = {},
     onSetPcAudio: (String, Int?, Boolean?) -> Unit,
     onSetPcRadio: (String, Boolean?, Boolean?) -> Unit,
     onBrowsePcFiles: (String) -> Unit = {},
@@ -1859,6 +1863,23 @@ private fun PcCard(
                                 Spacer(Modifier.width(6.dp))
                                 ButtonLabel(stringResource(R.string.action_webcam_pc))
                             }
+                        }
+                        // Second screen: the PC's extended display on this phone,
+                        // opened here or automatically when the PC presses Start.
+                        FilledTonalButton(
+                            contentPadding = CardButtonPadding,
+                            enabled = device.online,
+                            colors = tonal,
+                            onClick = { onSecondScreen(device.id) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                        ) {
+                            Icon(
+                                imageVector = RemotePcIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            ButtonLabel(stringResource(R.string.action_second_screen_pc))
                         }
                     }
                 }

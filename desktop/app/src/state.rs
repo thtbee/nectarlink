@@ -622,8 +622,11 @@ impl AppState {
             // crate::report_requests
             | NodeEvent::DiagLogAsked { .. }
             | NodeEvent::DiagLog { .. }
-            | NodeEvent::SmsChanged { .. }
             | NodeEvent::Mirroring { .. }
+            | NodeEvent::PcScreenRequested { .. }
+            | NodeEvent::PcScreenOrient { .. }
+            | NodeEvent::PcScreenOptions { .. }
+            | NodeEvent::SmsChanged { .. }
             | NodeEvent::MirrorNotice { .. }
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }

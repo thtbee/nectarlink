@@ -84,6 +84,7 @@ class InputService : AccessibilityService() {
     private fun handle(input: MirrorInputEvent) {
         when (input) {
             is MirrorInputEvent.Touch -> touch(input.action, input.x, input.y)
+            is MirrorInputEvent.Pen -> touch(input.action, input.x, input.y)
             is MirrorInputEvent.Scroll -> scroll(input.x, input.y, input.dx, input.dy)
             is MirrorInputEvent.Key -> key(input.key)
             is MirrorInputEvent.Text -> type(input.text)

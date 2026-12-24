@@ -1726,6 +1726,32 @@
     <string name="chat_file_missing">このデバイスにはありません</string>
     <string name="chat_file_options">ファイルのオプション</string>
     <string name="timeline_filter_notes">メモ</string>
+    <string name="action_second_screen_pc">セカンドスクリーン</string>
+    <string name="second_screen_title">セカンドスクリーン</string>
+    <string name="second_screen_waiting_body">%1$s でセカンドスクリーンを開始するか、開くまでここで待ってください。</string>
+    <string name="second_screen_pc_offline">%1$s はオフラインです。接続してからもう一度お試しください。</string>
+    <string name="second_screen_controls">コントロール</string>
+    <string name="second_screen_orientation">向き</string>
+    <string name="second_screen_auto">自動</string>
+    <string name="second_screen_portrait">縦向き</string>
+    <string name="second_screen_landscape">横向き</string>
+    <string name="second_screen_fps">フレームレート</string>
+    <string name="second_screen_quality">画質</string>
+    <string name="second_screen_smoother">なめらか</string>
+    <string name="second_screen_balanced">バランス</string>
+    <string name="second_screen_sharper">シャープ</string>
+    <string name="second_screen_resolution">解像度</string>
+    <string name="second_screen_fit">合わせる</string>
+    <string name="second_screen_native">ネイティブ</string>
+    <string name="second_screen_scaled">拡大縮小</string>
+    <string name="second_screen_scale">スケール</string>
+    <string name="second_screen_input">入力</string>
+    <string name="second_screen_touch">タッチ</string>
+    <string name="second_screen_pen">ペン</string>
+    <string name="second_screen_cursor">PC のカーソルを表示</string>
+    <string name="second_screen_stay_awake">スマホをスリープさせない</string>
+    <string name="second_screen_stop">セカンドスクリーンを停止</string>
+    <string name="second_screen_close">閉じる</string>
 </resources>
 
 

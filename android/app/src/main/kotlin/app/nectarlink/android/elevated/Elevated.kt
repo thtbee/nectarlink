@@ -1151,6 +1151,14 @@ object Elevated {
                 }
                 "$action ${event.x * w} ${event.y * h}"
             }
+            is MirrorInputEvent.Pen -> {
+                val action = when (event.action) {
+                    TouchPhase.DOWN -> "D"
+                    TouchPhase.MOVE -> "M"
+                    TouchPhase.UP -> "U"
+                }
+                "$action ${event.x * w} ${event.y * h}"
+            }
             is MirrorInputEvent.Scroll -> "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
             is MirrorInputEvent.Key -> keys[event.key]?.let { "K $it" } ?: when {
                 // No key code selects all: Ctrl+A, which text fields take as a shortcut.
@@ -1186,8 +1194,16 @@ object Elevated {
         event: MirrorInputEvent,
     ): Boolean {
         val targetDisplay = display ?: -1
-        return when (event) {
+                return when (event) {
             is MirrorInputEvent.Touch -> {
+                val action = when (event.action) {
+                    TouchPhase.DOWN -> NectarlinkServiceContract.TOUCH_DOWN
+                    TouchPhase.MOVE -> NectarlinkServiceContract.TOUCH_MOVE
+                    TouchPhase.UP -> NectarlinkServiceContract.TOUCH_UP
+                }
+                client.injectTouch(targetDisplay, action, event.x * w, event.y * h)
+            }
+            is MirrorInputEvent.Pen -> {
                 val action = when (event.action) {
                     TouchPhase.DOWN -> NectarlinkServiceContract.TOUCH_DOWN
                     TouchPhase.MOVE -> NectarlinkServiceContract.TOUCH_MOVE

@@ -17,6 +17,7 @@ windows of their own (§6).
 | `mirror.capture` | phone | Shares its screen when its user agrees |
 | `mirror.view` | PC | Shows a phone's screen |
 | `mirror.pc` | PC or phone | Second screen: the PC captures and serves its own screen, the phone views it |
+| `mirror.pc.pen` | phone or PC | Takes the stylus on a Second screen as pressure and tilt (`mirror.input` `pen`), on top of `mirror.pc` |
 | `mirror.decode.hevc` | PC or phone | Decodes H.265 screen-mirroring streams |
 | `mirror.pace` | PC or phone | Reports video packets as they arrive, and paces what it sends by those reports (§3) |
 | `mirror.input` | phone | Takes the PC's mouse and keyboard while mirrored (Assist: an accessibility service the user turns on; Elevated: injected input) |
@@ -40,7 +41,7 @@ On the control stream.
 t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, ? audio: bool,
                                      ? session: uint, ? app: text,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
-                                     ? sound_only: bool, ? display: uint }
+                                     ? sound_only: bool, ? display: uint, ? open: uint }
 t = "mirror.stop"      id = n   b = { ? session: uint }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
@@ -51,6 +52,15 @@ t = "mirror.apps"      id = n
 t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes }] }
 t = "mirror.displays"  id = n   b = { }
 t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint, ? primary: bool }] }
+t = "mirror.pc.open"   id = n   b = { open: uint, ? display: uint, fps: uint, max_size: uint,
+                                     bitrate: uint, orientation: text, ? touch: bool,
+                                     ? pen: bool, ? cursor: bool, ? stay_awake: bool }
+t = "mirror.pc.open"   re = n   b = { open: uint, ? width: uint, ? height: uint, ? refresh: uint }
+t = "mirror.pc.orient"          b = { orientation: text }
+t = "mirror.pc.options" id = n  b = { ? orientation: text, ? fps: uint, ? quality: text,
+                                     ? resolution: text, ? scale_pct: uint, ? touch: bool,
+                                     ? pen: bool, ? cursor: bool, ? stay_awake: bool,
+                                     ? width: uint, ? height: uint, ? refresh: uint }
 t = "ok"               re = n
 ```
 
@@ -58,16 +68,17 @@ Each mirroring is a **session** the PC numbers: 0 (the default) is the
 phone's screen; any other is an app window (§6). A missing `session`
 means 0, so PCs and phones that predate sessions work as before.
 
-- `mirror.start` (PC → phone): show me your screen, its longer side at most
+- `mirror.start` (viewer → the device whose screen it shows): show me your screen, its longer side at most
   `max_size` pixels, at most `fps` frames a second, aiming for `bitrate`
   bits a second, and with `audio` (default false), its sound too. For the
   phone's screen (`session` 0), `stay_awake` keeps the phone's screen from
   timing out while mirrored, and `screen_off` (Elevated) turns the phone's
   physical display panel off while the mirror keeps running. The
-  phone answers `ok` once it has asked its user; video follows only if the
-  user agrees, and sound only if the phone can (it may share the screen
-  without it). Errors: `DENIED` (mirroring is off for the PC),
-  `UNSUPPORTED` (no `mirror.capture`).
+  device showing its screen answers `ok` once its user agreed (a phone asks);
+  video follows only if it agrees, and sound only if it can (it may share the
+  screen without it). Errors: `DENIED` (mirroring is off for the viewer),
+  `UNSUPPORTED` (no `mirror.capture`). With `open` it starts a Second screen
+  view the PC asked for (§2.1).
 - `sound_only` (PC → phone, `session` 0 with `audio`, never with `app`,
   `watch`, `stay_awake` or `screen_off`): only the phone's sound, no video
   stream; the PC plays it without a window. Sent only to a phone that offers
@@ -114,6 +125,45 @@ means 0, so PCs and phones that predate sessions work as before.
   session 0 view of that PC; a PC shows its main screen when `display` is
   missing or no longer there, and its taps land on the screen shown. A PC
   from before this ignores `display`.
+
+### 2.1 Second screen (the PC's screen on a phone)
+
+The PC starts it, so the options its user chose are the ones that count.
+The per-device `pc_mirror` toggle allows it (off by default), and input
+also needs `remote_input` on the PC.
+
+1. The PC sends `mirror.pc.open` with an `open` number of its own and the
+   options. The phone answers `ok` with `{ open, ? width, ? height,
+   ? refresh }`: it took the request and is opening a full-screen view (a
+   notification asks its user when the app is in the background). `BUSY`
+   means a Second screen is already open or the phone is sharing its own
+   screen; `DENIED` means `pc_mirror` is off there; `UNSUPPORTED` means the
+   phone doesn't offer `mirror.pc`.
+2. When the view really starts, the phone sends `mirror.start` (session 0)
+   with `open` echoing that number. The PC matches it to the options it
+   recorded and captures with those, not with the values the phone echoed.
+   An open still waiting expires after ten minutes; a start whose `open`
+   doesn't match one is refused with `DENIED`. A start without `open` is an
+   ordinary phone-started view, unchanged.
+3. `mirror.pc.orient` rotates the phone's view to `auto`, `portrait` or
+   `landscape`; it isn't answered. `mirror.stop` (session 0) closes the view
+   and ends the capture.
+4. While it shows the view, the phone can send `mirror.pc.options` with only
+   the values its user changed (`orientation`, `fps`, `quality`, `resolution`,
+   `scale_pct`, `touch`, `pen`, `cursor`, `stay_awake`, and its own screen
+   `width`/`height`/`refresh` for the virtual monitor); the PC answers `ok`,
+   saves them for that phone and starts a fresh `mirror.pc.open` with them.
+   `BAD_MESSAGE` means a value is not one the option takes.
+
+A phone that offers `mirror.pc.pen` sends `pen` input (§4) for the stylus;
+without it, touch input carries the stylus as a finger. A PC offers
+`mirror.pc.pen` only when it can inject it (Windows).
+
+The PC's **Second screen** page and **Settings › Second screen** change the
+same per-phone options. `display` chooses one of the screens the PC announced
+with `mirror.displays`; missing or stale IDs fall back to the primary screen.
+The PC applies its own recorded options, so an old phone that echoes different
+values cannot widen the frame rate or bitrate the PC chose.
 
 ## 3. The video stream
 

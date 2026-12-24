@@ -44,6 +44,8 @@ pub mod prefs;
 #[allow(unsafe_code)]
 pub mod report;
 #[allow(unsafe_code)]
+pub mod second_screen;
+#[allow(unsafe_code)]
 pub mod setup;
 #[allow(unsafe_code)]
 pub mod timeline;

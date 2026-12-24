@@ -47,7 +47,7 @@ Item {
 
         function test_one_line_has_sizes_speed_and_time_left() {
             run(80 * 1024 * 1024, 1024 * 1024)
-            compare(transfer.detail(), "80 MB of 100 MB · 1.0 MB/s · 20 s left")
+           compare(transfer.detail(), "80 MB of 100 MB \u00B7 " + Qt.locale().toString(1.0, "f", 1) + " MB/s \u00B7 20 s left")
         }
 
         function test_time_left_is_rounded() {

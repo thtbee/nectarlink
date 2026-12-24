@@ -10,25 +10,30 @@ use windows::{
         Graphics::{
             Direct3D::D3D_DRIVER_TYPE_UNKNOWN,
             Direct3D11::{
-                D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION, D3D11_TEX2D_VPIV, D3D11_TEX2D_VPOV,
-                D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE,
-                D3D11_VIDEO_PROCESSOR_COLOR_SPACE, D3D11_VIDEO_PROCESSOR_CONTENT_DESC,
-                D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC, D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC_0,
-                D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC, D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0,
-                D3D11_VIDEO_PROCESSOR_STREAM, D3D11_VIDEO_USAGE_PLAYBACK_NORMAL,
-                D3D11_VPIV_DIMENSION_TEXTURE2D, D3D11_VPOV_DIMENSION_TEXTURE2D, D3D11CreateDevice,
-                ID3D11Device, ID3D11DeviceContext, ID3D11Multithread, ID3D11Texture2D, ID3D11VideoContext,
-                ID3D11VideoContext1, ID3D11VideoDevice, ID3D11VideoProcessor, ID3D11VideoProcessorEnumerator,
+                D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_CPU_ACCESS_READ,
+                D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_MAP_READ,
+                D3D11_MAPPED_SUBRESOURCE, D3D11_SDK_VERSION, D3D11_TEX2D_VPIV, D3D11_TEX2D_VPOV,
+                D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, D3D11_USAGE_STAGING,
+                D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE, D3D11_VIDEO_PROCESSOR_COLOR_SPACE,
+                D3D11_VIDEO_PROCESSOR_CONTENT_DESC, D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC,
+                D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC,
+                D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_STREAM,
+                D3D11_VIDEO_USAGE_PLAYBACK_NORMAL, D3D11_VPIV_DIMENSION_TEXTURE2D,
+                D3D11_VPOV_DIMENSION_TEXTURE2D, D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext,
+                ID3D11Multithread, ID3D11Texture2D, ID3D11VideoContext, ID3D11VideoContext1,
+                ID3D11VideoDevice, ID3D11VideoProcessor, ID3D11VideoProcessorEnumerator,
                 ID3D11VideoProcessorInputView, ID3D11VideoProcessorOutputView,
             },
             Dxgi::{
                 Common::{
                     DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
-                    DXGI_FORMAT, DXGI_FORMAT_NV12, DXGI_RATIONAL, DXGI_SAMPLE_DESC,
+                    DXGI_FORMAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM_SRGB,
+                    DXGI_FORMAT_NV12, DXGI_RATIONAL, DXGI_SAMPLE_DESC,
                 },
-                CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_ERROR_NOT_FOUND,
-                DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, IDXGIFactory1, IDXGIOutput1,
+                CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_ERROR_MORE_DATA, DXGI_ERROR_NOT_FOUND,
+                DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, DXGI_OUTDUPL_POINTER_SHAPE_INFO,
+                DXGI_OUTDUPL_POINTER_SHAPE_TYPE_COLOR, DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MASKED_COLOR,
+                DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MONOCHROME, IDXGIFactory1, IDXGIOutput1,
                 IDXGIOutputDuplication, IDXGIResource,
             },
             Gdi::{MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint},
@@ -36,6 +41,15 @@ use windows::{
     },
     core::Interface,
 };
+
+#[derive(Debug, Clone)]
+struct PointerShape {
+    shape_type: u32,
+    width: u32,
+    height: u32,
+    pitch: u32,
+    data: Vec<u8>,
+}
 
 /// Captures a single Windows monitor via DXGI Desktop Duplication into a
 /// persistent GPU `ID3D11Texture2D`.
@@ -47,6 +61,16 @@ pub struct DxgiScreenCapture {
     texture: Option<ID3D11Texture2D>,
     texture_desc: Option<(u32, u32, DXGI_FORMAT)>,
     has_frame: bool,
+    pointer_shape: Option<PointerShape>,
+    pointer_pos: POINT,
+    pointer_visible: bool,
+    pointer_valid: bool,
+    staging: Option<ID3D11Texture2D>,
+    staging_desc: Option<(u32, u32, DXGI_FORMAT)>,
+    composed: Option<ID3D11Texture2D>,
+    composed_desc: Option<(u32, u32, DXGI_FORMAT)>,
+    clean_cpu: Option<Vec<u8>>,
+    composed_valid: bool,
 }
 
 impl std::fmt::Debug for DxgiScreenCapture {
@@ -149,6 +173,16 @@ impl DxgiScreenCapture {
                                 texture: None,
                                 texture_desc: None,
                                 has_frame: false,
+                                pointer_shape: None,
+                                pointer_pos: POINT::default(),
+                                pointer_visible: false,
+                                pointer_valid: false,
+                                staging: None,
+                                staging_desc: None,
+                                composed: None,
+                                composed_desc: None,
+                                clean_cpu: None,
+                                composed_valid: false,
                             });
                         }
                         Err(e) => {
@@ -172,66 +206,408 @@ impl DxgiScreenCapture {
         self.adapter_luid
     }
 
+    fn update_pointer(&mut self, frame_info: &DXGI_OUTDUPL_FRAME_INFO) {
+        if frame_info.LastMouseUpdateTime == 0 {
+            return;
+        }
+        self.pointer_valid = true;
+        self.pointer_visible = frame_info.PointerPosition.Visible.as_bool();
+        self.pointer_pos = frame_info.PointerPosition.Position;
+        if frame_info.PointerShapeBufferSize != 0 {
+            // The shape must be read before the frame is released; a missing
+            // shape only means the last known one keeps being drawn.
+            let _ = self.read_pointer_shape(frame_info.PointerShapeBufferSize);
+        }
+    }
+
+    fn read_pointer_shape(&mut self, size: u32) -> windows::core::Result<()> {
+        if size == 0 {
+            return Ok(());
+        }
+        let mut buf = vec![0u8; size as usize];
+        let mut needed = 0u32;
+        let mut info = DXGI_OUTDUPL_POINTER_SHAPE_INFO::default();
+        // SAFETY: `buf` is valid for its length; `needed` and `info` are live locals.
+        let mut got = unsafe {
+            self.duplication.GetFramePointerShape(
+                buf.len() as u32,
+                buf.as_mut_ptr().cast(),
+                &mut needed,
+                &mut info,
+            )
+        };
+        let too_small = got.as_ref().err().is_some_and(|e| e.code() == DXGI_ERROR_MORE_DATA);
+        if too_small && (1..=1 << 24).contains(&needed) {
+            buf.resize(needed as usize, 0);
+            // SAFETY: `buf` now holds the size DXGI asked for.
+            got = unsafe {
+                self.duplication.GetFramePointerShape(
+                    buf.len() as u32,
+                    buf.as_mut_ptr().cast(),
+                    &mut needed,
+                    &mut info,
+                )
+            };
+        }
+        if got.is_err() || info.Width == 0 || info.Height == 0 || info.Pitch == 0 {
+            return Ok(());
+        }
+        let len = (needed as usize).min(buf.len());
+        if len == 0 {
+            return Ok(());
+        }
+        buf.truncate(len);
+        self.pointer_shape = Some(PointerShape {
+            shape_type: info.Type,
+            width: info.Width,
+            height: info.Height,
+            pitch: info.Pitch,
+            data: buf,
+        });
+        Ok(())
+    }
+
+    fn ensure_cursor_resources(
+        &mut self,
+        width: u32,
+        height: u32,
+        format: DXGI_FORMAT,
+    ) -> windows::core::Result<()> {
+        let key = (width, height, format);
+        if self.staging_desc != Some(key) {
+            let desc = D3D11_TEXTURE2D_DESC {
+                Width: width,
+                Height: height,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: format,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: D3D11_USAGE_STAGING,
+                BindFlags: 0,
+                CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
+                MiscFlags: 0,
+            };
+            let mut staging = None;
+            // SAFETY: creates a CPU-readable staging texture matching the desktop texture.
+            unsafe { self.device.CreateTexture2D(&desc, None, Some(&mut staging))? };
+            self.staging = Some(staging.ok_or_else(|| windows::core::Error::from(E_FAIL))?);
+            self.staging_desc = Some(key);
+        }
+        if self.composed_desc != Some(key) {
+            let desc = D3D11_TEXTURE2D_DESC {
+                Width: width,
+                Height: height,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: format,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: D3D11_USAGE_DEFAULT,
+                BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+                CPUAccessFlags: 0,
+                MiscFlags: 0,
+            };
+            let mut composed = None;
+            // SAFETY: creates a GPU texture the converter can sample, updated from CPU.
+            unsafe { self.device.CreateTexture2D(&desc, None, Some(&mut composed))? };
+            self.composed = Some(composed.ok_or_else(|| windows::core::Error::from(E_FAIL))?);
+            self.composed_desc = Some(key);
+            self.composed_valid = false;
+        }
+        Ok(())
+    }
+
+    /// Copies the clean desktop texture to CPU so the pointer can be drawn
+    /// over it without touching the frame DXGI owns.
+    fn readback_clean(&mut self) -> windows::core::Result<()> {
+        let Some((width, height, _)) = self.texture_desc else { return Ok(()) };
+        let Some(clean) = self.texture.as_ref() else { return Ok(()) };
+        let Some(staging) = self.staging.as_ref() else { return Ok(()) };
+        // SAFETY: staging and clean have the same size and format and belong to `self.device`.
+        unsafe { self.context.CopyResource(staging, clean) };
+        let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+        // SAFETY: `staging` is a STAGING texture mapped for reading and unmapped below.
+        unsafe { self.context.Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))? };
+        let row_bytes = width as usize * 4;
+        let mut out = vec![0u8; row_bytes * height as usize];
+        let base = mapped.pData.cast::<u8>();
+        let pitch = mapped.RowPitch as usize;
+        if !base.is_null() && pitch >= row_bytes {
+            // SAFETY: each source row is valid for `row_bytes` bytes within the mapped texture.
+            unsafe {
+                for y in 0..height as usize {
+                    let src_row = std::slice::from_raw_parts(base.add(y * pitch), row_bytes);
+                    out[y * row_bytes..(y + 1) * row_bytes].copy_from_slice(src_row);
+                }
+            }
+        }
+        // SAFETY: paired with the successful `Map` above.
+        unsafe { self.context.Unmap(staging, 0) };
+        if base.is_null() || pitch < row_bytes {
+            return Err(windows::core::Error::from(E_FAIL));
+        }
+        self.clean_cpu = Some(out);
+        Ok(())
+    }
+
+    /// Draws the current pointer over a copy of the clean frame and uploads
+    /// it as `composed`, the texture the converter samples while the pointer
+    /// is visible.
+    fn compose_pointer(&mut self, width: u32, height: u32) -> windows::core::Result<()> {
+        let Some(clean) = self.clean_cpu.as_ref() else { return Ok(()) };
+        let Some(shape) = self.pointer_shape.as_ref() else { return Ok(()) };
+        let Some(composed) = self.composed.as_ref() else { return Ok(()) };
+        let mut out = clean.clone();
+        draw_pointer(
+            &mut out,
+            width as usize,
+            height as usize,
+            shape,
+            self.pointer_pos.x,
+            self.pointer_pos.y,
+        );
+        // SAFETY: `out` holds width*height*4 bytes; composed has the same size and format.
+        unsafe { self.context.UpdateSubresource(composed, 0, None, out.as_ptr().cast(), width * 4, 0) };
+        self.composed_valid = true;
+        Ok(())
+    }
+
+    /// Copies the desktop frame DXGI presented into our own GPU texture.
+    fn copy_presented_frame(&mut self, resource: Option<&IDXGIResource>) -> windows::core::Result<()> {
+        let resource = resource.ok_or_else(|| windows::core::Error::from(E_FAIL))?;
+        let src: ID3D11Texture2D = resource.cast()?;
+        let mut desc = D3D11_TEXTURE2D_DESC::default();
+        // SAFETY: valid D3D11 texture interface.
+        unsafe { src.GetDesc(&mut desc) };
+        let size = (desc.Width, desc.Height, desc.Format);
+        if self.texture_desc != Some(size) {
+            let tex_desc = D3D11_TEXTURE2D_DESC {
+                Width: desc.Width,
+                Height: desc.Height,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: desc.Format,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: D3D11_USAGE_DEFAULT,
+                // The GPU converter's video processor reads it; some drivers
+                // (NVIDIA) only take one that's a render target too.
+                BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+                CPUAccessFlags: 0,
+                MiscFlags: 0,
+            };
+            let mut dst = None;
+            // SAFETY: creates a GPU-only DEFAULT texture matching the acquired frame.
+            unsafe { self.device.CreateTexture2D(&tex_desc, None, Some(&mut dst))? };
+            self.texture = Some(dst.ok_or_else(|| windows::core::Error::from(E_FAIL))?);
+            self.texture_desc = Some(size);
+            self.staging = None;
+            self.staging_desc = None;
+            self.composed = None;
+            self.composed_desc = None;
+            self.clean_cpu = None;
+            self.composed_valid = false;
+        }
+        let dst = self.texture.as_ref().ok_or_else(|| windows::core::Error::from(E_FAIL))?;
+        // SAFETY: both textures belong to `self.device` and share dimensions and format.
+        unsafe { self.context.CopyResource(dst, &src) };
+        self.has_frame = true;
+        Ok(())
+    }
+
+    /// Picks what the encoder samples this round: the clean frame, or a copy
+    /// with the PC's pointer drawn in when the phone asked for it.
+    fn displayed_texture(
+        &mut self,
+        cursor: bool,
+        presented: bool,
+        pointer_updated: bool,
+    ) -> windows::core::Result<Option<&ID3D11Texture2D>> {
+        let Some((width, height, format)) = self.texture_desc else {
+            return Ok(None);
+        };
+        let cursor_format = format == DXGI_FORMAT_B8G8R8A8_UNORM || format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
+        if !cursor || !cursor_format {
+            if presented {
+                self.clean_cpu = None;
+            }
+            self.composed_valid = false;
+            return Ok(self.texture.as_ref());
+        }
+
+        let want_cursor = self.pointer_valid && self.pointer_visible && self.pointer_shape.is_some();
+        if presented || want_cursor {
+            self.ensure_cursor_resources(width, height, format)?;
+        }
+        if presented {
+            self.readback_clean()?;
+            self.composed_valid = false;
+        }
+        if want_cursor {
+            if self.clean_cpu.is_none() {
+                self.readback_clean()?;
+                self.composed_valid = false;
+            }
+            if presented || pointer_updated || !self.composed_valid {
+                self.compose_pointer(width, height)?;
+            }
+            if self.composed_valid {
+                return Ok(self.composed.as_ref());
+            }
+        } else {
+            self.composed_valid = false;
+        }
+        Ok(self.texture.as_ref())
+    }
+
     /// Acquires the latest desktop frame non-blockingly (`AcquireNextFrame(0)`),
     /// copies it to a persistent `DEFAULT` GPU texture, and releases the DXGI
     /// frame immediately. Reuses the previous texture on `DXGI_ERROR_WAIT_TIMEOUT`,
     /// and propagates `DXGI_ERROR_ACCESS_LOST` or other fatal errors so the caller
-    /// can recreate or fall back.
-    pub fn acquire_texture(&mut self) -> windows::core::Result<Option<&ID3D11Texture2D>> {
+    /// can recreate or fall back. With `cursor`, the pointer is composited
+    /// over a copy of the clean frame before it is returned.
+    pub fn acquire_texture(&mut self, cursor: bool) -> windows::core::Result<Option<&ID3D11Texture2D>> {
         let mut frame_info = DXGI_OUTDUPL_FRAME_INFO::default();
         let mut resource: Option<IDXGIResource> = None;
         // SAFETY: `AcquireNextFrame` and `ReleaseFrame` are paired whenever `AcquireNextFrame` returns `Ok(())`.
         let acquired = unsafe { self.duplication.AcquireNextFrame(0, &mut frame_info, &mut resource) };
         match acquired {
             Ok(()) => {
-                let copy_result = (|| -> windows::core::Result<()> {
-                    if frame_info.LastPresentTime == 0 {
-                        return Ok(());
+                let presented = frame_info.LastPresentTime != 0;
+                let pointer_updated = frame_info.LastMouseUpdateTime != 0;
+                let copied = (|| -> windows::core::Result<()> {
+                    if pointer_updated {
+                        self.update_pointer(&frame_info);
                     }
-                    let resource = resource.ok_or_else(|| windows::core::Error::from(E_FAIL))?;
-                    let src: ID3D11Texture2D = resource.cast()?;
-                    let mut desc = D3D11_TEXTURE2D_DESC::default();
-                    // SAFETY: valid D3D11 texture interface.
-                    unsafe { src.GetDesc(&mut desc) };
-                    if self.texture_desc != Some((desc.Width, desc.Height, desc.Format)) {
-                        let tex_desc = D3D11_TEXTURE2D_DESC {
-                            Width: desc.Width,
-                            Height: desc.Height,
-                            MipLevels: 1,
-                            ArraySize: 1,
-                            Format: desc.Format,
-                            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
-                            Usage: D3D11_USAGE_DEFAULT,
-                            // The GPU converter's video processor reads it; some
-                            // drivers (NVIDIA) only take one that's a render target too.
-                            BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
-                            CPUAccessFlags: 0,
-                            MiscFlags: 0,
-                        };
-                        let mut dst = None;
-                        // SAFETY: creates a GPU-only DEFAULT texture matching the acquired frame.
-                        unsafe { self.device.CreateTexture2D(&tex_desc, None, Some(&mut dst))? };
-                        self.texture = Some(dst.ok_or_else(|| windows::core::Error::from(E_FAIL))?);
-                        self.texture_desc = Some((desc.Width, desc.Height, desc.Format));
-                    }
-                    if let Some(dst) = self.texture.as_ref() {
-                        // SAFETY: both textures belong to `self.device` and share dimensions and format.
-                        unsafe { self.context.CopyResource(dst, &src) };
-                        self.has_frame = true;
+                    if presented {
+                        self.copy_presented_frame(resource.as_ref())?;
                     }
                     Ok(())
                 })();
+                drop(resource);
                 // SAFETY: paired with the successful `AcquireNextFrame` above.
-                let release_result = unsafe { self.duplication.ReleaseFrame() };
-                copy_result?;
-                release_result?;
-                Ok(if self.has_frame { self.texture.as_ref() } else { None })
+                let released = unsafe { self.duplication.ReleaseFrame() };
+                copied?;
+                released?;
+
+                if !self.has_frame {
+                    return Ok(None);
+                }
+                self.displayed_texture(cursor, presented, pointer_updated)
             }
             Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => {
+                // No new desktop frame, but the pointer may have moved.
+                let showing_composed =
+                    cursor && self.pointer_valid && self.pointer_visible && self.composed_valid;
+                if showing_composed {
+                    return Ok(self.composed.as_ref());
+                }
                 Ok(if self.has_frame { self.texture.as_ref() } else { None })
             }
             Err(e) => Err(e),
         }
+    }
+}
+
+/// Draws a DXGI pointer shape into a tight BGRA8 frame at `(pos_x, pos_y)`.
+fn draw_pointer(dst: &mut [u8], width: usize, height: usize, shape: &PointerShape, pos_x: i32, pos_y: i32) {
+    match shape.shape_type {
+        t if t == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_COLOR.0 as u32 => {
+            let pitch = shape.pitch as usize;
+            for sy in 0..shape.height as usize {
+                let dy = pos_y + sy as i32;
+                if dy < 0 || dy >= height as i32 {
+                    continue;
+                }
+                for sx in 0..shape.width as usize {
+                    let dx = pos_x + sx as i32;
+                    if dx < 0 || dx >= width as i32 {
+                        continue;
+                    }
+                    let off = sy * pitch + sx * 4;
+                    if off + 4 > shape.data.len() {
+                        continue;
+                    }
+                    let (sb, sg, sr, sa) =
+                        (shape.data[off], shape.data[off + 1], shape.data[off + 2], shape.data[off + 3]);
+                    if sa == 0 {
+                        continue;
+                    }
+                    let doff = (dy as usize * width + dx as usize) * 4;
+                    let (db, dg, dr) = (dst[doff], dst[doff + 1], dst[doff + 2]);
+                    let a = sa as u32;
+                    let inv = 255 - a;
+                    dst[doff] = ((sb as u32 * a + db as u32 * inv + 127) / 255) as u8;
+                    dst[doff + 1] = ((sg as u32 * a + dg as u32 * inv + 127) / 255) as u8;
+                    dst[doff + 2] = ((sr as u32 * a + dr as u32 * inv + 127) / 255) as u8;
+                    dst[doff + 3] = 0xFF;
+                }
+            }
+        }
+        t if t == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MASKED_COLOR.0 as u32 => {
+            let pitch = shape.pitch as usize;
+            for sy in 0..shape.height as usize {
+                let dy = pos_y + sy as i32;
+                if dy < 0 || dy >= height as i32 {
+                    continue;
+                }
+                for sx in 0..shape.width as usize {
+                    let dx = pos_x + sx as i32;
+                    if dx < 0 || dx >= width as i32 {
+                        continue;
+                    }
+                    let off = sy * pitch + sx * 4;
+                    if off + 4 > shape.data.len() {
+                        continue;
+                    }
+                    let (sb, sg, sr, sa) =
+                        (shape.data[off], shape.data[off + 1], shape.data[off + 2], shape.data[off + 3]);
+                    let doff = (dy as usize * width + dx as usize) * 4;
+                    if sa == 0 {
+                        dst[doff] = sb;
+                        dst[doff + 1] = sg;
+                        dst[doff + 2] = sr;
+                        dst[doff + 3] = 0xFF;
+                    } else if sa == 0xFF {
+                        dst[doff] ^= sb;
+                        dst[doff + 1] ^= sg;
+                        dst[doff + 2] ^= sr;
+                    }
+                }
+            }
+        }
+        t if t == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MONOCHROME.0 as u32 => {
+            let half_h = shape.height as usize / 2;
+            let pitch = shape.pitch as usize;
+            for sy in 0..half_h {
+                let dy = pos_y + sy as i32;
+                if dy < 0 || dy >= height as i32 {
+                    continue;
+                }
+                let and_row = sy * pitch;
+                let xor_row = half_h * pitch + sy * pitch;
+                for sx in 0..shape.width as usize {
+                    let dx = pos_x + sx as i32;
+                    if dx < 0 || dx >= width as i32 {
+                        continue;
+                    }
+                    let byte = sx / 8;
+                    let mask = 0x80u8 >> (sx & 7);
+                    let and_off = and_row + byte;
+                    let xor_off = xor_row + byte;
+                    if xor_off >= shape.data.len() || and_off >= shape.data.len() {
+                        continue;
+                    }
+                    let and_bit = shape.data[and_off] & mask != 0;
+                    let xor_bit = shape.data[xor_off] & mask != 0;
+                    let doff = (dy as usize * width + dx as usize) * 4;
+                    let mut px = u32::from_le_bytes([dst[doff], dst[doff + 1], dst[doff + 2], dst[doff + 3]]);
+                    let and_mask = if and_bit { 0xFFFF_FFFF } else { 0xFF00_0000 };
+                    let xor_mask = if xor_bit { 0x00FF_FFFF } else { 0 };
+                    px = (px & and_mask) ^ xor_mask;
+                    dst[doff..doff + 4].copy_from_slice(&px.to_le_bytes());
+                }
+            }
+        }
+        _ => {}
     }
 }
 

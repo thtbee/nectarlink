@@ -482,6 +482,9 @@ data class CoreState(
         is Event.PcMirrorFrame,
         is Event.PcMirrorEnded,
         is Event.PcMirrorCaptureFailed,
+        is Event.PcScreenRequested,
+        is Event.PcScreenOrient,
+        is Event.PcScreenOptions,
         -> this
     }
 
@@ -572,6 +575,9 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorFrame,
     is Event.PcMirrorEnded,
     is Event.PcMirrorCaptureFailed,
+    is Event.PcScreenRequested,
+    is Event.PcScreenOrient,
+    is Event.PcScreenOptions,
     -> false
     else -> true
 }

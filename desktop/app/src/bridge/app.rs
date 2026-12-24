@@ -3711,6 +3711,7 @@ pub(crate) fn on_home_event(event: &nectarlink_core::NodeEvent) {
                     s.watched = None;
                 }
             });
+            crate::settings::forget_second_screen_device(&device.to_string());
         }
         _ => {}
     }

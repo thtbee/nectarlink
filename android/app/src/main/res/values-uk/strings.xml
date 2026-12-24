@@ -1751,6 +1751,32 @@
     <string name="chat_file_missing">Немає на цьому пристрої</string>
     <string name="chat_file_options">Дії з файлом</string>
     <string name="timeline_filter_notes">Нотатки</string>
+    <string name="action_second_screen_pc">Другий екран</string>
+    <string name="second_screen_title">Другий екран</string>
+    <string name="second_screen_waiting_body">Запустіть другий екран на %1$s або зачекайте тут, доки він не відкриється.</string>
+    <string name="second_screen_pc_offline">%1$s не в мережі. Підключіться та спробуйте ще раз.</string>
+    <string name="second_screen_controls">Керування</string>
+    <string name="second_screen_orientation">Орієнтація</string>
+    <string name="second_screen_auto">Авто</string>
+    <string name="second_screen_portrait">Портретна</string>
+    <string name="second_screen_landscape">Альбомна</string>
+    <string name="second_screen_fps">Частота кадрів</string>
+    <string name="second_screen_quality">Якість</string>
+    <string name="second_screen_smoother">Плавніше</string>
+    <string name="second_screen_balanced">Збалансовано</string>
+    <string name="second_screen_sharper">Чіткіше</string>
+    <string name="second_screen_resolution">Роздільна здатність</string>
+    <string name="second_screen_fit">За розміром</string>
+    <string name="second_screen_native">Початкова</string>
+    <string name="second_screen_scaled">Масштабована</string>
+    <string name="second_screen_scale">Масштаб</string>
+    <string name="second_screen_input">Ввід</string>
+    <string name="second_screen_touch">Дотик</string>
+    <string name="second_screen_pen">Перо</string>
+    <string name="second_screen_cursor">Показувати курсор ПК</string>
+    <string name="second_screen_stay_awake">Не вимикати екран телефону</string>
+    <string name="second_screen_stop">Зупинити другий екран</string>
+    <string name="second_screen_close">Закрити</string>
 </resources>
 
 

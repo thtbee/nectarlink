@@ -107,6 +107,8 @@ pub mod types {
     pub const MIRROR_PC_OPEN: &str = "mirror.pc.open";
     /// PC → phone: rotate the Second screen (A2).
     pub const MIRROR_PC_ORIENT: &str = "mirror.pc.orient";
+    /// Phone → PC: change the options of the Second screen it's showing.
+    pub const MIRROR_PC_OPTIONS: &str = "mirror.pc.options";
     pub const MIRROR_SOUND: &str = "mirror.sound";
     pub const MIRROR_VOLUME: &str = "mirror.volume";
     /// Phone → PC: play my sound (#398). The PC starts its phone sound as
@@ -1559,6 +1561,9 @@ pub mod mirror {
     /// screen: Second screen, the reverse of a `mirror.start` from a phone.
     /// The PC captures and serves its own screen, the phone views it.
     pub const PC: &str = "mirror.pc";
+    /// Offered by phones that send the stylus on a Second screen as pressure
+    /// and tilt (`MirrorInput::Pen`), on top of [`PC`].
+    pub const PC_PEN: &str = "mirror.pc.pen";
     /// Screens in a `mirror.displays` answer, at most.
     pub const MAX_DISPLAYS: usize = 16;
 }
@@ -1613,6 +1618,14 @@ pub struct MirrorStart {
     /// to a PC that offers [`mirror::DISPLAYS`]; its main one when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<u32>,
+    /// Second screen: the `open` of the `mirror.pc.open` this start belongs to,
+    /// echoed so the PC can match it to the options its user chose. A PC that
+    /// didn't ask for this view refuses the start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open: Option<u64>,
+    /// The PC's cursor is drawn on the phone.
+    #[serde(default = "yes")]
+    pub cursor: bool,
 }
 
 impl MirrorStart {
@@ -1624,14 +1637,25 @@ impl MirrorStart {
                 && self.audio
                 && self.app.is_none()
                 && self.watch.is_none()
+                && self.open.is_none()
                 && !self.stay_awake
                 && !self.screen_off;
         }
+        // An `open` is only for the PC's own screen, not for an app window,
+        // sound alone, a player, or the phone's screen turned off.
+        let open_ok = self.open.is_none_or(|_| {
+            self.session == mirror::SCREEN
+                && self.app.is_none()
+                && self.watch.is_none()
+                && !self.sound_only
+                && !self.screen_off
+        });
         let watch_ok = self
             .watch
             .as_ref()
             .is_none_or(|p| self.app.is_none() && (1..=media_limits::ID_BYTES).contains(&p.len()));
         watch_ok
+            && open_ok
             && match &self.app {
                 None => self.session == mirror::SCREEN,
                 Some(app) => {
@@ -1666,10 +1690,14 @@ pub struct MirrorRotate {
 
 /// Body of `mirror.pc.open`: the PC asks a phone to view its screen, with the
 /// options the user chose on the Second screen page (A2). The PC serves its own
-/// screen; the phone opens the view and answers `ok`. Phones from before this
-/// don't know the message and answer `UNSUPPORTED`.
+/// screen; the phone opens the view and answers `ok` with a [`MirrorPcReady`].
+/// Phones from before this don't know the message and answer `UNSUPPORTED`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorPcOpen {
+    /// This open, chosen by the PC: the phone echoes it in the answer and in
+    /// the `mirror.start` that begins the view, so the PC applies the options
+    /// its user chose even if another message arrives in between.
+    pub open: u64,
     /// Which of the PC's screens to view (an id from `mirror.displays`), if known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<u32>,
@@ -1690,6 +1718,9 @@ pub struct MirrorPcOpen {
     /// The PC's cursor is drawn on the phone.
     #[serde(default)]
     pub cursor: bool,
+    /// Keep the phone awake while the view is open.
+    #[serde(default)]
+    pub stay_awake: bool,
 }
 
 impl MirrorPcOpen {
@@ -1697,11 +1728,39 @@ impl MirrorPcOpen {
     pub const ORIENTATIONS: &[&str] = &["auto", "portrait", "landscape"];
 
     pub fn is_valid(&self) -> bool {
-        Self::ORIENTATIONS.contains(&self.orientation.as_str())
+        self.open != 0
+            && Self::ORIENTATIONS.contains(&self.orientation.as_str())
             && self.fps > 0
             && self.max_size > 0
             && self.bitrate > 0
-            && self.display.is_none_or(|id| id > 0)
+    }
+}
+
+/// Body of the `ok` answer to `mirror.pc.open`: the phone took the request
+/// and is opening the view. The `mirror.start` that follows carries `open`
+/// again; the PC matches it to the options it recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorPcReady {
+    /// The open this answers.
+    pub open: u64,
+    /// The phone's view, in pixels, when it knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// The phone's view height, in pixels; with `width`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// The phone display's refresh rate, in Hz, when it knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh: Option<u32>,
+}
+
+impl MirrorPcReady {
+    pub fn is_valid(&self) -> bool {
+        self.open != 0
+            && self.width.is_some() == self.height.is_some()
+            && self.width.is_none_or(|w| (1..=16_384).contains(&w))
+            && self.height.is_none_or(|h| (1..=16_384).contains(&h))
+            && self.refresh.is_none_or(|hz| (1..=360).contains(&hz))
     }
 }
 
@@ -1717,6 +1776,65 @@ pub struct MirrorPcOrient {
 impl MirrorPcOrient {
     pub fn is_valid(&self) -> bool {
         MirrorPcOpen::ORIENTATIONS.contains(&self.orientation.as_str())
+    }
+}
+
+/// Body of `mirror.pc.options`: the phone showing a Second screen started by
+/// this PC asks to change options (the ones the Second screen page has).
+/// Anything left out stays as it is. The PC saves them for this phone and
+/// starts a fresh `mirror.pc.open` with the new values.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorPcOptions {
+    /// `auto`, `portrait` or `landscape`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub orientation: Option<String>,
+    /// 30, 60 or 120.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u32>,
+    /// `smoother`, `balanced` or `sharper`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<String>,
+    /// `fit`, `native` or `scaled`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<String>,
+    /// The longer side as a percentage of the monitor's, for `scaled`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale_pct: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub touch: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pen: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stay_awake: Option<bool>,
+    /// The phone's view width in pixels, with `height` (on rotation).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// The phone's view height in pixels, with `width`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// The phone display's refresh rate in Hz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh: Option<u32>,
+}
+
+impl MirrorPcOptions {
+    pub const QUALITIES: &[&str] = &["smoother", "balanced", "sharper"];
+    pub const RESOLUTIONS: &[&str] = &["fit", "native", "scaled"];
+    pub const FPS: &[u32] = &[30, 60, 120];
+    pub const SCALE_PCT: std::ops::RangeInclusive<u32> = 25..=200;
+
+    pub fn is_valid(&self) -> bool {
+        self.orientation.as_deref().is_none_or(|o| MirrorPcOpen::ORIENTATIONS.contains(&o))
+            && self.fps.is_none_or(|f| Self::FPS.contains(&f))
+            && self.quality.as_deref().is_none_or(|q| Self::QUALITIES.contains(&q))
+            && self.resolution.as_deref().is_none_or(|r| Self::RESOLUTIONS.contains(&r))
+            && self.scale_pct.is_none_or(|s| Self::SCALE_PCT.contains(&s))
+            && self.width.is_some() == self.height.is_some()
+            && self.width.is_none_or(|w| (1..=16_384).contains(&w))
+            && self.height.is_none_or(|h| (1..=16_384).contains(&h))
+            && self.refresh.is_none_or(|r| (1..=360).contains(&r))
     }
 }
 
@@ -5779,6 +5897,8 @@ name"
             watch: None,
             sound_only: true,
             display: None,
+            open: None,
+            cursor: true,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
@@ -7194,9 +7314,11 @@ name"
             app: None,
             stay_awake: false,
             screen_off: false,
+            cursor: true,
             watch: Some("Chrome".into()),
             sound_only: false,
             display: None,
+            open: None,
         };
         assert!(screen.is_valid());
         // Watching is of the PC's screen session only, never with an app.
@@ -7228,6 +7350,7 @@ name"
     #[test]
     fn second_screen_messages_validate_and_round_trip() {
         let open = MirrorPcOpen {
+            open: 7,
             display: Some(1),
             fps: 60,
             max_size: 1920,
@@ -7236,6 +7359,7 @@ name"
             touch: true,
             pen: true,
             cursor: true,
+            stay_awake: true,
         };
         assert!(open.is_valid());
         // The orientations a Second screen can have.
@@ -7243,14 +7367,16 @@ name"
             assert!(MirrorPcOpen { orientation: (*orientation).into(), ..open.clone() }.is_valid());
         }
         for bad in [
+            MirrorPcOpen { open: 0, ..open.clone() },
             MirrorPcOpen { orientation: "upside-down".into(), ..open.clone() },
             MirrorPcOpen { fps: 0, ..open.clone() },
             MirrorPcOpen { max_size: 0, ..open.clone() },
             MirrorPcOpen { bitrate: 0, ..open.clone() },
-            MirrorPcOpen { display: Some(0), ..open.clone() },
         ] {
             assert!(!bad.is_valid(), "{bad:?}");
         }
+        // Screen IDs are 0-based: 0 is the primary screen, a valid choice.
+        assert!(MirrorPcOpen { display: Some(0), ..open.clone() }.is_valid());
         let env = Envelope::new(types::MIRROR_PC_OPEN, &open).unwrap();
         let back: MirrorPcOpen = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back, open);
@@ -7259,12 +7385,86 @@ name"
         let decoded: MirrorPcOpen = ciborium::from_reader(bytes.as_slice()).unwrap();
         assert_eq!(decoded, open);
 
+        // The phone's answer, with what it knows of its view.
+        let unknown = MirrorPcReady { open: 7, width: None, height: None, refresh: None };
+        assert!(unknown.is_valid());
+        let known = MirrorPcReady { open: 7, width: Some(1080), height: Some(2400), refresh: Some(120) };
+        assert!(known.is_valid());
+        assert!(!MirrorPcReady { open: 0, ..known }.is_valid());
+        assert!(!MirrorPcReady { height: None, ..known }.is_valid());
+        assert!(!MirrorPcReady { refresh: Some(0), ..known }.is_valid());
+        let env = Envelope::new(types::OK, &known).unwrap();
+        let back: MirrorPcReady = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, known);
+
+        // The start that begins the view carries the open back.
+        let start = MirrorStart {
+            max_size: 1920,
+            fps: 60,
+            bitrate: 8_000_000,
+            audio: false,
+            session: mirror::SCREEN,
+            app: None,
+            stay_awake: true,
+            screen_off: false,
+            watch: None,
+            sound_only: false,
+            display: Some(1),
+            open: Some(7),
+            cursor: true,
+        };
+        assert!(start.is_valid());
+        // An open belongs to the PC's screen only.
+        assert!(!MirrorStart { app: Some("com.example.app".into()), ..start.clone() }.is_valid());
+        assert!(!MirrorStart { sound_only: true, audio: true, ..start.clone() }.is_valid());
+        assert!(!MirrorStart { screen_off: true, ..start.clone() }.is_valid());
+        assert!(!MirrorStart { watch: Some("Chrome".into()), ..start.clone() }.is_valid());
+        let env = Envelope::new(types::MIRROR_START, &start).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<MirrorStart>().unwrap(), start);
+
         let orient = MirrorPcOrient { orientation: "portrait".into() };
         assert!(orient.is_valid());
         assert!(!MirrorPcOrient { orientation: String::new() }.is_valid());
         let env = Envelope::new(types::MIRROR_PC_ORIENT, &orient).unwrap();
         let back: MirrorPcOrient = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back, orient);
+
+        // The phone changes Second screen options: only what it sets changes.
+        let empty = MirrorPcOptions::default();
+        assert!(empty.is_valid());
+        let full = MirrorPcOptions {
+            orientation: Some("landscape".into()),
+            fps: Some(120),
+            quality: Some("sharper".into()),
+            resolution: Some("scaled".into()),
+            scale_pct: Some(75),
+            touch: Some(true),
+            pen: Some(false),
+            cursor: Some(true),
+            stay_awake: Some(true),
+            width: Some(2400),
+            height: Some(1080),
+            refresh: Some(60),
+        };
+        assert!(full.is_valid());
+        let env = Envelope::new(types::MIRROR_PC_OPTIONS, &full).unwrap();
+        let back: MirrorPcOptions = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, full);
+        let partial = MirrorPcOptions { fps: Some(30), ..Default::default() };
+        let mut bytes = Vec::new();
+        ciborium::into_writer(&partial, &mut bytes).unwrap();
+        let decoded: MirrorPcOptions = ciborium::from_reader(bytes.as_slice()).unwrap();
+        assert_eq!(decoded, partial);
+        for bad in [
+            MirrorPcOptions { orientation: Some("upside-down".into()), ..full.clone() },
+            MirrorPcOptions { fps: Some(45), ..full.clone() },
+            MirrorPcOptions { quality: Some("ultra".into()), ..full.clone() },
+            MirrorPcOptions { resolution: Some("stretch".into()), ..full.clone() },
+            MirrorPcOptions { scale_pct: Some(0), ..full.clone() },
+            MirrorPcOptions { scale_pct: Some(201), ..full.clone() },
+        ] {
+            assert!(!bad.is_valid(), "{bad:?}");
+        }
     }
 
     #[test]

@@ -1735,6 +1735,32 @@
     <string name="chat_file_missing">Bu cihazda yok</string>
     <string name="chat_file_options">Dosya seçenekleri</string>
     <string name="timeline_filter_notes">Notlar</string>
+    <string name="action_second_screen_pc">İkinci ekran</string>
+    <string name="second_screen_title">İkinci ekran</string>
+    <string name="second_screen_waiting_body">İkinci ekranı %1$s üzerinde başlatın veya açılana kadar burada bekleyin.</string>
+    <string name="second_screen_pc_offline">%1$s çevrimdışı. Bağlanıp yeniden deneyin.</string>
+    <string name="second_screen_controls">Kontroller</string>
+    <string name="second_screen_orientation">Yön</string>
+    <string name="second_screen_auto">Otomatik</string>
+    <string name="second_screen_portrait">Dikey</string>
+    <string name="second_screen_landscape">Yatay</string>
+    <string name="second_screen_fps">Kare hızı</string>
+    <string name="second_screen_quality">Kalite</string>
+    <string name="second_screen_smoother">Daha akıcı</string>
+    <string name="second_screen_balanced">Dengeli</string>
+    <string name="second_screen_sharper">Daha keskin</string>
+    <string name="second_screen_resolution">Çözünürlük</string>
+    <string name="second_screen_fit">Sığdır</string>
+    <string name="second_screen_native">Doğal</string>
+    <string name="second_screen_scaled">Ölçekli</string>
+    <string name="second_screen_scale">Ölçek</string>
+    <string name="second_screen_input">Giriş</string>
+    <string name="second_screen_touch">Dokunma</string>
+    <string name="second_screen_pen">Kalem</string>
+    <string name="second_screen_cursor">PC imlecini göster</string>
+    <string name="second_screen_stay_awake">Telefonu uyanık tut</string>
+    <string name="second_screen_stop">İkinci ekranı durdur</string>
+    <string name="second_screen_close">Kapat</string>
 </resources>
 
 

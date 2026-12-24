@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.MotionEvent
 import android.view.OrientationEventListener
 import android.view.Surface
 import android.view.TextureView
@@ -96,6 +97,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.layout
@@ -129,6 +131,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.measureScreenMetrics
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
@@ -552,6 +555,7 @@ fun PcMirrorView(
     onTap: () -> Unit = {},
     touchpadSensitivity: Float? = null,
     onStatus: (Core.RemoteAccess) -> Unit = {},
+    secondScreen: SecondScreenLaunch? = null,
 ) {
     val context = LocalContext.current
     val gestures = core.state.collectAsState().value.devices.firstOrNull { it.id == pcId }?.has("input.gestures") == true
@@ -583,7 +587,21 @@ fun PcMirrorView(
     var reconnectTick by remember { mutableIntStateOf(0) }
     // Which of the PC's screens (#442); its main one until another is picked.
     var displays by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcDisplay>>(emptyList()) }
-    var display by rememberSaveable(pcId) { mutableStateOf<Int?>(null) }
+    var display by rememberSaveable(pcId) { mutableStateOf(secondScreen?.display) }
+    // The PC's open that this view answers, until it's actually streaming:
+    // the PC forgets it once the first start arrives, so later restarts here
+    // are ordinary phone-started views.
+    var pendingOpen by remember(pcId) { mutableStateOf(secondScreen?.open) }
+    // The open this view already answered. A new open (the PC restarted the
+    // stream with other settings) must be answered again; an orientation
+    // change is the same open, so it doesn't echo.
+    var startedOpen by remember(pcId) { mutableStateOf<ULong?>(null) }
+    LaunchedEffect(secondScreen) {
+        if (secondScreen != null) {
+            display = secondScreen.display
+            if (secondScreen.open != startedOpen) pendingOpen = secondScreen.open
+        }
+    }
     // Asked again once the picture arrives: before the PC allows this phone
     // (or while the link is down) it lists none.
     LaunchedEffect(pcId, watch, hasRenderedFrame) {
@@ -607,6 +625,11 @@ fun PcMirrorView(
     var sawPhysicalLandscapeSinceEnter by rememberSaveable { mutableStateOf(false) }
     var suppressAutoEnterInLandscape by rememberSaveable { mutableStateOf(false) }
     var autoRotateEnabled by remember { mutableStateOf(isSystemAutoRotateOn(context)) }
+    // Second screen "auto": follows the phone's sensor even when the system
+    // auto-rotate lock is off, so the view turns with the phone.
+    var secondScreenSensorLandscape by rememberSaveable(pcId) {
+        mutableStateOf(configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+    }
 
     val currentIsFullScreen by rememberUpdatedState(isFullScreen)
     val currentOnFullScreenChange by rememberUpdatedState(onFullScreenChange)
@@ -662,10 +685,32 @@ fun PcMirrorView(
 
     // Listen to physical orientation via OrientationEventListener so auto-rotate into and out of
     // full-screen works even while requestedOrientation is locked to SENSOR_LANDSCAPE.
-    DisposableEffect(context) {
+    DisposableEffect(context, secondScreen?.orientation, watch) {
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(orientation: Int) {
                 if (orientation == ORIENTATION_UNKNOWN) return
+                if (secondScreen != null) {
+                    // Second screen: hold portrait/landscape or follow the sensor in auto.
+                    if (secondScreen.orientation == "auto") {
+                        val landscape =
+                            orientation in 45..135 || orientation in 225..315
+                        if (landscape != secondScreenSensorLandscape) {
+                            secondScreenSensorLandscape = landscape
+                            val metrics = measureScreenMetrics(context)
+                            if (metrics != null) {
+                                val long = maxOf(metrics.width, metrics.height).toInt()
+                                val short = minOf(metrics.width, metrics.height).toInt()
+                                core.setPcScreenOptions(
+                                    pcId,
+                                    width = if (landscape) long else short,
+                                    height = if (landscape) short else long,
+                                    refresh = metrics.refresh?.toInt(),
+                                )
+                            }
+                        }
+                    }
+                    return
+                }
                 val sysAuto = isSystemAutoRotateOn(context)
                 autoRotateEnabled = sysAuto
                 if (PcMirrorMath.isPhysicalLandscape(orientation)) {
@@ -703,8 +748,11 @@ fun PcMirrorView(
                 }
             }
         }
-        // Watching stays full screen, however the phone is held.
-        if (watch == null && listener.canDetectOrientation()) {
+        // Watching, and a Second screen in portrait/landscape, stay as they are;
+        // an "auto" Second screen listens to the sensor like the normal viewer.
+        val followsSensor = watch == null &&
+            (secondScreen == null || secondScreen.orientation == "auto")
+        if (followsSensor && listener.canDetectOrientation()) {
             listener.enable()
         }
         onDispose {
@@ -715,7 +763,7 @@ fun PcMirrorView(
     // Also follow configuration orientation changes when system auto-rotate is enabled
     // (for example, emulator window rotation).
     LaunchedEffect(configuration.orientation, autoRotateEnabled) {
-        if (!autoRotateEnabled || watch != null) return@LaunchedEffect
+        if (!autoRotateEnabled || watch != null || secondScreen != null) return@LaunchedEffect
         if (
             configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
             !isFullScreen &&
@@ -734,14 +782,29 @@ fun PcMirrorView(
     var appliedFullScreen by remember { mutableStateOf(false) }
 
     // Apply orientation and immersive system bars for full-screen vs portrait.
-    LaunchedEffect(isFullScreen, autoRotateEnabled, suppressAutoEnterInLandscape, view) {
+    LaunchedEffect(
+        isFullScreen,
+        autoRotateEnabled,
+        suppressAutoEnterInLandscape,
+        view,
+        secondScreen?.orientation,
+        secondScreenSensorLandscape,
+    ) {
         val activity = context as? Activity ?: return@LaunchedEffect
         val window = activity.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(window, view)
 
         if (isFullScreen) {
             appliedFullScreen = true
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            activity.requestedOrientation = when {
+                secondScreen == null -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                // Forced choices ignore the phone's auto-rotate lock; auto
+                // follows the sensor via the listener above.
+                secondScreen.orientation == "landscape" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                secondScreen.orientation == "portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                secondScreenSensorLandscape -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -790,8 +853,12 @@ fun PcMirrorView(
         }
     }
 
-    val maxSize = if (highQuality) 1920 else 1280
-    val bitrate = if (highQuality) 8_000_000 else 4_000_000
+    val maxSize = secondScreen?.maxSize ?: if (highQuality) 1920 else 1280
+    val bitrate = secondScreen?.bitrate ?: if (highQuality) 8_000_000 else 4_000_000
+    val fps = secondScreen?.fps ?: 30
+    val cursor = secondScreen?.cursor ?: true
+    val touchEnabled = secondScreen?.touch ?: true
+    val penEnabled = secondScreen?.pen ?: true
 
     // Nobody's watching once the phone is on something else or its screen is off, and video
     // costs the PC its CPU and the phone its data. Play on phone keeps going: its sound does.
@@ -799,7 +866,7 @@ fun PcMirrorView(
     val showing = watch != null || lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     var asked by remember(pcId) { mutableStateOf(false) }
 
-    LaunchedEffect(pcId, maxSize, bitrate, showing, requestTick, display) {
+    LaunchedEffect(pcId, maxSize, fps, bitrate, cursor, showing, requestTick, display, secondScreen?.open) {
         hasRenderedFrame = false
         if (!showing) {
             if (asked) {
@@ -812,9 +879,23 @@ fun PcMirrorView(
         asked = true
         android.util.Log.i(
             "PcMirrorView",
-            "startPcMirror maxSize=$maxSize fps=30 bitrate=$bitrate",
+            "startPcMirror maxSize=$maxSize fps=$fps bitrate=$bitrate cursor=$cursor",
         )
-        core.startPcMirror(pcId, maxSize = maxSize, fps = 30, bitrate = bitrate, watch = watch, display = display)
+        val answerOpen = pendingOpen
+        core.startPcMirror(
+            pcId,
+            maxSize = maxSize,
+            fps = fps,
+            bitrate = bitrate,
+            watch = watch,
+            display = display,
+            open = answerOpen,
+            cursor = cursor,
+        )
+        if (answerOpen != null) {
+            startedOpen = answerOpen
+            pendingOpen = null
+        }
     }
 
     DisposableEffect(pcId) {
@@ -1011,7 +1092,7 @@ fun PcMirrorView(
             ).left.toDp()
         }
     }
-    val useRails = isFullScreen && watch == null && railWidth >= MIN_RAIL_WIDTH
+    val useRails = isFullScreen && watch == null && secondScreen == null && railWidth >= MIN_RAIL_WIDTH
     val viewportDescription = stringResource(R.string.pc_mirror_viewport_desc, pcName)
     val fullScreenLabel = stringResource(R.string.pc_mirror_fullscreen)
     val exitFullScreenLabel = stringResource(R.string.pc_mirror_exit_fullscreen)
@@ -1066,7 +1147,15 @@ fun PcMirrorView(
                 modifier = Modifier
                     .fillMaxSize()
                     .semantics { contentDescription = viewportDescription }
-                    .pointerInput(pcId, watch, touchpadActive, touchpadSensitivity, gestures) {
+                    .pointerInput(
+                        pcId,
+                        watch,
+                        touchpadActive,
+                        touchpadSensitivity,
+                        gestures,
+                        touchEnabled,
+                        penEnabled,
+                    ) {
                         if (watch != null) {
                             // Watching: nothing goes to the PC.
                             detectTapGestures(onTap = { onTap() })
@@ -1104,8 +1193,83 @@ fun PcMirrorView(
                             val first = awaitFirstDown(requireUnconsumed = false)
                             val downTime = System.currentTimeMillis()
                             val downPos = first.position
+                            val firstIsStylus =
+                                first.type == PointerType.Stylus || first.type == PointerType.Eraser
+                            // Second screen input options: touch off ignores fingers and
+                            // two-finger scrolls; pen off sends a stylus as a finger.
+                            if (!touchEnabled && !(penEnabled && firstIsStylus)) {
+                                first.consume()
+                                return@awaitEachGesture
+                            }
                             // A touch on the black bars beside the picture doesn't click its edge.
                             val initialMapped = if (viewport.contains(downPos.x, downPos.y)) pcPoint(downPos) else null
+                            if (penEnabled && firstIsStylus) {
+                                if (initialMapped == null) {
+                                    first.consume()
+                                    return@awaitEachGesture
+                                }
+                                fun sendPen(
+                                    action: TouchPhase,
+                                    x: Float,
+                                    y: Float,
+                                    pressure: Float,
+                                    motion: MotionEvent?,
+                                ) {
+                                    val orientationRad =
+                                        motion?.getAxisValue(MotionEvent.AXIS_ORIENTATION) ?: 0f
+                                    val tiltDeg = Math.toDegrees(
+                                        (motion?.getAxisValue(MotionEvent.AXIS_TILT) ?: 0f).toDouble(),
+                                    ).toFloat().coerceIn(-90f, 90f)
+                                    core.sendPcMirrorInput(
+                                        pcId,
+                                        MirrorInputEvent.Pen(
+                                            action,
+                                            x,
+                                            y,
+                                            pressure.coerceIn(0f, 1f),
+                                            tiltDeg * kotlin.math.cos(orientationRad),
+                                            tiltDeg * kotlin.math.sin(orientationRad),
+                                            Math.toDegrees(orientationRad.toDouble()).toFloat(),
+                                            ((motion?.buttonState ?: 0) and 0xFFFF).toUShort(),
+                                        ),
+                                    )
+                                }
+                                var penX = initialMapped.first
+                                var penY = initialMapped.second
+                                sendPen(TouchPhase.DOWN, penX, penY, first.pressure, null)
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val changes = event.changes
+                                    val primary =
+                                        changes.firstOrNull { it.id == first.id }
+                                            ?: changes.firstOrNull { it.pressed }
+                                            ?: break
+                                    if (!primary.pressed) {
+                                        val mapped = pcPoint(primary.position)
+                                        if (mapped != null) {
+                                            penX = mapped.first
+                                            penY = mapped.second
+                                        }
+                                        sendPen(TouchPhase.UP, penX, penY, primary.pressure, event.motionEvent)
+                                        for (change in changes) change.consume()
+                                        break
+                                    }
+                                    val mapped = pcPoint(primary.position)
+                                    if (mapped != null) {
+                                        penX = mapped.first
+                                        penY = mapped.second
+                                        sendPen(
+                                            TouchPhase.MOVE,
+                                            penX,
+                                            penY,
+                                            primary.pressure,
+                                            event.motionEvent,
+                                        )
+                                    }
+                                    for (change in changes) change.consume()
+                                }
+                                return@awaitEachGesture
+                            }
                             val touchStartedInVideo = initialMapped != null
                             var lastX = initialMapped?.first ?: 0.5f
                             var lastY = initialMapped?.second ?: 0.5f
@@ -1442,8 +1606,9 @@ fun PcMirrorView(
                 }
             }
 
-            // Slim overlay row in full screen: appears on tap and fades out after 3 s
-            if (isFullScreen && watch == null && !useRails) {
+            // Slim overlay row in full screen: appears on tap and fades out after 3 s.
+            // A Second screen has its own Controls sheet instead.
+            if (isFullScreen && watch == null && secondScreen == null && !useRails) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = overlayVisible,
                     enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
@@ -1624,7 +1789,7 @@ fun PcMirrorView(
 
         // Keyboard input bar: sits below the weight(1f) video container inside an imePadding() Column,
         // so opening the IME shifts the video up and never covers the picture.
-        if (showKeyboardBar) {
+        if (showKeyboardBar && secondScreen == null) {
             val typePlaceholder = stringResource(R.string.remote_type_placeholder, pcName)
             val enterLabel = stringResource(R.string.pc_mirror_enter)
             val backspaceLabel = stringResource(R.string.pc_mirror_backspace)

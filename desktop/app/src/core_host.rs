@@ -222,6 +222,13 @@ pub fn compute_capabilities(
         // A phone viewing this PC picks which screen (#442).
         #[cfg(windows)]
         caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
+        // Second screen with a stylus (A-delta): Windows takes the pen
+        // variant, and only with remote input on. The synthetic pen pointer is
+        // still a fallback to touch.
+        #[cfg(windows)]
+        if remote_input_enabled {
+            caps.push(nectarlink_core::MIRROR_PC_PEN.into());
+        }
     }
     #[cfg(windows)]
     let input_available = true;

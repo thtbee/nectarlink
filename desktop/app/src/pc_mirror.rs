@@ -66,8 +66,28 @@ mod imp {
     };
     use crate::{core_host, win};
 
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Origin {
+        Pc,
+        Phone,
+    }
+
+    impl Origin {
+        pub fn as_str(self) -> &'static str {
+            match self {
+                Self::Pc => "pc",
+                Self::Phone => "phone",
+            }
+        }
+    }
+
+    pub(crate) fn origin_for_open(open: Option<u64>) -> Origin {
+        if open.is_some() { Origin::Pc } else { Origin::Phone }
+    }
+
     struct ActiveSession {
         peer: DeviceId,
+        origin: Origin,
         stop: Arc<AtomicBool>,
         force_keyframe: Arc<AtomicBool>,
         /// Play on phone: the phone watches a player, and its input is ignored.
@@ -116,6 +136,11 @@ mod imp {
     /// Returns the device currently viewing this PC's screen, if any.
     pub fn active_peer() -> Option<DeviceId> {
         ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|s| s.peer)
+    }
+
+    /// Origin of the active session: "pc" (started from desktop) or "phone".
+    pub fn active_origin() -> Option<&'static str> {
+        ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|s| s.origin.as_str())
     }
 
     fn remote_input_allowed(peer: DeviceId) -> bool {
@@ -179,6 +204,7 @@ mod imp {
 
     /// Starts or replaces the active PC-to-phone screen mirror stream for `peer`.
     pub fn start(peer: DeviceId, options: MirrorStart) {
+        let origin = origin_for_open(options.open);
         let stop = Arc::new(AtomicBool::new(false));
         let force_keyframe = Arc::new(AtomicBool::new(false));
         let previous = {
@@ -188,6 +214,7 @@ mod imp {
             }
             guard.replace(ActiveSession {
                 peer,
+                origin,
                 stop: Arc::clone(&stop),
                 force_keyframe: Arc::clone(&force_keyframe),
                 watching: options.watch.is_some(),
@@ -220,24 +247,30 @@ mod imp {
         }
     }
 
+    /// Returns the stop flag if `active` belongs to `peer` and removes it.
+    fn take_matching(active: &mut Option<ActiveSession>, peer: &DeviceId) -> Option<Arc<AtomicBool>> {
+        if active.as_ref().is_some_and(|s| &s.peer == peer) {
+            let s = active.take()?;
+            s.stop.store(true, Ordering::SeqCst);
+            Some(s.stop)
+        } else {
+            None
+        }
+    }
+
     /// Stops PC-to-phone mirroring if `peer` matches the active viewer.
     pub fn stop_for(peer: &DeviceId) {
         let stopped = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            if guard.as_ref().is_some_and(|s| &s.peer == peer)
-                && let Some(s) = guard.take()
-            {
-                s.stop.store(true, Ordering::SeqCst);
-                true
-            } else {
-                false
-            }
+            take_matching(&mut guard, peer).is_some()
         };
         if stopped {
             win::input::release_held_buttons();
             crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
+            #[cfg(windows)]
+            win::virtual_display::session_ended();
         }
     }
 
@@ -258,6 +291,8 @@ mod imp {
             notify_stopped(peer);
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
+            #[cfg(windows)]
+            win::virtual_display::session_ended();
         }
     }
 
@@ -304,6 +339,20 @@ mod imp {
         }
         if !remote_input_allowed(*peer) {
             return;
+        }
+        // Second screen options: with "Touch as mouse" off, touches and
+        // two-finger scrolls don't reach the PC; with "Pen pressure" off,
+        // stylus events don't either. Other input (keyboard, text) stays.
+        if active_origin() == Some("pc") {
+            let cfg = crate::settings::second_screen_settings().for_device(&peer.to_string());
+            let allowed = match input {
+                MirrorInput::Touch { .. } | MirrorInput::Scroll { .. } => cfg.touch,
+                MirrorInput::Pen { .. } => cfg.pen,
+                _ => true,
+            };
+            if !allowed {
+                return;
+            }
         }
         let _ = crate::input_share::enter_remote(*peer);
         let inject = || match input {
@@ -356,6 +405,12 @@ mod imp {
                 core_host::host().hub.update(|s| s.apply(event));
                 crate::bridge::app::request_activation();
             }
+            nectarlink_core::NodeEvent::PcScreenOptions { device, options } => {
+                // The phone showing this PC's Second screen changed its options.
+                if active_peer() == Some(*device) && active_origin() == Some("pc") {
+                    crate::bridge::second_screen::apply_remote_options(device, options);
+                }
+            }
             _ => {}
         }
     }
@@ -377,6 +432,7 @@ mod imp {
     /// The longer side asked of a Second screen, from its mode (B3): `fit`
     /// (the phone's longer side), `native` (the monitor's) or `scaled`
     /// (a percentage of native). Clamped to a sane range.
+    #[allow(dead_code)] // The Second screen page uses this from D4 on.
     pub(crate) fn second_screen_max_size(
         mode: &str,
         phone_long: u32,
@@ -1852,14 +1908,14 @@ mod imp {
         dst_h: u32,
         bgra: &mut Vec<u8>,
     ) -> Option<(u32, u32)> {
-        capture_rect(region.map(|r| (r, false)), dst_w, dst_h, bgra)
+        capture_rect(region.map(|r| (r, false)), dst_w, dst_h, bgra, false)
     }
 
     /// What the phone views: the screen at `area` (another screen than the
     /// main one, #442) or else the main one, with the pointer.
     #[cfg(windows)]
-    fn capture_shown(area: Option<RECT>, dst_w: u32, dst_h: u32, bgra: &mut Vec<u8>) -> bool {
-        capture_rect(area.map(|a| (a, true)), dst_w, dst_h, bgra).is_some()
+    fn capture_shown(area: Option<RECT>, dst_w: u32, dst_h: u32, bgra: &mut Vec<u8>, cursor: bool) -> bool {
+        capture_rect(area.map(|a| (a, true)), dst_w, dst_h, bgra, cursor).is_some()
     }
 
     #[cfg(target_os = "linux")]
@@ -1875,8 +1931,9 @@ mod imp {
         dst_w: u32,
         dst_h: u32,
         bgra: &mut Vec<u8>,
+        cursor: bool,
     ) -> Option<(u32, u32)> {
-        let pointer = region.is_none_or(|(_, pointer)| pointer);
+        let pointer = cursor && region.is_none_or(|(_, pointer)| pointer);
         let region = region.map(|(r, _)| r);
         // SAFETY: Win32 GDI device context and bitmap calls with balanced cleanup.
         unsafe {
@@ -3037,15 +3094,20 @@ mod imp {
                     }
                     Err(e) => {
                         tracing::warn!(error = %e, codec, "PC mirror encoder init failed");
+
                         #[cfg(target_os = "linux")]
                         if wayland.is_some() {
                             capture_failed =
                                 Some(anyhow::anyhow!("couldn't initialize the video encoder: {e}"));
                         }
-                        if fps > SECOND_SCREEN_FALLBACK_FPS && wayland.is_none() {
-                            // The encoder refused the frame rate asked for (or the codec
-                            // level behind it): fall back to 60 fps and keep the Second
-                            // screen streaming instead of dropping it.
+
+                        #[cfg(target_os = "linux")]
+                        let can_fallback = wayland.is_none();
+
+                        #[cfg(not(target_os = "linux"))]
+                        let can_fallback = true;
+
+                        if fps > SECOND_SCREEN_FALLBACK_FPS && can_fallback {
                             tracing::info!(
                                 codec,
                                 "PC mirror encoder refused {fps} fps; falling back to {SECOND_SCREEN_FALLBACK_FPS}"
@@ -3096,7 +3158,7 @@ mod imp {
                     }
                 } else if let Some(dxgi) = dxgi_capture.as_mut() {
                     let dev = dxgi.device().clone();
-                    match dxgi.acquire_texture() {
+                    match dxgi.acquire_texture(options.cursor) {
                         Ok(Some(src_tex)) => {
                             dxgi_wait_started = None;
                             match convert_to_gpu_nv12(&mut gpu_nv12, &dev, src_tex, dst_w, dst_h) {
@@ -3162,12 +3224,13 @@ mod imp {
             let encode_attempt = if let Some(gpu_result) = gpu_encode_result {
                 Some(gpu_result)
             } else {
+                let show_cursor = options.cursor;
                 let captured = match (place, window_capture.as_mut()) {
                     (Some(place), Some(capture)) => capture.capture(place.in_window, dst_w, dst_h, &mut bgra),
                     (Some(place), None) => {
                         capture_screen(Some(place.on_screen), dst_w, dst_h, &mut bgra).is_some()
                     }
-                    (None, _) => capture_shown(screen_area, dst_w, dst_h, &mut bgra),
+                    (None, _) => capture_shown(screen_area, dst_w, dst_h, &mut bgra, show_cursor),
                 };
                 if captured && let Some(enc) = encoder.as_mut() {
                     bgra_to_nv12(&bgra, dst_w as usize, dst_h as usize, &mut nv12);
@@ -3472,6 +3535,8 @@ mod imp {
             crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
+            #[cfg(windows)]
+            win::virtual_display::session_ended();
         }
         removed
     }
@@ -3479,6 +3544,45 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        fn test_session(peer: nectarlink_core::DeviceId, stop: Arc<AtomicBool>) -> ActiveSession {
+            ActiveSession {
+                peer,
+                origin: Origin::Phone,
+                stop,
+                force_keyframe: Arc::new(AtomicBool::new(false)),
+                watching: false,
+                video_ready: false,
+                #[cfg(windows)]
+                area: None,
+                #[cfg(target_os = "linux")]
+                input_portal: None,
+            }
+        }
+
+        #[test]
+        fn origin_is_pc_only_for_open_session() {
+            assert_eq!(origin_for_open(Some(7)).as_str(), "pc");
+            assert_eq!(origin_for_open(None).as_str(), "phone");
+        }
+
+        #[test]
+        fn stop_for_stops_only_the_matching_device() {
+            let a = nectarlink_core::DeviceId([1u8; 32]);
+            let b = nectarlink_core::DeviceId([2u8; 32]);
+            let stop = Arc::new(AtomicBool::new(false));
+            let mut active = Some(test_session(a, stop.clone()));
+
+            // Different device: session stays active.
+            assert!(take_matching(&mut active, &b).is_none());
+            assert!(active.as_ref().is_some_and(|s| s.peer == a));
+            assert!(!stop.load(Ordering::SeqCst));
+
+            // Matching device: session removed and stop flag set.
+            assert!(take_matching(&mut active, &a).is_some());
+            assert!(active.is_none());
+            assert!(stop.load(Ordering::SeqCst));
+        }
 
         #[cfg(windows)]
         #[test]
@@ -3881,6 +3985,10 @@ mod imp {
     use nectarlink_core::{DeviceId, MirrorInput, MirrorStart, NodeEvent};
 
     pub fn active_peer() -> Option<DeviceId> {
+        None
+    }
+
+    pub fn active_origin() -> Option<&'static str> {
         None
     }
 

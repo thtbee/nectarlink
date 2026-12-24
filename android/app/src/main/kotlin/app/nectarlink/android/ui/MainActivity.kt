@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -88,6 +89,8 @@ import app.nectarlink.android.ui.pairing.PairingScreen
 import app.nectarlink.android.ui.recorder.RecorderScreen
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.remote.RemoteScreen
+import app.nectarlink.android.ui.remote.SecondScreenLaunch
+import app.nectarlink.android.ui.second.SecondScreenScreen
 import app.nectarlink.android.ui.settings.RelaySettingsDialog
 import app.nectarlink.android.ui.settings.SettingsScreen
 import app.nectarlink.android.ui.theme.Appearance
@@ -399,6 +402,7 @@ private sealed interface ScreenRoute {
     data class Webcam(val pcId: String) : ScreenRoute
     data class Recorder(val pcId: String) : ScreenRoute
     data class Deck(val pcId: String) : ScreenRoute
+    data class SecondScreen(val pcId: String) : ScreenRoute
     data class Desk(val pcId: String) : ScreenRoute
     data class Remote(val pcId: String) : ScreenRoute
     data class Chat(val deviceId: String) : ScreenRoute
@@ -462,6 +466,22 @@ private fun App(
     var pendingHighlightTarget by rememberSaveable { mutableStateOf<GuideHighlightTarget?>(null) }
     var remotePcId by rememberSaveable { mutableStateOf<String?>(null) }
     var remoteInitialMode by rememberSaveable { mutableStateOf(RemoteMode.Touchpad) }
+    // The dedicated Second screen section (PC's extended screen): its own
+    // route, never Control PC. Opened by the Home button or automatically
+    // when the PC presses Start.
+    var secondScreenPcId by rememberSaveable { mutableStateOf<String?>(null) }
+    // A Second screen the PC asked for: the extended screen, the open that
+    // answers the request, and the orientation.
+    var remoteSecondScreenOpen by rememberSaveable { mutableStateOf<Long?>(null) }
+    var remoteSecondScreenDisplay by rememberSaveable { mutableStateOf<Int?>(null) }
+    var remoteSecondScreenOrientation by rememberSaveable { mutableStateOf("auto") }
+    var remoteSecondScreenFps by rememberSaveable { mutableIntStateOf(60) }
+    var remoteSecondScreenMaxSize by rememberSaveable { mutableIntStateOf(1280) }
+    var remoteSecondScreenBitrate by rememberSaveable { mutableIntStateOf(8_000_000) }
+    var remoteSecondScreenTouch by rememberSaveable { mutableStateOf(true) }
+    var remoteSecondScreenPen by rememberSaveable { mutableStateOf(true) }
+    var remoteSecondScreenCursor by rememberSaveable { mutableStateOf(false) }
+    var remoteSecondScreenStayAwake by rememberSaveable { mutableStateOf(false) }
     var deckPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var deskPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var recordPcId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -529,6 +549,33 @@ private fun App(
         }
     }
 
+    // The PC started Second screen: open the dedicated Second screen section
+    // on this phone by itself, never Control PC / the main screen view.
+    LaunchedEffect(Unit) {
+        core.pcScreenRequest.collect { req ->
+            req ?: return@collect
+            val target = core.state.value.devices.firstOrNull { it.id == req.pcId }?.id ?: return@collect
+            recordPcId = null
+            deckPcId = null
+            deskPcId = null
+            webcamPcId = null
+            chatDeviceId = null
+            remotePcId = null
+            remoteSecondScreenOpen = req.open.toLong()
+            remoteSecondScreenDisplay = req.display?.toInt()
+            remoteSecondScreenOrientation = req.orientation
+            remoteSecondScreenFps = req.fps.toInt()
+            remoteSecondScreenMaxSize = req.maxSize.toInt()
+            remoteSecondScreenBitrate = req.bitrate.toInt()
+            remoteSecondScreenTouch = req.touch
+            remoteSecondScreenPen = req.pen
+            remoteSecondScreenCursor = req.cursor
+            remoteSecondScreenStayAwake = req.stayAwake
+            secondScreenPcId = target
+            core.clearPcScreenRequest(req.pcId)
+        }
+    }
+
     LaunchedEffect(requestedRemotePc, state.devices) {
         val req = requestedRemotePc ?: return@LaunchedEffect
         val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
@@ -538,6 +585,7 @@ private fun App(
             deskPcId = null
             webcamPcId = null
             remoteInitialMode = requestedRemoteMode
+            remoteSecondScreenOpen = null
             remotePcId = target
             onRemoteConsumed()
         }
@@ -586,6 +634,7 @@ private fun App(
     }
 
     val remoteDevice = remotePcId?.let { state.device(it) }
+    val secondScreenDevice = secondScreenPcId?.let { state.device(it) }
     val deckDevice = deckPcId?.let { state.device(it) }
     val deskDevice = deskPcId?.let { state.device(it) }
     val recordDevice = recordPcId?.let { state.device(it) }
@@ -622,6 +671,7 @@ private fun App(
         recordDevice != null -> ScreenRoute.Recorder(recordDevice.id)
         deckDevice != null -> ScreenRoute.Deck(deckDevice.id)
         deskDevice != null -> ScreenRoute.Desk(deskDevice.id)
+        secondScreenDevice != null -> ScreenRoute.SecondScreen(secondScreenDevice.id)
         remoteDevice != null -> ScreenRoute.Remote(remoteDevice.id)
         else -> ScreenRoute.Main
     }
@@ -881,6 +931,7 @@ private fun App(
                         val id = dev.id
                         deskPcId = null
                         remoteInitialMode = mode
+                        remoteSecondScreenOpen = null
                         remotePcId = id
                     },
                     onOpenDeck = {
@@ -891,9 +942,43 @@ private fun App(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            is ScreenRoute.SecondScreen -> {
+                val dev = state.device(route.pcId) ?: return@AnimatedContent
+                BackHandler {
+                    secondScreenPcId = null
+                    remoteSecondScreenOpen = null
+                }
+                val open = remoteSecondScreenOpen
+                SecondScreenScreen(
+                    device = dev,
+                    core = core,
+                    launch = open?.let {
+                        SecondScreenLaunch(
+                            display = remoteSecondScreenDisplay,
+                            open = it.toULong(),
+                            orientation = remoteSecondScreenOrientation,
+                            fps = remoteSecondScreenFps,
+                            maxSize = remoteSecondScreenMaxSize,
+                            bitrate = remoteSecondScreenBitrate,
+                            touch = remoteSecondScreenTouch,
+                            pen = remoteSecondScreenPen,
+                            cursor = remoteSecondScreenCursor,
+                            stayAwake = remoteSecondScreenStayAwake,
+                        )
+                    },
+                    onClose = {
+                        secondScreenPcId = null
+                        remoteSecondScreenOpen = null
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             is ScreenRoute.Remote -> {
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
-                BackHandler { remotePcId = null }
+                BackHandler {
+                    remotePcId = null
+                    remoteSecondScreenOpen = null
+                }
                 val sensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
                 Scaffold(
                     contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -1051,6 +1136,7 @@ private fun App(
                                     onSetReconnect = core::setReconnect,
                                     onRemote = { id ->
                                         remoteInitialMode = RemoteMode.Touchpad
+                                        remoteSecondScreenOpen = null
                                         remotePcId = id
                                     },
                                     onDeck = { id ->
@@ -1068,6 +1154,15 @@ private fun App(
                                     onWebcam = { id ->
                                         webcamAutoStart = false
                                         webcamPcId = id
+                                    },
+                                    onSecondScreen = { id ->
+                                        remoteSecondScreenOpen = null
+                                        remoteSecondScreenDisplay = null
+                                        remoteSecondScreenOrientation = "auto"
+                                        remoteSecondScreenFps = 60
+                                        remoteSecondScreenMaxSize = 1280
+                                        remoteSecondScreenBitrate = 8_000_000
+                                        secondScreenPcId = id
                                     },
                                     updater = (context.applicationContext as NectarlinkApplication).updater,
                                     onSendFiles = core::sendFiles,

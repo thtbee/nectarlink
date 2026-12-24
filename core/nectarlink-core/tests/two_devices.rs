@@ -203,10 +203,11 @@ impl Platform for RecordingPlatform {
         let watch = options.watch.as_deref().map(|p| format!(" watching {p}")).unwrap_or_default();
         let only = if options.sound_only { ", sound only" } else { "" };
         let on = options.display.map(|d| format!(" on screen {d}")).unwrap_or_default();
+        let open = options.open.map(|o| format!(" open {o}")).unwrap_or_default();
         self.mirror_asks
             .lock()
             .unwrap()
-            .push(format!("start {}{sound}{only}{app}{watch}{on}", options.max_size));
+            .push(format!("start {}{sound}{only}{app}{watch}{on}{open}", options.max_size));
         Ok(())
     }
     fn mirror_displays(&self) -> Vec<nectarlink_core::MirrorDisplay> {
@@ -1740,6 +1741,8 @@ async fn a_video_stream_outlasts_its_reports() {
         watch: None,
         sound_only: false,
         display: None,
+        open: None,
+        cursor: true,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -2890,6 +2893,8 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
         watch: None,
         sound_only: true,
         display: None,
+        open: None,
+        cursor: true,
     };
 
     // An older phone: no mirror.sound, so the request is refused, not
@@ -3005,6 +3010,8 @@ async fn the_phone_screen_streams_to_the_pc() {
         watch: None,
         sound_only: false,
         display: None,
+        open: None,
+        cursor: true,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
@@ -3262,6 +3269,8 @@ async fn phone_apps_open_in_windows_of_their_own() {
         watch: None,
         sound_only: false,
         display: None,
+        open: None,
+        cursor: true,
     };
 
     // Not Elevated yet: no apps, no app windows.
@@ -7910,6 +7919,8 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
         watch: None,
         sound_only: false,
         display: None,
+        open: None,
+        cursor: true,
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -7978,6 +7989,8 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
         watch: None,
         sound_only: false,
         display: Some(1),
+        open: None,
+        cursor: true,
     };
     with_timeout("view the second screen", phone.node.mirror_start(pc_id, second)).await.unwrap();
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280 on screen 1"]);
@@ -8014,6 +8027,8 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
         watch: None,
         sound_only: false,
         display: None,
+        open: None,
+        cursor: true,
     };
 
     // (a) A paired phone calling `mirror_start` against a PC is denied by default
@@ -8097,6 +8112,115 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     assert_eq!(pc.platform.mirror_asks.lock().unwrap().len(), 2);
 
     phone.node.mirror_stop(pc_id, MIRROR_SCREEN).await;
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn second_screen_open_matches_the_phones_view_and_the_pc_options_win() {
+    use nectarlink_core::{
+        MIRROR_CAPTURE, MIRROR_PC, MIRROR_SCREEN, MirrorPcOpen, MirrorStart, PC_MIRROR_TOGGLE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[MIRROR_PC]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // Opt-in on both sides: the PC lets this phone view its screen, and the
+    // phone's user allowed viewing this PC's screen.
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    phone.node.set_device_toggle(pc_id, PC_MIRROR_TOGGLE, true).unwrap();
+
+    let open = MirrorPcOpen {
+        open: 0, // the PC numbers every open itself
+        display: Some(1),
+        fps: 60,
+        max_size: 1920,
+        bitrate: 8_000_000,
+        orientation: "landscape".into(),
+        touch: true,
+        pen: true,
+        cursor: true,
+        stay_awake: true,
+    };
+    let (answer, asked) = tokio::join!(
+        pc.node.mirror_pc_open(phone_id, open.clone()),
+        wait_for(&mut phone, "second screen request", |e| match e {
+            NodeEvent::PcScreenRequested { device, open } if *device == pc_id => Some(open.clone()),
+            _ => None,
+        })
+    );
+    let ready = answer.expect("the phone takes the open");
+    assert_eq!(ready.open, asked.open, "the answer echoes the open");
+    assert_eq!(asked.display, Some(1));
+    assert!(asked.stay_awake, "the phone keeps its screen on while viewing");
+    assert!(pc.platform.mirror_asks.lock().unwrap().is_empty(), "nothing captured before the view");
+
+    // The phone opens its view and starts with its own values, echoing the
+    // open: the PC captures with the options its user chose (screen 1,
+    // 1920), not the phone's (main screen, 640).
+    let phone_start = MirrorStart {
+        max_size: 640,
+        fps: 30,
+        bitrate: 2_000_000,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        open: Some(ready.open),
+        cursor: true,
+    };
+    with_timeout("the phone starts the view", phone.node.mirror_start(pc_id, phone_start.clone()))
+        .await
+        .unwrap();
+    assert_eq!(
+        *pc.platform.mirror_asks.lock().unwrap(),
+        [format!("start 1920 on screen 1 open {}", ready.open)]
+    );
+
+    // Another start for an open the phone didn't take (it already started
+    // this one) never reaches the PC.
+    let bogus = MirrorStart { open: Some(ready.open + 9), ..phone_start.clone() };
+    let refused = phone.node.mirror_start(pc_id, bogus).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert_eq!(pc.platform.mirror_asks.lock().unwrap().len(), 1);
+
+    // A second open while the first view is still waiting gets BUSY (which
+    // core reports as Denied): the first one's view can still start.
+    let next = MirrorPcOpen { open: 0, max_size: 1280, ..open.clone() };
+    let (first, _) = tokio::join!(
+        pc.node.mirror_pc_open(phone_id, next.clone()),
+        wait_for(&mut phone, "first open again", |e| match e {
+            NodeEvent::PcScreenRequested { device, open } if *device == pc_id => Some(open.clone()),
+            _ => None,
+        })
+    );
+    let first = first.expect("the first open is accepted");
+    let busy = pc.node.mirror_pc_open(phone_id, MirrorPcOpen { open: 0, ..next }).await;
+    assert!(matches!(busy, Err(Error::Denied)), "{busy:?}");
+
+    // The first view starts late: its open was kept, so it still matches.
+    let late = MirrorStart { max_size: 1280, display: Some(0), open: Some(first.open), ..phone_start };
+    with_timeout("the first view starts late", phone.node.mirror_start(pc_id, late)).await.unwrap();
+    assert_eq!(
+        *pc.platform.mirror_asks.lock().unwrap(),
+        [
+            format!("start 1920 on screen 1 open {}", ready.open),
+            // The second open's own options (max_size 1280), not the phone's
+            // echo (screen 0).
+            format!("start 1280 on screen 1 open {}", first.open)
+        ]
+    );
+
+    // A stop ends the view and anything left waiting.
+    pc.node.mirror_stop(phone_id, MIRROR_SCREEN).await;
+    let after_stop = pc.node.mirror_pc_open(phone_id, MirrorPcOpen { open: 0, ..open }).await;
+    assert!(after_stop.is_ok(), "a stop clears the way for a new open: {after_stop:?}");
+
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
@@ -8764,6 +8888,8 @@ async fn play_on_phone_lets_the_phone_watch_only_what_the_pc_offered() {
         watch: Some(player.into()),
         sound_only: false,
         display: None,
+        open: None,
+        cursor: true,
     };
 
     // Not offered: the phone can't watch, and the PC isn't asked to share its screen.
@@ -9288,6 +9414,8 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
         watch: None,
         sound_only: false,
         display: None,
+        open: None,
+        cursor: true,
     };
 
     // "Allow once" lets the phone view the PC's screen during this connection
