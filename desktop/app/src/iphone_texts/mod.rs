@@ -277,16 +277,6 @@ fn clock() -> Clock {
 /// What the core asks for.
 struct Hand(Arc<Phones>);
 
-/// A channel, and what puts an answer into it.
-fn answer<T: Send + 'static>()
--> (impl FnOnce(Result<T, Error>) + Send + 'static, oneshot::Receiver<Result<T, Error>>) {
-    let (said, hears) = oneshot::channel();
-    let say = move |result| {
-        let _ = said.send(result);
-    };
-    (say, hears)
-}
-
 impl IphoneTexts for Hand {
     fn threads(&self, phone: DeviceId, limit: usize) -> Vec<SmsThread> {
         let Some(handle) = self.0.handle(&phone) else { return Vec::new() };
@@ -302,10 +292,14 @@ impl IphoneTexts for Hand {
     }
 
     fn send(&self, phone: DeviceId, to: String, body: String) -> oneshot::Receiver<Result<(), Error>> {
-        let (say, hears) = answer();
+        let (say, hears) = oneshot::channel();
         match self.0.handle(&phone) {
-            Some(handle) => handle.send(to, body, move |r| say(r.map_err(convert::error))),
-            None => say(Err(Error::Offline)),
+            Some(handle) => handle.send(to, body, move |r| {
+                let _ = say.send(r.map_err(convert::error));
+            }),
+            None => {
+                let _ = say.send(Err(Error::Offline));
+            }
         }
         hears
     }
@@ -317,14 +311,18 @@ impl IphoneTexts for Hand {
     }
 
     fn contacts(&self, phone: DeviceId) -> oneshot::Receiver<Result<Vec<Contact>, Error>> {
-        let (say, hears) = answer();
-        self.0.fetch_contacts(phone, move |all| say(all.map(|a| a.to_vec())));
+        let (say, hears) = oneshot::channel();
+        self.0.fetch_contacts(phone, move |all| {
+            let _ = say.send(all.map(|a| a.to_vec()));
+        });
         hears
     }
 
     fn calls(&self, phone: DeviceId) -> oneshot::Receiver<Result<Vec<CallLogEntry>, Error>> {
-        let (say, hears) = answer();
-        self.0.fetch_calls(phone, move |all| say(all.map(|a| a.to_vec())));
+        let (say, hears) = oneshot::channel();
+        self.0.fetch_calls(phone, move |all| {
+            let _ = say.send(all.map(|a| a.to_vec()));
+        });
         hears
     }
 }
