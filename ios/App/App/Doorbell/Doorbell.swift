@@ -150,8 +150,7 @@ final class Doorbell {
     private func sayHello(to radio: UUID) {
         guard let record = records.of(radio: radio), let key = records.key(record.pc), let surroundings else { return }
         let counter = max(surroundings.now(), record.hello + 1)
-        guard records.change(record.pc, { $0.hello = counter }) else { return }
-        let hello = doorbellHello(key: key, counter: counter)
+        guard records.change(record.pc, { $0.hello = counter }), let hello = doorbellHello(key: key, counter: counter) else { return }
         Task {
             let known = await self.radio.say(hello, to: radio)
             if !known { Self.log.notice("the PC at the doorbell doesn't know this iPhone") }

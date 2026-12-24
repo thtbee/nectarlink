@@ -96,7 +96,7 @@ struct DoorbellTests {
         let doorbell = try await setUpDoorbell()
         #expect(doorbell.state("pc") == .on)
         #expect(radio.calls == ["start", "choose Studio PC", "connect"])
-        #expect(radio.hellos == [doorbellHello(key: Self.key, counter: 1000)])
+        #expect(radio.hellos.count == 1 && radio.hellos.first == doorbellHello(key: Self.key, counter: 1000))
         #expect(secrets.names == ["pc"])
         // The key is in the keychain only.
         let kept = try String(contentsOf: file, encoding: .utf8)
