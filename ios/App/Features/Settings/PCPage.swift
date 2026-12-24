@@ -47,7 +47,9 @@ struct PCPage: View {
     var body: some View {
         NLScreen(model.pc(pcID)?.name ?? "") {
             if let pc = model.pc(pcID) {
+                MirrorNotice()
                 state(pc)
+                shows(pc)
                 NLSection(
                     String(localized: "pc_page.may_use", defaultValue: "What this PC may use"),
                     footer: String(localized: "pc_page.may_use_why", defaultValue: "What this iPhone may do there is set in NectarLink on the PC.")
@@ -112,6 +114,29 @@ struct PCPage: View {
             if !pc.isConnected, !pc.removedByPeer, !pc.needsUpdate {
                 NLRow(String(localized: "pc.reconnect", defaultValue: "Reconnect"), icon: .retry, isLoading: isTrying || pc.connection == .connecting) { reconnect(pc) }
                     .accessibilityIdentifier("pc_page.try")
+            }
+        }
+    }
+
+    /// What this PC can show of the iPhone: its screen, and over Bluetooth its notifications.
+    @ViewBuilder
+    private func shows(_ pc: PC) -> some View {
+        let hasScreen = MirrorCenter.shared.isAvailable && pc.canUse("mirroring.view_from_phone")
+        let hasBluetooth = pc.offers("bridge.ios")
+        if hasScreen || hasBluetooth {
+            NLSection {
+                if hasScreen {
+                    NLRow(String(localized: "mirror.title", defaultValue: "Show my screen"), icon: .phone, accessory: .forward) { router.sheet = .showScreen(pc.id) }
+                        .disabled(!pc.isConnected)
+                        .accessibilityIdentifier("pc_page.show_screen")
+                }
+                if hasBluetooth {
+                    NLRow(
+                        BluetoothScreen.title, subtitle: String(localized: "bluetooth.what_short", defaultValue: "Notifications, calls and music on the PC"),
+                        icon: .bluetooth, accessory: .forward
+                    ) { router.open(.bluetooth(pc.id)) }
+                        .accessibilityIdentifier("pc_page.bluetooth")
+                }
             }
         }
     }

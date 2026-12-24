@@ -361,6 +361,20 @@ final class PCScreenTests: ScreenCase {
     }
 }
 
+final class BluetoothScreenTests: ScreenCase {
+    func testEveryState() {
+        launch(at: "pc")
+        reveal("pc_page.bluetooth").tap()
+        expect("bluetooth.steps")
+        picture("bluetooth-off")
+        for (state, id) in [("bridge-setup", "bluetooth.wait"), ("bridge-blocked", "bluetooth.blocked"), ("bridge-on", "bluetooth.works")] {
+            launch("connected", [state], at: "bluetooth")
+            expect(id)
+            picture("bluetooth-\(state.dropFirst(7))")
+        }
+    }
+}
+
 final class WatchScreenTests: ScreenCase {
     func testStream() {
         launch("connected", ["two-players"], at: "watch")

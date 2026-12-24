@@ -414,6 +414,11 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     }
     override func sendPcMirrorInput(pcId: String, input: MirrorInputEvent) async throws { try note("input \(input)") }
 
+    override func bridgeState(id: String) throws -> BridgeState {
+        let part = screens.withLock { $0.bridge }
+        return BridgeState(notifications: part, media: part == "blocked" ? "on" : part, battery: part == "blocked" ? "on" : part)
+    }
+
     override func deviceToggles(id: String) throws -> [DeviceToggle] {
         ["clipboard_receive", "files", "links"].map { DeviceToggle(name: $0, enabled: true) } + [DeviceToggle(name: "unlock", enabled: false)]
     }

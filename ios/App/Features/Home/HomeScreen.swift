@@ -15,6 +15,7 @@ struct HomeScreen: View {
 
     var body: some View {
         NLScreen(String(localized: "home.title", defaultValue: "Home"), large: true) {
+            MirrorNotice()
             HomeNotices()
             if crash.card != nil { CrashCardView(crash: crash) { message = $0 } }
             if let pc = model.pc {
