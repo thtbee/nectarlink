@@ -32,6 +32,7 @@ object AppLanguage {
         "ko" to "한국어",
         "ar" to "العربية",
         "fr" to "Français",
+        "fa" to "فارسی",
     )
 
     /** Whether the phone lets the app pick its own language. */
@@ -79,6 +80,7 @@ object AppLanguage {
             lower == "ko" || lower.startsWith("ko-") -> "ko"
             lower == "ar" || lower.startsWith("ar-") -> "ar"
             lower == "fr" || lower.startsWith("fr-") -> "fr"
+            lower == "fa" || lower.startsWith("fa-") -> "fa"
             else -> ""
         }
     }

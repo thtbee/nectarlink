@@ -204,8 +204,19 @@ pub(crate) async fn verify_adb_peer(
     pc: &DeviceId,
     phone: DeviceId,
 ) -> bool {
-    let nonce = new_nonce();
-    matches!(prove_serial(adb_addr, serial, pc, &nonce, phone).await, TunnelProof::Vouched)
+    hand_nonce(adb_addr, serial, pc, &new_nonce(), phone).await
+}
+
+/// Has the app of the adb device at `serial` keep `nonce` for `pc`, through its shell.
+/// Whether that app is `phone`'s and answered.
+pub(crate) async fn hand_nonce(
+    adb_addr: SocketAddr,
+    serial: &str,
+    pc: &DeviceId,
+    nonce: &str,
+    phone: DeviceId,
+) -> bool {
+    matches!(prove_serial(adb_addr, serial, pc, nonce, phone).await, TunnelProof::Vouched)
 }
 
 /// What the next tunnel's hello carries after adb said `proof` about the listener that

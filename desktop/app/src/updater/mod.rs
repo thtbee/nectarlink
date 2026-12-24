@@ -180,6 +180,8 @@ pub use install::*;
 use install_kind::*;
 use lookup::*;
 use paths::*;
+#[cfg(target_os = "linux")]
+pub(crate) use prompt::installed_exe;
 use prompt::*;
 pub use schedule::*;
 pub use service::*;

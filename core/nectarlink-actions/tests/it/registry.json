@@ -1169,7 +1169,7 @@
     {
       "access": "write",
       "confirm": "first_use",
-      "description": "Sends files or folders from this PC to a paired device. Returns a transfer id to follow with transfers_list.",
+      "description": "Sends files or folders from this PC to a paired device. Outside the folders the user chose in NectarLink, the user approves it first. Returns a transfer id to follow with transfers_list.",
       "destructiveHint": false,
       "grant": "files:write",
       "id": "files.send",
@@ -2067,7 +2067,7 @@
     {
       "access": "write",
       "confirm": "first_use",
-      "description": "Copies a file from this PC to a folder on the phone. An existing file there is replaced. Returns a transfer id to follow with transfers_list.",
+      "description": "Copies a file from this PC to a folder on the phone. An existing file there is replaced. Outside the folders the user chose in NectarLink, the user approves it first. Returns a transfer id to follow with transfers_list.",
       "destructiveHint": false,
       "grant": "storage:write",
       "id": "storage.upload",

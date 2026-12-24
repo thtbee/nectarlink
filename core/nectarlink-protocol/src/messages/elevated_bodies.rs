@@ -52,6 +52,29 @@ pub struct ElevatedUsbReady {
     pub port: u16,
 }
 
+/// Body of `adb.prove`: a phone asks a PC to hand `nonce` back through the phone's own
+/// shell, which only a PC with debugging access to it can use
+/// (`docs/protocol/elevated-usb.md` §4).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AdbProve {
+    /// 32 lowercase hexadecimal characters, new each time.
+    pub nonce: String,
+}
+
+/// Never prints the nonce.
+impl std::fmt::Debug for AdbProve {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AdbProve").finish_non_exhaustive()
+    }
+}
+
+impl AdbProve {
+    /// The nonce goes into a command in the phone's shell: hex digits and nothing else.
+    pub fn is_valid(&self) -> bool {
+        self.nonce.len() == 32 && self.nonce.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    }
+}
+
 /// Characters a path or command the PC passes to the phone's shell may use:
 /// nothing the shell would read as more than a word.
 fn is_shell_word(s: &str) -> bool {

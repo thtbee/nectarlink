@@ -142,7 +142,7 @@
     <string name="elevated_shizuku_waiting">Warte auf Shizuku. Starte es in der Shizuku-App und öffne dann NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku läuft nicht. Starte es in der Shizuku-App und versuche es dann erneut.</string>
     <string name="elevated_shizuku_denied">Shizuku hat NectarLink nicht zugelassen. Erlaube es in Shizuku (und aktualisiere Shizuku, falls es alt ist) und versuche es dann erneut.</string>
-    <string name="elevated_shizuku_root">Shizuku läuft mit Root, und Elevated startet seinen Helfer nur als Shell-Benutzer. Starte Shizuku stattdessen über das Kabellose Debugging oder verwende Root.</string>
+    <string name="elevated_shizuku_root">Shizuku läuft mit Root, und NectarLink konnte den Helfer von Elevated von dort aus nicht als Shell-Benutzer starten. Anders läuft er nicht. Starte Shizuku stattdessen über das Kabellose Debugging oder verwende Root.</string>
     <string name="elevated_open_shizuku">Shizuku öffnen</string>
     <string name="elevated_turn_off">Ausschalten</string>
     <string name="elevated_try_again">Erneut versuchen</string>
@@ -184,8 +184,9 @@
     <string name="app_windows_text">Angezeigt auf %1$s. Sie laufen hier unabhängig neben deinem Gerätebildschirm.</string>
     <string name="app_window_ask_title">%1$s möchte %2$s öffnen</string>
     <string name="app_window_ask_text">Tippe, um es in einem Fenster auf dem PC anzuzeigen.</string>
-    <string name="pc_input_own_screen">Die eigenen Bildschirme von NectarLink reagieren nur auf dem Telefon selbst auf Tippen. Mit „Zurück“ oder „Startbildschirm“ verlässt du sie.</string>
-    <string name="pc_input_answer_here">Tippe hier direkt auf dem Telefon.</string>
+    <string name="pc_input_own_screen">Hier tippen kann nur das Telefon oder ein PC mit Zugriff per USB-Debugging.</string>
+    <string name="pc_input_answer_here">Tippe hier auf dem Telefon oder an einem PC mit Zugriff per USB-Debugging.</string>
+    <string name="pc_own_screens_note">Die eigenen Bildschirme und Fragen von NectarLink auf diesem Telefon nehmen Tippen von diesem PC nur an, solange er per USB-Debugging Zugriff auf das Telefon hat, über das Kabel oder das Kabellose Debugging. Das hilft, wenn der Bildschirm des Telefons kaputt ist. Hier musst du dafür nichts antippen.</string>
     <string name="app_window_locked">Das Telefon ist gesperrt. Entsperre es und öffne die App dann noch einmal.</string>
     <string name="action_close_all">Alle schließen</string>
     <string name="sms_title">SMS am PC schreiben</string>
@@ -543,6 +544,10 @@
     <string name="remote_scroll_strip">Scrollrad: Zum Scrollen auf dem PC nach oben oder unten ziehen</string>
     <string name="remote_scroll_up">Nach oben scrollen</string>
     <string name="remote_scroll_down">Nach unten scrollen</string>
+    <string name="remote_pointer_left">Zeiger nach links bewegen</string>
+    <string name="remote_pointer_right">Zeiger nach rechts bewegen</string>
+    <string name="remote_pointer_up">Zeiger nach oben bewegen</string>
+    <string name="remote_pointer_down">Zeiger nach unten bewegen</string>
     <string name="remote_left_click">Links</string>
     <string name="remote_right_click">Rechts</string>
     <string name="remote_middle_click">Mitte</string>
@@ -717,6 +722,7 @@
     <string name="deck_commands_denied_title">Befehle auf %1$s erlauben</string>
     <string name="deck_commands_denied_text">Um Shell-Befehle von diesem Telefon auszuführen, aktiviere „Deck-Shell-Befehle ausführen“ für dieses Telefon unter „NectarLink › Einstellungen › Steuerung“ auf %1$s.</string>
     <string name="deck_hint">Kacheln im Deck auf %1$s anpassen</string>
+    <string name="deck_touchpad_close">Touchpad schließen</string>
     <string name="pc_audio_volume">Lautstärke</string>
     <string name="pc_audio_mute">Stummschalten</string>
     <string name="pc_audio_unmute">Stummschaltung aufheben</string>
@@ -1587,6 +1593,7 @@
     <string name="guide_deck_phone_1">Tippe auf der Startseite unter „Steuerung“ auf „Deck“ und dann auf eine Kachel, um ihre Aktion auszulösen.</string>
     <string name="guide_deck_pc_1">Passe Deck-Seiten und -Kacheln in NectarLink auf deinem PC an.</string>
     <string name="guide_deck_opt_1">Vollbild: Erweitert das Deck-Raster über den gesamten Telefonbildschirm.</string>
+    <string name="guide_deck_opt_2">Touchpad-Kachel: Öffnet ein kleines Touchpad über Deck, für eine schnelle Bewegung oder einen Klick. Füge sie in Deck auf deinem PC hinzu.</string>
     <string name="guide_deck_privacy">Deck-Layouts und Systemwerte bleiben ausschließlich zwischen deinem Telefon und deinem gekoppelten PC.</string>
     <string name="guide_deck_limits">Kacheln mit Shell-Befehlen erfordern, dass „Deck-Shell-Befehle ausführen“ für dieses Telefon in den PC-Einstellungen › Steuerung aktiviert ist.</string>
 
@@ -1951,6 +1958,9 @@
     <string name="pc_battery_low_text">Noch %1$d%% verbleibend. Bitte bald laden.</string>
     <string name="device_battery_full_title">%1$s ist vollständig geladen</string>
     <string name="device_battery_full_text">Du kannst das Ladegerät trennen.</string>
+    <string name="device_battery_alerts_title">Akkuwarnungen anderer Geräte</string>
+    <string name="device_battery_alerts_hint">Zeigt auf diesem Telefon, wenn der Akku eines gekoppelten PCs, Telefons oder Tablets fast leer oder voll geladen ist.</string>
+    <string name="device_battery_alerts_blocked">In den Android-Einstellungen aus, daher können sie nicht erscheinen.</string>
     <string name="battery_limits_title">Akku-Grenzwarnungen</string>
     <string name="battery_limits_hint">Erinnert dich daran, das Ladegerät zu trennen oder anzuschließen. Android lässt Apps das Laden nicht beenden.</string>
     <string name="battery_limits_upper">Ausstecken-Warnung</string>

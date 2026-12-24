@@ -263,13 +263,21 @@ internal fun RecorderRoute(device: Device, core: Core, state: CoreState, nav: Ap
 }
 
 @Composable
-internal fun DeckRoute(device: Device, core: Core, nav: AppNav, snackbar: SnackbarHostState) {
+internal fun DeckRoute(
+    device: Device,
+    core: Core,
+    nav: AppNav,
+    preferences: Preferences,
+    snackbar: SnackbarHostState,
+) {
+    val sensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
     Scaffold(
         snackbarHost = { NectarSnackbarHost(snackbar) },
     ) { padding ->
         DeckScreen(
             device = device,
             core = core,
+            touchpadSensitivity = sensitivity,
             onBack = { nav.deckPcId = null },
             // Not the bottom: the tiles scroll on behind the system's bar.
             modifier = Modifier

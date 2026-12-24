@@ -7,8 +7,8 @@
 //!
 //! The cursor is placed where it should be rather than nudged, so this PC's
 //! pointer speed and acceleration don't change the distances the other PC
-//! counts. Its keys come as remote input (`remote.input`), like a phone's
-//! keyboard.
+//! counts. Its keys come as remote input (`remote.input`), by where they are
+//! on the keyboard where this PC takes them so (#1450).
 
 use std::{
     sync::{LazyLock, Mutex},
@@ -119,12 +119,13 @@ fn let_go_when_ready() {
     });
 }
 
-/// The other PC's mouse comes in at `edge`, `y` of the way down.
-pub fn enter(from: &DeviceId, edge: PointerEdge, y: f32) -> Result<PointerScreen, String> {
+/// The other PC's mouse comes in at `edge`, `along` (0 to 1) of the way along it.
+pub fn enter(from: &DeviceId, edge: PointerEdge, along: f32) -> Result<PointerScreen, String> {
+    crate::remote::forget_caps(*from);
     enter_with(
         from,
         edge,
-        y,
+        along,
         crate::remote::input_permission_ready,
         crate::remote::notify_accessibility_needed_once,
         desk,
@@ -137,7 +138,7 @@ pub fn enter(from: &DeviceId, edge: PointerEdge, y: f32) -> Result<PointerScreen
 fn enter_with(
     from: &DeviceId,
     edge: PointerEdge,
-    y: f32,
+    along: f32,
     has_permission: impl FnOnce() -> bool,
     on_missing_permission: impl FnOnce(),
     desk: impl FnOnce() -> Option<Desk>,
@@ -151,7 +152,7 @@ fn enter_with(
     // Read screen geometry before taking any lock (avoids Qt lock-order inversion on Linux).
     let desk = desk().ok_or("this PC can't place its cursor")?;
     let told = desk.told();
-    let at = desk.entry(edge, y);
+    let at = desk.entry(edge, along);
     let (px, py) = desk.pixel(at);
     let prev_to_release = {
         let mut guard = here();
@@ -312,6 +313,7 @@ pub fn clear_held_buttons() {
 pub fn leave(from: &DeviceId) {
     leave_with(from, let_go);
     crate::remote::forget_pointer_peer(*from);
+    crate::remote::forget_caps_soon(*from);
     let late = took().finish();
     if let Some(late) = late {
         slow_here(late);
@@ -404,6 +406,30 @@ mod tests {
         assert!(at(&peer).is_some());
         leave_with(&peer, |_| {});
         assert_eq!(at(&peer), None);
+    }
+
+    #[test]
+    fn a_mouse_from_below_comes_in_at_the_bottom() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        reset_test_state();
+        let peer = DeviceId([0xCE; 32]);
+        let mut landed = None;
+        enter_with(
+            &peer,
+            PointerEdge::Bottom,
+            0.5,
+            || true,
+            || {},
+            || one(1441, 900),
+            |_| {},
+            |x, y| landed = Some((x, y)),
+        )
+        .unwrap();
+        assert_eq!(landed, Some((720, 899)));
+        assert_eq!(at(&peer), Some(PointerAt { x: 720.0, y: 899.0 }));
+        follow(&peer, step(0, -300, 0));
+        assert_eq!(at(&peer), Some(PointerAt { x: 720.0, y: 599.0 }));
+        leave_with(&peer, |_| {});
     }
 
     #[test]

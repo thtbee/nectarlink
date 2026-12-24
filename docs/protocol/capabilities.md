@@ -44,6 +44,7 @@ rest on a server.
 | `mirror.volume` | Keeps the phone's sound on the PC at its own volume and shares it both ways: the PC's slider, and the phone's volume keys while its sound plays on the PC (`mirror.volume`, [mirroring](mirror.md)) | phone: Android 10+ or Elevated · desktop: app update |
 | `mirror.pointer` | Phone: takes the PC's mouse over the edge of the PC's screen, with a pointer of its own. PC: takes another PC's mouse the same way (`pointer.*`, [mirroring](mirror.md)) | phone: Elevated · desktop: app update (Windows, Linux) |
 | `presence.knows-sleep` | Knows devices with `presence.sleeps`: while one isn't connected, no rule runs, nobody is alerted and nothing dials it ([protocol §5.1](v0.md#51-devices-that-sleep)) | app update (0.1.8) |
+| `mirror.pointer.edges` | Takes the PC's mouse at its top and bottom edge too, for a PC that has it above or below ([mirroring](mirror.md) §4.1) | app update; offered with `mirror.pointer` |
 | `proximity` | Sends (phone) or follows (PC) whether the phone is near the PC ([proximity](proximity.md)) | app update |
 | `mirror.app_profiles` | Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`, [mirroring](mirror.md)) | app update (phone also needs Elevated `mirror.virtual_display`) |
 | `camera.screen` | Offered by PCs: feeds a phone's screen mirroring stream into the PC's virtual webcam ([webcam](webcam.md) §4). Phones don't offer it | PC app update (the phone needs only `mirror.capture`) |
@@ -170,6 +171,7 @@ rest on a server.
 | `mirror.audio.opus` | Plays a phone's sound sent as Opus, about a tenth of the data of PCM ([mirroring](mirror.md) §5) | app update |
 | `mirror.capture.sound` | Sends its sound with its screen to a phone that views it and asks (Sound on phone, [mirroring](mirror.md) §2) | app update; offered with `mirror.capture` |
 | `mirror.camera` | Streams its webcam, instead of its screen, to a phone that views it (`MirrorStart.camera`, [mirroring](mirror.md)) | Linux |
+| `adb.proof` | Shows a phone that this PC has debugging access to it, when the phone asks ([Elevated over USB](elevated-usb.md) §4) | adb on the PC |
 | `elevated.usb` | Starts a USB-connected phone's Elevated helper over adb ([Elevated over USB](elevated-usb.md)) | adb on the PC |
 | `mirror.displays` | Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`, [mirroring](mirror.md)) | Windows; Linux on Wayland; offered with `mirror.capture` |
 | `mirror.windows` | Lists its app windows (`mirror.windows`) and shares the one a phone picks (`MirrorStart.window`, [mirroring](mirror.md)) | Windows; offered with `mirror.capture` |
@@ -179,6 +181,7 @@ rest on a server.
 | `input.gamepad` | Plugs in a game controller for a phone's Gamepad ([remote input](remote.md) §3.1) | app update |
 | `input.gestures` | Does touchpad gestures from the phone: pinch, three and four fingers ([remote input](remote.md) §3.2) | app update |
 | `input.magnifier` | Zooms its screen with its magnifier from the phone ([remote input](remote.md) §3.3) | app update |
+| `input.positions` | Types a key by where it is on the keyboard, so another PC's typing follows this one's own keyboard language ([remote input](remote.md) §3.4) | app update; Windows, Linux; offered with `input.inject` |
 | `mirror.pen` | Takes the stylus of a phone viewing its screen as its pen tablet ([mirroring](mirror.md) §4.2); Windows, Linux | app update; offered with `input.inject` (and uinput on Linux) |
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |

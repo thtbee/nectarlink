@@ -952,7 +952,7 @@ object FeaturesGuideCatalog {
             area = FeatureArea.InputControl,
             titleRes = R.string.guide_deck_title,
             summaryRes = R.string.guide_deck_summary,
-            keywords = listOf("deck", "stream deck", "macros", "shortcuts", "cpu", "ram", "gauges", "buttons"),
+            keywords = listOf("deck", "stream deck", "macros", "shortcuts", "cpu", "ram", "gauges", "buttons", "touchpad", "mouse"),
             whereTextRes = R.string.guide_deck_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
             needsSummaryRes = R.string.guide_deck_needs,
@@ -967,6 +967,7 @@ object FeaturesGuideCatalog {
             ),
             optionsExplainedResIds = listOf(
                 R.string.guide_deck_opt_1,
+                R.string.guide_deck_opt_2,
             ),
             dataAndPrivacyRes = R.string.guide_deck_privacy,
             limitsRes = R.string.guide_deck_limits,

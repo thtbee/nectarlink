@@ -95,7 +95,9 @@ android {
         .findAll(file("src/main/res/xml/locales_config.xml").readText())
         .map { match ->
             val parts = match.groupValues[1].split('-')
-            if (parts.size == 1) parts[0] else "${parts[0]}-r${parts[1]}"
+            // Android looks for Indonesian's texts under its old code.
+            val language = if (parts[0] == "id") "in" else parts[0]
+            if (parts.size == 1) language else "$language-r${parts[1]}"
         }
         .toList()
     androidResources {

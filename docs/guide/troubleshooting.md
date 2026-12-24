@@ -194,7 +194,24 @@ Each device has a key of its own, and Windows and macOS keep it locked to your a
 
 The old key isn't deleted: it stays in NectarLink's data folder as `identity-<number>.old`.
 
-## 9. Reporting a Problem
+## 9. NectarLink Says It Stopped or Reopened Itself
+
+Windows shares some memory among all programs and drivers. When it runs out, Windows refuses new work to every program, and
+NectarLink loses the connection to your phones for good. NectarLink then saves your settings, finishes recordings and opens itself
+again, in the tray or with its window, wherever it was. A notification says so, and your phones reconnect on their own.
+
+If it happens again within 30 minutes, or Windows still has nothing to give when it opens again, NectarLink stays open and says **NectarLink stopped**. Click **Reopen** when you're ready.
+
+When it keeps happening, something on the PC uses that memory up, often a VPN, firewall, antivirus or network driver:
+
+1. Restart the PC. That clears it for now.
+2. If it comes back, open Task Manager and look at **Performance › Memory › Non-paged pool**. Several gigabytes is far too much.
+3. Update the PC's network driver, VPN and antivirus, or turn them off one at a time to find the one.
+
+You can also [send a report](#10-reporting-a-problem). It says how many handles and how much of that memory NectarLink and the whole
+PC used, in numbers only.
+
+## 10. Reporting a Problem
 
 On your PC, open **Settings › Help and about** and click **Report a problem** (also at the bottom of the `Connection Doctor`). Pick what it's about, say what happened, and NectarLink adds what helps us find the cause: app and system versions, the PC's graphics card and driver, what the Doctor checked, how features have been doing, recent crashes and the recent activity log. You see the whole report before anything leaves your PC, and you can leave any part out. **Send** files it as an issue for you and tells you its number, with no GitHub account needed; if the PC is offline, it goes out by itself later. **Open on GitHub** opens a new issue with the short parts filled in and copies the report to paste into it. Reports are public on GitHub.
 

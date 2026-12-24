@@ -2,7 +2,7 @@
 //! Paths an agent passes for files on this PC. Only plain absolute paths,
 //! resolved first, and never into places that hold keys or logins.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 use crate::error::ActionError;
 
@@ -223,7 +223,11 @@ pub fn checked(raw: &str) -> Result<PathBuf, ActionError> {
     if !path.is_absolute() {
         return Err(ActionError::invalid(format!("{raw:?} isn't an absolute path.")));
     }
-    if raw.starts_with(r"\\") || raw.starts_with("//") {
+    // Windows takes other spellings of the two slashes too, so what it made of
+    // them counts: only a path on a drive has a letter in front.
+    let elsewhere = matches!(path.components().next(),
+        Some(Component::Prefix(prefix)) if !matches!(prefix.kind(), Prefix::Disk(_)));
+    if elsewhere || raw.starts_with(r"\\") || raw.starts_with("//") {
         return Err(ActionError::invalid("Network and device paths can't be used."));
     }
     let resolved = path
@@ -267,7 +271,7 @@ fn is_app_data(folders: &[String]) -> bool {
     }
 }
 
-fn is_private(path: &Path) -> bool {
+pub(crate) fn is_private(path: &Path) -> bool {
     let names: Vec<String> = path
         .components()
         .filter_map(|c| match c {
@@ -513,7 +517,14 @@ mod tests {
     #[test]
     fn relative_network_and_missing_paths_are_refused() {
         assert!(checked("relative/file.txt").is_err());
-        assert!(checked(r"\\server\share\x").is_err());
+        let mut network = vec![r"\\server\share\x", "//server/share/x", r"\\?\C:\x", r"\\.\C:\x"];
+        if cfg!(windows) {
+            // The same share, to Windows; elsewhere a plain path that isn't there.
+            network.push(r"/\server\share\x");
+        }
+        for path in network {
+            assert_eq!(checked(path).unwrap_err().code, crate::error::Code::InvalidArguments, "{path}");
+        }
         let missing = std::env::temp_dir().join("nectarlink-no-such-file-7f3a");
         assert!(checked(&missing.to_string_lossy()).is_err());
         let real = std::env::temp_dir();

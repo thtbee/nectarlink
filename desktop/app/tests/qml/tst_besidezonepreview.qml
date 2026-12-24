@@ -44,6 +44,20 @@ Item {
             compare(preview.zoneRect("", "whole", 50, root.twoScreens), Qt.rect(0, 0, 0, 0))
         }
 
+        function test_a_device_above_lights_up_the_top_of_a_screen_with_none_above() {
+            // Both of them have a top edge that crosses: the first is the main one.
+            compare(preview.zoneRect("top", "whole", 50, root.twoScreens), Qt.rect(-1920, 0, 1920, 6))
+            compare(preview.zoneRect("top", "top", 25, root.twoScreens), Qt.rect(-1920, 0, 480, 6))
+            compare(preview.zoneRect("top", "middle", 50, root.twoScreens), Qt.rect(-1440, 0, 960, 6))
+            compare(preview.zoneRect("top", "bottom", 25, root.twoScreens), Qt.rect(-480, 0, 480, 6))
+            const stacked = [
+                { virtualX: 0, virtualY: 0, width: 1920, height: 1080 },
+                { virtualX: 200, virtualY: -1080, width: 1920, height: 1080 }
+            ]
+            compare(preview.zoneRect("top", "whole", 50, stacked), Qt.rect(200, -1080, 1920, 6), "the upper one")
+            compare(preview.zoneRect("top", "whole", 50, []), Qt.rect(0, 0, 0, 0))
+        }
+
         function test_show_displays_briefly_and_hides_after_timeout() {
             preview.show("right", "middle", 50)
             tryVerify(() => preview.window !== null && preview.window.visible)
