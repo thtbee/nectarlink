@@ -31,6 +31,8 @@ final class TaskActivities {
     /// When each running one was last spoken of.
     private var heard: [String: Date] = [:]
     private var checks: [String: Task<Void, Never>] = [:]
+    /// PCs that are connected: a link that only takes another way isn't a PC that's back.
+    private var online: Set<String> = []
     private var renewing: Task<Void, Never>?
     /// The last thing asked of iOS: updates must arrive in order.
     private var latest: Task<Void, Never>?
@@ -78,6 +80,7 @@ final class TaskActivities {
         renewing = nil
         for check in checks.values { check.cancel() }
         checks = [:]
+        online = []
         for one in running {
             let state = TaskAttributes.ContentState(phase: .unheard(since: one.since, heard: one.state.heard), heard: one.state.heard)
             heard[one.id] = nil
@@ -93,7 +96,7 @@ final class TaskActivities {
     /// A PC is back: it says again what still runs, and what ended meanwhile. A task it doesn't
     /// speak of is over, only nobody knows how.
     func connected(_ pc: String) {
-        checks[pc]?.cancel()
+        guard online.insert(pc).inserted else { return }
         let since = clock()
         checks[pc] = Task { [weak self, patience] in
             guard (try? await Task.sleep(for: patience)) != nil, let self else { return }
@@ -103,6 +106,7 @@ final class TaskActivities {
     }
 
     func disconnected(_ pc: String) {
+        online.remove(pc)
         checks[pc]?.cancel()
         checks[pc] = nil
     }

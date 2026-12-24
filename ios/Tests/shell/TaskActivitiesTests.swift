@@ -95,6 +95,17 @@ struct TaskActivitiesTests {
         #expect(board.shown.map(\.id) == ["elsewhere"])
     }
 
+    /// From Wi-Fi to the relay and back: the PC says nothing again, and nothing ended.
+    @Test func anotherWayToThePCEndsNothing() async throws {
+        let activities = activities()
+        activities.connected("a")
+        activities.note(task(), from: "a", named: "Studio PC")
+        activities.connected("a")
+        try await Task.sleep(for: .milliseconds(80))
+        await activities.settled()
+        #expect(board.shown.count == 1)
+    }
+
     @Test func aRefusalBreaksNothing() {
         board.isOff = true
         activities().note(task(), from: "a", named: "Studio PC")
