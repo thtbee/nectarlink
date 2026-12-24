@@ -374,7 +374,7 @@ internal class PhonePlatform(
             appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
             return appWindows.close(pcId, session)
         }
-        Elevated.liftFingers(null)
+        PcInput.liftFingers()
         onKeyboardFromPc(pcId, false)
         MirrorRequests.dismiss(context, pcId)
         MirrorService.stop(pcId)
@@ -394,13 +394,13 @@ internal class PhonePlatform(
     // The PC's mouse over the edge of its screen (#107): a pointer of the
     // phone's own, moved by a virtual mouse the Elevated helper adds.
     override fun pointerEnter(pcId: String, edge: String, y: Float): PointerEntry {
-        if (edge != "left" && edge != "right") return PointerEntry.Unable
+        if (app.nectarlink.android.elevated.FacingEdge.parse(edge) == null) return PointerEntry.Unable
         // Asked each time for the screen, the phone doesn't hand it over to a mouse unasked.
         if (!PcInput.mayControl(context, pcId)) return PointerEntry.AsksFirst
         val asked = android.os.SystemClock.elapsedRealtime()
         val info = Elevated.pointerStart(edge, y) ?: return PointerEntry.Unable
         Log.i(TAG, "the pointer for the PC's mouse took ${android.os.SystemClock.elapsedRealtime() - asked} ms")
-        PcInput.pointerEntered(pcId)
+        PcInput.pointerEntered(context, pcId)
         // Its keys type on the phone now: with Assist on demand, Assist comes
         // on for them, to hide the phone's keyboard as they type (#892, #921).
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, true)
@@ -410,7 +410,7 @@ internal class PhonePlatform(
     override fun pointerMove(pcId: String, dx: Int, dy: Int, buttons: UByte, wheel: Byte) {
         // The screen isn't shared with that PC any more, and it has to ask.
         if (!PcInput.mayControl(context, pcId)) return PcInput.sharingEnded(context, pcId)
-        Elevated.pointerMove(dx, dy, PcInput.buttons(context, buttons.toInt()), wheel.toInt())
+        Elevated.pointerMove(dx, dy, PcInput.buttons(context, pcId, buttons.toInt()), wheel.toInt())
     }
 
     override fun pointerWhere(pcId: String): PointerPosition? =
@@ -418,10 +418,10 @@ internal class PhonePlatform(
 
     override fun pointerLeave(pcId: String) {
         // A PC lost while it dragged with a finger never lifts it.
-        if (PcInput.pointerLeft(pcId)) Elevated.liftFingers(null)
+        if (PcInput.pointerLeft(pcId)) PcInput.liftFingers()
         app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(pcId)
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, false)
-        Elevated.pointerStop()
+        PcInput.stopPointer()
     }
 
     // Another phone using this tablet as its touchpad and keyboard target (#651);

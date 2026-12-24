@@ -5,6 +5,7 @@ import app.nectarlink
 // Settings, AI agents: assistants that use your devices.
 SettingsSection {
     required property Item page
+    required property OnDemand sendFolderPicker
 
     settingsSection: "agents"
     iconPath: page.category("agents").icon
@@ -19,5 +20,6 @@ SettingsSection {
 
     AgentsSection {
         width: parent.width
+        onSendFolderRequested: sendFolderPicker.open()
     }
 }

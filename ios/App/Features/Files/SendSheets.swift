@@ -189,7 +189,10 @@ struct SendProgress: View {
                 if view.canRetry, let transfer {
                     NLButton(String(localized: "send.again", defaultValue: "Try again"), icon: .retry, fills: true) { retry(transfer.id) }
                 }
-                NLButton(String(localized: "send.done", defaultValue: "Done"), kind: view.canRetry ? .plain : .primary, fills: true) {
+                NLButton(
+                    view.isDone ? String(localized: "send.done", defaultValue: "Done") : String(localized: "common.close", defaultValue: "Close"),
+                    kind: view.canRetry ? .plain : .primary, fills: true
+                ) {
                     if job.isOver { center.dismiss(job) }
                     dismiss()
                 }
@@ -260,6 +263,8 @@ struct SendView {
     private mutating func show(_ transfer: Transfer?, job: SendJob, pc: String, isReachable: Bool, goesOn: Bool) {
         let waiting = String(localized: "send.waiting_for", defaultValue: "Waiting for \(pc).")
         guard let transfer else {
+            // Nothing is being sent yet: what it is, and what it waits for.
+            heading = TransferWords.title(names: job.batch?.items.map(\.name) ?? [], files: job.picked)
             detail = waiting
             return
         }
@@ -280,6 +285,7 @@ struct SendView {
             fraction = total > 0 ? Double(transfer.reading ?? 0) / Double(total) : nil
             if goesOn { note = String(localized: "send.can_leave", defaultValue: "You can leave the app.") }
         case .waiting, .requested:
+            heading = TransferWords.title(names: transfer.names, files: files)
             detail = waiting
             if !isReachable {
                 note = String(localized: "send.goes_later", defaultValue: "It's sent when \(pc) is back and NectarLink is open here.")

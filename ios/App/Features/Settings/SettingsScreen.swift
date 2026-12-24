@@ -92,8 +92,11 @@ struct SettingsScreen: View {
         case .allowed:
             NLRow(title, icon: .notifications, value: String(localized: "settings.on", defaultValue: "On"), accessory: .external) { PhoneSettings.openNotifications() }
         case .undecided:
-            NLRow(title, subtitle: String(localized: "settings.notifications_why", defaultValue: "Hear when your PC sends something"), icon: .notifications, value: String(localized: "settings.turn_on", defaultValue: "Turn on")) {
-                Task { await model.notifier.ask() }
+            HStack(spacing: 0) {
+                NLRow(title, subtitle: String(localized: "settings.notifications_why", defaultValue: "Hear when your PC sends something"), icon: .notifications)
+                NLButton(String(localized: "settings.turn_on", defaultValue: "Turn on"), kind: .secondary, size: .compact) { Task { await model.notifier.ask() } }
+                    .padding(.trailing, NLSpace.md)
+                    .accessibilityIdentifier("settings.notifications_on")
             }
         case .refused:
             NLRow(title, subtitle: String(localized: "settings.off_in_ios", defaultValue: "Off in iPhone Settings"), icon: .notifications, accessory: .external) { PhoneSettings.openNotifications() }

@@ -12,10 +12,12 @@ use std::{
 
 use windows::{
     Win32::{
-        Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, WAIT_OBJECT_0},
+        Foundation::{
+            CloseHandle, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, HANDLE, WAIT_OBJECT_0,
+        },
         System::Threading::{
-            CreateEventW, CreateMutexW, EVENT_MODIFY_STATE, INFINITE, OpenEventW, SetEvent,
-            WaitForSingleObject,
+            CreateEventW, CreateMutexW, EVENT_MODIFY_STATE, INFINITE, OpenEventW, OpenMutexW,
+            SYNCHRONIZATION_SYNCHRONIZE, SetEvent, WaitForSingleObject,
         },
         UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
     },
@@ -68,6 +70,22 @@ pub fn acquire(data_dir: &Path) -> windows::core::Result<Instance> {
             let _ = CloseHandle(mutex);
         })?;
         Ok(Instance::Primary(PrimaryInstance { mutex, activate }))
+    }
+}
+
+/// Whether a copy holds `data_dir` now, or `None` when Windows can't say. For
+/// when [`acquire`] fails: looking makes no new object.
+pub fn is_held(data_dir: &Path) -> Option<bool> {
+    let (mutex_name, _) = names(data_dir);
+    // SAFETY: a plain kernel object call; the handle is closed right away.
+    match unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, &mutex_name) } {
+        Ok(mutex) => {
+            // SAFETY: opened above.
+            let _ = unsafe { CloseHandle(mutex) };
+            Some(true)
+        }
+        Err(e) if e.code() == ERROR_FILE_NOT_FOUND.to_hresult() => Some(false),
+        Err(_) => None,
     }
 }
 
@@ -131,6 +149,10 @@ mod tests {
         // SAFETY: this test owns the handle.
         unsafe { CloseHandle(blocker) }.unwrap();
         assert!(failed.is_err());
+        assert_eq!(is_held(dir.path()), Some(false));
+        let held = acquire(dir.path()).unwrap();
+        assert_eq!(is_held(dir.path()), Some(true));
+        drop(held);
         assert!(matches!(acquire(dir.path()).unwrap(), Instance::Primary(_)));
     }
 

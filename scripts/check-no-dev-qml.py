@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Checks that release builds of the desktop app have no dev-only QML loading.
+"""Checks that release builds of the desktop app have no debug-only code.
 
-Loading the app's QML from a folder (--qml-from, NECTARLINK_QML_FROM) exists
-only in debug builds. This scans the built executable for the strings that
+Loading the app's QML from a folder (--qml-from, NECTARLINK_QML_FROM) and
+stopping the core on purpose (--stop-core-after) exist only in debug builds. This scans the built executable for the strings that
 code carries and fails if a release build has any of them. With
 --expect-present it checks a debug build has all of them, so the scan is
 known to find them. Give it several executables (a universal macOS build has
@@ -15,7 +15,7 @@ one per architecture) and it checks each.
 
 import sys
 
-MARKERS = [b"--qml-from", b"NECTARLINK_QML_FROM", b"DevQmlUrlInterceptor", b"dev-qml: "]
+MARKERS = [b"--qml-from", b"NECTARLINK_QML_FROM", b"DevQmlUrlInterceptor", b"dev-qml: ", b"--stop-core-after"]
 
 
 def main(argv: list[str]) -> int:
@@ -38,12 +38,12 @@ def check(path: str, expect_present: bool) -> int:
         if missing:
             print(f"{path}: the debug build lacks {missing}", file=sys.stderr)
             return 1
-        print(f"{path}: has dev-only QML loading, as a debug build should")
+        print(f"{path}: has the debug-only code, as a debug build should")
         return 0
     if found:
-        print(f"{path}: the release build has dev-only QML loading: {found}", file=sys.stderr)
+        print(f"{path}: the release build has debug-only code: {found}", file=sys.stderr)
         return 1
-    print(f"{path}: no dev-only QML loading")
+    print(f"{path}: no debug-only code")
     return 0
 
 

@@ -150,7 +150,7 @@ fn setup(host: FakeHost, grants: &[(Scope, Access)]) -> Setup {
 }
 
 /// With the real actions and a Deck of a plain tile, a shut-down tile, a
-/// restart tile and a command tile.
+/// restart tile, a command tile and the touchpad.
 fn deck_setup(host: FakeHost, grants: &[(Scope, Access)]) -> Setup {
     {
         let mut tiles = host.tiles.lock().unwrap();
@@ -159,6 +159,7 @@ fn deck_setup(host: FakeHost, grants: &[(Scope, Access)]) -> Setup {
             ("night", "Night", DeckAction::ShutDownPc),
             ("restart", "Restart", DeckAction::RestartPc),
             ("backup", "Back up", DeckAction::RunCommand { command: "backup.bat".into() }),
+            ("pad", "Touchpad", DeckAction::Touchpad),
         ] {
             tiles.insert(id.into(), DeckTile { label: label.into(), action });
         }
@@ -582,6 +583,14 @@ async fn agent_restart_tile_is_refused_without_asking() {
     let s =
         deck_setup(FakeHost::default(), &[(Scope::Deck, Access::Write), (Scope::PcActions, Access::Write)]);
     assert_eq!(press(&s, "restart").await.unwrap_err().code, Code::Unsupported);
+    assert!(s.host.asked.lock().unwrap().is_empty());
+    assert!(s.host.pressed.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn agent_touchpad_tile_is_refused_without_asking() {
+    let s = deck_setup(FakeHost::default(), &[(Scope::Deck, Access::Write)]);
+    assert_eq!(press(&s, "pad").await.unwrap_err().code, Code::Unsupported);
     assert!(s.host.asked.lock().unwrap().is_empty());
     assert!(s.host.pressed.lock().unwrap().is_empty());
 }

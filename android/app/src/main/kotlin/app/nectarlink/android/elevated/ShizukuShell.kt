@@ -27,10 +27,11 @@ import kotlin.system.exitProcess
  *
  * Shizuku starts [ShizukuShell] in a process of its own, as its own user,
  * and hands NectarLink a Binder to it. Through that it runs the same grants
- * and starts the same [InputServer] as the other ways do. Like root, it's
- * only used when that user is the shell (Shizuku started through Wireless
- * debugging or a PC), never when Shizuku runs as root. The helper outlives
- * the app's process, see [ShizukuShell].
+ * and starts the same [InputServer] as the other ways do. The helper always
+ * runs as the shell user: that's who Shizuku is when it was started through
+ * Wireless debugging or a PC, and when it runs as root, [RootToShell] starts
+ * the helper as the shell user from there. The helper outlives the app's
+ * process, see [ShizukuShell].
  */
 object ShizukuElevated {
     /** Shizuku's own app. */
@@ -43,7 +44,10 @@ object ShizukuElevated {
     private const val BIND_MS = 15_000L
     private const val PERMISSION_MS = 120_000L
 
-    /** Why starting through Shizuku didn't work. */
+    /**
+     * Why starting through Shizuku didn't work. [Root]: Shizuku runs as root (or as someone else
+     * who isn't the shell), and the helper couldn't be started as the shell user from there.
+     */
     enum class Problem { NotRunning, Denied, Root }
 
     /**
@@ -143,17 +147,22 @@ object ShizukuElevated {
 
     /**
      * Runs the grants and starts [InputServer] with [token] through Shizuku.
-     * Returns the port it listens on, or why it couldn't.
+     * Returns the port it listens on, or why it couldn't; the service, which may be root's,
+     * ends then too, rather than wait for the next try.
      */
     suspend fun startHelper(context: Context, grants: List<String>, token: String): Result<Int> {
         if (!running()) return Result.failure(ShizukuProblem(Problem.NotRunning))
         if (!allowed()) return Result.failure(ShizukuProblem(Problem.Denied))
-        val binder = bind(context) ?: return Result.failure(ShizukuProblem(Problem.Denied))
+        val binder = bind(context) ?: run {
+            // It may still come after this.
+            stop(context)
+            return Result.failure(ShizukuProblem(Problem.Denied))
+        }
         return withContext(Dispatchers.IO) {
             runCatching {
                 val uid = transact(binder, ShizukuShell.UID) { reply -> reply.readInt() }
-                if (uid != ShizukuShell.SHELL_UID) {
-                    Log.i(TAG, "Shizuku runs as $uid, not the shell; not using it")
+                if (uid != ShizukuShell.SHELL_UID && uid != ShizukuShell.ROOT_UID) {
+                    Log.i(TAG, "Shizuku runs as $uid, neither the shell nor root; not using it")
                     throw ShizukuProblem(Problem.Root)
                 }
                 grants.forEach { grant ->
@@ -162,10 +171,24 @@ object ShizukuElevated {
                 val (port, said) = transact(binder, ShizukuShell.START, { it.writeString(token) }) { reply ->
                     reply.readInt() to reply.readString().orEmpty()
                 }
+                if (uid == ShizukuShell.ROOT_UID) {
+                    said.lines().forEach { Log.i(TAG, "Shizuku runs as root: $it") }
+                    if (port <= 0) throw ShizukuProblem(Problem.Root)
+                }
                 check(port > 0) { "the helper said ${said.ifEmpty { "nothing" }}" }
                 port
-            }
+            }.onFailure { stop(context) }
         }
+    }
+
+    /**
+     * The app reached the helper [startHelper] started. A service that runs as root isn't needed
+     * any more then and ends; the helper goes on without it.
+     */
+    fun helperReached() {
+        val binder = service ?: return
+        runCatching { transact(binder, ShizukuShell.REACHED) { reply -> reply.readInt() } }
+            .onFailure { Log.i(TAG, "the helper's service didn't hear the helper was reached", it) }
     }
 
     /**
@@ -202,7 +225,7 @@ object ShizukuElevated {
 
 /**
  * Runs in the process Shizuku starts for NectarLink (as Shizuku's user,
- * normally the shell), not in the app. Answers only NectarLink itself and
+ * the shell or root), not in the app. Answers only NectarLink itself and
  * Shizuku, and only to: say which user it runs as, run a grant from
  * [ShizukuShellRules.isGrant], and start [InputServer] from NectarLink's own
  * APK with a token. Nothing it's given ends up in a shell command line.
@@ -213,7 +236,9 @@ object ShizukuElevated {
  * without waiting for Shizuku, which only reaches an app when it comes to
  * the front. Turning Elevated off ends both ([ShizukuElevated.stop]); an
  * update or reinstall changes [ShizukuShellRules.serviceVersion], and Shizuku
- * replaces the old process then.
+ * replaces the old process then. As root it stays only until the app reached
+ * the helper ([REACHED]): the helper, which runs as the shell user, needs
+ * nothing from it.
  */
 class ShizukuShell(context: Context) : Binder() {
     private val appUid = context.applicationInfo.uid
@@ -227,7 +252,7 @@ class ShizukuShell(context: Context) : Binder() {
             stopHelper()
             exitProcess(0)
         }
-        if (code !in UID..START) return super.onTransact(code, data, reply, flags)
+        if (code !in UID..REACHED) return super.onTransact(code, data, reply, flags)
         data.enforceInterface(DESCRIPTOR)
         val out = reply ?: return false
         when (code) {
@@ -247,6 +272,18 @@ class ShizukuShell(context: Context) : Binder() {
                 out.writeInt(port)
                 out.writeString(said)
             }
+            REACHED -> {
+                out.writeNoException()
+                out.writeInt(android.os.Process.myUid())
+                if (android.os.Process.myUid() == ROOT_UID && helper != null) {
+                    helper = null
+                    // After the answer has left.
+                    thread(name = "elevated-done") {
+                        Thread.sleep(LEAVE_MS)
+                        exitProcess(0)
+                    }
+                }
+            }
         }
         return true
     }
@@ -257,25 +294,71 @@ class ShizukuShell(context: Context) : Binder() {
         if (process.waitFor(RUN_S, TimeUnit.SECONDS)) process.exitValue() else -1.also { process.destroyForcibly() }
     }.getOrDefault(-1)
 
-    /** Starts [InputServer]; its port, or -1 and what it said. */
+    /** Starts [InputServer] as the shell user; its port, or -1, and what there is to say about it. */
     private fun startHelper(token: String): Pair<Int, String> {
         stopHelper()
+        if (android.os.Process.myUid() == ROOT_UID) return startHelperFromRoot(token)
+        // Stays when the app's connection ends, as this process does (#1246).
+        return launch(listOf(APP_PROCESS, "/system/bin", InputServer::class.java.name, token, InputServer.STAY), apk)
+    }
+
+    /** [startHelper] where this process is root, which the helper never is ([RootToShell]). */
+    private fun startHelperFromRoot(token: String): Pair<Int, String> {
+        val binaries = RootShell.binaries { runCatching { java.io.File(it).exists() }.getOrDefault(false) }
+        val (found, said) = RootToShell.find(RootToShell.ways(binaries, apk), ::answer)
+        if (found == null) return -1 to said.joinToString("\n")
+        // The shell's own context first, then the one the way leaves it in.
+        val starts = listOf(found, found.copy(inContext = false)).distinct()
+        val failed = mutableListOf<String>()
+        for (start in starts) {
+            val command = runCatching { RootToShell.helperCommand(start, apk, token) }.getOrElse { return -1 to it.toString() }
+            val (port, last) = launch(start.way.args + listOf("-c", command), null)
+            if (port > 0) return port to (said + failed).joinToString("\n")
+            failed += "the helper said ${last.ifEmpty { "nothing" }}"
+        }
+        return -1 to (said + failed).joinToString("\n")
+    }
+
+    /** What [command] run with [args] gave back, or null when they couldn't be run. */
+    private fun answer(args: List<String>, command: String): RootShell.Answer? {
+        val process = runCatching { ProcessBuilder(args + listOf("-c", command)).start() }.getOrNull() ?: return null
+        return runCatching {
+            process.outputStream.close()
+            val pool = Executors.newFixedThreadPool(2)
+            try {
+                val out = pool.submit<String> { process.inputStream.bufferedReader().readText() }
+                val err = pool.submit<String> { process.errorStream.bufferedReader().readText() }
+                if (!process.waitFor(ASK_S, TimeUnit.SECONDS)) return@runCatching RootShell.Answer(null, "", "")
+                RootShell.Answer(process.exitValue(), out.get(1, TimeUnit.SECONDS), err.get(1, TimeUnit.SECONDS))
+            } finally {
+                process.destroyForcibly()
+                pool.shutdownNow()
+            }
+        }.getOrElse { RootShell.Answer(null, "", it.toString()) }
+    }
+
+    /** Runs [command], which becomes the helper; its port, or -1 and what it said. */
+    private fun launch(command: List<String>, classPath: String?): Pair<Int, String> {
         val process = runCatching {
-            // Stays when the app's connection ends, as this process does (#1246).
-            ProcessBuilder(APP_PROCESS, "/system/bin", InputServer::class.java.name, token, InputServer.STAY)
+            ProcessBuilder(command)
                 .redirectErrorStream(true)
-                .apply { environment()["CLASSPATH"] = apk }
+                .apply { if (classPath != null) environment()["CLASSPATH"] = classPath }
                 .start()
         }.getOrElse { return -1 to "can't start app_process: $it" }
         val output = process.inputStream.bufferedReader()
         val reader = Executors.newSingleThreadExecutor()
-        val first = runCatching { reader.submit<String> { output.readLine().orEmpty() }.get(READY_S, TimeUnit.SECONDS) }
-            .getOrDefault("")
+        // A warning may come before "ready <port>": of `su`, or of the helper putting something back.
+        val said = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val port = runCatching {
+            reader.submit<Int?> {
+                generateSequence { output.readLine() }.take(SAID_LINES)
+                    .firstNotNullOfOrNull { line -> ShizukuShellRules.readyPort(line).also { if (it == null) said.add(line) } }
+            }.get(READY_S, TimeUnit.SECONDS)
+        }.getOrNull()
         reader.shutdownNow()
-        val port = ShizukuShellRules.readyPort(first)
         if (port == null) {
             process.destroyForcibly()
-            return -1 to first
+            return -1 to synchronized(said) { said.lastOrNull { it.isNotBlank() }.orEmpty() }
         }
         helper = process
         thread(name = "elevated-helper-log") {
@@ -300,12 +383,20 @@ class ShizukuShell(context: Context) : Binder() {
         const val UID = FIRST_CALL_TRANSACTION
         const val RUN = FIRST_CALL_TRANSACTION + 1
         const val START = FIRST_CALL_TRANSACTION + 2
+        /** The app is connected to the helper [START] started. */
+        const val REACHED = FIRST_CALL_TRANSACTION + 3
         /** What Shizuku sends when it ends the service (`USER_SERVICE_TRANSACTION_destroy`). */
         const val DESTROY = 16777115
         const val SHELL_UID = 2000
+        const val ROOT_UID = 0
         private const val APP_PROCESS = "/system/bin/app_process"
         private const val RUN_S = 30L
         private const val READY_S = 15L
+        /** How long one way to the shell user may take to say who it is. */
+        private const val ASK_S = 10L
+        private const val LEAVE_MS = 500L
+        /** How much a starting helper may say before it's ready. */
+        private const val SAID_LINES = 50
     }
 }
 

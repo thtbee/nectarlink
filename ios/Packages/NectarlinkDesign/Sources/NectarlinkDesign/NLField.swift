@@ -29,7 +29,9 @@ public struct NLField: View {
         let ink = theme.ink(surface)
         let shape = RoundedRectangle(cornerRadius: theme.shape.tile, style: .continuous)
         VStack(alignment: .leading, spacing: 6) {
-            NLText(title, .label).foregroundStyle(ink.secondary).accessibilityHidden(true)
+            NLText(title, .label).foregroundStyle(ink.secondary)
+                .padding(.horizontal, theme.labelInset(on: surface))
+                .accessibilityHidden(true)
             TextField(text: $text, prompt: Text(verbatim: prompt).foregroundStyle(ink.secondary), axis: lines.upperBound > 1 ? .vertical : .horizontal) {
                 Text(verbatim: title)
             }

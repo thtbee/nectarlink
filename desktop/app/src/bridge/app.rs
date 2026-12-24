@@ -65,8 +65,12 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_singleton]
-        /// "starting", "ready" or "failed".
+        /// "starting", "ready", "failed" or "keyLocked"; "stopped" when the core
+        /// ran and stopped for good, and "reopening" while the app opens itself
+        /// again because of that (`core_stop`).
         #[qproperty(QString, status)]
+        /// What went wrong. While stopped: "resources" when Windows had none
+        /// left, or "".
         #[qproperty(QString, error)]
         /// This PC's name, as phones see it.
         #[qproperty(QString, device_name)]
@@ -115,6 +119,12 @@ pub mod qobject {
         /// Quits now: nothing live would stop, or the user said Quit anyway.
         #[qinvokable]
         fn quit_now(self: Pin<&mut AppController>);
+        /// Opens NectarLink again after its core stopped.
+        #[qinvokable]
+        fn reopen_app(self: &AppController);
+        /// The main window came on screen, or was minimized or closed.
+        #[qinvokable]
+        fn note_main_window(self: &AppController, shown: bool);
         /// What quitting would stop, as a JSON array of `quit::Live`.
         #[qinvokable]
         fn live_work(self: &AppController) -> QString;
@@ -249,6 +259,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "peerTakesPointer"]
         fn peer_takes_pointer(self: &AppController, device: &QString) -> bool;
+        /// Whether a paired device that takes this PC's mouse is from before
+        /// it did so at its bottom edge (`mirror.pointer.edges`), for a PC
+        /// that has it above.
+        #[qinvokable]
+        #[cxx_name = "peerTooOldForTop"]
+        fn peer_too_old_for_top(self: &AppController, device: &QString) -> bool;
         /// Whether macOS Accessibility permission is granted for remote mouse
         /// and keyboard injection (always true on other platforms).
         #[qinvokable]
@@ -652,6 +668,14 @@ impl qobject::AppController {
         request_quit();
     }
 
+    pub fn reopen_app(&self) {
+        crate::core_stop::reopen();
+    }
+
+    pub fn note_main_window(&self, shown: bool) {
+        crate::core_stop::note_window(shown);
+    }
+
     pub fn live_work(&self) -> QString {
         QString::from(&crate::quit::gather_json(super::updater::busy()))
     }
@@ -772,6 +796,10 @@ impl qobject::AppController {
             }
             CoreStatus::Failed(message) => ("failed", message.clone()),
             CoreStatus::KeyLocked(message) => ("keyLocked", message.clone()),
+            CoreStatus::Stopped { resources, reopening } => (
+                if *reopening { "reopening" } else { "stopped" },
+                if *resources { "resources".to_owned() } else { String::new() },
+            ),
         };
         self.as_mut().set_status(QString::from(status_text));
         self.as_mut().set_error(QString::from(&error));
@@ -1171,6 +1199,14 @@ impl qobject::AppController {
             return false;
         };
         node.peer_offers(id, nectarlink_core::MIRROR_POINTER)
+    }
+
+    pub fn peer_too_old_for_top(&self, device: &QString) -> bool {
+        let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else {
+            return false;
+        };
+        node.peer_offers(id, nectarlink_core::MIRROR_POINTER)
+            && !node.peer_offers(id, nectarlink_core::MIRROR_POINTER_EDGES)
     }
 
     pub fn accessibility_granted(&self) -> bool {

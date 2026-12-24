@@ -136,7 +136,7 @@
     <string name="elevated_shizuku_waiting">正在等待 Shizuku。請在 Shizuku 應用程式中啟動它，然後開啟 NectarLink。</string>
     <string name="elevated_shizuku_not_running">Shizuku 未執行。請在 Shizuku 應用程式中啟動它，然後重試。</string>
     <string name="elevated_shizuku_denied">Shizuku 未授權 NectarLink。請在 Shizuku 中允許（如果 Shizuku 版本較舊，請更新），然後重試。</string>
-    <string name="elevated_shizuku_root">Shizuku 正以 Root 身分執行，而 Elevated 只會以 shell 使用者身分啟動其輔助程式。請改用無線除錯啟動 Shizuku，或使用 Root。</string>
+    <string name="elevated_shizuku_root">Shizuku 正以 Root 身分執行，但 NectarLink 無法從中以 shell 使用者身分啟動 Elevated 的輔助程式，而它只以該身分執行。請改用無線除錯啟動 Shizuku，或使用 Root。</string>
     <string name="elevated_open_shizuku">開啟 Shizuku</string>
     <string name="elevated_turn_off">關閉</string>
     <string name="elevated_try_again">重試</string>
@@ -178,8 +178,9 @@
     <string name="app_windows_text">顯示在 %1$s 上。它們在這裡執行，與螢幕上的內容並排顯示。</string>
     <string name="app_window_ask_title">%1$s 想要開啟 %2$s</string>
     <string name="app_window_ask_text">輕觸即可在電腦的視窗中顯示。</string>
-    <string name="pc_input_own_screen">NectarLink 本身的畫面只回應手機上的輕觸。按返回鍵或主畫面鍵即可離開。</string>
-    <string name="pc_input_answer_here">請直接在手機上輕觸此處。</string>
+    <string name="pc_input_own_screen">只有手機本身或已獲 USB 偵錯授權的電腦可以輕觸這裡。</string>
+    <string name="pc_input_answer_here">請在手機上，或從已獲 USB 偵錯授權的電腦輕觸此處。</string>
+    <string name="pc_own_screens_note">只有當這台電腦透過傳輸線或無線除錯擁有對手機的 USB 偵錯權限時，這支手機上 NectarLink 本身的畫面和詢問才接受來自它的輕觸。手機螢幕損壞時會很有用，不需要在這裡進行任何操作。</string>
     <string name="app_window_locked">手機已鎖定。請解鎖後再開啟應用程式。</string>
     <string name="action_close_all">全部關閉</string>
     <string name="sms_title">從電腦收發簡訊</string>
@@ -529,6 +530,10 @@
     <string name="remote_scroll_strip">滾輪：上下拖曳即可在電腦上捲動</string>
     <string name="remote_scroll_up">向上捲動</string>
     <string name="remote_scroll_down">向下捲動</string>
+    <string name="remote_pointer_left">向左移動指標</string>
+    <string name="remote_pointer_right">向右移動指標</string>
+    <string name="remote_pointer_up">向上移動指標</string>
+    <string name="remote_pointer_down">向下移動指標</string>
     <string name="remote_left_click">左鍵</string>
     <string name="remote_right_click">右鍵</string>
     <string name="remote_middle_click">中鍵</string>
@@ -698,6 +703,7 @@
     <string name="deck_commands_denied_title">在 %1$s 上允許執行指令</string>
     <string name="deck_commands_denied_text">要從本手機執行 shell 指令，請在 %1$s 上的 NectarLink › 設定 › 控制中為本手機開啟「執行 Deck shell 指令」。</string>
     <string name="deck_hint">在 %1$s 的 Deck 中自訂圖塊</string>
+    <string name="deck_touchpad_close">關閉觸控板</string>
     <string name="pc_audio_volume">音量</string>
     <string name="pc_audio_mute">靜音</string>
     <string name="pc_audio_unmute">取消靜音</string>
@@ -1458,6 +1464,7 @@
     <string name="guide_deck_phone_1">在首頁的「控制」下輕觸「Deck」，然後輕觸任何圖磚即可觸發其操作。</string>
     <string name="guide_deck_pc_1">在電腦上的 NectarLink 中自訂 Deck 頁面和圖塊。</string>
     <string name="guide_deck_opt_1">全螢幕：將 Deck 網格延伸至整個手機螢幕。</string>
+    <string name="guide_deck_opt_2">觸控板圖塊：在 Deck 上開啟小型觸控板，方便快速移動或點按。請在電腦上的 Deck 中新增。</string>
     <string name="guide_deck_privacy">Deck 版面和系統狀態僅在手機與已配對電腦之間傳輸。</string>
     <string name="guide_deck_limits">Shell 指令圖塊需要先在電腦端的設定 › 控制中為此手機啟用「執行 Deck shell 指令」。</string>
     <string name="guide_desk_title">桌面模式</string>
@@ -1807,6 +1814,9 @@
     <string name="pc_battery_low_text">剩餘 %1$d%%，請盡快充電。</string>
     <string name="device_battery_full_title">%1$s 已充滿電</string>
     <string name="device_battery_full_text">可以拔下充電器了。</string>
+    <string name="device_battery_alerts_title">其他裝置的電量提醒</string>
+    <string name="device_battery_alerts_hint">已配對的電腦、手機或平板電腦電量不足或充滿時，在這支手機上顯示。</string>
+    <string name="device_battery_alerts_blocked">已在 Android 設定中關閉，因此無法顯示。</string>
     <string name="battery_limits_title">電池限制提醒</string>
     <string name="battery_limits_hint">提醒你拔下或插上充電器。Android 不允許應用程式停止充電。</string>
     <string name="battery_limits_upper">拔掉提醒</string>

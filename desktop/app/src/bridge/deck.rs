@@ -68,6 +68,9 @@ fn action_fields(action: &DeckAction) -> (String, bool, bool, bool, bool, String
         DeckAction::ZoomIn | DeckAction::ZoomOut | DeckAction::MagnifierOff => {
             (String::new(), false, false, false, false, tr!("Deck", "Screen magnifier"))
         }
+        DeckAction::Touchpad => {
+            (String::new(), false, false, false, false, tr!("Deck", "Opens on the phone"))
+        }
         DeckAction::Shortcut { key, mods } => {
             let ctrl = mods.contains(&KeyMod::Ctrl);
             let alt = mods.contains(&KeyMod::Alt);

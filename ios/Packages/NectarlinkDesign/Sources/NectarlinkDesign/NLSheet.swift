@@ -50,6 +50,9 @@ public struct NLSheet<Content: View, Actions: View>: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // On a page of our own color the edges are ours too (`nlTopEdge`).
+            .nlTopEdge(fillsScreen)
+            .scrollEdgeEffectHidden(fillsScreen, for: .bottom)
             .environment(\.nlSurface, .page)
             // Apple's bar at the bottom: what scrolls under the buttons fades out.
             .safeAreaBar(edge: .bottom, spacing: 0) {
@@ -57,6 +60,11 @@ public struct NLSheet<Content: View, Actions: View>: View {
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, NLSpace.page)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
+                    .background {
+                        if fillsScreen, actionsHeight > 0 {
+                            theme.colors.page.padding(.top, -NLSpace.xs).ignoresSafeArea(edges: .bottom)
+                        }
+                    }
             }
             .nlTitle(title)
             .toolbar {

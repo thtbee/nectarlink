@@ -165,10 +165,22 @@ impl MirrorInput {
 pub enum PointerEdge {
     Left,
     Right,
+    /// Only to a device that offers [`mirror::POINTER_EDGES`], like `Bottom`:
+    /// one from before them can't read the message.
+    Top,
+    Bottom,
+}
+
+impl PointerEdge {
+    /// Whether it runs from left to right: the top or the bottom one.
+    pub fn is_level(self) -> bool {
+        matches!(self, PointerEdge::Top | PointerEdge::Bottom)
+    }
 }
 
 /// Body of `pointer.enter` (PC → phone, a request): the PC's mouse went over
-/// the edge of its screen towards the phone, `y` of the way down (0 to 1).
+/// the edge of its screen towards the phone, `y` of the way along it (0 to 1):
+/// down a left or right edge, to the right on a top or bottom one.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct PointerEnter {
     pub edge: PointerEdge,
@@ -400,16 +412,16 @@ pub mod remote_keys {
 
     pub const SHORTCUTS: &[&str] = &[COPY, PASTE, CUT, UNDO, SELECT_ALL, TASK_VIEW, LOCK];
 
+    /// Whether `mods` are few enough, and each there once.
+    pub(super) fn are_valid_mods(mods: &[KeyMod]) -> bool {
+        mods.len() <= super::remote::MAX_MODS
+            && mods.iter().enumerate().all(|(i, m)| !mods[i + 1..].contains(m))
+    }
+
     /// Whether `key` and `mods` form a valid [`super::RemoteInput::Key`].
     pub fn is_valid(key: &str, mods: &[KeyMod]) -> bool {
-        if mods.len() > super::remote::MAX_MODS {
+        if !are_valid_mods(mods) {
             return false;
-        }
-        // Reject duplicate modifiers.
-        for (i, m) in mods.iter().enumerate() {
-            if mods[i + 1..].contains(m) {
-                return false;
-            }
         }
         if NAMED.contains(&key) {
             return true;
@@ -423,6 +435,61 @@ pub mod remote_keys {
             return !mods.is_empty() && (b.is_ascii_lowercase() || b.is_ascii_digit());
         }
         false
+    }
+}
+
+/// Where a key is on the keyboard, for [`RemoteInput::Press`]: its scan code
+/// (set 1, what a PC's keyboard has sent since the AT), with [`EXTENDED`] for
+/// one that comes after an `E0`. Only the keys whose meaning is the keyboard
+/// language's, Caps Lock, and the modifiers; the others go by name
+/// ([`remote_keys`]).
+pub mod key_positions {
+    pub const EXTENDED: u16 = 0xE000;
+    pub const CAPS_LOCK: u16 = 0x3A;
+    pub const LEFT_CTRL: u16 = 0x1D;
+    pub const RIGHT_CTRL: u16 = EXTENDED | 0x1D;
+    pub const LEFT_SHIFT: u16 = 0x2A;
+    pub const RIGHT_SHIFT: u16 = 0x36;
+    pub const LEFT_ALT: u16 = 0x38;
+    /// AltGr on many keyboards, and the Hangul key on Korean ones.
+    pub const RIGHT_ALT: u16 = EXTENDED | 0x38;
+
+    /// Whether it's Ctrl, Shift or Alt.
+    pub fn is_modifier(at: u16) -> bool {
+        matches!(at, LEFT_CTRL | RIGHT_CTRL | LEFT_SHIFT | RIGHT_SHIFT | LEFT_ALT | RIGHT_ALT)
+    }
+
+    /// The digit of a number pad key, or `None` for any other key.
+    pub fn pad_digit(at: u16) -> Option<u8> {
+        Some(match at {
+            0x47..=0x49 => (at - 0x47) as u8 + 7,
+            0x4B..=0x4D => (at - 0x4B) as u8 + 4,
+            0x4F..=0x51 => (at - 0x4F) as u8 + 1,
+            0x52 => 0,
+            _ => return None,
+        })
+    }
+
+    /// The number pad's point or comma, whichever the language has there.
+    pub const PAD_POINT: u16 = 0x53;
+
+    /// Whether [`super::RemoteInput::Press`] takes it.
+    pub fn is_valid(at: u16) -> bool {
+        is_modifier(at)
+            || matches!(
+                at,
+                // The digits' row, and the three rows of letters.
+                0x02..=0x0D | 0x10..=0x1B | 0x1E..=0x29 | 0x2B..=0x35
+                    // The number pad, its digits with Num Lock on.
+                    | 0x37 | 0x47..=0x53 | 0x59 | 0x7E | 0xE035
+                    | 0x39 // Space
+                    | CAPS_LOCK
+                    | 0x56 // Between the left Shift and Z in Europe
+                    // Japanese: Katakana/Hiragana, Ro, Henkan, Muhenkan, Yen.
+                    | 0x70 | 0x73 | 0x79 | 0x7B | 0x7D
+                    // Korean: Hanja and Hangul, which keyboards send either way.
+                    | 0x71 | 0x72 | 0xF1 | 0xF2
+            )
     }
 }
 
@@ -486,6 +553,27 @@ pub enum RemoteInput {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         mods: Vec<KeyMod>,
     },
+    /// A key pressed and let go, by where it is on the keyboard: what it does
+    /// is the receiving PC's keyboard language's to say, dead keys and input
+    /// methods included. Only to PCs that offer `input.positions`; to others,
+    /// what it types here goes as [`RemoteInput::Text`].
+    ///
+    /// A modifier (one of [`key_positions`]) with nothing else pressed is one
+    /// on its own, as `at`, or two together: Alt+Shift switches the language.
+    Press {
+        /// One of [`key_positions`].
+        at: u16,
+        /// Held meanwhile. `Alt` is the left one.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        mods: Vec<KeyMod>,
+        /// The right Alt is held, which many languages type with.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        altgr: bool,
+        /// Caps Lock is on, on the keyboard this comes from. For Caps Lock
+        /// itself: is on after this press.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        caps: bool,
+    },
     /// A presentation remote action.
     Slide { action: SlideAction },
     /// Laser pointer position on the PC's primary screen (`0.0..=1.0`).
@@ -519,6 +607,8 @@ impl std::fmt::Debug for RemoteInput {
             RemoteInput::Text { text } => write!(f, "Text({} bytes)", text.len()),
             RemoteInput::Key { key, mods } if mods.is_empty() => write!(f, "Key({key})"),
             RemoteInput::Key { key, mods } => write!(f, "Key({mods:?}+{key})"),
+            // Which key it was is what was typed.
+            RemoteInput::Press { .. } => f.write_str("Press"),
             RemoteInput::Slide { action } => write!(f, "Slide({action:?})"),
             RemoteInput::Laser { on: false, .. } => f.write_str("Laser(off)"),
             RemoteInput::Laser { on: true, x, y } => write!(f, "Laser({x}, {y})"),
@@ -552,6 +642,9 @@ impl RemoteInput {
                     && !text.chars().any(char::is_control)
             }
             RemoteInput::Key { key, mods } => remote_keys::is_valid(key, mods),
+            RemoteInput::Press { at, mods, .. } => {
+                key_positions::is_valid(*at) && remote_keys::are_valid_mods(mods)
+            }
             RemoteInput::Slide { .. } => true,
             RemoteInput::Laser { on, x, y } => {
                 x.is_finite()

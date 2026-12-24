@@ -64,6 +64,8 @@ class SettingsSearchTest {
     fun plainWordsFindWhatTheyMean() {
         assertTrue(search("battery").any { it.row == SettingRow.BATTERY_LIMITS })
         assertTrue(search("battery").any { it.row == SettingRow.PERM_BACKGROUND })
+        assertTrue(search("battery").any { it.row == SettingRow.DEVICE_BATTERY })
+        assertTrue(search("fully charged").any { it.row == SettingRow.DEVICE_BATTERY })
         assertTrue(search("dark").any { it.row == SettingRow.MODE })
         assertTrue(search("OLED").any { it.row == SettingRow.AMOLED })
         assertTrue(search("adb").any { it.row == SettingRow.POWER_LEVEL })

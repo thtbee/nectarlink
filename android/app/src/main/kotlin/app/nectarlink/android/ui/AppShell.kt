@@ -138,7 +138,7 @@ internal fun AppShell(
             }
             is ScreenRoute.Deck -> {
                 val dev = state.device(shown.pcId) ?: return@BackContent
-                DeckRoute(device = dev, core = core, nav = nav, snackbar = snackbar)
+                DeckRoute(device = dev, core = core, nav = nav, preferences = preferences, snackbar = snackbar)
             }
             is ScreenRoute.Desk -> {
                 val dev = state.device(shown.pcId) ?: return@BackContent
