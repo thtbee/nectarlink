@@ -78,7 +78,6 @@ struct DoorbellTests {
 
     private func makeDoorbell() -> Doorbell {
         let doorbell = Doorbell(records: DoorbellRecords(file: file, keys: secrets), radio: radio)
-        if around.starts { doorbell.activate() }
         let around = around
         var surroundings = Doorbell.Surroundings(
             askForKey: { _ in try around.askForKey.get() },
@@ -94,6 +93,8 @@ struct DoorbellTests {
         surroundings.answers = around.patience
         surroundings.again = around.again
         doorbell.surroundings = surroundings
+        // Last, as in the app: a PC in reach is said hello to at once.
+        if around.starts { doorbell.activate() }
         return doorbell
     }
 
