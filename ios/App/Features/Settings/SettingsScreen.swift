@@ -39,6 +39,7 @@ struct SettingsScreen: View {
                 page(String(localized: "settings.connection", defaultValue: "Connection"), .wifi, .connection)
                 page(String(localized: "settings.files", defaultValue: "Files and history"), .files, .files)
                 onPC(String(localized: "on_pc.photos_title", defaultValue: "Photos on the PC"), .photos, .photos)
+                page(String(localized: "backup.title", defaultValue: "Photo backup"), .save, .backup)
                 onPC(String(localized: "on_pc.contacts_title", defaultValue: "Contacts on the PC"), .contacts, .contacts)
                 notifications
                 NLRow(
@@ -206,6 +207,7 @@ struct FilesSettingsScreen: View {
                 NLRow(String(localized: "files.open", defaultValue: "Show in the Files app"), icon: .folder, accessory: .external) { openFiles() }
             }
             FilesSettings()
+            SharedFoldersSection { message = NLMessage($0, isError: true) }
             NLSection(
                 String(localized: "files.history", defaultValue: "History"),
                 footer: String(localized: "files.history_why", defaultValue: "Kept encrypted on this iPhone, never anywhere else.")

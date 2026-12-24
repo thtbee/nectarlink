@@ -12,7 +12,7 @@ struct NectarLinkApp: App {
     var body: some Scene {
         WindowGroup {
             let services = delegate.stage.services
-            RootView()
+            root(services)
                 .environment(services.model)
                 .environment(services.router)
                 .environment(services.pairing)
@@ -23,6 +23,14 @@ struct NectarLinkApp: App {
         .onChange(of: scenePhase, initial: true) {
             delegate.stage.services.scene(isActive: scenePhase == .active, isBackground: scenePhase == .background)
         }
+    }
+
+    @ViewBuilder private func root(_ services: AppServices) -> some View {
+        #if DEBUG
+        if WidgetGallery.isAsked { WidgetGallery(appearance: services.model.appearance) } else { RootView() }
+        #else
+        RootView()
+        #endif
     }
 }
 
@@ -42,6 +50,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         stage.services.model.notifier.activate()
+        BackupTask.register { [stage] in stage.services.backUp($0) }
         return true
     }
 }

@@ -138,7 +138,7 @@
     {
       "id": "camera.capture",
       "doc": "Captures a photo or document scan on request",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["camera.continuity: phone"]
     },
     {
@@ -156,7 +156,7 @@
     {
       "id": "camera.stream",
       "doc": "Streams a camera for webcam use",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["camera.webcam: phone"],
       "permission": "camera"
     },
@@ -340,7 +340,7 @@
     {
       "id": "mic.stream",
       "doc": "Streams its microphone when its user agrees",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["media.phone_mic: phone"]
     },
     {
@@ -618,6 +618,11 @@
       "sent_by": ["phone/android", "phone/ios"]
     },
     {
+      "id": "photos.backup",
+      "doc": "Says how the backup of a phone's photos is going and looks for new ones when asked (a PC), or shows that (a phone)",
+      "sent_by": ["phone/ios", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
       "id": "photos.delete.ask",
       "doc": "Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once",
       "sent_by": ["phone/android", "phone/ios"]
@@ -723,19 +728,19 @@
     {
       "id": "storage.read",
       "doc": "Lists folders and reads files in its storage when a paired device asks (a phone: shared storage or picked folders)",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["files.storage: phone", "files.browse_phone: phone"],
       "permission": "storage"
     },
     {
       "id": "storage.thumb",
       "doc": "Returns small JPEG thumbnails for photos and videos in its storage",
-      "sent_by": ["phone/android"]
+      "sent_by": ["phone/android", "phone/ios"]
     },
     {
       "id": "storage.write",
       "doc": "Creates folders, writes files, renames and deletes entries in its storage when a paired device asks",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["files.storage: phone"],
       "permission": "storage"
     },

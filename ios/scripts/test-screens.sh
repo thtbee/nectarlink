@@ -23,6 +23,11 @@ printf '%s\n' "${tests[@]}"
 runs=("$products"/*.xctestrun)
 [ -f "${runs[0]}" ] || { echo "no .xctestrun in $products" >&2; exit 1; }
 
+# While a test looks for something, XCTest writes several lines to the app's log for each
+# value it reads, and xcodebuild takes them off the console slowly. On a busy Mac the app then
+# waits for the console until the test gives up. So the app under test logs nothing here.
+plutil -replace NectarLinkUITests.UITargetAppEnvironmentVariables.OS_ACTIVITY_MODE -string disable "${runs[0]}"
+
 # shellcheck source=ios/scripts/simulator.sh
 source scripts/simulator.sh
 simulator_start

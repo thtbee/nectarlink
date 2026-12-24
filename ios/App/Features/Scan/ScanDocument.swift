@@ -57,12 +57,17 @@ enum ScanDocument {
 
     /// `Scan 2026-12-24 at 01.15`: sorts by time, and any PC can store it.
     static func name(at date: Date = .now, in zone: TimeZone = .current) -> String {
+        let time = time(at: date, in: zone)
+        return String(localized: "scan.name", defaultValue: "Scan \(time)", comment: "The name of a new scan: Scan 2026-12-24 01.15")
+    }
+
+    /// `2026-12-24 01.15`.
+    static func time(at date: Date, in zone: TimeZone) -> String {
         let format = Date.VerbatimFormatStyle(
             format: "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits)",
             locale: Locale(identifier: "en_US_POSIX"), timeZone: zone, calendar: Calendar(identifier: .gregorian)
         )
-        let time = date.formatted(format)
-        return String(localized: "scan.name", defaultValue: "Scan \(time)", comment: "The name of a new scan: Scan 2026-12-24 01.15")
+        return date.formatted(format)
     }
 
     /// What the user typed, as a file name.

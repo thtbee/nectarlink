@@ -54,42 +54,26 @@ pub(crate) async fn send_share(
 /// Only then are the files read for their digests, which takes minutes for many
 /// videos: the device that asked waits a few seconds for its answer, and what came
 /// after that landed in the wrong folder. One that can't be read is left out.
+///
+/// `backup`: for the PC's photo backup, so it's told as
+/// [`NodeEvent::PhotoBackupSending`] and leaves nothing in the Timeline.
 pub(crate) async fn send_photos_files(
     shared: &Arc<Shared>,
     peer: DeviceId,
-    files: Vec<OutgoingFile>,
+    files: PhotoFiles,
+    backup: bool,
 ) -> Result<(String, tokio::sync::oneshot::Sender<()>)> {
-    if files.is_empty() || files.len() > files::MAX_FILES {
-        return Err(Error::Protocol("send between 1 and 5000 files".into()));
-    }
     if !shared.store.is_paired(&peer)? {
         return Err(Error::NotPaired);
     }
     if !shared.toggle_on(&peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let mut opened = Vec::with_capacity(files.len());
-    let mut source_targets: Vec<String> = Vec::new();
-    for file in files {
-        match &file.source {
-            FileSource::Path(path) => source_targets.push(outgoing_target_path(path, None)),
-            FileSource::Uri(uri) => source_targets.push(uri.clone()),
-            FileSource::File(_) => {}
-        }
-        let source = match file.source {
-            FileSource::Path(path) => OutgoingDataSource::Path(path),
-            FileSource::File(handle) => OutgoingDataSource::File(tokio::fs::File::from_std(handle)),
-            FileSource::Uri(uri) => OutgoingDataSource::Uri(uri),
-        };
-        let entry = FileEntry {
-            name: safe_file_name(&file.name),
-            size: source.size(shared).await?,
-            folder: None,
-            blake3: None,
-        };
-        opened.push((entry, source));
-    }
-    let entries: Vec<FileEntry> = opened.iter().map(|(entry, _)| entry.clone()).collect();
+    let (mut photos, later) = match files {
+        PhotoFiles::Open(files) => (OpenPhotos::new(shared, files).await?, None),
+        PhotoFiles::Later(open) => (OpenPhotos::default(), Some(open)),
+    };
+    let entries: Vec<FileEntry> = photos.files.iter().map(|(entry, _)| entry.clone()).collect();
     let id = new_id();
     let transfer = Transfer {
         id: id.clone(),
@@ -111,7 +95,11 @@ pub(crate) async fn send_photos_files(
     let cancel = CancellationToken::new();
     let mut pause_rx = shared.register_transfer_control(&id, peer, Direction::Outgoing, cancel.clone());
     let mut reporter = Reporter::new(shared.clone(), transfer);
-    reporter.set(TransferState::Waiting);
+    reporter.backup = backup;
+    // Photos still to be opened have no names to show yet.
+    if later.is_none() {
+        reporter.set(TransferState::Waiting);
+    }
     let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
     tokio::spawn(async move {
         let shared = reporter.shared.clone();
@@ -121,10 +109,21 @@ pub(crate) async fn send_photos_files(
         } else {
             #[cfg(feature = "test-support")]
             shared.holds.pass("photos.read").await;
+            if let Some(open) = later {
+                photos = tokio::select! {
+                    opened = open_photos(&shared, open) => opened,
+                    () = shared.cancel.cancelled() => OpenPhotos::default(),
+                };
+            }
+            let opened = std::mem::take(&mut photos.files);
             let stop =
                 HashStop { cancel: cancel.clone(), shutdown: shared.cancel.clone(), read: Arc::default() };
             let reading = hash_sources(&shared, opened, &stop);
-            let opened = while_reading(&shared, &reporter.transfer, &stop.read, reading).await;
+            let opened = if backup {
+                reading.await
+            } else {
+                while_reading(&shared, &reporter.transfer, &stop.read, reading).await
+            };
             if cancel.is_cancelled() {
                 TransferState::Cancelled
             } else if shared.cancel.is_cancelled() {
@@ -142,7 +141,10 @@ pub(crate) async fn send_photos_files(
                 send_until_done(&mut reporter, opened, &cancel, &mut pause_rx).await
             }
         };
-        if matches!(state, TransferState::Done { .. }) {
+        for path in &photos.paths {
+            shared.platform.photo_file_done(path);
+        }
+        if matches!(state, TransferState::Done { .. }) && !backup {
             let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
                 kind: crate::TimelineKind::Photo,
                 device_id: peer,
@@ -154,16 +156,80 @@ pub(crate) async fn send_photos_files(
                     1 => "File".into(),
                     n => format!("{n} files"),
                 },
-                target: source_targets.join("\n"),
+                target: photos.targets.join("\n"),
                 size_bytes: reporter.transfer.total,
                 duration_secs: 0,
                 ref_id: Some(reporter.transfer.id.clone()),
             });
         }
-        reporter.set(state);
+        // Photos that never opened weren't shown, so there's nothing to end.
+        if backup || !reporter.transfer.names.is_empty() {
+            reporter.set(state);
+        }
         shared.unregister_transfer(&reporter.transfer.id);
     });
     Ok((id, ready_tx))
+}
+
+/// The photos a PC asked for: open already, or opened once it knows they're coming
+/// ([`Platform::photos_open_slowly`](crate::Platform::photos_open_slowly)).
+pub(crate) enum PhotoFiles {
+    Open(Vec<OutgoingFile>),
+    /// Blocks, for as long as they take to come from the cloud.
+    Later(Box<dyn FnOnce() -> Vec<OutgoingFile> + Send>),
+}
+
+#[derive(Default)]
+struct OpenPhotos {
+    files: Vec<(FileEntry, OutgoingDataSource)>,
+    /// What the Timeline opens for them.
+    targets: Vec<String>,
+    /// Files by path, which the platform may take away afterwards.
+    paths: Vec<PathBuf>,
+}
+
+impl OpenPhotos {
+    async fn new(shared: &Shared, files: Vec<OutgoingFile>) -> Result<OpenPhotos> {
+        if files.is_empty() || files.len() > files::MAX_FILES {
+            return Err(Error::Protocol("send between 1 and 5000 files".into()));
+        }
+        let mut photos = OpenPhotos::default();
+        for file in files {
+            photos.add(shared, file).await?;
+        }
+        Ok(photos)
+    }
+
+    async fn add(&mut self, shared: &Shared, file: OutgoingFile) -> std::io::Result<()> {
+        let source = match file.source {
+            FileSource::Path(path) => {
+                self.targets.push(outgoing_target_path(&path, None));
+                self.paths.push(path.clone());
+                OutgoingDataSource::Path(path)
+            }
+            FileSource::Uri(uri) => {
+                self.targets.push(uri.clone());
+                OutgoingDataSource::Uri(uri)
+            }
+            FileSource::File(handle) => OutgoingDataSource::File(tokio::fs::File::from_std(handle)),
+        };
+        let size = source.size(shared).await?;
+        let entry = FileEntry { name: safe_file_name(&file.name), size, folder: None, blake3: None };
+        self.files.push((entry, source));
+        Ok(())
+    }
+}
+
+/// Opens the photos a PC was told are coming. One that can't be read is left out.
+async fn open_photos(shared: &Shared, open: Box<dyn FnOnce() -> Vec<OutgoingFile> + Send>) -> OpenPhotos {
+    let files = tokio::task::spawn_blocking(open).await.unwrap_or_default();
+    let mut photos = OpenPhotos::default();
+    for file in files {
+        if let Err(e) = photos.add(shared, file).await {
+            tracing::info!(kind = %e.kind(), "a requested photo can't be read");
+        }
+    }
+    photos
 }
 
 fn total_size(entries: &[FileEntry]) -> u64 {

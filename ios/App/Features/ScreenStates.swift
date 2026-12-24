@@ -34,6 +34,8 @@ enum ScreenStates {
         /// Two things play, one without a cover or a length.
         case twoPlayers = "two-players"
         case nothingOffered = "nothing-offered"
+        /// The PC doesn't share its folders with this iPhone.
+        case foldersOff = "folders-off"
         /// The PC lacks the driver for a controller, or can't zoom.
         case gamepadDriver = "gamepad-driver"
         case noZoom = "no-zoom"
@@ -49,6 +51,10 @@ enum ScreenStates {
         case bridgeOn = "bridge-on"
         case bridgeSetup = "bridge-setup"
         case bridgeBlocked = "bridge-blocked"
+        /// The PC backs up the photos and is through, never turned it on, or has no room left.
+        case backupDone = "backup-done"
+        case backupOff = "backup-off"
+        case backupFull = "backup-full"
     }
 
     nonisolated static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-nl-ui-test") }
@@ -90,6 +96,8 @@ enum ScreenStates {
         case "timeline": router.jump(to: .home, .timeline)
         case "clipboard": router.jump(to: .home, .clipboard)
         case "chat": router.jump(to: .home, .chat(pc))
+        case "pcfiles": router.jump(to: .home, .pcFiles(pc: pc, path: ""))
+        case "pcfiles-documents": router.jump(to: .home, .pcFiles(pc: pc, path: "Documents"))
         case "controls": router.jump(to: .home, .pcControls(pc))
         case "deck": router.jump(to: .home, .deck(pc))
         case "pc": router.jump(to: .settings, .pc(pc))
@@ -101,9 +109,13 @@ enum ScreenStates {
         case "doctor": router.jump(to: .settings, .doctor)
         case "report": router.jump(to: .settings, .report)
         case "reports": router.jump(to: .settings, .yourReports)
+        case "backup": router.jump(to: .settings, .backup)
         case "about": router.jump(to: .settings, .about)
         case "licences": router.jump(to: .settings, .licences)
         case "bluetooth": router.jump(to: .settings, .bluetooth(pc))
+        case "sound": router.jump(to: .home, .sound(pc))
+        case "recorder": router.jump(to: .home, .recorder(pc))
+        case "webcam": router.jump(to: .home, .webcam(pc))
         case "desk": router.showsDesk = true
         case "watch": router.watch = WatchOffer(pc: pc, pcName: "Studio PC", player: "music", title: "A talk about bees")
         case "screen": router.viewer = ScreenRequest(pc: pc)
@@ -155,6 +167,8 @@ enum ScreenStates {
             }
         case .gamepadDriver:
             node.screens.withLock { $0.errors["plug"] = .Unsupported }
+        case .foldersOff:
+            node.screens.withLock { $0.errors["folder"] = .Denied }
         case .noZoom:
             node.screens.withLock { $0.errors["magnify"] = .Unsupported }
         case .screenDenied:
@@ -166,6 +180,10 @@ enum ScreenStates {
         case .bridgeOn: node.screens.withLock { $0.bridge = "on" }
         case .bridgeSetup: node.screens.withLock { $0.bridge = "setup" }
         case .bridgeBlocked: node.screens.withLock { $0.bridge = "blocked" }
+        case .backupDone, .backupOff, .backupFull:
+            model.access.pretend(.photos, state == .backupFull ? .limited : .allowed)
+            let step: PhotoBackupStep = state == .backupDone ? .done : state == .backupOff ? .off : .full
+            model.apply([.photoBackup(id: PreviewModel.studio, backup: PreviewModel.backup(step, held: state == .backupFull ? 3 : 0))])
         case .deskTasks:
             let store = DeskTaskStore.shared
             store.add("Water the plants")

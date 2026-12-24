@@ -69,9 +69,22 @@ final class PCAccess {
 
     /// It may have been changed in Settings.
     func refresh() {
+        #if DEBUG
+        guard !isMadeUp else { return }
+        #endif
         permissions = Self.readPermissions()
         changed?()
     }
+
+    #if DEBUG
+    /// For previews and UI tests, where nobody answers iOS's question.
+    func pretend(_ thing: Thing, _ permission: Permission) {
+        isMadeUp = true
+        on.insert(thing)
+        permissions[thing] = permission
+    }
+    @ObservationIgnored private var isMadeUp = false
+    #endif
 
     /// A PC asked for photos just now.
     func photosWereAskedFor() {

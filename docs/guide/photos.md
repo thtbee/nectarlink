@@ -57,6 +57,7 @@ You do not need to click Save before using a photo in another Windows program:
 ### Photos from an iPhone
 
 - An iPhone answers only while NectarLink is open on it. When it's asleep, the photos seen before stay on the page; open NectarLink on the iPhone to load more. A save that was running waits and goes on by itself.
+- **Photo backup** copies an iPhone's photos too: while NectarLink is open there, when you tap **Back up now** in its **Settings › Photo backup**, and at times while the iPhone charges. The iPhone decides when that is, and some days it isn't at all. The PC goes on where it stopped, so a large library takes a few visits, and no photo is copied twice. Photos kept in iCloud are fetched first. Photos stay in the format the iPhone took them in, and with **Include videos** the moving part of a Live Photo is kept beside it.
 - If you let NectarLink see only some of your photos, the page says so. **Choose more** asks the iPhone to show its list of photos.
 - iPhones take photos as HEIC, which many Windows apps don't open. **Settings › Photos › Save iPhone photos as JPEG** (off by default) has the iPhone make a JPEG of the same size, with its date and place, when you save one. With it off, **Save as JPEG** is in the Photos menu for HEIC photos. **Move** always keeps the original file.
 

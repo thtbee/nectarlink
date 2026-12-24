@@ -103,6 +103,12 @@ pub(super) struct RecordingPlatform {
     pub(super) photos_limited: std::sync::atomic::AtomicBool,
     /// How long listing the photos takes, in ms.
     pub(super) photos_slow_ms: std::sync::atomic::AtomicU64,
+    /// Opening a photo can take long, as on iOS, where it may be in the cloud.
+    pub(super) photos_open_slowly: std::sync::atomic::AtomicBool,
+    /// The videos of Live Photos, by the photo's ID.
+    pub(super) live_videos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
+    /// The photos' files that aren't needed any more.
+    pub(super) photo_files_done: Mutex<Vec<std::path::PathBuf>>,
     /// The formats each `open_photo` was told the PC shows.
     pub(super) photo_shows: Mutex<Vec<Vec<String>>>,
     pub(super) remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
@@ -883,6 +889,17 @@ impl Platform for RecordingPlatform {
         }
         Ok(file)
     }
+    fn open_live_video(&self, id: &str) -> Option<OutgoingFile> {
+        let path = self.live_videos.lock().unwrap().get(id).cloned()?;
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        Some(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
+    }
+    fn photos_open_slowly(&self) -> bool {
+        self.photos_open_slowly.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    fn photo_file_done(&self, path: &std::path::Path) {
+        self.photo_files_done.lock().unwrap().push(path.to_owned());
+    }
     fn photos_limited(&self) -> bool {
         self.photos_limited.load(std::sync::atomic::Ordering::SeqCst)
     }
@@ -920,6 +937,8 @@ impl Platform for RecordingPlatform {
                 height: 1080,
                 duration: None,
                 album: Some("cam".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "media:3".into(),
@@ -930,6 +949,8 @@ impl Platform for RecordingPlatform {
                 height: 2400,
                 duration: None,
                 album: Some("shots".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "media:2".into(),
@@ -941,6 +962,8 @@ impl Platform for RecordingPlatform {
                 height: 1080,
                 duration: Some(14),
                 album: Some("cam".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "media:1".into(),
@@ -951,6 +974,8 @@ impl Platform for RecordingPlatform {
                 height: 1080,
                 duration: None,
                 album: Some("cam".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "media:0".into(),
@@ -961,6 +986,8 @@ impl Platform for RecordingPlatform {
                 height: 2400,
                 duration: None,
                 album: Some("shots".into()),
+                edited: None,
+                live: false,
             },
         ];
         Ok(all

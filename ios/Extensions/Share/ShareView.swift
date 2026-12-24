@@ -69,14 +69,12 @@ struct ShareView: View {
         }
     }
 
+    /// What became of it, in the middle of the page: there's nothing else on it.
     private func state(_ text: String, _ icon: NLIcon) -> some View {
-        HStack(spacing: NLSpace.sm) {
-            NLIconView(icon, .large)
-            NLText(text, .headline)
-        }
-        .padding(.vertical, NLSpace.sm)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("share.state")
+        NLEmpty(text, icon: icon)
+            .containerRelativeFrame(.vertical, alignment: .center) { height, _ in height * 0.6 }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("share.state")
     }
 }
 

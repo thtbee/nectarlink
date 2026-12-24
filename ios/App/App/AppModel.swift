@@ -74,6 +74,8 @@ final class AppModel {
     let unlockDesk = UnlockDesk()
     /// What of this iPhone its PCs may look at.
     let access: PCAccess
+    /// How the PCs' backups of this iPhone's photos are going.
+    let backup: BackupCenter
     /// File transfers, newest first: running ones and the latest finished.
     private(set) var transfers: [Transfer] = []
     /// The last thing that didn't work, until it's shown and put away.
@@ -95,6 +97,8 @@ final class AppModel {
     @ObservationIgnored let defaults: UserDefaults
     /// Called when a PC, its state or the choice of one changed.
     @ObservationIgnored var pcsChanged: (@MainActor () -> Void)?
+    /// Called when the user chose another look.
+    @ObservationIgnored var appearanceChanged: (@MainActor () -> Void)?
     /// Starts or wakes the core for `readyNode`. Set by `NodeLifecycle`.
     @ObservationIgnored var bringUp: (@MainActor () async throws -> Void)?
     /// Lets the core sleep again after `readyNode`. Set by `NodeLifecycle`.
@@ -107,7 +111,6 @@ final class AppModel {
     private static let nameKey = "deviceName"
     private static let mobileDataKey = "usesMobileData"
     private static let welcomeKey = "welcomeSeen"
-    static let appearanceKey = "appearance"
     private static let transfersKept = 60
 
     /// - Parameter shared: Where the extensions can read the look: the App Group.
@@ -116,11 +119,12 @@ final class AppModel {
         self.defaults = defaults
         self.shared = shared
         access = PCAccess(defaults: defaults)
+        backup = BackupCenter(defaults: defaults)
         selectedID = defaults.string(forKey: Self.selectedKey)
         deviceName = defaults.string(forKey: Self.nameKey) ?? ThisDevice.defaultName
         usesMobileData = defaults.bool(forKey: Self.mobileDataKey)
         welcomeSeen = defaults.bool(forKey: Self.welcomeKey)
-        appearance = shared.data(forKey: Self.appearanceKey)
+        appearance = shared.data(forKey: AppGroup.appearanceKey)
             .flatMap { try? JSONDecoder().decode(NLAppearance.self, from: $0) } ?? NLAppearance()
     }
 
@@ -140,7 +144,8 @@ final class AppModel {
     var appearance: NLAppearance {
         didSet {
             guard appearance != oldValue else { return }
-            shared.set(try? JSONEncoder().encode(appearance), forKey: Self.appearanceKey)
+            shared.set(try? JSONEncoder().encode(appearance), forKey: AppGroup.appearanceKey)
+            appearanceChanged?()
         }
     }
 

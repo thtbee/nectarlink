@@ -28,8 +28,17 @@ struct PCPage: View {
         [
             Access(id: "clipboard_receive", title: String(localized: "pc_page.clipboard", defaultValue: "Copied text and pictures"), subtitle: String(localized: "pc_page.clipboard_why", defaultValue: "What's copied there lands on this iPhone's clipboard"), icon: .clipboard),
             Access(id: "files", title: String(localized: "pc_page.files", defaultValue: "Files"), subtitle: String(localized: "pc_page.files_why", defaultValue: "It can send files to this iPhone"), icon: .files),
+            Access(id: "storage", title: String(localized: "pc_page.folders", defaultValue: "Folders on this iPhone"), subtitle: String(localized: "pc_page.folders_why", defaultValue: "It can open, change and delete what's in them. Which ones: Settings, Files and history"), icon: .folder),
             Access(id: "links", title: String(localized: "pc_page.links", defaultValue: "Links"), subtitle: String(localized: "pc_page.links_why", defaultValue: "It can send web links to open here"), icon: .link),
         ]
+    }
+
+    private static var webcam: Access {
+        Access(id: "webcam", title: WebcamScreen.title, subtitle: String(localized: "pc_page.webcam_why", defaultValue: "It can ask for this iPhone's camera"), icon: .webcam)
+    }
+
+    private static var microphone: Access {
+        Access(id: "mic", title: String(localized: "mic.title", defaultValue: "Microphone"), subtitle: String(localized: "pc_page.mic_why", defaultValue: "It can ask for this iPhone's microphone"), icon: .mic)
     }
 
     private static var unlock: Access {
@@ -48,6 +57,8 @@ struct PCPage: View {
         NLScreen(model.pc(pcID)?.name ?? "") {
             if let pc = model.pc(pcID) {
                 MirrorNotice()
+                WebcamNotice()
+                SoundNotice()
                 state(pc)
                 shows(pc)
                 NLSection(
@@ -55,6 +66,8 @@ struct PCPage: View {
                     footer: String(localized: "pc_page.may_use_why", defaultValue: "What this iPhone may do there is set in NectarLink on the PC.")
                 ) {
                     ForEach(Self.access) { item in toggle(item) }
+                    if pc.offers("camera.virtual") { toggle(Self.webcam) }
+                    if pc.offers("mic.listen") { toggle(Self.microphone) }
                     if Self.offersUnlock(pc) { toggle(Self.unlock) }
                 }
                 .disabled(toggles.isEmpty)

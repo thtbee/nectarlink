@@ -19,8 +19,15 @@ final class Router {
         case pcControls(String)
         case deck(String)
         case received
+        /// A folder a PC shares: the PC's ID, and where in its shared folders.
+        case pcFiles(pc: String, path: String)
         case pc(String)
         case bluetooth(String)
+        /// This iPhone as the PC's webcam.
+        case webcam(String)
+        /// The PC's sound here, and the microphone there.
+        case sound(String)
+        case recorder(String)
         case appearance
         case connection
         case files
@@ -28,6 +35,8 @@ final class Router {
         case help
         /// What PCs may see of this iPhone: photos, contacts.
         case onPC(PCAccess.Thing)
+        /// The PCs' backups of this iPhone's photos.
+        case backup
         case doctor
         case report
         case yourReports
@@ -44,6 +53,8 @@ final class Router {
         case sendFiles
         case sendPhotos
         case scan
+        /// The camera for a PC that asked for a photo or a scan.
+        case capture
         /// This iPhone's screen on a PC, by the PC's ID.
         case showScreen(String)
         /// Something from the share sheet that waits because its PC is gone or none was chosen.
@@ -66,6 +77,15 @@ final class Router {
 
     /// Nothing lies over the tabs.
     var isClear: Bool { sheet == nil && viewer == nil && watch == nil && !showsDesk }
+
+    /// What's opened on the tab that's showing.
+    var path: [Destination] {
+        switch tab {
+        case .home: homePath
+        case .remote: remotePath
+        case .settings: settingsPath
+        }
+    }
 
     /// Opens a screen on the tab that's showing.
     func open(_ destination: Destination) {
@@ -97,7 +117,8 @@ final class Router {
         if watch?.pc == id { watch = nil }
         let isAbout: (Destination) -> Bool = { destination in
             switch destination {
-            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc): pc == id
+            case .chat(let pc), .pcControls(let pc), .deck(let pc), .pc(let pc), .bluetooth(let pc), .pcFiles(let pc, _), .webcam(let pc), .sound(let pc),
+                 .recorder(let pc): pc == id
             default: false
             }
         }
