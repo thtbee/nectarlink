@@ -24,11 +24,14 @@ the first real one has to show. What goes over the air is in [the protocol](../p
   every connection. The PC rings nobody that didn't.
 - **Nothing waits for Bluetooth but its own threads.** The core rings from async code, and on Linux
   a D-Bus call that waits there ends the app. A ring goes out on a thread of its own; while the
-  system still holds one, no other follows.
+  system still holds one, no other follows. When it turns out not to have gone out, the core hears it
+  (`doorbell_missed`), and nobody waits 25 seconds for an iPhone that's out of range. Linux and macOS
+  don't say that about a single ring; there it's only known when the iPhone's connection ends.
 - **Every 20 seconds** the PC checks that Bluetooth still has the service, and makes a new one after
   Bluetooth was off or BlueZ was restarted. It checks at once when the PC wakes up.
 - **Windows and macOS ask the user themselves** when an iPhone wants to pair. On Linux NectarLink
-  asks, and only during those three minutes: not every desktop has something that would. It lets the
+  asks, and only during those three minutes: not every desktop has something that would. The question
+  brings the window up from the tray, and goes when BlueZ stops asking. It lets the
   iPhone pair and nothing else come with it. A device that shows no number is refused without a
   question: the user expects one about their iPhone and would say yes. Devices that were paired
   before go on as always.
@@ -75,8 +78,8 @@ the first real one has to show. What goes over the air is in [the protocol](../p
 - On Linux the whole service against a pretend BlueZ on a private D-Bus, also an old one and an
   adapter with little room (`desktop/iphone-radio/src/linux/doorbell/tests.rs`).
 - The service's coming and going with a pretend Bluetooth (`desktop/app/src/doorbell/tests.rs`):
-  missing, off, gone in the middle of a ring or while an iPhone pairs, and a ring that never comes
-  back. Rings are asked for from async code there, as the core does it: a system call that waits
+  missing, off, gone in the middle of a ring or while an iPhone pairs, and a ring that comes back
+  when another service runs already. Rings are asked for from async code there, as the core does it: a system call that waits
   would end the app.
 - BlueZ that stops while an iPhone is there.
 - Two devices over localhost: a visit takes what's small and leaves the rest, everything arrives
@@ -125,5 +128,5 @@ Nothing below is proven yet.
 | 19 | What turning Bluetooth off in Control Center does to it, against turning it off in Settings | What the page in the app says about it |
 | 20 | After a restart, unlocked once and the app not opened, a ring wakes it | `Stage` in `NectarLinkApp.swift`, which builds the app after the first unlock |
 | 21 | A doorbell that ended before iOS listed the app's accessories: the PC goes from Settings at the next start, and iOS's own list shows it again at the next setup | `activated` in `AccessoryRadio.swift` |
-| 22 | Windows: a paired iPhone that walks away without a word is noticed, and "Wake" says at once that it isn't near | `SubscribedClientsChanged` in `windows/doorbell.rs`; `SessionStatusChanged` beside it |
+| 22 | Windows: a paired iPhone that walks away without a word is noticed, and "Wake" says at once that it isn't near | What `NotifyValueForSubscribedClientAsync` answers in `windows/doorbell.rs`; `SessionStatusChanged` beside it |
 | 23 | macOS takes the service with a protected characteristic that's only notified | `mac_doorbell.mm`, the permissions of the ring |

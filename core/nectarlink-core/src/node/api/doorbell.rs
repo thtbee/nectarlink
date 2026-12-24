@@ -33,6 +33,11 @@ impl Node {
         self.shared.doorbell_ready(phone);
     }
 
+    /// The app took a ring for `phone`, and then Bluetooth didn't send it.
+    pub fn doorbell_missed(&self, phone: &DeviceId) {
+        self.shared.doorbell_missed(phone);
+    }
+
     /// Rings `phone` now, because the user asked, and waits until it came,
     /// `within` at most. `Unsupported` without a doorbell, `Offline` when it
     /// isn't in reach, `Timeout` when it was rung and didn't come, and
