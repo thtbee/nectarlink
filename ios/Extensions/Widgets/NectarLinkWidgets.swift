@@ -7,6 +7,7 @@ struct NectarLinkWidgets: WidgetBundle {
     var body: some Widget {
         PCWidget()
         DeckWidget()
+        TaskLiveActivity()
         LockControl()
         WakeControl()
         RingControl()

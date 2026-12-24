@@ -12,6 +12,11 @@ struct WidgetGallery: View {
 
     static var isAsked: Bool { ScreenStates.value(after: "-nl-ui-open") == "widgets" }
 
+    private static let tasks: [TaskAttributes.Phase] = [
+        .running(since: .now.addingTimeInterval(-252)), .unheard(since: .now.addingTimeInterval(-900), heard: .now.addingTimeInterval(-600)),
+        .ended(took: 252, exitCode: 0), .ended(took: 31, exitCode: 101),
+    ]
+
     private var tired: PCEntry {
         PCEntry(date: .now, pc: WidgetSamples.pc.pc, note: "Studio PC didn't answer.")
     }
@@ -29,6 +34,11 @@ struct WidgetGallery: View {
                     home(158, 158) { PCWidgetView(entry: PCEntry(date: .now), family: .systemSmall) }
                     lock(76, 76) { PCWidgetView(entry: WidgetSamples.pc, family: .accessoryCircular) }
                     lock(76, 76) { DeckWidgetView(entry: WidgetSamples.deck(1), family: .accessoryCircular) }
+                }
+                ForEach(Self.tasks, id: \.self) { phase in
+                    Paper(content: TaskActivityView(title: "cargo test", pcName: "Studio PC", phase: phase), inset: 0)
+                        .frame(width: 338)
+                        .clipShape(.rect(cornerRadius: 24, style: .continuous))
                 }
                 lock(172, 76) { PCWidgetView(entry: WidgetSamples.pc, family: .accessoryRectangular) }
                 lock(257, 26) { PCWidgetView(entry: WidgetSamples.pc, family: .accessoryInline) }
@@ -56,10 +66,11 @@ struct WidgetGallery: View {
 
     private struct Paper<Content: View>: View {
         let content: Content
+        var inset: CGFloat = 16
         @Environment(\.nlTheme) private var theme
 
         var body: some View {
-            content.padding(16).background(theme.colors.page)
+            content.padding(inset).background(theme.colors.page)
         }
     }
 }

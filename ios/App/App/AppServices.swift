@@ -19,6 +19,7 @@ final class AppServices {
     let pairing: PairingFlow
 
     private let ringer = Ringer()
+    private let tasks = TaskActivities()
     private let photos: PhotoLibrary
     private let book = ContactBook()
     private var photoChanges: PhotoChanges?
@@ -92,7 +93,7 @@ final class AppServices {
         let vault = KeyVault(data: folders.data)
         let desk = model.unlockDesk, arrivals = model.arrivals, notifier = model.notifier
         let access = model.access
-        let ringer = ringer, notes = notes, book = book
+        let ringer = ringer, notes = notes, book = book, tasks = tasks
         let backup = model.backup
         let photos = PhotoLibrary(
             exports: .temporaryDirectory.appending(path: "photos", directoryHint: .isDirectory),
@@ -122,7 +123,9 @@ final class AppServices {
                 task: { pc, task in
                     let name = Self.name(of: pc, in: model)
                     let arrival = Arrival(id: "task:\(pc):\(task.id)", pc: pc, pcName: name, kind: .task(task))
-                    guard !task.active else { return }
+                    tasks.note(task, from: pc, named: name)
+                    // Without a code, watching was called off.
+                    guard !task.active, task.exitCode != nil else { return }
                     arrivals.add(arrival)
                     Self.notify(notifier, arrival, opens: .home)
                 },
@@ -261,6 +264,7 @@ final class AppServices {
         lifecycle.onAsleep = { [weak self] in
             // While the PCs are still there: from now on the widgets count from this moment.
             self?.writeSnapshot(anyway: true)
+            self?.tasks.fallAsleep()
             self?.discovery?.stop()
             self?.announcer.announce(nil)
         }
@@ -434,6 +438,9 @@ final class AppServices {
             )
             model.arrivals.add(arrival)
             Self.notify(model.notifier, arrival, opens: .home)
+        case .linkChanged(let pc, let link):
+            if case .online = link { tasks.connected(pc) } else { tasks.disconnected(pc) }
+        case .deviceRemoved(let pc): tasks.forget(pc)
         case .chatReceived(let pc, let id, let text):
             guard UIApplication.shared.applicationState != .active else { return }
             model.notifier.post(id: "chat:\(id)", title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))

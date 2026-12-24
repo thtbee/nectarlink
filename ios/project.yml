@@ -112,6 +112,8 @@ targets:
         # What a PC plays here goes on in a small window over other apps.
         UIBackgroundModes: [audio, processing, screen-capture]
         BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*, app.nectarlink.backup]
+        # A PC's running command on the Lock Screen (App/App/TaskActivities.swift).
+        NSSupportsLiveActivities: true
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
         ITSAppUsesNonExemptEncryption: true
     entitlements:
