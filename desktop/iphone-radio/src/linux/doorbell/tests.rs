@@ -357,3 +357,22 @@ fn no_bluetooth_and_bluetooth_off_are_told_apart() {
     let (_conn, _core) = bluez(&bus, Given { unpowered: true, ..Given::default() });
     assert_eq!(serve_on(&bus.radio().bus, IDS, desk).err(), Some(CantServe::Off));
 }
+
+/// BlueZ stops while an iPhone is there and pairs: the service says it's over,
+/// and neither a ring nor letting go of it waits for an answer.
+#[test]
+fn bluez_may_go_away_in_the_middle() {
+    let Some(bus) = TestBus::start() else { return };
+    let (conn, core) = bluez(&bus, Given::default());
+    let (desk, _said) = TestDesk::start();
+    let bell = serve_on(&bus.radio().bus, IDS, desk).unwrap();
+    bell.show(true);
+    assert_eq!(write(&conn, &core, b"it's me"), Ok(()));
+    conn.close().unwrap();
+    eventually("it's over without BlueZ", || !bell.works());
+    let started = std::time::Instant::now();
+    bell.ring(DEVICE_PATH, &[1; 16]);
+    bell.show(false);
+    drop(bell);
+    assert!(started.elapsed() < WITHIN, "it hung: {:?}", started.elapsed());
+}
