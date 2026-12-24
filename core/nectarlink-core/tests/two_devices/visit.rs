@@ -326,3 +326,29 @@ async fn a_visit_ends_with_what_allows_it() {
         assert!(r.links().len() <= 1, "{what}: {:?}", r.links());
     }
 }
+
+/// "USB only" and "Stop reconnecting" on the PC close a visit's connection at once, also
+/// while nothing is handed over.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pcs_switches_close_a_visit_at_once() {
+    for usb_only in [true, false] {
+        let r = asleep().await;
+        let kept = std::fs::read(r.phone.dir.path().join("identity.key")).unwrap();
+        let secret: [u8; 32] = kept[kept.len() - 32..].try_into().unwrap();
+        let (_endpoint, conn) =
+            at_the_door(&r, iroh::SecretKey::from_bytes(&secret)).await.expect("its own key");
+        // Once it answered something, the PC knows the visit.
+        let (mut send, mut recv) = conn.open_bi().await.unwrap();
+        let mut ask = Envelope::empty(types::PC_POWER);
+        ask.id = Some(1);
+        write_frame(&mut send, &ask.to_cbor()).await.unwrap();
+        with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+        if usb_only {
+            r.pc.node.set_usb_only(true);
+        } else {
+            r.pc.node.set_reconnect(r.phone_id, false).unwrap();
+        }
+        let closed = tokio::time::timeout(Duration::from_secs(1), conn.closed()).await;
+        closed.unwrap_or_else(|_| panic!("still open, usb only: {usb_only}"));
+    }
+}

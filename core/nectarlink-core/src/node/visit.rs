@@ -164,6 +164,14 @@ impl Shared {
         }
     }
 
+    /// On a PC: ends the visits that aren't allowed any more, now that "USB only" is on.
+    pub(super) fn recheck_visits(&self) {
+        let visits: Vec<_> = lock(&self.visits.now).values().cloned().collect();
+        for visit in visits.iter().filter(|visit| !self.is_connection_allowed(&visit.conn)) {
+            visit.close(CLOSE_NORMAL, USB_ONLY);
+        }
+    }
+
     /// On an iPhone: ends the visit it's making, now that its app is on screen or its time is
     /// up. Asks the PC first to stop, so that no text or link is cut off before the PC heard
     /// that it arrived: it would neither send it again nor know.

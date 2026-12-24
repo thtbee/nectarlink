@@ -616,6 +616,7 @@ impl Node {
                     session.close(CLOSE_NORMAL, USB_ONLY);
                 }
             }
+            self.shared.recheck_visits();
             // A LAN-only server and announcer, which the cable doesn't need.
             self.shared.localsend.stop(&self.shared);
         } else if self.shared.localsend.enabled() {
