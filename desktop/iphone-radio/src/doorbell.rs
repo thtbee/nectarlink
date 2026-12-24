@@ -31,6 +31,9 @@ pub trait Desk: Send + Sync {
     /// ask by itself. One that shows none is refused without asking. May take
     /// its time.
     fn may_pair(&self, code: &str) -> bool;
+
+    /// The system stopped asking: the device gave up, or its time was over.
+    fn stopped_pairing(&self);
 }
 
 /// Why this PC can't have the service now.
@@ -49,7 +52,8 @@ pub trait Bell: Send + Sync {
     /// know it already can connect.
     fn show(&self, on: bool);
 
-    /// Notifies `to` of `ring`. False when it isn't connected. Doesn't wait.
+    /// Notifies `to` of `ring`. False when it isn't connected, as far as the
+    /// system says. May wait for the system.
     fn ring(&self, to: &str, ring: &[u8]) -> bool;
 
     /// False once Bluetooth was turned off or started anew: this one is dead,

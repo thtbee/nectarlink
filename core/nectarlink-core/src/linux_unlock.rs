@@ -576,10 +576,8 @@ pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChall
     let give_up = tokio::time::sleep(REQUEST_TTL);
     tokio::pin!(give_up);
     let mut events = shared.subscribe();
-    if shared.session(&phone).is_none()
-        && !shared.call_for_unlock(&phone, REQUEST_TTL)
-        && !shared.is_asleep(&phone)
-    {
+    let rung = shared.session(&phone).is_none() && shared.call_for_unlock(&phone, REQUEST_TTL);
+    if shared.session(&phone).is_none() && !rung && !shared.is_asleep(&phone) {
         return Err(Error::Offline);
     }
     loop {
@@ -604,6 +602,9 @@ pub(crate) async fn sign_when_awake(shared: &Shared, challenge: LinuxUnlockChall
         } else if !shared.toggle_on(&phone, unlock::TOGGLE) {
             // Turned off, or unpaired, while it waited.
             return Err(Error::Denied);
+        } else if rung && !shared.doorbell_wants(&phone).unlock && !shared.is_asleep(&phone) {
+            // The ring didn't go out after all.
+            return Err(Error::Offline);
         }
         tokio::select! {
             // Whatever changed, look again; and once a second in case events were missed.
