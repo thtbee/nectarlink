@@ -6,7 +6,7 @@ name: PC check
 
 on:
   push:
-    branches: [ios/w70-texts]
+    branches: [ios/w72-calls]
 
 permissions:
   contents: read
