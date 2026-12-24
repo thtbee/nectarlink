@@ -9,7 +9,7 @@ use std::{
 
 use swarm_discovery::{
     Peer,
-    heard::{DnsSd, Heard, Known, MAX_DNS_SD},
+    heard::{DnsSd, Heard, Known, MAX_DNS_SD, MAX_DNS_SD_PER_PACKET},
     receiver::read_response,
 };
 
@@ -229,4 +229,50 @@ fn made_up_names_take_no_more_than_their_room() {
     }
     assert_eq!(there.len(), MAX_DNS_SD);
     assert!(there.contains("made-up999") && !there.contains("made-up0"));
+}
+
+/// A packet that announces `names` as Bonjour would, or says goodbye for them.
+fn made_up(names: std::ops::Range<u16>, lifetime: u32) -> Vec<u8> {
+    let count = names.len() as u16;
+    let mut packet = vec![0, 0, 0x84, 0, 0, 0];
+    packet.extend(count.to_be_bytes());
+    packet.extend([0, 0, 0, 0]);
+    for n in names {
+        let label = format!("n{n}");
+        packet.push(label.len() as u8);
+        packet.extend(label.bytes());
+        for part in ["_nectarlink", "_udp", "local"] {
+            packet.push(part.len() as u8);
+            packet.extend(part.bytes());
+        }
+        packet.push(0);
+        // SRV, with the bit only a system's service sets.
+        packet.extend([0, 33, 0x80, 1]);
+        packet.extend(lifetime.to_be_bytes());
+        // Port 53319 on "h.local".
+        let target = [0, 0, 0, 0, 0xd0, 0x47, 1, b'h', 5, b'l', b'o', b'c', b'a', b'l', 0];
+        packet.extend((target.len() as u16).to_be_bytes());
+        packet.extend(target);
+    }
+    packet
+}
+
+/// One packet can't push many others off the list, whatever it's full of.
+#[test]
+fn only_a_few_entries_of_one_packet_are_taken() {
+    let read = |packet: &[u8]| read_response(packet, SERVICE, PHONE).expect("a response");
+    assert_eq!(read(&made_up(0..3, 120)).dns_sd.len(), 3, "a few are all taken");
+    let many = read(&made_up(0..24, 120));
+    assert_eq!(many.dns_sd.len(), MAX_DNS_SD_PER_PACKET);
+    assert!(many.dns_sd.iter().all(|e| e.entry.is_some()) && many.swarm.is_empty());
+    assert_eq!(read(&made_up(0..24, 0)).dns_sd.len(), MAX_DNS_SD_PER_PACKET, "goodbyes too");
+
+    // On a full list each new name costs another its place: no more than that many are told.
+    let (mut known, now) = (Known::default(), Instant::now());
+    for start in (0..MAX_DNS_SD as u16).step_by(8) {
+        known.heard(read(&made_up(1000 + start..1008 + start, 120)), now, &mut |_, _| {});
+    }
+    let mut gone = 0;
+    known.heard(many, now, &mut |_, peer| gone += usize::from(peer.is_expiry()));
+    assert_eq!(gone, MAX_DNS_SD_PER_PACKET);
 }
