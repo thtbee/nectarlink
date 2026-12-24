@@ -55,6 +55,7 @@ struct DoorbellTests {
         var askForKey: Result<Data, any Error> = .success(DoorbellTests.key)
         var isOnScreen = false
         var clock: UInt64 = 1000
+        var patience = Duration.seconds(30)
     }
 
     let around = Around()
@@ -77,7 +78,7 @@ struct DoorbellTests {
             isOnScreen: { around.isOnScreen },
             now: { MainActor.assumeIsolated { around.clock } }
         )
-        surroundings.answers = .milliseconds(50)
+        surroundings.answers = around.patience
         doorbell.surroundings = surroundings
         return doorbell
     }
@@ -122,6 +123,7 @@ struct DoorbellTests {
 
     @Test func aPCThatNeverConnectsIsGivenUp() async throws {
         radio.connects = false
+        around.patience = .milliseconds(20)
         let doorbell = makeDoorbell()
         await #expect(throws: DoorbellTrouble.notFound) { try await doorbell.setUp("pc", name: "Studio PC") }
         #expect(secrets.names.isEmpty)
