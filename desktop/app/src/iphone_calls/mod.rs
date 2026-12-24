@@ -18,7 +18,7 @@ use std::{
 };
 
 use nectarlink_core::{
-    CallCommand, CallState, DeviceId, Error, Node,
+    CallCommand, CallState, DeviceId, Error,
     iphone_bridge::{BridgeCommand, HANDS_FREE_PREFIX},
     state_file,
 };
