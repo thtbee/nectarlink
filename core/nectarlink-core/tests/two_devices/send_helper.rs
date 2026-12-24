@@ -76,10 +76,21 @@ async fn bare(
     addrs: &[SocketAddr],
     alpn: &[u8],
 ) -> Option<iroh::endpoint::Connection> {
+    bare_with(key, pc, addrs, alpn, iroh::endpoint::QuicTransportConfig::builder().build()).await
+}
+
+async fn bare_with(
+    key: &HelperKey,
+    pc: DeviceId,
+    addrs: &[SocketAddr],
+    alpn: &[u8],
+    transport: iroh::endpoint::QuicTransportConfig,
+) -> Option<iroh::endpoint::Connection> {
     use iroh::endpoint::presets;
     let endpoint = iroh::Endpoint::builder(presets::Minimal)
         .secret_key(iroh::SecretKey::from_bytes(key.secret()))
         .relay_mode(iroh::RelayMode::Disabled)
+        .transport_config(transport)
         .bind()
         .await
         .unwrap();
@@ -495,4 +506,27 @@ async fn a_flood_of_strangers_changes_nothing() {
     }
     assert_eq!(p.pc.platform.clipboard.lock().unwrap().len(), 1);
     assert!(p.pc.node.session_epoch(&p.phone_id).is_some(), "the app's own session is unharmed");
+}
+
+/// Whoever takes no answers can't stop the PC from looking whether it still may send.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sender_that_takes_no_answers_holds_nothing_up() {
+    let p = paired().await;
+    let addrs = p.addrs().await;
+    // It lets the PC write nothing at all on the streams it opens.
+    let deaf = iroh::endpoint::QuicTransportConfig::builder().stream_receive_window(0u32.into()).build();
+    let conn = bare_with(&p.key, p.pc_id, &addrs, ALPN_SEND, deaf).await.expect("a known key");
+    let mut open = Vec::new();
+    // Four that say nothing yet, and one too many, which is turned away.
+    for _ in 0..5 {
+        let (mut send, recv) = conn.open_bi().await.unwrap();
+        // The PC hears of a stream with its first bytes: the start of a frame's length.
+        send.write_all(&[0x80]).await.unwrap();
+        open.push((send, recv));
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    p.pc.node.set_usb_only(true);
+    let (mut send, _recv) = conn.open_bi().await.unwrap();
+    send.write_all(&[0x80]).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(6), conn.closed()).await.expect("the PC looked again");
 }

@@ -50,6 +50,8 @@ const NOTE_WITHIN: Duration = Duration::from_secs(20);
 const MAX_ADDRS: usize = 8;
 /// How long a stream has to say what it brings.
 const HEADER_WITHIN: Duration = Duration::from_secs(10);
+/// How long an answer has to leave: whoever takes none of it mustn't hold anything up.
+const ANSWER_WITHIN: Duration = Duration::from_secs(2);
 /// How often a connection's key is looked up besides for each stream, and how long it may
 /// bring nothing.
 const LOOK_AGAIN: Duration = Duration::from_secs(30);
@@ -346,10 +348,17 @@ async fn answer_note(
     from_share_sheet: bool,
 ) {
     let reply = take_note(shared, peer, &mut recv, from_share_sheet).await;
-    let _ = write_frame(&mut send, &reply.to_cbor()).await;
-    let _ = send.finish();
+    say(&mut send, &reply).await;
     // Let the answer reach the other side before the stream goes.
-    let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
+    let _ = tokio::time::timeout(ANSWER_WITHIN, send.stopped()).await;
+}
+
+/// The last word on a stream. One that isn't taken in time is given up, with the stream.
+async fn say(send: &mut SendStream, reply: &Envelope) {
+    match tokio::time::timeout(ANSWER_WITHIN, write_frame(send, &reply.to_cbor())).await {
+        Ok(_) => drop(send.finish()),
+        Err(_) => drop(send.reset(VarInt::from_u32(CLOSE_NORMAL))),
+    }
 }
 
 /// Takes a text for the clipboard or a link to open, once, as from the device's session.
@@ -436,8 +445,7 @@ fn link_note(url: &str, title: Option<&str>) -> Result<Envelope> {
 pub(crate) const VIA: &str = "share_sheet";
 
 async fn refuse(send: &mut SendStream, code: ErrorCode, why: &str) {
-    let _ = write_frame(send, &Envelope::error(code, why).to_cbor()).await;
-    let _ = send.finish();
+    say(send, &Envelope::error(code, why)).await;
 }
 
 // ---- The iPhone's app ----
