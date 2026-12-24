@@ -74,6 +74,7 @@ const QML: &[&str] = &[
     "qml/components/WebShareSheet.qml",
     "qml/components/ShareToSheet.qml",
     "qml/components/WhatsNewPanel.qml",
+    "qml/components/PairingNotice.qml",
     "qml/components/PendingQueuePanel.qml",
     "qml/components/HistoryItem.qml",
     "qml/components/HomeCardFrame.qml",

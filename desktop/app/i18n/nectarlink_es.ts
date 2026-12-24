@@ -6485,7 +6485,7 @@
         <translation>Por red USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="264"/>
         <location filename="rust_strings.h" line="507"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>En redes públicas, Windows impide que otros dispositivos encuentren este PC. Si es la red de tu casa o del trabajo, configúrala como Privada.</translation>
@@ -6791,7 +6791,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
         <source>Open settings</source>
         <translation>Abrir configuración</translation>
     </message>
@@ -16414,123 +16414,112 @@ Qué necesitas
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="180"/>
         <source>Check the code</source>
         <translation>Comprueba el código</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
         <source>Paired</source>
         <translation>Emparejado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="182"/>
         <source>Pairing didn&apos;t work</source>
         <translation>El emparejamiento no funcionó</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>Pair nearby</source>
         <translation>Emparejar cerca</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="226"/>
         <source>Scan with your phone</source>
         <translation>Escanea con tu teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>%1 wants to pair</source>
         <translation>%1 quiere emparejarse</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>Another device</source>
         <translation>Otro dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="250"/>
         <source>Ignore</source>
         <translation>Ignorar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="251"/>
         <source>Compare codes</source>
         <translation>Comparar códigos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
         <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
-        <translation>Es posible que el firewall de este PC impida que tu teléfono se conecte. Permite NectarLink y luego escanea el código.</translation>
+        <translation type="vanished">Es posible que el firewall de este PC impida que tu teléfono se conecte. Permite NectarLink y luego escanea el código.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>Este PC no está en ninguna red. Conéctalo a la misma red Wi-Fi o al mismo router que tu teléfono.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="266"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>¿El teléfono no puede conectarse? Hay una VPN activa (%1). Desactívala mientras emparejas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
         <source>Allow</source>
         <translation>Permitir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="144"/>
         <source>Pairing QR code</source>
         <translation>Código QR de emparejamiento</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
-        <translation>Instalar NectarLink</translation>
+        <translation type="vanished">Instalar NectarLink</translation>
     </message>
     <message>
         <source>Tap “Pair with PC”</source>
         <translation type="vanished">Toca “Emparejar con PC”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
-        <translation>Escanea este código</translation>
+        <translation type="vanished">Escanea este código</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
-        <translation>Toca “Emparejar un PC”</translation>
+        <translation type="vanished">Toca “Emparejar un PC”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
-        <translation>El código se actualiza en %1:%2 · Funciona en esta red</translation>
+        <translation type="vanished">El código se actualiza en %1:%2 · Funciona en esta red</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
-        <translation>Emparejar cerca</translation>
+        <translation type="vanished">Emparejar cerca</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
-        <translation>¿Aún no tienes la aplicación en el teléfono? Instálala por USB</translation>
+        <translation type="vanished">¿Aún no tienes la aplicación en el teléfono? Instálala por USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
-        <translation>Abre NectarLink en tu teléfono</translation>
+        <translation type="vanished">Abre NectarLink en tu teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
-        <translation>Escanea este código QR</translation>
+        <translation type="vanished">Escanea este código QR</translation>
     </message>
     <message>
         <source>On your phone, open NectarLink and choose “Pair nearby”. It shows up here.</source>
@@ -16541,27 +16530,27 @@ Qué necesitas
         <translation type="vanished">En tu teléfono, abre NectarLink y elige “Emparejar cerca”. Aparece aquí. Para emparejar otro PC, abre esto también en ese PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="363"/>
         <source>Pair</source>
         <translation>Emparejar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="373"/>
         <source>Looking for devices…</source>
         <translation>Buscando dispositivos…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Show the QR code</source>
         <translation>Mostrar el código QR</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="395"/>
         <source>Connecting to %1…</source>
         <translation>Conectando con %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="396"/>
         <source>Waiting for %1…</source>
         <translation>Esperando a %1…</translation>
     </message>
@@ -16570,97 +16559,112 @@ Qué necesitas
         <translation type="vanished">Comprueba que %1 muestra el mismo código. Así evitarás que otra persona se empareje en medio del proceso.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
+        <translation>Abre NectarLink en tu teléfono y toca “Emparejar un PC”.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Keep both on the same network.</source>
+        <translation>Mantén ambos en la misma red.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="263"/>
+        <source>This PC&apos;s firewall may block your phone.</source>
+        <translation>El firewall de este PC puede bloquear tu teléfono.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="333"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>En tu teléfono, abre NectarLink, toca “Emparejar un PC” y luego “Emparejar cerca”. Aparece aquí. Para emparejar otro PC, abre esto también en ese PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="411"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>Comprueba que %1 muestre el mismo código en su propia pantalla. Así evitarás que otra persona se empareje en medio del proceso.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="412"/>
         <source>your phone</source>
         <translation>tu teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="423"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>Dice que es un PC. Una vez emparejado, puede enviar archivos y enlaces aquí y compartir el portapapeles.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="424"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>Dice que es un teléfono o una tableta. Una vez emparejado, puede enviar archivos y enlaces aquí, compartir el portapapeles y controlar el contenido multimedia, el volumen y la energía de este PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="430"/>
         <source>They don&apos;t match</source>
         <translation>No coinciden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="431"/>
         <source>Codes match</source>
         <translation>Los códigos coinciden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="454"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 está emparejado con este PC como PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="455"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 está emparejado con este PC como teléfono o tableta.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="456"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 está emparejado con este PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>El emparejamiento se canceló o los códigos no coincidieron, por lo que no se emparejó nada. Inténtalo de nuevo.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>Se rechazó el emparejamiento en uno de los dispositivos.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="461"/>
         <source>Pairing was cancelled on the other device.</source>
         <translation>Se canceló el emparejamiento en el otro dispositivo.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="462"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>No se pudo conectar con el teléfono. Asegúrate de que ambos dispositivos estén en la misma red.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="463"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>El otro dispositivo no está listo para emparejarse. Abre su pantalla de emparejamiento y vuelve a intentarlo.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>The code expired.</source>
         <translation>El código expiró.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="529"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>Something went wrong. Try again.</source>
         <translation>Algo salió mal. Inténtalo de nuevo.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="536"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="472"/>
         <source>Try again</source>
         <translation>Reintentar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="546"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="194"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -29573,6 +29577,7 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="159"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="316"/>
         <source>Install over USB</source>
         <translation>Instalar por USB</translation>
     </message>

@@ -6478,7 +6478,7 @@
         <translation>USBネットワーク接続時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="264"/>
         <location filename="rust_strings.h" line="507"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>パブリック ネットワークでは、Windows は他のデバイスからこの PC を検出できないようにします。自宅や職場のネットワークの場合は、「プライベート」に設定してください。</translation>
@@ -6783,7 +6783,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
         <source>Open settings</source>
         <translation>設定を開く</translation>
     </message>
@@ -16360,150 +16360,139 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="180"/>
         <source>Check the code</source>
         <translation>コードを確認してください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
         <source>Paired</source>
         <translation>ペアリング済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="182"/>
         <source>Pairing didn&apos;t work</source>
         <translation>ペアリングがうまくいきませんでした</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>Pair nearby</source>
         <translation>近くのデバイスとペアリング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="226"/>
         <source>Scan with your phone</source>
         <translation>スマートフォンでスキャン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>%1 wants to pair</source>
         <translation>%1 がペアリングしようとしています</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>Another device</source>
         <translation>別のデバイス</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="250"/>
         <source>Ignore</source>
         <translation>無視</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="251"/>
         <source>Compare codes</source>
         <translation>コードを比較</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
         <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
-        <translation>このPCのファイアウォールが、スマートフォンからの接続を妨げている可能性があります。NectarLinkを許可してから、コードをスキャンしてください。</translation>
+        <translation type="vanished">このPCのファイアウォールが、スマートフォンからの接続を妨げている可能性があります。NectarLinkを許可してから、コードをスキャンしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>このPCはネットワークに接続されていません。スマートフォンと同じWi-Fiまたはルーターに接続してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="266"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>スマートフォンから接続できませんか？VPNがオンになっています（%1）。ペアリング中はオフにしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
         <source>Allow</source>
         <translation>許可</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="144"/>
         <source>Pairing QR code</source>
         <translation>ペアリング用QRコード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
-        <translation>NectarLinkをインストール</translation>
+        <translation type="vanished">NectarLinkをインストール</translation>
     </message>
     <message>
         <source>Tap “Pair with PC”</source>
         <translation type="vanished">「PCとペアリングする」をタップします</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
-        <translation>このコードをスキャンしてください</translation>
+        <translation type="vanished">このコードをスキャンしてください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
-        <translation>「PCをペアリング」をタップ</translation>
+        <translation type="vanished">「PCをペアリング」をタップ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
-        <translation>コードは %1:%2 で更新されます · このネットワークで動作します</translation>
+        <translation type="vanished">コードは %1:%2 で更新されます · このネットワークで動作します</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
-        <translation>代わりに近くのデバイスとペアリングする</translation>
+        <translation type="vanished">代わりに近くのデバイスとペアリングする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
-        <translation>まだスマートフォンにアプリが入っていませんか？USB経由でインストールしてください。</translation>
+        <translation type="vanished">まだスマートフォンにアプリが入っていませんか？USB経由でインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
-        <translation>スマートフォンでNectarLinkを開く</translation>
+        <translation type="vanished">スマートフォンでNectarLinkを開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
-        <translation>このQRコードをスキャンしてください</translation>
+        <translation type="vanished">このQRコードをスキャンしてください</translation>
     </message>
     <message>
         <source>On your phone, open NectarLink and choose “Pair nearby”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation type="vanished">スマートフォンでNectarLinkを開き、「近くのデバイスとペアリング」を選択するとここに表示されます。別のPCとペアリングする場合は、そのPCでもこの画面を開いてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="363"/>
         <source>Pair</source>
         <translation>ペアリング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="373"/>
         <source>Looking for devices…</source>
         <translation>デバイスを検索中…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Show the QR code</source>
         <translation>QRコードを表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="395"/>
         <source>Connecting to %1…</source>
         <translation>%1に接続中…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="396"/>
         <source>Waiting for %1…</source>
         <translation>%1を待機中…</translation>
     </message>
@@ -16512,97 +16501,112 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1に同じコードが表示されるようにしてください。これにより、その間に他の人がペアリングしてしまうのを防げます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
+        <translation>スマートフォンでNectarLinkを開き、「PCをペアリング」をタップしてください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Keep both on the same network.</source>
+        <translation>両方を同じネットワークに接続してください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="263"/>
+        <source>This PC&apos;s firewall may block your phone.</source>
+        <translation>このPCのファイアウォールがスマートフォンをブロックしている可能性があります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="333"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>スマートフォンでNectarLinkを開き、「PCをペアリング」、続いて「代わりに近くのデバイスとペアリングする」をタップするとここに表示されます。別のPCとペアリングする場合は、そのPCでもこの画面を開いてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="411"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>%1自体の画面に同じコードが表示されていることを確認してください。これにより、その間に他の人がペアリングしてしまうのを防げます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="412"/>
         <source>your phone</source>
         <translation>お使いのスマートフォン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="423"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>相手はPCと名乗っています。ペアリングすると、ここにファイルやリンクを送信し、クリップボードを共有できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="424"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>相手はスマートフォンまたはタブレットと名乗っています。ペアリングすると、ここにファイルやリンクを送信し、クリップボードを共有し、このPCのメディア、音量、電源を操作できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="430"/>
         <source>They don&apos;t match</source>
         <translation>一致していません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="431"/>
         <source>Codes match</source>
         <translation>コードが一致します</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="454"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 はPCとしてこの PC とペアリングされています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="455"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 はスマートフォンまたはタブレットとしてこの PC とペアリングされています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="456"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 はこの PC とペアリングされています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>ペアリングがキャンセルされたか、コードが一致しなかったため、何もペアリングされませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>いずれかのデバイスでペアリングが拒否されました。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="461"/>
         <source>Pairing was cancelled on the other device.</source>
         <translation>相手のデバイスでペアリングがキャンセルされました。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="462"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>スマートフォンに接続できませんでした。両方のデバイスが同じネットワークに接続されているか確認してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="463"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>相手のデバイスはペアリングの準備ができていません。相手のペアリング画面を開いてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>The code expired.</source>
         <translation>コードの有効期限が切れました。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="529"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>Something went wrong. Try again.</source>
         <translation>問題が発生しました。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="536"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="472"/>
         <source>Try again</source>
         <translation>もう一度お試しください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="546"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="194"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
@@ -29464,6 +29468,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="159"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="316"/>
         <source>Install over USB</source>
         <translation>USB でインストール</translation>
     </message>

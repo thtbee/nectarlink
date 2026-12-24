@@ -6410,7 +6410,7 @@
         <translation>Lewat jaringan USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="264"/>
         <location filename="rust_strings.h" line="507"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>Di jaringan publik, Windows mencegah perangkat lain menemukan PC ini. Jika ini jaringan rumah atau kantor Anda, ubah menjadi Private.</translation>
@@ -6715,7 +6715,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
         <source>Open settings</source>
         <translation>Buka pengaturan</translation>
     </message>
@@ -16292,150 +16292,139 @@ Kebutuhannya
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="180"/>
         <source>Check the code</source>
         <translation>Periksa kode</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
         <source>Paired</source>
         <translation>Dipasangkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="182"/>
         <source>Pairing didn&apos;t work</source>
         <translation>Pemasangan tidak berhasil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>Pair nearby</source>
         <translation>Pasangkan terdekat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="226"/>
         <source>Scan with your phone</source>
         <translation>Pindai dengan ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>%1 wants to pair</source>
         <translation>%1 ingin memasangkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>Another device</source>
         <translation>Perangkat lain</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="250"/>
         <source>Ignore</source>
         <translation>Abaikan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="251"/>
         <source>Compare codes</source>
         <translation>Bandingkan kode</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
         <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
-        <translation>Firewall PC ini mungkin menghalangi ponsel Anda terhubung. Izinkan NectarLink, lalu pindai kodenya.</translation>
+        <translation type="vanished">Firewall PC ini mungkin menghalangi ponsel Anda terhubung. Izinkan NectarLink, lalu pindai kodenya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>PC ini tidak terhubung ke jaringan. Hubungkan ke Wi-Fi atau router yang sama dengan ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="266"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>Ponsel tidak dapat terhubung? VPN aktif (%1). Matikan selama pemasangan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
         <source>Allow</source>
         <translation>Izinkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="144"/>
         <source>Pairing QR code</source>
         <translation>Kode QR pemasangan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
-        <translation>Instal NectarLink</translation>
+        <translation type="vanished">Instal NectarLink</translation>
     </message>
     <message>
         <source>Tap “Pair with PC”</source>
         <translation type="vanished">Ketuk “Pasangkan dengan PC”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
-        <translation>Pindai kode ini</translation>
+        <translation type="vanished">Pindai kode ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
-        <translation>Ketuk “Pasangkan PC”</translation>
+        <translation type="vanished">Ketuk “Pasangkan PC”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
-        <translation>Kode diperbarui dalam %1:%2 · Berfungsi di jaringan ini</translation>
+        <translation type="vanished">Kode diperbarui dalam %1:%2 · Berfungsi di jaringan ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
-        <translation>Pasangkan perangkat terdekat saja</translation>
+        <translation type="vanished">Pasangkan perangkat terdekat saja</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
-        <translation>Belum ada aplikasi di ponsel? Instal lewat USB</translation>
+        <translation type="vanished">Belum ada aplikasi di ponsel? Instal lewat USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
-        <translation>Buka NectarLink di ponsel Anda</translation>
+        <translation type="vanished">Buka NectarLink di ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
-        <translation>Pindai kode QR ini</translation>
+        <translation type="vanished">Pindai kode QR ini</translation>
     </message>
     <message>
         <source>On your phone, open NectarLink and choose “Pair nearby”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation type="vanished">Di ponsel Anda, buka NectarLink lalu pilih “Pasangkan terdekat”. Perangkat akan muncul di sini. Untuk memasangkan PC lain, buka halaman ini di PC itu juga.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="363"/>
         <source>Pair</source>
         <translation>Pasangkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="373"/>
         <source>Looking for devices…</source>
         <translation>Mencari perangkat…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Show the QR code</source>
         <translation>Tampilkan kode QR</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="395"/>
         <source>Connecting to %1…</source>
         <translation>Menghubungkan ke %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="396"/>
         <source>Waiting for %1…</source>
         <translation>Menunggu %1…</translation>
     </message>
@@ -16444,97 +16433,112 @@ Kebutuhannya
         <translation type="vanished">Pastikan %1 menampilkan kode yang sama. Ini mencegah orang lain memasangkan di tengah jalan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
+        <translation>Buka NectarLink di ponsel Anda dan ketuk “Pasangkan PC”.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Keep both on the same network.</source>
+        <translation>Keduanya harus di jaringan yang sama.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="263"/>
+        <source>This PC&apos;s firewall may block your phone.</source>
+        <translation>Firewall PC ini mungkin memblokir ponsel Anda.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="333"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>Di ponsel Anda, buka NectarLink, ketuk “Pasangkan PC”, lalu “Pasangkan di sekitar saja”. Perangkat akan muncul di sini. Untuk memasangkan PC lain, buka halaman ini di PC itu juga.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="411"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>Pastikan %1 menampilkan kode yang sama di layarnya sendiri. Ini mencegah orang lain memasangkan di tengah jalan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="412"/>
         <source>your phone</source>
         <translation>ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="423"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>Perangkat ini mengaku sebagai PC. Setelah dipasangkan, perangkat ini dapat mengirim berkas dan tautan ke sini serta berbagi papan klip.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="424"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>Perangkat ini mengaku sebagai ponsel atau tablet. Setelah dipasangkan, perangkat ini dapat mengirim berkas dan tautan ke sini, berbagi papan klip, serta mengendalikan media, volume, dan daya PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="430"/>
         <source>They don&apos;t match</source>
         <translation>Tidak cocok</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="431"/>
         <source>Codes match</source>
         <translation>Kode cocok</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="454"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 dipasangkan dengan PC ini sebagai PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="455"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 dipasangkan dengan PC ini sebagai ponsel atau tablet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="456"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 dipasangkan dengan PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>Pemasangan dibatalkan atau kode tidak cocok, sehingga tidak ada yang dipasangkan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>Pemasangan ditolak di salah satu perangkat.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="461"/>
         <source>Pairing was cancelled on the other device.</source>
         <translation>Pemasangan dibatalkan di perangkat lain.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="462"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>Tidak dapat menjangkau ponsel. Pastikan kedua perangkat berada di jaringan yang sama.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="463"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>Perangkat lain belum siap untuk pemasangan. Buka layar pemasangannya, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>The code expired.</source>
         <translation>Kode kedaluwarsa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="529"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>Something went wrong. Try again.</source>
         <translation>Terjadi kesalahan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="536"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="472"/>
         <source>Try again</source>
         <translation>Coba lagi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="546"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="194"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
@@ -29376,6 +29380,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="159"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="316"/>
         <source>Install over USB</source>
         <translation>Instal lewat USB</translation>
     </message>

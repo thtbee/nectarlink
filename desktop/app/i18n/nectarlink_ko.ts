@@ -6393,7 +6393,7 @@
         <translation>USB 네트워크 연결</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="264"/>
         <location filename="rust_strings.h" line="507"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>공용 네트워크에서는 Windows가 다른 기기에서 이 PC를 찾지 못하게 합니다. 집이나 회사 네트워크라면 개인 네트워크로 설정하세요.</translation>
@@ -6698,7 +6698,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
         <source>Open settings</source>
         <translation>설정 열기</translation>
     </message>
@@ -16087,150 +16087,139 @@ What it needs
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="180"/>
         <source>Check the code</source>
         <translation>코드를 확인하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
         <source>Paired</source>
         <translation>페어링됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="182"/>
         <source>Pairing didn&apos;t work</source>
         <translation>페어링하지 못했습니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>Pair nearby</source>
         <translation>근처 기기와 페어링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="226"/>
         <source>Scan with your phone</source>
         <translation>휴대폰으로 스캔</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>%1 wants to pair</source>
         <translation>%1에서 페어링하려고 합니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>Another device</source>
         <translation>다른 기기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="250"/>
         <source>Ignore</source>
         <translation>무시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="251"/>
         <source>Compare codes</source>
         <translation>코드 비교</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
         <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
-        <translation>이 PC의 방화벽 때문에 휴대폰이 연결되지 않을 수 있습니다. NectarLink를 허용한 다음 코드를 스캔하세요.</translation>
+        <translation type="vanished">이 PC의 방화벽 때문에 휴대폰이 연결되지 않을 수 있습니다. NectarLink를 허용한 다음 코드를 스캔하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>이 PC가 네트워크에 연결되어 있지 않습니다. 휴대폰과 같은 Wi-Fi 또는 라우터에 연결하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="266"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>휴대폰이 연결되지 않나요? VPN이 켜져 있습니다(%1). 페어링하는 동안 꺼 두세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
         <source>Allow</source>
         <translation>허용</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="144"/>
         <source>Pairing QR code</source>
         <translation>페어링 QR 코드</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
-        <translation>NectarLink 설치</translation>
+        <translation type="vanished">NectarLink 설치</translation>
     </message>
     <message>
         <source>Tap “Pair with PC”</source>
         <translation type="vanished">“PC와 페어링”을 탭하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
-        <translation>이 코드를 스캔하세요</translation>
+        <translation type="vanished">이 코드를 스캔하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
-        <translation>“PC 페어링”을 탭하세요</translation>
+        <translation type="vanished">“PC 페어링”을 탭하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
-        <translation>%1:%2 후 코드 갱신 · 이 네트워크에서 사용 가능</translation>
+        <translation type="vanished">%1:%2 후 코드 갱신 · 이 네트워크에서 사용 가능</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
-        <translation>대신 근처 기기와 페어링</translation>
+        <translation type="vanished">대신 근처 기기와 페어링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
-        <translation>휴대폰에 아직 앱이 없나요? USB로 설치하세요</translation>
+        <translation type="vanished">휴대폰에 아직 앱이 없나요? USB로 설치하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
-        <translation>휴대폰에서 NectarLink를 여세요</translation>
+        <translation type="vanished">휴대폰에서 NectarLink를 여세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
-        <translation>이 QR 코드를 스캔하세요</translation>
+        <translation type="vanished">이 QR 코드를 스캔하세요</translation>
     </message>
     <message>
         <source>On your phone, open NectarLink and choose “Pair nearby”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation type="vanished">휴대폰에서 NectarLink를 열고 “근처 기기와 페어링”을 선택하면 여기에 표시됩니다. 다른 PC와 페어링하려면 그 PC에서도 이 화면을 여세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="363"/>
         <source>Pair</source>
         <translation>페어링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="373"/>
         <source>Looking for devices…</source>
         <translation>기기 찾는 중…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Show the QR code</source>
         <translation>QR 코드 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="395"/>
         <source>Connecting to %1…</source>
         <translation>%1에 연결 중…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="396"/>
         <source>Waiting for %1…</source>
         <translation>%1 기다리는 중…</translation>
     </message>
@@ -16239,97 +16228,112 @@ What it needs
         <translation type="vanished">%1에 같은 코드가 표시되는지 확인하세요. 이렇게 하면 다른 사람이 중간에 끼어들어 페어링하는 것을 막을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
+        <translation>휴대폰에서 NectarLink를 열고 “PC 페어링”을 탭하세요.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Keep both on the same network.</source>
+        <translation>두 기기를 같은 네트워크에 연결하세요.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="263"/>
+        <source>This PC&apos;s firewall may block your phone.</source>
+        <translation>이 PC의 방화벽이 휴대폰을 차단할 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="333"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>휴대폰에서 NectarLink를 열고 “PC 페어링”을 탭한 다음 “대신 근처에서 페어링”을 탭하면 여기에 표시됩니다. 다른 PC와 페어링하려면 그 PC에서도 이 화면을 여세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="411"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>%1의 자체 화면에 같은 코드가 표시되는지 확인하세요. 이렇게 하면 다른 사람이 중간에 끼어들어 페어링하는 것을 막을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="412"/>
         <source>your phone</source>
         <translation>내 휴대폰</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="423"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>상대 기기가 PC라고 합니다. 페어링하면 여기로 파일과 링크를 보내고 클립보드를 공유할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="424"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>상대 기기가 휴대폰 또는 태블릿이라고 합니다. 페어링하면 여기로 파일과 링크를 보내고, 클립보드를 공유하고, 이 PC의 미디어, 볼륨, 전원을 제어할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="430"/>
         <source>They don&apos;t match</source>
         <translation>일치하지 않음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="431"/>
         <source>Codes match</source>
         <translation>코드 일치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="454"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1이(가) PC로 이 PC와 페어링되었습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="455"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1이(가) 휴대폰 또는 태블릿으로 이 PC와 페어링되었습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="456"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1이(가) 이 PC와 페어링되었습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>페어링이 취소되었거나 코드가 일치하지 않아 페어링되지 않았습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>기기 중 하나에서 페어링을 거부했습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="461"/>
         <source>Pairing was cancelled on the other device.</source>
         <translation>상대 기기에서 페어링을 취소했습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="462"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>휴대폰에 연결할 수 없습니다. 두 기기가 같은 네트워크에 연결되어 있는지 확인하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="463"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>상대 기기가 페어링할 준비가 되지 않았습니다. 해당 기기의 페어링 화면을 연 다음 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>The code expired.</source>
         <translation>코드가 만료되었습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="529"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>Something went wrong. Try again.</source>
         <translation>문제가 발생했습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="536"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="472"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="546"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="194"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
@@ -28946,6 +28950,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="159"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="316"/>
         <source>Install over USB</source>
         <translation>USB로 설치</translation>
     </message>

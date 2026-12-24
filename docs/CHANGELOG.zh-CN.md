@@ -148,6 +148,8 @@ missing.
 
 ### Changed
 
+- A tidier pairing window on the PC
+  电脑端配对窗口更清爽
 - Files go faster over Wi-Fi
   通过 Wi-Fi 传输文件更快
 - Files from the PC go straight into Downloads

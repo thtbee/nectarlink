@@ -6419,7 +6419,7 @@
         <translation>على شبكة USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="264"/>
         <location filename="rust_strings.h" line="507"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>على الشبكات العامة، يمنع Windows الأجهزة الأخرى من العثور على هذا الكمبيوتر. إذا كانت شبكة منزلك أو عملك، فاضبطها على خاصة.</translation>
@@ -6724,7 +6724,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
         <source>Open settings</source>
         <translation>افتح الإعدادات</translation>
     </message>
@@ -16323,150 +16323,139 @@ What it needs
 <context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="133"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="180"/>
         <source>Check the code</source>
         <translation>تحقق من الرمز</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="134"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="181"/>
         <source>Paired</source>
         <translation>تم الإقران</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="135"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="182"/>
         <source>Pairing didn&apos;t work</source>
         <translation>لم ينجح الإقران</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>Pair nearby</source>
         <translation>إقران جهاز قريب</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="226"/>
         <source>Scan with your phone</source>
         <translation>امسح الرمز بهاتفك</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>%1 wants to pair</source>
         <translation>يريد %1 الإقران</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="161"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="249"/>
         <source>Another device</source>
         <translation>جهاز آخر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="168"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="250"/>
         <source>Ignore</source>
         <translation>تجاهل</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="169"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="251"/>
         <source>Compare codes</source>
         <translation>مقارنة الرمزين</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="199"/>
         <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
-        <translation>قد يمنع جدار الحماية على هذا الكمبيوتر هاتفك من الاتصال. اسمح لـ NectarLink، ثم امسح الرمز.</translation>
+        <translation type="vanished">قد يمنع جدار الحماية على هذا الكمبيوتر هاتفك من الاتصال. اسمح لـ NectarLink، ثم امسح الرمز.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="265"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>هذا الكمبيوتر غير متصل بأي شبكة. وصّله بشبكة Wi-Fi نفسها أو جهاز التوجيه نفسه مثل هاتفك.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="266"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>لا يستطيع الهاتف الاتصال؟ شبكة VPN قيد التشغيل (%1). أوقفها أثناء الإقران.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
         <source>Allow</source>
         <translation>السماح</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="144"/>
         <source>Pairing QR code</source>
         <translation>رمز QR للإقران</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
-        <translation>تثبيت NectarLink</translation>
+        <translation type="vanished">تثبيت NectarLink</translation>
     </message>
     <message>
         <source>Tap “Pair with PC”</source>
         <translation type="vanished">انقر «إقران مع الكمبيوتر»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
-        <translation>امسح هذا الرمز</translation>
+        <translation type="vanished">امسح هذا الرمز</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
-        <translation>انقر على «إقران كمبيوتر»</translation>
+        <translation type="vanished">انقر على «إقران كمبيوتر»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
-        <translation>يتجدد الرمز خلال %1:%2 · يعمل على هذه الشبكة</translation>
+        <translation type="vanished">يتجدد الرمز خلال %1:%2 · يعمل على هذه الشبكة</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
-        <translation>الإقران مع جهاز قريب بدلًا من ذلك</translation>
+        <translation type="vanished">الإقران مع جهاز قريب بدلًا من ذلك</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
-        <translation>التطبيق غير مثبّت على الهاتف بعد؟ ثبّته عبر USB</translation>
+        <translation type="vanished">التطبيق غير مثبّت على الهاتف بعد؟ ثبّته عبر USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
-        <translation>افتح NectarLink على هاتفك</translation>
+        <translation type="vanished">افتح NectarLink على هاتفك</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
-        <translation>امسح رمز QR هذا</translation>
+        <translation type="vanished">امسح رمز QR هذا</translation>
     </message>
     <message>
         <source>On your phone, open NectarLink and choose “Pair nearby”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation type="vanished">على هاتفك، افتح NectarLink واختر «إقران جهاز قريب». سيظهر هنا. لإقران كمبيوتر آخر، افتح هذا على ذلك الكمبيوتر أيضًا.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="363"/>
         <source>Pair</source>
         <translation>إقران</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="373"/>
         <source>Looking for devices…</source>
         <translation>جارٍ البحث عن أجهزة…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Show the QR code</source>
         <translation>إظهار رمز QR</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="395"/>
         <source>Connecting to %1…</source>
         <translation>جارٍ الاتصال بـ %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="396"/>
         <source>Waiting for %1…</source>
         <translation>في انتظار %1…</translation>
     </message>
@@ -16475,97 +16464,112 @@ What it needs
         <translation type="vanished">تأكد من أن %1 يعرض الرمز نفسه. هذا يمنع أي شخص آخر من التدخل في الإقران.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
+        <translation>افتح NectarLink على هاتفك وانقر على «إقران كمبيوتر».</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="117"/>
+        <source>Keep both on the same network.</source>
+        <translation>أبقِ الجهازين على الشبكة نفسها.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="263"/>
+        <source>This PC&apos;s firewall may block your phone.</source>
+        <translation>قد يحظر جدار الحماية على هذا الكمبيوتر هاتفك.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="333"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>على هاتفك، افتح NectarLink وانقر على «إقران كمبيوتر»، ثم «الإقران مع جهاز قريب بدلاً من ذلك». سيظهر هنا. لإقران كمبيوتر آخر، افتح هذا على ذلك الكمبيوتر أيضًا.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="411"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>تأكد من أن %1 يعرض الرمز نفسه على شاشته. هذا يمنع أي شخص آخر من التدخل في الإقران.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="412"/>
         <source>your phone</source>
         <translation>هاتفك</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="423"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>يقول إنه كمبيوتر. بعد الإقران، يمكنه إرسال الملفات والروابط إلى هنا ومشاركة الحافظة.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="424"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>يقول إنه هاتف أو جهاز لوحي. بعد الإقران، يمكنه إرسال الملفات والروابط إلى هنا، ومشاركة الحافظة، والتحكم في وسائط هذا الكمبيوتر ومستوى صوته وطاقته.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="430"/>
         <source>They don&apos;t match</source>
         <translation>لا يتطابقان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="431"/>
         <source>Codes match</source>
         <translation>الرمزان متطابقان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="454"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>تم إقران %1 بهذا الكمبيوتر ككمبيوتر.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="455"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>تم إقران %1 بهذا الكمبيوتر كهاتف أو جهاز لوحي.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="456"/>
         <source>%1 is paired with this PC.</source>
         <translation>تم إقران %1 بهذا الكمبيوتر.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>أُلغي الإقران أو لم تتطابق الرموز، لذا لم يُقرن أي جهاز. حاول مرة أخرى.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>تم رفض الإقران على أحد الجهازين.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="461"/>
         <source>Pairing was cancelled on the other device.</source>
         <translation>تم إلغاء الإقران على الجهاز الآخر.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="462"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>تعذّر الوصول إلى الهاتف. تأكد من أن الجهازين على الشبكة نفسها.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="463"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>الجهاز الآخر غير جاهز للإقران. افتح شاشة الإقران عليه، ثم حاول مرة أخرى.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>The code expired.</source>
         <translation>انتهت صلاحية الرمز.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="529"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>Something went wrong. Try again.</source>
         <translation>حدث خطأ ما. حاول مرة أخرى.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="536"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="472"/>
         <source>Try again</source>
         <translation>حاول مرة أخرى</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="546"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="194"/>
         <source>Cancel</source>
         <translation>إلغاء</translation>
     </message>
@@ -29393,6 +29397,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="159"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="316"/>
         <source>Install over USB</source>
         <translation>التثبيت عبر USB</translation>
     </message>

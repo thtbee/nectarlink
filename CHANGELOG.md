@@ -309,6 +309,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **A tidier pairing window on the PC.** The code is larger and stays where it is when a phone asks to pair,
+  what's in the way fits in one line under it, and **Pair nearby** and **Install over USB** are always in sight.
 - **Files go faster over Wi-Fi,** most of all where the signal drops packets.
 - **Files from the PC go straight into Downloads** on phones with Android 11 or newer. They were
   received elsewhere and then copied, which took twice their size in free space. Thanks to

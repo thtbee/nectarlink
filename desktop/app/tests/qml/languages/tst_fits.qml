@@ -40,6 +40,11 @@ Item {
 
         function cleanup() {
             root.width = 1120
+            Preferences.textSize = 100
+            Pairing.asking = false
+            Pairing.askName = ""
+            Pairing.blocker = ""
+            Pairing.state = "hosting"
             DeviceList.clear()
             DeviceList.revision += 1
             TimelineModel.hasAny = false
@@ -133,11 +138,42 @@ Item {
             compare(outside(body, body).join("\n"), "")
         }
 
-        function test_pairing_steps() {
+        // The code, a device that asks beside its buttons, and everything that can be in the way.
+        function test_pairing_in_every_state_data() {
+            const rows = []
+            for (const size of [100, 125])
+                for (const compact of [false, true])
+                    for (const state of ["code", "ask", "firewall", "public", "network", "nearby", "comparing"])
+                        rows.push({ tag: state + (compact ? " compact " : " ") + size, state: state, compact: compact, size: size })
+            return rows
+        }
+        function test_pairing_in_every_state(data) {
+            Preferences.textSize = data.size
             const panel = createTemporaryObject(pairing, root)
+            panel.compact = data.compact
+            panel.width = data.compact ? 520 : 432
+            Pairing.askName = "Samsung Galaxy S26 Ultra"
+            Pairing.asking = data.state === "ask"
+            Pairing.blocker = ["firewall", "public", "network"].indexOf(data.state) >= 0 ? data.state : ""
+            Pairing.state = data.state === "comparing" ? "comparing" : "hosting"
+            panel.showNearby = data.state === "nearby"
             wait(20)
-            verify(findChild(panel, "pairingSteps").visible)
             compare(outside(panel, panel).join("\n"), "")
+            const ways = findChild(panel, "pairingOtherWays")
+            compare(ways.visible, !data.compact && data.state !== "nearby" && data.state !== "comparing")
+            for (const button of ways.children) {
+                if (ways.visible && button.text)
+                    verify(button.implicitHeight <= button.height, button.text)
+            }
+            for (const name of ["pairingAsk", "pairingBlocker"]) {
+                const notice = findChild(panel, name)
+                if (!notice.visible)
+                    continue
+                const words = findChild(notice, "noticeWords")
+                verify(!words.truncated, words.text)
+                const at = words.mapToItem(notice, 0, 0)
+                verify(at.y >= 0 && at.y + words.height <= notice.height + 0.5, words.text)
+            }
         }
 
         function test_timeline_filters_at_the_smallest_window() {
