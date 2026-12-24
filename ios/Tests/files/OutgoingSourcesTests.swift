@@ -131,4 +131,15 @@ struct OutgoingSourcesTests {
         #expect(batch.words == [.text("hi")])
         #expect(try read(OutgoingSources.address(batch.id, 0)) == "photo")
     }
+
+    @Test func whatThePCHasAlreadyIsLeftOut() {
+        let manifest = OutboxManifest(id: UUID(), createdMs: 0, pc: "pc", source: .share, items: [
+            .init(kind: .file, name: "a.txt", type: "public.text", size: 3, file: "items/0"),
+            .init(kind: .text, name: "", type: "public.text", size: 2, text: "hi"),
+            .init(kind: .link, name: "", type: "public.url", size: 9, text: "https://a"),
+        ])
+        #expect(OutgoingSources.Batch(manifest).items.count == 1 && OutgoingSources.Batch(manifest).words.count == 2)
+        let rest = OutgoingSources.Batch(manifest, through: [0, 1])
+        #expect(rest.items.isEmpty && rest.words.count == 1)
+    }
 }
