@@ -105,8 +105,8 @@ t = "doorbell.waiting"   re = n   b = { coming: uint, files: uint, bytes: uint,
 Then the PC sends what waits, oldest first, each as in a session: `clip.set`,
 `link.open`, `task.notify`, a picture for the clipboard, or a file transfer. One
 visit takes 2 MB; what doesn't fit is counted in `files` and holds up nothing
-smaller behind it. When everything was handed over the PC closes the connection
-with the reason `visited`. What wasn't finished goes on waiting.
+smaller behind it. When everything was handed over the PC sends a `ping`, and
+closes the connection with the reason `visited` once that's answered. What wasn't finished goes on waiting.
 
 A visit is no session. The PC goes on showing the iPhone as asleep, no greeting
 is exchanged, and nothing happens that happens when a device connects or

@@ -205,8 +205,14 @@ async fn a_visit_is_good_for_nothing_else() {
         let mut ask = Envelope::empty(t);
         ask.id = Some(id as u64 + 1);
         write_frame(&mut send, &ask.to_cbor()).await.unwrap();
-        let answer = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
-        let answer = Envelope::from_cbor(&answer).unwrap();
+        let answer = loop {
+            let frame = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+            let answer = Envelope::from_cbor(&frame).unwrap();
+            // The PC looks now and then whether anyone is there.
+            if answer.t != types::PING {
+                break answer;
+            }
+        };
         assert_eq!(answer.re, Some(id as u64 + 1), "{t}");
         assert!(matches!(answer.expect(types::OK).map_err(Error::from), Err(Error::Unsupported)), "{t}");
     }

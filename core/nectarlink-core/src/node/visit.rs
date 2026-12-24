@@ -9,7 +9,10 @@
 
 use std::time::Instant;
 
-use nectarlink_protocol::{ALPN_VISIT, messages::DoorbellWaiting};
+use nectarlink_protocol::{
+    ALPN_VISIT,
+    messages::{DoorbellWaiting, Ping},
+};
 
 use super::*;
 use crate::{QueueItem, QueueKind, QueueStatus};
@@ -22,6 +25,8 @@ const HOSTED_FOR: Duration = Duration::from_secs(20);
 const GREET_WITHIN: Duration = Duration::from_secs(5);
 /// The visits a PC takes from one iPhone in a minute. It rings far less often.
 const VISITS_A_MINUTE: usize = 6;
+/// How long the iPhone has to say that it got everything.
+const LAST_WORD_WITHIN: Duration = Duration::from_secs(2);
 /// Why a PC ends a visit: it handed over all there was.
 const VISITED: &[u8] = b"visited";
 
@@ -234,6 +239,11 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
                 break;
             }
             hand_over(&shared, &visit, &id).await;
+        }
+        // Closing doesn't wait for what's still on its way out, the answer above included:
+        // once this one is answered the iPhone has it all.
+        if let Ok(last) = Envelope::new(types::PING, &Ping { ts: 0 }) {
+            let _ = visit.request(last, LAST_WORD_WITHIN).await;
         }
         visit.close(CLOSE_NORMAL, VISITED);
     });
