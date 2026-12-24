@@ -39,7 +39,7 @@ actor Ringer {
         player.stop()
         self.player = nil
         // Lets the music that was playing go on.
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        SoundSession.letGo()
     }
 
     private func makePlayer() -> AVAudioPlayer? {
