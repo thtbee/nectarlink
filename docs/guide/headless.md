@@ -15,7 +15,7 @@ A computer without a screen, like a home server, a NAS or a Raspberry Pi, can jo
 1. Run `nectarlink daemon`. It says its name and where received files go, and keeps running until you press Ctrl+C.
 2. In another terminal, run `nectarlink pair`. It shows a QR code and a pairing link.
    - On your phone, scan the code in NectarLink.
-   - On a PC, open **Settings › Devices › Pair a new device**, choose **Pair nearby instead** and pick the server. When both show the same 6 digits, answer `y` in the terminal and click **Codes match** on the PC.
+   - On a PC, open **Settings › Devices › Pair a new device**, choose **Pair nearby** and pick the server. When both show the same 6 digits, answer `y` in the terminal and click **Codes match** on the PC.
 3. `nectarlink status` lists what's paired and whether it's connected.
 
 Pairing only happens when you run `nectarlink pair`. The server never accepts a pairing by itself.

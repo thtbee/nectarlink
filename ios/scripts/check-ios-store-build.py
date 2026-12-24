@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 LANGUAGES = {
-    "ar", "de", "en", "es", "fr", "id", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "vi", "zh-Hans", "zh-Hant",
+    "ar", "de", "en", "es", "fa", "fr", "id", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "vi", "zh-Hans", "zh-Hant",
 }
 IDENTIFIERS = {
     "NectarLink.app": "app.nectarlink",

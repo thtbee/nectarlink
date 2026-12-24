@@ -19,7 +19,7 @@ TestCase {
             { tag: "pt_BR", day: "terça-feira, 3 de março" },
             { tag: "ru_RU", day: "вторник, 3 марта" },
             { tag: "uk_UA", day: "вівторок, 3 березня" },
-            { tag: "tr_TR" }, { tag: "ar_EG" }, { tag: "ja_JP" }, { tag: "ko_KR" }, { tag: "zh_CN" }, { tag: "zh_TW" }
+            { tag: "tr_TR" }, { tag: "ar_EG" }, { tag: "fa_IR" }, { tag: "ja_JP" }, { tag: "ko_KR" }, { tag: "zh_CN" }, { tag: "zh_TW" }
         ]
     }
     function test_days_without_their_year(data) {

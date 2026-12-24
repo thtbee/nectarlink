@@ -2,12 +2,14 @@
 import QtQuick
 import app.nectarlink
 
-// Shown until the core is ready, and in the rare case where it can't start.
+// Shown until the core is ready, and in the rare case where it can't start or
+// stopped for good.
 // Pairing is the walkthrough's and Home's.
 Item {
     id: page
 
     readonly property string status: AppController.status
+    readonly property bool stopped: status === "stopped" || status === "reopening"
 
     Column {
         anchors.centerIn: parent
@@ -30,6 +32,7 @@ Item {
         Column {
             width: parent.width
             spacing: 6
+            visible: !page.stopped
             Txt {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -60,6 +63,15 @@ Item {
             detail: AppController.error
             onNewKeyRequested: Pairing.makeNewKey()
             onRetryRequested: Pairing.tryKeyAgain()
+            onLogsRequested: Qt.openUrlExternally(Diagnostics.logsUrl())
+        }
+
+        CoreStoppedPanel {
+            width: parent.width
+            visible: page.stopped
+            reopening: page.status === "reopening"
+            outOfResources: AppController.error === "resources"
+            onReopenRequested: AppController.reopenApp()
             onLogsRequested: Qt.openUrlExternally(Diagnostics.logsUrl())
         }
 

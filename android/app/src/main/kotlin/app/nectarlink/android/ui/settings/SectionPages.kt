@@ -662,6 +662,7 @@ private fun BatteryPage(env: SettingsEnv) {
             },
             onClick = { env.go(SettingsPage.Sub(SettingsSub.BATTERY_LIMITS)) },
         )
+        DeviceBatteryAlertsRow()
     }
 }
 

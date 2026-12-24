@@ -10,6 +10,9 @@ use std::{
 /// Most DNS-SD entries kept. Anything on the network can announce any number of names.
 pub const MAX_DNS_SD: usize = 256;
 
+/// Most DNS-SD entries taken from one packet. A device announces one.
+pub const MAX_DNS_SD_PER_PACKET: usize = 8;
+
 /// The longest a DNS-SD entry is kept without being heard again: what Bonjour gives a
 /// device's own records.
 pub const MAX_LIFETIME: Duration = Duration::from_secs(120);

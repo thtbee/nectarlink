@@ -19,7 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGS = {name: ROOT / "Resources" / f"{name}.xcstrings" for name in ("Localizable", "InfoPlist", "AppShortcuts")}
 LANGUAGES = [
-    "ar", "de", "en", "es", "fr", "id", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "vi", "zh-Hans", "zh-Hant",
+    "ar", "de", "en", "es", "fa", "fr", "id", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "vi", "zh-Hans",
+    "zh-Hant",
 ]
 # What each language needs of a text with a count (Unicode's rules for whole numbers). Russian, Polish
 # and Ukrainian say "2 files" and "5 files" differently.
@@ -28,7 +29,7 @@ PLURALS = {
     "pl": {"one", "few", "many", "other"},
     "ru": {"one", "few", "many", "other"},
     "uk": {"one", "few", "many", "other"},
-    **dict.fromkeys(["de", "en", "tr", "es", "fr", "pt-BR"], {"one", "other"}),
+    **dict.fromkeys(["de", "en", "tr", "es", "fa", "fr", "pt-BR"], {"one", "other"}),
     **dict.fromkeys(["id", "ja", "ko", "vi", "zh-Hans", "zh-Hant"], {"other"}),
 }
 # App Review looks for the names of other phone systems and stores, and the last two are features of
@@ -42,7 +43,10 @@ LOCAL_NAMES = {
     # Polish declines it: "na iPhonie".
     ("iPhone", "pl"): "iPhon",
     ("Bluetooth", "zh-Hans"): "蓝牙", ("Bluetooth", "zh-Hant"): "藍牙",
+    ("Bluetooth", "fa"): "بلوتوث", ("Wi-Fi", "fa"): "وای‌فای",
 }
+# iOS itself isn't in Persian: what stands in its Settings is written there as an iPhone shows it.
+IOS_NAMES = re.compile(r"«Settings › [^»]*»")
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?(@|lld|lf|%)")
 # What Shortcuts and Siri put into a sentence: "Lock ${pc}".
 PARAMETER = re.compile(r"\$\{\w+\}")
@@ -193,9 +197,11 @@ def check_catalog(name, catalog, problems):
                     # iOS puts the app's name over its question, so a sentence there may leave it out.
                     if name == "InfoPlist" and word == "NectarLink":
                         continue
+                    if word in "".join(IOS_NAMES.findall(text)):
+                        continue
                     if re.search(rf"\b{re.escape(word)}\b", source) and ours.lower() not in text.lower():
                         problems.append(f"{where}: {word!r} is missing")
-                if language == "ar" and name != "AppShortcuts" and re.match(r"%(\d+\$)?@|\$\{|[A-Za-z]", text):
+                if language in ("ar", "fa") and name != "AppShortcuts" and re.match(r"%(\d+\$)?@|\$\{|[A-Za-z]", text):
                     problems.append(f"{where}: starts with a Latin word or a name, so it needs U+200F before it")
 
 

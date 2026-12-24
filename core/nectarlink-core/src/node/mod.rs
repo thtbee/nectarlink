@@ -179,7 +179,8 @@ pub(crate) struct LocalState {
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
-    /// Watching adb for USB phones: can start a phone's Elevated helper over USB.
+    /// Watching adb for USB phones: can start a phone's Elevated helper over USB, and show a
+    /// phone that this PC has debugging access to it.
     pub adb: bool,
 }
 
@@ -219,6 +220,7 @@ impl LocalState {
         }
         if self.adb {
             caps.push(capabilities::ELEVATED_USB.to_owned());
+            caps.push(capabilities::ADB_PROOF.to_owned());
         }
         caps
     }
@@ -235,7 +237,7 @@ impl LocalState {
             || (cap == capabilities::PRESENCE_SLEEPS && iphone)
             || (cap == capabilities::PROXIMITY && pc)
             || self.extra_capabilities.iter().any(|c| c == cap)
-            || (self.adb && cap == capabilities::ELEVATED_USB)
+            || (self.adb && (cap == capabilities::ELEVATED_USB || cap == capabilities::ADB_PROOF))
     }
 }
 
@@ -478,6 +480,9 @@ pub(crate) struct Shared {
     pub(crate) usb_peers: Arc<Mutex<HashMap<DeviceId, (SocketAddr, CancellationToken)>>>,
     /// The adb serial, adb server, and local UDP bridge port each USB-tunnelled phone is on.
     pub(crate) usb_serials: Mutex<HashMap<DeviceId, (String, SocketAddr, u16)>>,
+    /// PC: the adb server it uses, if any (`NodeConfig::adb_server`).
+    #[cfg(feature = "adb")]
+    pub(crate) adb_server: Option<SocketAddr>,
     /// Online wireless adb serials (`adb connect`, Wireless debugging) seen by the adb
     /// watcher, paired with their adb server address. Used only to start Elevated without
     /// opening a USB tunnel.
@@ -489,7 +494,8 @@ pub(crate) struct Shared {
     pub(crate) usb_inbound: Mutex<std::collections::HashSet<DeviceId>>,
     /// USB peers that are only paired by hand (Android emulators).
     pub(crate) usb_manual_pair: Mutex<std::collections::HashSet<DeviceId>>,
-    /// Phone: the nonces PCs gave it through adb, each for that PC and good for one tunnel.
+    /// Phone: the nonces PCs gave it through adb, each for that PC and good once: for a
+    /// tunnel, or for a proof this phone asked for ([`crate::adb_proof`]).
     pub(crate) usb_nonces: crate::usb::UsbNonces,
     /// Bridge ports of the USB tunnels adb opened: the ones this PC opened, and the ones
     /// a PC opened into this phone with a nonce it gave for itself first. Pairing over one needs no
@@ -753,12 +759,14 @@ impl ProtocolHandler for SessionProtocol {
         if !shared.verify_usb_connection(&conn).await {
             tracing::debug!(peer = %peer.short(), "refusing session: USB hello identity mismatch");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
-            return Err(AcceptError::from_err(Error::Denied));
+            return Ok(());
         }
         if !shared.store.is_paired(&peer).unwrap_or(false) {
             tracing::debug!(peer = %peer.short(), "refusing session from unpaired device");
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
-            return Err(AcceptError::from_err(Error::NotPaired));
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         }
         // "Stop reconnecting": refused before the handshake, so the device
         // dialing never registers the session and shows this one online for a
@@ -773,7 +781,7 @@ impl ProtocolHandler for SessionProtocol {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
             return Err(AcceptError::from_err(Error::Offline));
         }
-        let hello = session::local_hello(&shared);
+        let hello = session::local_hello(&shared, &peer);
         let takes = |remote: &nectarlink_protocol::messages::Hello| shared.takes_hello(&peer, &conn, remote);
         match session::handshake_listener(&conn, &hello, takes).await {
             Ok((send, recv, remote)) => {
@@ -796,13 +804,15 @@ impl ProtocolHandler for PairProtocol {
     async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
         let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
         if !shared.verify_usb_connection(&conn).await {
+            tracing::debug!("refusing incoming pairing: USB hello identity mismatch");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
-            return Err(AcceptError::from_err(Error::Denied));
+            return Ok(());
         }
         if !shared.wait_connection_allowed(&conn).await {
             tracing::debug!("refusing incoming pairing on non-LAN path while away_mode is off");
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
-            return Err(AcceptError::from_err(Error::Offline));
+            // Not an error either, as above.
+            return Ok(());
         }
         pairing::accept(shared, conn).await;
         Ok(())

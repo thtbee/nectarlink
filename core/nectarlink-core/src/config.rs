@@ -520,7 +520,7 @@ pub trait Platform: Send + Sync + 'static {
     fn mirror_pen(&self, _peer: &nectarlink_protocol::DeviceId, _samples: &[crate::PenSample]) {}
 
     /// The PC's mouse came over the edge of its screen to this phone
-    /// (`pointer.enter`), at `edge`, `y` of the way down: show a pointer of
+    /// (`pointer.enter`), at `edge`, `y` of the way along it: show a pointer of
     /// this phone's own there, and say how its screen and moves measure. `Err`
     /// (a reason for logs) when it can't (it needs Elevated).
     fn pointer_enter(

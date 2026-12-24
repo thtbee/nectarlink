@@ -6,11 +6,16 @@
 static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Agents", "%1 is asking"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "%1. Open NectarLink to allow or deny it."), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Choose a folder on this PC, not one on the network."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Command"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Does"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Runs a command"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Runs steps that include a command"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Shuts down the PC"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "That folder holds keys or logins, so agents can't use it."), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "That folder isn't there any more."), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "That's too much to share. Choose a folder inside it."), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "The folder couldn't be saved. Try again."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Tile"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's screen"), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's webcam"), // desktop/app/src/sharing_sign.rs
@@ -375,6 +380,14 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("ContinuityCamera", "your previous window"), // desktop/app/src/continuity_camera.rs
     QT_TRANSLATE_NOOP("CoreHost", "%2 is unpaired. Removed from what was waiting to send: %1."), // desktop/app/src/core_host.rs
     QT_TRANSLATE_NOOP("CoreHost", "This PC has a new key. Pair your phones again."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("CoreStop", "It had stopped. Your phones reconnect on their own."), // desktop/app/src/core_stop.rs
+    QT_TRANSLATE_NOOP("CoreStop", "NectarLink couldn't reopen. Quit it, then open it again."), // desktop/app/src/core_stop.rs
+    QT_TRANSLATE_NOOP("CoreStop", "NectarLink reopened itself"), // desktop/app/src/core_stop.rs
+    QT_TRANSLATE_NOOP("CoreStop", "NectarLink stopped"), // desktop/app/src/core_stop.rs
+    QT_TRANSLATE_NOOP("CoreStop", "Reopen"), // desktop/app/src/core_stop.rs
+    QT_TRANSLATE_NOOP("CoreStop", "Windows ran out of system resources. Your phones can't connect until you reopen it."), // desktop/app/src/core_stop.rs
+    QT_TRANSLATE_NOOP("CoreStop", "Windows ran out of system resources. Your phones reconnect on their own. If it keeps happening, restart the PC."), // desktop/app/src/core_stop.rs
+    QT_TRANSLATE_NOOP("CoreStop", "Your phones can't connect until you reopen it."), // desktop/app/src/core_stop.rs
     QT_TRANSLATE_NOOP("Deck", "%1 steps"), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "%1: %2"), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "%1: restart, shut down, macros and toggles can't be used here."), // desktop/app/src/deck.rs
@@ -407,6 +420,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Deck", "Off"), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "On"), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "On / off"), // desktop/app/src/bridge/deck.rs
+    QT_TRANSLATE_NOOP("Deck", "Opens on the phone"), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Page not found."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Paused"), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Playing"), // desktop/app/src/bridge/deck.rs
@@ -419,6 +433,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Deck", "That picture has too much detail to send to a phone. Try a simpler one."), // desktop/app/src/deck_images.rs
     QT_TRANSLATE_NOOP("Deck", "That picture is over 20 MB. Choose a smaller one."), // desktop/app/src/deck_images.rs
     QT_TRANSLATE_NOOP("Deck", "The picture is missing. Choose it again."), // desktop/app/src/deck.rs
+    QT_TRANSLATE_NOOP("Deck", "The touchpad opens on the phone."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "This page already has the maximum number of tiles (24)."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Tile not found."), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Turning off"), // desktop/app/src/deck.rs
@@ -1119,6 +1134,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Shortcuts", "The phone asks before it shares its screen. Mirror it first, then try again."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the other device to use the mouse there from the top edge."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the phone to lock it from this PC."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Storage", "%1 changed on both devices"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "%1 couldn't be saved on %2"), // desktop/app/src/linux/storage/spool.rs

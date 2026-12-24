@@ -72,13 +72,15 @@ TestCase {
         }
     }
 
-    function test_arabic_has_no_tracking() {
-        Preferences.uiLanguage = "ar"
-        verify(Theme.arabic)
-        verify(!Theme.cjk)
-        compare(heading.font.letterSpacing, 0)
-        compare(body.font.letterSpacing, 0)
-        compare(label.font.letterSpacing, 0)
+    function test_arabic_and_persian_have_no_tracking() {
+        for (const language of ["ar", "fa"]) {
+            Preferences.uiLanguage = language
+            verify(Theme.arabic, language)
+            verify(!Theme.cjk, language)
+            compare(heading.font.letterSpacing, 0, language)
+            compare(body.font.letterSpacing, 0, language)
+            compare(label.font.letterSpacing, 0, language)
+        }
         Preferences.uiLanguage = "en"
         verify(!Theme.arabic)
         verify(heading.font.letterSpacing < 0)
@@ -192,7 +194,7 @@ TestCase {
     // Space Mono has no letters for these languages.
     function test_graphite_labels_use_the_ui_font_where_mono_has_no_letters() {
         Preferences.theme = "graphite"
-        for (const language of ["ar", "ja", "zh_CN"]) {
+        for (const language of ["ar", "fa", "ja", "zh_CN"]) {
             Preferences.uiLanguage = language
             compare(label.font.family, Theme.fontUi, language)
             compare(label.font.pixelSize, 12, language)

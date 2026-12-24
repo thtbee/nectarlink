@@ -57,9 +57,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -82,6 +85,44 @@ import kotlinx.coroutines.flow.map
 
 /** From this text size a row of buttons with words on them doesn't fit on one line. */
 internal const val WRAP_FROM_SCALE = 1.3f
+
+/** How far one of TalkBack's actions moves the PC's pointer, in the PC's own pixels. */
+internal const val POINTER_STEP = 60f
+
+/**
+ * The pad for TalkBack and switch access, which keep swipes and taps to themselves: activating
+ * it clicks, a long press right-clicks, and its actions move the pointer a step at a time.
+ * Scrolling is on the strip beside it.
+ */
+@Composable
+internal fun touchpadActions(onButton: (String) -> Unit, onMove: (dx: Float, dy: Float) -> Unit): Modifier {
+    val pad = stringResource(R.string.remote_mode_touchpad)
+    val leftClick = stringResource(R.string.pc_mirror_left_click)
+    val rightClick = stringResource(R.string.pc_mirror_right_click)
+    val moves = listOf(
+        stringResource(R.string.remote_pointer_left) to Offset(-POINTER_STEP, 0f),
+        stringResource(R.string.remote_pointer_right) to Offset(POINTER_STEP, 0f),
+        stringResource(R.string.remote_pointer_up) to Offset(0f, -POINTER_STEP),
+        stringResource(R.string.remote_pointer_down) to Offset(0f, POINTER_STEP),
+    )
+    return Modifier.semantics {
+        contentDescription = pad
+        onClick(leftClick) {
+            onButton("left")
+            true
+        }
+        onLongClick(rightClick) {
+            onButton("right")
+            true
+        }
+        customActions = moves.map { (label, step) ->
+            CustomAccessibilityAction(label) {
+                onMove(step.x, step.y)
+                true
+            }
+        }
+    }
+}
 
 /** The touchpad surface: moves, clicks, drags and scrolls the PC pointer. */
 @Composable
@@ -107,7 +148,6 @@ internal fun TouchpadSurface(
     }.collectAsStateWithLifecycle(initialGestures)
     val primaryColor = MaterialTheme.colorScheme.primary
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
-    val touchpadDesc = stringResource(R.string.remote_mode_touchpad)
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -124,7 +164,12 @@ internal fun TouchpadSurface(
                 ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .semantics { contentDescription = touchpadDesc }
+                    .then(
+                        touchpadActions(
+                            onButton = { core.remoteButton(pcId, it, "click", onStatus) },
+                            onMove = { dx, dy -> core.remoteMove(pcId, dx, dy) },
+                        ),
+                    )
                     .pointerInput(pcId, sensitivity, gestures) {
                         touchpadGestures(
                             pcId = pcId,

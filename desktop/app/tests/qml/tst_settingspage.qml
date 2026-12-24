@@ -675,10 +675,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 15 sheets, 4 folder pickers, the ring sound picker, the webcam video picker,
+            // 15 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 25)
+            compare(parts.length, 26)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1063,6 +1063,11 @@ Item {
             // The rest only where the mouse goes to a phone.
             const switchField = findChild(page, "besideSwitchHotkey")
             compare(switchField.parent.parent.visible, Qt.platform.os === "windows")
+            const topField = findChild(page, "besideTopHotkey")
+            compare(topField.parent.parent.visible, Qt.platform.os === "windows")
+            topField.recorded("Ctrl+Alt+U")
+            compare(Preferences.besideTopHotkey, "Ctrl+Alt+U")
+            Preferences.besideTopHotkey = ""
             Preferences.besideSwitchHotkey = "Ctrl+Alt+K"
             compare(lock.problem.length > 0, Qt.platform.os === "windows")
             Preferences.besideSwitchHotkey = ""
@@ -1629,6 +1634,42 @@ Item {
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dragToScroll, true)
             verify(dragToggle.checked)
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000, "keeps sibling options")
+        }
+
+        function test_a_device_above_the_pc_has_a_zone_from_left_to_right() {
+            if (Qt.platform.os !== "windows")
+                skip("Beside this PC is Windows-only")
+            addPhone()
+            Preferences.phoneBeside = "phone-1"
+            Preferences.phoneBesideSide = "left"
+            Preferences.besideOptions = JSON.stringify({ "phone-1": { zonePosition: "top", zoneHeight: 25, dwellMs: 200 } })
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const row = findChild(page, "besideThisPcRow")
+            const side = findChild(page, "besideSide")
+            compare(side.options.map((o) => o.value), ["", "left", "right", "top"])
+            const zonePos = findChild(page, "besideZonePosition")
+            const labels = () => zonePos.options.map((o) => o.label)
+            compare(labels(), ["Whole", "Top", "Middle", "Bottom"])
+            const usual = row.description
+
+            side.picked("top")
+            compare(Preferences.phoneBesideSide, "top")
+            compare(side.value, "top")
+            compare(labels(), ["Whole", "Left", "Middle", "Right"])
+            compare(zonePos.value, "top", "the same end of the edge")
+            compare(findChild(page, "besideZoneLengthRow").title, "Zone width")
+            compare(row.description, usual)
+
+            // A phone from before it: said where it's picked, and gone with an update.
+            AppController.oldPointerPeers = ({ "phone-1": true })
+            AppController.capsRevision += 1
+            verify(row.description.indexOf("Update NectarLink") >= 0, row.description)
+            side.picked("right")
+            compare(row.description, usual, "its sides work")
+            AppController.oldPointerPeers = ({})
+            AppController.capsRevision += 1
         }
 
         function test_beside_pc_peer_follows_mirror_pointer_capability() {

@@ -65,7 +65,8 @@ pub struct CrashRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<u64>,
     /// How the phone's memory looked when it ran out (an `OutOfMemoryError`),
-    /// or what the PC's process held when the system refused it a thread:
+    /// or what the PC's process held when the system had no thread or no
+    /// resources left for it:
     /// sizes in MB and counts, never contents. Not part of the signature.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory: Option<String>,
@@ -132,14 +133,14 @@ struct Config {
 
 static CONFIG: OnceLock<Config> = OnceLock::new();
 
-/// How the app describes its threads and memory, for a panic from the
-/// system refusing a thread ([`set_resource_probe`]).
+/// How the app describes its threads and memory, for a panic from the system
+/// having none left to give ([`set_resource_probe`]).
 static RESOURCES: OnceLock<fn() -> Option<String>> = OnceLock::new();
 
-/// Sets how a panic from the system refusing a new thread notes what the
-/// process held then (threads, handles, memory: counts and sizes only), so
-/// a report tells a leak from a PC short of memory (#1222). Only the first
-/// call counts.
+/// Sets how a panic from the system refusing a new thread, or from the I/O
+/// driver failing ([`on_io_driver_panic`]), notes what the process held then
+/// (threads, handles, memory: counts and sizes only), so a report tells a leak
+/// from a PC short of memory (#1222, #1698). Only the first call counts.
 pub fn set_resource_probe(probe: fn() -> Option<String>) {
     let _ = RESOURCES.set(probe);
 }
@@ -148,6 +149,29 @@ pub fn set_resource_probe(probe: fn() -> Option<String>) {
 /// thread: std's `thread::spawn` or tokio's blocking pool.
 fn out_of_threads(message: &str) -> bool {
     message.starts_with("failed to spawn thread") || message.starts_with("OS can't spawn worker thread")
+}
+
+/// Who hears that tokio's I/O driver failed ([`on_io_driver_panic`]).
+static IO_DRIVER_PANIC: OnceLock<fn(Option<i32>)> = OnceLock::new();
+
+/// Has `then` called, with the system's error code if the panic gave one, when
+/// tokio's I/O driver panics (#1698): Windows had no resources left for a poll
+/// (error 1450 or 10055). That runtime never handles its connections again. The
+/// panic ends the worker, and `mio` still counts the failed poll as going on
+/// (`is_polling`), so the next worker to poll panics as well.
+///
+/// `then` runs inside the panic hook, on the thread that panicked: it may set a
+/// flag and wake a thread, no more. Only the first call counts.
+pub fn on_io_driver_panic(then: fn(Option<i32>)) {
+    let _ = IO_DRIVER_PANIC.set(then);
+}
+
+/// Whether a panic at `location` with this message, as raised, is tokio's I/O
+/// driver failing: the poll that failed, or `mio` refusing the one after it.
+fn io_driver_failed(location: Option<&str>, message: &str) -> bool {
+    message.starts_with("unexpected error when polling the I/O driver")
+        || (message.contains("is_polling")
+            && location.is_some_and(|l| normalize_location(l).starts_with("mio/")))
 }
 
 /// Marks this run as started (in `dir`, by this `version`) and returns how
@@ -256,13 +280,18 @@ fn install_panic_hook_now() {
         let thread = std::thread::current().name().map(str::to_owned);
         let version = CONFIG.get().map_or("", |c| c.version.as_str());
         let mut record = panic_record(location.as_deref(), fixed, formatted, thread, version, now());
-        if out_of_threads(formatted.or(fixed).unwrap_or_default()) {
+        let raised = formatted.or(fixed).unwrap_or_default();
+        let driver_failed = io_driver_failed(location.as_deref(), raised);
+        if driver_failed || out_of_threads(raised) {
             record.memory = RESOURCES.get().and_then(|probe| probe());
         }
         // log-ok: the message is the record's, already cut to its fixed part.
         tracing::error!(sig = %record.sig, location = %record.location, "panic: {}", record.message);
         if let Some(config) = CONFIG.get() {
             save(&config.dir, &record);
+        }
+        if driver_failed && let Some(then) = IO_DRIVER_PANIC.get() {
+            then(os_error_code(raised));
         }
         previous(info);
     }));
@@ -321,15 +350,7 @@ fn panic_record(
 /// or `{}` (`… (os error 10055)`). Only the digits and the kind's ASCII letters are
 /// kept, never the message beside them.
 fn os_error(text: &str) -> Option<String> {
-    fn digits(s: &str) -> Option<&str> {
-        let s = s.trim_start_matches('-');
-        let end = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
-        (end > 0 && end <= 12).then(|| &s[..end])
-    }
-    let code = text
-        .find("Os { code: ")
-        .and_then(|i| digits(&text[i + "Os { code: ".len()..]))
-        .or_else(|| text.rfind("(os error ").and_then(|i| digits(&text[i + "(os error ".len()..])))?;
+    let code = os_error_digits(text)?;
     let kind = text.find(", kind: ").map(|i| &text[i + ", kind: ".len()..]).and_then(|rest| {
         let end = rest.find(|c: char| !c.is_ascii_alphabetic()).unwrap_or(rest.len());
         (1..=40).contains(&end).then(|| &rest[..end])
@@ -338,6 +359,24 @@ fn os_error(text: &str) -> Option<String> {
         Some(kind) => format!("os error {code}, {kind}"),
         None => format!("os error {code}"),
     })
+}
+
+/// The digits of the OS error's number in a formatted panic message.
+fn os_error_digits(text: &str) -> Option<&str> {
+    fn digits(s: &str) -> Option<&str> {
+        let s = s.trim_start_matches('-');
+        let end = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
+        (end > 0 && end <= 12).then(|| &s[..end])
+    }
+    text.find("Os { code: ")
+        .and_then(|i| digits(&text[i + "Os { code: ".len()..]))
+        .or_else(|| text.rfind("(os error ").and_then(|i| digits(&text[i + "(os error ".len()..])))
+}
+
+/// The OS error's number in a formatted panic message, or any text that ends an
+/// error with it as `std` does.
+pub fn os_error_code(text: &str) -> Option<i32> {
+    os_error_digits(text)?.parse().ok()
 }
 
 /// The whole of cxx's "panic in ffi function `label`, aborting.", the
@@ -593,6 +632,27 @@ mod tests {
         assert_eq!(told.unclean_code("0.1.9"), Code::Shutdown);
         let updating = PreviousRun { ending: Some(Ending::Update), ..gone };
         assert_eq!(updating.unclean_code("0.1.8"), Code::Update);
+    }
+
+    #[test]
+    fn the_io_driver_failing_is_told_from_other_panics() {
+        const TOKIO: &str = r"C:\Users\x\.cargo\registry\src\index.crates.io-1949\tokio-1.55.0\src\runtime\io\driver.rs:231:23";
+        const MIO: &str = r"C:\Users\x\.cargo\registry\src\index.crates.io-1949\mio-1.2.6\src\sys\windows\selector.rs:440:9";
+        let failed = "unexpected error when polling the I/O driver: Os { code: 1450, kind: Uncategorized, \
+                      message: \"Insufficient system resources exist to complete the requested service.\" }";
+        assert!(io_driver_failed(Some(TOKIO), failed));
+        assert_eq!(os_error_code(failed), Some(1450));
+        let no_buffers = failed.replace("1450", "10055");
+        assert_eq!(os_error_code(&no_buffers), Some(10055));
+        // The next poll of the same driver.
+        let refused = "assertion failed: !self.is_polling.swap(true, Ordering::AcqRel)";
+        assert!(io_driver_failed(Some(MIO), refused));
+        assert_eq!(os_error_code(refused), None);
+        // Anything else stops one task at most.
+        assert!(!io_driver_failed(Some("desktop/app/src/x.rs:1:1"), refused));
+        assert!(!io_driver_failed(Some(MIO), "called `Option::unwrap()` on a `None` value"));
+        assert!(!io_driver_failed(Some(TOKIO), "OS can't spawn worker thread: Os { code: 1450 }"));
+        assert!(!io_driver_failed(None, ""));
     }
 
     #[test]

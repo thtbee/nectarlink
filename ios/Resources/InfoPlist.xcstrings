@@ -28,6 +28,12 @@
             "value" : "Una tarea de tu reloj de escritorio puede sonar hasta que la pares."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یک کار روی ساعت رومیزی می‌تواند تا وقتی قطعش کنید زنگ بزند."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -127,6 +133,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NectarLink usa la cámara para escanear el código de tu PC y los papeles que le envías. No se graba nada."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏NectarLink از دوربین برای اسکن کد روی کامپیوتر و کاغذهایی که به آن می‌فرستید استفاده می‌کند. چیزی ضبط نمی‌شود."
           }
         },
         "fr" : {
@@ -230,6 +242,12 @@
             "value" : "Tu PC puede mostrar tus contactos mientras NectarLink esté abierto."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تا وقتی NectarLink باز است، کامپیوترتان می‌تواند مخاطبینتان را نشان بدهد."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -329,6 +347,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NectarLink desbloquea tu PC en cuanto Face ID te reconoce."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقتی Face ID شما را شناخت، NectarLink قفل کامپیوترتان را باز می‌کند."
           }
         },
         "fr" : {
@@ -432,6 +456,12 @@
             "value" : "NectarLink encuentra tu PC en tu wifi y se conecta directamente a él. Sin esto, no puede llegar a tu PC."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏NectarLink کامپیوترتان را در وای‌فای پیدا می‌کند و مستقیم به آن وصل می‌شود. بدون این اجازه به کامپیوترتان نمی‌رسد."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -531,6 +561,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NectarLink escucha mientras dictas texto para tu PC."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقتی متنی را برای کامپیوترتان می‌گویید، NectarLink گوش می‌دهد."
           }
         },
         "fr" : {
@@ -634,6 +670,12 @@
             "value" : "NectarLink mueve el puntero de tu PC cuando inclinas el iPhone."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقتی iPhone را کج می‌کنید، NectarLink نشانگر کامپیوترتان را حرکت می‌دهد."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -733,6 +775,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NectarLink guarda en tu fototeca las fotos y los vídeos de tu PC cuando se lo pides."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏NectarLink وقتی بخواهید عکس‌ها و ویدیوهای کامپیوترتان را در عکس‌هایتان ذخیره می‌کند."
           }
         },
         "fr" : {
@@ -836,6 +884,12 @@
             "value" : "Tu PC puede mostrar y copiar las fotos que permitas aquí, mientras NectarLink esté abierto."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تا وقتی NectarLink باز است، کامپیوترتان می‌تواند عکس‌هایی را که اینجا اجازه می‌دهید نشان بدهد و کپی کند."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -937,6 +991,12 @@
             "value" : "NectarLink muestra tu pantalla en tu PC cuando se lo pides."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏NectarLink وقتی بخواهید صفحه‌تان را روی کامپیوتر نشان می‌دهد."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1036,6 +1096,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NectarLink convierte lo que dices en texto y lo escribe en tu PC."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏NectarLink حرفتان را به متن تبدیل می‌کند و روی کامپیوتر تایپ می‌کند."
           }
         },
         "fr" : {

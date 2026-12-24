@@ -25,7 +25,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 internal object AdbState {
     private const val ADB_WIFI = "adb_wifi_enabled"
-    private const val USB_STATE = "android.hardware.usb.action.USB_STATE"
+    /** Android's broadcast about the USB port: `connected` says whether a computer is on it. */
+    const val USB_STATE = "android.hardware.usb.action.USB_STATE"
+
+    /** The settings that say whether debugging is on, over the cable and over Wi-Fi. */
+    fun settings(): List<android.net.Uri> =
+        listOf(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), Settings.Global.getUriFor(ADB_WIFI))
 
     enum class Wait(val message: Int) {
         CABLE(R.string.notification_usb_only),

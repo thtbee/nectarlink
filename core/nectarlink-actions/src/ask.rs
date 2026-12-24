@@ -13,11 +13,12 @@ use serde_json::Value;
 
 use crate::{
     error::{ActionError, Code},
+    folders::Sending,
     host::ActionHost,
     untrusted::{one_line, spelled_out},
 };
 
-type Line = (String, String);
+pub(crate) type Line = (String, String);
 
 /// The lines for one call.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -26,6 +27,15 @@ pub(crate) struct Shown {
     pub target: Vec<Line>,
     /// Everything else, which may scroll.
     pub details: Vec<Line>,
+}
+
+impl Shown {
+    /// Puts the files a call sends in front: which ones, and the folder they're in.
+    pub fn add_files(&mut self, sending: &Sending) {
+        let (target, details) = sending.lines();
+        drop(self.target.splice(0..0, target));
+        drop(self.details.splice(0..0, details));
+    }
 }
 
 /// How long looking up names on the phone may hold up the window.
@@ -131,18 +141,8 @@ pub(crate) fn lines(
                 line("text", one_line(&clip.text, 200))
             });
         }
-        "files.send" => {
-            let paths = texts(args, "paths");
-            if paths.len() > 1 {
-                shown.target.push(line("files", paths.len().to_string()));
-            }
-            let all = paths.iter().map(|p| spelled_out(p)).collect::<Vec<_>>().join("\n");
-            if paths.len() > 1 {
-                shown.details.push(line("paths", all));
-            } else {
-                shown.target.push(line("path", all));
-            }
-        }
+        // The files themselves go in front ([`Shown::add_files`]).
+        "files.send" => {}
         "link.open" => {
             shown.target.push(line("address", spelled_out(text(args, "url").trim())));
         }
@@ -150,7 +150,6 @@ pub(crate) fn lines(
             shown.target.push(line("photos", texts(args, "ids").len().to_string()));
         }
         "storage.upload" => {
-            shown.target.push(line("from", spelled_out(text(args, "source"))));
             shown.target.push(line("to", spelled_out(text(args, "path"))));
         }
         "storage.save" | "storage.mkdir" | "storage.delete" => {

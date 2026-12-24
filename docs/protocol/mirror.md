@@ -39,6 +39,7 @@ windows of their own (§6).
 | `mirror.camera` | PC | Streams its webcam to a phone that asks (`camera`; Linux), offered while it has a webcam, before any phone may view it |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows, Linux or macOS |
+| `mirror.pointer.edges` | phone or PC | Takes it at its top and bottom edge too, for a PC that has it above or below (§4.1); offered with `mirror.pointer` |
 | `mirror.pen` | PC | Takes the stylus of a phone viewing its screen as its pen tablet (§4.2): Windows, and Linux with uinput |
 
 Both devices must allow it: the `mirroring` device toggle, on by default,
@@ -351,7 +352,9 @@ While one of NectarLink's own screens is in front on the phone, only `back`,
 `home`, `recents`, `lock`, `keyboard_on` and `keyboard_off` go through, and
 `pointer.move` moves without its buttons. The phone says so on its screen. An
 answer to one of the phone's questions within 2 s of that PC's own tap doesn't
-count. Phones before 0.1.8 took input whenever mirroring was on for the PC.
+count. Neither holds for a PC that shows it has USB debugging access to the
+phone (`adb.prove`, [Elevated over USB](elevated-usb.md) §4): its taps and keys
+go through on those screens, and its answers count. Phones before 0.1.8 took input whenever mirroring was on for the PC.
 
 The Windows app maps the left button to a finger, right-click to Back,
 middle-click to Home, Ctrl+C to syncing the phone's clipboard back to the PC,
@@ -368,7 +371,7 @@ offers `mirror.pointer` (with Elevated, which adds a pointer of its own), or
 another PC that offers it (Windows, Linux and macOS).
 
 ```
-t = "pointer.enter"  id = n  b = { edge: "left" | "right", y: float32 }   ; y: 0..=1 down that edge
+t = "pointer.enter"  id = n  b = { edge: "left" | "right" | "top" | "bottom", y: float32 }   ; y: 0..=1 along that edge
 t = "pointer.enter"  re = n  b = { width: uint, height: uint, scale: float32 } ; pixels, and pixels per count
 t = "pointer.move"           b = { dx: int, dy: int, buttons?: uint8, wheel?: int8 } ; no reply
 t = "pointer.where"  id = n  b = {}
@@ -377,22 +380,28 @@ t = "pointer.leave"          b = {}
 ```
 
 - `edge` is the receiver's edge facing the PC: the pointer comes in there,
-  `y` of the way down, and goes back when it's pushed against it again. The
+  `y` of the way along it, and goes back when it's pushed against it again.
+  `y` counts from the top on a left or right edge, and from the left on a top
+  or bottom one: a phone above the PC gets its mouse at its `bottom`. Those two
+  go only to a device that offers `mirror.pointer.edges`, since one from before
+  them can't read the message. The
   PC counts where the pointer is from the moves (`dx`, `dy` in counts, at
   most 4096 each) and asks `pointer.where` only when it seems to be back at
   that edge.
 - The receiver answers `pointer.enter` once its pointer is on that edge, `y`
-  of the way down (`y` × (`height` − 1) pixels), and checked there where it
+  of the way along it (`y` × (`height` − 1) pixels, or `width` on a top or
+  bottom one), and checked there where it
   can say: the PC counts from that point, so a pointer left anywhere else is
   off from the first move. A PC splits a longer move than 4096 counts rather
-  than dropping the rest, and the PC's cursor comes back at the same height
-  on its own edge.
+  than dropping the rest, and the PC's cursor comes back as far along its own
+  edge.
 - `buttons` is the buttons held (1 left, 2 right, 4 middle); `wheel` is whole
   notches, positive forward.
 - A phone takes it while `mirroring` is on for that PC. A PC takes another
   PC's mouse only while `remote_input` is on for it: the first
   `pointer.enter` while it's off is `DENIED` and asks the user once, like
-  `remote.check`. Keys to a PC go as `remote.input` ([remote.md](remote.md));
+  `remote.check`. Keys to a PC go as `remote.input` ([remote.md](remote.md)),
+  by their position where it offers `input.positions` (§3.4 there);
   to a phone, as `mirror.input` `key` and `text`. Page Up and Page Down go to a
   phone as one `mirror.input` `scroll` each, at the pointer, with `page` set
   unless a mouse button is held. The PC leaves 600 ms from one to the next, so
@@ -403,11 +412,11 @@ t = "pointer.leave"          b = {}
   finger that PC had down.
 - A PC with several screens works out where the pointer goes on them itself
   (#1450), so the other PC needs nothing new: `width` and `height` are all its
-  screens together, at most 16384 each way, and `y` is that far down them. The
-  pointer comes in on the outermost screen at that height, or the nearest one,
+  screens together, at most 16384 each way, and `y` is that far along them. The
+  pointer comes in on the outermost screen there, or the nearest one,
   and a count is a pixel of the main screen, more or less on one with other
   scaling. `pointer.where` answers with the edge facing the other PC only when
-  no screen is further out at that height, and never with the same place twice
+  no screen is further out there, and never with the same place twice
   in a row elsewhere: that would read as a pointer that's stuck. The screens
   can change while the mouse is there; the answers stay on the `width` and
   `height` it came in with.

@@ -81,10 +81,10 @@ struct DoctorScreen: View {
     private func title(_ check: DoctorCheck) -> String {
         switch check {
         case .wifi: "Wi-Fi"
-        case .permission: String(localized: "doctor.permission", defaultValue: "Local network allowed")
-        case .found: String(localized: "doctor.found", defaultValue: "PC found")
-        case .answers: String(localized: "doctor.answers", defaultValue: "PC answers")
-        case .version: String(localized: "doctor.version", defaultValue: "Versions fit")
+        case .permission: String(localized: "doctor.network", defaultValue: "Local network")
+        case .found: String(localized: "problem.your_pc", defaultValue: "Your PC")
+        case .answers: String(localized: "doctor.answer", defaultValue: "Answer")
+        case .version: String(localized: "doctor.versions", defaultValue: "Versions")
         case .refresh: String(localized: "doctor.refresh", defaultValue: "Background refresh")
         }
     }
@@ -118,18 +118,20 @@ private struct CheckRow: View {
 
     var body: some View {
         let ink = theme.ink(.card)
+        let size: NLIconView.Size = iconWidth > 48 ? .large : .medium
         HStack(alignment: .firstTextBaseline, spacing: NLSpace.sm) {
             Group {
                 switch result {
                 case .checking: NLSpinner().foregroundStyle(ink.secondary)
-                case .fine: NLIconView(.check).foregroundStyle(ink.accent)
-                case .hint: NLIconView(.about).foregroundStyle(ink.secondary)
-                case .problem: NLIconView(.warning).foregroundStyle(ink.danger)
-                case .unknown: NLIconView(.more).foregroundStyle(ink.secondary)
+                case .fine: NLIconView(.check, size).foregroundStyle(ink.accent)
+                case .hint: NLIconView(.about, size).foregroundStyle(ink.secondary)
+                case .problem: NLIconView(.warning, size).foregroundStyle(ink.danger)
+                case .unknown: NLIconView(.more, size).foregroundStyle(ink.secondary)
                 }
             }
-            .frame(width: min(iconWidth, 48))
-            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
+            .frame(width: min(iconWidth, 60))
+            // Its middle at the middle of the first line's letters, at every size of text.
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + iconWidth * 0.23 }
             VStack(alignment: .leading, spacing: NLSpace.xs) {
                 VStack(alignment: .leading, spacing: 2) {
                     NLText(title, .body).foregroundStyle(result == .unknown ? ink.secondary : ink.text)

@@ -149,6 +149,7 @@ class MirrorService : Service() {
                 screenOff = screenOff,
                 soundOnly = soundOnly,
             )
+            if (!soundOnly) PcInput.sharingStarted(this, pc)
             if (soundOnly) {
                 scope.launch { startSound(core, pc) }
                 return START_NOT_STICKY
@@ -204,6 +205,7 @@ class MirrorService : Service() {
             screenOff = screenOff,
             soundOnly = soundOnly,
         )
+        if (!soundOnly) PcInput.sharingStarted(this, pc)
         granted.registerCallback(object : MediaProjection.Callback() {
             // The user stopped it (from the status bar, or by locking).
             override fun onStop() = main.post { stopSharing(MirrorEndReason.CAPTURE_ENDED) }.let {}
@@ -861,8 +863,10 @@ class MirrorService : Service() {
         }
 
         /** Whether [pcId] is being shown this phone's screen now, not only its sound. */
-        fun sharesScreenWith(pcId: String): Boolean =
-            _session.value.let { it.active && !it.soundOnly && it.pcId == pcId }
+        fun sharesScreenWith(pcId: String): Boolean = sharesScreenWith() == pcId
+
+        /** The PC that is being shown this phone's screen now, not only its sound. */
+        fun sharesScreenWith(): String? = _session.value.takeIf { it.active && !it.soundOnly }?.pcId
 
         /** The PC stopped watching. */
         fun stop(pcId: String) {

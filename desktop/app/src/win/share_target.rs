@@ -101,7 +101,7 @@ pub fn ensure_sparse_package(data_dir: PathBuf) {
     let Some(dir) = exe.parent().map(Path::to_path_buf) else { return };
     let Ok(manifest) = std::fs::read_to_string(dir.join("AppxManifest.xml")) else { return };
     let Some(name) = manifest_name(&manifest) else { return };
-    std::thread::spawn(move || {
+    nectarlink_core::threads::spawn("share-package", move || {
         // After the window: the prompt shouldn't be the first thing on screen.
         std::thread::sleep(std::time::Duration::from_secs(5));
         if registered(&name) {

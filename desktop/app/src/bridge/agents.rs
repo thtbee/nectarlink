@@ -35,6 +35,9 @@ pub mod qobject {
         #[qproperty(QString, devices)]
         /// Recent activity, newest first, as JSON.
         #[qproperty(QString, activity)]
+        /// The folders agents may send files from without asking, as JSON:
+        /// `[{ path, name }]`, `name` being the path as it's shown.
+        #[qproperty(QString, send_folders, cxx_name = "sendFolders")]
         /// The confirmation waiting for the user, as JSON, or "".
         #[qproperty(QString, confirmation)]
         /// The port agents connect to, or 0 while agent access is off.
@@ -99,6 +102,15 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "allowDevice"]
         fn allow_device(self: &Agents, id: &QString, device: &QString, allowed: bool);
+        /// Lets every agent that may send files send from the folder at `path`
+        /// without asking. The app says so when it can't be one.
+        #[qinvokable]
+        #[cxx_name = "addSendFolder"]
+        fn add_send_folder(self: &Agents, path: &QString);
+        /// Takes a folder off that list, by its `path` there.
+        #[qinvokable]
+        #[cxx_name = "removeSendFolder"]
+        fn remove_send_folder(self: &Agents, path: &QString);
     }
 }
 
@@ -107,6 +119,7 @@ pub struct AgentsRust {
     clients: QString,
     devices: QString,
     activity: QString,
+    send_folders: QString,
     confirmation: QString,
     port: i32,
 }
@@ -156,7 +169,9 @@ fn read_lists() {
         paired().into_iter().map(|(id, name)| json!({ "id": id, "name": name })).collect::<Vec<_>>(),
     )
     .to_string();
+    let folders = folders_json(&crate::agents::send_folders()).to_string();
     let _ = qt.queue(move |mut object| {
+        object.as_mut().set_send_folders(QString::from(&folders));
         object.as_mut().set_clients(QString::from(&clients));
         object.as_mut().set_devices(QString::from(&devices));
         object.as_mut().set_activity(QString::from(&activity));
@@ -172,6 +187,11 @@ fn paired() -> Vec<(String, String)> {
             .map(|d| (d.id.to_string(), s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
             .collect()
     })
+}
+
+fn folders_json(folders: &[std::path::PathBuf]) -> Value {
+    let folder = |path: &std::path::PathBuf| json!({ "path": path.to_string_lossy(), "name": nectarlink_actions::folders::shown(path) });
+    Value::Array(folders.iter().map(folder).collect())
 }
 
 fn client_json(c: &nectarlink_actions::Client) -> Value {
@@ -297,6 +317,17 @@ impl qobject::Agents {
         });
     }
 
+    pub fn add_send_folder(&self, path: &QString) {
+        let path = String::from(path);
+        if !path.is_empty() {
+            crate::agents::add_send_folder(std::path::Path::new(&path));
+        }
+    }
+
+    pub fn remove_send_folder(&self, path: &QString) {
+        crate::agents::remove_send_folder(std::path::Path::new(&String::from(path)));
+    }
+
     pub fn add_agent(&self, label: &QString, name: &QString, kind: &QString, preset: &QString) -> QString {
         let grants = match String::from(preset).as_str() {
             "everyday" => nectarlink_actions::preset_everyday(),
@@ -363,7 +394,7 @@ fn confirmation_json(r: &nectarlink_actions::ConfirmRequest) -> Value {
     json!({
         "id": r.id, "client": r.client, "action": r.action, "title": r.title, "device": r.device,
         "target": lines(&r.target), "details": lines(&r.details),
-        "canRemember": r.can_remember,
+        "canRemember": r.can_remember, "outside": r.outside,
     })
 }
 
@@ -555,6 +586,34 @@ mod tests {
         assert!(!c.remembered.contains("files.send"));
         assert!(c.remembered.contains("phone.settings_set"), "other areas keep theirs");
         assert_eq!(c.grants, nectarlink_actions::preset_everyday());
+    }
+
+    #[test]
+    fn a_folder_is_shown_as_people_write_it_and_removed_as_its_kept() {
+        let folders = folders_json(&[r"\\?\C:\Users\me\Reports".into(), "/home/me/Reports".into()]);
+        assert_eq!(folders[0]["name"], r"C:\Users\me\Reports");
+        assert_eq!(folders[0]["path"], r"\\?\C:\Users\me\Reports");
+        assert_eq!(folders[1]["name"], "/home/me/Reports");
+    }
+
+    #[test]
+    fn the_window_says_when_files_come_from_outside_the_folders() {
+        let request = nectarlink_actions::ConfirmRequest {
+            id: "cf_1".into(),
+            client: "Helper".into(),
+            action: "files.send".into(),
+            title: "Send files to a device".into(),
+            device: None,
+            target: vec![("file".into(), "a.pdf".into())],
+            details: Vec::new(),
+            can_remember: true,
+            outside: true,
+        };
+        let json = confirmation_json(&request);
+        assert_eq!((&json["outside"], &json["canRemember"]), (&json!(true), &json!(true)));
+        // What stands for a whole folder is translated by its exact words.
+        let words = include_str!("../../qml/components/AgentWords.qml");
+        assert!(words.contains(&format!("\"{}\"", nectarlink_actions::folders::WHOLE_FOLDER)));
     }
 
     #[test]

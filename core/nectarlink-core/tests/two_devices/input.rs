@@ -250,6 +250,10 @@ async fn the_pcs_mouse_goes_over_to_a_phone_that_takes_it() {
     assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.5).await, Err(Error::Unsupported)));
     *phone.platform.pointer_enter_error.lock().unwrap() = None;
     assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 2.0).await, Err(Error::Protocol(_))));
+    // It couldn't read an edge from after its time, so it isn't sent one.
+    for edge in [PointerEdge::Top, PointerEdge::Bottom] {
+        assert!(matches!(pc.node.pointer_enter(phone_id, edge, 0.5).await, Err(Error::Unsupported)));
+    }
 
     pc.node.pointer_move(phone_id, PointerMove { dx: 10, dy: -4, buttons: 0, wheel: 0 }).await.unwrap();
     pc.node.pointer_move(phone_id, PointerMove { dx: 0, dy: 0, buttons: 1, wheel: 0 }).await.unwrap();
@@ -691,4 +695,48 @@ async fn the_magnifier_steps_reach_a_pc_that_offers_it_and_one_that_cannot_says_
     pc.node.set_device_toggle(phone_id, "remote_input", false).unwrap();
     assert!(matches!(phone.node.remote_input(pc_id, zoom_in).await, Err(Error::Denied)));
     assert_eq!(pc.platform.remote_inputs.lock().unwrap().len(), 3);
+}
+
+/// A PC with its phone above it: the mouse comes in at the phone's bottom edge.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_mouse_goes_over_at_a_level_edge_to_a_device_that_takes_it_there() {
+    use nectarlink_core::{MIRROR_POINTER, MIRROR_POINTER_EDGES, MIRROR_VIEW, PointerEdge};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_VIEW]).await;
+    let mut above =
+        device_with("Laptop", DeviceKind::Laptop, &[MIRROR_VIEW, MIRROR_POINTER, MIRROR_POINTER_EDGES]).await;
+    pair_qr(&mut pc, &mut above).await;
+    let above_id = above.node.device_id();
+    above.node.set_device_toggle(pc.node.device_id(), "remote_input", true).unwrap();
+    for edge in [PointerEdge::Bottom, PointerEdge::Top] {
+        pc.node.pointer_enter(above_id, edge, 0.25).await.unwrap();
+    }
+    assert_eq!(
+        *above.platform.mirror_asks.lock().unwrap(),
+        ["pointer in Bottom 0.25", "pointer in Top 0.25"]
+    );
+}
+
+/// Keys by position (#1450) reach a PC that offers it, and one from before it
+/// isn't sent any: typing there goes as text.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_goes_by_its_position_only_to_a_pc_that_offers_it() {
+    use nectarlink_core::{INPUT_INJECT, INPUT_POSITIONS, KeyMod, RemoteInput};
+    let press = RemoteInput::Press { at: 0x1E, mods: vec![KeyMod::Shift], altgr: false, caps: true };
+    for offers in [false, true] {
+        let mut pc = device_with("Laptop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+        let caps: &[&str] = if offers { &[INPUT_INJECT, INPUT_POSITIONS] } else { &[INPUT_INJECT] };
+        let mut other = device_with("Desktop", DeviceKind::Desktop, caps).await;
+        pair_qr(&mut pc, &mut other).await;
+        let other_id = other.node.device_id();
+        other.node.set_device_toggle(pc.node.device_id(), "remote_input", true).unwrap();
+        assert_eq!(pc.node.peer_offers(other_id, INPUT_POSITIONS), offers);
+        let sent = with_timeout("press", pc.node.remote_input(other_id, press.clone())).await;
+        if offers {
+            sent.unwrap();
+            assert_eq!(*other.platform.remote_inputs.lock().unwrap(), std::slice::from_ref(&press));
+        } else {
+            assert!(matches!(sent, Err(Error::Unsupported)));
+            assert!(other.platform.remote_inputs.lock().unwrap().is_empty());
+        }
+    }
 }

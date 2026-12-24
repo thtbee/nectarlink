@@ -119,6 +119,7 @@ object NectarIcons {
     @DrawableRes val ZoomIn: Int = R.drawable.ic_zoom_in
     @DrawableRes val ZoomOut: Int = R.drawable.ic_zoom_out
     @DrawableRes val MagnifierOff: Int = R.drawable.ic_search_off
+    @DrawableRes val Touchpad: Int = R.drawable.ic_trackpad_input
     @DrawableRes val TouchApp: Int = R.drawable.ic_touch_app
     @DrawableRes val MouseCursorFilled: Int = R.drawable.ic_mouse_cursor_filled
     @DrawableRes val LeftClick: Int = R.drawable.ic_left_click
@@ -289,6 +290,7 @@ object NectarIcons {
         "zoom_in" -> ZoomIn
         "zoom_out" -> ZoomOut
         "magnifier_off" -> MagnifierOff
+        "touchpad" -> Touchpad
         else -> Power
     }
 }

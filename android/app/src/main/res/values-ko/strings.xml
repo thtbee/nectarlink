@@ -146,7 +146,7 @@
     <string name="elevated_shizuku_waiting">Shizuku를 기다리는 중입니다. Shizuku 앱에서 Shizuku를 시작한 다음 NectarLink를 여세요.</string>
     <string name="elevated_shizuku_not_running">Shizuku가 실행되고 있지 않습니다. Shizuku 앱에서 시작한 다음 다시 시도하세요.</string>
     <string name="elevated_shizuku_denied">Shizuku에서 NectarLink를 허용하지 않았습니다. Shizuku에서 허용하고(오래된 버전이면 Shizuku를 업데이트하고) 다시 시도하세요.</string>
-    <string name="elevated_shizuku_root">Shizuku가 Root 권한으로 실행 중인데, Elevated는 도우미를 셸 사용자로만 시작합니다. 대신 무선 디버깅으로 Shizuku를 시작하거나 Root를 사용하세요.</string>
+    <string name="elevated_shizuku_root">Shizuku가 Root 권한으로 실행 중이지만, 거기서 Elevated 도우미를 셸 사용자로 시작하지 못했습니다. 도우미는 셸 사용자로만 실행됩니다. 대신 무선 디버깅으로 Shizuku를 시작하거나 Root를 사용하세요.</string>
     <string name="elevated_open_shizuku">Shizuku 열기</string>
     <string name="elevated_turn_off">끄기</string>
     <string name="elevated_try_again">다시 시도</string>
@@ -187,8 +187,9 @@
     <string name="app_windows_text">%1$s에 표시됩니다. 앱은 화면에 표시된 내용과 함께 이 휴대폰에서 실행됩니다.</string>
     <string name="app_window_ask_title">%1$s에서 %2$s을(를) 열려고 합니다</string>
     <string name="app_window_ask_text">탭하면 PC의 창에 표시됩니다.</string>
-    <string name="pc_input_own_screen">NectarLink 자체 화면은 휴대폰에서 탭할 때만 반응합니다. 뒤로 또는 홈을 누르면 나갈 수 있습니다.</string>
-    <string name="pc_input_answer_here">휴대폰에서 직접 탭하세요.</string>
+    <string name="pc_input_own_screen">여기는 휴대폰이나 USB 디버깅이 허용된 PC에서만 탭할 수 있습니다.</string>
+    <string name="pc_input_answer_here">휴대폰이나 USB 디버깅이 허용된 PC에서 탭하세요.</string>
+    <string name="pc_own_screens_note">이 휴대폰의 NectarLink 자체 화면과 질문은 이 PC가 케이블이나 무선 디버깅으로 휴대폰에 USB 디버깅 접근 권한을 가진 동안에만 PC의 탭을 받습니다. 휴대폰 화면이 깨졌을 때 유용하며, 여기서 따로 탭할 것은 없습니다.</string>
     <string name="app_window_locked">휴대폰이 잠겨 있습니다. 잠금을 해제한 다음 앱을 다시 여세요.</string>
     <string name="action_close_all">모두 닫기</string>
     <string name="sms_title">PC에서 문자 메시지</string>
@@ -542,6 +543,10 @@
     <string name="remote_scroll_strip">스크롤 휠: 위아래로 드래그하여 PC에서 스크롤</string>
     <string name="remote_scroll_up">위로 스크롤</string>
     <string name="remote_scroll_down">아래로 스크롤</string>
+    <string name="remote_pointer_left">포인터를 왼쪽으로 이동</string>
+    <string name="remote_pointer_right">포인터를 오른쪽으로 이동</string>
+    <string name="remote_pointer_up">포인터를 위로 이동</string>
+    <string name="remote_pointer_down">포인터를 아래로 이동</string>
     <string name="remote_left_click">왼쪽</string>
     <string name="remote_right_click">오른쪽</string>
     <string name="remote_middle_click">가운데</string>
@@ -715,6 +720,7 @@
     <string name="deck_commands_denied_title">%1$s에서 명령 허용</string>
     <string name="deck_commands_denied_text">이 휴대폰에서 셸 명령을 실행하려면 %1$s의 NectarLink › 설정 › 제어에서 이 휴대폰의 “Deck 셸 명령 실행”을 켜세요.</string>
     <string name="deck_hint">%1$s의 Deck에서 타일을 사용자 지정하세요</string>
+    <string name="deck_touchpad_close">터치패드 닫기</string>
     <string name="pc_audio_volume">음량</string>
     <string name="pc_audio_mute">음소거</string>
     <string name="pc_audio_unmute">음소거 해제</string>
@@ -1582,6 +1588,7 @@
     <string name="guide_deck_phone_1">홈의 제어에서 Deck을 탭한 다음 타일을 탭해 해당 작업을 실행하세요.</string>
     <string name="guide_deck_pc_1">PC의 NectarLink에서 Deck 페이지와 타일을 사용자 지정하세요.</string>
     <string name="guide_deck_opt_1">전체 화면: Deck 그리드를 휴대폰 화면 전체로 확장합니다.</string>
+    <string name="guide_deck_opt_2">터치패드 타일: Deck 위에 작은 터치패드를 열어 빠르게 움직이거나 클릭합니다. PC의 Deck에서 추가하세요.</string>
     <string name="guide_deck_privacy">Deck 레이아웃과 시스템 통계는 휴대폰과 페어링된 PC 사이에서만 주고받습니다.</string>
     <string name="guide_deck_limits">셸 명령 타일을 사용하려면 PC의 설정 › 제어에서 이 휴대폰에 대해 Deck 셸 명령 실행을 켜야 합니다.</string>
 
@@ -1942,6 +1949,9 @@
     <string name="pc_battery_low_text">%1$d%% 남았습니다. 곧 충전하세요.</string>
     <string name="device_battery_full_title">%1$s 충전 완료</string>
     <string name="device_battery_full_text">충전기를 분리해도 됩니다.</string>
+    <string name="device_battery_alerts_title">다른 기기의 배터리 알림</string>
+    <string name="device_battery_alerts_hint">페어링한 PC, 휴대폰 또는 태블릿의 배터리가 부족하거나 완전히 충전되면 이 휴대폰에 표시합니다.</string>
+    <string name="device_battery_alerts_blocked">Android 설정에서 꺼져 있어 표시할 수 없습니다.</string>
     <string name="battery_limits_title">배터리 한도 알림</string>
     <string name="battery_limits_hint">충전기를 분리하거나 연결하라고 알려 줍니다. Android에서는 앱이 충전을 중지할 수 없습니다.</string>
     <string name="battery_limits_upper">분리 알림</string>

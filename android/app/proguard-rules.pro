@@ -42,6 +42,10 @@
 -keep class app.nectarlink.android.elevated.PanelProbe {
     public static void main(java.lang.String[]);
 }
+# Becomes the shell user where Shizuku runs as root (RootToShell.kt), started the same way.
+-keep class app.nectarlink.android.elevated.ShellUser {
+    public static void main(java.lang.String[]);
+}
 # Shizuku creates the Elevated service by name, with a Context (ShizukuShell.kt).
 -keep class app.nectarlink.android.elevated.ShizukuShell {
     public <init>(android.content.Context);

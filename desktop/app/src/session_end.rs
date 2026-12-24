@@ -8,7 +8,7 @@
 #![cfg_attr(target_os = "macos", allow(dead_code))]
 
 use std::{
-    sync::mpsc,
+    sync::{Arc, Mutex, mpsc},
     time::{Duration, Instant},
 };
 
@@ -48,22 +48,32 @@ pub fn save() {
     });
     let ms = started.elapsed().as_millis() as u64;
     match saved {
-        Some(true) => tracing::info!(ms, "saved before the session ends"),
-        _ => tracing::warn!(ms, "not everything was saved before the session ends"),
+        Some(true) => tracing::info!(ms, "saved before the app ends"),
+        _ => tracing::warn!(ms, "not everything was saved before the app ends"),
     }
 }
 
+fn take<J>(job: &Mutex<Option<J>>) -> Option<J> {
+    job.lock().unwrap_or_else(|e| e.into_inner()).take()
+}
+
 /// What `job` gives, or `None` when it takes longer than `limit`: it goes on
-/// by itself then, for as long as the program lives.
+/// by itself then, for as long as the program lives. When the system won't start
+/// a thread it runs here, without the limit, rather than not at all.
 fn within<T: Send + 'static>(limit: Duration, job: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     let (done, result) = mpsc::channel();
-    std::thread::Builder::new()
-        .name("session-end".into())
-        .spawn(move || {
+    // Shared, as a thread that can't be started takes what it was given with it.
+    let job = Arc::new(Mutex::new(Some(job)));
+    let theirs = Arc::clone(&job);
+    let started = std::thread::Builder::new().name("session-end".into()).spawn(move || {
+        if let Some(job) = take(&theirs) {
             let _ = done.send(job());
-        })
-        .ok()?;
-    result.recv_timeout(limit).ok()
+        }
+    });
+    match started {
+        Ok(_) => result.recv_timeout(limit).ok(),
+        Err(_) => take(&job).map(|job| job()),
+    }
 }
 
 #[cfg(test)]

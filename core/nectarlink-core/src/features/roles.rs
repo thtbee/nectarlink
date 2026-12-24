@@ -43,6 +43,7 @@ const PHONE_TO_PC: &[&str] = &[
     types::DECK_IMAGE,
     types::LINUX_UNLOCK_FROM_PHONE,
     types::MIRROR_VIEW_ASK,
+    types::ADB_PROVE,
     types::DOORBELL_SETUP,
     types::DOORBELL_FORGET,
     types::DOORBELL_VISIT,

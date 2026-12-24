@@ -7,6 +7,8 @@
 //! `docs/architecture/core-api.md` for the design.
 
 mod actions;
+#[cfg_attr(not(feature = "adb"), allow(dead_code, unused_imports))]
+mod adb_proof;
 pub mod backup;
 pub mod beacon;
 pub mod bluetooth;
@@ -196,10 +198,10 @@ pub use nectarlink_protocol::{
             NOTICE_SCREEN_LIT_HERE as MIRROR_NOTICE_SCREEN_LIT_HERE,
             NOTIFICATION_LINK as MIRROR_NOTIFICATION_LINK, OPUS as MIRROR_OPUS,
             OPUS_RATE as MIRROR_OPUS_RATE, PCM as MIRROR_PCM, PEN as MIRROR_PEN, POINTER as MIRROR_POINTER,
-            RESIZE_DPI as MIRROR_RESIZE_DPI, SCREEN as MIRROR_SCREEN, SCREEN_PICKUP as MIRROR_SCREEN_PICKUP,
-            SOUND as MIRROR_SOUND, TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
-            VIEW_ASK as MIRROR_VIEW_ASK, VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME,
-            WINDOWS as MIRROR_WINDOWS,
+            POINTER_EDGES as MIRROR_POINTER_EDGES, RESIZE_DPI as MIRROR_RESIZE_DPI, SCREEN as MIRROR_SCREEN,
+            SCREEN_PICKUP as MIRROR_SCREEN_PICKUP, SOUND as MIRROR_SOUND, TOUCH_MULTI as MIRROR_TOUCH_MULTI,
+            VIEW as MIRROR_VIEW, VIEW_ASK as MIRROR_VIEW_ASK, VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY,
+            VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
@@ -255,8 +257,9 @@ pub use proximity::{
 };
 pub use remote::{
     ACCESSIBILITY_REQUIRED, ButtonAction, ERR_ACCESSIBILITY_REQUIRED, INPUT_GAMEPAD, INPUT_GESTURES,
-    INPUT_INJECT, INPUT_MAGNIFIER, KeyMod, MAGNIFIER_UNAVAILABLE, MagnifyAction, MouseButton,
-    PAD_DRIVER_MISSING, PadState, RemoteInput, SlideAction, TouchGesture, remote_keys,
+    INPUT_INJECT, INPUT_MAGNIFIER, INPUT_POSITIONS, KeyMod, MAGNIFIER_UNAVAILABLE, MagnifyAction,
+    MouseButton, PAD_DRIVER_MISSING, PadState, RemoteInput, SlideAction, TouchGesture, key_positions,
+    remote_keys,
 };
 pub use resync::Resync;
 pub use session::is_lan_ip;

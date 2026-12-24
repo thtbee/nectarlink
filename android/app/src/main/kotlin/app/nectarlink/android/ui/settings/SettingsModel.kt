@@ -273,6 +273,7 @@ internal enum class SettingRow(
     HIDE_RECENTS("bat.recents", sec(SettingsSection.BATTERY), R.string.settings_hide_from_recents, R.string.settings_hide_from_recents_hint),
     COMPANION("bat.companion", sec(SettingsSection.BATTERY), R.string.companion_wake_title, R.string.companion_wake_off, "Bluetooth"),
     BATTERY_LIMITS("bat.limits", sec(SettingsSection.BATTERY), R.string.battery_limits_title, R.string.battery_limits_hint),
+    DEVICE_BATTERY("bat.devices", sec(SettingsSection.BATTERY), R.string.device_battery_alerts_title, R.string.device_battery_alerts_hint),
 
     // Appearance
     LANGUAGE("app.lang", sec(SettingsSection.APPEARANCE), R.string.settings_language, gate = RowGate.LANGUAGE),

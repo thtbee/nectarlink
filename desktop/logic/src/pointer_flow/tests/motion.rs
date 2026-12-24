@@ -81,15 +81,15 @@ fn the_mouse_comes_back_at_the_height_it_left_the_phone_at() {
     // edge is 10% down the screen's, not the middle of the screen.
     let mut on = OnPhone::new(phone(), PointerEdge::Right, 0.5);
     on.resync(PointerAt { x: 1079.0, y: 239.9 });
-    assert_eq!(at_fraction(on.height_fraction(), 0, 1080), 108);
+    assert_eq!(at_fraction(on.along_fraction(), 0, 1080), 108);
     on.resync(PointerAt { x: 1079.0, y: 2399.0 });
-    assert_eq!(at_fraction(on.height_fraction(), 0, 1080), 1079);
+    assert_eq!(at_fraction(on.along_fraction(), 0, 1080), 1079);
     // On a second screen below the first.
     on.resync(PointerAt { x: 1079.0, y: 1199.5 });
-    assert_eq!(at_fraction(on.height_fraction(), 1080, 2520), 1800);
+    assert_eq!(at_fraction(on.along_fraction(), 1080, 2520), 1800);
     // And in, at the height it left the PC.
     let on = OnPhone::new(phone(), PointerEdge::Right, fraction(108, 0, 1080));
-    assert!((on.height_fraction() - 0.1).abs() < 0.001);
+    assert!((on.along_fraction() - 0.1).abs() < 0.001);
 }
 
 #[test]
@@ -211,14 +211,14 @@ fn a_phone_that_doesnt_answer_gives_the_mouse_back() {
 #[test]
 fn the_phones_pointer_moves_the_pcs_pixels_in_whole_counts() {
     let mut on = OnPhone::new(phone(), PointerEdge::Left, 0.5);
-    assert_eq!(on.height_fraction(), 0.5);
+    assert_eq!(on.along_fraction(), 0.5);
     // 3 pixels at 2 a count: 1 count now, the half kept.
     assert_eq!(on.moved(3, 0, 0), Step { dx: 1, dy: 0, pushing_out: false });
     assert_eq!(on.moved(1, 0, 0), Step { dx: 1, dy: 0, pushing_out: false });
     assert_eq!(on.moved(0, -5, 0), Step { dx: 0, dy: -2, pushing_out: false });
     // Far down stays on the screen.
     on.moved(0, 100_000, 0);
-    assert_eq!(on.height_fraction(), 1.0);
+    assert_eq!(on.along_fraction(), 1.0);
 }
 
 #[test]
@@ -281,6 +281,7 @@ fn the_mouse_speed_is_measured_over_its_last_moves() {
 /// pointer is, and Android speeds the pointer up with how fast the moves
 /// reach it.
 struct Android13 {
+    /// Where it is across the edge facing the PC, and how far that goes.
     x: f32,
     width: f32,
     scale: f32,
@@ -293,10 +294,10 @@ struct Android13 {
 
 impl Android13 {
     fn new(screen: PointerScreen, side: Side, seen: f32) -> Self {
-        let width = screen.width as f32;
+        let width = if side.is_level() { screen.height } else { screen.width } as f32;
         let x = match side.phone_edge() {
-            PointerEdge::Left => 0.0,
-            PointerEdge::Right => width - 1.0,
+            PointerEdge::Left | PointerEdge::Top => 0.0,
+            PointerEdge::Right | PointerEdge::Bottom => width - 1.0,
         };
         Android13 { x, width, scale: screen.scale, speed: Speed::default(), seen }
     }
@@ -311,8 +312,8 @@ impl Android13 {
     /// How far the pointer is from the edge facing the PC.
     fn distance_to_exit(&self, side: Side) -> f32 {
         match side.phone_edge() {
-            PointerEdge::Left => self.x,
-            PointerEdge::Right => self.width - 1.0 - self.x,
+            PointerEdge::Left | PointerEdge::Top => self.x,
+            PointerEdge::Right | PointerEdge::Bottom => self.width - 1.0 - self.x,
         }
     }
 }
@@ -340,14 +341,15 @@ impl Hand {
     /// say. After how many moves the mouse came back, if it did, which
     /// it may only with the phone's pointer at the edge facing the PC.
     fn towards_pc(&mut self, px: i32, steps: usize) -> Option<usize> {
-        let dx = match self.side {
-            Side::Right => -px,
-            Side::Left => px,
+        let (dx, dy) = match self.side {
+            Side::Right => (-px, 0),
+            Side::Left => (px, 0),
+            Side::Top => (0, px),
         };
         for i in 1..=steps {
             self.ms = self.ms.wrapping_add(8);
-            let step = self.on.moved(dx, 0, self.ms);
-            self.phone.counts(step.dx, dx.unsigned_abs() as f32, self.ms);
+            let step = self.on.moved(dx, dy, self.ms);
+            self.phone.counts(step.dx + step.dy, px.unsigned_abs() as f32, self.ms);
             let off = self.phone.distance_to_exit(self.side);
             assert!(self.on.reach + 0.5 >= off, "the pointer is {off} px out, past {}", self.on.reach);
             if step.pushing_out && self.on.answered(Answer::CantSay) == Report::AtExit {
@@ -403,7 +405,7 @@ fn on_android_13_the_mouse_comes_back_only_once_the_pointer_is_at_the_edge() {
     for (width, height) in screens {
         for scale in scales {
             for pc in pc_scales {
-                for side in [Side::Left, Side::Right] {
+                for side in [Side::Left, Side::Right, Side::Top] {
                     for seen in [0.5, 1.0, 3.0] {
                         let screen = PointerScreen { width, height, scale };
                         let mut hand = Hand::new(screen, side, seen);
@@ -456,4 +458,51 @@ fn a_page_is_most_of_the_screen_at_the_pointer() {
         assert!((1.0..=20.0).contains(&notches(width, height, true)), "{width}x{height}");
         assert!(page(width, height, true).is_valid(), "{width}x{height}");
     }
+}
+
+/// A phone above the PC (#1450): in at its bottom edge, and back over it.
+#[test]
+fn a_phone_above_the_pc_is_left_at_its_bottom_edge() {
+    let mut on = OnPhone::new(phone(), PointerEdge::Bottom, 0.25);
+    let (x, y) = on.position();
+    assert!((x - 269.75).abs() < 0.01 && y == 2399.0, "{x} {y}");
+    assert!((on.along_fraction() - 0.25).abs() < 0.001);
+    // Up and across, neither of which is the way back.
+    assert!(!on.moved(0, -400, 10).pushing_out);
+    assert!(!on.moved(200, 0, 100).pushing_out);
+    assert_eq!(on.reported(PointerAt { x: 470.0, y: 1999.0 }), Report::Elsewhere);
+    assert!(!on.at_exit(PointerAt { x: 0.0, y: 1200.0 }), "its left edge");
+    assert!(!on.at_exit(PointerAt { x: 540.0, y: 0.0 }), "its top edge");
+    // Down again: asked on the way, and back at the edge.
+    let mut step = on.moved(0, 0, 200);
+    for i in 0..60 {
+        step = on.moved(0, 10, 200 + i * 8);
+    }
+    assert!(step.pushing_out);
+    assert_eq!(on.reported(PointerAt { x: 540.0, y: 2399.0 }), Report::AtExit);
+    assert_eq!(at_fraction(on.along_fraction(), 0, 1920), 960, "as far along the PC's edge");
+    // A device below the PC, for whoever has its mouse there.
+    let on = OnPhone::new(phone(), PointerEdge::Top, 1.0);
+    assert_eq!(on.position(), (1079.0, 0.0));
+    assert!(on.at_exit(PointerAt { x: 3.0, y: 1.0 }));
+}
+
+/// Android 13 and older can't say where the pointer is: the count brings it
+/// back from the bottom edge too, and not before (#892).
+#[test]
+fn a_phone_above_that_cant_say_is_left_by_the_count() {
+    let mut on = OnPhone::new(phone(), PointerEdge::Bottom, 0.5).with_count_only();
+    let mut ms = 0;
+    let mut go = |on: &mut OnPhone, dy: i32, times: usize| {
+        (0..times)
+            .filter(|_| {
+                ms += 8;
+                on.moved(0, dy, ms).pushing_out
+            })
+            .count()
+    };
+    assert_eq!(go(&mut on, -2, 100), 0);
+    assert_eq!(go(&mut on, 2, 50), 0, "halfway back");
+    assert!(on.reach > 0.0);
+    assert!(go(&mut on, 2, 2000) > 0);
 }

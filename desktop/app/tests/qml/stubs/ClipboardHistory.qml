@@ -29,7 +29,10 @@ ListModel {
 
     function items() {
         const out = []
-        for (let i = 0; i < count; i++) {
+        // Not `count`: a binding would follow it, and see the list half filled. The
+        // real one changes only with `revision`.
+        const rows = rowCount()
+        for (let i = 0; i < rows; i++) {
             const r = get(i)
             out.push({
                 id: r.clipId, kind: r.kind, text: r.text, imageDataUrl: r.imageDataUrl,

@@ -93,18 +93,16 @@ impl Node {
     /// Elevated starting or stopping), and every call sent each PC the whole
     /// capability list and Deck.
     pub async fn update_power(&self, power: PowerLevel, extra_capabilities: Vec<String>) {
-        let caps = {
+        {
             let mut local = self.shared.local.write().unwrap_or_else(|e| e.into_inner());
             if local.power == power && local.extra_capabilities == extra_capabilities {
                 return;
             }
             local.power = power;
             local.extra_capabilities = extra_capabilities;
-            local.capabilities()
-        };
-        let update = HelloUpdate { power: Some(power), caps: Some(caps), ..Default::default() };
-        if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
-            self.shared.broadcast(env).await;
+        }
+        for session in self.shared.live_sessions() {
+            self.shared.send_capabilities(&session, Some(power)).await;
         }
         self.shared.refresh_all_capabilities();
         for session in self.shared.live_sessions() {

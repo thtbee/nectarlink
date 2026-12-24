@@ -10,6 +10,11 @@
   },
   "capabilities": [
     {
+      "id": "adb.proof",
+      "doc": "Shows a paired phone that it has debugging access to that phone over adb (`adb.prove`)",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
       "id": "addon.vcam",
       "doc": "The virtual camera add-on is installed",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
@@ -296,6 +301,11 @@
       "needed_by": ["input.magnifier: desktop"]
     },
     {
+      "id": "input.positions",
+      "doc": "With `input.inject`: types a key by where it is on the keyboard (`press`), so another PC's typing follows this one's own keyboard language",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
       "id": "link.open",
       "doc": "Opens web links sent to it",
       "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
@@ -452,6 +462,11 @@
     {
       "id": "mirror.pointer",
       "doc": "Phone: takes the PC's mouse over the edge of the PC's screen, with a pointer of its own. PC: takes another PC's mouse the same way (`pointer.*`)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "mirror.pointer.edges",
+      "doc": "With `mirror.pointer`: takes the PC's mouse at its top or bottom edge too, for a PC that has it above or below",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
     },
     {

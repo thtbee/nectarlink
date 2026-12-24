@@ -200,6 +200,14 @@ object Elevated {
         return false
     }
 
+    /**
+     * The PC's mouse can come in at the top or bottom edge too (#1450). The
+     * helper is this app's own and does; the system service is an app of its
+     * own that only knows the sides ([NectarlinkServiceContract.ALLOWED_POINTER_EDGES]).
+     */
+    val takesPointerAtAnyEdge: Boolean
+        get() = input != null && activeService(NectarlinkServiceContract.CAP_POINTER_FLOW) == null
+
     private fun activeService(requiredCapability: Long? = null): NectarlinkServiceClient? {
         val client = serviceClient?.takeIf { it.isConnected } ?: return null
         if (requiredCapability != null && serviceStatus?.hasCapability(requiredCapability) != true) return null
@@ -280,7 +288,7 @@ object Elevated {
      * Sets Elevated up through Shizuku, as the user asked: Shizuku asks once
      * whether NectarLink may use it, and from then on Elevated starts through
      * it whenever Shizuku runs. The helper runs as the shell user, as through
-     * Wireless debugging; a Shizuku running as root isn't used.
+     * Wireless debugging, also when Shizuku runs as root ([RootToShell]).
      */
     suspend fun setUpWithShizuku(): Boolean = withContext(Dispatchers.IO) {
         if (!consented()) return@withContext false
@@ -983,7 +991,7 @@ object Elevated {
     /**
      * Starts [InputServer] through Shizuku ([ShizukuElevated]). Leaves the
      * state saying why when it can't: Shizuku not running (it waits for it),
-     * not allowed, or running as root.
+     * not allowed, or running as root with no way to the shell user from there.
      */
     private suspend fun tryStartWithShizukuLocked(): Boolean {
         if (reconnectToKeptHelperLocked(METHOD_SHIZUKU)) return true
@@ -1002,6 +1010,7 @@ object Elevated {
             shizukuActive = true
             connectSocketLocked(port, token)
             keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token), METHOD_SHIZUKU)
+            ShizukuElevated.helperReached()
             Log.i(TAG, "started through Shizuku")
             true
         }.getOrElse {
@@ -1999,8 +2008,8 @@ object Elevated {
     data class PointerInfo(val width: Int, val height: Int, val scale: Float)
 
     /**
-     * Starts the PC's mouse here: the pointer shows at the [edge] ("left" or
-     * "right") it came in from, [y] (0 to 1) down. Null without Elevated or
+     * Starts the PC's mouse here: the pointer shows at the [edge] ([FacingEdge])
+     * it came in from, [y] (0 to 1) of the way along it. Null without Elevated or
      * when it couldn't start. Can take a second the first time; not on the main thread.
      */
     fun pointerStart(edge: String, y: Float): PointerInfo? {
