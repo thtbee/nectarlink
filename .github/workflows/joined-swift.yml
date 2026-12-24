@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Joined Swift
+# Temporary, never merged.
+on:
+  push:
+    branches: [ios/w61-joined-swift]
+permissions:
+  contents: read
+concurrency:
+  group: joined-swift
+  cancel-in-progress: true
+jobs:
+  # The iPhone's Swift, without a Mac: all of it is parsed, and the doorbell's logic is
+  # compiled and tested with stand-ins for Apple's frameworks.
+  swift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: find ios -name '*.swift' -print0 | xargs -0 -n 60 swiftc -frontend -parse -swift-version 6 -enable-bare-slash-regex
+      - run: |
+          rustup show active-toolchain || rustup toolchain install
+          cargo build --locked -p nectarlink-ffi --no-default-features --lib
+          cargo run --locked -p nectarlink-ffi --no-default-features --features bindgen --bin uniffi-bindgen -- \
+            generate --library target/debug/libnectarlink_ffi.so --language swift --out-dir target/debug/gen
+      - run: bash .github/ios-doorbell-check/run.sh target/debug/gen
