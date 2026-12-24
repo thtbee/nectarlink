@@ -144,9 +144,19 @@ final class MirrorPipeline: @unchecked Sendable {
             }
             try encoder?.encode(picture, at: time, whole: wantsWhole)
             wantsWhole = false
+            letOut(time)
         } catch {
             Self.log.error("the screen can't be encoded: \(String(describing: error), privacy: .public)")
             end(.captureFailed)
+        }
+    }
+
+    /// Some encoders keep a picture until the next one comes. On a screen that stands still there
+    /// is none, and the PC would never see the last change.
+    private func letOut(_ time: CMTime) {
+        queue.asyncAfter(deadline: .now() + .milliseconds(60)) {
+            guard !self.isOver, self.latestTime == time else { return }
+            self.encoder?.finish()
         }
     }
 

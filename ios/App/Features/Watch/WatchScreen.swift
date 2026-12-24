@@ -187,8 +187,9 @@ private struct WatchStream: View {
         .onChange(of: [player?.title ?? "", String(player?.position ?? 0), String(player?.playing ?? true)]) { saidAt = .now }
         .onChange(of: player?.playing, initial: true) { _, isPlaying in window.isPlaying = isPlaying ?? true }
         .task(id: RunKey(isConnected: pc?.isConnected == true, isWanted: phase != .background || window.isOpen, core: model.node.map(ObjectIdentifier.init))) { await run() }
-        .task(id: [showsControls ? touched : .distantPast]) {
-            guard showsControls, !voiceOver, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+        // They stay until there's something to see.
+        .task(id: [showsControls && screen?.isShowing == true ? touched : .distantPast]) {
+            guard showsControls, screen?.isShowing == true, !voiceOver, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
             showsControls = false
         }
         .accessibilityAction(.escape, close)

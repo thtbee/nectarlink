@@ -323,6 +323,8 @@ struct PCScreenView: View {
             NLText(text, .footnote)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+                // It lies over the picture, so it doesn't grow to cover it.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .padding(.horizontal, NLSpace.sm)
                 .padding(.vertical, NLSpace.xs)
                 .background(.black.opacity(0.7), in: .rect(cornerRadius: 12))

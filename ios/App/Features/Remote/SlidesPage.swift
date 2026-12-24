@@ -43,10 +43,7 @@ struct SlidesPage: View {
     }
 
     private var show: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: NLSpace.xs) { showButtons }
-            VStack(spacing: NLSpace.xs) { showButtons }
-        }
+        NLWrap(.fills) { showButtons }
     }
 
     @ViewBuilder private var showButtons: some View {

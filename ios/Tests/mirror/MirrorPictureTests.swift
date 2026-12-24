@@ -39,9 +39,8 @@ struct MirrorPictureTests {
     @Test func wholePicturesAreAskedForTwiceASecondAtMost() {
         var asks = KeyframeAsks()
         let now = ContinuousClock.now
-        #expect(asks.take(at: now))
-        #expect(!asks.take(at: now + .milliseconds(499)))
-        #expect(asks.take(at: now + .milliseconds(500)))
+        let answers = [0, 499, 500, 999, 1000].map { asks.take(at: now + .milliseconds($0)) }
+        #expect(answers == [true, false, true, false, true])
     }
 
     @Test func lengthsBecomeStartCodes() {
@@ -83,12 +82,14 @@ struct MirrorPictureTests {
         return picture
     }
 
+    struct TimedOut: Error { let what: String }
+
     func wait(_ what: String, _ done: () -> Bool) async throws {
         for _ in 0..<500 {
             if done() { return }
             try await Task.sleep(for: .milliseconds(10))
         }
-        Issue.record("timed out: \(what)")
+        throw TimedOut(what: what)
     }
 
     @Test(.timeLimit(.minutes(1))) func aPCGetsTheFormatThenAWholePictureThenChanges() async throws {
