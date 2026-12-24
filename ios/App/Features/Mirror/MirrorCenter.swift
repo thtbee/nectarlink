@@ -66,7 +66,11 @@ final class MirrorCenter {
     }
 
     private static func system() -> any ScreenSource {
-        if #available(iOS 27, *) { SystemScreenSource() } else { NoScreenSource() }
+        // The simulator comes without ScreenCaptureKit.
+        #if canImport(ScreenCaptureKit)
+        if #available(iOS 27, *) { return SystemScreenSource() }
+        #endif
+        return NoScreenSource()
     }
 
     /// `openScreen` shows this iPhone's page about it for a PC, `notify` says that one asked

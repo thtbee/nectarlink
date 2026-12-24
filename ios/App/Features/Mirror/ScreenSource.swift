@@ -4,8 +4,10 @@ import CoreVideo
 import Foundation
 import ImageIO
 import NectarlinkCore
-import ScreenCaptureKit
 import os
+#if canImport(ScreenCaptureKit)
+import ScreenCaptureKit
+#endif
 
 /// Where the pictures come from: iOS's own screen capture, or a made-up one in tests.
 @MainActor
@@ -56,6 +58,7 @@ struct MirrorRequest: Equatable, Sendable {
     }
 }
 
+#if canImport(ScreenCaptureKit)
 /// ScreenCaptureKit, on iOS 27 and later. Apple's picker is always shown first, and iOS shows
 /// all the while that the screen is being shared.
 @available(iOS 27, *)
@@ -219,6 +222,7 @@ extension SystemScreenSource: SCContentSharingPickerObserver {
         choosing = nil
     }
 }
+#endif
 
 /// An iPhone before iOS 27: an app can't capture the whole screen by itself there.
 @MainActor

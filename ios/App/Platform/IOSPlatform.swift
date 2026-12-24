@@ -2,8 +2,10 @@
 import Foundation
 import NectarlinkCore
 import NectarlinkShared
-import ScreenCaptureKit
 import VideoToolbox
+#if canImport(ScreenCaptureKit)
+import ScreenCaptureKit
+#endif
 
 /// What the core asks of the iPhone. Whatever isn't here answers "can't", from the defaults
 /// in `Packages/NectarlinkCore`.
@@ -210,7 +212,10 @@ final class IOSPlatform: Platform {
 enum IOSCapabilities {
     /// Whether iOS lets the app share the whole screen: from iOS 27 on, where it's allowed.
     static var showsScreen: Bool {
-        if #available(iOS 27, *) { SCContentSharingPicker.shared.isAvailable } else { false }
+        #if canImport(ScreenCaptureKit)
+        if #available(iOS 27, *) { return SCContentSharingPicker.shared.isAvailable }
+        #endif
+        return false
     }
 
     static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false) -> [String] {
