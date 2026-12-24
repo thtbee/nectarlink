@@ -16,13 +16,12 @@ struct ScreenButtonsSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(shown, id: \.self) { button in line(button, tiles) }
+                    ForEach(shown, id: \.self) { button in line(button, tiles).nlListRow() }
                         .onMove { setup.buttons.move(fromOffsets: $0, toOffset: $1) }
                         .onDelete { setup.buttons.remove(atOffsets: $0) }
                 } header: {
                     NLSectionTitle(String(localized: "screen.buttons_shown", defaultValue: "Shown, in this order")).listRowInsets(.horizontal, 0)
                 }
-                .nlListRow()
                 let others = ScreenButton.ready.filter { !shown.contains($0) } + tiles.map { .deck($0.id) }.filter { !shown.contains($0) }
                 if !others.isEmpty {
                     Section {
@@ -36,11 +35,11 @@ struct ScreenButtonsSheet: View {
                                 .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
+                            .nlListRow()
                         }
                     } header: {
                         NLSectionTitle(String(localized: "screen.buttons_more", defaultValue: "More")).listRowInsets(.horizontal, 0)
                     }
-                    .nlListRow()
                 }
                 Section {
                     Toggle(isOn: $setup.hasTouchpad) {

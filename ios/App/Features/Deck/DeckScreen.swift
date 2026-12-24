@@ -245,6 +245,7 @@ struct ChoiceChip: View {
             NLText(title, .callout, isName: isName)
                 .foregroundStyle(isChosen ? theme.colors.onPrimary : theme.colors.text)
                 .padding(.horizontal, NLSpace.md - 2)
+                .padding(.vertical, NLSpace.xs)
                 .frame(minHeight: 36)
                 .background { shape.fill(isChosen ? theme.colors.primary : theme.colors.card) }
                 .overlay { if !isChosen { shape.strokeBorder(theme.colors.line, lineWidth: 1) } }

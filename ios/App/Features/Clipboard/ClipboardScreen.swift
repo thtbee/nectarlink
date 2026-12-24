@@ -19,7 +19,7 @@ struct ClipboardScreen: View {
     var body: some View {
         List {
             // In a section of its own: a card with all its corners, whatever comes after it.
-            if let pc = model.pc { Section { PasteCard(pc: pc) { message = NLMessage($0) }.listRowInsets(EdgeInsets()).nlListRow() } }
+            if let pc = model.pc { Section { PasteCard(pc: pc) { message = NLMessage($0) }.listRowInsets(EdgeInsets()).nlListRow() }.listSectionSpacing(NLSpace.md) }
             if isOff {
                 empty(String(localized: "clipboard.off", defaultValue: "Clipboard history is off.")) {
                     NLButton(String(localized: "clipboard.turn_on", defaultValue: "Turn on")) { turnOn() }
@@ -47,7 +47,7 @@ struct ClipboardScreen: View {
         }
         .nlList()
         .nlTitle(String(localized: "clipboard.title", defaultValue: "Clipboard history"))
-        .searchable(text: $search, prompt: Text(verbatim: String(localized: "history.search", defaultValue: "Search")))
+        .searches($search, if: clips?.isEmpty == false && !isOff)
         .toolbar {
             if clips?.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {

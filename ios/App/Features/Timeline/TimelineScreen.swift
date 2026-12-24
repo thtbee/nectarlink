@@ -25,7 +25,7 @@ struct TimelineScreen: View {
     var body: some View {
         List {
             // Over the list and not a row of it: a row cuts its corners round, and the first chip's with them.
-            Section {} header: { filters.textCase(nil) }
+            if !isBare { Section {} header: { filters.textCase(nil) } }
             if list.entries.isEmpty {
                 if let loaded = list.loaded {
                     NLEmpty(emptyText(loaded), icon: .timeline)
@@ -54,7 +54,7 @@ struct TimelineScreen: View {
         }
         .nlList()
         .nlTitle("Timeline")
-        .searchable(text: $list.filter.search, prompt: Text(verbatim: String(localized: "history.search", defaultValue: "Search")))
+        .searches($list.filter.search, if: !isBare)
         .toolbar {
             if list.entries.contains(where: { $0.kind != .message }) {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -76,6 +76,9 @@ struct TimelineScreen: View {
         .nlToast($message)
         .task(id: ReadKey(filter: list.filter, revision: model.timelineRevision)) { await list.read(page) }
     }
+
+    /// Nothing ever moved between the devices: then there's nothing to search or sort either.
+    private var isBare: Bool { list.entries.isEmpty && list.filter.isEverything && list.loaded?.isEverything != false }
 
     private var page: TimelineModel.Page {
         let model = model
@@ -257,5 +260,17 @@ struct TimelineScreen: View {
         let id = entry.id
         list.remove(id)
         Task { await model.perform { _ = try $0.deleteTimelineEntry(id: id) } }
+    }
+}
+
+extension View {
+    /// A search field over a list that has something in it.
+    @ViewBuilder
+    func searches(_ text: Binding<String>, if hasSomething: Bool) -> some View {
+        if hasSomething {
+            searchable(text: text, prompt: Text(verbatim: String(localized: "history.search", defaultValue: "Search")))
+        } else {
+            self
+        }
     }
 }
