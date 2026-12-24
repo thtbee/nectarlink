@@ -113,6 +113,19 @@ class CoreStateEventsTest {
         Event.MediaChanged(PC, emptyList()),
         Event.PhotoAdded(PC, "p1"),
         Event.PhotosChanged(PC),
+        // Only phones that say they show it hear of a PC's photo backup; this one doesn't.
+        Event.PhotoBackup(
+            PC,
+            app.nectarlink.core.PhotoBackup(
+                step = app.nectarlink.core.PhotoBackupStep.DONE,
+                videos = true,
+                left = 0u,
+                copied = 7u,
+                held = 0u,
+                finished = null,
+            ),
+        ),
+        Event.PhotoBackupSending(PC, 1uL, 2uL, false),
         Event.CallChanged(PC, "c1"),
         Event.CallLogChanged(PC),
         Event.ContactsChanged(PC),
@@ -192,7 +205,7 @@ class CoreStateEventsTest {
         val covered = (quiet + shown).map { it.javaClass.simpleName }
         assertEquals("each kind once", covered.size, covered.toSet().size)
         assertEquals(kinds, covered.toSet())
-        assertEquals(61, kinds.size)
+        assertEquals(63, kinds.size)
     }
 
     @Test
