@@ -542,103 +542,103 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink listens while you speak text for your PC."
+            "value" : "NectarLink listens while you dictate text, record a voice note, or use your iPhone as your PC's microphone."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يستمع NectarLink أثناء إملائك نصًا للكمبيوتر."
+            "value" : "يستمع NectarLink عندما تملي نصًا أو تسجل ملاحظة صوتية أو تستخدم الـ iPhone كميكروفون للكمبيوتر."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink hört zu, während du deinem PC Text diktierst."
+            "value" : "NectarLink hört zu, während du Text diktierst, eine Sprachnotiz aufnimmst oder dein iPhone als Mikrofon deines PCs verwendest."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink escucha mientras dictas texto para tu PC."
+            "value" : "NectarLink escucha mientras dictas texto, grabas una nota de voz o usas tu iPhone como micrófono de tu PC."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "وقتی متنی را برای کامپیوترتان می‌گویید، NectarLink گوش می‌دهد."
+            "value" : "وقتی متنی دیکته می‌کنید، یادداشت صوتی ضبط می‌کنید یا iPhone را میکروفون کامپیوترتان می‌کنید، NectarLink گوش می‌دهد."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink écoute pendant que vous dictez du texte à votre PC."
+            "value" : "NectarLink écoute quand vous dictez du texte, enregistrez une note vocale ou utilisez votre iPhone comme micro de votre PC."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink mendengarkan saat Anda mendiktekan teks untuk PC."
+            "value" : "NectarLink mendengarkan saat Anda mendikte teks, merekam catatan suara, atau memakai iPhone sebagai mikrofon PC."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PCへの音声入力中に、マイクで声を聞き取ります。"
+            "value" : "NectarLinkは、テキストの音声入力中、音声メモの録音中、iPhoneをPCのマイクとして使用中に音声を聞き取ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PC에 입력할 텍스트를 말하는 동안 마이크로 듣습니다."
+            "value" : "텍스트를 받아쓰거나 음성 메모를 녹음하거나 iPhone을 PC의 마이크로 사용할 때 NectarLink가 소리를 듣습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink słucha, gdy dyktujesz tekst na komputer."
+            "value" : "NectarLink słucha, gdy dyktujesz tekst, nagrywasz notatkę głosową lub używasz iPhone'a jako mikrofonu komputera."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O NectarLink escuta enquanto você dita texto para o seu PC."
+            "value" : "O NectarLink escuta enquanto você dita texto, grava uma nota de voz ou usa o iPhone como microfone do seu PC."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink слушает, пока вы диктуете текст для ПК."
+            "value" : "NectarLink слушает, когда вы диктуете текст, записываете голосовую заметку или используете iPhone как микрофон ПК."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink, bilgisayarınıza metin dikte ederken sizi dinler."
+            "value" : "NectarLink; metin yazdırırken, sesli not kaydederken veya iPhone'unuzu bilgisayarınızın mikrofonu olarak kullanırken dinler."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink слухає, поки ви диктуєте текст для ПК."
+            "value" : "NectarLink слухає, коли ви диктуєте текст, записуєте голосову нотатку або використовуєте iPhone як мікрофон ПК."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink nghe khi bạn đọc văn bản cho PC."
+            "value" : "NectarLink nghe khi bạn đọc văn bản, ghi âm ghi chú thoại hoặc dùng iPhone làm micrô của PC."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当你为电脑口述文字时，NectarLink会使用麦克风聆听。"
+            "value" : "当你听写文本、录制语音备忘或将iPhone用作电脑的麦克风时，NectarLink会收听声音。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當你為電腦口述文字時，NectarLink 會使用麥克風聆聽。"
+            "value" : "當你聽寫文字、錄製語音備忘或將 iPhone 用作電腦的麥克風時，NectarLink 會收聽聲音。"
           }
         }
       }

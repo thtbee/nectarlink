@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import LocalAuthentication
 import NectarlinkCore
+import Security
 import Synchronization
 import Testing
 @testable import NectarLink
@@ -14,6 +15,10 @@ final class FakeChip: UnlockChip {
     let keysMade = Box(0)
     /// The key no longer works, or iOS closes its question while it's used.
     let broken = Box(false), closes = Box(false)
+    /// What the Secure Enclave answers instead of using a key.
+    let answers = Box<NSError?>(nil)
+    /// iOS can't even read the key's blob.
+    let unreadable = Box(false)
 
     func biometry() -> Data? { faces.withLock { $0 } }
     func newWrappingKey() throws -> Data {
@@ -29,6 +34,7 @@ final class FakeChip: UnlockChip {
     }
 
     func unwrap(_ wrapped: Data, for account: Data, with key: Data, _ approval: UnlockApproval) throws -> Data {
+        if let error = answers.value { throw error }
         let key = try P256.KeyAgreement.PrivateKey(rawRepresentation: key)
         var recipient = try HPKE.Recipient(
             privateKey: key, ciphersuite: .P256_SHA256_AES_GCM_256, info: account, encapsulatedKey: Data(wrapped.dropFirst().prefix(65))
@@ -40,9 +46,13 @@ final class FakeChip: UnlockChip {
         keysMade.value += 1
         return P256.Signing.PrivateKey().rawRepresentation
     }
-    func publicKey(of key: Data) throws -> Data { try P256.Signing.PrivateKey(rawRepresentation: key).publicKey.x963Representation }
+    func publicKey(of key: Data) throws -> Data {
+        if unreadable.value { throw CocoaError(.coderInvalidValue) }
+        return try P256.Signing.PrivateKey(rawRepresentation: key).publicKey.x963Representation
+    }
     func sign(_ message: Data, with key: Data, _ approval: UnlockApproval) throws -> Data {
         if closes.value { throw LAError(.systemCancel) }
+        if let error = answers.value { throw error }
         if broken.value { throw CocoaError(.coderInvalidValue) }
         return try P256.Signing.PrivateKey(rawRepresentation: key).signature(for: message).derRepresentation
     }
@@ -235,6 +245,92 @@ struct UnlockTests {
             try await answering(.yes) { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
         }
         #expect(keys.records.all.count == 1)
+    }
+
+    private func status(_ code: OSStatus, under: NSError? = nil) -> NSError {
+        NSError(domain: NSOSStatusErrorDomain, code: Int(code), userInfo: under.map { [NSUnderlyingErrorKey: $0] } ?? [:])
+    }
+
+    /// The iPhone was locked between Face ID and the key: the key is as good as before.
+    @Test func aMomentThatPassesNeverCostsAKey() async throws {
+        let wrapped = try await enroll()
+        let point = try await enrollLinux()
+        let keys = keys, secret = secret
+        let outer = NSError(domain: "CryptoTokenKit", code: -3, userInfo: [NSUnderlyingErrorKey: status(errSecInteractionNotAllowed)])
+        for error in [status(errSecInteractionNotAllowed), status(errSecUserCanceled), outer] {
+            chip.answers.value = error
+            await #expect(throws: UnlockRefusal.Dismissed) {
+                try await answering(.yes) {
+                    try keys.unwrap(pc: "pc", pcName: "Studio PC", account: "S-1", accountName: "Alex", wrapped: wrapped)
+                }
+            }
+            await #expect(throws: UnlockRefusal.Dismissed) {
+                try await answering(.yes) { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
+            }
+            // The same while setting up again: "try again", and what was there stays.
+            await #expect(throws: UnlockRefusal.Dismissed) { _ = try await enrollLinux() }
+            await #expect(throws: UnlockRefusal.Dismissed) { _ = try await enroll() }
+        }
+        #expect(keys.records.all.count == 2 && told.value.isEmpty)
+        chip.answers.value = nil
+        let opened = try await answering(.yes) {
+            try keys.unwrap(pc: "pc", pcName: "Studio PC", account: "S-1", accountName: "Alex", wrapped: wrapped)
+        }
+        #expect(opened == secret)
+        #expect(try await enrollLinux() == point)
+    }
+
+    /// It may be how a key that's gone answers: the owner has to hear of it, not try for ever.
+    @Test func aFailedCheckAndOtherCodesStillMeanTheKeyIsGone() async throws {
+        let keys = keys
+        for error in [status(errSecAuthFailed), NSError(domain: "elsewhere", code: Int(errSecInteractionNotAllowed))] {
+            _ = try await enrollLinux()
+            told.value = []
+            chip.answers.value = error
+            await #expect(throws: UnlockRefusal.KeyGone) {
+                try await answering(.yes) { try keys.signLinux(pc: "pc", uid: 1000, transcript: Data([1]), isCancelled: { false }) }
+            }
+            #expect(keys.records.all.isEmpty)
+            try await eventually { told.value == [.missing] }
+            chip.answers.value = nil
+        }
+    }
+
+    /// Setting up again used to offer the same broken key each time.
+    @Test func settingUpAgainGetsPastABrokenKey() async throws {
+        let keys = keys
+        let first = try await enrollLinux()
+        chip.broken.value = true
+        await #expect(throws: UnlockRefusal.Unsupported) { _ = try await enrollLinux() }
+        #expect(keys.records.all.isEmpty)
+        chip.broken.value = false
+        let second = try await enrollLinux()
+        #expect(second != first)
+
+        // One that can't even be read fails before anybody is asked.
+        chip.unreadable.value = true
+        faceAsked.value = 0
+        await #expect(throws: UnlockRefusal.Unsupported) {
+            try await alone {
+                try keys.enrollLinux(pc: "pc", pcName: "Laptop", uid: 1000, accountName: "alex", within: .seconds(5), isCancelled: { false })
+            }
+        }
+        #expect(faceAsked.value == 0 && keys.records.all.isEmpty)
+        chip.unreadable.value = false
+        #expect(try await enrollLinux() != second)
+    }
+
+    /// A no while setting up again says nothing about the key either.
+    @Test func aNoWhileSettingUpAgainKeepsTheKey() async throws {
+        let keys = keys
+        _ = try await enrollLinux()
+        let before = keys.records.all
+        await #expect(throws: UnlockRefusal.Declined) {
+            try await answering(.no) {
+                try keys.enrollLinux(pc: "pc", pcName: "Laptop", uid: 1000, accountName: "alex", within: .seconds(60), isCancelled: { false })
+            }
+        }
+        #expect(keys.records.all == before)
     }
 
     /// Only Face ID or Touch ID: the iPhone's code never opens a PC.
