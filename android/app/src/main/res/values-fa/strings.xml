@@ -45,6 +45,7 @@
     <string name="pair_unreached_vpn">یک VPN روشن است. اگر باز هم نشد، موقع جفت کردن خاموشش کنید.</string>
     <string name="pair_open_wifi">تنظیمات وای‌فای</string>
     <string name="pair_failed_not_pairing">دستگاه دیگر آماده جفت شدن نیست. صفحه جفت‌سازی‌اش را باز کنید و دوباره امتحان کنید.</string>
+    <string name="pair_failed_too_old">نسخه NectarLink روی دستگاه دیگر خیلی قدیمی است. آنجا به‌روزش کنید و دوباره جفت کنید.</string>
     <string name="pair_failed_other">این کد جفت‌سازی NectarLink نیست، یا مشکلی پیش آمده است.</string>
     <string name="your_pc">کامپیوتر شما</string>
     <string name="camera_permission_needed">‏NectarLink برای اسکن کد جفت‌سازی به دوربین نیاز دارد. چیزی ضبط نمی‌شود.</string>

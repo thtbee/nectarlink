@@ -1365,7 +1365,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="310"/>
         <source>%1&apos;s apps stay on it</source>
-        <translation type="unfinished"></translation>
+        <translation>برنامه‌های %1 روی خودش می‌مانند</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="311"/>
@@ -1783,7 +1783,7 @@
     <message>
         <location filename="../qml/components/AutomationRuleEditor.qml" line="54"/>
         <source>An iPhone disconnects whenever NectarLink isn&apos;t open on it, so this rule doesn&apos;t run for it.</source>
-        <translation type="unfinished"></translation>
+        <translation>هر وقت NectarLink روی iPhone باز نباشد اتصالش قطع می‌شود، پس این قانون برایش اجرا نمی‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/AutomationRuleEditor.qml" line="81"/>
@@ -2582,7 +2582,7 @@
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="187"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s calls on this PC yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏NectarLink هنوز نمی‌تواند تماس‌های iPhone را روی این کامپیوتر نشان بدهد.</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="231"/>
@@ -2734,7 +2734,7 @@
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="569"/>
         <source>Choose a contact to see their numbers.</source>
-        <translation type="unfinished"></translation>
+        <translation>برای دیدن شماره‌ها یک مخاطب انتخاب کنید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="611"/>
@@ -3524,7 +3524,7 @@
     <message>
         <location filename="rust_strings.h" line="177"/>
         <source>%1 (asleep)</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 (در حالت خواب)</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="178"/>
@@ -5827,7 +5827,7 @@
     <message>
         <location filename="../qml/components/DeviceMenuRow.qml" line="33"/>
         <source>asleep</source>
-        <translation type="unfinished"></translation>
+        <translation>در حالت خواب</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/DeviceMenuRow.qml" line="35"/>
@@ -5950,7 +5950,7 @@
     <message>
         <location filename="rust_strings.h" line="450"/>
         <source>%1 Open NectarLink on it and keep both on the same network.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 ‏NectarLink را روی آن باز کنید و هر دو را در یک شبکه نگه دارید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="451"/>
@@ -5980,7 +5980,7 @@
     <message>
         <location filename="rust_strings.h" line="456"/>
         <source>%1 is asleep, which is normal</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 در حالت خواب است و این عادی است</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="457"/>
@@ -6150,7 +6150,7 @@
     <message>
         <location filename="rust_strings.h" line="490"/>
         <source>It&apos;s only connected while NectarLink is open on it. What you send waits until then.</source>
-        <translation type="unfinished"></translation>
+        <translation>فقط وقتی NectarLink روی آن باز است وصل می‌ماند. چیزی که می‌فرستید تا آن موقع منتظر می‌ماند.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="491"/>
@@ -6665,7 +6665,7 @@
     <message>
         <location filename="rust_strings.h" line="566"/>
         <source>%1 is asleep. Open NectarLink on it and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 در حالت خواب است. NectarLink را روی آن باز کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="567"/>
@@ -6831,12 +6831,12 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="156"/>
         <source>iPhone over Bluetooth, in Settings › Devices</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone با بلوتوث، در تنظیمات › دستگاه‌ها</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="158"/>
         <source>Clipboard on in Settings › Clipboard. What you copy on the iPhone comes over when you send it.</source>
-        <translation type="unfinished"></translation>
+        <translation>کلیپ‌بورد در تنظیمات › کلیپ‌بورد روشن باشد. چیزی که روی iPhone کپی می‌کنید وقتی بفرستیدش می‌رسد.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="165"/>
@@ -7455,7 +7455,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="620"/>
         <source>Set up Bluetooth</source>
-        <translation type="unfinished"></translation>
+        <translation>راه‌اندازی بلوتوث</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="621"/>
@@ -9101,7 +9101,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="253"/>
         <source>Send files and the clipboard, and find your phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>فایل و کلیپ‌بورد بفرستید و گوشی‌تان را پیدا کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="254"/>
@@ -10055,7 +10055,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeNotificationsCard.qml" line="172"/>
         <source>They come over Bluetooth once that&apos;s set up.</source>
-        <translation type="unfinished"></translation>
+        <translation>بعد از راه‌اندازی بلوتوث، از راه آن می‌رسند.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeNotificationsCard.qml" line="174"/>
@@ -10533,7 +10533,7 @@ What it needs
     <message>
         <location filename="../qml/pages/HomePage.qml" line="495"/>
         <source>Asleep</source>
-        <translation type="unfinished"></translation>
+        <translation>در حالت خواب</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="496"/>
@@ -10799,124 +10799,124 @@ What it needs
     <message>
         <location filename="../qml/Iphone.qml" line="32"/>
         <source>Asleep</source>
-        <translation type="unfinished"></translation>
+        <translation>در حالت خواب</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="39"/>
         <source>Connects when you open NectarLink on your iPad.</source>
-        <translation type="unfinished"></translation>
+        <translation>وقتی NectarLink را روی iPad باز کنید وصل می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="40"/>
         <source>Connects when you open NectarLink on your iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>وقتی NectarLink را روی iPhone باز کنید وصل می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="43"/>
         <source>%1 is asleep</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 در حالت خواب است</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="48"/>
         <source>Open NectarLink on %1 to go on.</source>
-        <translation type="unfinished"></translation>
+        <translation>برای ادامه، NectarLink را روی %1 باز کنید.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="80"/>
         <source>Its notifications, calls and music here, without opening NectarLink on it.</source>
-        <translation type="unfinished"></translation>
+        <translation>اعلان‌ها، تماس‌ها و موسیقی‌اش اینجا، بدون باز کردن NectarLink روی آن.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="83"/>
         <source>Connected. One more step on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>وصل است. یک مرحله دیگر روی iPhone مانده است.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="84"/>
         <source>Connected.</source>
-        <translation type="unfinished"></translation>
+        <translation>وصل است.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="85"/>
         <source>Not in range. It connects by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>در محدوده نیست. خودش وصل می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="86"/>
         <source>This PC&apos;s Bluetooth is off or missing.</source>
-        <translation type="unfinished"></translation>
+        <translation>بلوتوث این کامپیوتر خاموش است یا وجود ندارد.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="87"/>
         <source>It has to be paired again.</source>
-        <translation type="unfinished"></translation>
+        <translation>باید دوباره جفت شود.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="89"/>
         <source>Connecting.</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال اتصال.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="108"/>
         <source>Not on iPhone</source>
-        <translation type="unfinished"></translation>
+        <translation>روی iPhone نیست</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="108"/>
         <location filename="../qml/Iphone.qml" line="112"/>
         <source>Not on iPhone yet</source>
-        <translation type="unfinished"></translation>
+        <translation>هنوز روی iPhone نیست</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="112"/>
         <source>iPhone doesn&apos;t allow this</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone اجازه این را نمی‌دهد</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="117"/>
         <source>Not on iPhone yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>هنوز روی iPhone نیست.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="121"/>
         <location filename="../qml/Iphone.qml" line="121"/>
         <source>iPhone doesn&apos;t allow this.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone اجازه این را نمی‌دهد.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="127"/>
         <source>Only you can change these settings, on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>فقط خودتان می‌توانید این تنظیمات را روی iPhone عوض کنید.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="129"/>
         <source>No app there may read or answer another app&apos;s notifications.</source>
-        <translation type="unfinished"></translation>
+        <translation>آنجا هیچ برنامه‌ای اجازه ندارد اعلان‌های برنامه دیگری را بخواند یا جواب بدهد.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="131"/>
         <source>No app there may read your texts.</source>
-        <translation type="unfinished"></translation>
+        <translation>آنجا هیچ برنامه‌ای اجازه ندارد پیامک‌هایتان را بخواند.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="133"/>
         <source>No app there may take a call&apos;s sound.</source>
-        <translation type="unfinished"></translation>
+        <translation>آنجا هیچ برنامه‌ای اجازه ندارد صدای تماس را بگیرد.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="135"/>
         <source>No app there may pass on another app&apos;s sound.</source>
-        <translation type="unfinished"></translation>
+        <translation>آنجا هیچ برنامه‌ای اجازه ندارد صدای برنامه دیگری را بفرستد.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="137"/>
         <source>No app there may tap or type for you.</source>
-        <translation type="unfinished"></translation>
+        <translation>آنجا هیچ برنامه‌ای اجازه ندارد به‌جای شما لمس یا تایپ کند.</translation>
     </message>
     <message>
         <location filename="../qml/Iphone.qml" line="139"/>
         <source>No app there may open or manage other apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>آنجا هیچ برنامه‌ای اجازه ندارد برنامه‌های دیگر را باز یا مدیریت کند.</translation>
     </message>
 </context>
 <context>
@@ -10924,293 +10924,293 @@ What it needs
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="17"/>
         <source>this iPhone</source>
-        <translation type="unfinished"></translation>
+        <translation>این iPhone</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="44"/>
         <source>This PC has no Bluetooth.</source>
-        <translation type="unfinished"></translation>
+        <translation>این کامپیوتر بلوتوث ندارد.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="44"/>
         <source>A small USB Bluetooth adapter adds it.</source>
-        <translation type="unfinished"></translation>
+        <translation>با یک مبدل کوچک بلوتوث USB اضافه می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="46"/>
         <source>Bluetooth is off on this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>بلوتوث این کامپیوتر خاموش است.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="46"/>
         <source>Turn it on and %1 connects by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>روشنش کنید تا %1 خودش وصل شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="48"/>
         <source>%1 isn&apos;t paired with this PC anymore.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 دیگر با این کامپیوتر جفت نیست.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="49"/>
         <source>Pair it again. If this PC is still in the iPhone&apos;s Bluetooth list, remove it there first.</source>
-        <translation type="unfinished"></translation>
+        <translation>دوباره جفتش کنید. اگر این کامپیوتر هنوز در فهرست بلوتوث iPhone هست، اول از آنجا حذفش کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="51"/>
         <source>%1 isn&apos;t in range, or its Bluetooth is off.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 در محدوده نیست یا بلوتوثش خاموش است.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="52"/>
         <source>It connects by itself when it&apos;s back.</source>
-        <translation type="unfinished"></translation>
+        <translation>وقتی برگردد خودش وصل می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="54"/>
         <source>%1 is connected but shows no notifications.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 وصل است ولی اعلانی نشان نمی‌دهد.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="55"/>
         <source>Remove the pairing on both sides, then pair again. On the iPhone: Settings › Bluetooth, ⓘ next to this PC, Forget This Device.</source>
-        <translation type="unfinished"></translation>
+        <translation>جفت‌سازی را از هر دو طرف حذف کنید و دوباره جفت کنید. روی iPhone: «Settings › Bluetooth»، ⓘ کنار این کامپیوتر، «Forget This Device».</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="58"/>
         <source>%1 doesn&apos;t allow this PC its notifications yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 هنوز اعلان‌هایش را به این کامپیوتر نمی‌دهد.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="60"/>
         <source>Connected. Looking for its notifications.</source>
-        <translation type="unfinished"></translation>
+        <translation>وصل است. در حال جستجوی اعلان‌هایش.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="61"/>
         <source>Connected. No notification has come yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>وصل است. هنوز اعلانی نرسیده است.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="62"/>
         <source>Connected. Notifications come in.</source>
-        <translation type="unfinished"></translation>
+        <translation>وصل است. اعلان‌ها می‌رسند.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="64"/>
         <source>Connecting.</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال اتصال.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="71"/>
         <source>This PC&apos;s Bluetooth is off or missing. Turn it on and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>بلوتوث این کامپیوتر خاموش است یا وجود ندارد. روشنش کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="72"/>
         <source>The pairing was declined, or the numbers didn&apos;t match.</source>
-        <translation type="unfinished"></translation>
+        <translation>جفت‌سازی رد شد یا عددها یکی نبودند.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="73"/>
         <source>Nobody answered in time.</source>
-        <translation type="unfinished"></translation>
+        <translation>کسی به‌موقع جواب نداد.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="74"/>
         <source>The iPhone wasn&apos;t found. Keep its Settings › Bluetooth page open and stay near.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone پیدا نشد. صفحه «Settings › Bluetooth» آن را باز نگه دارید و نزدیک بمانید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <source>The iPhone still has this PC in its Bluetooth list. Remove it there, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>این کامپیوتر هنوز در فهرست بلوتوث iPhone هست. از آنجا حذفش کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="77"/>
         <source>Pairing didn&apos;t work. Pair it in your system&apos;s Bluetooth settings, then choose it here.</source>
-        <translation type="unfinished"></translation>
+        <translation>جفت‌سازی انجام نشد. در تنظیمات بلوتوث سیستم جفتش کنید و بعد اینجا انتخابش کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="127"/>
         <source>not allowed yet</source>
-        <translation type="unfinished"></translation>
+        <translation>هنوز مجاز نیست</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="127"/>
         <source>not there yet</source>
-        <translation type="unfinished"></translation>
+        <translation>هنوز نیست</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="144"/>
         <source>iPhone over Bluetooth</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone با بلوتوث</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="150"/>
         <source>Preview</source>
-        <translation type="unfinished"></translation>
+        <translation>آزمایشی</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="163"/>
         <source>See %1&apos;s notifications, calls, music and battery on this PC, without opening NectarLink on it.</source>
-        <translation type="unfinished"></translation>
+        <translation>اعلان‌ها، تماس‌ها، موسیقی و باتری %1 را روی این کامپیوتر ببینید، بدون باز کردن NectarLink روی آن.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="171"/>
         <source>Bluetooth can&apos;t do everything: no replies, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
-        <translation type="unfinished"></translation>
+        <translation>همه کار از بلوتوث برنمی‌آید: بدون پاسخ، بدون تصویر، و صدای تماس روی iPhone می‌ماند. بردش حدود یک یا دو اتاق است، و چیزی که در نبود iPhone رسیده فقط اگر هنوز روی آن باشد دیده می‌شود. هر کس صفحه این کامپیوتر را ببیند می‌تواند آن‌ها را بخواند.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="173"/>
         <source>On the iPhone, open Settings › Bluetooth and leave that page open.</source>
-        <translation type="unfinished"></translation>
+        <translation>روی iPhone، ‏«Settings › Bluetooth» را باز کنید و بگذارید آن صفحه باز بماند.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="174"/>
         <source>Press Find the iPhone here, and choose it.</source>
-        <translation type="unfinished"></translation>
+        <translation>اینجا «پیدا کردن iPhone» را بزنید و انتخابش کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="190"/>
         <source>Looking for phones near this PC</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال جستجوی گوشی‌های نزدیک این کامپیوتر</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="198"/>
         <source>Keep Settings › Bluetooth open on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏«Settings › Bluetooth» را روی iPhone باز نگه دارید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="213"/>
         <source>Paired with this PC already</source>
-        <translation type="unfinished"></translation>
+        <translation>از قبل با این کامپیوتر جفت است</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="218"/>
         <source>Choose</source>
-        <translation type="unfinished"></translation>
+        <translation>انتخاب</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="219"/>
         <source>Choose %1</source>
-        <translation type="unfinished"></translation>
+        <translation>انتخاب %1</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="234"/>
         <source>Pairing. Tap Pair on the iPhone when it asks.</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال جفت شدن. وقتی iPhone پرسید، «Pair» را بزنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="245"/>
         <source>Does the iPhone show this number?</source>
-        <translation type="unfinished"></translation>
+        <translation>آیا iPhone این عدد را نشان می‌دهد؟</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="245"/>
         <source>Pair with this iPhone?</source>
-        <translation type="unfinished"></translation>
+        <translation>با این iPhone جفت شود؟</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="291"/>
         <source>Notifications and calls</source>
-        <translation type="unfinished">اعلان‌ها و تماس‌ها</translation>
+        <translation>اعلان‌ها و تماس‌ها</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="292"/>
         <source>Music</source>
-        <translation type="unfinished"></translation>
+        <translation>موسیقی</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="295"/>
         <source>Battery %1%</source>
-        <translation type="unfinished"></translation>
+        <translation>باتری %L1٪</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="295"/>
         <source>Battery</source>
-        <translation type="unfinished">باتری</translation>
+        <translation>باتری</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="304"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Share System Notifications. If it isn&apos;t there, wait a minute.</source>
-        <translation type="unfinished"></translation>
+        <translation>روی iPhone، در «Settings › Bluetooth»، ⓘ کنار این کامپیوتر را بزنید و «Share System Notifications» را روشن کنید. اگر نیست، یک دقیقه صبر کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="305"/>
         <source>In Settings › Notifications, set Show Previews to Always. Otherwise a locked iPhone keeps the words to itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>در «Settings › Notifications»، گزینه «Show Previews» را روی «Always» بگذارید. وگرنه iPhone قفل‌شده متن اعلان‌ها را نمی‌فرستد.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="306"/>
         <source>Test it: have someone send you a message. It shows here within seconds.</source>
-        <translation type="unfinished"></translation>
+        <translation>امتحانش کنید: از کسی بخواهید به شما پیام بدهد. در چند ثانیه اینجا دیده می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="317"/>
         <source>Bluetooth settings</source>
-        <translation type="unfinished">تنظیمات بلوتوث</translation>
+        <translation>تنظیمات بلوتوث</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <source>Phone Link is running and may interrupt the connection. You can close it and turn off its start with Windows.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏Phone Link در حال اجراست و ممکن است اتصال را قطع کند. می‌توانید ببندیدش و اجرای خودکارش با ویندوز را خاموش کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="348"/>
         <source>Open its startup setting</source>
-        <translation type="unfinished"></translation>
+        <translation>باز کردن تنظیم اجرای خودکارش</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="363"/>
         <source>Turn off</source>
-        <translation type="unfinished">خاموش کردن</translation>
+        <translation>خاموش کردن</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="373"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="396"/>
         <source>Cancel</source>
-        <translation type="unfinished">لغو</translation>
+        <translation>لغو</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="373"/>
         <source>Close</source>
-        <translation type="unfinished">بستن</translation>
+        <translation>بستن</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="382"/>
         <source>Try now</source>
-        <translation type="unfinished"></translation>
+        <translation>الان امتحان کن</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Try again</source>
-        <translation type="unfinished">تلاش دوباره</translation>
+        <translation>تلاش دوباره</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Find the iPhone</source>
-        <translation type="unfinished"></translation>
+        <translation>پیدا کردن iPhone</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="389"/>
         <source>Pair again</source>
-        <translation type="unfinished"></translation>
+        <translation>جفت کردن دوباره</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="396"/>
         <source>It&apos;s another number</source>
-        <translation type="unfinished"></translation>
+        <translation>عدد دیگری است</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="404"/>
         <source>Same number</source>
-        <translation type="unfinished"></translation>
+        <translation>همین عدد است</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="404"/>
         <source>Pair</source>
-        <translation type="unfinished">جفت کردن</translation>
+        <translation>جفت کردن</translation>
     </message>
 </context>
 <context>
@@ -12079,7 +12079,7 @@ What it needs
     <message>
         <location filename="../qml/components/LockChip.qml" line="28"/>
         <source>Set up Bluetooth</source>
-        <translation type="unfinished"></translation>
+        <translation>راه‌اندازی بلوتوث</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="38"/>
@@ -12164,7 +12164,7 @@ What it needs
     <message>
         <location filename="../qml/components/LockChip.qml" line="81"/>
         <source>An iPhone gives this to a PC over Bluetooth, with no app open. It takes about five minutes to set up.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone این را با بلوتوث به کامپیوتر می‌دهد، بدون باز بودن برنامه‌ای. راه‌اندازی‌اش حدود پنج دقیقه طول می‌کشد.</translation>
     </message>
 </context>
 <context>
@@ -13292,7 +13292,7 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="684"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s texts on this PC yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏NectarLink هنوز نمی‌تواند پیامک‌های iPhone را روی این کامپیوتر نشان بدهد.</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="685"/>
@@ -13431,7 +13431,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="800"/>
         <source>%1 can&apos;t share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 هنوز نمی‌تواند صفحه‌اش را به اشتراک بگذارد. برای این کار iOS 27 یا جدیدتر و NectarLink به‌روز لازم است.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="801"/>
@@ -13511,7 +13511,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="816"/>
         <source>NectarLink isn&apos;t open on %1. Open it there and share the screen again.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏NectarLink روی %1 باز نیست. آنجا بازش کنید و صفحه را دوباره به اشتراک بگذارید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="817"/>
@@ -13895,7 +13895,7 @@ What it needs
     <message>
         <location filename="../qml/components/MirrorHintBanner.qml" line="69"/>
         <source>You can watch an iPhone&apos;s screen here, but not control it.</source>
-        <translation type="unfinished"></translation>
+        <translation>صفحه iPhone را می‌توانید اینجا ببینید، ولی نمی‌توانید کنترلش کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorHintBanner.qml" line="72"/>
@@ -14001,7 +14001,7 @@ What it needs
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="54"/>
         <source>In NectarLink on %1, choose to share the screen.</source>
-        <translation type="unfinished"></translation>
+        <translation>در NectarLink روی %1، اشتراک‌گذاری صفحه را انتخاب کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="56"/>
@@ -14746,7 +14746,7 @@ What it needs
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="441"/>
         <source>Your iPhone&apos;s notifications, here too</source>
-        <translation type="unfinished"></translation>
+        <translation>اعلان‌های iPhone، اینجا هم</translation>
     </message>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="443"/>
@@ -14771,7 +14771,7 @@ What it needs
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="449"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s notifications on this PC yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏NectarLink هنوز نمی‌تواند اعلان‌های iPhone را روی این کامپیوتر نشان بدهد.</translation>
     </message>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="451"/>
@@ -14781,7 +14781,7 @@ What it needs
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="453"/>
         <source>They come over Bluetooth, with no app open on the iPhone. This is a preview.</source>
-        <translation type="unfinished"></translation>
+        <translation>با بلوتوث می‌رسند، بدون باز بودن برنامه‌ای روی iPhone. این امکان آزمایشی است.</translation>
     </message>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="455"/>
@@ -14920,12 +14920,12 @@ What it needs
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="93"/>
         <source>Softer</source>
-        <translation type="unfinished"></translation>
+        <translation>آرام‌تر</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="102"/>
         <source>Louder</source>
-        <translation type="unfinished"></translation>
+        <translation>بلندتر</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="122"/>
@@ -15489,17 +15489,17 @@ What it needs
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="59"/>
         <source>Sends when you open NectarLink on it. Kept for two weeks.</source>
-        <translation type="unfinished"></translation>
+        <translation>وقتی NectarLink را روی آن باز کنید فرستاده می‌شود. دو هفته نگه داشته می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="61"/>
         <source>Sends when you open NectarLink on it. Kept for a day.</source>
-        <translation type="unfinished"></translation>
+        <translation>وقتی NectarLink را روی آن باز کنید فرستاده می‌شود. یک روز نگه داشته می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="62"/>
         <source>Sends when you open NectarLink on it.</source>
-        <translation type="unfinished"></translation>
+        <translation>وقتی NectarLink را روی آن باز کنید فرستاده می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="67"/>
@@ -16247,7 +16247,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneFilesPane.qml" line="683"/>
         <source>%1 is asleep. This is the folder as it was.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 در حالت خواب است. پوشه را همان‌طور که بود می‌بینید.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesPane.qml" line="684"/>
@@ -17122,7 +17122,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhonePictureRow.qml" line="30"/>
         <source>iPhone doesn&apos;t let apps read its wallpaper. A custom image works.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone اجازه نمی‌دهد برنامه‌ها تصویر زمینه‌اش را بخوانند. تصویر دلخواه کار می‌کند.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhonePictureRow.qml" line="45"/>
@@ -17501,7 +17501,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1021"/>
         <source>The iPhone kept them.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone نگهشان داشت.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1022"/>
@@ -17861,7 +17861,7 @@ What it needs
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="239"/>
         <source>Save as JPEG</source>
-        <translation type="unfinished"></translation>
+        <translation>ذخیره به‌صورت JPEG</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="241"/>
@@ -17926,13 +17926,13 @@ What it needs
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="755"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s photos on this PC yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏NectarLink هنوز نمی‌تواند عکس‌های iPhone را روی این کامپیوتر نشان بدهد.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="756"/>
         <location filename="../qml/pages/PhotosPage.qml" line="1144"/>
         <source>Open NectarLink on it to see its photos here.</source>
-        <translation type="unfinished"></translation>
+        <translation>برای دیدن عکس‌هایش اینجا، NectarLink را روی آن باز کنید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="757"/>
@@ -18025,32 +18025,32 @@ What it needs
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1083"/>
         <source>%1 is asleep. Open NectarLink on it to load more.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 در حالت خواب است. برای بارگذاری بیشتر، NectarLink را روی آن باز کنید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1084"/>
         <source>Sent. Choose more photos on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>ارسال شد. روی %1 عکس‌های بیشتری انتخاب کنید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1085"/>
         <source>%1 shares only the photos you chose.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 فقط عکس‌هایی را که انتخاب کرده‌اید به اشتراک می‌گذارد.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1097"/>
         <source>Choose more</source>
-        <translation type="unfinished"></translation>
+        <translation>انتخاب بیشتر</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1126"/>
         <source>Still loading. Keep NectarLink open on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>هنوز در حال بارگذاری. NectarLink را روی %1 باز نگه دارید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1127"/>
         <source>Still loading. A large library takes a while.</source>
-        <translation type="unfinished"></translation>
+        <translation>هنوز در حال بارگذاری. اگر عکس‌ها زیاد باشند کمی طول می‌کشد.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
@@ -18384,7 +18384,7 @@ What it needs
         <location filename="../qml/components/RailDevice.qml" line="59"/>
         <source>%1 · Asleep</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 · در حالت خواب</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDevice.qml" line="60"/>
@@ -18400,7 +18400,7 @@ What it needs
     <message>
         <location filename="../qml/components/RailDevice.qml" line="64"/>
         <source>%1, asleep</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1، در حالت خواب</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDevice.qml" line="65"/>
@@ -19164,7 +19164,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1073"/>
         <source>%1 is asleep. Sends when you open NectarLink on it.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 در حالت خواب است. وقتی NectarLink را روی آن باز کنید فرستاده می‌شود.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1074"/>
@@ -19466,12 +19466,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="156"/>
         <source>Comes from %1 over Bluetooth, which isn&apos;t set up or needs a step.</source>
-        <translation type="unfinished"></translation>
+        <translation>با بلوتوث از %1 می‌آید، که راه‌اندازی نشده یا یک مرحله لازم دارد.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="157"/>
         <source>Set up %1 over Bluetooth</source>
-        <translation type="unfinished"></translation>
+        <translation>راه‌اندازی %1 با بلوتوث</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="159"/>
@@ -19506,7 +19506,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="187"/>
         <source>Copies on %1 come over when you share them.</source>
-        <translation type="unfinished"></translation>
+        <translation>کپی‌های %1 وقتی به اشتراکشان بگذارید می‌رسند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="188"/>
@@ -19516,7 +19516,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="191"/>
         <source>Sound from some apps only.</source>
-        <translation type="unfinished"></translation>
+        <translation>فقط صدای بعضی برنامه‌ها.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="192"/>
@@ -19531,17 +19531,17 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="197"/>
         <source>Over Bluetooth: no replies and no pictures.</source>
-        <translation type="unfinished"></translation>
+        <translation>با بلوتوث: بدون پاسخ و بدون تصویر.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="199"/>
         <source>Over Bluetooth: answer, decline and end. The sound stays on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>با بلوتوث: جواب دادن، رد کردن و پایان دادن. صدا روی %1 می‌ماند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="201"/>
         <source>Over Bluetooth: no covers, and the volume goes in steps.</source>
-        <translation type="unfinished"></translation>
+        <translation>با بلوتوث: بدون تصویر آلبوم، و صدا پله‌پله کم و زیاد می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="256"/>
@@ -21128,7 +21128,7 @@ What it needs
         <location filename="../qml/components/SettingsDevicesSection.qml" line="185"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="194"/>
         <source>iPhone over Bluetooth (Preview)</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone با بلوتوث (آزمایشی)</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="205"/>
@@ -22348,12 +22348,12 @@ What it needs
         <location filename="../qml/components/SettingsPhotosSection.qml" line="43"/>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="47"/>
         <source>Save iPhone photos as JPEG</source>
-        <translation type="unfinished"></translation>
+        <translation>ذخیره عکس‌های iPhone به‌صورت JPEG</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="44"/>
         <source>An iPhone takes photos as HEIC, which many Windows apps don&apos;t open. The iPhone makes a JPEG of the same size when you save one here. Moving keeps the original.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏iPhone عکس‌ها را به‌صورت HEIC می‌گیرد که بسیاری از برنامه‌های ویندوز باز نمی‌کنند. وقتی عکسی را اینجا ذخیره کنید، iPhone یک JPEG هم‌اندازه از آن می‌سازد. در انتقال، اصل عکس حفظ می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="62"/>
@@ -23357,7 +23357,7 @@ What it needs
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="38"/>
         <source>%1 can&apos;t unlock this PC: turn on Face ID or Touch ID on it first.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 نمی‌تواند قفل این کامپیوتر را باز کند: اول Face ID یا Touch ID را روی آن روشن کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="39"/>
@@ -25081,7 +25081,7 @@ What it needs
     <message>
         <location filename="../qml/components/ShareToSheet.qml" line="102"/>
         <source>Asleep: it goes when you open NectarLink on it</source>
-        <translation type="unfinished"></translation>
+        <translation>در حالت خواب: وقتی NectarLink را روی آن باز کنید می‌رود</translation>
     </message>
     <message>
         <location filename="../qml/components/ShareToSheet.qml" line="103"/>
@@ -26317,7 +26317,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1216"/>
         <source>%1 waited two weeks for %2 and was dropped.</source>
-        <translation type="unfinished"></translation>
+        <translation>‏%1 دو هفته منتظر %2 ماند و کنار گذاشته شد.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1217"/>
@@ -26387,7 +26387,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1230"/>
         <source>Expired (waited more than 14 days)</source>
-        <translation type="unfinished"></translation>
+        <translation>منقضی شد (بیشتر از ۱۴ روز منتظر ماند)</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1231"/>
@@ -26462,7 +26462,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1245"/>
         <source>Not sent to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>به %1 ارسال نشد</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1246"/>
@@ -26482,7 +26482,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1249"/>
         <source>Send again</source>
-        <translation type="unfinished">ارسال دوباره</translation>
+        <translation>ارسال دوباره</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1250"/>
