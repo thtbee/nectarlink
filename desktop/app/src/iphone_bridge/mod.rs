@@ -24,12 +24,13 @@ use std::{
 };
 
 use nectarlink_core::{
-    CallState, DeviceId, Error, MediaPlayer, Node, NodeEvent, Notification, iphone_bridge::BridgeCommand,
+    CallState, DeviceId, Error, MediaPlayer, Node, NodeEvent, Notification,
+    iphone_bridge::{BridgeCommand, CALL_PREFIX},
     state_file,
 };
 use nectarlink_iphone_bt::{
     runner::{Handle, Out, Status},
-    session::{CallStage, Event, Media, Part, Parts},
+    session::{Call, CallStage, Event, Media, Part, Parts},
 };
 use nectarlink_protocol::messages::BridgeState;
 use serde::{Deserialize, Serialize};
@@ -141,6 +142,14 @@ impl Bridge {
             battery: None,
             handle: None,
         }
+    }
+
+    /// Whether this bridge gave out `call`. While the iPhone's calls go through
+    /// this PC it gives out no new one, not even its end: that would end the
+    /// call that goes on there.
+    fn has_told(&self, call: &Call) -> bool {
+        let id = format!("{CALL_PREFIX}{}", call.id);
+        self.calls.iter().any(|c| c.id == id)
     }
 
     fn state(&self) -> BridgeState {
@@ -330,11 +339,15 @@ fn came(phone: DeviceId, out: Out) {
     let Some(node) = core_host::node() else { return };
     match &out {
         Out::Event(Event::Posted(alert)) => crate::iphone_texts::notified(&phone, &alert.app),
-        Out::Event(Event::Call(call)) if call.stage == CallStage::Ended => {
-            crate::iphone_texts::call_ended(phone);
+        Out::Event(Event::Call(call)) => {
+            if call.stage == CallStage::Ended {
+                crate::iphone_texts::call_ended(phone);
+            }
+            let known = bridges().get(&phone).is_some_and(|b| b.has_told(call));
+            if !known && crate::iphone_calls::has_line(&phone) {
+                return;
+            }
         }
-        // The line to this PC shows it, with everything it can do.
-        Out::Event(Event::Call(_)) if crate::iphone_calls::has_line(&phone) => return,
         _ => {}
     }
     let shows = matches!(out, Out::Status(_) | Out::Event(Event::Parts(_) | Event::Battery(_)));

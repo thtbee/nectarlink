@@ -231,6 +231,27 @@ fn a_call_is_answered_and_hung_up_and_never_a_notification() {
     assert!(matches!(world.act(command(CallCommand::Decline)), Err(Error::NotFound)));
 }
 
+/// What a call through this PC goes by: one this bridge never gave out stays
+/// out to its end, and one it did is ended.
+#[test]
+fn a_bridge_knows_the_calls_it_gave_out() {
+    let mut world = World::new(Iphone::default());
+    world.secs(20);
+    world.bench.phone.post(Note::call("com.apple.mobilephone", "Mum"));
+    world.bench.run(Duration::from_secs(1));
+    let rings: Vec<Out> = world.bench.out();
+    let call = rings.iter().find_map(|o| match o {
+        Out::Event(Event::Call(call)) => Some(call.clone()),
+        _ => None,
+    });
+    let call = call.expect("a call");
+    assert!(!world.bridge.has_told(&call));
+    for out in rings {
+        world.bridge.take(PHONE, out, &world.app);
+    }
+    assert!(world.bridge.has_told(&call));
+}
+
 #[test]
 fn a_caller_with_a_name_keeps_it() {
     let mut world = World::new(Iphone::default());
