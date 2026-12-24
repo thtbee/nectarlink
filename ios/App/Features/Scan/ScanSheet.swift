@@ -168,7 +168,7 @@ struct ScanSheet: View {
 }
 
 /// Apple's document camera.
-private struct DocumentCamera: UIViewControllerRepresentable {
+struct DocumentCamera: UIViewControllerRepresentable {
     enum Result {
         case scan(ScannedPages)
         case cancelled
@@ -218,6 +218,8 @@ final class ScannedPages: @unchecked Sendable {
         self.scan = scan
         count = scan.pageCount
     }
+
+    func page(_ number: Int) -> UIImage { scan.imageOfPage(at: number) }
 
     func write(title: String) async throws -> URL {
         try await Task.detached(priority: .userInitiated) { [self] in
