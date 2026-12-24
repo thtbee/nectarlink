@@ -1,4 +1,5 @@
 import Foundation
+import NectarlinkCore
 import NectarlinkShared
 import Observation
 
@@ -13,3 +14,7 @@ struct CaptureRequest: Hashable, Sendable {
     var isScan: Bool
 }
 extension AppGroup { static let appearanceKey = "appearance" }
+enum PCFilesPreview {
+    static func list(_ path: String) throws -> [RemoteStorageEntry] { [] }
+    static func save(_ path: String, in folder: String) throws -> Transfer { throw NectarlinkError.NotFound }
+}
