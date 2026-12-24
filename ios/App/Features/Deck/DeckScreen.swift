@@ -10,7 +10,6 @@ struct DeckScreen: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.verticalSizeClass) private var height
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var deck = DeckModel()
     @State private var session: RemoteSession?
     @State private var page: String?
@@ -30,8 +29,6 @@ struct DeckScreen: View {
         .nlPage()
         .nlTitle(String(localized: "deck.title", defaultValue: "Deck"))
         .turnsWithPhone()
-        // On its side the height is for the tiles.
-        .toolbarVisibility(isSideways ? .hidden : .automatic, for: .tabBar)
         .sensoryFeedback(.impact(weight: .medium), trigger: deck.presses)
     }
 
@@ -127,9 +124,7 @@ struct DeckScreen: View {
 
     private func chips(_ pages: [DeckPage]) -> some View {
         ForEach(pages, id: \.id) { item in
-            ChoiceChip(item.shownName, isChosen: item.id == shownPage(pages), isName: true) {
-                withAnimation(NLMotion.standard.animation(reduced: reduceMotion)) { page = item.id }
-            }
+            ChoiceChip(item.shownName, isChosen: item.id == shownPage(pages), isName: true) { page = item.id }
         }
     }
 
@@ -149,6 +144,8 @@ struct DeckScreen: View {
                         .padding(.bottom, NLSpace.lg)
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    // Sideways the bar lies over the tiles alone: a hard edge would stand there as a box.
+                    .scrollEdgeEffectStyle(.soft, for: .top)
                     .containerRelativeFrame(.horizontal)
                     .id(page.id)
                 }
@@ -156,13 +153,10 @@ struct DeckScreen: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-        // Between two pages and while the iPhone turns there is none in place: that's no page to go
-        // to. Taking it for one, the view would scroll back, find none again, and never come to rest.
-        .scrollPosition(id: Binding(get: { shownPage(pages) }, set: { id in
-            if let id, id != shownPage(pages) { page = id }
-        }))
+        .scrollPosition(id: Binding(get: { shownPage(pages) }, set: { page = $0 }))
         .scrollIndicators(.hidden)
         .scrollDisabled(pages.count < 2)
+        .nlAnimation(.standard, value: page)
         .nlConfirm(
             asking?.power == .restart
                 ? String(localized: "pc.restart_ask", defaultValue: "Restart \(pc.name)?")
