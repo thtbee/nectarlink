@@ -4,7 +4,7 @@ The NectarLink wire protocol (`nectarlink/0`) runs over a single mutually authen
 
 ## Specification Index (`docs/protocol/`)
 
-The 28 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
+The 29 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
 
 | Specification | Capability IDs | Summary |
 |---|---|---|
@@ -30,6 +30,7 @@ The 28 protocol documents (normative v0/v1 service specs alongside drafts and tr
 | [`proximity.md`](../protocol/proximity.md) | `proximity`, `beacon.proximity`, `beacon.uuid`, `proximity.ask` | Whether the phone is near the PC: notifications held, trusted actions refused and clipboard sync paused while it's away, the BLE beacon it judges by, and "When phone moves away" automations |
 | [`recorder.md`](../protocol/recorder.md) | `recorder` | Voice recording file handoff with timestamped markers (`files.offer` with `recording: true`) and PC-side conversion |
 | [`remote.md`](../protocol/remote.md) | `input.inject`, `input.gamepad`, `input.gestures`, `input.positions`, `input.magnifier` | Presentation remote, low-latency trackpad/keyboard input synthesis over QUIC datagrams and control envelopes, touchpad gestures, magnifier, and gamepad |
+| [`send-helper.md`](../protocol/send-helper.md) | `send.helper` | A key of its own for an iPhone's share sheet (`send.helper.set`, `send.helper.clear`) and the connection it opens (`nectarlink-send/0`): files, one text or one link, nothing else. Offered by no release yet |
 | [`sms.md`](../protocol/sms.md) | `sms.read`, `sms.send`, `sms.sims`, `sms.group`, `sms.mark_read`, `sms.mark_unread`, `sms.delete`, `sms.show` | SMS/MMS thread list (`sms.threads`), message history (`sms.messages`), outbound sending (`sms.send`), SIM selection, read-state updates, and incoming message events |
 | [`storage.md`](../protocol/storage.md) | `storage.read`, `storage.write`, `storage.thumb`, `storage.mount` | Remote directory listing (`storage.list`), file download (`storage.read`), upload (`storage.write`), thumbnails, rename/move, mkdir, and delete |
 | [`toggles.md`](../protocol/toggles.md) | `toggles.read`, `toggles.show`, `toggles.ringer`, `toggles.volume`, `toggles.volumes`, `toggles.flashlight`, `toggles.dnd`, `toggles.brightness`, `toggles.auto_brightness`, `toggles.wifi`, `toggles.bluetooth`, `toggles.location` | Live phone status telemetry (battery, Wi-Fi, Bluetooth, DND, ringer mode, flashlight, hotspot, cellular signal) and quick-toggle actions |

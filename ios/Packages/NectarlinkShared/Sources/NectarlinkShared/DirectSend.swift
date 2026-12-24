@@ -38,6 +38,10 @@ public enum DirectSend {
     /// The name of a text or link on the way, the same whoever sends it: the PC takes it once.
     public static func name(of place: Int, in item: UUID) -> String { "\(item.uuidString)/\(place)" }
 
+    /// The name of an item's files on the way. This beginning keeps them off the PC's clipboard:
+    /// another app handed them over, they weren't copied.
+    public static func transfer(of item: UUID) -> String { "app_\(item.uuidString)" }
+
     public static func run(
         _ claim: Outbox.Claim, over line: any DirectLine, beatEvery beat: Duration = .seconds(1), progress: @escaping @Sendable (Double) -> Void
     ) async -> Outcome {
@@ -76,7 +80,7 @@ public enum DirectSend {
             let sent = files.compactMap { _, item in claim.file(item).map { File(place: $0, name: item.name, folder: item.folder) } }
             guard sent.count == files.count else { throw OutboxError.damaged }
             // The app's own transfer of this item would have the same ID, and go on where this stops.
-            try await line.send(files: sent, id: claim.id.uuidString, progress: progress)
+            try await line.send(files: sent, id: transfer(of: claim.id), progress: progress)
             claim.through(Set(files.map(\.offset)))
         }
         for (place, item) in items where item.kind != .file {

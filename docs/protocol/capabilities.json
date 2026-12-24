@@ -676,6 +676,11 @@
       "needed_by": ["files.recordings: desktop"]
     },
     {
+      "id": "send.helper",
+      "doc": "Takes a key for an iPhone's share sheet, which then sends without the app",
+      "sent_by": []
+    },
+    {
       "id": "sms.delete",
       "doc": "Deletes a conversation or some of its messages from the phone's messages when a PC asks, only after its user chose it",
       "sent_by": ["phone/android"]

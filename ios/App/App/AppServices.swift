@@ -86,6 +86,7 @@ final class AppServices {
         FilesPreview.prepare(model, router)
         MirrorPreview.prepare(model, router)
         CapturePreview.prepare(model, router)
+        model.shareKeys = .preview()
         WebcamPreview.prepare(model, router)
         SoundPreview.prepare(model, router)
     }
@@ -298,6 +299,15 @@ final class AppServices {
             },
             workEnded: { lifecycle.workEnded() }
         )
+        let keys = ShareKeyKeeper(defaults: model.defaults, core: .init(
+            takes: { [model] pc in try await model.attempt { try $0.takesShareKey(id: pc) } },
+            set: { [model] pc, half in try await model.attempt { try await $0.setShareKey(id: pc, publicHalf: half) } },
+            addresses: { [model] pc in (try? await model.attempt { try $0.shareAddresses(id: pc) }) ?? [] },
+            makeSecret: { ShareKey.generate().secret() },
+            publicHalf: { try ShareKey.fromSecret(secret: $0).publicHalf() }
+        ))
+        keys.changed = { [weak self] in self?.writeSnapshot() }
+        model.shareKeys = keys
         PCActionRunner(model: model).activate()
         PCActionDesk.ended = { WidgetCenter.shared.reloadAllTimelines() }
         model.access.changed = { [weak self] in self?.accessChanged() }
@@ -524,8 +534,19 @@ final class AppServices {
             model.arrivals.add(arrival)
             Self.notify(model.notifier, arrival, opens: .home)
         case .linkChanged(let pc, let link):
-            if case .online = link { tasks.connected(pc) } else { tasks.disconnected(pc) }
-        case .deviceRemoved(let pc): tasks.forget(pc)
+            if case .online = link {
+                tasks.connected(pc)
+                TransferCenter.shared.connected(pc)
+                model.shareKeys?.connected(pc)
+            } else {
+                tasks.disconnected(pc)
+            }
+        case .capabilities(let pc, _):
+            // Updated, perhaps, and takes the share sheet's key now, or no more.
+            if model.pc(pc)?.isConnected == true { model.shareKeys?.connected(pc) }
+        case .deviceRemoved(let pc):
+            tasks.forget(pc)
+            model.shareKeys?.unpaired(pc)
         case .chatReceived(let pc, let id, let text):
             guard UIApplication.shared.applicationState != .active else { return }
             model.notifier.post(id: "chat:\(id)", title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))
@@ -642,7 +663,11 @@ final class AppServices {
 
     private func writeSnapshot(anyway: Bool = false) {
         let snapshot = Snapshot(
-            pcs: model.pcs.map(Snapshot.PC.init),
+            pcs: model.pcs.map { pc in
+                var known = Snapshot.PC(pc)
+                known.addresses = model.shareKeys?.ready[pc.id]
+                return known
+            },
             selected: model.pc?.id,
             connectedOnce: model.defaults.bool(forKey: NodeLifecycle.connectedOnceKey) || model.pcs.contains(where: \.isConnected)
         )

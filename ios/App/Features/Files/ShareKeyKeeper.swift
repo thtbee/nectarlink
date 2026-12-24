@@ -133,6 +133,17 @@ final class ShareKeyKeeper {
         set { defaults.set(newValue.sorted(), forKey: Self.owedKey) }
     }
 
+    #if DEBUG
+    /// One that keeps nothing, for previews and UI tests.
+    static func preview() -> ShareKeyKeeper {
+        let settings = UserDefaults(suiteName: "app.nectarlink.share-preview") ?? .standard
+        settings.removeObject(forKey: ShareKeys.switchKey)
+        return ShareKeyKeeper(keys: ShareKeys(settings: settings), defaults: settings, core: .init(
+            takes: { _ in false }, set: { _, _ in }, addresses: { _ in [] }, makeSecret: { Data() }, publicHalf: { _ in "" }
+        ))
+    }
+    #endif
+
     /// For tests: waits until what was asked for is done.
     func settled() async {
         for task in last.values { await task.value }

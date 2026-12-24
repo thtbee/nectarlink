@@ -65,7 +65,7 @@ private final class FakeLine: DirectLine {
     @Test func everythingGoesOnceAndNothingStays() async throws {
         let line = FakeLine(), claim = try #require(outbox.claim(id)), seen = Mutex<[Double]>([])
         #expect(await DirectSend.run(claim, over: line) { part in seen.withLock { $0.append(part) } } == .sent)
-        #expect(line.log == ["files IMG_1.HEIC \(id)", "text hello \(id)/0", "link https://nectarlink.org \(id)/2", "closed"])
+        #expect(line.log == ["files IMG_1.HEIC app_\(id)", "text hello \(id)/0", "link https://nectarlink.org \(id)/2", "closed"])
         #expect(seen.withLock { $0 } == [0.5])
         #expect(!left().isWaiting && !outbox.takeBack())
     }

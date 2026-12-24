@@ -43,6 +43,8 @@ const PHONE_TO_PC: &[&str] = &[
     types::LINUX_UNLOCK_FROM_PHONE,
     types::MIRROR_VIEW_ASK,
     types::ADB_PROVE,
+    types::SEND_HELPER_SET,
+    types::SEND_HELPER_CLEAR,
 ];
 
 /// The services a phone opens streams for with a PC only.

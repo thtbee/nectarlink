@@ -317,14 +317,31 @@ struct SendView {
 struct FilesSettings: View {
     static let liveVideosKey = "files.live_videos"
     @AppStorage(liveVideosKey) private var liveVideos = false
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        if let keys = model.shareKeys { straight(keys) }
         NLSection(footer: String(localized: "files.where", defaultValue: "What your PC sends is in the Files app too, under On My iPhone, NectarLink, Received.")) {
             NLToggleRow(
                 String(localized: "files.live_videos", defaultValue: "Send Live Photos with their video"),
                 subtitle: String(localized: "files.live_videos_hint", defaultValue: "Each one arrives as a photo and a short video."),
                 icon: .photos, isOn: $liveVideos
             )
+        }
+    }
+
+    /// Off until the user wants it: a second key on this iPhone is theirs to decide.
+    private func straight(_ keys: ShareKeyKeeper) -> some View {
+        NLSection(footer: keys.isOn && keys.ready.isEmpty && model.pcs.contains(where: \.isConnected)
+            ? String(localized: "files.straight_none", defaultValue: "None of your PCs can take it yet. Update NectarLink there.") : nil) {
+            NLToggleRow(
+                String(localized: "files.straight", defaultValue: "Send straight from the share sheet"),
+                subtitle: String(localized: "files.straight_hint", defaultValue: "Without opening NectarLink, to a PC on the same network."),
+                icon: .share, isOn: Binding(get: { keys.isOn }, set: { isOn in
+                    keys.turn(on: isOn, connected: model.pcs.filter(\.isConnected).map(\.id), paired: model.pcs.map(\.id))
+                })
+            )
+            .accessibilityIdentifier("files.straight")
         }
     }
 }
