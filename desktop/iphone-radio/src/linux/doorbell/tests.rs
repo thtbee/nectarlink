@@ -337,6 +337,7 @@ fn it_can_be_found_and_paired_with_only_during_setup() {
     assert!(asks(42).is_ok());
     assert_eq!(said.recv_timeout(WITHIN), Ok(Said::Asked("000042".into())));
     assert!(asks(7).is_err());
+    assert_eq!(said.recv_timeout(WITHIN), Ok(Said::Asked("000007".into())));
     // It shows no number: it's refused, and the user never hears of it.
     let agent = Some("org.bluez.Agent1");
     let without =

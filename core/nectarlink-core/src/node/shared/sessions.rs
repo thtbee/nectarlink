@@ -478,7 +478,8 @@ impl Shared {
             if refused == REMOVED_AFTER {
                 tracing::info!(peer = %peer.short(), "it removed this device: not dialing it any more");
                 self.emit(NodeEvent::RemovedByPeer { device: peer, removed: true });
-                if self.doorbell_is_set(&peer) {
+                // An iPhone's app has the key, not this store: it's told either way.
+                if self.sleeps_here() || self.doorbell_is_set(&peer) {
                     self.forget_doorbell(&peer);
                 }
             }
