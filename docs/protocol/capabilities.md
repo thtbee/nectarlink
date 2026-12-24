@@ -161,6 +161,7 @@ rest on a server.
 | `contacts.show` | Shows a phone's contacts ([contacts](contacts.md)) | app update |
 | `sms.show` | Shows a phone's text messages ([messages](sms.md)) | app update |
 | `bridge.ios` | Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`, [Bluetooth](bluetooth.md#an-iphones-notifications)); Windows, Linux | app update (0.1.8) |
+| `doorbell` | Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`, [the doorbell](doorbell.md)) | app update (0.1.8) |
 | `backup.show` | Keeps a backup of a phone's texts, picture messages and call history ([backup](backup.md)) | app update |
 | `backup.contacts.show` | Keeps a backup of a phone's contacts as a file ([backup](backup.md)) | app update |
 | `toggles.show` | Shows a phone's quick settings and sends toggle changes ([toggles](toggles.md)) | app update |
@@ -184,6 +185,7 @@ rest on a server.
 | `input.positions` | Types a key by where it is on the keyboard, so another PC's typing follows this one's own keyboard language ([remote input](remote.md) §3.4) | app update; Windows, Linux; offered with `input.inject` |
 | `mirror.pen` | Takes the stylus of a phone viewing its screen as its pen tablet ([mirroring](mirror.md) §4.2); Windows, Linux | app update; offered with `input.inject` (and uinput on Linux) |
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
+| `send.helper` | Takes a key for an iPhone's share sheet, which then sends without the app ([send-helper](send-helper.md)) | nothing yet: no release offers it |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |
 | `pc.audio` | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` volume/mute changes ([deck](deck.md)) | app update |
 | `pc.radios` | Reports its Wi-Fi and Bluetooth in `deck.state` and turns them on or off for `pc.radio.set` ([deck](deck.md)) | app update; Windows and Linux, where the PC has either radio |

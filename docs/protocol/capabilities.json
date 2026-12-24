@@ -250,6 +250,11 @@
       "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
+      "id": "doorbell",
+      "doc": "Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`)",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
       "id": "elevated.usb",
       "doc": "Starts a USB-connected phone's Elevated helper over adb",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
@@ -674,6 +679,11 @@
       "doc": "Saves and converts voice recordings from a phone",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["files.recordings: desktop"]
+    },
+    {
+      "id": "send.helper",
+      "doc": "Takes a key for an iPhone's share sheet, which then sends without the app",
+      "sent_by": []
     },
     {
       "id": "sms.delete",

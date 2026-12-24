@@ -35,6 +35,14 @@ struct ShareView: View {
                     icon: .send, value: Double(done) / Double(max(1, model.count))
                 )
             }
+        case .sendingHere(let part):
+            NLCard(padding: 0) {
+                NLProgressRow(
+                    String(localized: "transfer.sending_to", defaultValue: "Sending to \(model.pc?.name ?? "")"),
+                    detail: part.formatted(.percent.precision(.fractionLength(0))), icon: .send, value: part
+                )
+            }
+            NLNotice(String(localized: "share.keep_open", defaultValue: "Keep this open. If you close it, NectarLink sends the rest the next time it's open."))
         case .sending:
             state(String(localized: "share.sending", defaultValue: "NectarLink is sending it."), .send)
         case .sent:
@@ -62,7 +70,7 @@ struct ShareView: View {
             NLButton(String(localized: "send.send", defaultValue: "Send"), icon: .send, fills: true) { model.send() }
                 .disabled(model.pc == nil)
                 .accessibilityIdentifier("share.send")
-        case .copying:
+        case .copying, .sendingHere:
             NLButton(String(localized: "send.cancel", defaultValue: "Cancel"), kind: .secondary, fills: true) { model.finish() }
         default:
             NLButton(String(localized: "send.done", defaultValue: "Done"), fills: true) { model.finish() }

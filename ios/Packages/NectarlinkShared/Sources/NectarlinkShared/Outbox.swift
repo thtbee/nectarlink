@@ -7,11 +7,15 @@ import Foundation
 /// <group>/outbox/<uuid>/manifest.json
 ///                      /items/<n>          the bytes; names are in the manifest
 /// <group>/outbox/.<uuid>.part/             still being written
+/// <group>/outbox/.<uuid>.sending/          an extension sends it itself (`Claim`)
+///                              /alive      touched every second while it does
+///                              /through    which items the PC has, as JSON
 /// <group>/outbox-state/<uuid>.json         what the app did with it
 /// ```
 ///
-/// An extension only writes to the outbox and the app only reads from it. An item appears
-/// whole or not at all: it's written under another name first and renamed at the end.
+/// An item appears whole or not at all: it's written under another name first and renamed at
+/// the end. Whoever renames it next has it, the app or the extension, and the other finds
+/// nothing. No file is ever locked: iOS ends a process that's suspended with a lock on a shared file.
 public struct OutboxManifest: Codable, Equatable, Sendable {
     public static let currentVersion = 1
 
@@ -143,6 +147,8 @@ public struct Outbox: Sendable {
     public static let maxFiles = 5000
     static let partLifetime: TimeInterval = 24 * 60 * 60
     static let stateLifetime: TimeInterval = 60 * 60
+    /// An extension that gave no sign of life for this long isn't sending any more.
+    public static let claimLifetime: TimeInterval = 15
 
     /// Something in the outbox. `manifest` fails for one this version can't read.
     public struct Entry: Sendable {
@@ -264,6 +270,95 @@ public struct Outbox: Sendable {
         public func discard() {
             try? FileManager.default.removeItem(at: part)
         }
+    }
+
+    // MARK: Sending, in an extension
+
+    /// An item an extension sends by itself, because the app isn't there. It's the
+    /// extension's for as long as it gives a sign of life every second.
+    public struct Claim: Sendable {
+        public let id: UUID
+        public let manifest: OutboxManifest
+        let folder: URL
+        let whole: URL
+
+        /// The bytes of a file in it.
+        public func file(_ item: OutboxManifest.Item) -> URL? { item.file.map { folder.appending(path: $0) } }
+
+        /// Still at it. False when the app has taken it over meanwhile: then it's the app's.
+        public func beat(now: Date = .now) -> Bool {
+            let sign = folder.appending(path: "alive")
+            if !FileManager.default.fileExists(atPath: sign.path) {
+                guard (try? Data().write(to: sign, options: [.completeFileProtectionUnlessOpen])) != nil else { return false }
+            }
+            return (try? FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: sign.path)) != nil
+        }
+
+        /// The PC has these items, by their place in the manifest. Whoever goes on leaves them out.
+        public func through(_ items: Set<Int>) {
+            let known = Outbox.through(in: folder).union(items)
+            guard let data = try? JSONEncoder().encode(known.sorted()) else { return }
+            try? data.write(to: folder.appending(path: "through"), options: [.atomic, .completeFileProtectionUnlessOpen])
+        }
+
+        /// It didn't work out: the app sends the rest when it runs.
+        public func giveBack() {
+            try? FileManager.default.moveItem(at: folder, to: whole)
+        }
+
+        /// The PC has all of it.
+        public func finish() {
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    /// Takes an item to send it from here. Nothing when the app was faster.
+    public func claim(_ id: UUID, now: Date = .now) -> Claim? {
+        let mine = boxes.appending(path: Self.claimed(id), directoryHint: .isDirectory)
+        guard (try? FileManager.default.moveItem(at: folder(id), to: mine)) != nil else { return nil }
+        guard let manifest = try? Self.manifest(in: mine, id: id).get() else {
+            try? FileManager.default.moveItem(at: mine, to: folder(id))
+            return nil
+        }
+        let claim = Claim(id: id, manifest: manifest, folder: mine, whole: folder(id))
+        guard claim.beat(now: now) else {
+            claim.giveBack()
+            return nil
+        }
+        return claim
+    }
+
+    private static func claimed(_ id: UUID) -> String { ".\(id.uuidString).sending" }
+
+    /// What of an item the PC has already, wherever the item was moved to.
+    public static func through(in folder: URL) -> Set<Int> {
+        let data = try? Data(contentsOf: folder.appending(path: "through"))
+        return Set(data.flatMap { try? JSONDecoder().decode([Int].self, from: $0) } ?? [])
+    }
+
+    /// Whether an extension ever began to send it, wherever the item was moved to. Then the PC
+    /// may have more of it than is known here, and has to be asked under the same IDs.
+    public static func wasBegun(in folder: URL) -> Bool {
+        FileManager.default.fileExists(atPath: folder.appending(path: "alive").path)
+    }
+
+    /// Takes back what an extension was sending when iOS ended it. True while one still is at it:
+    /// then it's worth looking again.
+    public func takeBack(now: Date = .now) -> Bool {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: boxes, includingPropertiesForKeys: nil)) ?? []
+        var isBusy = false
+        for found in folders {
+            let name = found.lastPathComponent
+            guard name.hasPrefix("."), name.hasSuffix(".sending"), let id = UUID(uuidString: String(name.dropFirst().dropLast(8))) else { continue }
+            let sign = (try? FileManager.default.attributesOfItem(atPath: found.appending(path: "alive").path))?[.modificationDate] as? Date
+            // A sign from the future is no sign: the clock was set back.
+            if let sign, abs(now.timeIntervalSince(sign)) < Self.claimLifetime {
+                isBusy = true
+            } else {
+                try? FileManager.default.moveItem(at: found, to: folder(id))
+            }
+        }
+        return isBusy
     }
 
     // MARK: Reading, in the app

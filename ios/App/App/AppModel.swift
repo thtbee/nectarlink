@@ -76,6 +76,8 @@ final class AppModel {
     let access: PCAccess
     /// How the PCs' backups of this iPhone's photos are going.
     let backup: BackupCenter
+    /// The keys the share sheet sends with by itself. Set by `AppServices`.
+    var shareKeys: ShareKeyKeeper?
     /// File transfers, newest first: running ones and the latest finished.
     private(set) var transfers: [Transfer] = []
     /// The last thing that didn't work, until it's shown and put away.

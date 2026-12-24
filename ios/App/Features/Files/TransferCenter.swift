@@ -76,6 +76,7 @@ final class TransferCenter {
     @ObservationIgnored private var moving: Set<String> = []
     @ObservationIgnored private var isTakingOutbox = false
     @ObservationIgnored private var outboxChangedMeanwhile = false
+    @ObservationIgnored private var again: Task<Void, Never>?
     @ObservationIgnored private static let log = Logger(subsystem: "app.nectarlink", category: "transfers")
 
     private static let pausedKey = "transfers.paused"
@@ -346,7 +347,9 @@ final class TransferCenter {
         guard let model else { throw AppModel.NotRunning(status: .idle) }
         let files = OutgoingSources.files(of: batch)
         let transfer = try await model.attempt { node in
-            batch.fromApp ? try await node.sendFilesFromApp(id: batch.pc, files: files) : try await node.sendFiles(id: batch.pc, files: files)
+            // From where the share sheet stopped, if it began.
+            if batch.begun != nil { return try await node.finishSharedFiles(id: batch.pc, transfer: DirectSend.transfer(of: batch.id), files: files) }
+            return batch.fromApp ? try await node.sendFilesFromApp(id: batch.pc, files: files) : try await node.sendFiles(id: batch.pc, files: files)
         }
         try? sources.note(transfer: transfer, for: batch.id)
         let id = batch.id.uuidString
@@ -485,12 +488,24 @@ final class TransferCenter {
         defer { isTakingOutbox = false }
         repeat {
             outboxChangedMeanwhile = false
-            let entries = await Task.detached { () -> [Outbox.Entry] in
+            let (entries, isBusy) = await Task.detached { () -> ([Outbox.Entry], Bool) in
                 outbox.cleanUp()
-                return outbox.waiting()
+                let isBusy = outbox.takeBack()
+                return (outbox.waiting(), isBusy)
             }.value
+            if isBusy { lookAgain() }
             for entry in entries { await take(entry, from: outbox) }
         } while outboxChangedMeanwhile
+    }
+
+    /// The share sheet is sending something itself. If iOS ends it, the rest is the app's.
+    private func lookAgain() {
+        guard again == nil else { return }
+        again = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Outbox.claimLifetime))
+            self?.again = nil
+            await self?.takeOutbox()
+        }
     }
 
     private func take(_ entry: Outbox.Entry, from outbox: Outbox) async {
@@ -498,7 +513,8 @@ final class TransferCenter {
         do {
             let batch = try await Self.inBackground {
                 let manifest = try outbox.take(entry, to: sources.folder(entry.id))
-                let batch = OutgoingSources.Batch(manifest)
+                let folder = sources.folder(entry.id)
+                let batch = OutgoingSources.Batch(manifest, through: Outbox.through(in: folder), wasBegun: Outbox.wasBegun(in: folder))
                 try sources.save(batch)
                 return batch
             }
@@ -542,13 +558,15 @@ final class TransferCenter {
             }
             // Texts and links one by one: each is off the list once the core has it.
             while let words = batch.words.first {
-                try await model.attempt { node in
-                    switch words {
-                    case .text(let text): try await node.sendClipboard(id: pc.id, text: text)
-                    case .link(let link): try await node.openLink(id: pc.id, url: link)
-                    }
+                let name = batch.begun?.first
+                do {
+                    try await model.attempt { try await Self.send(words, named: name, to: pc.id, $0) }
+                } catch NectarlinkError.Offline where name != nil {
+                    // Only the PC knows whether it has this one already. It's asked when it's back.
+                    outbox?.report(.init(.waiting, pcName: pc.name), for: batch.id)
+                    return
                 }
-                batch.words.removeFirst()
+                batch.wordWent()
                 try sources.save(batch)
             }
             let onlyWords = batch.items.isEmpty
@@ -576,6 +594,33 @@ final class TransferCenter {
             } else {
                 sources.remove(batch.id)
             }
+        }
+    }
+
+    /// `name` for one the share sheet began to send: the PC takes it once under that name.
+    private nonisolated static func send(_ words: OutgoingSources.Words, named name: String?, to pc: String, _ node: NectarlinkNode) async throws {
+        if let name {
+            do {
+                switch words {
+                case .text(let text): try await node.finishSharedText(id: pc, note: name, text: text)
+                case .link(let link): try await node.finishSharedLink(id: pc, note: name, url: link, title: nil)
+                }
+                return
+            } catch NectarlinkError.Unsupported {
+                // It never took anything from the share sheet, so nothing can come twice.
+            }
+        }
+        switch words {
+        case .text(let text): try await node.sendClipboard(id: pc, text: text)
+        case .link(let link): try await node.openLink(id: pc, url: link)
+        }
+    }
+
+    /// A PC is back: what waited for its word goes on.
+    func connected(_ pc: String) {
+        Task {
+            let waits = await Task.detached { [sources] in sources.all().contains { $0.pc == pc && $0.begun?.isEmpty == false } }.value
+            if waits { await goOn() }
         }
     }
 

@@ -4,7 +4,7 @@ The NectarLink wire protocol (`nectarlink/0`) runs over a single mutually authen
 
 ## Specification Index (`docs/protocol/`)
 
-The 28 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
+The 30 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
 
 | Specification | Capability IDs | Summary |
 |---|---|---|
@@ -17,6 +17,7 @@ The 28 protocol documents (normative v0/v1 service specs alongside drafts and tr
 | [`chat.md`](../protocol/chat.md) | `chat.messages` | Short paired-device notes (`chat.message`, `chat.edit`, `chat.delete`) synced onto each device's timeline |
 | [`clipboard.md`](../protocol/clipboard.md) | `clip.write`, `clip.share`, `clip.read.auto`, `clip.image` | Text clipboard sync (`clip.set` up to 512 KiB combined UTF-8 across `text`/`html`/`rtf`), bulk image clipboard streams (`clip.image` up to 32 MiB with BLAKE3 verification), and loop suppression |
 | [`contacts.md`](../protocol/contacts.md) | `contacts.read`, `contacts.show` | Phone contact synchronization, avatar thumbnails, and phone-number lookup for SMS and call caller-ID resolution |
+| [`doorbell.md`](../protocol/doorbell.md) | `doorbell` | Waking a sleeping iPhone's app from its PC over Bluetooth Low Energy: setup, the GATT service, the rings, and the short visit (`nectarlink-visit/0`) that follows |
 | [`deck.md`](../protocol/deck.md) | `deck.actions`, `pc.audio` | Programmable macro deck layout sync, live system telemetry (`deck.state`), PC audio device control, and button press execution |
 | [`diag.md`](../protocol/diag.md) | `diag.report`, `diag.link` | Cross-device problem report collection (`diag.ask`, `diag.part`, `diag.log`) and link test streams |
 | [`elevated-usb.md`](../protocol/elevated-usb.md) | `elevated.usb`, `adb.proof` | Starting the Android Elevated helper (`InputServer`) and allowlisted grants over USB or verified wireless adb (`elevated.usb.start`, `elevated.usb.ready`), and a PC showing a phone its debugging access (`adb.prove`) |
@@ -30,6 +31,7 @@ The 28 protocol documents (normative v0/v1 service specs alongside drafts and tr
 | [`proximity.md`](../protocol/proximity.md) | `proximity`, `beacon.proximity`, `beacon.uuid`, `proximity.ask` | Whether the phone is near the PC: notifications held, trusted actions refused and clipboard sync paused while it's away, the BLE beacon it judges by, and "When phone moves away" automations |
 | [`recorder.md`](../protocol/recorder.md) | `recorder` | Voice recording file handoff with timestamped markers (`files.offer` with `recording: true`) and PC-side conversion |
 | [`remote.md`](../protocol/remote.md) | `input.inject`, `input.gamepad`, `input.gestures`, `input.positions`, `input.magnifier` | Presentation remote, low-latency trackpad/keyboard input synthesis over QUIC datagrams and control envelopes, touchpad gestures, magnifier, and gamepad |
+| [`send-helper.md`](../protocol/send-helper.md) | `send.helper` | A key of its own for an iPhone's share sheet (`send.helper.set`, `send.helper.clear`) and the connection it opens (`nectarlink-send/0`): files, one text or one link, nothing else. Offered by no release yet |
 | [`sms.md`](../protocol/sms.md) | `sms.read`, `sms.send`, `sms.sims`, `sms.group`, `sms.mark_read`, `sms.mark_unread`, `sms.delete`, `sms.show` | SMS/MMS thread list (`sms.threads`), message history (`sms.messages`), outbound sending (`sms.send`), SIM selection, read-state updates, and incoming message events |
 | [`storage.md`](../protocol/storage.md) | `storage.read`, `storage.write`, `storage.thumb`, `storage.mount` | Remote directory listing (`storage.list`), file download (`storage.read`), upload (`storage.write`), thumbnails, rename/move, mkdir, and delete |
 | [`toggles.md`](../protocol/toggles.md) | `toggles.read`, `toggles.show`, `toggles.ringer`, `toggles.volume`, `toggles.volumes`, `toggles.flashlight`, `toggles.dnd`, `toggles.brightness`, `toggles.auto_brightness`, `toggles.wifi`, `toggles.bluetooth`, `toggles.location` | Live phone status telemetry (battery, Wi-Fi, Bluetooth, DND, ringer mode, flashlight, hotspot, cellular signal) and quick-toggle actions |

@@ -283,6 +283,8 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     // Takes an iPhone's notifications over Bluetooth. A Mac doesn't: its system does.
     #[cfg(not(target_os = "macos"))]
     caps.push(cap::BRIDGE_IOS.into());
+    // Wakes an iPhone over Bluetooth. Whether this PC's can, it says when asked.
+    caps.push(cap::DOORBELL.into());
     // Plays a phone app's voice chat (call.audio.app), as it plays a call's sound.
     #[cfg(any(windows, target_os = "macos"))]
     caps.push(cap::CALL_AUDIO_APP.into());
@@ -388,6 +390,12 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         caps.push(cap::UNLOCK_PC.into());
         caps.push(cap::UNLOCK_PC_FROM_PHONE.into());
         crate::platform::unlock::serve();
+    }
+    // Not in any release until it's proven on real iPhones: only a debug build has it, and
+    // only for who asks for it by name.
+    #[cfg(debug_assertions)]
+    if std::env::var_os("NECTARLINK_SEND_HELPER").is_some_and(|on| on == "1") {
+        caps.push(cap::SEND_HELPER.into());
     }
     #[cfg(target_os = "linux")]
     if crate::platform::phone_unlock::available() {
@@ -917,6 +925,7 @@ const FOLLOWERS: &[Follower] = &[
     ("disconnect_alerts", crate::disconnect_alerts::on_event),
     ("sleepers", crate::sleepers::on_event),
     ("iphone_bridge", crate::iphone_bridge::on_event),
+    ("doorbell", crate::doorbell::on_event),
     ("update_relay", crate::update_relay::on_event),
     ("storage", crate::storage::on_event),
     ("pc_storage", crate::pc_storage::on_event),
@@ -1600,6 +1609,7 @@ mod capability_tests {
         }
         #[cfg(not(target_os = "macos"))]
         caps.push("bridge.ios");
+        caps.push("doorbell");
         #[cfg(any(windows, target_os = "macos"))]
         caps.push("call.audio.app");
         #[cfg(target_os = "macos")]

@@ -54,6 +54,8 @@ pub(super) struct RecordingPlatform {
     /// Makes locking fail, as when Windows doesn't lock.
     pub(super) lock_fails: std::sync::atomic::AtomicBool,
     pub(super) links: Mutex<Vec<String>>,
+    /// How long opening one link takes, in ms.
+    pub(super) link_opens_ms: std::sync::atomic::AtomicU64,
     pub(super) calls: Mutex<Vec<(String, nectarlink_core::CallCommand)>>,
     pub(super) dialed: Mutex<Vec<String>>,
     pub(super) texts: Mutex<Vec<(Vec<String>, String)>>,
@@ -244,6 +246,8 @@ impl Platform for RecordingPlatform {
         Ok(())
     }
     fn open_link(&self, _from: &nectarlink_core::DeviceId, url: &str) -> Result<(), String> {
+        let ms = self.link_opens_ms.load(std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(ms));
         self.links.lock().unwrap().push(url.to_owned());
         Ok(())
     }
@@ -1494,20 +1498,27 @@ pub(super) async fn knock(node: &Node, alpn: &[u8]) {
 }
 
 pub(super) async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind) -> TestDevice {
-    start_as(dir, name, info(name, kind)).await
+    start_as(dir, name, info(name, kind), false).await
 }
 
 /// A pretend iPhone: a phone whose system stops the app whenever it isn't open.
 pub(super) async fn start_iphone_in(dir: TempDir) -> TestDevice {
     let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
-    start_as(dir, "iPhone", info).await
+    start_as(dir, "iPhone", info, false).await
 }
 
-async fn start_as(dir: TempDir, name: &'static str, info: DeviceInfo) -> TestDevice {
+/// One whose app its system started without showing it.
+pub(super) async fn start_iphone_asleep_in(dir: TempDir) -> TestDevice {
+    let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
+    start_as(dir, "iPhone", info, true).await
+}
+
+async fn start_as(dir: TempDir, name: &'static str, info: DeviceInfo, asleep: bool) -> TestDevice {
     init_logging();
     let mut config = NodeConfig::new(dir.path(), info, "0.0.1-test");
     config.private_clip_lifetime = Duration::from_millis(300);
     config.lan_discovery = false;
+    config.asleep = asleep;
     config.away_mode = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
     config.capabilities = vec!["media.control".into()];

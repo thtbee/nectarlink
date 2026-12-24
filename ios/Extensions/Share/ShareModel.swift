@@ -13,6 +13,8 @@ final class ShareModel {
         case choosing
         /// Copying: how many of the shared things are done.
         case copying(Int)
+        /// The app isn't there, so it goes from here: how much of the files is through.
+        case sendingHere(Double)
         /// The app has it and is sending.
         case sending
         case sent
@@ -42,17 +44,22 @@ final class ShareModel {
     @ObservationIgnored private let providers: [NSItemProvider]
     @ObservationIgnored private let outbox: Outbox?
     @ObservationIgnored private let close: @MainActor () -> Void
+    /// Connects to a PC from here. Nothing where that isn't set up, and the app has to be opened then.
+    @ObservationIgnored private let connect: @Sendable (Snapshot.PC) async throws -> (any DirectLine)?
     @ObservationIgnored private var work: Task<Void, Never>?
     /// Copied, and the app hasn't answered yet: until then Cancel still takes it back.
     @ObservationIgnored private var unanswered: UUID?
+    @ObservationIgnored private var sendingItem: UUID?
 
     init(
         providers: [NSItemProvider], snapshot: Snapshot? = .read(), outbox: Outbox? = AppGroup.container.map(Outbox.init(group:)),
+        connect: @escaping @Sendable (Snapshot.PC) async throws -> (any DirectLine)? = { try await PCLine.open(to: $0) },
         close: @escaping @MainActor () -> Void
     ) {
         self.providers = providers
         self.snapshot = snapshot
         self.outbox = outbox
+        self.connect = connect
         self.close = close
         chosen = snapshot?.selectedPC?.id
     }
@@ -79,6 +86,15 @@ final class ShareModel {
 
     func finish() {
         work?.cancel()
+        if case .sendingHere = phase, let work, let id = sendingItem {
+            // It has to have stopped first, or the app would find it half sent and send the rest.
+            Task {
+                await work.value
+                outbox?.discard(id)
+                close()
+            }
+            return
+        }
         if let unanswered { outbox?.discard(unanswered) }
         unanswered = nil
         close()
@@ -129,6 +145,11 @@ final class ShareModel {
         guard unanswered != nil else { return }
         unanswered = nil
         guard let first else {
+            if await sendHere(id, outbox, to: pc) {
+                phase = .sent
+                return
+            }
+            guard !Task.isCancelled else { return }
             // Nobody's home: iOS lets no share sheet open its app, but a notification may. iOS can
             // take its time with that, and what to do is true without it too.
             phase = .openApp
@@ -143,6 +164,25 @@ final class ShareModel {
         case .waiting: .waiting(last.pcName ?? pc.name)
         case .failed: .failed(last.reason ?? Self.unreadable)
         }
+    }
+
+    /// Sends it from here. False when that isn't set up, the PC can't be reached or it broke off:
+    /// what's left waits for the app then.
+    private func sendHere(_ id: UUID, _ outbox: Outbox, to pc: Snapshot.PC) async -> Bool {
+        guard let line = try? await connect(pc) else { return false }
+        guard !Task.isCancelled, let claim = outbox.claim(id) else {
+            await line.close()
+            return false
+        }
+        sendingItem = id
+        defer { sendingItem = nil }
+        phase = .sendingHere(0)
+        return await DirectSend.run(claim, over: line) { part in
+            Task { @MainActor [weak self] in
+                guard let self, case .sendingHere(let before) = phase, part > before else { return }
+                phase = .sendingHere(part)
+            }
+        } == .sent
     }
 
     /// What the app says about the item, once `isEnough` likes it.

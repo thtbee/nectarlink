@@ -244,6 +244,12 @@ object CapabilityIds {
     const val DIAG_REPORT = "diag.report"
 
     /**
+     * Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`). Sent by pc/windows,
+     * pc/linux, pc/macos.
+     */
+    const val DOORBELL = "doorbell"
+
+    /**
      * Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux,
      * pc/macos.
      */
@@ -714,6 +720,12 @@ object CapabilityIds {
     const val RECORDER = "recorder"
 
     /**
+     * Takes a key for an iPhone's share sheet, which then sends without the app. Sent by nobody
+     * yet.
+     */
+    const val SEND_HELPER = "send.helper"
+
+    /**
      * Deletes a conversation or some of its messages from the phone's messages when a PC asks,
      * only after its user chose it. Sent by phone/android.
      */
@@ -948,6 +960,7 @@ object CapabilityIds {
         DEVICE_RING,
         DIAG_LINK,
         DIAG_REPORT,
+        DOORBELL,
         ELEVATED_USB,
         FILES_BROWSE,
         FILES_TRANSFER,
@@ -1024,6 +1037,7 @@ object CapabilityIds {
         PROXIMITY,
         PROXIMITY_ASK,
         RECORDER,
+        SEND_HELPER,
         SMS_DELETE,
         SMS_GROUP,
         SMS_MARK_READ,

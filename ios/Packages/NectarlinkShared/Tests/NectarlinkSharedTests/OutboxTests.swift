@@ -165,4 +165,67 @@ import Testing
         signal.post()
         for await _ in stream { return }
     }
+
+    // MARK: Sent by the extension itself
+
+    private func item() throws -> UUID {
+        var draft = try outbox.begin(pc: "pc", source: .share)
+        try draft.add(file: file("photo"), name: "IMG_1.HEIC", type: "public.heic", move: true)
+        try draft.add(text: "hello", fileName: "Text.txt")
+        try draft.commit()
+        return draft.id
+    }
+
+    @Test func onlyOneOfTheTwoGetsIt() throws {
+        let id = try item()
+        let claim = try #require(outbox.claim(id))
+        #expect(outbox.waiting().isEmpty && outbox.claim(id) == nil)
+        #expect(claim.manifest.items.count == 2)
+        #expect(try Data(contentsOf: #require(claim.file(claim.manifest.items[0]))) == Data("photo".utf8))
+
+        // The other way round: the app has it, and there's nothing left to claim.
+        let other = try item()
+        let taken = group.appending(path: "app/\(other)")
+        try outbox.take(#require(outbox.waiting().first { $0.id == other }), to: taken)
+        #expect(outbox.claim(other) == nil)
+    }
+
+    @Test func whatIsBeingSentIsLeftAloneAndWhatWasGivenUpComesBack() throws {
+        let id = try item(), start = Date.now
+        let claim = try #require(outbox.claim(id, now: start))
+        claim.through([1])
+        #expect(outbox.takeBack(now: start.addingTimeInterval(14)))
+        #expect(outbox.waiting().isEmpty)
+        #expect(claim.beat(now: start.addingTimeInterval(14)))
+        #expect(outbox.takeBack(now: start.addingTimeInterval(28)))
+        // iOS ended the extension: nothing moves the sign of life any more.
+        #expect(!outbox.takeBack(now: start.addingTimeInterval(30)))
+        let entry = try #require(outbox.waiting().first)
+        #expect(entry.id == id && Outbox.through(in: entry.folder) == [1])
+        // It was only asleep, and learns that it's the app's now.
+        #expect(!claim.beat())
+        claim.giveBack()
+        claim.finish()
+        #expect(outbox.waiting().map(\.id) == [id])
+    }
+
+    @Test func aSignFromTheFutureIsNoSign() throws {
+        let id = try item()
+        _ = try #require(outbox.claim(id, now: .now.addingTimeInterval(3600)))
+        #expect(!outbox.takeBack())
+        #expect(outbox.waiting().map(\.id) == [id])
+    }
+
+    @Test func givenBackItWaitsForTheAppAndSentItsGone() throws {
+        let first = try item()
+        let claim = try #require(outbox.claim(first))
+        claim.through([0])
+        claim.through([1])
+        claim.giveBack()
+        #expect(outbox.waiting().map(\.id) == [first])
+        #expect(try Outbox.through(in: #require(outbox.waiting().first).folder) == [0, 1])
+        let again = try #require(outbox.claim(first))
+        again.finish()
+        #expect(outbox.waiting().isEmpty && !outbox.takeBack())
+    }
 }

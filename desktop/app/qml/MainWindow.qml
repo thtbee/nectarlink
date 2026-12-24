@@ -1174,6 +1174,13 @@ NativeWindow {
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/IphoneBluetoothSheet.qml" : ""
     }
 
+    // An iPhone that pairs so this PC can wake it: both show a number.
+    Loader {
+        anchors.fill: parent
+        active: IphoneBluetooth.pairing !== "null" || Boolean(item && item.visible)
+        source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/DoorbellPairingSheet.qml" : ""
+    }
+
     // Accessible reorder dialog opened from the sidebar's context menu (#1062).
     OnDemand {
         id: railPagesSheet

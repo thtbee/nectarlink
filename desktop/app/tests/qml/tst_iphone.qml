@@ -148,6 +148,7 @@ Item {
         }
 
         function init() {
+            IphoneBluetooth.reset()
             DeviceList.clear()
             DeviceList.revision += 1
             TransferList.clear()
@@ -254,6 +255,35 @@ Item {
             verify(chip.text.startsWith("Offline"), chip.text)
             verify(!note.visible)
             verify(find(page, "deviceOfflineActions").visible)
+        }
+
+        // One with its doorbell set up is woken from Home, also when it has been
+        // away for a day.
+        function test_it_is_woken_from_home() {
+            add()
+            const page = make(homeComponent)
+            sleep()
+            verify(!find(page, "deviceAsleepActions").visible)
+            IphoneBluetooth.doorbells = { iphone: { set: true, status: "away", waking: false } }
+            IphoneBluetooth.revision++
+            verify(find(page, "deviceAsleepActions").visible)
+            compare(find(page, "removedNote").text, "Connects when you open NectarLink on your iPhone.")
+            IphoneBluetooth.doorbells = { iphone: { set: true, status: "near", waking: false } }
+            IphoneBluetooth.revision++
+            compare(find(page, "removedNote").text, "Wakes when you send it something.")
+            find(page, "wakeButton").clicked()
+            find(page, "wakeRingButton").clicked()
+            compare(IphoneBluetooth.calls, ["wake:iphone:false", "wake:iphone:true"])
+            IphoneBluetooth.doorbells = { iphone: { set: true, status: "near", waking: true } }
+            IphoneBluetooth.revision++
+            verify(find(page, "wakeButton").busy && !find(page, "wakeRingButton").enabled)
+
+            DeviceList.setProperty(0, "asleep", false)
+            DeviceList.revision += 1
+            verify(find(page, "deviceAsleepActions").visible && find(page, "deviceOfflineActions").visible)
+            DeviceList.setProperty(0, "reconnect", false)
+            DeviceList.revision += 1
+            verify(!find(page, "deviceAsleepActions").visible, "told to stay away")
         }
 
         function test_disconnected_here_isnt_asleep() {

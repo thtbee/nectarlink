@@ -179,6 +179,7 @@ impl Node {
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
             bridges: Default::default(),
+            doorbell: Default::default(),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: path_choice.usb_only,
             local_network: std::sync::atomic::AtomicBool::new(true),
@@ -274,6 +275,8 @@ impl Node {
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
             sleep: Default::default(),
+            send_helpers: Default::default(),
+            visits: Default::default(),
             dropped_unheard: Mutex::new(dropped_unheard),
             #[cfg(feature = "test-support")]
             pin_first_path,
@@ -284,6 +287,10 @@ impl Node {
         });
 
         shared.sleep.keep_sockets(&endpoint);
+        shared.load_send_helpers()?;
+        if config.asleep {
+            shared.sleep.start_asleep();
+        }
 
         // Clean local app-data `incoming/` synchronously before accepting
         // sessions. Clean `downloads_dir/.nectarlink-incoming` with a bounded
@@ -352,13 +359,15 @@ impl Node {
                 retry_lan_discovery(&shared);
             }
         }
-        if shared.localsend.enabled() && !config.usb_only {
+        if shared.localsend.enabled() && !config.usb_only && !config.asleep {
             shared.localsend.start(&shared);
         }
 
         let router = Router::builder(endpoint)
             .accept(ALPN_SESSION, SessionProtocol(Arc::downgrade(&shared)))
             .accept(ALPN_PAIR, PairProtocol(Arc::downgrade(&shared)))
+            .accept(nectarlink_protocol::ALPN_SEND, crate::send_helper::SendProtocol(Arc::downgrade(&shared)))
+            .accept(nectarlink_protocol::ALPN_VISIT, visit::VisitProtocol(Arc::downgrade(&shared)))
             .incoming_filter(incoming_filter(
                 Arc::downgrade(&shared),
                 #[cfg(feature = "test-support")]
@@ -610,6 +619,8 @@ impl Node {
                     session.close(CLOSE_NORMAL, USB_ONLY);
                 }
             }
+            self.shared.recheck_send_helpers();
+            self.shared.recheck_visits();
             // A LAN-only server and announcer, which the cable doesn't need.
             self.shared.localsend.stop(&self.shared);
         } else if self.shared.localsend.enabled() {

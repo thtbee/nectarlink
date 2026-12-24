@@ -168,6 +168,10 @@ pub const DIAG_LINK: &str = "diag.link";
 /// Share. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
 pub const DIAG_REPORT: &str = "diag.report";
 
+/// Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`). Sent by pc/windows,
+/// pc/linux, pc/macos.
+pub const DOORBELL: &str = "doorbell";
+
 /// Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux, pc/macos.
 pub const ELEVATED_USB: &str = "elevated.usb";
 
@@ -484,6 +488,9 @@ pub const PROXIMITY_ASK: &str = "proximity.ask";
 /// by files.recordings: desktop.
 pub const RECORDER: &str = "recorder";
 
+/// Takes a key for an iPhone's share sheet, which then sends without the app. Sent by nobody yet.
+pub const SEND_HELPER: &str = "send.helper";
+
 /// Deletes a conversation or some of its messages from the phone's messages when a PC asks, only
 /// after its user chose it. Sent by phone/android.
 pub const SMS_DELETE: &str = "sms.delete";
@@ -664,6 +671,7 @@ pub const ALL: &[&str] = &[
     DEVICE_RING,
     DIAG_LINK,
     DIAG_REPORT,
+    DOORBELL,
     ELEVATED_USB,
     FILES_BROWSE,
     FILES_TRANSFER,
@@ -740,6 +748,7 @@ pub const ALL: &[&str] = &[
     PROXIMITY,
     PROXIMITY_ASK,
     RECORDER,
+    SEND_HELPER,
     SMS_DELETE,
     SMS_GROUP,
     SMS_MARK_READ,

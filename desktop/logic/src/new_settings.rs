@@ -47,6 +47,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("pin-to-sidebar", "devices"),
     #[cfg(not(target_os = "macos"))]
     ("iphone-bluetooth", "devices"),
+    ("iphone-doorbell", "devices"),
     #[cfg(windows)]
     ("beside-this-pc", "control"),
     #[cfg(any(windows, target_os = "linux"))]
