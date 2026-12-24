@@ -375,6 +375,7 @@ final class AppServices {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.lifecycle.unlocked()
+                self?.doorbell.activate()
                 // What was shared can't be read while the iPhone is locked.
                 Task { await TransferCenter.shared.takeOutbox() }
             }

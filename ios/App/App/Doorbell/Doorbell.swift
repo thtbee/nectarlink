@@ -40,6 +40,7 @@ final class Doorbell {
     /// Whoever waits for the chosen PC to prove itself.
     @ObservationIgnored private var proof: Proof?
     @ObservationIgnored private var visiting: Set<String> = []
+    @ObservationIgnored private var isActive = false
     private static let log = Logger(subsystem: "app.nectarlink", category: "doorbell")
 
     /// Any device nearby can look like the PC and take a hello. Only the PC has the key, so
@@ -59,12 +60,17 @@ final class Doorbell {
     init(records: DoorbellRecords, radio: any DoorbellRadio) {
         self.records = records
         self.radio = radio
-        for record in records.all { states[record.pc] = .on }
         radio.heard = { [weak self] in self?.hear($0) }
     }
 
-    /// Before the app finished launching: iOS may have started it for a ring.
+    /// Before the app finished launching: iOS may have started it for a ring. While the list
+    /// can't be read nobody knows of a doorbell, so it's tried again: when iOS says that the
+    /// app's files can be read, and when the app comes on screen.
     func activate() {
+        guard !isActive, records.isReadable else { return }
+        isActive = true
+        records.sweep()
+        for record in records.all { states[record.pc] = .on }
         guard !records.all.isEmpty else { return }
         radio.start()
         for record in records.all { radio.connect(record.radio) }
@@ -76,6 +82,10 @@ final class Doorbell {
 
     func setUp(_ pc: String, name: String) async throws(DoorbellTrouble) {
         guard let surroundings, state(pc) == .off, !states.values.contains(.settingUp) else { return }
+        activate()
+        // There may be one already.
+        guard isActive else { throw .notKept }
+        guard state(pc) == .off else { return }
         states[pc] = .settingUp
         let key: Data
         do {
@@ -176,6 +186,7 @@ final class Doorbell {
 
     /// The app is on screen: what waits is shown there, and may be told again later.
     func appeared() {
+        activate()
         for record in records.all where record.told != nil { _ = records.change(record.pc) { $0.told = nil } }
     }
 

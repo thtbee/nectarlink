@@ -66,6 +66,8 @@ struct DoorbellTests {
         var clock: UInt64 = 1000
         var patience = Duration.seconds(30)
         var again = Duration.seconds(5)
+        /// Off for a test that starts it itself.
+        var starts = true
     }
 
     let around = Around()
@@ -76,6 +78,7 @@ struct DoorbellTests {
 
     private func makeDoorbell() -> Doorbell {
         let doorbell = Doorbell(records: DoorbellRecords(file: file, keys: secrets), radio: radio)
+        if around.starts { doorbell.activate() }
         let around = around
         var surroundings = Doorbell.Surroundings(
             askForKey: { _ in try around.askForKey.get() },
@@ -185,7 +188,6 @@ struct DoorbellTests {
         around.clock = 5
         let doorbell = makeDoorbell()
         #expect(doorbell.state("pc") == .on)
-        doorbell.activate()
         #expect(radio.calls == ["start", "connect"])
         // The clock was set back: one more than the last, never the same.
         try await eventually { radio.hellos.count == 2 }
@@ -193,8 +195,47 @@ struct DoorbellTests {
     }
 
     @Test func withoutADoorbellBluetoothStaysOff() {
-        makeDoorbell().activate()
+        _ = makeDoorbell()
         #expect(radio.calls.isEmpty)
+    }
+
+    /// Before the first unlock after a restart the list is there and can't be read.
+    @Test func aListThatCantBeReadIsReadLater() async throws {
+        _ = try await setUpDoorbell()
+        let kept = try Data(contentsOf: file)
+        // A folder of that name can't be read as a file, by anybody.
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+        radio.calls = []
+        around.starts = false
+        let doorbell = makeDoorbell()
+        doorbell.activate()
+        doorbell.appeared()
+        await #expect(throws: DoorbellTrouble.notKept) { try await doorbell.setUp("pc", name: "Studio PC") }
+        #expect(radio.calls.isEmpty && around.ended.isEmpty)
+        #expect(secrets.names == ["pc"], "its key is still good")
+
+        try FileManager.default.removeItem(at: file)
+        try kept.write(to: file)
+        doorbell.activate()
+        #expect(doorbell.state("pc") == .on)
+        #expect(radio.calls == ["start", "connect"])
+        // Said again, it does nothing twice.
+        doorbell.appeared()
+        #expect(radio.calls == ["start", "connect"])
+    }
+
+    /// The key went when it ended, but the list couldn't be written.
+    @Test func whatHasNoKeyLeftIsTakenOut() async throws {
+        _ = try await setUpDoorbell()
+        try secrets.remove("pc")
+        radio.calls = []
+        #expect(makeDoorbell().state("pc") == .off)
+        #expect(radio.calls.isEmpty && DoorbellRecords(file: file, keys: secrets).all.isEmpty)
+        // One that can't be read now isn't gone.
+        _ = try await setUpDoorbell()
+        secrets.error = .locked
+        #expect(makeDoorbell().state("pc") == .on)
     }
 
     @Test func aRingVisitsItsPCOnce() async throws {

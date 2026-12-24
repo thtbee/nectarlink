@@ -22,15 +22,18 @@ final class DoorbellRecords {
 
     static let service = "app.nectarlink.doorbell"
 
-    private let file: URL?
+    private let file: KeptFile<[Record]>
     private let keys: any SecretStore
-    private(set) var all: [Record]
 
     init(file: URL?, keys: any SecretStore = KeychainStore(service: DoorbellRecords.service)) {
-        self.file = file
+        self.file = KeptFile(file, empty: [])
         self.keys = keys
-        all = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([Record].self, from: $0) } ?? []
     }
+
+    /// False while nobody knows what's in it: the iPhone wasn't unlocked since it restarted, say.
+    /// `all` is empty then, and nothing can be changed.
+    var isReadable: Bool { file.value != nil }
+    var all: [Record] { file.value ?? [] }
 
     func of(_ pc: String) -> Record? { all.first { $0.pc == pc } }
     func of(radio: UUID) -> Record? { all.first { $0.radio == radio } }
@@ -39,10 +42,12 @@ final class DoorbellRecords {
     func key(_ pc: String) -> Data? { try? keys.read(pc) }
 
     func keep(_ record: Record, key: Data) throws {
+        // Before the key of one that may be there already is touched.
+        _ = try file.read()
         try keys.remove(record.pc)
         _ = try keys.add(record.pc, key)
         do {
-            try write(all.filter { $0.pc != record.pc } + [record])
+            try file.change { $0 = $0.filter { $0.pc != record.pc } + [record] }
         } catch {
             try? keys.remove(record.pc)
             throw error
@@ -51,27 +56,27 @@ final class DoorbellRecords {
 
     /// False when it couldn't be saved: then nothing may be done with it.
     func change(_ pc: String, _ edit: (inout Record) -> Void) -> Bool {
-        guard let at = all.firstIndex(where: { $0.pc == pc }) else { return false }
-        var changed = all
-        edit(&changed[at])
-        guard changed != all else { return true }
-        return (try? write(changed)) != nil
+        let changed = try? file.change { records in
+            guard let at = records.firstIndex(where: { $0.pc == pc }) else { return false }
+            edit(&records[at])
+            return true
+        }
+        return changed ?? false
     }
 
     func forget(_ pc: String) {
-        // The key first: without it the rest is worth nothing.
+        // The key first: without it the rest is worth nothing, and `sweep` takes it out later
+        // when that isn't possible now.
         try? keys.remove(pc)
-        let left = all.filter { $0.pc != pc }
-        if (try? write(left)) == nil { all = left }
+        try? file.change { $0.removeAll { $0.pc == pc } }
     }
 
-    private func write(_ records: [Record]) throws {
-        if var file {
-            try JSONEncoder().encode(records).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try? file.setResourceValues(values)
+    /// Takes out those whose key is gone. One that can't be read now isn't gone.
+    func sweep() {
+        for record in all {
+            do {
+                if try keys.read(record.pc) == nil { forget(record.pc) }
+            } catch {}
         }
-        all = records
     }
 }
