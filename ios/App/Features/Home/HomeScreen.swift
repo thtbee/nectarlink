@@ -16,6 +16,7 @@ struct HomeScreen: View {
     var body: some View {
         NLScreen(String(localized: "home.title", defaultValue: "Home"), large: true) {
             MirrorNotice()
+            WebcamNotice()
             HomeNotices()
             if crash.card != nil { CrashCardView(crash: crash) { message = $0 } }
             if let pc = model.pc {
@@ -256,6 +257,9 @@ private struct HomeTiles: View {
                 tile("screen", ScreenWords.title, .pcScreen, needsPC: true) { router.viewer = ScreenRequest(pc: pc.id) }
             }
             tile("controls", String(localized: "home.controls", defaultValue: "Controls"), .volume, needsPC: true) { router.open(.pcControls(pc.id)) }
+            if pc.offers("camera.virtual") {
+                tile("webcam", WebcamScreen.title, .webcam, needsPC: true) { router.open(.webcam(pc.id)) }
+            }
             tile("desk", String(localized: "desk.title", defaultValue: "Desk clock"), .deskClock) { router.showsDesk = true }
         }
         .sensoryFeedback(.success, trigger: isLocking) { was, isNow in was && !isNow && !lockFailed }

@@ -22,8 +22,10 @@ struct RootView: View {
         .background { theme.colors.page.ignoresSafeArea() }
         .nlAnimation(.standard, value: model.arrivals.first)
         .nlAnimation(.standard, value: model.access.photosInUse)
-        .onChange(of: model.access.photosInUse) { _, inUse in UIApplication.shared.isIdleTimerDisabled = inUse }
+        .onChange(of: model.access.photosInUse) { _, inUse in UIApplication.shared.isIdleTimerDisabled = inUse || WebcamCenter.shared.pc != nil }
         .modifier(RootSheets())
+        // iOS would lock the iPhone and close the camera.
+        .keepsScreenOn(WebcamCenter.shared.pc != nil)
         .overlay {
             if let pc = model.ringing { RingingScreen(pc: pc) }
         }
