@@ -236,6 +236,7 @@ impl Node {
             cable_only_there: path_choice.cable_only_there,
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
+            #[cfg(feature = "adb")]
             adb_server: config.adb_server,
             wireless_adb_serials: Mutex::new(HashMap::new()),
             usb_helpers: Mutex::new(HashMap::new()),
