@@ -45,6 +45,10 @@ enum ScreenStates {
         case deskTasks = "desk-tasks"
         case deskDue = "desk-due"
         case deskNight = "desk-night"
+        /// The PC's Bluetooth connection to this iPhone.
+        case bridgeOn = "bridge-on"
+        case bridgeSetup = "bridge-setup"
+        case bridgeBlocked = "bridge-blocked"
     }
 
     nonisolated static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-nl-ui-test") }
@@ -66,6 +70,11 @@ enum ScreenStates {
             "remote.mode", "gamepad.hides_by_itself", RemoteSettings.speedKey, "screen.height", "screen.rate", "screen.sound", "screen.knows_pointer",
             "screen.knows_swipe", "desk.style", "screen.setup.\(PreviewModel.studio)",
         ] { UserDefaults.standard.removeObject(forKey: key) }
+        // Day by day and by night: what a picture shows doesn't hang on when it's taken.
+        var style = DeskStyle()
+        style.dimsAtNight = asked.contains(.deskNight)
+        if style.dimsAtNight { (style.nightFrom, style.nightTo) = (0, 24 * 60) }
+        style.save()
         for state in asked { apply(state, model) }
         if let place = value(after: "-nl-ui-open") { open(place, router) }
         if let look = value(after: "-nl-ui-look")?.split(separator: "-"), look.count == 2 {
@@ -94,6 +103,7 @@ enum ScreenStates {
         case "reports": router.jump(to: .settings, .yourReports)
         case "about": router.jump(to: .settings, .about)
         case "licences": router.jump(to: .settings, .licences)
+        case "bluetooth": router.jump(to: .settings, .bluetooth(pc))
         case "desk": router.showsDesk = true
         case "watch": router.watch = WatchOffer(pc: pc, pcName: "Studio PC", player: "music", title: "A talk about bees")
         case "screen": router.viewer = ScreenRequest(pc: pc)
@@ -153,6 +163,9 @@ enum ScreenStates {
             node.screens.withLock { $0.errors["screen"] = .NotFound }
         case .screenLocked:
             node.screens.withLock { $0.isCovered = true }
+        case .bridgeOn: node.screens.withLock { $0.bridge = "on" }
+        case .bridgeSetup: node.screens.withLock { $0.bridge = "setup" }
+        case .bridgeBlocked: node.screens.withLock { $0.bridge = "blocked" }
         case .deskTasks:
             let store = DeskTaskStore.shared
             store.add("Water the plants")
@@ -161,11 +174,7 @@ enum ScreenStates {
             store.add("Book the train")
             if let last = store.tasks.last { store.toggle(last.id) }
         case .deskDue: DeskTaskStore.shared.add("Take the bread out", due: WallTime(.now.addingTimeInterval(-120)), rings: true)
-        case .deskNight:
-            var style = DeskStyle()
-            (style.nightFrom, style.nightTo) = (0, 24 * 60)
-            style.save()
-        case .crash, .reports, .reportsOffline: break
+        case .crash, .reports, .reportsOffline, .deskNight: break
         }
     }
 }
@@ -192,6 +201,8 @@ struct PreviewScreens: Sendable {
     var errors: [String: NectarlinkError] = [:]
     /// The PC's screen shows its lock screen.
     var isCovered = false
+    /// How its Bluetooth connection to this iPhone stands.
+    var bridge = "off"
     /// The video file it offers.
     var movie = Data()
 

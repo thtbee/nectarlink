@@ -10,6 +10,7 @@ struct DeckScreen: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var deck = DeckModel()
     @State private var session: RemoteSession?
     @State private var page: String?
@@ -126,7 +127,9 @@ struct DeckScreen: View {
 
     private func chips(_ pages: [DeckPage]) -> some View {
         ForEach(pages, id: \.id) { item in
-            ChoiceChip(item.shownName, isChosen: item.id == shownPage(pages), isName: true) { page = item.id }
+            ChoiceChip(item.shownName, isChosen: item.id == shownPage(pages), isName: true) {
+                withAnimation(NLMotion.standard.animation(reduced: reduceMotion)) { page = item.id }
+            }
         }
     }
 
@@ -153,10 +156,13 @@ struct DeckScreen: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-        .scrollPosition(id: Binding(get: { shownPage(pages) }, set: { page = $0 }))
+        // Between two pages and while the iPhone turns there is none in place: that's no page to go
+        // to. Taking it for one, the view would scroll back, find none again, and never come to rest.
+        .scrollPosition(id: Binding(get: { shownPage(pages) }, set: { id in
+            if let id, id != shownPage(pages) { page = id }
+        }))
         .scrollIndicators(.hidden)
         .scrollDisabled(pages.count < 2)
-        .nlAnimation(.standard, value: page)
         .nlConfirm(
             asking?.power == .restart
                 ? String(localized: "pc.restart_ask", defaultValue: "Restart \(pc.name)?")
