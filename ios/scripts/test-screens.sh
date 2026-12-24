@@ -52,5 +52,19 @@ trap 'kill "$watcher" 2>/dev/null || true' EXIT
 status=0
 xcode ui-tests test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
     "${test_options[@]}" "${tests[@]}" -resultBundlePath "$out/ui.xcresult" || status=1
+
+# When nothing went wrong but that the simulator lost the app, those tests get one more try:
+# see lost-apps.py. It stays visible, here and in the results of both tries.
+if [ $status != 0 ] && lost=$(python3 scripts/lost-apps.py "$out/ui-tests.log"); then
+    again=()
+    while IFS= read -r test; do
+        again+=("-only-testing:$test")
+        echo "${GITHUB_ACTIONS:+::warning::}The simulator lost the app in $test: once more."
+    done <<<"$lost"
+    rm -rf "${out:?}/ui-again.xcresult"
+    if xcode ui-tests-again test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
+        "${test_options[@]}" "${again[@]}" -resultBundlePath "$out/ui-again.xcresult"; then status=0; fi
+    export_pictures ui-again
+fi
 [ -n "${GITHUB_ACTIONS:-}" ] || export_pictures ui # CI does it in a step of its own
 exit $status
