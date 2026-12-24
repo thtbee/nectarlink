@@ -75,6 +75,22 @@ final class FileNode: NectarlinkNode, @unchecked Sendable {
     override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { try await hand(id, files, fromApp: true) }
     override func sendClipboard(id: String, text: String) async throws { texts.withLock { $0.append(text) } }
     override func openLink(id: String, url: String) async throws { links.withLock { $0.append(url) } }
+
+    /// What goes under a name the share sheet used, and how the PC answers to texts and links.
+    let finished = Mutex<[String]>([])
+    let answer = Mutex<NectarlinkError?>(nil)
+
+    private func finish(_ what: String) throws {
+        if let answer = answer.withLock({ $0 }) { throw answer }
+        finished.withLock { $0.append(what) }
+    }
+
+    override func finishSharedFiles(id: String, transfer: String, files: [FileToSend]) async throws -> String {
+        finished.withLock { $0.append("files \(transfer)") }
+        return transfer
+    }
+    override func finishSharedText(id: String, note: String, text: String) async throws { try finish("text \(note)") }
+    override func finishSharedLink(id: String, note: String, url: String, title: String?) async throws { try finish("link \(note)") }
     override func cancelTransfer(transferId: String) { cancelled.withLock { $0.append(transferId) } }
     override func sendQueue(peerId: String?) throws -> [FfiQueueItem] { queue.withLock { $0 } }
     override func peerOffers(id: String, capability: String) throws -> Bool { true }
@@ -371,6 +387,53 @@ struct TransferCenterTests {
         center.apply(transfer("t1", .done(saved: [])))
         #expect(outbox.state(of: id) == OutboxState(.sent, pcName: "Studio PC"))
         try await until("cleaned up") { sources.all().isEmpty }
+    }
+
+    /// The share sheet sent some of it before iOS ended it.
+    private func begun(through: Set<Int>) throws -> UUID {
+        let id = try share(to: PreviewModel.studio)
+        let claim = try #require(outbox.claim(id))
+        if !through.isEmpty { claim.through(through) }
+        claim.giveBack()
+        return id
+    }
+
+    @Test func whatTheShareSheetBeganIsFinishedUnderItsNames() async throws {
+        let id = try begun(through: [])
+        await makeCenter().takeOutbox()
+        #expect(node.finished.withLock { $0 } == ["files app_\(id)", "text \(id)/1", "link \(id)/2"])
+        // Nothing went the usual way as well.
+        #expect(node.sent.withLock { $0.isEmpty } && node.texts.withLock { $0.isEmpty } && node.links.withLock { $0.isEmpty })
+    }
+
+    @Test func onlyTheRestOfItGoes() async throws {
+        let id = try begun(through: [0, 1])
+        await makeCenter().takeOutbox()
+        #expect(node.finished.withLock { $0 } == ["link \(id)/2"])
+        #expect(outbox.state(of: id)?.state == .sent)
+        #expect(sources.all().isEmpty)
+    }
+
+    @Test func aTextThatMayHaveArrivedWaitsForThePCsWord() async throws {
+        let id = try begun(through: [0])
+        node.answer.withLock { $0 = .Offline }
+        let center = makeCenter()
+        await center.takeOutbox()
+        #expect(outbox.state(of: id)?.state == .waiting)
+        #expect(sources.all().map(\.begun) == [["\(id)/1", "\(id)/2"]])
+        #expect(node.texts.withLock { $0.isEmpty }, "it might come twice")
+        node.answer.withLock { $0 = nil }
+        center.connected("another")
+        center.connected(PreviewModel.studio)
+        try await until("the PC took both") { node.finished.withLock { $0 } == ["text \(id)/1", "link \(id)/2"] }
+        try await until("cleaned up") { sources.all().isEmpty }
+    }
+
+    @Test func aPCThatNeverTookAKeyGetsItTheUsualWay() async throws {
+        _ = try begun(through: [0])
+        node.answer.withLock { $0 = .Unsupported }
+        await makeCenter().takeOutbox()
+        #expect(node.texts.withLock { $0 } == ["hello"] && node.links.withLock { $0 } == ["https://nectarlink.org"])
     }
 
     @Test func oneThatIsOverBeforeItsIDIsKnownIsStillFinished() async throws {

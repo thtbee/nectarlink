@@ -59,6 +59,9 @@ final class OutgoingSources: Sendable {
         var transfer: String?
         /// Another app handed it over, so the PC leaves its clipboard alone.
         var fromApp = false
+        /// The share sheet began to send it. What's left goes under the names it used, one for
+        /// each of `words`, so nothing arrives twice.
+        var begun: [String]?
 
         init(id: UUID, pc: String, created: Date) {
             self.id = id
@@ -68,9 +71,10 @@ final class OutgoingSources: Sendable {
 
         /// What an extension left. Its files are in the batch's folder by now.
         /// Without what the PC has already: `through` are places in the manifest.
-        init(_ manifest: OutboxManifest, through: Set<Int> = []) {
+        init(_ manifest: OutboxManifest, through: Set<Int> = [], wasBegun: Bool = false) {
             self.init(id: manifest.id, pc: manifest.pc ?? "", created: Date(timeIntervalSince1970: Double(manifest.createdMs) / 1000))
             fromApp = true
+            var names: [String] = []
             for (number, item) in manifest.items.enumerated() where !through.contains(number) {
                 switch item.kind {
                 case .file:
@@ -79,10 +83,18 @@ final class OutgoingSources: Sendable {
                 case .text: words.append(.text(item.text ?? ""))
                 case .link: words.append(.link(item.text ?? ""))
                 }
+                if wasBegun, item.kind != .file { names.append(DirectSend.name(of: number, in: manifest.id)) }
             }
+            if wasBegun { begun = names }
         }
 
         var bytes: Int64 { items.reduce(0) { $0 + $1.size } }
+
+        /// The first of `words` is through.
+        mutating func wordWent() {
+            words.removeFirst()
+            if begun?.isEmpty == false { begun?.removeFirst() }
+        }
     }
 
     static let scheme = "nectarlink-out"
@@ -181,7 +193,7 @@ final class OutgoingSources: Sendable {
             guard let batch = batch(id) else {
                 // Taken from an extension, and the app was stopped before it was a batch.
                 if let manifest = try? Outbox.manifest(in: folder(id), id: id).get() {
-                    let batch = Batch(manifest)
+                    let batch = Batch(manifest, through: Outbox.through(in: folder(id)), wasBegun: Outbox.wasBegun(in: folder(id)))
                     if (try? save(batch)) != nil { untaken.append(batch) }
                 } else {
                     remove(id)

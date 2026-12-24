@@ -334,6 +334,12 @@ public struct Outbox: Sendable {
         return Set(data.flatMap { try? JSONDecoder().decode([Int].self, from: $0) } ?? [])
     }
 
+    /// Whether an extension ever began to send it, wherever the item was moved to. Then the PC
+    /// may have more of it than is known here, and has to be asked under the same IDs.
+    public static func wasBegun(in folder: URL) -> Bool {
+        FileManager.default.fileExists(atPath: folder.appending(path: "alive").path)
+    }
+
     /// Takes back what an extension was sending when iOS ended it. True while one still is at it:
     /// then it's worth looking again.
     public func takeBack(now: Date = .now) -> Bool {

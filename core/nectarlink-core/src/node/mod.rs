@@ -54,6 +54,7 @@ mod queue;
 mod shared;
 mod sleep;
 
+pub(crate) use dial::closed_as_unpaired;
 use dial::*;
 use endpoint::*;
 use lan::*;
@@ -564,6 +565,8 @@ pub(crate) struct Shared {
     away_switch: tokio::sync::Mutex<()>,
     /// Devices that sleep, this one or others (`sleep.rs`).
     pub(crate) sleep: sleep::State,
+    /// The keys paired devices' share sheets have.
+    pub(crate) send_helpers: crate::send_helper::State,
     /// What ran out of time for a device that sleeps before anyone listened to this
     /// node's events: told to the first who does ([`Node::events`]).
     dropped_unheard: Mutex<Vec<crate::store::ExpiredItem>>,

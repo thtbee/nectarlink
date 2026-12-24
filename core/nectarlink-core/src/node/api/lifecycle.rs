@@ -273,6 +273,7 @@ impl Node {
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
             sleep: Default::default(),
+            send_helpers: Default::default(),
             dropped_unheard: Mutex::new(dropped_unheard),
             #[cfg(feature = "test-support")]
             pin_first_path,
@@ -283,6 +284,7 @@ impl Node {
         });
 
         shared.sleep.keep_sockets(&endpoint);
+        shared.load_send_helpers()?;
 
         // Clean local app-data `incoming/` synchronously before accepting
         // sessions. Clean `downloads_dir/.nectarlink-incoming` with a bounded
@@ -358,6 +360,7 @@ impl Node {
         let router = Router::builder(endpoint)
             .accept(ALPN_SESSION, SessionProtocol(Arc::downgrade(&shared)))
             .accept(ALPN_PAIR, PairProtocol(Arc::downgrade(&shared)))
+            .accept(nectarlink_protocol::ALPN_SEND, crate::send_helper::SendProtocol(Arc::downgrade(&shared)))
             .incoming_filter(incoming_filter(
                 Arc::downgrade(&shared),
                 #[cfg(feature = "test-support")]

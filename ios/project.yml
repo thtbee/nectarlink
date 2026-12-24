@@ -126,6 +126,9 @@ targets:
     templates: [Common]
     sources:
       - path: Extensions/Share
+    dependencies:
+      # Only its sender: the share sheet opens no database and no session.
+      - package: NectarlinkCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.share

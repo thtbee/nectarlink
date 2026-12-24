@@ -494,6 +494,10 @@ public enum CapabilityID {
     /// Needed by files.recordings: desktop.
     public static let recorder = "recorder"
 
+    /// Takes a key for an iPhone's share sheet, which then sends without the app. Sent by nobody
+    /// yet.
+    public static let sendHelper = "send.helper"
+
     /// Deletes a conversation or some of its messages from the phone's messages when a PC asks,
     /// only after its user chose it. Sent by phone/android.
     public static let smsDelete = "sms.delete"
@@ -753,6 +757,7 @@ public enum CapabilityID {
         proximity,
         proximityAsk,
         recorder,
+        sendHelper,
         smsDelete,
         smsGroup,
         smsMarkRead,

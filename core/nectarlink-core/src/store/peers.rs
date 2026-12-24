@@ -7,6 +7,20 @@ pub(super) fn notify_hidden_key(peer: &DeviceId) -> String {
     format!("notify_hidden:{peer}")
 }
 
+const SEND_HELPER: &str = "send_helper:";
+
+pub(super) fn send_helper_key(peer: &DeviceId) -> String {
+    format!("{SEND_HELPER}{peer}")
+}
+
+pub(super) fn own_send_helper_key(pc: &DeviceId) -> String {
+    format!("own_send_helper:{pc}")
+}
+
+fn read_key(hex: &str) -> Option<DeviceId> {
+    data_encoding::HEXLOWER.decode(hex.as_bytes()).ok()?.try_into().ok().map(DeviceId)
+}
+
 /// Phone side: the beacon secret a PC gave (`crate::beacon`).
 pub(super) fn beacon_key_key(peer: &DeviceId) -> String {
     format!("beacon_key:{peer}")
@@ -342,6 +356,62 @@ impl Store {
         self.set_meta_secret(&beacon_key_key(peer), key)
     }
 
+    /// The share sheet's key a paired device has here (`crate::send_helper`), with when its
+    /// app last sent it (Unix seconds); `None` takes it away. Kept in `meta`, not in a table
+    /// of its own: an older version refuses a database with one it doesn't know.
+    pub(crate) fn set_send_helper(&self, peer: &DeviceId, key: Option<(&DeviceId, i64)>) -> Result<()> {
+        let value =
+            key.map(|(key, renewed)| format!("{} {renewed}", data_encoding::HEXLOWER.encode(key.as_bytes())));
+        self.set_meta(&send_helper_key(peer), value.as_deref())
+    }
+
+    /// Every share sheet's key: the device, the key, and when it was last sent.
+    pub(crate) fn send_helpers(&self) -> Result<Vec<(DeviceId, DeviceId, i64)>> {
+        let rows: Vec<(String, String)> = self.with(|c| {
+            let mut stmt = c.prepare("SELECT key, value FROM meta WHERE key GLOB 'send_helper:*'")?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect()
+        })?;
+        let read = |(name, value): (String, String)| {
+            let peer = name.strip_prefix(SEND_HELPER)?.parse().ok()?;
+            let (key, renewed) = value.split_once(' ')?;
+            Some((peer, read_key(key)?, renewed.parse().ok()?))
+        };
+        Ok(rows.into_iter().filter_map(read).collect())
+    }
+
+    /// On an iPhone: the public half of the key its share sheet has for `pc`, `None` when
+    /// `pc` has to hear that there's none any more, and nothing when it never had one.
+    pub(crate) fn own_send_helper(&self, pc: &DeviceId) -> Result<Option<Option<DeviceId>>> {
+        let key = own_send_helper_key(pc);
+        let value: Option<String> = self
+            .with(|c| c.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0)).optional())?;
+        Ok(value.map(|value| read_key(&value)))
+    }
+
+    pub(crate) fn set_own_send_helper(&self, pc: &DeviceId, key: Option<&DeviceId>) -> Result<()> {
+        let value = key.map_or_else(|| "none".into(), |key| data_encoding::HEXLOWER.encode(key.as_bytes()));
+        self.set_meta(&own_send_helper_key(pc), Some(&value))
+    }
+
+    pub(crate) fn forget_own_send_helper(&self, pc: &DeviceId) -> Result<()> {
+        self.set_meta(&own_send_helper_key(pc), None)
+    }
+
+    fn set_meta(&self, key: &str, value: Option<&str>) -> Result<()> {
+        self.with(|c| {
+            match value {
+                Some(value) => c.execute(
+                    "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    params![key, value],
+                )?,
+                None => c.execute("DELETE FROM meta WHERE key = ?1", [key])?,
+            };
+            Ok(())
+        })
+    }
+
     /// A 32-byte secret kept in `meta`, sealed like queued content.
     fn meta_secret(&self, key: &str) -> Result<Option<[u8; 32]>> {
         let stored: Option<String> = self
@@ -464,6 +534,8 @@ impl Store {
             let _ = c.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
@@ -495,6 +567,8 @@ impl Store {
             drop_unused_pictures(&tx)?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;

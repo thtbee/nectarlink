@@ -263,6 +263,12 @@ pub(super) async fn handle(
             }
             shared.refresh_capabilities(&peer);
             if had_caps {
+                // A PC that was updated, or turned it on, takes the key from now on. Its own
+                // task: it waits for an answer, which comes through here.
+                let (shared, session) = (shared.clone(), session.clone());
+                tokio::spawn(async move { shared.tell_send_helper(&session).await });
+            }
+            if had_caps {
                 shared.send_toggles_state(session).await;
             }
         }
@@ -339,6 +345,7 @@ pub(super) async fn handle(
         t if t.starts_with("unlock.") && crate::unlock::handle(shared, session, &env).await? => {}
         t if (t == types::FILES_RESUME || t == types::FILES_CANCEL || t == types::FILES_PAUSED)
             && crate::transfer::handle_control(shared, peer, &env).await? => {}
+        t if t.starts_with("send.helper.") && crate::send_helper::handle(shared, session, &env).await? => {}
         types::WAKE_RELAY => {
             let req = env.body::<WakeRelay>().ok();
             let shared_clone = shared.clone();
