@@ -216,6 +216,8 @@ pub(super) fn is_background_rpc(t: &str) -> bool {
             | types::LINUX_UNLOCK_FORGET
             // Waits a moment for the connection's direct path.
             | types::LINUX_UNLOCK_FROM_PHONE
+            // Starting Bluetooth can take seconds.
+            | types::DOORBELL_SETUP
     )
 }
 

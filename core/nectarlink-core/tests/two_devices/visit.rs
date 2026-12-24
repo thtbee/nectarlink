@@ -116,6 +116,26 @@ async fn it_hears_what_the_pcs_user_wants() {
 
 /// Opened in the middle of it, the app connects as always, and everything comes once,
 /// whenever that is.
+/// Something slow is on its way when time is up. That the PC's user looks for the iPhone, and
+/// what's too big for a visit, is known all the same.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_the_pc_said_counts_when_time_is_up() {
+    let r = asleep().await;
+    let src = tempfile::tempdir().unwrap();
+    let film = outgoing(src.path(), "film.mp4", &vec![7; 3 * MB]);
+    r.pc.node.send_files(r.phone_id, vec![film]).await.unwrap();
+    r.pc.node.open_link(r.phone_id, link(1)).await.unwrap();
+    r.phone.platform.link_opens_ms.store(6000, std::sync::atomic::Ordering::SeqCst);
+    let wants = Wants { ring: true, unlock: false };
+    let (woken, visit) = tokio::join!(r.pc.node.ring_doorbell(r.phone_id, wants, WAIT), async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        with_timeout("a visit", r.phone.node.visit(r.pc_id, Duration::from_secs(3))).await
+    });
+    woken.expect("it came");
+    let visit = visit.expect("what the PC said");
+    assert_eq!((visit.ring, visit.files, visit.received), (true, 1, 0));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn opening_the_app_ends_a_visit() {
     let r = asleep().await;

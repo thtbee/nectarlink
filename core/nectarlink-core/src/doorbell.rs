@@ -483,10 +483,16 @@ impl Shared {
         wants.filter(|(_, until)| *until > Instant::now()).map(|(wants, _)| wants).unwrap_or_default()
     }
 
+    /// Whether an unlock could follow. Otherwise its owner would be asked to open the app for
+    /// one that's refused.
+    fn may_unlock_when_woken(&self, phone: &DeviceId) -> bool {
+        self.toggle_on(phone, crate::unlock::TOGGLE) && self.reconnects(phone)
+    }
+
     /// Rings `phone` so its owner can unlock this PC, which waits `within` for
     /// that. False when it can't be rung.
     pub(crate) fn call_for_unlock(&self, phone: &DeviceId, within: Duration) -> bool {
-        if !self.doorbell_is_set(phone) {
+        if !self.doorbell_is_set(phone) || !self.may_unlock_when_woken(phone) {
             return false;
         }
         let wants = Wants { ring: false, unlock: true };
@@ -501,6 +507,9 @@ impl Shared {
         }
         if !self.doorbell_is_set(&phone) {
             return Err(Error::Unsupported);
+        }
+        if wants.unlock && !self.may_unlock_when_woken(&phone) {
+            return Err(Error::Denied);
         }
         let mut events = self.subscribe();
         let now = Instant::now();
@@ -542,16 +551,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     let peer = session.peer;
     match env.t.as_str() {
         types::DOORBELL_SETUP => {
-            let (shared, session, id) = (shared.clone(), session.clone(), env.id);
-            // Starting Bluetooth can take seconds: other messages don't wait for it.
-            tokio::spawn(async move {
-                let offered = tokio::task::spawn_blocking(move || shared.offer_doorbell(&peer)).await;
-                let reply = match offered {
-                    Ok(reply) => reply,
-                    Err(_) => Envelope::error(ErrorCode::Internal, "no doorbell"),
-                };
-                let _ = session.send(reply.reply_to(id)).await;
-            });
+            let shared = shared.clone();
+            let offered = tokio::task::spawn_blocking(move || shared.offer_doorbell(&peer)).await;
+            let reply = offered.unwrap_or_else(|_| Envelope::error(ErrorCode::Internal, "no doorbell"));
+            session.send(reply.reply_to(env.id)).await?;
         }
         types::DOORBELL_FORGET => {
             let shared_ = shared.clone();

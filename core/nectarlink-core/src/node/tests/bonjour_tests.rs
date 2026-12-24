@@ -316,7 +316,11 @@ fn the_swarm_has_only_so_many_members() {
     for n in 0..MAX_SWARM + 50 {
         known.heard(member(&format!("m{n}")), now, &mut |_, _| told += 1);
     }
-    assert_eq!((known.swarm_size(), told), (MAX_SWARM, MAX_SWARM));
-    known.heard(member("first"), now, &mut |_, _| told += 1);
-    assert_eq!(told, MAX_SWARM + 1, "one that's known is still heard");
+    assert_eq!((known.swarm_size(), told), (MAX_SWARM, MAX_SWARM + 51), "a full list hides nobody");
+    // The first is still in it: that it's gone is told.
+    let mut gone = Vec::new();
+    let later = now + Duration::from_secs(60 * 60 * 24);
+    known.collect(later, Duration::from_secs(1), 1.0, &mut |id, _| gone.push(id.to_owned()));
+    assert_eq!(gone.len(), MAX_SWARM);
+    assert!(gone.iter().any(|id| id == "first") && !gone.contains(&format!("m{}", MAX_SWARM + 49)));
 }
