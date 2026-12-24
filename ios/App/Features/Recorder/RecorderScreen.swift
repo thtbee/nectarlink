@@ -26,11 +26,14 @@ struct RecorderScreen: View {
 
     var body: some View {
         List {
-            Section { card.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden) }
+            // Over the list and not a row of it: a row cuts its corners round, and Graphite's edge with them.
+            Section {} header: { card.textCase(nil).listRowInsets(EdgeInsets()) }
                 .listSectionSpacing(NLSpace.md)
             if recorder.isOn, !recorder.markers.isEmpty { Section { markers(recorder.markers) } header: { header(Self.markersTitle) } }
             if let items = recorder.store.items {
-                if items.isEmpty {
+                if items.isEmpty, recorder.isOn {
+                    // The first one is being made.
+                } else if items.isEmpty {
                     NLEmpty(
                         String(localized: "recorder.empty", defaultValue: "No recordings yet"),
                         message: String(localized: "recorder.empty_why", defaultValue: "What you record stays on this iPhone and goes to the PC by itself."), icon: .recording
@@ -240,6 +243,9 @@ struct RecorderScreen: View {
                 self.deleted = nil
             }
             .padding(NLSpace.page)
+            // The list ends above it, instead of going on behind.
+            .frame(maxWidth: .infinity)
+            .background(theme.colors.page)
             .accessibilityIdentifier("recorder.undo")
         }
     }

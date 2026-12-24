@@ -46,6 +46,8 @@ struct ClipboardScreen: View {
             }
         }
         .nlList()
+        // Clear of the bar, which blurs what's right under it.
+        .contentMargins(.top, NLSpace.md, for: .scrollContent)
         .nlTitle(String(localized: "clipboard.title", defaultValue: "Clipboard history"))
         // There from the start: coming in late, it would push the page under the bar.
         .searches($search, if: clips?.isEmpty != true && !isOff)
