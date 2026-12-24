@@ -121,11 +121,16 @@ final class FirstRunTests: XCTestCase {
     }
 
     func testTheFirstRunIsAccessibleAtTheLargestText() throws {
+        // Every page in one go, with a name for each thing that's wrong.
+        continueAfterFailure = true
         for state in ["first-run", "pair", "pair-compare", "paired", "pair-no-answer"] {
             let app = open(state, ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 10))
             picture(app, "largest-\(state)")
-            try app.performAccessibilityAudit(for: [.dynamicType, .textClipped, .hitRegion, .sufficientElementDescription])
+            try app.performAccessibilityAudit(for: [.dynamicType, .textClipped, .hitRegion, .sufficientElementDescription]) { issue in
+                print("NL-AUDIT \(state): \(issue.compactDescription) | \(issue.element?.debugDescription.prefix(300) ?? "no element")")
+                return false
+            }
         }
     }
 }
