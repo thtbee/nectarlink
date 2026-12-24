@@ -26,6 +26,13 @@ pub(crate) async fn accept_stream(
         Some(h) if h.svc == files::SERVICE && h.op == files::OP_SEND && h.v == files::VERSION => {
             receive(shared, session.peer, send, recv).await;
         }
+        Some(h)
+            if h.svc == nectarlink_protocol::messages::send_helper::SERVICE
+                && h.op == nectarlink_protocol::messages::send_helper::OP_NOTE
+                && h.v == nectarlink_protocol::messages::send_helper::VERSION =>
+        {
+            crate::send_helper::receive_note(&shared, session.peer, send, recv).await;
+        }
         Some(h) if h.svc == clip::SERVICE && h.op == clip::OP_IMAGE && h.v == clip::VERSION => {
             crate::clipboard::receive_image(shared, session.peer, send, recv).await;
         }

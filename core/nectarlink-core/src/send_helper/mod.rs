@@ -20,7 +20,7 @@ use iroh::{
 };
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
-    messages::{SendHelperSet, StreamHeader, files, send_helper, types},
+    messages::{ClipSet, LinkOpen, SendHelperSet, SendNote, StreamHeader, files, send_helper, types},
     read_frame, write_frame,
 };
 use tokio::sync::Semaphore;
@@ -44,6 +44,10 @@ const HOLDS_FOR: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const STREAMS: usize = 4;
 /// Texts and links in a minute.
 const NOTES_A_MINUTE: usize = 10;
+/// How long the PC may take for a text or a link.
+const NOTE_WITHIN: Duration = Duration::from_secs(20);
+/// Where a share sheet looks for its PC.
+const MAX_ADDRS: usize = 8;
 /// How long a stream has to say what it brings.
 const HEADER_WITHIN: Duration = Duration::from_secs(10);
 /// How often a connection's key is looked up besides for each stream, and how long it may
@@ -70,7 +74,10 @@ pub(crate) struct State {
     grants: Mutex<HashMap<DeviceId, Grant>>,
     /// The one connection each key may have.
     connections: Mutex<HashMap<DeviceId, Connection>>,
-    /// When each device's last texts and links came.
+    /// Texts and links that carry an ID are taken one after another, so that the same one
+    /// from the share sheet and from its app is taken once.
+    one_at_a_time: tokio::sync::Mutex<()>,
+    /// When each device's last texts and links came from its share sheet.
     notes: Mutex<HashMap<DeviceId, VecDeque<Instant>>>,
 }
 
@@ -306,28 +313,70 @@ async fn take(shared: &Arc<Shared>, peer: DeviceId, mut send: SendStream, mut re
     if is(files::SERVICE, files::OP_SEND, files::VERSION) {
         crate::transfer::receive_shared(shared.clone(), peer, send, recv).await;
     } else if is(send_helper::SERVICE, send_helper::OP_NOTE, send_helper::VERSION) {
-        let reply = take_note(shared, peer, &mut recv).await;
-        let _ = write_frame(&mut send, &reply.to_cbor()).await;
-        let _ = send.finish();
-        // Let the answer reach the share sheet before the stream goes.
-        let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
+        answer_note(shared, peer, send, recv, true).await;
     } else {
         refuse(&mut send, ErrorCode::Unsupported, "not taken from a share sheet").await;
     }
 }
 
-/// Takes a text for the clipboard or a link to open, as from the device's session.
-async fn take_note(shared: &Arc<Shared>, peer: DeviceId, recv: &mut RecvStream) -> Envelope {
-    let Ok(Ok(Some(bytes))) = tokio::time::timeout(HEADER_WITHIN, read_frame(recv)).await else {
-        return Envelope::error(ErrorCode::BadMessage, "nothing came");
+/// The same stream in the session of the device's app, which finishes what its share sheet
+/// didn't.
+pub(crate) async fn receive_note(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    mut send: SendStream,
+    recv: RecvStream,
+) {
+    if !shared.we_offer(CAP) {
+        return refuse(&mut send, ErrorCode::Unsupported, "not taken here").await;
+    }
+    answer_note(shared, peer, send, recv, false).await;
+}
+
+async fn answer_note(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    mut send: SendStream,
+    mut recv: RecvStream,
+    from_share_sheet: bool,
+) {
+    let reply = take_note(shared, peer, &mut recv, from_share_sheet).await;
+    let _ = write_frame(&mut send, &reply.to_cbor()).await;
+    let _ = send.finish();
+    // Let the answer reach the other side before the stream goes.
+    let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
+}
+
+/// Takes a text for the clipboard or a link to open, once, as from the device's session.
+async fn take_note(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    recv: &mut RecvStream,
+    from_share_sheet: bool,
+) -> Envelope {
+    let both = async {
+        let mut next = async || Envelope::from_cbor(&read_frame(recv).await.ok()??).ok();
+        Some((next().await?, next().await?))
     };
-    let Ok(env) = Envelope::from_cbor(&bytes) else {
+    let Ok(Some((note, env))) = tokio::time::timeout(HEADER_WITHIN, both).await else {
         return Envelope::error(ErrorCode::BadMessage, "invalid message");
     };
+    let Some(note) = note.expect_body::<SendNote>(types::SEND_NOTE).ok().filter(SendNote::is_valid) else {
+        return Envelope::error(ErrorCode::BadMessage, "invalid ID");
+    };
     if !matches!(env.t.as_str(), types::CLIP_SET | types::LINK_OPEN) {
-        return Envelope::error(ErrorCode::Unsupported, "not taken from a share sheet");
+        return Envelope::error(ErrorCode::Unsupported, "only a text or a link");
     }
-    if !may_note(lock(&shared.send_helpers.notes).entry(peer).or_default(), Instant::now()) {
+    let _turn = shared.send_helpers.one_at_a_time.lock().await;
+    // Kept beside the finished transfers, whose IDs have no `/`.
+    let kept_as = format!("note/{}", note.id);
+    if shared.store.is_transfer_finished(&peer, &kept_as).unwrap_or(false) {
+        tracing::debug!(peer = %peer.short(), t = %env.t, "taken before");
+        return Envelope::empty(types::OK);
+    }
+    if from_share_sheet
+        && !may_note(lock(&shared.send_helpers.notes).entry(peer).or_default(), Instant::now())
+    {
         return Envelope::error(ErrorCode::Busy, "too many at once");
     }
     let reply = if env.t == types::CLIP_SET {
@@ -335,8 +384,47 @@ async fn take_note(shared: &Arc<Shared>, peer: DeviceId, recv: &mut RecvStream) 
     } else {
         crate::actions::open_sent_link(shared, peer, &env).await
     };
-    tracing::info!(peer = %peer.short(), t = %env.t, state = %reply.t, via = VIA, "taken from a share sheet");
+    if reply.t == types::OK
+        && let Err(e) = shared.store.record_finished_transfer(&peer, &kept_as, crate::now_unix())
+    {
+        tracing::warn!(error = %e, "can't note a text or link that was taken");
+    }
+    if from_share_sheet {
+        tracing::info!(peer = %peer.short(), t = %env.t, state = %reply.t, via = VIA, "taken from a share sheet");
+    }
     reply
+}
+
+/// Hands `note` over by its `id` on a stream that was just opened, and waits for the answer.
+async fn hand_over(send: &mut SendStream, recv: &mut RecvStream, id: &str, note: &Envelope) -> Result<()> {
+    let by = SendNote { id: id.to_owned() };
+    if !by.is_valid() {
+        return Err(Error::Protocol("invalid ID".into()));
+    }
+    let header = StreamHeader {
+        svc: send_helper::SERVICE.into(),
+        op: send_helper::OP_NOTE.into(),
+        v: send_helper::VERSION,
+    };
+    for env in [&Envelope::new(types::STREAM, &header)?, &Envelope::new(types::SEND_NOTE, &by)?, note] {
+        write_frame(send, &env.to_cbor()).await?;
+    }
+    let _ = send.finish();
+    let reply = read_frame(recv).await?.ok_or(Error::Offline)?;
+    Ok(Envelope::from_cbor(&reply)?.expect(types::OK)?)
+}
+
+fn text_note(text: &str) -> Result<Envelope> {
+    let clip = ClipSet { text: text.to_owned(), html: None, rtf: None, sensitive: false, no_history: false };
+    if !clip.is_valid() {
+        return Err(Error::TooLarge);
+    }
+    Ok(Envelope::new(types::CLIP_SET, &clip)?)
+}
+
+fn link_note(url: &str, title: Option<&str>) -> Result<Envelope> {
+    let link = LinkOpen { url: url.to_owned(), title: title.map(str::to_owned) };
+    Ok(Envelope::new(types::LINK_OPEN, &link)?)
 }
 
 /// How the activity log tells what came this way from what the app sent.
@@ -350,6 +438,53 @@ async fn refuse(send: &mut SendStream, code: ErrorCode, why: &str) {
 // ---- The iPhone's app ----
 
 impl Shared {
+    /// Hands `pc` a text or link its share sheet began to send, in the session.
+    async fn finish_note(&self, pc: &DeviceId, id: &str, note: Envelope) -> Result<()> {
+        if !self.store.is_paired(pc)? {
+            return Err(Error::NotPaired);
+        }
+        let session = self.session(pc).ok_or(Error::Offline)?;
+        if !self.offers(pc, CAP)? {
+            return Err(Error::Unsupported);
+        }
+        let run = async {
+            let (mut send, mut recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
+            hand_over(&mut send, &mut recv, id, &note).await
+        };
+        tokio::time::timeout(NOTE_WITHIN, run).await.unwrap_or(Err(Error::Timeout))
+    }
+
+    pub(crate) async fn finish_text(&self, pc: &DeviceId, id: &str, text: &str) -> Result<()> {
+        if !self.toggle_on(pc, crate::clipboard::TOGGLE) {
+            return Err(Error::Denied);
+        }
+        self.finish_note(pc, id, text_note(text)?).await
+    }
+
+    pub(crate) async fn finish_link(
+        &self,
+        pc: &DeviceId,
+        id: &str,
+        url: &str,
+        title: Option<&str>,
+    ) -> Result<()> {
+        self.finish_note(pc, id, link_note(url, title)?).await
+    }
+
+    /// Where `pc` answers on this network, for a share sheet, which can't look for it: where
+    /// it's connected first, then where it was.
+    pub(crate) fn addrs_for_share_sheet(&self, pc: &DeviceId) -> Vec<std::net::SocketAddr> {
+        let mut addrs = Vec::new();
+        let now = self.session(pc).map(|session| session.remote_ip_addrs()).unwrap_or_default();
+        for addr in now.into_iter().chain(self.known_addrs(pc)) {
+            if !addrs.contains(&addr) && self.is_unlock_local_ip(pc, addr.ip()) {
+                addrs.push(addr);
+            }
+        }
+        addrs.truncate(MAX_ADDRS);
+        addrs
+    }
+
     /// Tells `session`'s PC of the key this app's share sheet has for it, or that it has
     /// none any more. At each connection, which is what keeps the key from running out.
     pub(crate) async fn tell_send_helper(&self, session: &Session) {

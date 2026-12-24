@@ -59,6 +59,51 @@ impl NectarlinkNode {
         Ok(self.node.takes_share_key(parse_id(&id)?))
     }
 
+    /// Where the share sheet reaches the PC `id` (`192.168.1.5:41641`), the best first: it
+    /// can't look for it itself. They change with the network, so note them whenever the PC
+    /// connects.
+    pub fn share_addresses(&self, id: String) -> Result<Vec<String>> {
+        Ok(self.node.share_addrs(parse_id(&id)?).iter().map(ToString::to_string).collect())
+    }
+
+    /// Finishes a text the share sheet began to send as `note`: the PC takes it if it hasn't
+    /// yet. `Offline` while it isn't connected; `Unsupported` for one that takes no share
+    /// sheet's key, which gets it with `send_clipboard`.
+    pub async fn finish_shared_text(&self, id: String, note: String, text: String) -> Result<()> {
+        let pc = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { node.finish_shared_text(pc, &note, &text).await }).await?;
+        Ok(())
+    }
+
+    /// The same for a link.
+    pub async fn finish_shared_link(
+        &self,
+        id: String,
+        note: String,
+        url: String,
+        title: Option<String>,
+    ) -> Result<()> {
+        let pc = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { node.finish_shared_link(pc, &note, &url, title.as_deref()).await }).await?;
+        Ok(())
+    }
+
+    /// Finishes files the share sheet began to send as `transfer`, from where it stopped.
+    /// They go into the queue as with `send_files`, also for a PC that isn't connected.
+    pub async fn finish_shared_files(
+        &self,
+        id: String,
+        transfer: String,
+        files: Vec<FileToSend>,
+    ) -> Result<String> {
+        let files = files_to_send(files)?;
+        let pc = parse_id(&id)?;
+        let node = self.node.clone();
+        Ok(self.run(async move { node.finish_shared_files(pc, transfer, files).await }).await?)
+    }
+
     /// Gives the PC `id` the `public_half` of the key its share sheet sends with there, or
     /// takes it back with none. A new one replaces the old. The PC hears it now or at the
     /// next connection, and unpairing takes it back by itself; delete the `ShareKey` first.

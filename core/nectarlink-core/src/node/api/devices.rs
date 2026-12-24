@@ -247,6 +247,40 @@ impl Node {
         Ok(())
     }
 
+    /// Puts `text` on the clipboard of `pc`, which is connected and takes a share sheet's
+    /// key. By `id`, as the share sheet sends it: what it got from there already it doesn't
+    /// take again. `Offline` and `Unsupported` leave it to the usual ways.
+    pub async fn finish_shared_text(&self, pc: DeviceId, id: &str, text: &str) -> Result<()> {
+        self.shared.finish_text(&pc, id, text).await
+    }
+
+    /// Opens `url` on `pc`, in the same way.
+    pub async fn finish_shared_link(
+        &self,
+        pc: DeviceId,
+        id: &str,
+        url: &str,
+        title: Option<&str>,
+    ) -> Result<()> {
+        self.shared.finish_link(&pc, id, url, title).await
+    }
+
+    /// Sends `files` as the transfer `id` that this app's share sheet began, from where it
+    /// stopped. Otherwise as [`Node::send_files`].
+    pub async fn finish_shared_files(
+        &self,
+        pc: DeviceId,
+        id: String,
+        files: Vec<crate::OutgoingFile>,
+    ) -> Result<String> {
+        crate::transfer::send_as(&self.shared, pc, id, files).await
+    }
+
+    /// Where this app's share sheet reaches `pc`: it can't look for it itself.
+    pub fn share_addrs(&self, pc: DeviceId) -> Vec<std::net::SocketAddr> {
+        self.shared.addrs_for_share_sheet(&pc)
+    }
+
     /// Whether `pc`, as last heard from, takes a key for this app's share sheet.
     pub fn takes_share_key(&self, pc: DeviceId) -> bool {
         self.shared.offers(&pc, crate::send_helper::CAP).unwrap_or(false)

@@ -15,9 +15,7 @@ use iroh::{
 };
 use nectarlink_protocol::{
     ALPN_SEND, DeviceId, Envelope,
-    messages::{
-        ClipSet, FileEntry, FilesAccept, FilesOffer, LinkOpen, StreamHeader, files, send_helper, types,
-    },
+    messages::{FileEntry, FilesAccept, FilesOffer, StreamHeader, files, types},
     read_frame, write_frame,
 };
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
@@ -29,8 +27,6 @@ use crate::{Error, Result, session::CLOSE_NORMAL, transfer::safe_file_name};
 const BLOCK: usize = 256 * 1024;
 /// What may be on its way at once.
 const SEND_WINDOW: u64 = 4 * 1024 * 1024;
-/// How long the PC may take for a text or a link.
-const NOTE_WITHIN: Duration = Duration::from_secs(20);
 /// How long a PC that takes no more of a file has to say why.
 const SAYS_WHY_WITHIN: Duration = Duration::from_secs(2);
 
@@ -72,6 +68,8 @@ pub struct SharedFile {
     pub path: PathBuf,
     /// Its name on the PC.
     pub name: String,
+    /// The shared folder it's in, with its own name first (`Trip/Day 1`).
+    pub folder: Option<String>,
 }
 
 /// A connection of the share sheet to the PC its app is paired with.
@@ -114,30 +112,29 @@ impl ShareSender {
         self.endpoint.close().await;
     }
 
-    /// Puts `text` on the PC's clipboard.
-    pub async fn send_text(&self, text: &str) -> Result<()> {
-        let clip =
-            ClipSet { text: text.to_owned(), html: None, rtf: None, sensitive: false, no_history: false };
-        self.send_note(Envelope::new(types::CLIP_SET, &clip)?).await
+    /// Puts `text` on the PC's clipboard, once however often it's sent with this `id`. The
+    /// app uses the same one for what the share sheet can't finish.
+    pub async fn send_text(&self, id: &str, text: &str) -> Result<()> {
+        self.send_note(id, super::text_note(text)?).await
     }
 
-    /// Opens `url` on the PC.
-    pub async fn send_link(&self, url: &str, title: Option<&str>) -> Result<()> {
-        let link = LinkOpen { url: url.to_owned(), title: title.map(str::to_owned) };
-        self.send_note(Envelope::new(types::LINK_OPEN, &link)?).await
+    /// Opens `url` on the PC, once in the same way.
+    pub async fn send_link(&self, id: &str, url: &str, title: Option<&str>) -> Result<()> {
+        self.send_note(id, super::link_note(url, title)?).await
     }
 
-    async fn send_note(&self, note: Envelope) -> Result<()> {
+    async fn send_note(&self, id: &str, note: Envelope) -> Result<()> {
         let run = async {
-            let (mut send, mut recv) =
-                self.open(send_helper::SERVICE, send_helper::OP_NOTE, send_helper::VERSION).await?;
-            write_frame(&mut send, &note.to_cbor()).await.map_err(|_| self.ended())?;
-            let _ = send.finish();
-            self.answer(&mut recv).await?.expect(types::OK)?;
-            Ok(())
+            let (mut send, mut recv) = self.conn.open_bi().await.map_err(|_| self.ended())?;
+            match super::hand_over(&mut send, &mut recv, id, &note).await {
+                Err(Error::Offline | Error::Network(_)) => Err(self.ended()),
+                done => done,
+            }
         };
-        self.or_stopped(async { tokio::time::timeout(NOTE_WITHIN, run).await.unwrap_or(Err(Error::Timeout)) })
-            .await
+        self.or_stopped(async {
+            tokio::time::timeout(super::NOTE_WITHIN, run).await.unwrap_or(Err(Error::Timeout))
+        })
+        .await
     }
 
     /// Sends `files` as the transfer `id`, from where an earlier try with that ID stopped.
@@ -161,7 +158,12 @@ impl ShareSender {
         let mut entries = Vec::with_capacity(files.len());
         for file in files {
             let size = tokio::fs::metadata(&file.path).await?.len();
-            entries.push(FileEntry { name: safe_file_name(&file.name), size, folder: None, blake3: None });
+            entries.push(FileEntry {
+                name: safe_file_name(&file.name),
+                size,
+                folder: file.folder.clone(),
+                blake3: None,
+            });
         }
         let offer = FilesOffer {
             id: id.to_owned(),

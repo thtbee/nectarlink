@@ -7,7 +7,7 @@ use std::net::SocketAddr;
 use nectarlink_core::send_helper::{CAP, HelperKey, ShareSender, SharedFile};
 use nectarlink_protocol::{
     ALPN_PAIR, ALPN_SEND, ALPN_SESSION, Envelope,
-    messages::{SendHelperSet, StreamHeader, types},
+    messages::{LinkOpen, SendHelperSet, SendNote, StreamHeader, types},
     read_frame, write_frame,
 };
 
@@ -36,8 +36,9 @@ async fn paired() -> Pair {
 }
 
 impl Pair {
+    /// What the app writes down for its share sheet.
     async fn addrs(&self) -> Vec<SocketAddr> {
-        self.pc.node.direct_addrs().await
+        self.phone.node.share_addrs(self.pc_id)
     }
 
     async fn sheet(&self) -> ShareSender {
@@ -48,7 +49,7 @@ impl Pair {
 /// Something the key may not do any more, or never could: the PC ends the connection.
 async fn turned_away(key: &HelperKey, pc: DeviceId, addrs: &[SocketAddr]) -> bool {
     let Ok(sheet) = ShareSender::connect(key, pc, addrs, WITHIN).await else { return true };
-    let refused = matches!(sheet.send_text("hello").await, Err(Error::NotPaired | Error::Offline));
+    let refused = matches!(sheet.send_text(&note(), "hello").await, Err(Error::NotPaired | Error::Offline));
     sheet.close().await;
     refused
 }
@@ -56,7 +57,12 @@ async fn turned_away(key: &HelperKey, pc: DeviceId, addrs: &[SocketAddr]) -> boo
 fn file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> SharedFile {
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
-    SharedFile { path, name: name.into() }
+    SharedFile { path, name: name.into(), folder: None }
+}
+
+/// A new ID for a text or a link, as the app's outbox makes them.
+fn note() -> String {
+    format!("{:032x}/0", rand::random::<u128>())
 }
 
 fn received(pc: &TestDevice) -> std::path::PathBuf {
@@ -118,14 +124,14 @@ async fn a_share_sheet_hands_things_over_as_its_iphone() {
     with_timeout("again", sheet.send_files(id, &files, |_, _| {})).await.unwrap();
     assert_eq!(std::fs::read_dir(received(&p.pc)).unwrap().count(), 2);
 
-    with_timeout("a text", sheet.send_text("from the share sheet")).await.unwrap();
+    with_timeout("a text", sheet.send_text(&note(), "from the share sheet")).await.unwrap();
     assert_eq!(
         p.pc.platform.clipboard.lock().unwrap().last().map(String::as_str),
         Some("from the share sheet")
     );
-    with_timeout("a link", sheet.send_link("https://example.org/", None)).await.unwrap();
+    with_timeout("a link", sheet.send_link(&note(), "https://example.org/", None)).await.unwrap();
     assert_eq!(*p.pc.platform.links.lock().unwrap(), ["https://example.org/"]);
-    assert!(sheet.send_link("file:///etc/passwd", None).await.is_err(), "only web links");
+    assert!(sheet.send_link(&note(), "file:///etc/passwd", None).await.is_err(), "only web links");
     sheet.close().await;
 
     assert!(p.pc.node.is_asleep(&phone), "a share sheet isn't its app");
@@ -145,8 +151,8 @@ async fn the_iphones_switches_count_for_its_share_sheet() {
         sheet.send_files("share-0123456789abcde1", &files, |_, _| {}).await,
         Err(Error::Denied)
     ));
-    assert!(matches!(sheet.send_text("no").await, Err(Error::Denied)));
-    assert!(matches!(sheet.send_link("https://example.org/", None).await, Err(Error::Denied)));
+    assert!(matches!(sheet.send_text(&note(), "no").await, Err(Error::Denied)));
+    assert!(matches!(sheet.send_link(&note(), "https://example.org/", None).await, Err(Error::Denied)));
     assert!(
         p.pc.platform.clipboard.lock().unwrap().is_empty() && p.pc.platform.links.lock().unwrap().is_empty()
     );
@@ -156,7 +162,7 @@ async fn the_iphones_switches_count_for_its_share_sheet() {
     sheet.send_files("share-0123456789abcde2", &files, |_, _| {}).await.unwrap();
     // Ten texts and links a minute.
     let mut sent = 0;
-    while sheet.send_text("again").await.is_ok() {
+    while sheet.send_text(&note(), "again").await.is_ok() {
         sent += 1;
         assert!(sent < 20, "no limit");
     }
@@ -230,15 +236,32 @@ async fn the_key_opens_nothing_else() {
         let reply = Envelope::from_cbor(&reply).unwrap();
         assert!(reply.expect(types::OK).is_err(), "{svc}.{op}");
     }
-    // A message that isn't a text or a link.
-    for t in [types::PC_POWER, types::UNLOCK_FROM_PHONE, types::SEND_HELPER_SET] {
+    // A message that isn't a text or a link, and IDs nobody makes.
+    let link = Envelope::new(types::LINK_OPEN, &LinkOpen { url: "https://example.org/".into(), title: None });
+    let link = link.unwrap();
+    let long = "x".repeat(101);
+    for (id, message) in [
+        ("a/0", Envelope::empty(types::PC_POWER)),
+        ("a/0", Envelope::empty(types::UNLOCK_FROM_PHONE)),
+        ("a/0", Envelope::empty(types::SEND_HELPER_SET)),
+        ("", link.clone()),
+        ("a b", link.clone()),
+        (&long, link),
+    ] {
         let (mut send, mut recv) = conn.open_bi().await.unwrap();
         let header = StreamHeader { svc: "send".into(), op: "note".into(), v: 0 };
-        write_frame(&mut send, &Envelope::new(types::STREAM, &header).unwrap().to_cbor()).await.unwrap();
-        write_frame(&mut send, &Envelope::empty(t).to_cbor()).await.unwrap();
+        let by = SendNote { id: id.into() };
+        for env in [
+            Envelope::new(types::STREAM, &header).unwrap(),
+            Envelope::new(types::SEND_NOTE, &by).unwrap(),
+            message.clone(),
+        ] {
+            write_frame(&mut send, &env.to_cbor()).await.unwrap();
+        }
         let reply = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
-        assert!(Envelope::from_cbor(&reply).unwrap().expect(types::OK).is_err(), "{t}");
+        assert!(Envelope::from_cbor(&reply).unwrap().expect(types::OK).is_err(), "{}", message.t);
     }
+    assert!(p.pc.platform.links.lock().unwrap().is_empty() && p.pc.platform.power.lock().unwrap().is_empty());
 }
 
 /// Nobody gives a key that's someone else's, and each device has one at most.
@@ -321,7 +344,7 @@ async fn the_app_finishes_what_its_share_sheet_began() {
     let sheet = Arc::new(p.sheet().await);
     let src = tempfile::tempdir().unwrap();
     let bytes: Vec<u8> = (0..24 * 1024 * 1024u32).map(|i| (i / 7) as u8).collect();
-    let film = file(src.path(), "film.mp4", &bytes);
+    let film = SharedFile { folder: Some("Trip/Day 1".into()), ..file(src.path(), "film.mp4", &bytes) };
     let id = "share-0123456789abcde4";
     let stop = sheet.clone();
     let cut = sheet
@@ -335,28 +358,86 @@ async fn the_app_finishes_what_its_share_sheet_began() {
     assert!(matches!(cut, Err(Error::Cancelled)), "{cut:?}");
     sheet.close().await;
 
-    // A second share sheet stands in for the app here: what counts is the ID, and that the
-    // PC keeps it for the iPhone and not for the key.
     let phone = p.phone_id;
-    let first = std::sync::Mutex::new(None);
-    let again = p.sheet().await;
-    with_timeout(
-        "the rest",
-        again.send_files(id, &[film], |done, _| {
-            first.lock().unwrap().get_or_insert(done);
-        }),
-    )
-    .await
-    .unwrap();
-    assert!(first.into_inner().unwrap().is_some_and(|done| done > 0), "it went on where it stopped");
-    wait_for(&mut p.pc, "the film", |e| match e {
-        NodeEvent::Transfer(t) if t.device == phone && matches!(t.state, TransferState::Done { .. }) => {
-            Some(())
+    let again = || {
+        let file = OutgoingFile {
+            name: "film.mp4".into(),
+            folder: Some("Trip/Day 1".into()),
+            source: FileSource::Path(src.path().join("film.mp4")),
+        };
+        p.phone.node.finish_shared_files(p.pc_id, id.into(), vec![file])
+    };
+    assert_eq!(again().await.unwrap(), id);
+    assert_eq!(again().await.unwrap(), id, "it's on its way already");
+    let mut first = None;
+    let done = wait_for(&mut p.pc, "the film", |e| match e {
+        NodeEvent::Transfer(t) if t.device == phone && t.id == id => {
+            if t.state == TransferState::Running {
+                first.get_or_insert(t.done);
+            }
+            matches!(t.state, TransferState::Done { .. }).then_some(t.total)
         }
         _ => None,
     })
     .await;
-    assert_eq!(std::fs::read(received(&p.pc).join("film.mp4")).unwrap(), bytes);
+    assert_eq!(done, bytes.len() as u64);
+    assert!(first.is_some_and(|done| done > 0), "it went on where the share sheet stopped: {first:?}");
+    let arrived = received(&p.pc).join("Trip").join("Day 1").join("film.mp4");
+    assert_eq!(std::fs::read(arrived).unwrap(), bytes);
+    assert_eq!(std::fs::read_dir(received(&p.pc)).unwrap().count(), 1, "one folder, once");
+}
+
+/// iOS ends the share sheet after the PC took something and before the sheet heard so: the
+/// app sends it again, and the PC takes it once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_text_and_a_link_are_taken_once() {
+    let p = paired().await;
+    let sheet = p.sheet().await;
+    let (text, link) = (note(), note());
+    for _ in 0..2 {
+        sheet.send_text(&text, "copied").await.unwrap();
+        sheet.send_link(&link, "https://example.org/", None).await.unwrap();
+    }
+    sheet.close().await;
+    let app = &p.phone.node;
+    app.finish_shared_text(p.pc_id, &text, "copied").await.unwrap();
+    app.finish_shared_link(p.pc_id, &link, "https://example.org/", None).await.unwrap();
+    assert_eq!(*p.pc.platform.clipboard.lock().unwrap(), ["copied"]);
+    assert_eq!(*p.pc.platform.links.lock().unwrap(), ["https://example.org/"]);
+
+    // What never got there comes from the app, once however often it tries.
+    let (text, link) = (note(), note());
+    let both = tokio::join!(
+        app.finish_shared_text(p.pc_id, &text, "later"),
+        app.finish_shared_text(p.pc_id, &text, "later"),
+        app.finish_shared_link(p.pc_id, &link, "https://example.org/b", Some("B")),
+        app.finish_shared_link(p.pc_id, &link, "https://example.org/b", Some("B")),
+    );
+    assert!(both.0.is_ok() && both.1.is_ok() && both.2.is_ok() && both.3.is_ok());
+    assert_eq!(*p.pc.platform.clipboard.lock().unwrap(), ["copied", "later"]);
+    assert_eq!(p.pc.platform.links.lock().unwrap().len(), 2);
+
+    // What was refused counts as not taken.
+    let refused = note();
+    p.pc.node.set_device_toggle(p.phone_id, "links", false).unwrap();
+    let ask = || app.finish_shared_link(p.pc_id, &refused, "https://example.org/c", None);
+    assert!(matches!(ask().await, Err(Error::Denied)));
+    p.pc.node.set_device_toggle(p.phone_id, "links", true).unwrap();
+    ask().await.unwrap();
+    assert_eq!(p.pc.platform.links.lock().unwrap().len(), 3);
+
+    // Another iPhone's ID is another one.
+    let mut pc = p.pc;
+    let mut other = start_iphone_in(tempfile::tempdir().unwrap()).await;
+    pair_qr(&mut pc, &mut other).await;
+    eventually("the PC offers it", || other.node.takes_share_key(p.pc_id)).await;
+    other.node.finish_shared_text(p.pc_id, &text, "theirs").await.unwrap();
+    assert_eq!(pc.platform.clipboard.lock().unwrap().last().map(String::as_str), Some("theirs"));
+
+    pc.node.shutdown().await;
+    eventually("the PC is gone", || p.phone.node.session_epoch(&p.pc_id).is_none()).await;
+    let gone = p.phone.node.finish_shared_text(p.pc_id, &note(), "x").await;
+    assert!(matches!(gone, Err(Error::Offline)), "{gone:?}");
 }
 
 /// The PC is told of a key it wasn't there for, and that it's gone, and keeps it over a
@@ -399,7 +480,7 @@ async fn a_flood_of_strangers_changes_nothing() {
         strangers.spawn(async move { turned_away(&HelperKey::generate(), pc, &addrs).await });
     }
     let sheet = p.sheet().await;
-    with_timeout("a text between them", sheet.send_text("still here")).await.unwrap();
+    with_timeout("a text between them", sheet.send_text(&note(), "still here")).await.unwrap();
     while let Some(away) = strangers.join_next().await {
         assert!(away.unwrap());
     }

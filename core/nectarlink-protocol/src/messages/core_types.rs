@@ -38,6 +38,8 @@ pub mod types {
     pub const SEND_HELPER_SET: &str = "send.helper.set";
     /// iPhone → PC: my share sheet has no key any more.
     pub const SEND_HELPER_CLEAR: &str = "send.helper.clear";
+    /// iPhone → PC, on a stream of its own: the text or link that follows, by its ID.
+    pub const SEND_NOTE: &str = "send.note";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";
@@ -566,7 +568,8 @@ pub struct HelloUpdate {
 pub mod send_helper {
     /// Offered by a PC that takes one.
     pub const CAP: &str = "send.helper";
-    /// A text or a link, on a stream of [`crate::ALPN_SEND`]. Files use their own service.
+    /// A text or a link that's taken once, on a stream of [`crate::ALPN_SEND`] or of the
+    /// app's session. Files use their own service.
     pub const SERVICE: &str = "send";
     pub const OP_NOTE: &str = "note";
     pub const VERSION: u32 = 0;
@@ -584,6 +587,23 @@ pub struct SendHelperSet {
 impl std::fmt::Debug for SendHelperSet {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SendHelperSet").finish_non_exhaustive()
+    }
+}
+
+/// `send.note`: which text or link follows on this stream.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SendNote {
+    /// The sender's own ID for it. One that was taken already isn't taken again.
+    pub id: String,
+}
+
+impl SendNote {
+    pub const MAX_ID_BYTES: usize = 100;
+
+    pub fn is_valid(&self) -> bool {
+        !self.id.is_empty()
+            && self.id.len() <= Self::MAX_ID_BYTES
+            && self.id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'/'))
     }
 }
 

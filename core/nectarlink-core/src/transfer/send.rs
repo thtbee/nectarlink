@@ -7,7 +7,25 @@ use super::*;
 /// Starts sending files; progress and the outcome arrive as
 /// [`NodeEvent::Transfer`]. Returns the transfer's ID.
 pub(crate) async fn send(shared: &Arc<Shared>, peer: DeviceId, files: Vec<OutgoingFile>) -> Result<String> {
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Save).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), None, Arrival::Save).await
+}
+
+/// [`send`] as the transfer `id`, to finish one that something else began with that ID: the
+/// share sheet of an iPhone ([`crate::send_helper`]). Once it's in the queue, it isn't put
+/// there again.
+pub(crate) async fn send_as(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    id: String,
+    files: Vec<OutgoingFile>,
+) -> Result<String> {
+    if !nectarlink_protocol::messages::is_valid_transfer_id(&id) {
+        return Err(Error::Protocol("invalid transfer ID".into()));
+    }
+    if shared.store.get_queue_item(&id)?.is_some() {
+        return Ok(id);
+    }
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Some(id), Arrival::Save).await
 }
 
 /// Starts sending a handed-off document that should open with the default app
@@ -25,7 +43,7 @@ pub(crate) async fn send_handoff(
     } else {
         Arrival::Save
     };
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), arrival).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), None, arrival).await
 }
 
 /// [`send`] for files another app on this device handed over: the receiver
@@ -35,7 +53,7 @@ pub(crate) async fn send_from_app(
     peer: DeviceId,
     files: Vec<OutgoingFile>,
 ) -> Result<String> {
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::FromApp).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), None, Arrival::FromApp).await
 }
 
 /// Starts sending files for the receiving device's share chooser.
@@ -44,7 +62,7 @@ pub(crate) async fn send_share(
     peer: DeviceId,
     files: Vec<OutgoingFile>,
 ) -> Result<String> {
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Share).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), None, Arrival::Share).await
 }
 
 /// Starts sending photos requested via `photos.get`. Returns the transfer's ID
@@ -233,7 +251,7 @@ pub(crate) async fn send_recording(
 ) -> Result<String> {
     file.folder = None;
     let clean_markers = sanitize_markers(markers);
-    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, Arrival::Save).await
+    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, None, Arrival::Save).await
 }
 
 fn sanitize_markers(markers: Vec<RecordingMarker>) -> Vec<RecordingMarker> {
@@ -416,6 +434,7 @@ async fn enqueue_outgoing(
     files: Vec<OutgoingFile>,
     recording: bool,
     markers: Vec<RecordingMarker>,
+    known_id: Option<String>,
     arrival: Arrival,
 ) -> Result<String> {
     if files.is_empty() || files.len() > files::MAX_FILES || (recording && files.len() != 1) {
@@ -432,7 +451,11 @@ async fn enqueue_outgoing(
         return Err(Error::Denied);
     }
 
-    let id = if arrival == Arrival::FromApp { format!("{FROM_APP}{}", new_id()) } else { new_id() };
+    let id = match known_id {
+        Some(id) => id,
+        None if arrival == Arrival::FromApp => format!("{FROM_APP}{}", new_id()),
+        None => new_id(),
+    };
     if files.iter().any(|file| file.folder.as_deref().is_some_and(|f| !is_valid_folder(f))) {
         return Err(Error::Protocol("invalid folder name".into()));
     }

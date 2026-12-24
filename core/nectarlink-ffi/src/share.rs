@@ -74,6 +74,8 @@ pub struct SharedFile {
     pub path: String,
     /// Its name on the PC.
     pub name: String,
+    /// The shared folder it's in, with its own name first (`Trip/Day 1`).
+    pub folder: Option<String>,
 }
 
 /// Hears how far `ShareSender.send_files` is, on a thread of its own. Quick, please.
@@ -108,21 +110,23 @@ impl ShareSender {
         Ok(Arc::new(Self(Arc::new(sender))))
     }
 
-    /// Puts `text` on the PC's clipboard.
-    pub async fn send_text(&self, text: String) -> Result<()> {
+    /// Puts `text` on the PC's clipboard, once however often it's sent with this `id` (letters,
+    /// digits, `-`, `_` and `/`). The app finishes it with the same one (`finish_shared_text`).
+    pub async fn send_text(&self, id: String, text: String) -> Result<()> {
         let sender = self.0.clone();
-        run(async move { sender.send_text(&text).await }).await
+        run(async move { sender.send_text(&id, &text).await }).await
     }
 
-    /// Opens `url` on the PC.
-    pub async fn send_link(&self, url: String, title: Option<String>) -> Result<()> {
+    /// Opens `url` on the PC, once in the same way.
+    pub async fn send_link(&self, id: String, url: String, title: Option<String>) -> Result<()> {
         let sender = self.0.clone();
-        run(async move { sender.send_link(&url, title.as_deref()).await }).await
+        run(async move { sender.send_link(&id, &url, title.as_deref()).await }).await
     }
 
-    /// Sends `files` as the transfer `id` and returns once the PC saved them. Give the ID
-    /// the app would use: what this doesn't finish, the app does with the same ID, from
-    /// where it stopped, and nothing arrives twice.
+    /// Sends `files` as the transfer `id` and returns once the PC saved them. What this
+    /// doesn't finish, the app does with the same ID (`finish_shared_files`), from where it
+    /// stopped, and nothing arrives twice. An ID that starts with `app_` keeps them off the
+    /// PC's clipboard, as `send_files_from_app` does.
     pub async fn send_files(
         &self,
         id: String,
@@ -130,8 +134,10 @@ impl ShareSender {
         progress: Arc<dyn ShareProgress>,
     ) -> Result<()> {
         let sender = self.0.clone();
-        let files: Vec<_> =
-            files.into_iter().map(|f| sheet::SharedFile { path: f.path.into(), name: f.name }).collect();
+        let files: Vec<_> = files
+            .into_iter()
+            .map(|f| sheet::SharedFile { path: f.path.into(), name: f.name, folder: f.folder })
+            .collect();
         run(async move { sender.send_files(&id, &files, |sent, total| progress.sent(sent, total)).await })
             .await
     }

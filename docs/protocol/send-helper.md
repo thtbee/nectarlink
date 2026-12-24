@@ -70,7 +70,13 @@ two, and anything else is refused with `UNSUPPORTED`:
 | `svc` | `op` | `v` | Then |
 |---|---|---|---|
 | `files` | `send` | 1 | A transfer as in [files](files.md). `recording`, `open_on_arrival` and `share_on_arrival` are refused |
-| `send` | `note` | 0 | One message: `clip.set` ([clipboard](clipboard.md)) or `link.open` ([actions](actions.md)). The PC answers `ok` or an error on the same stream |
+| `send` | `note` | 0 | `send.note`, then one message: `clip.set` ([clipboard](clipboard.md)) or `link.open` ([actions](actions.md)). The PC answers `ok` or an error on the same stream |
+
+```
+t = "send.note"   b = { id: text }
+```
+
+`id` is the sender's own ID for that text or link: 1 to 100 of `[A-Za-z0-9_/-]`.
 
 The device's switches on the PC decide as for its app: `files`,
 `clipboard_receive` and `links`. So do the size limits, the rules for file
@@ -83,6 +89,13 @@ A transfer has the ID the app would give it. What the share sheet didn't finish,
 because its system ended it, the app offers again with the same ID in its own
 session, from the byte where it stopped. A PC saves a transfer once
 ([files](files.md)).
+
+The same holds for a text or a link. The app opens a `send.note` stream in its
+own session, with the ID the share sheet used. The PC remembers the IDs it took
+from a device and answers `ok` to one that comes again, without doing it again.
+So a page doesn't open twice when the share sheet ended before it heard the
+answer. What the PC refused counts as not taken. The limit of ten a minute is
+for the share sheet only.
 
 ## 5. Security notes
 
