@@ -109,32 +109,50 @@ async fn it_hears_what_the_pcs_user_wants() {
     assert!(visit.ring && !visit.unlock);
 }
 
-/// Opened in the middle of it, the app connects as always, and everything comes once.
+/// Opened in the middle of it, the app connects as always, and everything comes once,
+/// whenever that is.
 #[tokio::test(flavor = "multi_thread")]
 async fn opening_the_app_ends_a_visit() {
     let r = asleep().await;
     let src = tempfile::tempdir().unwrap();
-    let mut names = Vec::new();
-    for n in 0..8 {
-        r.pc.node.open_link(r.phone_id, link(n)).await.unwrap();
-        names.push(format!("{n}.bin"));
-        let file = outgoing(src.path(), &names[n], &vec![n as u8; 200 * 1024]);
-        r.pc.node.send_files(r.phone_id, vec![file]).await.unwrap();
+    let (mut names, mut links) = (Vec::new(), Vec::new());
+    // Right away, while it connects, and while things come.
+    for (round, after) in [0, 5, 20, 45, 90].into_iter().enumerate() {
+        if round > 0 {
+            sleeps(&r.pc, &r.phone).await;
+        }
+        for n in 0..3 {
+            links.push(link(round * 10 + n));
+            r.pc.node.open_link(r.phone_id, links.last().unwrap().clone()).await.unwrap();
+            let name = format!("{round}-{n}.bin");
+            let file = outgoing(src.path(), &name, &vec![n as u8; 200 * 1024]);
+            r.pc.node.send_files(r.phone_id, vec![file]).await.unwrap();
+            names.push(name);
+        }
+        let (visit, ()) = tokio::join!(r.visit(), async {
+            tokio::time::sleep(Duration::from_millis(after)).await;
+            r.phone.node.resume().await;
+        });
+        let ended = matches!(visit, Ok(_) | Err(Error::Cancelled | Error::Offline | Error::Declined));
+        assert!(ended, "{visit:?}");
+        eventually("connected", || r.pc.node.session_epoch(&r.phone_id).is_some()).await;
+        let deadline = tokio::time::Instant::now() + WAIT;
+        while r.waiting() > 0 {
+            let left = r.pc.node.send_queue(Some(r.phone_id)).unwrap();
+            let left: Vec<_> = left.iter().map(|item| (item.kind, item.status.clone())).collect();
+            assert!(tokio::time::Instant::now() < deadline, "after {after} ms: {left:?}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        for name in &names {
+            eventually(name, || r.arrived(name).is_some_and(|b| b.len() == 200 * 1024)).await;
+        }
     }
-    let (visit, ()) = tokio::join!(r.visit(), async {
-        eventually("the first came", || !r.links().is_empty()).await;
-        r.phone.node.resume().await;
-    });
-    assert!(matches!(visit, Ok(_) | Err(Error::Cancelled | Error::Offline)), "{visit:?}");
-    eventually("connected", || r.pc.node.session_epoch(&r.phone_id).is_some()).await;
-    eventually("nothing waits", || r.waiting() == 0).await;
-    for name in &names {
-        eventually(name, || r.arrived(name).is_some_and(|b| b.len() == 200 * 1024)).await;
-    }
-    assert_eq!(std::fs::read_dir(r.phone.dir.path().join("downloads")).unwrap().count(), names.len());
-    let mut links = r.links();
-    links.dedup();
-    assert_eq!(links, (0..8).map(link).collect::<Vec<_>>());
+    let arrived = std::fs::read_dir(r.phone.dir.path().join("downloads")).unwrap().count();
+    assert_eq!(arrived, names.len(), "each file once");
+    let mut opened = r.links();
+    opened.sort();
+    links.sort();
+    assert_eq!(opened, links, "each link once");
     // With the app open there's nothing to visit for.
     assert!(matches!(r.visit().await, Err(Error::Declined)));
 }

@@ -38,6 +38,8 @@ pub mod types {
     pub const DOORBELL_VISIT: &str = "doorbell.visit";
     /// The PC's answer to it.
     pub const DOORBELL_WAITING: &str = "doorbell.waiting";
+    /// iPhone → PC, in a visit: hand over nothing more. Answered once nothing is under way.
+    pub const DOORBELL_ENOUGH: &str = "doorbell.enough";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";

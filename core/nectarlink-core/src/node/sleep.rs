@@ -597,7 +597,7 @@ impl Node {
             return;
         }
         let turn = shared.sleep.next_turn();
-        shared.end_visits();
+        shared.leave_visits().await;
         shared.replace_sockets().await;
         // From here on dials and sessions work.
         let was_suspended = shared.sleep.suspended.swap(false, std::sync::atomic::Ordering::AcqRel);
