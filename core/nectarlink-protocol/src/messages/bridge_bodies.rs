@@ -68,6 +68,9 @@ pub struct BridgeState {
     /// Recent calls, and contacts while the app isn't there.
     #[serde(default)]
     pub pbap: BridgePart,
+    /// Calls with their sound, through the PC as through a car.
+    #[serde(default)]
+    pub hfp: BridgePart,
 }
 
 #[cfg(test)]
@@ -83,6 +86,7 @@ mod tests {
             battery: BridgePart::Blocked,
             map: BridgePart::On,
             pbap: BridgePart::Setup,
+            hfp: BridgePart::On,
         };
         let env = Envelope::new(types::BRIDGE_STATE, &state).unwrap();
         assert_eq!(env.body::<BridgeState>().unwrap(), state);
@@ -93,7 +97,7 @@ mod tests {
         };
         assert_eq!(words(&[]), BridgeState::default());
         assert_eq!(
-            words(&[("ancs", "on"), ("ams", "resting"), ("hfp", "on")]),
+            words(&[("ancs", "on"), ("ams", "resting"), ("fax", "on")]),
             BridgeState { ancs: BridgePart::On, ..BridgeState::default() }
         );
     }

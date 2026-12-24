@@ -66,6 +66,12 @@ object CapabilityIds {
     const val BRIDGE_IOS = "bridge.ios"
 
     /**
+     * Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the
+     * keypad (`bridge.state`). Sent by pc/linux.
+     */
+    const val BRIDGE_IOS_CALLS = "bridge.ios.calls"
+
+    /**
      * Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`).
      * Sent by phone/android. Needed by calls.audio: phone.
      */
@@ -894,6 +900,7 @@ object CapabilityIds {
         BEACON_UUID,
         BEACON_WAKE,
         BRIDGE_IOS,
+        BRIDGE_IOS_CALLS,
         CALL_AUDIO,
         CALL_AUDIO_APP,
         CALL_AUDIO_TEST,

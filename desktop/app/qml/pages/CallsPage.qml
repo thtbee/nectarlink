@@ -845,7 +845,7 @@ Item {
             Card {
                 id: hfpBannerCard
                 width: parent.width
-                visible: !PhoneCall.active && PhoneCall.hfpDetail.length > 0 && !page.noCalls
+                visible: !PhoneCall.active && PhoneCall.hfpDetail.length > 0 && !page.noCalls && !Iphone.is(page.deviceId)
                 Column {
                     width: parent.width
                     spacing: 8

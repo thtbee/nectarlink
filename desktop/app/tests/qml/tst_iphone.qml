@@ -344,6 +344,10 @@ Item {
             verify(!messages.needsBluetooth && messages.noPictures)
             verify(!find(calls, "contactsOnly").visible && !find(calls, "callsBluetooth").visible)
             verify(!find(calls, "dialer").visible)
+            // Calls go through this PC: now it dials.
+            setStates({ "iphone:calls.log": { state: "partial", limit: "calls.limit.recent_bluetooth" },
+                        "iphone:calls.dial": { state: "partial", limit: "calls.limit.hands_free" } })
+            verify(find(calls, "dialer").visible)
             PhoneCall.contacts = "[]"
         }
 

@@ -43,6 +43,10 @@ pub const BEACON_WAKE: &str = "beacon.wake";
 /// that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
 pub const BRIDGE_IOS: &str = "bridge.ios";
 
+/// Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the
+/// keypad (`bridge.state`). Sent by pc/linux.
+pub const BRIDGE_IOS_CALLS: &str = "bridge.ios.calls";
+
 /// Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`). Sent
 /// by phone/android. Needed by calls.audio: phone.
 pub const CALL_AUDIO: &str = "call.audio";
@@ -618,6 +622,7 @@ pub const ALL: &[&str] = &[
     BEACON_UUID,
     BEACON_WAKE,
     BRIDGE_IOS,
+    BRIDGE_IOS_CALLS,
     CALL_AUDIO,
     CALL_AUDIO_APP,
     CALL_AUDIO_TEST,

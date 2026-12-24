@@ -127,6 +127,8 @@ pub fn act(command: BridgeCommand, playing: Option<&Media>) -> Result<Act, Error
                 _ => return Err(Error::Unsupported),
             }
         }
+        // `iphone_calls` does it, where calls go through this PC.
+        BridgeCommand::Dial(_) => return Err(Error::Unsupported),
         BridgeCommand::Volume { up } => Act::Media(if up { Command::VolumeUp } else { Command::VolumeDown }),
         BridgeCommand::Media(action) => {
             let media = playing.ok_or(Error::NotFound)?;

@@ -250,6 +250,23 @@ Item {
             compare(IphoneBluetooth.calls, ["texts:iphone:false"])
         }
 
+        function test_calls_through_this_pc_only_where_it_can() {
+            const sheet = open(bridge("connected", { worked: true, canCall: false }))
+            verify(!find(sheet, "callsRow").visible)
+            change(bridge("connected", { worked: true, canCall: true }))
+            verify(find(sheet, "callsRow").visible && !find(sheet, "callsToggle").checked)
+            press(find(sheet, "callsToggle"))
+            compare(IphoneBluetooth.calls, ["calls:iphone:true"])
+            const words = find(sheet, "callsWords")
+            const seen = {}
+            for (const calls of [{ calls: "setup", here: false }, { calls: "blocked", here: false }, { calls: "on", here: true }, { calls: "on", here: false }]) {
+                change(bridge("connected", { worked: true, canCall: true, calls: calls }))
+                verify(find(sheet, "callsToggle").checked)
+                seen[words.text] = true
+            }
+            compare(Object.keys(seen).length, 4)
+        }
+
         // ---- Everywhere else ----
 
         function test_the_chip_opens_the_iphones_page() {

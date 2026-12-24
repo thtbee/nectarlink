@@ -80,6 +80,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setTexts"]
         fn set_texts(self: &IphoneBluetooth, device: &QString, on: bool);
+        /// Turns its calls through this PC on or off.
+        #[qinvokable]
+        #[cxx_name = "setCalls"]
+        fn set_calls(self: &IphoneBluetooth, device: &QString, on: bool);
         /// How the doorbell of `device` stands, as JSON (`crate::doorbell::view`).
         #[qinvokable]
         fn doorbell(self: &IphoneBluetooth, device: &QString) -> QString;
@@ -191,6 +195,12 @@ impl qobject::IphoneBluetooth {
     pub fn set_texts(&self, device: &QString, on: bool) {
         if let Some(device) = super::parse_device(device) {
             crate::iphone_texts::set(device, on);
+        }
+    }
+
+    pub fn set_calls(&self, device: &QString, on: bool) {
+        if let Some(device) = super::parse_device(device) {
+            crate::iphone_calls::set(device, on);
         }
     }
 

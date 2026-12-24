@@ -111,7 +111,11 @@ on. The iPhone's recent texts are then in **Messages**, where you can answer the
 and its calls and contacts in **Calls**. On the iPhone, turn on what it shows for this PC under
 **Settings › Bluetooth › ⓘ**. Group texts, pictures and older texts stay on the iPhone.
 
-What Bluetooth doesn't give: replies to notifications, pictures, and a call's sound, which stays on
+On Linux with PipeWire 1.4 or later there's **Calls through this PC** as well, off until you turn it
+on: dial, answer and talk through the PC's speakers and microphone. The iPhone's calls then sound on
+the PC whenever it's in range.
+
+What Bluetooth doesn't give: replies to notifications, pictures, and a call's sound elsewhere, which stays on
 the iPhone. It reaches about a room or two. What came and went while the iPhone was away is never
 seen. If Phone Link is running, it may interrupt the connection: the setup page says so.
 

@@ -54,6 +54,7 @@ const ON: BridgeState = BridgeState {
     battery: BridgePart::On,
     map: BridgePart::Off,
     pbap: BridgePart::Off,
+    hfp: BridgePart::Off,
 };
 
 /// A PC that can have a bridge, and an iPhone paired with it.

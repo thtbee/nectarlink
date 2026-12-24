@@ -475,6 +475,11 @@ pub fn call_ended(phone: DeviceId) {
     }
 }
 
+/// The name `phone`'s phone book has for `number`, if it was read.
+pub fn name_of(phone: &DeviceId, number: &str) -> Option<String> {
+    PHONES.get()?.names(phone).remove(&thread_of(number))
+}
+
 /// Tries again at once: the user asked, or this PC woke up.
 pub fn refresh() {
     let Some(phones) = PHONES.get() else { return };

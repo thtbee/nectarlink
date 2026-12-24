@@ -65,6 +65,11 @@
       "sent_by": ["pc/windows", "pc/linux"]
     },
     {
+      "id": "bridge.ios.calls",
+      "doc": "Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the keypad (`bridge.state`)",
+      "sent_by": ["pc/linux"]
+    },
+    {
       "id": "call.audio",
       "doc": "Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`)",
       "sent_by": ["phone/android"],

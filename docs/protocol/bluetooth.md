@@ -98,13 +98,25 @@ come this way only while the iPhone's app isn't connected: it has more to say
 about them. A text the user reads on the PC counts as read there. The iPhone is
 asked to count it as read too, and may not.
 
+### An iPhone's calls
+
+A PC that offers `bridge.ios.calls` (Linux, with PipeWire 1.4 or later) can be
+the iPhone's hands-free set (`0x111E`), as a car is. That too has a switch of
+its own, off until it's turned on. The iPhone's calls then ring on the PC and
+go through its speakers and microphone, and the PC can dial, answer, hang up,
+hold and send tones. Mute is the PC's own microphone.
+
+While the iPhone is connected that way, the calls its notifications tell of are
+left out, so none shows twice.
+
 **`bridge.state`** (PC to that iPhone; after `hello` and whenever it changes):
 
 ```
-t = "bridge.state"   b = { ancs: text, ams: text, battery: text, ? map: text, ? pbap: text }
+t = "bridge.state"   b = { ancs: text, ams: text, battery: text, ? map: text, ? pbap: text, ? hfp: text }
 ```
 
-`map` is its texts, `pbap` its calls and contacts.
+`map` is its texts, `pbap` its recent calls and contacts, `hfp` its calls
+through the PC.
 
 Each is `off` (not set up, and any word a device doesn't know), `setup` (nothing
 came yet), `blocked` (the iPhone doesn't allow it, or the bond has to be made

@@ -44,6 +44,10 @@ public enum CapabilityID {
     /// that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
     public static let bridgeIos = "bridge.ios"
 
+    /// Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the
+    /// keypad (`bridge.state`). Sent by pc/linux.
+    public static let bridgeIosCalls = "bridge.ios.calls"
+
     /// Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`).
     /// Sent by phone/android. Needed by calls.audio: phone.
     public static let callAudio = "call.audio"
@@ -631,6 +635,7 @@ public enum CapabilityID {
         beaconUuid,
         beaconWake,
         bridgeIos,
+        bridgeIosCalls,
         callAudio,
         callAudioApp,
         callAudioTest,

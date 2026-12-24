@@ -31,7 +31,8 @@ pub fn active(device: DeviceId) -> Option<CallState> {
 
 /// Whether an iPhone's call that is shown came over Bluetooth.
 fn has_call_over_bluetooth(device: DeviceId) -> bool {
-    let is = |c: &CallState| c.id.starts_with(nectarlink_core::iphone_bridge::CALL_PREFIX);
+    use nectarlink_core::iphone_bridge::{CALL_PREFIX, HANDS_FREE_PREFIX};
+    let is = |c: &CallState| c.id.starts_with(CALL_PREFIX) || c.id.starts_with(HANDS_FREE_PREFIX);
     ringing(|r| r.get(&device).is_some_and(is)) || in_progress(|c| c.get(&device).is_some_and(is))
 }
 
@@ -69,14 +70,14 @@ pub fn can_control_call(device: DeviceId, call: &CallState) -> bool {
 /// Whether the PC can answer and end a phone's calls.
 pub fn can_control(device: DeviceId) -> bool {
     core_host::host().hub.read(|s| {
-        s.matrices.get(&device).and_then(|m| m.state("calls.control")) == Some(FeatureState::Available)
+        s.matrices.get(&device).and_then(|m| m.state("calls.control")).is_some_and(|state| works(&state))
     })
 }
 
 /// Whether the PC can ask a phone to dial a number.
 pub fn can_dial(device: DeviceId) -> bool {
     core_host::host().hub.read(|s| {
-        s.matrices.get(&device).and_then(|m| m.state("calls.dial")) == Some(FeatureState::Available)
+        s.matrices.get(&device).and_then(|m| m.state("calls.dial")).is_some_and(|state| works(&state))
     })
 }
 
@@ -188,7 +189,7 @@ pub fn on_event(event: &NodeEvent) {
         // A call can arrive before what the phone can do with it: once the
         // PC may end it, its notification shows.
         NodeEvent::Capabilities(matrix) => {
-            if matrix.state("calls.control") == Some(FeatureState::Available)
+            if matrix.state("calls.control").is_some_and(|state| works(&state))
                 && let Some(call) = active(matrix.device)
                 && notified(|n| n.get(&matrix.device) != Some(&call.id))
             {

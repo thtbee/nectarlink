@@ -14,6 +14,7 @@ the first real one has to show. What goes over the air and the rules are in
 | `desktop/iphone-texts` | No system code. OBEX (`obex`), texts (`map`, `message`), contacts and calls (`pbap`, `vcard`), the conversations at hand (`store`), what keeps them there (`runner`), and a pretend iPhone (`fake`) |
 | `desktop/iphone-radio/src/texts.rs` | Links to those services: Windows through Winsock, and `RfcommServiceProvider` for what the iPhone connects to; Linux through BlueZ's profiles |
 | `core/nectarlink-core/src/iphone_texts.rs`, `desktop/app/src/iphone_texts/` | An iPhone's texts, calls and contacts answer the questions any phone's do, so Messages and Calls know no difference |
+| `desktop/iphone-radio/src/calls.rs`, `desktop/app/src/iphone_calls/` | Calls through this PC on Linux: BlueZ connects the iPhone as a phone, PipeWire has the sound and says over D-Bus which calls there are |
 | `core/nectarlink-core/src/iphone_bridge.rs` | Takes what the app hands in and emits the events any phone's do; routes clearing, buttons, calls and music back; tells the iPhone how the bridge stands |
 | `desktop/app/src/iphone_bridge/` | One bridge for each iPhone that is set up, the setup, and the conversions |
 | `tools/iphone-test` | A small Windows program for someone with an iPhone: lists what comes, counts how often the connection went, and saves two files when it's told to |
@@ -93,3 +94,8 @@ isn't so. `iphone-test.exe` answers most of it, and its `raw` file becomes a tes
 | 24 | Reading here marks the text as read there | Nothing is promised |
 | 25 | Asking for texts moves no sound to the PC and ends no call | `windows/texts.rs`, `linux/texts.rs` |
 | 26 | Linux: it works next to the system's own OBEX service (`obexd`) | `register` in `linux/texts.rs` |
+| 27 | Linux: with **Calls through this PC** on, the iPhone connects as to a car within a minute, on Ubuntu and Fedora with PipeWire 1.4 or later | `connect` in `linux/calls.rs`; whether WirePlumber lets this PC be a hands-free set |
+| 28 | A call rings here once, with the caller's name; answering here brings the sound here, both ways | `has_line` in `desktop/app/src/iphone_calls/mod.rs` |
+| 29 | Dialing here calls without a tap on the iPhone. Hang up, hold and the keypad work, and Mute silences this PC's microphone alone | `linux/calls.rs` |
+| 30 | A second call while one goes on: answering holds the first | `HoldAndAnswer` |
+| 31 | Turning the switch off gives calls and sound back to the iPhone at once | `let_go` in `linux/calls.rs`; whether PipeWire takes it back by itself |

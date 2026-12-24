@@ -33,6 +33,7 @@ use zbus::{
 
 use crate::{PairError, Phone};
 
+pub mod calls;
 pub mod doorbell;
 pub mod texts;
 

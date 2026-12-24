@@ -355,6 +355,9 @@ impl Node {
     /// with it filled in), on the SIM `sim` (an id from [`call_sims`](Self::call_sims))
     /// when given.
     pub async fn call_dial(&self, peer: DeviceId, number: String, sim: Option<String>) -> Result<()> {
+        if let Some(result) = self.shared.bridged_dial(peer, &number).await {
+            return result;
+        }
         let session = self.connected(&peer)?;
         crate::calls::dial(&self.shared, &session, number, sim).await
     }
@@ -362,6 +365,9 @@ impl Node {
     /// A paired phone's SIMs, to choose which one [`call_dial`](Self::call_dial)
     /// uses; empty for a phone that doesn't list them.
     pub async fn call_sims(&self, peer: DeviceId) -> Result<crate::CallSims> {
+        if self.shared.bridges.state(&peer).hfp == nectarlink_protocol::messages::BridgePart::On {
+            return Ok(crate::CallSims::default());
+        }
         let session = self.connected(&peer)?;
         crate::calls::sims(&self.shared, &session).await
     }
