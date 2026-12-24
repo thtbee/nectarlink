@@ -602,7 +602,8 @@ async fn devices_dont_wait_for_each_other() {
             async move { app.finish_shared_link(pc_id, &note(), "https://example.org/", None).await },
         );
     tokio::time::sleep(Duration::from_millis(500)).await;
-    let text = other.node.finish_shared_text(p.pc_id, &note(), "theirs");
+    let id = note();
+    let text = other.node.finish_shared_text(p.pc_id, &id, "theirs");
     tokio::time::timeout(Duration::from_secs(2), text).await.expect("at once").unwrap();
     assert!(!slow.is_finished());
     slow.await.unwrap().unwrap();
