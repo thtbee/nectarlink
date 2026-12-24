@@ -75,7 +75,7 @@ sheet = open("ios/App/Features/Capture/CaptureSheet.swift", encoding="utf-8").re
 words = sheet[sheet.index("enum CaptureWords {"):sheet.index("/// Apple's camera for one photo.")]
 open(f"{root}/{app}/CaptureWords.swift", "w").write('''import Foundation
 enum ScanDocument { static func time(at date: Date, in zone: TimeZone) -> String { "" } }
-@MainActor enum CameraAccess { static var now: CaptureCenter.Camera { .missing }; static var isAppOnScreen: Bool { true } }
+@MainActor enum CaptureCamera { static var now: CaptureCenter.Camera { .missing }; static var isAppOnScreen: Bool { true } }
 @MainActor enum CapturePreview { static func center() -> CaptureCenter? { nil } }
 ''' + words)
 words = open("ios/App/Features/PCFiles/PCFilesScreen.swift", encoding="utf-8").read()
