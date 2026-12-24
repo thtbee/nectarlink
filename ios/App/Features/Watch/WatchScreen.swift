@@ -189,7 +189,7 @@ private struct WatchStream: View {
         .task(id: RunKey(isConnected: pc?.isConnected == true, isWanted: phase != .background || window.isOpen, core: model.node.map(ObjectIdentifier.init))) { await run() }
         // They stay until there's something to see.
         .task(id: [showsControls && screen?.isShowing == true ? touched : .distantPast]) {
-            guard showsControls, screen?.isShowing == true, !voiceOver, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            guard showsControls, screen?.isShowing == true, !voiceOver, (try? await Task.sleep(for: .seconds(Stays.seconds(4)))) != nil else { return }
             showsControls = false
         }
         .accessibilityAction(.escape, close)

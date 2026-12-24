@@ -21,7 +21,7 @@ struct WebcamScreen: View {
         #if DEBUG
         if WebcamPreview.requested() == .rest { return 3 }
         #endif
-        return 30
+        return Stays.seconds(30)
     }
 
     static var title: String { String(localized: "webcam.title", defaultValue: "Webcam") }

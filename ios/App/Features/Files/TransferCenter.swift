@@ -817,7 +817,7 @@ final class TransferCenter {
     }
 }
 
-private extension Transfer {
+extension Transfer {
     var isDone: Bool {
         if case .done = status { true } else { false }
     }

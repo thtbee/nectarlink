@@ -130,9 +130,10 @@ final class WebcamPipeline: @unchecked Sendable {
 
     private func make(_ codec: WebcamPacket.Codec, _ size: WebcamChoice.Size, _ fps: Int, _ round: Int) throws -> WebcamEncoder {
         try WebcamEncoder(codec: codec, size: size, fps: fps) { [weak self] result in
+            guard let self else { return }
             switch result {
-            case .success(let picture): self?.send(picture)
-            case .failure(let error): self?.queue.async { self?.broke(error, in: round) }
+            case .success(let picture): send(picture)
+            case .failure(let error): queue.async { self.broke(error, in: round) }
             }
         }
     }
