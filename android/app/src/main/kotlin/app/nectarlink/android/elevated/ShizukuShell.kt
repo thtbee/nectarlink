@@ -147,12 +147,17 @@ object ShizukuElevated {
 
     /**
      * Runs the grants and starts [InputServer] with [token] through Shizuku.
-     * Returns the port it listens on, or why it couldn't.
+     * Returns the port it listens on, or why it couldn't; the service, which may be root's,
+     * ends then too, rather than wait for the next try.
      */
     suspend fun startHelper(context: Context, grants: List<String>, token: String): Result<Int> {
         if (!running()) return Result.failure(ShizukuProblem(Problem.NotRunning))
         if (!allowed()) return Result.failure(ShizukuProblem(Problem.Denied))
-        val binder = bind(context) ?: return Result.failure(ShizukuProblem(Problem.Denied))
+        val binder = bind(context) ?: run {
+            // It may still come after this.
+            stop(context)
+            return Result.failure(ShizukuProblem(Problem.Denied))
+        }
         return withContext(Dispatchers.IO) {
             runCatching {
                 val uid = transact(binder, ShizukuShell.UID) { reply -> reply.readInt() }
@@ -172,7 +177,7 @@ object ShizukuElevated {
                 }
                 check(port > 0) { "the helper said ${said.ifEmpty { "nothing" }}" }
                 port
-            }
+            }.onFailure { stop(context) }
         }
     }
 
