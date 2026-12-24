@@ -65,14 +65,14 @@ async fn a_visit_ends_the_wait_and_says_what_the_user_wants() {
         assert_eq!(shared.doorbell_wants(&IPHONE), wants);
         shared.visited(&IPHONE);
     };
-    let (woken, ()) = tokio::join!(node.wake(IPHONE, wants, Duration::from_secs(20)), comes);
+    let (woken, ()) = tokio::join!(node.ring_doorbell(IPHONE, wants, Duration::from_secs(20)), comes);
     woken.unwrap();
     assert!(node.is_asleep(&IPHONE), "a visit is no session");
 
     // A wish nobody came for is gone when its time is up.
     tokio::time::sleep(Duration::from_millis(2100)).await;
     let unlock = Wants { ring: false, unlock: true };
-    let late = node.wake(IPHONE, unlock, Duration::from_millis(50)).await;
+    let late = node.ring_doorbell(IPHONE, unlock, Duration::from_millis(50)).await;
     assert!(matches!(late, Err(Error::Timeout)), "{late:?}");
     assert_eq!(shared.doorbell_wants(&IPHONE), Wants::default());
     node.shutdown().await;

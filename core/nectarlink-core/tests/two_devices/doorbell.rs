@@ -158,7 +158,7 @@ async fn what_waits_for_a_sleeping_iphone_rings_it() {
 #[tokio::test(flavor = "multi_thread")]
 async fn waking_waits_until_it_is_there() {
     let (pc, phone, bluetooth, _, phone_id) = paired().await;
-    let wake = |within| pc.node.wake(phone_id, Wants::default(), within);
+    let wake = |within| pc.node.ring_doorbell(phone_id, Wants::default(), within);
     let key = {
         sleeps(&pc, &phone).await;
         assert!(matches!(wake(WAIT).await, Err(Error::Unsupported)), "not set up");

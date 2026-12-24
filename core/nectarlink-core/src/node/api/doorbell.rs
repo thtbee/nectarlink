@@ -28,8 +28,8 @@ impl Node {
     /// Rings `phone` now, because the user asked, and waits until it came,
     /// `within` at most. `Unsupported` without a doorbell, `Offline` when it
     /// isn't in reach, `Timeout` when it was rung and didn't come.
-    pub async fn wake(&self, phone: DeviceId, wants: Wants, within: Duration) -> Result<()> {
-        self.shared.wake(phone, wants, within).await
+    pub async fn ring_doorbell(&self, phone: DeviceId, wants: Wants, within: Duration) -> Result<()> {
+        self.shared.ring_doorbell(phone, wants, within).await
     }
 }
 

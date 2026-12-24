@@ -105,7 +105,8 @@ pub enum NoBluetooth {
 
 /// The PC's app, which has the Bluetooth.
 pub trait Doorbell: Send + Sync {
-    /// Lets `phone` find this PC for a while, to set the doorbell up.
+    /// Lets `phone` find this PC for a while, to set the doorbell up. May take
+    /// some seconds.
     fn show(&self, phone: DeviceId) -> std::result::Result<(), NoBluetooth>;
 
     /// Sends `ring` to `phone`. False when it isn't connected over Bluetooth
@@ -258,7 +259,8 @@ impl Shared {
         let session = self.session(&pc).ok_or(Error::Offline)?;
         self.store.owe_doorbell_end(&pc, false)?;
         let reply = session.request(Envelope::empty(types::DOORBELL_SETUP), REQUEST_TIMEOUT).await?;
-        let offer: DoorbellOffer = reply.expect(types::DOORBELL_OFFER)?.body()?;
+        reply.expect(types::DOORBELL_OFFER)?;
+        let offer: DoorbellOffer = reply.body()?;
         offer.key.try_into().map_err(|_| Error::Protocol("a doorbell key of another length".into()))
     }
 }
@@ -366,6 +368,26 @@ impl Shared {
         }
     }
 
+    /// The answer to `doorbell.setup`: a new key, once `phone` can find this PC.
+    fn offer_doorbell(&self, phone: &DeviceId) -> Envelope {
+        let Some(app) = self.doorbell.app().filter(|_| self.we_offer(DOORBELL)) else {
+            return Envelope::error(ErrorCode::Unsupported, "no doorbell");
+        };
+        match app.show(*phone) {
+            Ok(()) => {}
+            Err(NoBluetooth::Off) => return Envelope::error(ErrorCode::Busy, "bluetooth is off"),
+            Err(NoBluetooth::Missing) => return Envelope::error(ErrorCode::Unsupported, "no bluetooth"),
+        }
+        let key: [u8; 32] = rand::random();
+        let offer = self.store.offer_doorbell_key(phone, &key);
+        let offer = offer
+            .and_then(|()| Ok(Envelope::new(types::DOORBELL_OFFER, &DoorbellOffer { key: key.to_vec() })?));
+        offer.unwrap_or_else(|e| {
+            tracing::warn!(phone = %phone.short(), error = %e, "can't keep a doorbell key");
+            Envelope::error(ErrorCode::Internal, "no key")
+        })
+    }
+
     /// Whether `phone` has set its doorbell up: its hello was heard.
     pub(crate) fn doorbell_is_set(&self, phone: &DeviceId) -> bool {
         matches!(self.store.doorbell_key(phone), Ok(Some(_)))
@@ -406,7 +428,7 @@ impl Shared {
     }
 
     /// Wakes `phone` for the user and waits until it came, `within` at most.
-    pub(crate) async fn wake(&self, phone: DeviceId, wants: Wants, within: Duration) -> Result<()> {
+    pub(crate) async fn ring_doorbell(&self, phone: DeviceId, wants: Wants, within: Duration) -> Result<()> {
         if self.session(&phone).is_some() {
             return Ok(());
         }
@@ -453,19 +475,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     let peer = session.peer;
     match env.t.as_str() {
         types::DOORBELL_SETUP => {
-            let reply = match shared.doorbell.app() {
-                Some(app) if shared.we_offer(DOORBELL) => match app.show(peer) {
-                    Ok(()) => {
-                        let key: [u8; 32] = rand::random();
-                        shared.store.offer_doorbell_key(&peer, &key)?;
-                        Envelope::new(types::DOORBELL_OFFER, &DoorbellOffer { key: key.to_vec() })?
-                    }
-                    Err(NoBluetooth::Off) => Envelope::error(ErrorCode::Busy, "bluetooth is off"),
-                    Err(NoBluetooth::Missing) => Envelope::error(ErrorCode::Unsupported, "no bluetooth"),
-                },
-                _ => Envelope::error(ErrorCode::Unsupported, "no doorbell"),
-            };
-            session.send(reply.reply_to(env.id)).await?;
+            let (shared, session, id) = (shared.clone(), session.clone(), env.id);
+            // Starting Bluetooth can take seconds: other messages don't wait for it.
+            tokio::spawn(async move {
+                let offered = tokio::task::spawn_blocking(move || shared.offer_doorbell(&peer)).await;
+                let reply = match offered {
+                    Ok(reply) => reply,
+                    Err(_) => Envelope::error(ErrorCode::Internal, "no doorbell"),
+                };
+                let _ = session.send(reply.reply_to(id)).await;
+            });
         }
         types::DOORBELL_FORGET => {
             let shared_ = shared.clone();
