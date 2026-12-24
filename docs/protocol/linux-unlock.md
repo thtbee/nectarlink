@@ -56,7 +56,12 @@ challenge at the next one. All of it stays within the verifier's 30 seconds. A
 phone that isn't asleep isn't waited for.
 
 The connection may be a moment old by then. An iPhone waits up to 2 seconds for
-its direct path before it checks it, and refuses like any phone without one.
+its direct path before it checks it. It isn't its owner's refusal when the path
+isn't direct yet (`DENIED` with the text `the connection is not local`) or the
+prompt from before is still closing (`BUSY`), so the PC asks again, for up to 5
+seconds on one connection. `DENIED` with `closed without an answer` means that
+the phone's system closed the prompt: the PC asks again only if that connection
+then ends, because the app left the screen. Any other refusal is final.
 
 ## Starting from the phone
 
