@@ -48,6 +48,7 @@ final class AccessoryRadio: NSObject, DoorbellRadio {
 
     func choose(pcName: String) async throws(DoorbellTrouble) -> UUID {
         guard choice == nil, let session, await activated() else { throw .notFound }
+        await removeLeftOvers(session)
         let what = ASDiscoveryDescriptor()
         what.bluetoothServiceUUID = Self.service
         what.supportedOptions = [.bluetoothPairingLE]
@@ -112,6 +113,24 @@ final class AccessoryRadio: NSObject, DoorbellRadio {
         }
     }
 
+    /// PCs whose doorbell ended before iOS said what it has, or that the user kept when iOS
+    /// asked. iOS may ask again, so it's done here, where the user sets one up, and not
+    /// whenever the app starts.
+    private func removeLeftOvers(_ session: ASAccessorySession) async {
+        for accessory in session.accessories {
+            guard let id = accessory.bluetoothIdentifier, !wanted.contains(id) else { continue }
+            accessories[id] = nil
+            await withCheckedContinuation { done in
+                session.removeAccessory(accessory) { error in
+                    if let text = error?.localizedDescription {
+                        Self.log.error("iOS keeps a PC from before in its list: \(text, privacy: .public)")
+                    }
+                    done.resume()
+                }
+            }
+        }
+    }
+
     private func activated() async -> Bool {
         if isActive { return true }
         return await withCheckedContinuation { whenActive.append($0) }
@@ -134,10 +153,7 @@ final class AccessoryRadio: NSObject, DoorbellRadio {
         switch event.eventType {
         case .activated:
             for accessory in session?.accessories ?? [] {
-                guard let id = accessory.bluetoothIdentifier else { continue }
-                // One whose doorbell ended before iOS said what it has. Bluetooth is only
-                // started once it's known which ones are set up.
-                if wanted.contains(id) { accessories[id] = accessory } else { remove(accessory) }
+                if let id = accessory.bluetoothIdentifier { accessories[id] = accessory }
             }
             activationEnded(true)
         case .invalidated:

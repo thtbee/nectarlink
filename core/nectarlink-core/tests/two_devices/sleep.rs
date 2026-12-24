@@ -122,6 +122,24 @@ async fn it_sleeps_and_is_back_at_once_every_time() {
     with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("the last session works");
 }
 
+/// Closed again while it's just connecting: the PC counts that connection already, and
+/// hears why it ends.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_sleeps_while_the_pc_is_ahead_of_it() {
+    let (mut pc, phone, _, phone_id) = paired().await;
+    phone.node.suspend(Duration::from_secs(4)).await;
+    fell_asleep(&mut pc, phone_id).await;
+    let mut greeted = phone.node.hold_at("dial.greeted");
+    phone.node.resume().await;
+    with_timeout("the PC's answer", greeted.reached()).await;
+    eventually("the PC counts it", || pc.node.session_epoch(&phone_id).is_some()).await;
+
+    phone.node.suspend(Duration::from_secs(4)).await;
+    eventually("asleep again", || pc.node.is_asleep(&phone_id)).await;
+    let end = pc.node.last_session_end(&phone_id).expect("a session ended");
+    assert_eq!((end.code, end.reason.as_str()), (Some(0), "sleeping"));
+}
+
 /// The PC leaves a sleeping iPhone alone: it doesn't dial it, except once when its own
 /// network comes back, and the phone lets nobody in.
 #[tokio::test(flavor = "multi_thread")]

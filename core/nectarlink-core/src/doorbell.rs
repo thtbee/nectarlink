@@ -447,7 +447,13 @@ impl Shared {
             Some((peer.id, heard.ok()??))
         })?;
         if heard == Heard::NewKey {
-            lock(&self.doorbell.paces).entry(phone).or_default().new_since = Some(Instant::now());
+            let (here, now) = (self.session(&phone).is_some(), Instant::now());
+            let mut paces = lock(&self.doorbell.paces);
+            let pace = paces.entry(phone).or_default();
+            // It's set up with the app open. Noted now, or nobody would notice it leave.
+            pace.is_here(here, now);
+            pace.new_since = Some(now);
+            drop(paces);
             self.emit(NodeEvent::DoorbellChanged { device: phone, set: true });
         }
         Some(phone)

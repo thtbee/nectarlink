@@ -116,6 +116,9 @@ targets:
         # own list.
         UIBackgroundModes: [audio, processing, screen-capture, bluetooth-central]
         NSAccessorySetupKitSupports: [Bluetooth]
+        # Apple's sample for these accessories does without this text. Core Bluetooth's page says
+        # that an app without it is ended, and names no exception.
+        NSBluetoothAlwaysUsageDescription: Your PC wakes NectarLink over Bluetooth when something waits for this iPhone.
         NSAccessorySetupBluetoothServices: [897A1EC5-CD77-489F-BD2E-103751A0E779]
         BGTaskSchedulerPermittedIdentifiers: [app.nectarlink.transfer.*, app.nectarlink.backup]
         # The core brings its own TLS (docs/protocol): standard algorithms, but not Apple's code.
