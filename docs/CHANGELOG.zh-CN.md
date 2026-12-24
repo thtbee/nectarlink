@@ -221,6 +221,8 @@ missing.
 
 ### Fixed
 
+- A PC no longer stays out of reach after a network change on Windows
+  Windows 上网络变化后，电脑不会再一直连不上
 - Mirroring no longer crashes on a phone without Android's own screen sharing prompt
   手机缺少系统屏幕共享提示时，投屏不再崩溃
 - Assistive apps that press a switch change the setting too

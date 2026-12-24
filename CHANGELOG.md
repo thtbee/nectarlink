@@ -385,6 +385,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A PC no longer stays out of reach after a network change on Windows.** When Windows was slow to
+  let NectarLink's network port go, no phone could connect until the app was restarted. It now takes
+  the port again as soon as it's free. Thanks to [@f-liva](https://github.com/f-liva) for the logs
+  ([#1715](https://github.com/thtbee/nectarlink/issues/1715)).
 - **Mirroring no longer crashes on a phone without Android's own screen sharing prompt.** NectarLink says
   that it's missing or turned off ([#1711](https://github.com/thtbee/nectarlink/issues/1711)).
 - **Assistive apps that press a switch change the setting too.** In the PC app, the switch showed on and nothing

@@ -2,10 +2,10 @@
 
 This is [netwatch](https://crates.io/crates/netwatch) 0.19.3 by the n0 team (MIT OR
 Apache-2.0, see `LICENSE-MIT` and `LICENSE-APACHE`), the crate iroh's UDP sockets come
-from, with one small change, marked "NectarLink patch" in `src/udp.rs`. Its tests and
-what only they need are left out.
+from, with two changes, marked "NectarLink patch" in `src/udp.rs`. Its tests and what
+only they need are left out.
 
-## The change
+## Sending while busy
 
 `UdpSender::poll_send` waits for the socket to be writable outside tokio's cooperative
 budget (`tokio::task::unconstrained`).
@@ -19,9 +19,26 @@ its own packets: 1,458 of them during one 300 MB file in the simulated network. 
 acknowledgements are mostly harmless, but touches, sound and mirroring video had to be
 sent again, and the congestion controller took each loss for a full network.
 
+## A socket that can't be bound again at once
+
+After a network change iroh binds its sockets again: `UdpSocket::rebind` closes the old one
+and binds the same address. Windows can still hold the old one at that moment ("Only one
+usage of each socket address", 10048), and so can a process being started on Linux or macOS.
+Upstream then leaves the socket closed for good, as only a socket marked as broken is bound
+again and this one isn't. A PC could be reached by no phone until the app was restarted
+(#1715), and an endpoint without a relay shuts down after eight failed reads.
+
+Here a failed rebind marks the socket as broken and is tried again after 50 ms, then after
+twice as long each time, up to 5 seconds, until it works or the socket is closed. A task
+that reads waits for that, with a timer, as nothing else would wake it. Sends fail
+meanwhile, as before. `UdpSocket::second_handle` is for the tests, which are in the core
+(`node/tests/socket_rebind_tests.rs`), as nothing builds the tests of a patched crate.
+
+Upstream: n0-computer/net-tools issue 200, with fixes proposed in 201, 235 and 270.
+
 ## Updating
 
-When `iroh` moves to another `netwatch`, copy that version here and make the change
-again, or remove this directory and its line in the workspace's `[patch.crates-io]` once
-iroh no longer drops these packets. `cargo tree -i netwatch` shows whether the copy is in
-use; cargo warns when a patch isn't.
+When `iroh` moves to another `netwatch`, copy that version here and make the changes
+again, without those upstream has by then. Remove this directory and its line in the
+workspace's `[patch.crates-io]` once it has both. `cargo tree -i netwatch` shows whether
+the copy is in use; cargo warns when a patch isn't.
