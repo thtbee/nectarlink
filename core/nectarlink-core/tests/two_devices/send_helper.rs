@@ -359,6 +359,12 @@ async fn the_app_finishes_what_its_share_sheet_began() {
     sheet.close().await;
 
     let phone = p.phone_id;
+    // The PC notes that it goes on later; what it says from then on is of the app's part.
+    wait_for(&mut p.pc, "the share sheet gone", |e| match e {
+        NodeEvent::Transfer(t) if t.id == id => (t.state == TransferState::Waiting).then_some(()),
+        _ => None,
+    })
+    .await;
     let again = || {
         let file = OutgoingFile {
             name: "film.mp4".into(),
