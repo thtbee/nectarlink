@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# For these branches while they're being checked: the iPhone's Bluetooth crates, and what
+# they did with the Bluetooth of the machine. Removed before the branch is merged.
+name: iPhone crates check
+
+on:
+  push:
+    branches: [ios/w60-doorbell, ios/w70-texts, ios/w72-calls]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-crates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  crates:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Format
+        if: ${{ !cancelled() }}
+        run: cargo fmt --all --check
+      - name: Lints
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: cargo clippy --locked --all-targets --all-features -p nectarlink-iphone-bt -p nectarlink-iphone-radio -p nectarlink-iphone-texts -p iphone-test -- -D warnings
+      - name: Tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: cargo test --locked --no-fail-fast -p nectarlink-iphone-bt -p nectarlink-iphone-radio -p nectarlink-iphone-texts -p iphone-test
+      - name: What this machine's Bluetooth is
+        if: ${{ !cancelled() && matrix.os == 'windows-latest' }}
+        shell: bash
+        run: |
+          cargo test --locked -p nectarlink-iphone-radio -- --nocapture --test-threads=1 windows::
+      - name: Its Bluetooth, as Windows lists it
+        if: ${{ !cancelled() && matrix.os == 'windows-latest' }}
+        shell: powershell
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version | Format-List
+          "Bluetooth devices: $(@(Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue).Count)"
+          Get-Service bthserv, BTAGService, BluetoothUserService* -ErrorAction SilentlyContinue | Format-Table Name, Status, StartType

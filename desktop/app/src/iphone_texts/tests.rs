@@ -10,6 +10,12 @@ use super::*;
 const PHONE: DeviceId = DeviceId([5; 32]);
 const WITHIN: Duration = Duration::from_secs(10);
 
+/// What a system call does that waits for an answer, as D-Bus does: it can't
+/// be made where async code runs.
+fn waits() {
+    tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {});
+}
+
 struct Test {
     phones: Arc<Phones>,
     said: Receiver<News>,
@@ -22,14 +28,19 @@ impl Test {
         let iphone = phone.clone();
         let phones = Arc::new(Phones {
             all: Mutex::default(),
-            reach: Box::new(move || Some(iphone.reach())),
+            reach: Box::new(move || {
+                waits();
+                Some(iphone.reach())
+            }),
             news: Box::new(move |_, what| {
                 let _ = say.lock().unwrap().send(what);
             }),
         });
         let saved = Saved { device: PHONE.to_string(), address: ADDRESS.into(), texts: false, calls: false };
         phones.add(PHONE, saved);
-        Test { phones, said }
+        let t = Test { phones, said };
+        t.until("it can be asked", |t| t.phones.handle(&PHONE).is_some());
+        t
     }
 
     fn until(&self, what: &str, done: impl Fn(&Test) -> bool) {
@@ -130,4 +141,51 @@ fn what_the_iphone_doesnt_give_is_said_for_each() {
     // One it isn't on for has nothing.
     assert!(t.hand().threads(DeviceId([6; 32]), 5).is_empty());
     assert!(matches!(t.hand().calls(DeviceId([6; 32])).blocking_recv(), Ok(Err(Error::Offline))));
+}
+
+/// It's started from async code, where waiting for a system call ends the app,
+/// and turned off again before it's even open.
+#[tokio::test]
+async fn turning_it_on_and_off_waits_for_nothing() {
+    let phone = Iphone::default();
+    let (say, said) = channel();
+    let (say, iphone) = (Mutex::new(say), phone.clone());
+    let slow = move || {
+        waits();
+        std::thread::sleep(Duration::from_millis(300));
+        Some(iphone.reach())
+    };
+    let news = move |_, what| {
+        let _ = say.lock().unwrap().send(what);
+    };
+    let phones = Arc::new(Phones { all: Mutex::default(), reach: Box::new(slow), news: Box::new(news) });
+    let saved = Saved { device: PHONE.to_string(), address: ADDRESS.into(), texts: false, calls: false };
+    let started = Instant::now();
+    phones.add(PHONE, saved.clone());
+    assert!(phones.remove(&PHONE));
+    phones.add(PHONE, saved);
+    assert!(started.elapsed() < Duration::from_millis(250), "it waited: {:?}", started.elapsed());
+    let hand = Hand(phones.clone());
+    assert!(matches!(hand.calls(PHONE).await, Ok(Err(Error::Offline))), "not open yet");
+    let open = move || said.iter().any(|what| what == News::Open);
+    assert!(tokio::task::spawn_blocking(open).await.unwrap(), "the page is told when it is");
+    assert!(matches!(hand.calls(PHONE).await, Ok(Ok(_))));
+    phones.remove(&PHONE);
+}
+
+/// Bluetooth goes while something is asked for: whoever asked hears of it.
+#[test]
+fn what_was_asked_for_ends_with_the_iphone() {
+    let phone = Iphone::default();
+    let t = Test::new(&phone);
+    t.until("it's on", |t| t.phones.state(&PHONE) == State::On);
+    // It stops answering in the middle, and its texts are turned off meanwhile.
+    phone.how(|h| h.answers = false);
+    let sent = t.hand().send(PHONE, "+1555".into(), "x".into());
+    let next = t.hand().send(PHONE, "+1555".into(), "y".into());
+    let asked = Instant::now();
+    t.phones.remove(&PHONE);
+    assert!(matches!(sent.blocking_recv(), Ok(Err(Error::Offline)) | Err(_)));
+    assert!(!matches!(next.blocking_recv(), Ok(Ok(()))));
+    assert!(asked.elapsed() < WITHIN);
 }

@@ -86,6 +86,8 @@ struct Now {
     /// The iPhone setting it up, and until when this PC can be found.
     setting_up: Option<(DeviceId, Instant)>,
     question: Option<Question>,
+    /// A ring the system hasn't taken yet.
+    ringing: bool,
 }
 
 /// This PC's side of every doorbell.
@@ -137,11 +139,15 @@ impl Doorbells {
             let old = {
                 let mut now = self.now();
                 now.here.clear();
+                // Whoever was pairing went with Bluetooth: nothing to compare.
+                now.question = None;
+                now.ringing = false;
                 now.bell.take()
             };
             drop(old);
             drop(bell);
             tracing::info!(wanted, "the doorbell's Bluetooth service ended");
+            (self.changed)();
         }
         if !wanted {
             self.now().cant = None;
@@ -288,13 +294,34 @@ impl Doorbell for Hand {
         answered.recv_timeout(STARTS_WITHIN).unwrap_or(Err(NoBluetooth::Missing))
     }
 
+    /// The core may ask from anywhere, also from where nothing may wait: the
+    /// system gets the ring on a thread of its own. While it still has the one
+    /// before, there's something wrong with Bluetooth, and no other follows.
     fn ring(&self, phone: DeviceId, ring: [u8; LEN]) -> bool {
         let (bell, to) = {
-            let now = self.0.now();
-            (now.bell.clone(), now.here.get(&phone).cloned())
+            let mut now = self.0.now();
+            let (Some(bell), Some(to)) = (now.bell.clone(), now.here.get(&phone).cloned()) else {
+                return false;
+            };
+            if std::mem::replace(&mut now.ringing, true) {
+                return false;
+            }
+            (bell, to)
         };
-        let (Some(bell), Some(to)) = (bell, to) else { return false };
-        bell.ring(&to, &ring)
+        let doorbells = self.0.clone();
+        let spawned = std::thread::Builder::new().name("doorbell-ring".into()).spawn(move || {
+            let rang = bell.ring(&to, &ring);
+            drop(bell);
+            doorbells.now().ringing = false;
+            if !rang {
+                // It isn't there after all.
+                doorbells.gone(&to);
+            }
+        });
+        if spawned.is_err() {
+            self.0.now().ringing = false;
+        }
+        spawned.is_ok()
     }
 
     fn forget(&self, phone: DeviceId) {
