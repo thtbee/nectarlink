@@ -586,3 +586,23 @@ async fn a_link_that_waits_for_its_pace_ends_with_the_pairing() {
     tokio::time::sleep(Duration::from_secs(3)).await;
     assert_eq!(opened(), before, "none opened once it was unpaired");
 }
+
+/// One device's slow links hold up nobody else's texts.
+#[tokio::test(flavor = "multi_thread")]
+async fn devices_dont_wait_for_each_other() {
+    let mut p = paired().await;
+    let mut other = start_iphone_in(tempfile::tempdir().unwrap()).await;
+    pair_qr(&mut p.pc, &mut other).await;
+    eventually("the PC offers it", || other.node.takes_share_key(p.pc_id)).await;
+    p.pc.platform.link_opens_ms.store(4000, std::sync::atomic::Ordering::SeqCst);
+    let (app, pc_id) = (p.phone.node.clone(), p.pc_id);
+    let slow =
+        tokio::spawn(
+            async move { app.finish_shared_link(pc_id, &note(), "https://example.org/", None).await },
+        );
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let text = other.node.finish_shared_text(p.pc_id, &note(), "theirs");
+    tokio::time::timeout(Duration::from_secs(2), text).await.expect("at once").unwrap();
+    assert!(!slow.is_finished());
+    slow.await.unwrap().unwrap();
+}

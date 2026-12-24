@@ -76,9 +76,9 @@ pub(crate) struct State {
     grants: Mutex<HashMap<DeviceId, Grant>>,
     /// The one connection each key may have.
     connections: Mutex<HashMap<DeviceId, Connection>>,
-    /// Texts and links that carry an ID are taken one after another, so that the same one
-    /// from the share sheet and from its app is taken once.
-    one_at_a_time: tokio::sync::Mutex<()>,
+    /// The texts and links of each device that carry an ID are taken one after another, so
+    /// that the same one from the share sheet and from its app is taken once.
+    turns: Mutex<HashMap<DeviceId, Arc<tokio::sync::Mutex<()>>>>,
     /// When each device's last texts and links came from its share sheet.
     notes: Mutex<HashMap<DeviceId, VecDeque<Instant>>>,
 }
@@ -388,7 +388,9 @@ async fn take_note(
     if !matches!(env.t.as_str(), types::CLIP_SET | types::LINK_OPEN) {
         return Envelope::error(ErrorCode::Unsupported, "only a text or a link");
     }
-    let _turn = shared.send_helpers.one_at_a_time.lock().await;
+    // Its own, so that one device's slow links hold up nobody else's.
+    let turns = lock(&shared.send_helpers.turns).entry(peer).or_default().clone();
+    let _turn = turns.lock().await;
     // Its key or its pairing can have gone while it waited.
     let still_may = || match key {
         Some(key) => shared.send_helper_of(&key) == Some(peer),
