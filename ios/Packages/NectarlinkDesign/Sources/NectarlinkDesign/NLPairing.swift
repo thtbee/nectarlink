@@ -1,43 +1,56 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// The digits two people compare, in two groups. Always left to right; VoiceOver reads them one
-/// by one.
+/// The digits two people compare, in two groups: side by side, and at the accessibility text
+/// sizes one above the other, so the digits stay the largest thing there. Always left to right;
+/// VoiceOver reads them one by one.
 public struct NLCodeDigits: View {
     private let code: String
     @Environment(\.nlTheme) private var theme
     @Environment(\.nlSurface) private var surface
-    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 32
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(_ code: String) {
         self.code = code
     }
 
     public var body: some View {
-        let ink = theme.ink(surface)
-        let shape = RoundedRectangle(cornerRadius: theme.shape.tile, style: .continuous)
         let digits = Array(code)
-        HStack(spacing: 6) {
-            ForEach(digits.indices, id: \.self) { index in
-                Text(verbatim: String(digits[index]))
-                    .font(
-                        theme.isGraphite && Face.monoBold.covers(code)
-                            ? .custom(Face.monoBold.rawValue, fixedSize: min(size, 44))
-                            : .system(size: min(size, 44), weight: .bold, design: .rounded)
-                    )
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.5)
-                    .foregroundStyle(ink.onTile)
-                    .frame(maxWidth: 52, minHeight: 60)
-                    .background(surface == .page ? theme.colors.card : ink.tile, in: shape)
-                    .overlay { shape.strokeBorder(theme.isGraphite || theme.moreContrast ? ink.outline : .clear, lineWidth: 1) }
-                    .padding(.leading, index > 0 && index * 2 == digits.count ? NLSpace.sm : 0)
-            }
+        let half = (digits.count + 1) / 2
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: NLSpace.xs)) : AnyLayout(HStackLayout(spacing: 6 + NLSpace.sm))
+        layout {
+            group(digits.prefix(half))
+            group(digits.dropFirst(half))
         }
         .environment(\.layoutDirection, .leftToRight)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: code).speechSpellsOutCharacters())
+    }
+
+    private func group(_ digits: ArraySlice<Character>) -> some View {
+        HStack(spacing: 6) {
+            ForEach(digits.indices, id: \.self) { box(digits[$0]) }
+        }
+    }
+
+    private func box(_ digit: Character) -> some View {
+        let ink = theme.ink(surface)
+        let shape = RoundedRectangle(cornerRadius: theme.shape.tile, style: .continuous)
+        return Text(verbatim: String(digit))
+            .font(
+                theme.isGraphite && Face.monoBold.covers(code)
+                    ? .custom(Face.monoBold.rawValue, size: 32, relativeTo: .largeTitle)
+                    : .system(.largeTitle, design: .rounded, weight: .bold)
+            )
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(ink.onTile)
+            .frame(maxWidth: typeSize.isAccessibilitySize ? 96 : 52, minHeight: 60)
+            .background(surface == .page ? theme.colors.card : ink.tile, in: shape)
+            .overlay { shape.strokeBorder(theme.isGraphite || theme.moreContrast ? ink.outline : .clear, lineWidth: 1) }
     }
 }
 
