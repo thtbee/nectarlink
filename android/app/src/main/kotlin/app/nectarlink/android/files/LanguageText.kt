@@ -17,14 +17,3 @@ internal fun Context.setApart(text: String): String =
     } else {
         text
     }
-
-/**
- * A number that stands by itself, in Persian's digits when the app is in Persian: Android
- * writes those only where a text asks for a number. Unchanged in every other language.
- */
-internal fun Context.ownDigits(number: String): String =
-    if (resources.configuration.locales[0].language == "fa") {
-        number.map { if (it in '0'..'9') '\u06F0' + (it - '0') else it }.joinToString("")
-    } else {
-        number
-    }

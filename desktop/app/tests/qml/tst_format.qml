@@ -39,7 +39,7 @@ TestCase {
         compare(Format.digits("64"), "64")
         Preferences.uiLanguage = "fa"
         compare(Format.digits(0), "۰")
-        compare(Format.digits("482915"), "۴۸۲۹۱۵")
+        compare(Format.digits("64"), "۶۴")
         Preferences.uiLanguage = language
         compare(Format.digits("64"), "64")
     }

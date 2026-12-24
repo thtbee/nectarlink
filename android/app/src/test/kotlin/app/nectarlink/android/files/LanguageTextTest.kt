@@ -35,21 +35,14 @@ class LanguageTextTest {
     }
 
     @Test
-    fun `a pairing code is in Persian's digits`() {
-        assertEquals("۴۸۲۹۱۵", context.ownDigits("482915"))
-    }
-
-    @Test
     @Config(qualifiers = "ar-rEG-ldrtl")
-    fun `Arabic has its names set apart and keeps its digits`() {
+    fun `Arabic has its names set apart too`() {
         assertNotEquals("BEE-PC", context.setApart("BEE-PC"))
-        assertEquals("482915", context.ownDigits("482915"))
     }
 
     @Test
     @Config(qualifiers = "en-rUS-ldltr")
     fun `other languages stay as they are`() {
         assertEquals("BEE-PC", context.setApart("BEE-PC"))
-        assertEquals("482915", context.ownDigits("482915"))
     }
 }

@@ -145,7 +145,7 @@ Item {
             verify(!note.visible)
         }
 
-        function test_the_code_is_in_persians_digits() {
+        function test_the_code_looks_the_same_in_every_language() {
             Pairing.code = "482915"
             Pairing.state = "comparing"
             const digits = () => {
@@ -159,7 +159,7 @@ Item {
             }
             compare(digits(), "482915")
             Preferences.uiLanguage = "fa"
-            compare(digits(), "۴۸۲۹۱۵")
+            compare(digits(), "482915")
             Preferences.uiLanguage = "en"
         }
 

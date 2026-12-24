@@ -98,9 +98,8 @@ QtObject {
         return text.replace(/\b(?:(?:Ctrl|Alt|Shift)\+)+[A-Za-z0-9]+/g, (keys) => macKeys(keys))
     }
 
-    // A number, or a text made of them such as a pairing code, in the language's own
-    // digits: Persian's, which Qt gives only to a translation that asks (`%L1`). For
-    // numbers that stand by themselves.
+    // A number that stands by itself in the language's own digits: Persian's, which Qt
+    // gives only to a translation that asks (`%L1`). Not for a code to compare or type.
     function digits(text) {
         return /^fa/.test(Preferences.uiLanguage)
             ? String(text).replace(/[0-9]/g, (digit) => String.fromCharCode(0x06F0 + Number(digit))) : String(text)

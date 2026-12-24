@@ -26,7 +26,8 @@ Row {
             Txt {
                 anchors.centerIn: parent
                 objectName: "codeDigit"
-                text: Format.digits(parent.modelData)
+                // Never in a language's own digits: the other screen may be in another language.
+                text: parent.modelData
                 role: "code"
                 size: 26
                 font.letterSpacing: 0
