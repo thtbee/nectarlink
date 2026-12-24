@@ -49,7 +49,7 @@ struct RecorderScreen: View {
         .safeAreaInset(edge: .bottom) { undo }
         .task { await recorder.store.open() }
         .task(id: deleted) {
-            guard let deleted, (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+            guard let deleted, (try? await Task.sleep(for: .seconds(Stays.seconds(6)))) != nil else { return }
             recorder.store.purge(deleted)
             self.deleted = nil
         }
