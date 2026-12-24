@@ -19,6 +19,8 @@ use crate::{QueueItem, QueueKind, QueueStatus};
 
 /// What one visit hands over at most. More takes longer than the system gives the app.
 pub const VISIT_BYTES: u64 = 2 * 1024 * 1024;
+/// What an iPhone answers to a transfer that's more than that: it goes on waiting.
+pub(crate) const LATER: &str = "DOORBELL_LATER";
 /// The longest a PC keeps a visit open, whatever the iPhone does.
 const HOSTED_FOR: Duration = Duration::from_secs(20);
 /// How long a visitor has to say what it wants.

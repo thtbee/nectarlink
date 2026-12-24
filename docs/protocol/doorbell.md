@@ -127,6 +127,10 @@ The PC takes a visit only
 - while it takes sessions from it, over the networks it takes them over;
 - one at a time, six in a minute, and for 20 seconds at most.
 
+A transfer that's more than 2 MB after all the iPhone refuses with
+`DOORBELL_LATER`. It goes on waiting for the app to be opened, as if it hadn't
+been offered.
+
 In a visit a PC takes `doorbell.visit`, once, and `doorbell.enough`, and nothing else: no other message, no
 stream and no datagram. The iPhone takes what's listed above. What it doesn't
 take is refused with `UNSUPPORTED`. The switches decide as in a session, and the

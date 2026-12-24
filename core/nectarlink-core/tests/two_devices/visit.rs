@@ -352,3 +352,40 @@ async fn the_pcs_switches_close_a_visit_at_once() {
         closed.unwrap_or_else(|_| panic!("still open, usb only: {usb_only}"));
     }
 }
+
+/// A connection of the iPhone's own key that asked what waits, and the answer.
+async fn asked(r: &Rung) -> (iroh::Endpoint, Connection, iroh::endpoint::SendStream) {
+    let kept = std::fs::read(r.phone.dir.path().join("identity.key")).unwrap();
+    let secret: [u8; 32] = kept[kept.len() - 32..].try_into().unwrap();
+    let (endpoint, conn) = at_the_door(r, iroh::SecretKey::from_bytes(&secret)).await.expect("its own key");
+    let (mut send, mut recv) = conn.open_bi().await.unwrap();
+    let mut ask = Envelope::empty(types::DOORBELL_VISIT);
+    ask.id = Some(1);
+    write_frame(&mut send, &ask.to_cbor()).await.unwrap();
+    let answer = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+    Envelope::from_cbor(&answer).unwrap().expect(types::DOORBELL_WAITING).unwrap();
+    // What comes on it from here on isn't read.
+    tokio::spawn(async move { while let Ok(Some(_)) = read_frame(&mut recv).await {} });
+    (endpoint, conn, send)
+}
+
+/// What the iPhone finds too big for a visit after all goes on waiting: it's no failure.
+#[tokio::test(flavor = "multi_thread")]
+async fn too_much_for_a_visit_waits_for_the_app() {
+    let r = asleep().await;
+    let src = tempfile::tempdir().unwrap();
+    let file = outgoing(src.path(), "grew.txt", b"small when it was queued");
+    r.pc.node.send_files(r.phone_id, vec![file]).await.unwrap();
+    let (_endpoint, conn, _send) = asked(&r).await;
+    let (mut reply, mut offer) = with_timeout("the file", conn.accept_bi()).await.unwrap();
+    for _ in 0..2 {
+        with_timeout("its offer", read_frame(&mut offer)).await.unwrap().unwrap();
+    }
+    let later = nectarlink_protocol::ErrorCode::Other("DOORBELL_LATER".into());
+    write_frame(&mut reply, &Envelope::error(later, "too much for a visit").to_cbor()).await.unwrap();
+    with_timeout("the visit ends", conn.closed()).await;
+    let left = r.pc.node.send_queue(Some(r.phone_id)).unwrap();
+    assert!(matches!(left[0].status, nectarlink_core::QueueStatus::Waiting), "{:?}", left[0].status);
+    r.phone.node.resume().await;
+    eventually("it came", || r.arrived("grew.txt").is_some()).await;
+}

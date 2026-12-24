@@ -552,7 +552,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     }
     // A PC hands over no more than fits; the rest waits for the app to be opened.
     if shared.is_visiting(&peer) && offer.total_size() > crate::VISIT_BYTES {
-        return refuse(&mut send, ErrorCode::Other("DOORBELL_LATER".into()), "too much for a visit").await;
+        return refuse(&mut send, ErrorCode::Other(crate::node::LATER.into()), "too much for a visit").await;
     }
     if shared.is_transfer_owned_by_other_peer(&offer.id, peer) {
         return refuse(&mut send, ErrorCode::BadMessage, "transfer id already in use").await;
