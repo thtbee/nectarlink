@@ -139,10 +139,16 @@ impl Shared {
                 let mut now = lock(&shared.visits.now);
                 if now.get(&ended.peer).is_some_and(|visit| Arc::ptr_eq(visit, &ended)) {
                     now.remove(&ended.peer);
+                    lock(&shared.visits.handing).remove(&ended.peer);
                 }
             }
         });
-        if let Some(before) = lock(&self.visits.now).insert(visit.peer, visit.clone()) {
+        let before = {
+            let mut now = lock(&self.visits.now);
+            lock(&self.visits.handing).remove(&visit.peer);
+            now.insert(visit.peer, visit.clone())
+        };
+        if let Some(before) = before {
             before.close(CLOSE_DUPLICATE, b"another visit");
         }
         visit.start_visit();
@@ -258,7 +264,18 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     (waiting.ring, waiting.unlock) = (wants.ring, wants.unlock);
     // Before the answer: the iPhone may leave right after it.
     let handing = Arc::new(Handing::default());
-    lock(&shared.visits.handing).insert(peer, handing.clone());
+    let asked_before = match lock(&shared.visits.handing).entry(peer) {
+        std::collections::hash_map::Entry::Vacant(free) => {
+            free.insert(handing.clone());
+            false
+        }
+        std::collections::hash_map::Entry::Occupied(_) => true,
+    };
+    if asked_before {
+        // Each question would set another round of handing over going.
+        let refusal = Envelope::error(ErrorCode::Busy, "asked already");
+        return visit.send(refusal.reply_to(env.id)).await;
+    }
     visit.send(Envelope::new(types::DOORBELL_WAITING, &waiting)?.reply_to(env.id)).await?;
     shared.visited(&peer);
     let (shared, visit) = (shared.clone(), visit.clone());

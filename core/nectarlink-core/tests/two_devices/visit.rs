@@ -234,6 +234,20 @@ async fn a_visit_is_good_for_nothing_else() {
         assert_eq!(answer.re, Some(id as u64 + 1), "{t}");
         assert!(matches!(answer.expect(types::OK).map_err(Error::from), Err(Error::Unsupported)), "{t}");
     }
+    // One question a visit.
+    for (id, answered) in [(20, true), (21, false)] {
+        let mut ask = Envelope::empty(types::DOORBELL_VISIT);
+        ask.id = Some(id);
+        write_frame(&mut send, &ask.to_cbor()).await.unwrap();
+        let answer = loop {
+            let frame = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+            let answer = Envelope::from_cbor(&frame).unwrap();
+            if answer.re == Some(id) {
+                break answer;
+            }
+        };
+        assert_eq!(answer.expect(types::DOORBELL_WAITING).is_ok(), answered, "{answer:?}");
+    }
     for svc in ["files", "clip", "storage", "mirror"] {
         let (mut send, mut recv) = conn.open_bi().await.unwrap();
         let header = StreamHeader { svc: svc.into(), op: "send".into(), v: 1 };
