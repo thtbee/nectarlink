@@ -247,6 +247,14 @@ struct Supervisor {
     cancel: CancellationToken,
 }
 
+/// See [`Node::set_waits_for_disconnect`].
+#[derive(Debug, Default, PartialEq, Eq)]
+struct DisconnectWaits {
+    /// For any device.
+    any: bool,
+    devices: std::collections::HashSet<DeviceId>,
+}
+
 /// A PC's reader of a phone's mirroring: the phone, the session, video or sound.
 pub(crate) type MirrorStop = (DeviceId, u32, &'static str);
 
@@ -298,6 +306,8 @@ pub(crate) struct Shared {
     /// Whether the Android screen is interactive (on). When `false`, periodic
     /// mDNS announcements/queries slow to [`MDNS_SCREEN_OFF`].
     screen_interactive: std::sync::atomic::AtomicBool,
+    /// What waits here for a device to disconnect ([`Node::set_waits_for_disconnect`]).
+    disconnect_waits: Mutex<DisconnectWaits>,
     /// Told when the screen comes on, for reconnect loops in a long wait.
     screen_on: Arc<Notify>,
     /// Serializes starting, stopping, and cadence-swapping mDNS.

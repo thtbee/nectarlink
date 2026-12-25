@@ -402,8 +402,9 @@ change things that need a step from you, and its notes say so.
   ([#1727](https://github.com/thtbee/nectarlink/pull/1727)).
 - **A connected phone can sleep with its screen off.** The PC sent it a packet every 5 seconds, and each one
   woke it up. While nothing runs between the two on your local network, it's now one about every 50
-  seconds, and everything you send still goes out at once. If the phone leaves meanwhile, the PC can take a
-  little over a minute to notice. Update both the PC and the phone. Thanks to
+  seconds, and everything you send still goes out at once. A phone sleeps better, unless something on the PC
+  waits for it to disconnect, such as a **When phone disconnects** rule or **Disconnect alerts**: then the
+  PC goes on checking every 5 seconds. Update both the PC and the phone. Thanks to
   [@Neubulae](https://github.com/Neubulae) for the measurements
   ([#1729](https://github.com/thtbee/nectarlink/issues/1729)).
 - **A PC no longer stays out of reach after a network change on Windows.** When Windows was slow to

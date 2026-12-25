@@ -134,6 +134,26 @@ pub fn wants_walk_away(rules: &[AutomationRule]) -> bool {
     rules.iter().any(|r| r.enabled && walks.iter().any(|t| has_trigger(r, t)))
 }
 
+/// What on this PC waits for a phone to disconnect: `(any phone, these phones)`. Disconnect
+/// alerts and clearing photo thumbnails are for all of them, a rule for its own.
+fn disconnect_waits(rules: &[AutomationRule], alerts: bool, clears_photos: bool) -> (bool, Vec<DeviceId>) {
+    let rules = || rules.iter().filter(|r| r.enabled && has_trigger(r, TRIGGER_PHONE_DISCONNECTED));
+    let any = alerts || clears_photos || rules().any(|r| r.device.is_none());
+    (any, rules().filter_map(|r| r.device.as_ref()?.parse().ok()).collect())
+}
+
+/// Tells the core which phones this PC has to miss soon ([`disconnect_waits`]), so it keeps
+/// checking on them while they sleep (#1729): on start, and when one of those settings changes.
+pub fn sync_disconnect_waits() {
+    let Some(node) = crate::core_host::node() else { return };
+    let (any, phones) = disconnect_waits(
+        &settings::automation_rules(),
+        crate::disconnect_alerts::enabled(),
+        settings::clear_photo_thumbnails_on_disconnect(),
+    );
+    node.set_waits_for_disconnect(any, phones);
+}
+
 /// How long a phone stays gone before "When phone disconnects" runs: as for
 /// disconnect alerts, a short drop or the phone's app restarting is neither a
 /// disconnect nor a connect.
@@ -681,6 +701,24 @@ mod tests {
         assert!(waiting(|w| !w.holds(first) && w.holds(second)));
         on_event(&NodeEvent::DeviceRemoved(PHONE));
         assert!(!waiting(|w| w.holds(second)));
+    }
+
+    #[test]
+    fn what_waits_for_a_phone_to_disconnect() {
+        let none = (false, Vec::new());
+        assert_eq!(disconnect_waits(&[], false, false), none);
+        // Alerts and clearing photos are for every phone.
+        assert_eq!(disconnect_waits(&[], true, false), (true, Vec::new()));
+        assert_eq!(disconnect_waits(&[], false, true), (true, Vec::new()));
+        // A rule for one phone, whatever it does; for any phone; turned off; for something else.
+        let mut own = rule(TRIGGER_PHONE_DISCONNECTED, ACTION_RUN_COMMAND);
+        own.device = Some(PHONE.to_string());
+        assert_eq!(disconnect_waits(std::slice::from_ref(&own), false, false), (false, vec![PHONE]));
+        own.enabled = false;
+        assert_eq!(disconnect_waits(&[own], false, false), none);
+        let any = rule(TRIGGER_PHONE_DISCONNECTED, ACTION_LOCK_PC);
+        assert_eq!(disconnect_waits(&[any], false, false), (true, Vec::new()));
+        assert_eq!(disconnect_waits(&[rule(TRIGGER_PHONE_MOVED_AWAY, ACTION_LOCK_PC)], false, false), none);
     }
 
     #[test]

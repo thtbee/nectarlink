@@ -262,13 +262,31 @@ impl Node {
         if was != interactive {
             self.shared.localsend.on_screen_interactive_changed(interactive);
             for session in self.shared.live_sessions() {
-                session.screen_changed();
+                session.look_at_rest();
             }
             if interactive {
                 self.shared.screen_on.notify_waiters();
                 // Dials were spaced further apart with the screen off: look again now.
                 self.shared.nudge_reconnect();
             }
+        }
+    }
+
+    /// Says that something on this device waits for one of `devices`, or for `any` device,
+    /// to disconnect, such as a rule that locks the PC. This side of its link then never
+    /// rests while its screen is off, so one that's gone is noticed within about 18 s, not
+    /// 70 s. The phone sleeps less for it. Replaces what was said before, and counts at once.
+    pub fn set_waits_for_disconnect(&self, any: bool, devices: impl IntoIterator<Item = DeviceId>) {
+        let waits = DisconnectWaits { any, devices: devices.into_iter().collect() };
+        {
+            let mut known = lock(&self.shared.disconnect_waits);
+            if *known == waits {
+                return;
+            }
+            *known = waits;
+        }
+        for session in self.shared.live_sessions() {
+            session.look_at_rest();
         }
     }
 

@@ -770,7 +770,7 @@ async fn a_pc_back_after_its_app_died_without_a_word() {
         for run in 0..runs {
             // 8 s, 10.5 s, 13 s, ... after connecting.
             let lived = Duration::from_millis(8_000 + 2_500 * (run as u64 % 3));
-            times.push(back_after_dying(pc_higher, lived).await);
+            times.push(back_after_dying(pc_higher, lived, false).await);
         }
         println!(
             "[#1613] the PC with the {} ID, connected again after its app died: {}",
@@ -785,14 +785,22 @@ async fn a_pc_back_after_its_app_died_without_a_word() {
 /// that the old one is dead.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pc_whose_app_died_connects_again_at_once() {
-    let back = back_after_dying(true, Duration::from_secs(21)).await;
+    let back = back_after_dying(true, Duration::from_secs(21), false).await;
+    assert!(back < Duration::from_secs(8), "back after {back:?}");
+}
+
+/// The same while the phone sleeps and its side of the link rests (#1729): it may not notice
+/// for over a minute that the PC went, but the PC's own dial replaces the dead session at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_whose_app_died_connects_again_at_once_to_a_phone_at_rest() {
+    let back = back_after_dying(true, Duration::from_secs(24), true).await;
     assert!(back < Duration::from_secs(8), "back after {back:?}");
 }
 
 /// One run of [`a_pc_back_after_its_app_died_without_a_word`]: from the
 /// app's death, `lived` after it connected, until the phone has its new
-/// session with the restarted app.
-async fn back_after_dying(pc_higher: bool, lived: Duration) -> Duration {
+/// session with the restarted app. `asleep`: the phone's screen is off meanwhile.
+async fn back_after_dying(pc_higher: bool, lived: Duration, asleep: bool) -> Duration {
     // The PC runs on a runtime of its own, as in a process of its own:
     // shutting that down stops all of it at once, with nothing sent.
     let pc_runtime =
@@ -815,7 +823,9 @@ async fn back_after_dying(pc_higher: bool, lived: Duration) -> Duration {
     wait_online(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     let first = phone.node.session_epoch(&pc_id).expect("connected");
+    phone.node.set_screen_interactive(!asleep);
     tokio::time::sleep(lived).await;
+    assert_eq!(phone.node.link_rests(&pc_id), asleep, "the phone's side rests");
 
     // The app dies.
     let died = tokio::time::Instant::now();

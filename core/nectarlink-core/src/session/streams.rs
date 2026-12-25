@@ -286,14 +286,17 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
             _ = interval.tick() => true,
             () = session.rest_changed() => false,
         };
+        let mut may_rest = false;
         if let Some(shared) = shared.upgrade() {
             session.tell_screen(&shared).await;
+            may_rest = session.may_rest(&shared);
         }
         if !look {
-            // A screen went on or off. Off, the next quiet look rests the link. On, it's
-            // lively again now, and asks at once whether the peer is still there: while
-            // it rested, that could have gone unnoticed.
-            if !session.may_rest() && session.set_rest(false) {
+            // If it may rest now, the next quiet look does that. If not (a screen came on,
+            // or something here waits for the peer to disconnect), it's lively again now,
+            // and asks at once whether the peer is still there: while it rested, that
+            // could have gone unnoticed.
+            if !may_rest && session.set_rest(false) {
                 if !probe(session, shared, started).await {
                     return;
                 }

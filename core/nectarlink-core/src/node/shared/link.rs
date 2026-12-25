@@ -104,6 +104,12 @@ impl Shared {
         self.screen_interactive.load(std::sync::atomic::Ordering::Relaxed)
     }
 
+    /// Whether something here waits for `peer` to disconnect ([`Node::set_waits_for_disconnect`]).
+    pub(crate) fn waits_for_disconnect(&self, peer: &DeviceId) -> bool {
+        let waits = lock(&self.disconnect_waits);
+        waits.any || waits.devices.contains(peer)
+    }
+
     pub fn away_mode(&self) -> bool {
         self.away_mode.load(std::sync::atomic::Ordering::Relaxed)
     }

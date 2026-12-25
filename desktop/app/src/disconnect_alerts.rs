@@ -43,6 +43,11 @@ pub fn set_enabled(on: bool) {
     if !on {
         tracker(Tracker::clear);
     }
+    crate::automations::sync_disconnect_waits();
+}
+
+pub(crate) fn enabled() -> bool {
+    ENABLED.load(Ordering::Relaxed)
 }
 
 /// Stops any pending or future disconnect alerts while NectarLink quits.

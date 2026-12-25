@@ -12,6 +12,10 @@
 //! offered it. Each end then decides for itself when its side rests, and needs no agreement
 //! on that: a side's own keep-alive comes well before its own limit for silence, so it
 //! never gives up a link only because the other side is quieter than it is.
+//!
+//! So a side that has to know soon when the other is gone just doesn't rest: a PC with
+//! something that waits for that ([`crate::Node::set_waits_for_disconnect`]), and a phone
+//! that keeps its notifications quiet because its user is at the PC.
 
 use super::*;
 use iroh::endpoint::PathRest;
@@ -42,7 +46,11 @@ pub(crate) struct Rest {
     peer_off: AtomicBool,
     /// This side of the link rests now.
     on: AtomicBool,
-    /// Either screen went on or off: the heartbeat looks at once.
+    /// Phone side: the PC shows this phone's notifications for it (`pc_active`), so they
+    /// make no sound here. If the PC is gone, the phone has to notice soon.
+    quieted: AtomicBool,
+    /// One of these changed, or what [`Shared::waits_for_disconnect`] says: the heartbeat
+    /// looks at once.
     changed: tokio::sync::Notify,
 }
 
@@ -109,8 +117,15 @@ pub(super) fn silence(resting: bool, sent: bool, waiting: bool) -> Silence {
 }
 
 impl Session {
-    /// This device's screen went on or off: the heartbeat tells the peer.
-    pub(crate) fn screen_changed(&self) {
+    /// This device's screen went on or off, which the heartbeat tells the peer, or what
+    /// keeps the link lively changed.
+    pub(crate) fn look_at_rest(&self) {
+        self.rest.changed.notify_one();
+    }
+
+    /// The PC took over this phone's notification sounds (`pc_active`), or gave them back.
+    pub(crate) fn set_quieted(&self, on: bool) {
+        self.rest.quieted.store(on, Ordering::Relaxed);
         self.rest.changed.notify_one();
     }
 
@@ -136,8 +151,11 @@ impl Session {
         }
     }
 
-    pub(super) fn may_rest(&self) -> bool {
+    /// Whether this side may rest once the link is quiet.
+    pub(super) fn may_rest(&self, shared: &Shared) -> bool {
         self.rest.screen_off()
+            && !self.rest.quieted.load(Ordering::Relaxed)
+            && !shared.waits_for_disconnect(&self.peer)
     }
 
     pub(crate) fn is_resting(&self) -> bool {
@@ -149,7 +167,7 @@ impl Session {
     /// save, and a router on the way to the internet forgets a link this quiet.
     pub(super) fn settle_rest(&self, shared: &Shared, quiet: bool) {
         let rest = quiet
-            && self.may_rest()
+            && self.may_rest(shared)
             && self.path() == ConnectionPath::Lan
             && !shared.has_stream_with(&self.peer);
         self.set_rest(rest);
