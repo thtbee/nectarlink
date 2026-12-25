@@ -1227,7 +1227,7 @@ Window {
                     Repeater {
                         model: [
                             { key: "all", label: qsTranslate("TimelinePage", "All") },
-                            { key: "text", label: qsTranslate("SettingsPage", "Text") },
+                            { key: "text", label: qsTranslate("WebShareSheet", "Text") },
                             { key: "links", label: qsTranslate("TimelinePage", "Links") },
                             { key: "images", label: qsTr("Images") },
                             { key: "files", label: qsTranslate("TimelinePage", "Files") }
