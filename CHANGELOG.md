@@ -317,6 +317,9 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **A PC's notification history is encrypted on the disk,** with the list of what you cleared and the
+  pictures in notifications. The history from before this version is encrypted at the first start, and
+  the plain file is removed. Going back to 0.1.7 starts with an empty history.
 - **A tidier pairing window on the PC.** The code is larger and stays where it is when a phone asks to pair,
   what's in the way fits in one line under it, and **Pair nearby** and **Install over USB** are always in sight.
 - **Files go faster over Wi-Fi,** most of all where the signal drops packets.

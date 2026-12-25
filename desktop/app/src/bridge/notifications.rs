@@ -213,6 +213,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "copyText"]
         fn copy_text(self: &NotificationModel, title: &QString, text: &QString);
+        /// A row's picture (its `imageId`) for an Image's source, or "". It's
+        /// sealed on the disk.
+        #[qinvokable]
+        fn picture(self: &NotificationModel, image: &QString) -> QString;
+        /// Opens a row's picture in the system's app for pictures.
+        #[qinvokable]
+        #[cxx_name = "openPicture"]
+        fn open_picture(self: &NotificationModel, image: &QString);
     }
 
     impl cxx_qt::Threading for NotificationModel {}
@@ -226,8 +234,8 @@ struct Row {
     device_name: String,
     /// A file URL, or "" (the UI then shows the app's initial).
     icon_url: String,
-    /// The notification's picture as a file URL, or "".
-    image_url: String,
+    /// The notification's picture, for `picture` and `openPicture`, or "".
+    image_id: String,
     /// Replies sent from this PC.
     replies: Vec<SentReply>,
     /// Total notifications in this `(device, app)` group (`1` if ungrouped or live).
@@ -276,7 +284,7 @@ const ROLES: &[&str] = &[
     "sub",
     "when",
     "iconUrl",
-    "imageUrl",
+    "imageId",
     "actions",
     "replyAction",
     "replyLabel",
@@ -307,7 +315,7 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         "sub" => text(n.sub.as_deref().unwrap_or_default()),
         "when" => QVariant::from(&(n.when as f64)),
         "iconUrl" => text(&row.icon_url),
-        "imageUrl" => text(&row.image_url),
+        "imageId" => text(&row.image_id),
         // Buttons other than the reply, as JSON: [{ "id", "title" }].
         "actions" => text(
             &serde_json::Value::from(
@@ -405,10 +413,10 @@ fn make_row(
     Row {
         device_name: s.name_of(&view.device).unwrap_or_default(),
         icon_url: s.app_icons.get(&view.notification.app).map(|p| icons::file_url(p)).unwrap_or_default(),
-        image_url: s
+        image_id: s
             .notification_images
             .get(&(view.device, view.notification.key.clone()))
-            .map(|p| icons::file_url(p))
+            .and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned()))
             .unwrap_or_default(),
         replies: s.replies.get(&(view.device, view.notification.key.clone())).cloned().unwrap_or_default(),
         view: view.clone(),
@@ -982,6 +990,14 @@ impl qobject::NotificationModel {
         crate::notifications::copy_text(&String::from(title), &String::from(text));
     }
 
+    pub fn picture(&self, image: &QString) -> QString {
+        QString::from(&crate::notifications::picture_url(&String::from(image)))
+    }
+
+    pub fn open_picture(&self, image: &QString) {
+        crate::notifications::open_picture(&String::from(image));
+    }
+
     pub fn mark_seen(&self, device: &QString, key: &QString) {
         if let Ok(device) = String::from(device).parse::<DeviceId>() {
             crate::badges::notification_seen(device, &String::from(key));
@@ -1077,7 +1093,7 @@ mod tests {
             },
             device_name: "Pixel".into(),
             icon_url: String::new(),
-            image_url: "file:///C:/data/cache/images/1.jpg".into(),
+            image_id: "00000000000000a1.pic".into(),
             replies: vec![SentReply { text: "On my way".into(), pending: true }],
             group_count: 3,
             group_index: 0,
@@ -1086,6 +1102,7 @@ mod tests {
         };
         let text = |role| role_value(&row, role).value::<QString>().map(String::from).unwrap_or_default();
         assert_eq!(text("title"), "Sam");
+        assert_eq!(text("imageId"), "00000000000000a1.pic");
         assert_eq!(text("text"), "Your verification code is 482913");
         assert_eq!(text("otpCode"), "482913");
         assert_eq!(text("replyAction"), "r");

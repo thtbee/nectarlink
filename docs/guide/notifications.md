@@ -133,7 +133,7 @@ All notification settings live in **Settings › Notifications** (and **Settings
 ## Data and Privacy
 
 - **Where data travels**: Notification payloads, app icons, and inline images travel directly between your phone and PC over your end-to-end encrypted QUIC session.
-- **Where data stays**: Active notifications are held in memory while current (up to 200 active notifications). If **Notification history** is enabled on the PC, dismissed notifications are stored locally in `%LOCALAPPDATA%\Nectarlink\notification-history.json` (and per-app rules in `notification-rules.json`) and cached inline images are kept in `%LOCALAPPDATA%\Nectarlink\cache\images\` for as long as you chose to keep history (a day by default; images a day longer), then automatically purged. No notification history is duplicated on the phone.
+- **Where data stays**: Active notifications are held in memory while current (up to 200 active notifications). If **Notification history** is enabled on the PC, dismissed notifications are kept in `%LOCALAPPDATA%\Nectarlink\notification-history.enc`, encrypted, for as long as you chose to keep history (a day by default), then automatically purged. Your per-app rules are in `notification-rules.json`, as plain settings. Pictures from notifications are encrypted too, and go when the app quits. While a system pop-up shows a picture, the system reads a plain copy of it, which goes with the pop-up. No notification history is duplicated on the phone.
 - **OTP protection**: Notifications containing one-time verification codes are excluded from clipboard history and `Timeline` storage. Neither the Android app nor the `Elevated` shell helper ever logs notification text to `logcat` or disk logs.
 
 ## Limits

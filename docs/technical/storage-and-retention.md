@@ -22,7 +22,9 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── queue_staging/
 │   └── <queue_id>/               Copies of shared Android files (open FDs) that have to wait
 ├── notification-rules.json       Per-app notification mute/banner rules (desktop)
-├── notification-history.json     Dismissed notifications, 1 to 30 days (desktop)
+├── notifications.key             AES-256-GCM key for the two below, sealed by the KeyProtector (desktop)
+├── notification-history.enc      Dismissed notifications, 1 to 30 days, sealed (desktop)
+├── notification-cleared.enc      Keys of notifications cleared here, sealed (desktop)
 ├── messages-local.json           Conversations archived, deleted or marked unread here (desktop)
 ├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
 ├── contacts-backup/<phone id>.json  Where a contacts backup's files are; no contact in it (desktop, opt-in)
@@ -87,7 +89,11 @@ When an Android notification uses `Notification.MessagingStyle` (such as WhatsAp
 In addition to SQLite conversation threads, the desktop app maintains fast JSON-backed stores for live toast rules and recent notifications:
 
 - `notification-rules.json`: Stores `Rules { history: bool, apps: BTreeMap<String, AppEntry> }` where each `AppEntry` maps `<package_name>` to `AppRule` (`Show`, `Quiet`, or `Hidden`).
-- `notification-history.json`: Dismissed notifications for 1, 3, 7 or 30 days as chosen (1 by default), at most `HISTORY_PER_DAY = 300` a day and `MAX_HISTORY_EVER = 3000` in all (`desktop/app/src/state/history.rs`). Up to `MAX_NOTIFICATIONS = 200` current notifications are held in memory.
+- `notification-history.enc`: JSON sealed with `DataKey` (`core/nectarlink-core/src/data_key.rs`). Dismissed notifications for 1, 3, 7 or 30 days as chosen (1 by default), at most `HISTORY_PER_DAY = 300` a day and `MAX_HISTORY_EVER = 3000` in all (`desktop/app/src/state/history.rs`). Up to `MAX_NOTIFICATIONS = 200` current notifications are held in memory.
+- `notification-cleared.enc`: The device, key and post time of each notification cleared here, sealed the same way: a key can name a chat or a phone number.
+- **Taking over from 0.1.7:** a plain `notification-history.json` or `notification-cleared.json` is joined to the sealed list, which is written, flushed, read back and compared before the plain file goes. If the PC stops anywhere in between, both are there at the next start and the same notification counts once. Going back to 0.1.7 leaves the `.enc` files alone and starts an empty plain history, which is joined in again on the next update.
+- **A list that won't open:** it's left alone and nothing is saved over it until the key store has opened `identity.key` in the same run. Only then is it known to be another account's or damaged, not locked, and the list and `notifications.key` are renamed to `.bad`, kept for 31 days, and a new list starts. **Clear** removes those too.
+- `cache/images/<hash>.pic`: Pictures in notifications, sealed with a key made at each start and never written down. All go at the start and when quitting. `cache/pictures-shown/` has the plain copies a system pop-up or another app is showing.
 
 ## Persistent Bidirectional Send Queue (`send_queue`)
 

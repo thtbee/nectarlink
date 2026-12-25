@@ -568,6 +568,8 @@ fn main() -> ExitCode {
     mirror_drag::clean_up_at(&data_dir);
     phone_files::clean_up_at(&data_dir);
     drag_files::clean_up_at(&data_dir);
+    // Notification pictures from last time: the key they were sealed with is gone.
+    notifications::clear_cached_images_at(&data_dir);
     // The check ends by itself, and mustn't open another copy.
     if !options.ui_check {
         core_stop::watch(
@@ -626,10 +628,7 @@ fn main() -> ExitCode {
             platform::bluetooth_link::start(node);
         }
     });
-    core_host::host().hub.update(|s| {
-        notification_store::load(&data_dir, s);
-        state::Changes::APPS | state::Changes::HISTORY
-    });
+    notification_store::load(&data_dir);
     // Once the rules are loaded: the apps hidden here stay on the phones (#701).
     // Until then the core sends phones nothing, so they keep what they were told last.
     core_host::spawn(async {
@@ -638,7 +637,6 @@ fn main() -> ExitCode {
         }
     });
     notification_store::start(data_dir.clone());
-    nectarlink_core::threads::spawn("prune-images", notifications::prune_images);
     watch_network();
     start_toasts();
     // The Share sheet and notification buttons, after an update (#84).
@@ -928,6 +926,7 @@ fn main() -> ExitCode {
     phone_files::clean_up();
     mirror_drag::clean_up();
     drag_files::clean_up();
+    notifications::clear_cached_images();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);
