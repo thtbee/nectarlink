@@ -1532,6 +1532,11 @@ Item {
                 return isFinite(n) ? Math.max(0, Math.min(2000, n)) : 200
             }
             readonly property bool besideDragToScroll: Boolean(besideOpts.dragToScroll)
+            readonly property bool isMac: deviceCard.isPc && (settingsLogic.device(deviceCard.deviceId) || {}).os === "macos"
+            readonly property string macKeys: {
+                const keys = besideOpts.macKeys
+                return keys === "mac" || keys === "own" ? keys : "windows"
+            }
             function saveBeside(patch) {
                 const next = Object.assign({
                     zonePosition: deviceCard.besideZonePosition,
@@ -1655,6 +1660,62 @@ Item {
                         ? qsTr("Instant")
                         : qsTr("%1 s").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
                     onMoved: (v) => deviceCard.saveBeside({ dwellMs: v })
+                }
+            }
+            // Which key is which on a Mac (Discussion #432).
+            Divider {
+                width: parent.width
+                visible: Qt.platform.os === "windows" && deviceCard.isBeside && deviceCard.isMac
+            }
+            ListRow {
+                objectName: "besideMacKeysRow"
+                width: parent.width
+                readonly property bool platformExcluded: Qt.platform.os !== "windows" || !deviceCard.isMac
+                visible: !platformExcluded && deviceCard.isBeside
+                iconPath: StrokeIcons.keyboard
+                title: qsTr("Keys on that Mac")
+                description: deviceCard.macKeys === "mac"
+                    ? qsTr("In the same places as on a Mac's keyboard: Ctrl is Control, Win is Option and Alt is Command.")
+                    : deviceCard.macKeys === "own"
+                    ? qsTr("Pick what each key is there.")
+                    : qsTr("Ctrl is Command, Win is Control and Alt is Option, so Ctrl+C copies there too.")
+                Segmented {
+                    objectName: "besideMacKeys"
+                    options: [
+                        { value: "windows", label: qsTr("As on Windows") },
+                        { value: "mac", label: qsTr("As on a Mac") },
+                        { value: "own", label: qsTr("Your own") }
+                    ]
+                    value: deviceCard.macKeys
+                    onPicked: (keys) => deviceCard.saveBeside({ macKeys: keys })
+                }
+            }
+            Repeater {
+                // The names on the keys, the same in every language.
+                model: [
+                    { option: "macCtrl", name: "Ctrl", usual: "command" },
+                    { option: "macWin", name: "Win", usual: "control" },
+                    { option: "macAlt", name: "Alt", usual: "option" }
+                ]
+                ListRow {
+                    id: macKeyRow
+                    required property var modelData
+                    width: deviceCard.width
+                    readonly property bool platformExcluded: Qt.platform.os !== "windows" || !deviceCard.isMac
+                        || deviceCard.macKeys !== "own"
+                    visible: !platformExcluded && deviceCard.isBeside
+                    subRow: true
+                    title: modelData.name
+                    Segmented {
+                        objectName: "beside:" + macKeyRow.modelData.option
+                        options: [
+                            { value: "command", label: "Command" },
+                            { value: "control", label: "Control" },
+                            { value: "option", label: "Option" }
+                        ]
+                        value: deviceCard.besideOpts[macKeyRow.modelData.option] || macKeyRow.modelData.usual
+                        onPicked: (key) => deviceCard.saveBeside({ [macKeyRow.modelData.option]: key })
+                    }
                 }
             }
             // Left-button drag scrolls like a finger swipe on the phone's screen (#1070).

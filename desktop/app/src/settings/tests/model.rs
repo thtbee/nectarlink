@@ -342,6 +342,7 @@ fn round_trips_and_defaults() {
                 zone_height: 25,
                 dwell_ms: 0,
                 drag_to_scroll: true,
+                ..Default::default()
             },
         )]),
         folder_sync_rules: Vec::new(),
@@ -908,6 +909,26 @@ fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
 }
 
 #[test]
+fn the_keys_on_a_mac_are_as_on_windows_unless_picked() {
+    use crate::pointer_flow::{MacKey, MacKeys};
+    let read = |json: &str| {
+        let mut options: BesideDeviceOptions = serde_json::from_str(json).unwrap();
+        options.normalize();
+        options
+    };
+    // Saved before the choice existed, and with values this version doesn't know.
+    assert_eq!(read("{}").mac_keys(), MacKeys::AS_ON_WINDOWS);
+    assert_eq!(read(r#"{ "macKeys": "linux", "macAlt": "fn" }"#), BesideDeviceOptions::default());
+    assert_eq!(read(r#"{ "macKeys": "mac" }"#).mac_keys(), MacKeys::AS_ON_A_MAC);
+    // Your own starts as on Windows, and its picks stay when another one is in use.
+    assert_eq!(read(r#"{ "macKeys": "own" }"#).mac_keys(), MacKeys::AS_ON_WINDOWS);
+    let own = read(r#"{ "macKeys": "own", "macAlt": "command" }"#);
+    assert_eq!(own.mac_keys(), MacKeys { alt: MacKey::Command, ..MacKeys::AS_ON_WINDOWS });
+    let kept = read(r#"{ "macKeys": "mac", "macAlt": "command" }"#);
+    assert_eq!((kept.mac_keys(), kept.mac_alt.as_str()), (MacKeys::AS_ON_A_MAC, "command"));
+}
+
+#[test]
 fn beside_options_default_whole_and_persist_per_device() {
     let _store = ScopedStore::new();
     let dir = tempfile::tempdir().unwrap();
@@ -926,6 +947,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 25,
             dwell_ms: 0,
             drag_to_scroll: true,
+            ..Default::default()
         },
     );
     map.insert(
@@ -935,6 +957,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 99,
             dwell_ms: 5000,
             drag_to_scroll: false,
+            ..Default::default()
         },
     );
     map.insert(
@@ -944,6 +967,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 50,
             dwell_ms: 200,
             drag_to_scroll: false,
+            ..Default::default()
         },
     );
     let s = Settings { beside_options: map, ..Settings::default() }.sanitized();
@@ -957,6 +981,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 25,
             dwell_ms: 0,
             drag_to_scroll: true,
+            ..Default::default()
         }
     );
     assert_eq!(
@@ -966,6 +991,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 75,
             dwell_ms: 2000,
             drag_to_scroll: false,
+            ..Default::default()
         }
     );
 

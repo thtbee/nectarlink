@@ -35,6 +35,8 @@ missing.
   新增快捷键，用于操控电脑旁的手机
 - Type on the PC beside yours in its own keyboard language
   在旁边的电脑上打字时，使用那台电脑的键盘语言
+- Pick which key is which on a Mac beside your PC
+  可选择 Ctrl、Win 和 Alt 在旁边的 Mac 上对应哪个键
 - Put the phone or PC above your screen
   手机或电脑也可放在屏幕上方，鼠标从顶部边缘移过去
 - The laser dot shows on Hyprland, KDE Plasma, Sway and Niri

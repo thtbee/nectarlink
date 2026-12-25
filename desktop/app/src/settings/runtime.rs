@@ -345,6 +345,12 @@ pub fn beside_drag_to_scroll(device: &nectarlink_core::DeviceId) -> bool {
     beside_options_for(&device.to_string()).drag_to_scroll
 }
 
+/// What this PC's Ctrl, Win and Alt are on the Mac `device`.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn beside_mac_keys(device: &nectarlink_core::DeviceId) -> crate::pointer_flow::MacKeys {
+    beside_options_for(&device.to_string()).mac_keys()
+}
+
 pub fn normalize_beside_options(
     options: std::collections::HashMap<String, BesideDeviceOptions>,
 ) -> std::collections::HashMap<String, BesideDeviceOptions> {

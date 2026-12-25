@@ -1769,6 +1769,53 @@ Item {
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000, "keeps sibling options")
         }
 
+        // Which key is which, for a Mac only (Discussion #432).
+        function test_a_mac_beside_the_pc_has_its_keys() {
+            if (Qt.platform.os !== "windows")
+                skip("Beside this PC is Windows-only")
+            addPhone({ deviceId: "mac-1", name: "MacBook", rawName: "MacBook", kind: "laptop", os: "macos" })
+            addPhone({ deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" })
+            Preferences.phoneBeside = "mac-1"
+            Preferences.phoneBesideSide = "right"
+            Preferences.besideOptions = "{}"
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const row = page.findRow("control", "besideMacKeysRow")
+            verify(row !== null)
+            tryVerify(() => row.visible)
+            const keys = findChild(row, "besideMacKeys")
+            compare(keys.options.map((o) => o.value), ["windows", "mac", "own"])
+            compare(keys.value, "windows", "as it always was")
+            // Its own card's: the other PC has them too, out of sight.
+            const card = row.parent
+            const alt = findChild(card, "beside:macAlt")
+            verify(alt !== null)
+            let altRow = alt
+            while (altRow.title !== "Alt")
+                altRow = altRow.parent
+            verify(!altRow.visible)
+
+            keys.picked("mac")
+            compare(keys.value, "mac")
+            verify(!altRow.visible, "each key only with Your own")
+            keys.picked("own")
+            tryVerify(() => altRow.visible)
+            compare(["macCtrl", "macWin", "macAlt"].map((k) => findChild(card, "beside:" + k).value),
+                ["command", "control", "option"])
+            alt.picked("command")
+            const saved = JSON.parse(Preferences.besideOptions)["mac-1"]
+            compare([saved.macKeys, saved.macAlt], ["own", "command"])
+            compare(alt.value, "command")
+
+            // Beside another PC there's nothing to pick.
+            Preferences.phoneBeside = "pc-1"
+            tryVerify(() => !row.visible)
+            Preferences.phoneBeside = ""
+            Preferences.phoneBesideSide = ""
+            Preferences.besideOptions = "{}"
+        }
+
         function test_a_device_above_the_pc_has_a_zone_from_left_to_right() {
             if (Qt.platform.os !== "windows")
                 skip("Beside this PC is Windows-only")
