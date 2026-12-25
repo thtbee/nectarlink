@@ -82,11 +82,24 @@ const PAIR_NEVER: &[&str] = &["pair.notifications", "pair.control"];
 /// What gives `feature` over Bluetooth, and what it can't do that way.
 pub(super) fn over_bluetooth(feature: &str, bridge: &BridgeState) -> Option<(BridgePart, &'static str)> {
     Some(match feature {
+        // Through the PC a call has everything but video.
+        "calls.alerts" | "calls.control" if bridge.hfp == BridgePart::On => {
+            (bridge.hfp, "calls.limit.hands_free")
+        }
+        "calls.dial" => (bridge.hfp, "calls.limit.hands_free"),
         "notifications.mirror" => (bridge.ancs, "notifications.limit.bluetooth"),
         "calls.alerts" | "calls.control" => (bridge.ancs, "calls.limit.bluetooth"),
         "media.phone_control" => (bridge.ams, "media.limit.bluetooth"),
+        "messages.sms" => (bridge.map, "messages.limit.bluetooth"),
+        "calls.log" => (bridge.pbap, "calls.limit.recent_bluetooth"),
         _ => return None,
     })
+}
+
+/// What a PC has to offer for `feature` to come over Bluetooth: not every one
+/// can be a hands-free set.
+pub(super) fn bridge_cap(feature: &str) -> &'static str {
+    if feature == "calls.dial" { cap::BRIDGE_IOS_CALLS } else { cap::BRIDGE_IOS }
 }
 
 /// Whether `feature` is one the iPhone app doesn't have yet.

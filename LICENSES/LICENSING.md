@@ -11,7 +11,7 @@ its text is in [LICENSE](../LICENSE). The texts of all the licenses are in
 | MCP server (`core/nectarlink-mcp/`) | GPL-3.0-or-later |
 | Core libraries: `nectarlink-core` (LocalSend is part of it), `nectarlink-protocol`, `nectarlink-adb`, `nectarlink-ffi`, `nectarlink-actions`, `nectarlink-feed-signature` | MPL-2.0 |
 | Protocol specification and documentation (`docs/`) | CC-BY-4.0 |
-| Other projects' code (`third_party/`) | Its own license, in its folder: `iroh-mdns-address-lookup` and `qt-build-utils` are MIT OR Apache-2.0, `directshow-baseclasses` is MIT |
+| Other projects' code (`third_party/`) | Its own license, in its folder: `iroh-mdns-address-lookup`, `netwatch` and `qt-build-utils` are MIT OR Apache-2.0, `swarm-discovery` is Apache-2.0, `directshow-baseclasses` is MIT |
 | Fonts (`assets/fonts/`) | OFL-1.1, next to each font |
 | Icon font (`assets/icons/`, `third_party/material-symbols/`) | Apache-2.0 |
 | Player icons (`assets/player-icons/`) | CC0-1.0, from Simple Icons, except as its README says; the marks belong to their owners |

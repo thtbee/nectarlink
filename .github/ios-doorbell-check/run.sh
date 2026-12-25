@@ -43,7 +43,7 @@ cp $f/Remote/Input/*.swift $f/PcScreen/Input/*.swift $f/PcScreen/{ScreenQuality,
 sed -n '/^\/\/\/ The time in its parts/,/^}/p' $f/Desk/DeskScreen.swift | cat <(echo "import Foundation") - >"$p/Sources/NectarLink/DeskTime.swift"
 cp "$here"/stubs/Screens.swift "$p/Sources/NectarLink/"
 # The doorbell, the core's life and the key's vault, without the keychain and CryptoKit.
-cp $a/App/NodeLifecycle.swift $a/App/Doorbell/*.swift "$here"/stubs/Security.swift "$here"/stubs/Wave2.swift "$p/Sources/NectarLink/"
+cp $a/App/NodeLifecycle.swift $a/App/Doorbell/*.swift $a/Features/Doorbell/PreviewDoorbell.swift "$here"/stubs/Security.swift "$here"/stubs/Wave2.swift "$p/Sources/NectarLink/"
 sed '/^import Security$/d; /^public struct KeychainStore/,$d; /^\/\/\/ The keychain, readable/,$d; s/^public //; s/^    public //' ios/Packages/NectarlinkShared/Sources/NectarlinkShared/SecretStore.swift >"$p/Sources/NectarLink/SecretStore.swift"
 sed '/^import CryptoKit$/d; /^\/\/\/ Seals the core.s keys/,$d; s/SymmetricKey(size: .bits256).withUnsafeBytes { Data(\$0) }/Data((0..<32).map { _ in UInt8.random(in: 0...255) })/' $a/Platform/KeyVault.swift >"$p/Sources/NectarLink/KeyVault.swift"
 cp ios/Tests/doorbell/*.swift ios/Tests/shell/{AppModelTests,NodeLifecycleTests}.swift "$p/Tests/AppTests/"

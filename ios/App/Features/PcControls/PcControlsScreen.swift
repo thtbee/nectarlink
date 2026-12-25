@@ -138,7 +138,7 @@ private struct RadioSection: View {
             let state = switches?.shown(reported) ?? reported
             NLSection(String(localized: "controls.radios", defaultValue: "Wireless")) {
                 if let wifi = state.wifi {
-                    NLToggleRow("Wi-Fi", icon: wifi ? .wifi : .wifiOff, isOn: Binding(get: { wifi }, set: { isOn in
+                    NLToggleRow(String(localized: "word.wifi", defaultValue: "Wi-Fi"), icon: wifi ? .wifi : .wifiOff, isOn: Binding(get: { wifi }, set: { isOn in
                         if isOn { switches?.set(PendingSwitches(wifi: true)) } else { asksWifiOff = true }
                     }))
                     .accessibilityIdentifier("controls.wifi")

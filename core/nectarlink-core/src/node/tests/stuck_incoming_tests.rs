@@ -573,6 +573,39 @@ async fn a_cancel_for_an_unknown_transfer_shows_nothing_new() {
     node.shutdown().await;
 }
 
+/// The phone answers that photos are coming, finds that they're gone, and cancels. The
+/// cancel can be handled before whoever asked has noted the transfer's ID: a photo
+/// backup then waited for a photo that never came.
+#[tokio::test]
+async fn a_cancel_of_photos_asked_for_is_told_once_whichever_comes_first() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let node = node(&dir).await;
+    let mut events = node.events();
+    let folder = || Some(dir.path().join("Backup"));
+    let mut expected = Vec::new();
+    for (n, (quiet, save_to)) in
+        [(true, folder()), (true, None), (false, folder()), (false, None)].into_iter().enumerate()
+    {
+        let (early, late) = (format!("early-{n}"), format!("late-{n}"));
+        node.shared.cancel_transfer_from_peer(&early, SENDER).await;
+        crate::photos::expect_transfer(&node.shared, SENDER, &early, quiet, save_to.clone());
+        crate::photos::expect_transfer(&node.shared, SENDER, &late, quiet, save_to.clone());
+        node.shared.cancel_transfer_from_peer(&late, SENDER).await;
+        // Said again, it's no news.
+        node.shared.cancel_transfer_from_peer(&early, SENDER).await;
+        node.shared.cancel_transfer_from_peer(&late, SENDER).await;
+        expected.extend([early, late]);
+    }
+    // Not cancelled, and one whose receive reported its own end already.
+    crate::photos::expect_transfer(&node.shared, SENDER, "coming", true, folder());
+    node.shared.emit(NodeEvent::Transfer(shown("ended", TransferState::Cancelled)));
+    node.shared.record_transfer_cancelled(SENDER, "ended", false);
+    crate::photos::expect_transfer(&node.shared, SENDER, "ended", true, folder());
+    expected.push("ended".into());
+    assert_eq!(shown_until_now(&node, &mut events).await, expected);
+    node.shutdown().await;
+}
+
 #[tokio::test]
 async fn old_partials_are_swept_before_the_node_can_receive() {
     // The sweep removes a peer's folder it finds empty. Still running after start, it

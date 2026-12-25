@@ -63,6 +63,13 @@ Item {
 
         function text() { return root.find(mark, "batteryMarkText").text }
 
+        function test_theLevelIsInPersiansDigits() {
+            Preferences.uiLanguage = "fa"
+            compare(text(), "۶۴")
+            Preferences.uiLanguage = "en"
+            compare(text(), "64")
+        }
+
         function test_showsTheLevelAndFollowsIt() {
             verify(mark.visible)
             compare(text(), "64")

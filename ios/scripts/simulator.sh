@@ -30,6 +30,24 @@ simulator_wait() {
         tail -20 "$out/simulator.log" >&2
         exit 1
     }
+    quiet_simulator
+}
+
+# A quarter of an hour after its start, a service of Apple's in the iOS 27.2 simulator starts to
+# crash and start again, a dozen times and more. Each time the Mac writes a report, and it's so
+# slow meanwhile that tests get no answer. The app doesn't use it. What came of it is in
+# simulator.log.
+quiet_simulator() {
+    local label
+    for label in $(xcrun simctl spawn "$simulator" launchctl list 2>/dev/null | awk '/intelligencetasksd/ { print $3 }'); do
+        for domain in system user/foreground "user/$(id -u)"; do
+            if xcrun simctl spawn "$simulator" launchctl disable "$domain/$label" >>"$out/simulator.log" 2>&1; then
+                echo "switched off $domain/$label" >>"$out/simulator.log"
+            fi
+            xcrun simctl spawn "$simulator" launchctl bootout "$domain/$label" >>"$out/simulator.log" 2>&1 || true
+        done
+    done
+    echo "still there: $(xcrun simctl spawn "$simulator" launchctl list 2>/dev/null | grep -c intelligencetasksd || true)" >>"$out/simulator.log"
 }
 
 # One simulator, since copies of it would each start from nothing. And a test that hangs

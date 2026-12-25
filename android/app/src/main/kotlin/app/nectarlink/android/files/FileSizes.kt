@@ -7,8 +7,6 @@ import android.icu.text.NumberFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import android.text.format.Formatter
-import android.view.View
-import androidx.core.text.BidiFormatter
 
 /**
  * File sizes as the PC app writes them: 1024 bytes to a KB, and a decimal below 10 from MB on.
@@ -36,6 +34,6 @@ internal object FileSizes {
         }
         val text = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT, numbers)
             .format(Measure(value, UNITS[unit]))
-        return if (config.layoutDirection == View.LAYOUT_DIRECTION_RTL) BidiFormatter.getInstance(true).unicodeWrap(text) else text
+        return context.setApart(text)
     }
 }

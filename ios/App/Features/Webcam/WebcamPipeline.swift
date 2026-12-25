@@ -43,6 +43,7 @@ final class WebcamPipeline: @unchecked Sendable {
     private var sent: Format?
     private var transfer: VTPixelTransferSession?
     private var frames: (size: WebcamChoice.Size, pool: CVPixelBufferPool)?
+    private var latest = CMTime.invalid
     private var wantsWhole = true
     private var asks = KeyframeAsks()
     private var isRetrying = false
@@ -82,6 +83,7 @@ final class WebcamPipeline: @unchecked Sendable {
             guard tell(Format(codec: codec, setting: setting, frame: frame)) else { return end(.closed) }
             try encoder?.encode(ready, at: time, whole: wantsWhole)
             wantsWhole = false
+            letOut(time)
         } catch {
             broke(error)
         }
@@ -110,6 +112,16 @@ final class WebcamPipeline: @unchecked Sendable {
 
     // MARK: Inside
 
+    /// Some encoders keep a picture until the next one comes. When the camera pauses there is none,
+    /// and the PC would stay one behind.
+    private func letOut(_ time: CMTime) {
+        latest = time
+        queue.asyncAfter(deadline: .now() + .milliseconds(100)) {
+            guard !self.isOver, self.latest == time else { return }
+            self.encoder?.finish()
+        }
+    }
+
     private func prepareEncoder() throws {
         let size = setting.choice.size, fps = setting.choice.fps
         if let encoder, encoder.codec == codec, encoder.size == size, encoder.fps == fps { return }
@@ -130,9 +142,10 @@ final class WebcamPipeline: @unchecked Sendable {
 
     private func make(_ codec: WebcamPacket.Codec, _ size: WebcamChoice.Size, _ fps: Int, _ round: Int) throws -> WebcamEncoder {
         try WebcamEncoder(codec: codec, size: size, fps: fps) { [weak self] result in
+            guard let self else { return }
             switch result {
-            case .success(let picture): self?.send(picture)
-            case .failure(let error): self?.queue.async { self?.broke(error, in: round) }
+            case .success(let picture): send(picture)
+            case .failure(let error): queue.async { self.broke(error, in: round) }
             }
         }
     }

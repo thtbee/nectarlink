@@ -116,8 +116,8 @@ final class WebcamCenter {
         return access.state == .allowed
     }
 
-    /// Only Settings can change it then.
-    static var isRefused: Bool { [.denied, .restricted].contains(AVCaptureDevice.authorizationStatus(for: .video)) }
+    /// The user said no to the camera, now or once: only Settings can change it.
+    private(set) var isRefused = false
 
     /// `ask` puts a PC's question where the user sees it and `askIsOver` takes it away again;
     /// `workEnded` lets the core sleep.
@@ -151,8 +151,10 @@ final class WebcamCenter {
         round += 1
         let round = round
         phase = .starting(pc: pc)
+        isRefused = false
         guard await access() else {
             guard round == self.round else { return }
+            isRefused = true
             tell(pc)
             return end(pc, String(localized: "webcam.no_access", defaultValue: "Allow the camera to use this iPhone as a webcam."))
         }

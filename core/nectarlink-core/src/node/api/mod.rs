@@ -11,6 +11,7 @@ mod doctor;
 mod doorbell;
 mod files;
 mod iphone_bridge;
+mod iphone_texts;
 mod lifecycle;
 mod media_stream;
 mod phone_control;

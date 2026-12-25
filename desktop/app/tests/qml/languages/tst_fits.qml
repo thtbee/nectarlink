@@ -161,6 +161,8 @@ Item {
                 "one step left": view("connected", { media: "waiting" }),
                 "not allowed": view("connected", { notifications: "blocked", media: "missing", battery: "missing", level: null }),
                 "works": view("connected", { worked: true }),
+                "calls through this PC": view("connected", { worked: true, canCall: true, calls: { calls: "blocked", here: false } }),
+                "texts not allowed": view("connected", { worked: true, texts: { texts: "blocked", calls: "blocked", here: false } }),
                 "no notifications": Object.assign(view("noNotifications", { notifications: "missing" }), { phoneLink: true }),
                 "away": view("away"),
                 "Bluetooth off": view("bluetoothOff"),

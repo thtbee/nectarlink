@@ -14,6 +14,7 @@ struct RecorderScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     @Environment(\.nlTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     static var title: String { String(localized: "recorder.title", defaultValue: "Recorder") }
 
@@ -26,11 +27,14 @@ struct RecorderScreen: View {
 
     var body: some View {
         List {
-            Section { card.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden) }
+            // Over the list and not a row of it: a row cuts its corners round, and Graphite's edge with them.
+            Section {} header: { card.textCase(nil).listRowInsets(EdgeInsets()) }
                 .listSectionSpacing(NLSpace.md)
             if recorder.isOn, !recorder.markers.isEmpty { Section { markers(recorder.markers) } header: { header(Self.markersTitle) } }
             if let items = recorder.store.items {
-                if items.isEmpty {
+                if items.isEmpty, recorder.isOn {
+                    // The first one is being made.
+                } else if items.isEmpty {
                     NLEmpty(
                         String(localized: "recorder.empty", defaultValue: "No recordings yet"),
                         message: String(localized: "recorder.empty_why", defaultValue: "What you record stays on this iPhone and goes to the PC by itself."), icon: .recording
@@ -44,12 +48,14 @@ struct RecorderScreen: View {
             }
         }
         .nlList()
+        // As far under the bar as the first card of every other page.
+        .contentMargins(.top, NLSpace.xs, for: .scrollContent)
         .nlTitle(Self.title)
         .nlToast($message)
         .safeAreaInset(edge: .bottom) { undo }
         .task { await recorder.store.open() }
         .task(id: deleted) {
-            guard let deleted, (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+            guard let deleted, (try? await Task.sleep(for: .seconds(Stays.seconds(6)))) != nil else { return }
             recorder.store.purge(deleted)
             self.deleted = nil
         }
@@ -84,7 +90,7 @@ struct RecorderScreen: View {
             .frame(maxWidth: .infinity)
             if let problem = recorder.problem {
                 NLErrorLine(problem).accessibilityIdentifier("recorder.problem")
-                if MicCenter.isRefused {
+                if recorder.isRefused {
                     NLButton(String(localized: "action.open_settings", defaultValue: "Open Settings"), kind: .secondary) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
@@ -162,7 +168,9 @@ struct RecorderScreen: View {
 
     private func row(_ item: Recording) -> some View {
         let isPlaying = player.playing == item.id
-        return HStack(spacing: NLSpace.sm) {
+        // The largest text has the whole width for its words, under the button.
+        let isLarge = typeSize.isAccessibilitySize
+        return (isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: NLSpace.xs)) : AnyLayout(HStackLayout(spacing: NLSpace.sm))) {
             NLIconButton(
                 isPlaying ? .pause : .play,
                 label: isPlaying ? String(localized: "playing.pause", defaultValue: "Pause") : String(localized: "playing.play", defaultValue: "Play"), kind: .secondary
@@ -240,6 +248,9 @@ struct RecorderScreen: View {
                 self.deleted = nil
             }
             .padding(NLSpace.page)
+            // The list ends above it, instead of going on behind.
+            .frame(maxWidth: .infinity)
+            .background(theme.colors.page)
             .accessibilityIdentifier("recorder.undo")
         }
     }

@@ -177,6 +177,8 @@ pub(crate) struct LocalState {
     pub device: DeviceInfo,
     /// Makes the install ID each peer sees once a pairing is confirmed.
     pub install_key: Option<crate::identity::InstallKey>,
+    /// The account this app runs in, on a computer.
+    pub account: Option<crate::identity::Account>,
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
@@ -189,6 +191,11 @@ impl LocalState {
     /// This install's ID as `peer` sees it, if the app gave a secret.
     pub fn install_id_for(&self, peer: &DeviceId) -> Option<String> {
         self.install_key.as_ref().map(|key| key.id_for(peer))
+    }
+
+    /// The account this app runs in as `peer` sees it, if the app named one.
+    pub fn account_for(&self, peer: &DeviceId) -> Option<String> {
+        Some(self.install_key.as_ref()?.account_for(peer, self.account.as_ref()?))
     }
 
     /// The capabilities every build of this kind of device offers.
@@ -358,6 +365,7 @@ pub(crate) struct Shared {
     peer_allows: Mutex<HashMap<DeviceId, std::collections::BTreeSet<String>>>,
     /// A PC's Bluetooth bridges to its iPhones (`crate::iphone_bridge`).
     pub(crate) bridges: crate::iphone_bridge::Bridges,
+    pub(crate) iphone_texts: crate::iphone_texts::State,
     pub(crate) doorbell: crate::doorbell::State,
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,

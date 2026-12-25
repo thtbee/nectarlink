@@ -70,6 +70,10 @@ class StoreBuild(unittest.TestCase):
         texts = json.loads((ios / "Resources" / "InfoPlist.xcstrings").read_text(encoding="utf-8"))["strings"]
         for key, entry in texts.items():
             self.assertEqual(store.LANGUAGES, set(entry["localizations"]), key)
+        # What iOS shows when it asks: each is in the catalog, with the same English.
+        asked = dict(re.findall(r"^\s+(NS\w+UsageDescription): (.+)$", project, re.M))
+        self.assertEqual(asked, {key: entry["localizations"]["en"]["stringUnit"]["value"]
+                                 for key, entry in texts.items() if key.endswith("UsageDescription")})
 
     def test_a_background_mode_nothing_needs(self):
         self.info("NectarLink.app", UIBackgroundModes=["audio", "location"])

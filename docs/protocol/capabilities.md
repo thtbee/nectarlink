@@ -161,6 +161,7 @@ rest on a server.
 | `contacts.show` | Shows a phone's contacts ([contacts](contacts.md)) | app update |
 | `sms.show` | Shows a phone's text messages ([messages](sms.md)) | app update |
 | `bridge.ios` | Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`, [Bluetooth](bluetooth.md#an-iphones-notifications)); Windows, Linux | app update (0.1.8) |
+| `bridge.ios.calls` | Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the keypad ([Bluetooth](bluetooth.md#an-iphones-calls)); Linux | app update (0.1.8), PipeWire 1.4 |
 | `doorbell` | Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`, [the doorbell](doorbell.md)) | app update (0.1.8) |
 | `backup.show` | Keeps a backup of a phone's texts, picture messages and call history ([backup](backup.md)) | app update |
 | `backup.contacts.show` | Keeps a backup of a phone's contacts as a file ([backup](backup.md)) | app update |

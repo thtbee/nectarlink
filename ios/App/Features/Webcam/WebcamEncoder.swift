@@ -39,6 +39,7 @@ final class WebcamEncoder {
             kVTCompressionPropertyKey_ProfileLevel: codec == .h264 ? kVTProfileLevel_H264_High_AutoLevel : kVTProfileLevel_HEVC_Main_AutoLevel,
             // A picture that waits for a later one would add its time to the delay.
             kVTCompressionPropertyKey_AllowFrameReordering: false,
+            kVTCompressionPropertyKey_MaxFrameDelayCount: 1,
             kVTCompressionPropertyKey_ExpectedFrameRate: fps,
             kVTCompressionPropertyKey_AverageBitRate: rate,
             // Never more than one and a half times that in any second: bytes, then seconds.

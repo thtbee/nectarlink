@@ -177,6 +177,14 @@ pub fn machine_guid() -> Option<String> {
     None
 }
 
+/// The signed-in account, by its user ID: every account here has the same
+/// [`machine_guid`].
+#[allow(unsafe_code)]
+pub fn account_id() -> Option<String> {
+    // SAFETY: takes nothing and never fails.
+    Some(unsafe { libc::getuid() }.to_string())
+}
+
 /// Human-readable Linux distribution and kernel version (e.g. `"Ubuntu 24.04 LTS (6.8.0)"`).
 pub fn os_version() -> String {
     let distro = fs::read_to_string("/etc/os-release")

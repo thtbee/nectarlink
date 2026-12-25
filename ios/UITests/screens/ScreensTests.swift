@@ -182,6 +182,9 @@ final class HomeScreensTests: ScreenCase {
         launch("connected", ["history"], language: "ar")
         expect("home.pc")
         picture("home-arabic")
+        launch("connected", ["history"], language: "fa")
+        expect("home.pc")
+        picture("home-persian")
     }
 }
 
@@ -377,6 +380,44 @@ final class BluetoothScreenTests: ScreenCase {
             expect(id)
             picture("bluetooth-\(state.dropFirst(7))")
         }
+    }
+}
+
+final class DoorbellScreenTests: ScreenCase {
+    func testEveryState() {
+        launch(at: "doorbell")
+        expect("doorbell.set_up")
+        picture("doorbell-off")
+
+        launch("connected", ["doorbell-setup"], at: "doorbell")
+        expect("doorbell.set_up").tap()
+        picture("doorbell-setup")
+        XCTAssertFalse(element("doorbell.trouble").exists || element("doorbell.on").exists)
+
+        launch("connected", ["doorbell-no-bluetooth"], at: "doorbell")
+        expect("doorbell.set_up").tap()
+        expect("doorbell.trouble")
+        expectText("Turn on Bluetooth on Studio PC")
+        picture("doorbell-error")
+
+        launch("connected", ["doorbell-on"], at: "doorbell")
+        expect("doorbell.on")
+        XCTAssertFalse(element("doorbell.set_up").exists)
+        picture("doorbell-on")
+        reveal("doorbell.turn_off").tap()
+        expectText("Stop Studio PC from waking NectarLink?")
+        picture("doorbell-turn-off")
+    }
+
+    func testDarkAndLargestText() {
+        launch("connected", ["doorbell-on"], at: "doorbell", look: "bloom-dark")
+        expect("doorbell.on")
+        picture("doorbell-dark")
+        launch("connected", ["doorbell-on"], at: "doorbell", textSize: "AccessibilityXXXL")
+        expect("doorbell.on")
+        picture("doorbell-largest")
+        _ = reveal("doorbell.turn_off")
+        picture("doorbell-largest-below")
     }
 }
 
@@ -637,6 +678,12 @@ final class HistoryScreensTests: ScreenCase {
         launch("connected", ["history"], at: "timeline", language: "ar")
         expect("timeline.entry.9")
         picture("timeline-arabic")
+        launch("connected", ["history"], at: "timeline", language: "fa")
+        expect("timeline.entry.9")
+        picture("timeline-persian")
+        launch(at: "settings", language: "fa")
+        expect("settings.pc.studio-pc")
+        picture("settings-persian")
     }
 }
 

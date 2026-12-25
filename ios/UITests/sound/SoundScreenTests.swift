@@ -44,6 +44,7 @@ final class SoundScreenTests: ScreenCase {
         open("refused", look: "bloom-dark")
         reveal("mic.start").tap()
         expectText("Allow the microphone")
+        XCTAssertTrue(app.buttons["Open Settings"].exists)
         picture("sound-refused")
     }
 

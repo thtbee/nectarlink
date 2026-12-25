@@ -55,6 +55,10 @@ enum ScreenStates {
         case backupDone = "backup-done"
         case backupOff = "backup-off"
         case backupFull = "backup-full"
+        /// The PC may wake this app, setting that up takes its time, or the PC's Bluetooth is off.
+        case doorbellOn = "doorbell-on"
+        case doorbellSetup = "doorbell-setup"
+        case doorbellNoBluetooth = "doorbell-no-bluetooth"
     }
 
     nonisolated static var isActive: Bool { ProcessInfo.processInfo.arguments.contains("-nl-ui-test") }
@@ -69,6 +73,13 @@ enum ScreenStates {
     }
 
     nonisolated static let reports: (any ReportService)? = isActive ? PreviewReports(asked) : nil
+
+    static var doorbell: Doorbell {
+        let asked = asked
+        let shows: PreviewDoorbell.Shows = asked.contains(.doorbellOn) ? .on
+            : asked.contains(.doorbellSetup) ? .waits : asked.contains(.doorbellNoBluetooth) ? .noBluetooth : .off
+        return PreviewDoorbell.make(shows, pc: PreviewModel.studio, name: "Studio PC")
+    }
 
     static func prepare(_ model: AppModel, _ router: Router) {
         // What an earlier test chose on a screen isn't this one's business.
@@ -193,7 +204,7 @@ enum ScreenStates {
             store.add("Book the train")
             if let last = store.tasks.last { store.toggle(last.id) }
         case .deskDue: DeskTaskStore.shared.add("Take the bread out", due: WallTime(.now.addingTimeInterval(-120)), rings: true)
-        case .crash, .reports, .reportsOffline, .deskNight: break
+        case .crash, .reports, .reportsOffline, .deskNight, .doorbellOn, .doorbellSetup, .doorbellNoBluetooth: break
         }
     }
 }

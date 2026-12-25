@@ -210,7 +210,10 @@ FocusScope {
     Accessible.checkable: true
     Accessible.checked: shownOn
     Accessible.ignored: !interactive
+    // Screen readers toggle it, others (UI Automation's Invoke) press it. Without a
+    // handler Qt sets `checked` itself: it showed on and nothing was saved.
     Accessible.onToggleAction: if (toggle.enabled && toggle.interactive) toggle.flip()
+    Accessible.onPressAction: if (toggle.enabled && toggle.interactive) toggle.flip()
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             event.accepted = true

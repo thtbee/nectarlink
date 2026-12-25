@@ -562,7 +562,7 @@ fn iphone_blocks(feature: &str, phone: &DeviceFacts, other: &DeviceFacts) -> Opt
 /// notifications" in docs/protocol/bluetooth.md); `None` when it isn't one, or
 /// this PC has no such bridge.
 fn bridged(def: &FeatureDef, ctx: &Context<'_>) -> Option<FeatureState> {
-    if !ctx.phone.iphone() || !ctx.desktop.caps.contains(cap::BRIDGE_IOS) {
+    if !ctx.phone.iphone() || !ctx.desktop.caps.contains(iphone::bridge_cap(def.id)) {
         return None;
     }
     let (part, limit) = iphone::over_bluetooth(def.id, &ctx.phone.bridge)?;

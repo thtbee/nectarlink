@@ -176,6 +176,7 @@
     <string name="mirror_sharing">Compartilhando sua tela com %1$s</string>
     <string name="mirror_sharing_sound">Compartilhando o som do seu celular com %1$s</string>
     <string name="mirror_start_failed">Não foi possível iniciar o compartilhamento de tela. Tente novamente.</string>
+    <string name="mirror_no_prompt">O compartilhamento de tela deste celular não existe ou está desativado, por isso um PC não pode mostrar a tela dele.</string>
     <string name="action_stop">Parar</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d app está aberto em uma janela em um PC</item>

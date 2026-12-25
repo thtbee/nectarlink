@@ -13,6 +13,11 @@ pub struct NodeConfig {
     pub data_dir: PathBuf,
     /// This device's description, sent to peers.
     pub device: DeviceInfo,
+    /// On a computer, what tells the account this app runs in from the others there
+    /// (a Windows SID, a user ID), so a device paired with two of them keeps both.
+    /// It never leaves this device: each peer gets a hash of it made for that peer
+    /// alone, and only with an install ID in `device`. `None` on phones.
+    pub account: Option<String>,
     /// The app version, e.g. "0.1.0".
     pub app_version: String,
     /// This device's power level (phones) or [`PowerLevel::NotApplicable`].
@@ -183,6 +188,7 @@ impl NodeConfig {
         NodeConfig {
             data_dir: data_dir.into(),
             device,
+            account: None,
             app_version: app_version.into(),
             power: PowerLevel::NotApplicable,
             away_mode: false,

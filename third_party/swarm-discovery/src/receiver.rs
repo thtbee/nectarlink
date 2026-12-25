@@ -1,5 +1,6 @@
 use crate::{
     heard::{DnsSd, Heard, MAX_DNS_SD_PER_PACKET},
+    reading::read_packets,
     sender::MdnsMsg,
     Peer, TxtData,
 };
@@ -51,18 +52,15 @@ pub(crate) async fn receiver(
     socket: Arc<UdpSocket>,
     target: ActoRef<MdnsMsg>,
 ) -> Result<(), ReceiverError> {
-    let mut buf = [0; 1472];
-    loop {
-        let (len, addr) = socket
-            .recv_from(&mut buf)
-            .await
-            .map_err(ReceiverError::from)?;
-        let msg = &buf[..len];
-        tracing::trace!("received {} bytes from {}", len, addr);
+    // NectarLink patch: one error doesn't end it, and there's room for larger packets.
+    let error = read_packets(&*socket, |msg, addr| {
+        tracing::trace!("received {} bytes from {}", msg.len(), addr);
         if let Some(msg) = handle_msg(msg, &service_name, addr.ip()) {
             target.send(msg);
         }
-    }
+    })
+    .await;
+    Err(ReceiverError::from(error))
 }
 
 fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> {

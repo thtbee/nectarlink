@@ -950,11 +950,12 @@ fn check_toggle(node: &Node, device: DeviceId, scope: Scope) -> Result<(), Actio
     let Some(toggle) = scope.device_toggle() else { return Ok(()) };
     let toggles = node.device_toggles(device).map_err(ActionError::from)?;
     if toggles.iter().any(|(name, on)| *name == toggle && !*on) {
+        let (switch, page) = scope.device_switch().unwrap_or((toggle, "Devices"));
         return Err(ActionError::new(
             Code::Denied,
-            format!("{toggle} is turned off for this device in NectarLink."),
+            format!("“{switch}” is turned off for this device in NectarLink."),
         )
-        .user_action(format!("Turn on {toggle} for this device in NectarLink's device permissions.")));
+        .user_action(format!("In NectarLink, Settings > {page}, turn on “{switch}” for this device.")));
     }
     Ok(())
 }

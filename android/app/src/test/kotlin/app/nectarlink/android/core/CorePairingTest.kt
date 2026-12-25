@@ -97,6 +97,29 @@ class CorePairingTest {
         assertEquals(PairingState.Idle, host.state.value.pairing)
     }
 
+    /** [FakeCoreHost.starts] counts the times accepting was started or stopped by the screen. */
+    @Test
+    fun aResetGoesOnAcceptingOnlyWhileTheScreenIsOpen() {
+        pairing.resetPairing()
+        host.settle()
+        assertEquals("no pairing screen, nothing to accept", 0, host.starts)
+
+        pairing.setPairingScreenOpen(true)
+        host.settle()
+        assertEquals(1, host.starts)
+        pairing.resetPairing()
+        host.settle()
+        assertEquals("accepts again after the reset", 2, host.starts)
+
+        // Left with Back: reset, then closed. The reset starts nothing more.
+        pairing.setPairingScreenOpen(false)
+        host.settle()
+        val closed = host.starts
+        pairing.resetPairing()
+        host.settle()
+        assertEquals(closed, host.starts)
+    }
+
     @Test
     fun theScreensMulticastLockGoesWhenTheRunStops() {
         pairing.setPairingScreenOpen(true)

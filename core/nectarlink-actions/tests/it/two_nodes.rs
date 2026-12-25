@@ -380,6 +380,15 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
     pc.set_device_toggle(phone.device_id(), "storage", false).unwrap();
     let off = call("storage.list", json!({ "path": "" })).await.unwrap_err();
     assert_eq!(off.code, Code::Denied);
+    // It says which switch, as the app calls it.
+    let (switch, page) = Scope::Storage.device_switch().unwrap();
+    assert!(switch.starts_with("Show the phone in "), "{switch}");
+    assert!(off.message.contains(switch), "{}", off.message);
+    let what_to_do = off.user_action.unwrap();
+    assert!(
+        what_to_do.contains(switch) && what_to_do.contains(&format!("Settings > {page}")),
+        "{what_to_do}"
+    );
 
     pc.shutdown().await;
     phone.shutdown().await;

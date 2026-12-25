@@ -62,6 +62,15 @@ pub struct BridgeState {
     pub ams: BridgePart,
     #[serde(default)]
     pub battery: BridgePart,
+    /// Texts.
+    #[serde(default)]
+    pub map: BridgePart,
+    /// Recent calls, and contacts while the app isn't there.
+    #[serde(default)]
+    pub pbap: BridgePart,
+    /// Calls with their sound, through the PC as through a car.
+    #[serde(default)]
+    pub hfp: BridgePart,
 }
 
 #[cfg(test)]
@@ -71,8 +80,14 @@ mod tests {
 
     #[test]
     fn the_state_is_written_in_words_and_read_from_any_version() {
-        let state =
-            BridgeState { ancs: BridgePart::On, ams: BridgePart::Setup, battery: BridgePart::Blocked };
+        let state = BridgeState {
+            ancs: BridgePart::On,
+            ams: BridgePart::Setup,
+            battery: BridgePart::Blocked,
+            map: BridgePart::On,
+            pbap: BridgePart::Setup,
+            hfp: BridgePart::On,
+        };
         let env = Envelope::new(types::BRIDGE_STATE, &state).unwrap();
         assert_eq!(env.body::<BridgeState>().unwrap(), state);
         // One that says less, and one that says more in words of its own.
@@ -82,7 +97,7 @@ mod tests {
         };
         assert_eq!(words(&[]), BridgeState::default());
         assert_eq!(
-            words(&[("ancs", "on"), ("ams", "resting"), ("map", "on")]),
+            words(&[("ancs", "on"), ("ams", "resting"), ("fax", "on")]),
             BridgeState { ancs: BridgePart::On, ..BridgeState::default() }
         );
     }

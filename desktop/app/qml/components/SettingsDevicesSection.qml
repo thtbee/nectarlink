@@ -17,7 +17,7 @@ SettingsSection {
     onePage: page.onePage
     shown: page.sectionShown("devices")
     isNew: page.newSections.indexOf("devices") >= 0
-    badgeText: DeviceList.count > 0 ? String(DeviceList.count) : ""
+    badgeText: DeviceList.count > 0 ? Format.digits(DeviceList.count) : ""
     prefetch: page.buildRest
     onToggled: page.toggleSection("devices")
 

@@ -219,6 +219,19 @@ Item {
             compare(root.reported, [true], "greyed out, nothing flips it")
         }
 
+        // UI Automation's Invoke. Qt set `checked` itself when nothing took the press.
+        function test_a_screen_readers_press_flips_and_reports_it() {
+            root.syncSource = true
+            toggle.Accessible.pressAction()
+            compare(root.reported, [true])
+            verify(toggle.checked)
+            toggle.Accessible.pressAction()
+            compare(root.reported, [true, false])
+            toggle.enabled = false
+            toggle.Accessible.pressAction()
+            compare(root.reported, [true, false], "greyed out, nothing flips it")
+        }
+
         function test_a_drag_past_the_middle_turns_it_on() {
             root.syncSource = true
             const y = toggle.height / 2

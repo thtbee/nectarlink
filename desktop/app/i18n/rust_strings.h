@@ -1213,6 +1213,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Timeline", "Voice recording"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Timeline", "With %1"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Timeline", "device"), // desktop/app/src/bridge/timeline.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 B"), // desktop/app/src/i18n.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 GB"), // desktop/app/src/i18n.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 KB"), // desktop/app/src/i18n.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 MB"), // desktop/app/src/i18n.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 TB"), // desktop/app/src/i18n.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 (+%2 more)"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 and %2 more"), // desktop/app/src/bridge/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 files"), // desktop/app/src/transfers.rs

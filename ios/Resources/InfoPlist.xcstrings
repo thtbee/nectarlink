@@ -108,6 +108,113 @@
         }
       }
     },
+    "NSBluetoothAlwaysUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your PC wakes NectarLink over Bluetooth when something waits for this iPhone."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوقظ الكمبيوتر NectarLink عبر Bluetooth عندما يكون هناك شيء في انتظار هذا الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein PC weckt NectarLink über Bluetooth auf, wenn etwas auf dieses iPhone wartet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu PC activa NectarLink por Bluetooth cuando hay algo esperando para este iPhone."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقتی چیزی منتظر این iPhone باشد، کامپیوترتان NectarLink را با بلوتوث بیدار می‌کند."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre PC réveille NectarLink par Bluetooth quand quelque chose attend cet iPhone."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC Anda membangunkan NectarLink lewat Bluetooth saat ada yang menunggu untuk iPhone ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneに届くものがあるとき、PCがBluetoothでNectarLinkを起動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone으로 보낼 항목이 있으면 PC가 Bluetooth로 NectarLink를 깨웁니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer wybudza NectarLink przez Bluetooth, gdy coś czeka na tego iPhone'a."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu PC acorda o NectarLink por Bluetooth quando há algo esperando por este iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ПК пробуждает NectarLink по Bluetooth, когда что-то ждёт этот iPhone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu iPhone için bekleyen bir şey olduğunda bilgisayarınız NectarLink'i Bluetooth ile uyandırır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ПК пробуджує NectarLink через Bluetooth, коли щось чекає на цей iPhone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC của bạn đánh thức NectarLink qua Bluetooth khi có thứ đang chờ iPhone này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有内容等待发送到这台iPhone时，你的电脑会通过蓝牙唤醒NectarLink。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有內容等待傳送到這部 iPhone 時，你的電腦會透過藍牙喚醒 NectarLink。"
+          }
+        }
+      }
+    },
     "NSCameraUsageDescription" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -863,103 +970,103 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your PC can show and copy the photos you allow here, while NectarLink is open."
+            "value" : "Your PC can show, copy and back up the photos you allow here."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يمكن للكمبيوتر عرض الصور التي تسمح بها هنا ونسخها، ما دام NectarLink مفتوحًا."
+            "value" : "يمكن للكمبيوتر عرض الصور التي تسمح بها هنا ونسخها وحفظ نسخة احتياطية منها."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein PC kann die Fotos, die du hier erlaubst, zeigen und kopieren, solange NectarLink geöffnet ist."
+            "value" : "Dein PC kann die Fotos, die du hier erlaubst, zeigen, kopieren und sichern."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu PC puede mostrar y copiar las fotos que permitas aquí, mientras NectarLink esté abierto."
+            "value" : "Tu PC puede mostrar, copiar y guardar en una copia de seguridad las fotos que permitas aquí."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تا وقتی NectarLink باز است، کامپیوترتان می‌تواند عکس‌هایی را که اینجا اجازه می‌دهید نشان بدهد و کپی کند."
+            "value" : "کامپیوترتان می‌تواند عکس‌هایی را که اینجا اجازه می‌دهید نشان بدهد، کپی کند و از آن‌ها پشتیبان بگیرد."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre PC peut afficher et copier les photos que vous autorisez ici, tant que NectarLink est ouvert."
+            "value" : "Votre PC peut afficher, copier et sauvegarder les photos que vous autorisez ici."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PC Anda dapat menampilkan dan menyalin foto yang Anda izinkan di sini, selama NectarLink terbuka."
+            "value" : "PC Anda bisa menampilkan, menyalin, dan mencadangkan foto yang Anda izinkan di sini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLinkを開いている間、ここで許可した写真をPCで表示したりコピーしたりできます。"
+            "value" : "ここで許可した写真を、PCで表示、コピー、バックアップできます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink가 열려 있는 동안 여기에서 허용한 사진을 PC에서 보고 복사할 수 있습니다."
+            "value" : "여기에서 허용한 사진을 PC에서 보고, 복사하고, 백업할 수 있습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer może pokazywać i kopiować zdjęcia, na które tu zezwolisz, gdy NectarLink jest otwarty."
+            "value" : "Komputer może wyświetlać i kopiować zdjęcia, na które tu zezwolisz, oraz tworzyć ich kopię zapasową."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu PC pode mostrar e copiar as fotos que você permitir aqui, enquanto o NectarLink estiver aberto."
+            "value" : "Seu PC pode mostrar, copiar e fazer backup das fotos que você permitir aqui."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ПК сможет показывать и копировать фото, к которым вы дадите доступ, пока NectarLink открыт."
+            "value" : "ПК может показывать и копировать фото, доступ к которым вы здесь разрешите, и сохранять их резервные копии."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bilgisayarınız, NectarLink açıkken burada izin verdiğiniz fotoğrafları gösterebilir ve kopyalayabilir."
+            "value" : "Bilgisayarınız burada izin verdiğiniz fotoğrafları gösterebilir, kopyalayabilir ve yedekleyebilir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ПК зможе показувати й копіювати фото, до яких ви надасте доступ, поки NectarLink відкрито."
+            "value" : "ПК може показувати й копіювати фото, доступ до яких ви тут дозволите, і зберігати їхні резервні копії."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PC có thể hiển thị và sao chép những ảnh bạn cho phép ở đây khi NectarLink đang mở."
+            "value" : "PC của bạn có thể hiện, sao chép và sao lưu những ảnh bạn cho phép ở đây."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink打开时，你的电脑可以显示和复制你在这里允许的照片。"
+            "value" : "你的电脑可以显示、拷贝和备份你在此允许的照片。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NectarLink 開啟時，你的電腦可以顯示和拷貝你在這裡允許的照片。"
+            "value" : "你的電腦可以顯示、拷貝和備份你在此允許的照片。"
           }
         }
       }

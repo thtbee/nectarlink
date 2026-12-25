@@ -65,7 +65,7 @@ private struct SpeakerCard: View {
     var body: some View {
         NLCard {
             HStack(alignment: .top, spacing: NLSpace.sm) {
-                NLIconView(.volume, .large)
+                NLIconView(.volume, .large).frame(minWidth: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     NLText(String(localized: "speaker.title", defaultValue: "PC sound"), .headline)
                     NLText(status, .callout).accessibilityIdentifier("speaker.status")
@@ -122,7 +122,7 @@ private struct MicCard: View {
     var body: some View {
         NLCard {
             HStack(alignment: .top, spacing: NLSpace.sm) {
-                NLIconView(isOn ? .mic : .micOff, .large)
+                NLIconView(isOn ? .mic : .micOff, .large).frame(minWidth: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     NLText(String(localized: "mic.title", defaultValue: "Microphone"), .headline)
                     NLText(status, .callout).accessibilityIdentifier("mic.status")
@@ -132,7 +132,7 @@ private struct MicCard: View {
             if isOn { SoundMeter { mic.level } }
             if case .ended(let id, let why) = mic.phase, id == pc.id {
                 NLErrorLine(why)
-                if MicCenter.isRefused {
+                if mic.isRefused {
                     NLButton(String(localized: "action.open_settings", defaultValue: "Open Settings"), kind: .secondary) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }

@@ -204,7 +204,7 @@ final class AccessoryRadio: NSObject, DoorbellRadio {
 }
 
 private extension CBPeripheral {
-    func characteristic(_ id: CBUUID) -> CBCharacteristic? {
+    @MainActor func characteristic(_ id: CBUUID) -> CBCharacteristic? {
         services?.first { $0.uuid == AccessoryRadio.service }?.characteristics?.first { $0.uuid == id }
     }
 }

@@ -27,7 +27,7 @@ Rectangle {
     Txt {
         id: label
         anchors.centerIn: parent
-        text: badge.count > 9 ? "9+" : badge.count
+        text: Format.digits(badge.count > 9 ? "9+" : badge.count)
         role: "label"
         size: 10
         weight: 700
