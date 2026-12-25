@@ -14,6 +14,11 @@ change things that need a step from you, and its notes say so.
 - **An iPhone's notifications on your PC, with no app open on it (preview).** Clear them on both sides,
   answer or decline calls, and control what plays, over Bluetooth on Windows and Linux. Off until you
   set it up in **Settings › Devices**.
+- **No double notifications from apps that are open on your PC too.** Set WhatsApp, Telegram, Discord
+  or another chat app to **Not when open on PC** in **Settings › Notifications**, and its phone
+  notifications don't pop up or make a sound while its PC version runs. They stay in the list, and
+  calls and one-time codes still come through. Thanks to [@Rokxah](https://github.com/Rokxah) for the
+  idea.
 - **A to-do list on the Desk clock.** Tap the clock, then **Tasks**. Give a task a time and the phone
   reminds you, or rings until you stop it. Tasks stay on your phone. Thanks to
   [@hichamb1](https://github.com/hichamb1) for the idea
@@ -394,6 +399,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **What another PC may do is yours to see and take back.** A PC allowed to view this PC's screen for good has a
+  switch for it under **Settings › Screen** while it's on, and setup's **What's shared** switches go to the phone
+  you're setting up, never to another PC.
+- **The app calls a switch by one name in every language.** Texts that point to a switch, button or page
+  now use the word that's on it, on the phone and the PC. In Indonesian the **Fluent** theme keeps its name.
+- **Translated texts name switches and buttons as they're written.** Many texts pointed to one by another
+  name; they now use the word that's on it. In Indonesian the **Fluent** theme keeps its name.
 - **A synced folder that goes PC to phone copies the PC folder you picked.** NectarLink made an empty folder inside
   it and copied that, so nothing arrived. It also makes a phone folder that doesn't exist yet, and shows where the
   files go before you save. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)

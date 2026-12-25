@@ -506,14 +506,27 @@ fn suppress_silent_update(silent: bool, is_live: bool, seen_before: bool) -> boo
     silent && !is_live && seen_before
 }
 
+/// For a notification whose app has the rule "Not when open on PC": the app,
+/// and whether its version for this PC is open now.
+fn open_here(event: &NodeEvent) -> Option<(&str, bool)> {
+    let NodeEvent::NotificationPosted { notification, .. } = event else { return None };
+    let app = notification.app.as_str();
+    let asks = core_host::host().hub.read(|s| s.app_rule(app) == AppRule::NotWhenOpen);
+    asks.then(|| (app, crate::desktop_apps::is_open(app)))
+}
+
 /// Folds an event into the hub, saving icons first.
 pub fn apply(event: &NodeEvent) {
     let mut island_alerted = None;
     let mut existed_before = None;
     let icons = save_icons(event);
     let images = save_images(event);
+    let open_here = open_here(event);
     core_host::host().hub.update(|s| {
         let before = s.notification_alert_revision;
+        if let Some((app, open)) = open_here {
+            s.set_open_here(app, open);
+        }
         if let NodeEvent::NotificationPosted { device, notification } = event
             && s.notifications.iter().any(|v| v.device == *device && v.notification.key == notification.key)
         {
@@ -624,12 +637,13 @@ fn show(device: DeviceId, n: &Notification) {
     if core_host::host().hub.read(|s| s.is_cleared(device, n)) {
         return;
     }
-    let (device_name, icon, rule, image, phone_dnd) = core_host::host().hub.read(|s| {
+    let (device_name, icon, rule, pops_up, image, phone_dnd) = core_host::host().hub.read(|s| {
         let dnd = s.toggles.get(&device).is_some_and(|t| t.dnd);
         (
             s.name_of(&device),
             s.app_icons.get(&n.app).cloned(),
             s.app_rule(&n.app),
+            s.pops_up(n),
             s.notification_images.get(&(device, n.key.clone())).cloned(),
             dnd,
         )
@@ -641,9 +655,13 @@ fn show(device: DeviceId, n: &Notification) {
     } else {
         otp_codes(|c| c.remove(&(device, n.key.clone())));
     }
+    // Its app is open here now: a pop-up from before would keep the old text.
+    if !pops_up && rule == AppRule::NotWhenOpen {
+        take_down(device, &n.key);
+    }
     // The user chose no pop-ups (or nothing at all) for this app, or the phone
     // is in Do Not Disturb while DND quieting is turned on.
-    if rule != AppRule::Show || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) {
+    if !pops_up || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) {
         return;
     }
     if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::platform::session_locked) {
@@ -708,6 +726,14 @@ fn show(device: DeviceId, n: &Notification) {
         live_toasts(|l| l.insert(id));
     }
     toast::show(toast);
+}
+
+/// Removes a notification's pop-up, if it had one; the notification stays.
+fn take_down(device: DeviceId, key: &str) {
+    live_toasts(|l| l.remove(&(device, key.to_owned())));
+    if toasted(|t| t.get_mut(&device).is_some_and(|keys| keys.remove(key))) {
+        toast::remove(&device.to_string(), key);
+    }
 }
 
 /// What the user did with a toast.
@@ -1010,14 +1036,14 @@ pub fn send_hidden_apps() {
 }
 
 /// Sets what an app's notifications do on this PC. Pop-ups it no longer
-/// gets are taken away.
+/// gets are taken away; with "Not when open on PC", as the next one comes.
 pub fn set_app_rule(app: &str, rule: AppRule) {
     let hub = &core_host::host().hub;
     hub.update(|s| s.set_app_rule(app, rule));
     // A hidden app's chats leave the Messages badge, and come back with it (#700).
     crate::badges::publish();
     send_hidden_apps();
-    if rule == AppRule::Show {
+    if matches!(rule, AppRule::Show | AppRule::NotWhenOpen) {
         return;
     }
     let shown: Vec<(DeviceId, String)> = hub.read(|s| {
@@ -1266,6 +1292,7 @@ mod tests {
         let n = make_note(None, Some("Your verification code is 482913"));
         assert_eq!(visible_code(&n, AppRule::Hidden), None);
         assert_eq!(visible_code(&n, AppRule::Quiet).as_deref(), Some("482913"));
+        assert_eq!(visible_code(&n, AppRule::NotWhenOpen).as_deref(), Some("482913"));
         assert!(stays_quiet(false, true, || true));
         assert!(stays_quiet(true, true, || false));
     }

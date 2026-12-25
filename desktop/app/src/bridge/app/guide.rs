@@ -104,7 +104,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "Guide",
                 "If your phone and PC don't see each other:\n\n\
              1. Open Connection Doctor from Settings › Connection or the Command Palette.\n\
-             2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.\n\
+             2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.\n\
              3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.\n\
              4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel."
             ),

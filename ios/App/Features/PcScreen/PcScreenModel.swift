@@ -36,7 +36,16 @@ final class PcScreenModel {
         /// The PC stopped it.
         case ended
         case tooOld
+        /// It's reached over the internet, and PC screen needs the same network.
+        case away
     }
+
+    /// PC screen shows a PC only on its own network, or a private one. This and
+    /// `isAllowed(by:)` are all there is to it; with false here it works from anywhere.
+    private static let needsSameNetwork = true
+    /// At home a connection often starts over the internet and finds the short way a moment later. Only
+    /// after so long is it worth a line; until then the page waits, and the PC isn't asked for anything.
+    static let patience = Duration.seconds(2)
 
     let pcID: String
     private(set) var source: Source
@@ -51,6 +60,10 @@ final class PcScreenModel {
     private(set) var coveredByLock: Bool?
     private(set) var quality: ScreenQuality
     private(set) var hasSound = false
+    /// The PC may be asked for its picture, and what goes with it: it's on the same network.
+    private(set) var isNear = false
+    /// It was somewhere else at the last look. The line about it, `Trouble.away`, comes a little later.
+    private(set) var isAway = false
     let video: ScreenVideo
 
     @ObservationIgnored private let news: News
@@ -58,6 +71,10 @@ final class PcScreenModel {
     @ObservationIgnored private var requests: Task<Void, Never>?
     @ObservationIgnored private var formats = 0
     @ObservationIgnored private var isOverInternet = false
+    @ObservationIgnored private var isReadingDisplays = false
+    /// Since when every look found it somewhere else.
+    @ObservationIgnored private var awaySince: ContinuousClock.Instant?
+    @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     /// Starts count up, so an answer to an old one changes nothing any more.
     @ObservationIgnored private var round = 0
 
@@ -67,7 +84,10 @@ final class PcScreenModel {
         weak var model: PcScreenModel?
     }
 
-    init(pcID: String, source: Source = .screen, quality: ScreenQuality = .usual) {
+    init(
+        pcID: String, source: Source = .screen, quality: ScreenQuality = .usual, now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
+    ) {
+        self.now = now
         self.pcID = pcID
         self.source = source
         self.quality = quality
@@ -96,18 +116,62 @@ final class PcScreenModel {
     // MARK: Running
 
     /// Streams until cancelled. It runs while the PC is connected and the app is on screen.
-    func run(_ node: NectarlinkNode, overInternet: Bool) async {
+    func run(_ node: NectarlinkNode, overInternet: Bool = false) async {
         self.node = node
         isOverInternet = overInternet
-        ask()
-        // Until there's a picture the PC is reminded that a whole one is wanted.
+        if trouble == .away { trouble = nil }
+        isAway = false
+        awaySince = nil
+        var reminded = now()
         while !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(1500))
+            // The way to the PC can change at any time, and nobody says so.
+            look(node)
+            // Which way it is takes a moment after connecting.
+            try? await Task.sleep(for: .milliseconds(isNear || trouble == .away ? 500 : 100))
             if Task.isCancelled { break }
+            guard isNear, now() - reminded >= .milliseconds(1500) else { continue }
+            reminded = now()
+            // Until there's a picture the PC is reminded that a whole one is wanted.
             if !isShowing, trouble == nil { askForWholePicture() }
-            if isShowing, source == .screen, displays.isEmpty { await readDisplays(node) }
+            if isShowing, source == .screen, displays.isEmpty { readDisplays(node) }
         }
         stop(node)
+    }
+
+    /// Whether the PC may be asked for its picture now, or nil while it isn't known yet.
+    private func isAllowed(by node: NectarlinkNode) -> Bool? {
+        guard Self.needsSameNetwork else { return true }
+        // Watch plays what the PC sent here, from anywhere.
+        if case .player = source { return true }
+        return try? node.isNear(id: pcID)
+    }
+
+    private func look(_ node: NectarlinkNode) {
+        switch isAllowed(by: node) {
+        case true?:
+            isAway = false
+            awaySince = nil
+            guard !isNear else { return }
+            isNear = true
+            ask()
+        case false?:
+            isAway = true
+            if isNear { leave(node) }
+            let since = awaySince ?? now()
+            awaySince = since
+            if trouble != .away, now() - since >= Self.patience { trouble = .away }
+        // Not known just now: what was true before stays, and the wait for the line starts over.
+        case nil: awaySince = nil
+        }
+    }
+
+    /// The PC is somewhere else now: nothing of it stays on the screen, and it stops sending.
+    private func leave(_ node: NectarlinkNode) {
+        video.pause()
+        halt(node)
+        size = nil
+        coveredByLock = nil
+        trouble = nil
     }
 
     func tryAgain() { ask() }
@@ -144,18 +208,25 @@ final class PcScreenModel {
 
     /// With small pictures of the screens, for picking one.
     func readPreviews() async {
-        guard let node else { return }
+        guard let node, isNear else { return }
         let id = pcID
-        if let found = try? await node.pcDisplays(pcId: id, wantPreviews: true), !found.isEmpty { displays = found }
+        if let found = try? await node.pcDisplays(pcId: id, wantPreviews: true), !found.isEmpty, isNear { displays = found }
     }
 
-    private func readDisplays(_ node: NectarlinkNode) async {
+    /// Beside the loop: a PC that answers slowly doesn't hold up its look at the way.
+    private func readDisplays(_ node: NectarlinkNode) {
+        guard !isReadingDisplays else { return }
+        isReadingDisplays = true
         let id = pcID
-        if let found = try? await node.pcDisplays(pcId: id, wantPreviews: false), !Task.isCancelled { displays = found }
+        Task {
+            let found = try? await node.pcDisplays(pcId: id, wantPreviews: false)
+            isReadingDisplays = false
+            if let found, isNear { displays = found }
+        }
     }
 
     private func ask() {
-        guard let node else { return }
+        guard let node, isNear else { return }
         round += 1
         let (round, id, source, display, sound) = (round, pcID, source, source == .screen ? display : nil, hasSound)
         let quality = quality.through(internet: isOverInternet)
@@ -164,6 +235,8 @@ final class PcScreenModel {
         coveredByLock = nil
         video.begin(display)
         enqueue { [weak self] in
+            // Something else was asked for meanwhile, or nothing at all any more.
+            guard self?.round == round else { return }
             var window: String?
             var watch: String?
             if case let .window(id, _) = source { window = id }
@@ -180,9 +253,16 @@ final class PcScreenModel {
     }
 
     private func stop(_ node: NectarlinkNode) {
+        halt(node)
+        self.node = nil
+    }
+
+    private func halt(_ node: NectarlinkNode) {
         round += 1
         isShowing = false
-        self.node = nil
+        // Never asked, it has nothing to stop.
+        guard isNear else { return }
+        isNear = false
         let id = pcID
         enqueue { try? await node.mirrorStop(pcId: id, session: 0) }
     }
@@ -216,7 +296,8 @@ final class PcScreenModel {
     // MARK: What the PC sends
 
     private func heard(_ news: ScreenVideo.News) {
-        guard node != nil else { return }
+        // What was on its way when the PC went out of reach doesn't count.
+        guard node != nil, isNear else { return }
         switch news {
         case let .format(width, height, _):
             formats += 1

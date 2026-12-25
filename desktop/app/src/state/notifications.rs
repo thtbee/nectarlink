@@ -84,10 +84,33 @@ impl AppState {
         self.app_rules.get(app).copied().unwrap_or_default()
     }
 
+    /// Whether the app's rule lets `notification` pop up and make a sound. A
+    /// one-time code does even while the app is open here: it's for something
+    /// else on this PC.
+    pub fn pops_up(&self, notification: &Notification) -> bool {
+        match self.app_rule(&notification.app) {
+            AppRule::Show => true,
+            AppRule::NotWhenOpen => {
+                !self.open_here.contains(&notification.app)
+                    || crate::notifications::notification_otp(notification).is_some()
+            }
+            AppRule::Quiet | AppRule::Hidden => false,
+        }
+    }
+
+    /// Keeps whether an app's version for this PC is open, for [`Self::pops_up`].
+    pub fn set_open_here(&mut self, app: &str, open: bool) {
+        if open {
+            self.open_here.insert(app.to_owned());
+        } else {
+            self.open_here.remove(app);
+        }
+    }
+
     /// Whether `notification` can alert on Nectar Island: non-live and from an
-    /// app whose rule allows pop-ups (`AppRule::Show`).
+    /// app whose rule allows pop-ups ([`Self::pops_up`]).
     pub fn is_alertable_notification(&self, notification: &Notification) -> bool {
-        notification.live.is_none() && self.app_rule(&notification.app) == AppRule::Show
+        notification.live.is_none() && self.pops_up(notification)
     }
 
     /// The apps whose notifications are hidden on the PC; their chats stay

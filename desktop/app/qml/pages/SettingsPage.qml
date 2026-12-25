@@ -181,13 +181,19 @@ Item {
             { toggle: "mirroring", feature: "mirroring.view", icon: StrokeIcons.mirror, kinds: ["phone", "tablet"],
               title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
             { toggle: "pc_mirror", iphoneFeature: "mirror.windows", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
-              title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") }
+              title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") },
+            // Another PC that was allowed for good: only while it's on, to take that back.
+            { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["pc"], whileOn: true,
+              title: qsTranslate("WalkthroughPage", "See this PC's screen") }
         ],
         camera: [
             { toggle: "webcam", feature: "camera.webcam", icon: StrokeIcons.video, kinds: ["phone", "tablet"],
               title: qsTr("Webcam"), description: qsTr("Use it as this PC's camera, as NectarLink Webcam.") },
             { toggle: "pc_camera", iphoneFeature: "mirror.camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["phone", "tablet"],
-              title: qsTr("Share PC webcam to phone"), description: qsTr("Allow this phone to view this PC's webcam.") }
+              title: qsTr("Share PC webcam to phone"), description: qsTr("Allow this phone to view this PC's webcam.") },
+            // As with the screen: only to take it back.
+            { toggle: "pc_camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["pc"], whileOn: true,
+              title: qsTr("See this PC's webcam") }
         ],
         sound: [
             { toggle: "media", feature: "media.phone_control", iphoneFeature: "media.pc_control", icon: StrokeIcons.music, kinds: ["phone", "tablet"],

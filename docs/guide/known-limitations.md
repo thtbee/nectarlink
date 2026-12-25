@@ -30,6 +30,7 @@ iOS allows an app much less than Android does. The [iPhone app](iphone.md) works
 | **No texts, and no replies to notifications** | iOS gives no app your messages or other apps' notifications | iPhone over Bluetooth, below, shows notifications on the PC |
 | **The PC can't control the iPhone** | iOS lets no app tap, type or open apps for you | You can [show its screen](iphone.md#showing-your-iphones-screen-on-the-pc) on the PC with iOS 27, to look at |
 | **The PC can't look at photos while it's asleep** | The app answers, and it isn't running | Photos seen before stay on the page. Open NectarLink on the iPhone for more. |
+| **The PC's screen doesn't show from away** | **PC screen** works only while both are on the same network | Be on the PC's network, or a private one such as Tailscale |
 | **No USB** | Android's USB tools, which NectarLink uses for a cable, don't exist for iPhone | Wi-Fi, or **Connect away from home** |
 | **A new iPhone has to be paired again** | Its keys never leave the old one, not in a backup either | Pair it like a new phone |
 

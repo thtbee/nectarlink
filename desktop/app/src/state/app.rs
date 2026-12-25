@@ -37,8 +37,8 @@ pub struct AppState {
     pub ringing_devices: BTreeSet<DeviceId>,
     /// Phone notifications, newest first.
     pub notifications: Vec<NotificationView>,
-    /// Bumped whenever an alertable (non-live, `AppRule::Show`) notification is
-    /// posted with new or changed content and kept in `notifications`, so
+    /// Bumped whenever an alertable notification (non-live, and one that
+    /// [`AppState::pops_up`]) is posted with new or changed content and kept in `notifications`, so
     /// Nectar Island alerts on real arrivals (including same-key updates)
     /// without reacting to Live Updates, Quiet apps, snapshots or undo.
     pub notification_alert_revision: u32,
@@ -60,6 +60,9 @@ pub struct AppState {
     pub app_names: BTreeMap<String, String>,
     pub app_rules: BTreeMap<String, AppRule>,
     pub newer_app_rules: BTreeMap<String, serde_json::Value>,
+    /// Of the apps with [`AppRule::NotWhenOpen`], those whose version for
+    /// this PC was open when their last notification came.
+    pub open_here: BTreeSet<String>,
     /// Apps whose notification groups are currently expanded in the feed.
     pub expanded_apps: BTreeSet<String>,
     /// Most recently dismissed notification(s) for in-feed undo.

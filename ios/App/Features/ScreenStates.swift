@@ -43,6 +43,8 @@ enum ScreenStates {
         case screenDenied = "screen-denied"
         case screenFailed = "screen-failed"
         case screenLocked = "screen-locked"
+        /// The PC is connected over the internet.
+        case screenAway = "screen-away"
         /// The desk clock with a list, one of it due, and at night.
         case deskTasks = "desk-tasks"
         case deskDue = "desk-due"
@@ -189,6 +191,8 @@ enum ScreenStates {
             node.screens.withLock { $0.errors["screen"] = .NotFound }
         case .screenLocked:
             node.screens.withLock { $0.isCovered = true }
+        case .screenAway:
+            node.screens.withLock { $0.isNear = false }
         case .bridgeOn: node.screens.withLock { $0.bridge = "on" }
         case .bridgeSetup: node.screens.withLock { $0.bridge = "setup" }
         case .bridgeBlocked: node.screens.withLock { $0.bridge = "blocked" }
@@ -231,6 +235,10 @@ struct PreviewScreens: Sendable {
     var errors: [String: NectarlinkError] = [:]
     /// The PC's screen shows its lock screen.
     var isCovered = false
+    /// It's on this iPhone's network. Nil: not known yet.
+    var isNear: Bool? = true
+    /// How often the page looked whether it is.
+    var looks = 0
     /// How its Bluetooth connection to this iPhone stands.
     var bridge = "off"
     /// The video file it offers.

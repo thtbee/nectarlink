@@ -12,7 +12,7 @@ use nectarlink_iphone_bt::{
 use nectarlink_protocol::messages::BridgePart;
 
 use super::*;
-use crate::state::AppState;
+use crate::state::{AppRule, AppState};
 
 const PHONE: DeviceId = DeviceId([5; 32]);
 const SMS: &str = "com.apple.MobileSMS";
@@ -147,6 +147,33 @@ fn a_day_with_an_iphone_shows_each_notification_once() {
     }
     assert_eq!(*world.app.popped.borrow(), ["New"]);
     assert_eq!(world.app.shown(), ["From before", "New"]);
+}
+
+/// An iPhone's app is known by the ID its notifications bring, so "Not when open
+/// on PC" is offered for it and does what it says.
+#[test]
+fn an_iphones_app_thats_open_here_doesnt_pop_up() {
+    const TELEGRAM: &str = "ph.telegra.Telegraph";
+    let mut world = World::new(Iphone::default());
+    world.bench.phone.name_app(TELEGRAM, "Telegram");
+    world.secs(20);
+    world.bench.phone.post(Note { date: world.bench.date(0), ..Note::new(TELEGRAM, "Ben", "Dinner?") });
+    world.post("Anna");
+    world.secs(1);
+    let mut state = world.app.state.borrow_mut();
+    let of = |state: &AppState, title: &str| {
+        let found = state.notifications.iter().find(|n| n.notification.title.as_deref() == Some(title));
+        found.expect("it's shown").notification.clone()
+    };
+    let (ben, anna) = (of(&state, "Ben"), of(&state, "Anna"));
+    // The list in the settings goes by the same IDs.
+    assert_eq!(state.app_names.get(&ben.app).map(String::as_str), Some("Telegram"));
+    assert!(crate::desktop_apps::known(&ben.app) && !crate::desktop_apps::known(&anna.app));
+
+    state.set_app_rule(&ben.app, AppRule::NotWhenOpen);
+    assert!(state.pops_up(&ben), "it isn't open");
+    state.set_open_here(&ben.app, true);
+    assert!(!state.pops_up(&ben) && state.pops_up(&anna));
 }
 
 #[test]

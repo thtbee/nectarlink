@@ -141,7 +141,7 @@
     <string name="elevated_turn_off">Выключить</string>
     <string name="elevated_try_again">Повторить</string>
     <string name="elevated_steps_title">Настройка отладки по Wi-Fi</string>
-    <string name="elevated_steps">1. Включите режим разработчика: в разделе «Настройки › О телефоне» нажмите «Номер сборки» 7 раз.\n2. В разделе «Для разработчиков» включите отладку по Wi-Fi (при подключении к Wi-Fi), откройте её и нажмите «Подключить устройство с помощью кода подключения».\n3. Введите 6-значный код в уведомлении NectarLink, не закрывая код.\n\nПока Elevated включён, на ПК приходят и одноразовые коды из уведомлений, которые Android скрывает как конфиденциальные.</string>
+    <string name="elevated_steps">1. Включите параметры для разработчиков: в разделе «Настройки › О телефоне» нажмите «Номер сборки» 7 раз.\n2. В разделе «Для разработчиков» включите отладку по Wi-Fi (при подключении к Wi-Fi), откройте её и нажмите «Подключить устройство с помощью кода подключения».\n3. Введите 6-значный код в уведомлении NectarLink, не закрывая код.\n\nПока Elevated включён, на ПК приходят и одноразовые коды из уведомлений, которые Android скрывает как конфиденциальные.</string>
     <string name="elevated_open_developer">Открыть параметры для разработчиков</string>
     <string name="elevated_pair_title">Связать NectarLink с отладкой по Wi-Fi</string>
     <string name="elevated_pair_text">В разделе «Отладка по Wi-Fi» нажмите «Подключить устройство с помощью кода подключения», затем введите код здесь.</string>
@@ -165,7 +165,7 @@
     <string name="mirror_request_title_sound">%1$s хочет воспроизводить звук вашего телефона</string>
     <string name="mirror_request_text">Нажмите, чтобы показать. Остановить можно в любой момент.</string>
     <string name="mirror_request_text_android">Нажмите, чтобы показать. Android требует вашего согласия, даже если запрос отключён.</string>
-    <string name="mirror_request_explain_sound">Android попросит разрешения на показ экрана. На компьютер передаётся только звук, который играет на этом телефоне, а не экран и не микрофон. Чтобы закончить, нажмите «Стоп» в уведомлении.</string>
+    <string name="mirror_request_explain_sound">Android попросит разрешения на показ экрана. На компьютер передаётся только звук, который играет на этом телефоне, а не экран и не микрофон. Чтобы закончить, нажмите «Остановить» в уведомлении.</string>
     <string name="mirror_request_text_sound">Нажмите, чтобы поделиться. Android спросит про показ экрана, но на ПК пойдёт только звук.</string>
     <string name="mirror_sharing">Экран показывается на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передаётся на %1$s</string>
@@ -2113,7 +2113,7 @@
     <string name="home_card_desc_control">Управление ПК, Deck, настольные часы и веб-камера.</string>
     <string name="home_card_desc_send">Файлы, папки, буфер обмена, файлы ПК и чат.</string>
     <string name="home_card_desc_sound">Телефон как динамик, микрофон и громкость ПК.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, диктофон, поиск ПК, блокировка и питание.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, диктофон, «Позвонить на ПК», блокировка и питание.</string>
     <string name="home_card_desc_localsend">Отправка файлов на ближайшие устройства LocalSend.</string>
     <string name="home_card_desc_clipboard">То, что вы копировали на любом из устройств.</string>
     <string name="home_card_desc_timeline">Недавние действия между вашими устройствами.</string>
@@ -2360,7 +2360,7 @@
     <string name="clipboard_startup_title">Отправлять последнее скопированное при запуске</string>
     <string name="clipboard_startup_text">Когда NectarLink запускается или Elevated снова подключается, последний скопированный текст отправляется на связанные ПК с общим буфером обмена. Текст, отмеченный как конфиденциальный, остаётся на этом телефоне.</string>
     <string name="mirror_request_title_both">Показать экран и звук на %1$s?</string>
-    <string name="mirror_request_text_both">ПК получает ваш экран и звук, который играет на этом телефоне, но не микрофон. Чтобы закончить показ, нажмите «Стоп» в уведомлении.</string>
+    <string name="mirror_request_text_both">ПК получает ваш экран и звук, который играет на этом телефоне, но не микрофон. Чтобы закончить показ, нажмите «Остановить» в уведомлении.</string>
     <plurals name="transfer_too_many_picked">
         <item quantity="one">За раз можно выбрать до %1$d файла. Отправьте их меньшими частями или отправьте папку.</item>
         <item quantity="few">За раз можно выбрать до %1$d файлов. Отправьте их меньшими частями или отправьте папку.</item>

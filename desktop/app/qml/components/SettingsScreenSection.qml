@@ -25,9 +25,9 @@ SettingsSection {
         FeatureDeviceCards {
             width: parent.width
             logic: settingsLogic
-            kinds: ["phone", "tablet"]
             rows: page.featureRows.screen
             extra: screenExtra
+            extraKinds: ["phone", "tablet"]
             onOpenPermissions: page.showSection("permissions")
         }
 

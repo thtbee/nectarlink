@@ -16,6 +16,7 @@ struct PCScreenView: View {
     @Environment(\.nlTheme) private var theme
     @Environment(\.scenePhase) private var phase
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.layoutDirection) private var direction
     @AppStorage("screen.height") private var sharpness = ScreenQuality.usual.height
     @AppStorage("screen.rate") private var smoothness = ScreenQuality.usual.rate
     @AppStorage("screen.sound") private var wantsSound = false
@@ -46,6 +47,11 @@ struct PCScreenView: View {
         var core: ObjectIdentifier?
     }
 
+    private struct TouchKey: Hashable {
+        var isNear: Bool
+        var core: ObjectIdentifier?
+    }
+
     var body: some View {
         let pc = model.pc(request.pc)
         Group {
@@ -66,6 +72,14 @@ struct PCScreenView: View {
         }
         .task(id: RunKey(isConnected: pc?.isConnected == true, isOnScreen: phase != .background, core: model.node.map(ObjectIdentifier.init))) {
             await run()
+        }
+        .task(id: TouchKey(isNear: screen?.isNear == true, core: model.node.map(ObjectIdentifier.init))) { await control() }
+        .onChange(of: screen?.isAway) { _, isAway in
+            guard isAway == true else { return }
+            // What goes with the picture goes with it.
+            sound.stop()
+            isTyping = false
+            if picks == .source { picks = nil }
         }
         .sheet(item: $picks) { sheet($0) }
         .nlConfirm(
@@ -94,7 +108,7 @@ struct PCScreenView: View {
         let id = request.pc
         model.bridge.setStream { event in
             if case let .pcAudioFrame(device, sampleRate, channels, pcm) = event {
-                if device == id { sound.take(sampleRate: sampleRate, channels: channels, pcm: pcm) }
+                if device == id, !video.isPaused { sound.take(sampleRate: sampleRate, channels: channels, pcm: pcm) }
             } else {
                 video.take(event)
             }
@@ -115,17 +129,21 @@ struct PCScreenView: View {
     }
 
     private func run() async {
-        guard phase != .background, let screen, let node = model.node, let pc = model.pc(request.pc), pc.isConnected else {
+        guard phase != .background, let screen, let node = model.node, let pc = model.pc(request.pc), pc.isConnected else { return }
+        screen.prepare(sound: wantsSound && sendsSound)
+        await screen.run(node)
+        sound.stop()
+    }
+
+    /// Touch and keys, as long as the PC's picture may come.
+    private func control() async {
+        guard screen?.isNear == true, let node = model.node else {
             session = nil
             return
         }
-        let session = RemoteSession(pcID: pc.id, node: node)
+        let session = RemoteSession(pcID: request.pc, node: node)
         self.session = session
-        screen.prepare(sound: wantsSound && sendsSound)
-        async let watching: Void = session.watchAccess()
-        await screen.run(node, overInternet: pc.route?.relayed == true)
-        await watching
-        sound.stop()
+        await session.watchAccess()
     }
 
     private var sendsSound: Bool { model.pc(request.pc)?.offers("mirror.capture.sound") == true }
@@ -221,6 +239,7 @@ struct PCScreenView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .disabled(screen.isAway)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityHint(ScreenWords.choose)
             .accessibilityIdentifier("screen.source")
@@ -307,8 +326,9 @@ struct PCScreenView: View {
         .accessibilityAddTraits(.isImage)
         .accessibilityDirectTouch(screen.takesInput)
         .accessibilityIdentifier("screen.picture")
-        .overlay { ScreenState(pc: pc, screen: screen) { picks = .source } }
-        .overlay(alignment: .bottom) { hint(screen) }
+        // Words go the way of the language again, also over the PC's picture.
+        .overlay { ScreenState(pc: pc, screen: screen) { picks = .source }.environment(\.layoutDirection, direction) }
+        .overlay(alignment: .bottom) { hint(screen).environment(\.layoutDirection, direction) }
     }
 
     /// Said once each: what can't be seen.
@@ -412,7 +432,7 @@ struct PCScreenView: View {
 
     private func menu(_ pc: PC, _ screen: PcScreenModel) -> some View {
         Menu {
-            Button(ScreenWords.choose, systemImage: NLIcon.pcScreen.systemName) { picks = .source }
+            Button(ScreenWords.choose, systemImage: NLIcon.pcScreen.systemName) { picks = .source }.disabled(screen.isAway)
             Button(ScreenWords.quality, systemImage: NLIcon.tune.systemName) { picks = .quality }
             if sendsSound, screen.source == .screen {
                 Toggle(isOn: Binding(get: { screen.hasSound }, set: { isOn in
@@ -441,7 +461,7 @@ struct PCScreenView: View {
             switch pick {
             case .source: ScreenSourceSheet(pc: pc, screen: screen)
             case .quality:
-                ScreenQualitySheet(quality: screen.quality, isOverInternet: pc.route?.relayed == true) { next in
+                ScreenQualitySheet(quality: screen.quality) { next in
                     (sharpness, smoothness) = (next.height, next.rate)
                     screen.set(next)
                 }
@@ -511,6 +531,9 @@ private struct ScreenState: View {
             case .tooOld:
                 notice(String(localized: "screen.too_old", defaultValue: "Update NectarLink on \(pc.name) to see this here."), nil, ScreenWords.choose, choose)
                     .accessibilityIdentifier("screen.too_old")
+            case .away:
+                notice(String(localized: "screen.away", defaultValue: "PC screen works only while your iPhone is on the same network as \(pc.name)."))
+                    .accessibilityIdentifier("screen.away")
             }
         } else if let isLocked = screen.coveredByLock {
             notice(

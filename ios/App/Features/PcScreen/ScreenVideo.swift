@@ -38,6 +38,8 @@ final class ScreenVideo: Sendable {
         var hasShown = false
         /// The format of what's shown was told.
         var hasTold = false
+        /// Whatever still comes is thrown away, until something is asked for again.
+        var isPaused = false
     }
 
     private let pc: String
@@ -69,8 +71,14 @@ final class ScreenVideo: Sendable {
         state.withLock { state in
             state.gate.begin(display, at: time)
             state.hasShown = false
+            state.isPaused = false
         }
     }
+
+    /// Nothing more of the PC is shown, not even what's on its way.
+    func pause() { state.withLock { $0.isPaused = true } }
+
+    var isPaused: Bool { state.withLock { $0.isPaused } }
 
     /// Called by the core, in the order the PC sent them.
     func take(_ event: Event) {
@@ -99,6 +107,7 @@ final class ScreenVideo: Sendable {
     private func take(_ data: Data, isWhole: Bool) {
         let time = now()
         let news: [News] = state.withLock { state in
+            if state.isPaused { return [] }
             if let renderer = state.screen?.renderer, renderer.status == .failed || renderer.requiresFlushToResumeDecoding {
                 renderer.flush()
                 if !isWhole { state.gate.lost() }
