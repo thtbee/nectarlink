@@ -197,6 +197,12 @@ Item {
             return qsTr("Over Bluetooth: no replies and no pictures.")
         case "calls.limit.bluetooth":
             return qsTr("Over Bluetooth: answer, decline and end. The sound stays on %1.").arg(deviceName)
+        case "messages.limit.bluetooth":
+            return qsTr("Over Bluetooth: recent texts only, one person at a time and no pictures.")
+        case "calls.limit.hands_free":
+            return qsTr("Through this PC's speakers and microphone, while the iPhone is in Bluetooth range.")
+        case "calls.limit.recent_bluetooth":
+            return qsTr("Over Bluetooth: the latest calls, without how long they were.")
         case "media.limit.bluetooth":
             return qsTr("Over Bluetooth: no covers, and the volume goes in steps.")
         }

@@ -382,6 +382,11 @@ pub fn disconnect_audio() {
     }
 }
 
+/// Mutes this PC's microphone, or gives it back. Whether the sound server did.
+pub fn mute_microphone(on: bool) -> bool {
+    pactl(&["set-source-mute", "@DEFAULT_SOURCE@", if on { "1" } else { "0" }]).is_some()
+}
+
 pub fn open_bluetooth_settings() {
     let kde: &[(&str, &[&str])] =
         &[("systemsettings", &["kcm_bluetooth"]), ("kcmshell6", &["kcm_bluetooth"])];

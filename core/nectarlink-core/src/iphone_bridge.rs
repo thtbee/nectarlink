@@ -15,7 +15,7 @@ use std::{
 
 use nectarlink_protocol::{
     DeviceId, Envelope, capabilities as cap,
-    messages::{Battery, BridgeState, types},
+    messages::{Battery, BridgePart, BridgeState, types},
 };
 use tokio::sync::oneshot;
 
@@ -26,6 +26,9 @@ pub const KEY_PREFIX: &str = "ancs:";
 /// What the IDs of calls that came over Bluetooth start with. Like every call
 /// in an app (#434), one has no mute, speaker, hold or keypad here.
 pub const CALL_PREFIX: &str = "app:ancs:";
+/// What the IDs of calls that go through this PC start with, as through a
+/// car: these have everything.
+pub const HANDS_FREE_PREFIX: &str = "hfp:";
 /// The ID of an iPhone's player: it shows one at a time.
 pub const PLAYER: &str = "ams";
 /// What [`crate::MediaPlayer`]'s actions has for a player whose volume goes in steps.
@@ -45,6 +48,8 @@ pub enum BridgeCommand {
         id: String,
         command: CallCommand,
     },
+    /// Call this number.
+    Dial(String),
     Media(MediaAction),
     /// One step louder, or softer.
     Volume {
@@ -166,13 +171,24 @@ impl Shared {
         id: &str,
         command: CallCommand,
     ) -> Option<Result<()>> {
-        if !id.starts_with(CALL_PREFIX) {
+        if !id.starts_with(CALL_PREFIX) && !id.starts_with(HANDS_FREE_PREFIX) {
             return None;
         }
         if !self.toggle_on(&phone, crate::calls::TOGGLE) {
             return Some(Err(Error::Denied));
         }
         Some(self.over_bluetooth(phone, BridgeCommand::Call { id: id.to_owned(), command }).await)
+    }
+
+    /// Calls `number` through this PC, or `None` when `phone` calls by its app.
+    pub(crate) async fn bridged_dial(&self, phone: DeviceId, number: &str) -> Option<Result<()>> {
+        if self.bridges.state(&phone).hfp != BridgePart::On {
+            return None;
+        }
+        if !self.toggle_on(&phone, crate::calls::TOGGLE) {
+            return Some(Err(Error::Denied));
+        }
+        Some(self.over_bluetooth(phone, BridgeCommand::Dial(number.to_owned())).await)
     }
 
     pub(crate) async fn bridged_media(

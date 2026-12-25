@@ -121,7 +121,7 @@ Item {
         function test_it_says_what_bluetooth_cant_do_before_anything_else() {
             const sheet = open(null)
             verify(find(sheet, "intro").visible)
-            verify(find(sheet, "limits").text.indexOf("no replies, no pictures") >= 0)
+            verify(find(sheet, "limits").text.indexOf("no replies to notifications, no pictures") >= 0)
             verify(texts(sheet).indexOf("Preview") >= 0)
             verify(!find(sheet, "status").visible)
             press(find(sheet, "bluetoothFind"))
@@ -228,6 +228,43 @@ Item {
             press(find(sheet, "bluetoothClose"))
             tryVerify(() => !sheet.opened)
             compare(IphoneBluetooth.calls, ["stopLooking", "close"])
+        }
+
+        function test_texts_are_a_switch_of_their_own() {
+            const sheet = open(bridge("connected", { worked: true }))
+            const words = find(sheet, "textsWords")
+            verify(!find(sheet, "textsToggle").checked && words.text.indexOf("Group texts") > 0)
+            press(find(sheet, "textsToggle"))
+            compare(IphoneBluetooth.calls, ["texts:iphone:true"])
+            const seen = {}
+            for (const texts of [{ texts: "setup", calls: "setup", here: false }, { texts: "blocked", calls: "on", here: false },
+                                 { texts: "on", calls: "on", here: true }, { texts: "on", calls: "setup", here: false }]) {
+                change(bridge("connected", { worked: true, texts: texts }))
+                verify(find(sheet, "textsToggle").checked)
+                compare(find(sheet, "bluetoothRetry").visible, texts.texts === "blocked")
+                seen[words.text] = true
+            }
+            compare(Object.keys(seen).length, 4)
+            IphoneBluetooth.calls = []
+            press(find(sheet, "textsToggle"))
+            compare(IphoneBluetooth.calls, ["texts:iphone:false"])
+        }
+
+        function test_calls_through_this_pc_only_where_it_can() {
+            const sheet = open(bridge("connected", { worked: true, canCall: false }))
+            verify(!find(sheet, "callsRow").visible)
+            change(bridge("connected", { worked: true, canCall: true }))
+            verify(find(sheet, "callsRow").visible && !find(sheet, "callsToggle").checked)
+            press(find(sheet, "callsToggle"))
+            compare(IphoneBluetooth.calls, ["calls:iphone:true"])
+            const words = find(sheet, "callsWords")
+            const seen = {}
+            for (const calls of [{ calls: "setup", here: false }, { calls: "blocked", here: false }, { calls: "on", here: true }, { calls: "on", here: false }]) {
+                change(bridge("connected", { worked: true, canCall: true, calls: calls }))
+                verify(find(sheet, "callsToggle").checked)
+                seen[words.text] = true
+            }
+            compare(Object.keys(seen).length, 4)
         }
 
         // ---- Everywhere else ----

@@ -62,6 +62,7 @@ QtObject {
     property string callMics: "[]"
     property string callerPhoto: ""
     property bool canHold: false
+    property bool handsFree: false
     function chooseCallMic(id) {}
     function connectPcAudio() {}
     property string device: ""

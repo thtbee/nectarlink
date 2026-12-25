@@ -45,6 +45,7 @@ use windows::{
 use crate::{PairError, Phone};
 
 pub mod doorbell;
+pub mod texts;
 
 /// Keeps COM's multithreaded apartment for the rest of the process: the
 /// factories these calls cache must not outlive it.

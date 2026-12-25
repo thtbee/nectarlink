@@ -358,6 +358,7 @@ pub(crate) struct Shared {
     peer_allows: Mutex<HashMap<DeviceId, std::collections::BTreeSet<String>>>,
     /// A PC's Bluetooth bridges to its iPhones (`crate::iphone_bridge`).
     pub(crate) bridges: crate::iphone_bridge::Bridges,
+    pub(crate) iphone_texts: crate::iphone_texts::State,
     pub(crate) doorbell: crate::doorbell::State,
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,

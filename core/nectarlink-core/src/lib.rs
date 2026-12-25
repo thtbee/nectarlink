@@ -39,6 +39,7 @@ pub mod handoff;
 mod identity;
 pub mod input_drops;
 pub mod iphone_bridge;
+pub mod iphone_texts;
 mod link_test;
 pub mod linux_unlock;
 pub mod localsend;

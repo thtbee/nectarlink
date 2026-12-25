@@ -31,7 +31,10 @@ const IPHONE: &[&str] = &[
 
 /// Every capability a feature asks of a PC, so only the phone can be in the way.
 fn whole_pc(os: &str, os_ver: &str) -> DeviceFacts {
-    let caps = nectarlink_protocol::capabilities::ALL.iter().map(|c| (*c).to_owned()).collect();
+    // Only Linux can be an iPhone's hands-free set.
+    let offers = |c: &&&str| **c != "bridge.ios.calls" || os == "linux";
+    let caps =
+        nectarlink_protocol::capabilities::ALL.iter().filter(offers).map(|c| (*c).to_owned()).collect();
     DeviceFacts {
         kind: DeviceKind::Desktop,
         os: os.into(),
@@ -148,11 +151,18 @@ fn an_iphone_gets_what_works_and_the_reason_for_the_rest() {
 }
 
 /// What an iPhone gives over Bluetooth.
-const OVER_BLUETOOTH: &[&str] =
-    &["notifications.mirror", "calls.alerts", "calls.control", "media.phone_control"];
+const OVER_BLUETOOTH: &[&str] = &[
+    "notifications.mirror",
+    "calls.alerts",
+    "calls.control",
+    "media.phone_control",
+    "messages.sms",
+    "calls.log",
+];
 
 fn bridged(ancs: BridgePart, ams: BridgePart) -> DeviceFacts {
-    let bridge = BridgeState { ancs, ams, battery: BridgePart::On };
+    let bridge =
+        BridgeState { ancs, ams, battery: BridgePart::On, map: ancs, pbap: ancs, hfp: BridgePart::Off };
     DeviceFacts { bridge, ..iphone(DeviceKind::Phone, &[]) }
 }
 
@@ -176,6 +186,11 @@ fn what_comes_over_bluetooth_is_set_up_once_for_each_iphone() {
         Some(FeatureState::Partial { limit: "notifications.limit.bluetooth", upgrade: None })
     );
     assert_eq!(action(&m, "media.phone_control"), Some(UpgradeAction::SetUpBluetooth));
+    for (id, limit) in
+        [("messages.sms", "messages.limit.bluetooth"), ("calls.log", "calls.limit.recent_bluetooth")]
+    {
+        assert_eq!(m.state(id), Some(FeatureState::Partial { limit, upgrade: None }), "{id}");
+    }
     // The other iPhone of the same PC isn't set up by this one.
     assert_eq!(
         action(&pair(&pc, &iphone(DeviceKind::Phone, &[])), "notifications.mirror"),
@@ -190,6 +205,28 @@ fn what_comes_over_bluetooth_is_set_up_once_for_each_iphone() {
     }
     let m = pair(&pc, &DeviceFacts { bridge: bridged(BridgePart::On, BridgePart::On).bridge, ..android() });
     assert_eq!(m.state("notifications.mirror"), Some(FeatureState::Available));
+}
+
+/// Only a PC that can be a hands-free set dials, and says that calls come
+/// through it.
+#[test]
+fn calls_go_through_a_pc_that_can() {
+    let linux = whole_pc("linux", "6.18");
+    let on = BridgePart::On;
+    let through = |hfp| {
+        let phone = bridged(on, on);
+        DeviceFacts { bridge: BridgeState { hfp, ..phone.bridge }, ..phone }
+    };
+    let limit = |limit| Some(FeatureState::Partial { limit, upgrade: None });
+    let m = pair(&linux, &through(on));
+    for id in ["calls.dial", "calls.alerts", "calls.control"] {
+        assert_eq!(m.state(id), limit("calls.limit.hands_free"), "{id}");
+    }
+    let m = pair(&linux, &through(BridgePart::Off));
+    let Some(FeatureState::Locked { upgrade }) = m.state("calls.dial") else { panic!() };
+    assert_eq!(upgrade.action, UpgradeAction::SetUpBluetooth);
+    assert_eq!(m.state("calls.alerts"), limit("calls.limit.bluetooth"));
+    assert_eq!(pair(&windows(), &through(on)).state("calls.dial"), LATER);
 }
 
 #[test]

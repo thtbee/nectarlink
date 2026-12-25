@@ -11,6 +11,8 @@
 
 #[cfg_attr(not(windows), allow(dead_code))]
 mod log;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod trial;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod window;

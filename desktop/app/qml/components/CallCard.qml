@@ -311,7 +311,8 @@ Card {
                     onClicked: PhoneCall.setMute(!PhoneCall.muted)
                 }
                 Control {
-                    visible: PhoneCall.controls
+                    objectName: "callSpeaker"
+                    visible: PhoneCall.controls && !PhoneCall.handsFree
                     iconPath: Icons.speaker
                     label: qsTr("Speaker")
                     on: PhoneCall.speaker

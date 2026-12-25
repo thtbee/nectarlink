@@ -325,6 +325,32 @@ Item {
             PhoneCall.logStatus = "ready"
         }
 
+        // With a PC that can have them over Bluetooth, the pages say how.
+        function test_texts_and_calls_come_over_bluetooth() {
+            add()
+            const toSetUp = { state: "locked", action: "setUpBluetooth", target: "" }
+            setStates({ "iphone:messages.sms": toSetUp, "iphone:calls.log": toSetUp })
+            verify(Iphone.emptyPages("iphone").indexOf("messages") < 0, "it stays in the rail")
+            const messages = make(messagesComponent)
+            verify(texts(messages).indexOf("Your iPhone's texts, here too") >= 0)
+            verify(texts(messages).indexOf("Set up Bluetooth") >= 0)
+            PhoneCall.contacts = JSON.stringify([{ name: "Alice", numbers: [{ number: "+15550101", label: "Mobile" }], starred: false }])
+            const calls = make(callsComponent)
+            verify(find(calls, "contactsOnly").visible && find(calls, "callsBluetooth").visible)
+            verify(!find(calls, "dialer").visible)
+            // Set up: its calls are here, and still nothing here can dial.
+            setStates({ "iphone:messages.sms": { state: "partial", limit: "messages.limit.bluetooth" },
+                        "iphone:calls.log": { state: "partial", limit: "calls.limit.recent_bluetooth" } })
+            verify(!messages.needsBluetooth && messages.noPictures)
+            verify(!find(calls, "contactsOnly").visible && !find(calls, "callsBluetooth").visible)
+            verify(!find(calls, "dialer").visible)
+            // Calls go through this PC: now it dials.
+            setStates({ "iphone:calls.log": { state: "partial", limit: "calls.limit.recent_bluetooth" },
+                        "iphone:calls.dial": { state: "partial", limit: "calls.limit.hands_free" } })
+            verify(find(calls, "dialer").visible)
+            PhoneCall.contacts = "[]"
+        }
+
         function test_pages_say_not_on_iphone_yet() {
             add()
             setStates(older)

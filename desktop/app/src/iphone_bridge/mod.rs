@@ -24,12 +24,13 @@ use std::{
 };
 
 use nectarlink_core::{
-    CallState, DeviceId, Error, MediaPlayer, Node, NodeEvent, Notification, iphone_bridge::BridgeCommand,
+    CallState, DeviceId, Error, MediaPlayer, Node, NodeEvent, Notification,
+    iphone_bridge::{BridgeCommand, CALL_PREFIX},
     state_file,
 };
 use nectarlink_iphone_bt::{
     runner::{Handle, Out, Status},
-    session::{Event, Media, Part, Parts},
+    session::{Call, CallStage, Event, Media, Part, Parts},
 };
 use nectarlink_protocol::messages::BridgeState;
 use serde::{Deserialize, Serialize};
@@ -99,7 +100,10 @@ impl Sink for Node {
         self.bridge_battery(phone, level);
     }
     fn state(&self, phone: DeviceId, state: BridgeState) {
-        self.set_bridge_state(phone, state);
+        self.set_bridge_state(
+            phone,
+            crate::iphone_calls::with(&phone, crate::iphone_texts::with(&phone, state)),
+        );
     }
 }
 
@@ -138,6 +142,14 @@ impl Bridge {
             battery: None,
             handle: None,
         }
+    }
+
+    /// Whether this bridge gave out `call`. While the iPhone's calls go through
+    /// this PC it gives out no new one, not even its end: that would end the
+    /// call that goes on there.
+    fn has_told(&self, call: &Call) -> bool {
+        let id = format!("{CALL_PREFIX}{}", call.id);
+        self.calls.iter().any(|c| c.id == id)
     }
 
     fn state(&self) -> BridgeState {
@@ -262,7 +274,7 @@ fn run(phone: DeviceId) {
         return;
     };
     if let Some(node) = core_host::node() {
-        node.set_bridge_state(phone, state);
+        node.state(phone, state);
     }
     match open(phone, &address) {
         Ok(handle) => {
@@ -308,9 +320,36 @@ fn clock() -> impl Fn() -> nectarlink_iphone_bt::clock::Now + Send {
     }
 }
 
+/// The Bluetooth address of `phone`, if it's set up.
+pub fn address(phone: &DeviceId) -> Option<String> {
+    bridges().get(phone).map(|b| b.saved.address.clone())
+}
+
+/// Says again how the bridge to `phone` stands: its texts do otherwise.
+pub fn say_state(phone: DeviceId) {
+    let Some(state) = bridges().get(&phone).map(Bridge::state) else { return };
+    if let Some(node) = core_host::node() {
+        node.state(phone, state);
+    }
+    changed();
+}
+
 /// Something came out of the bridge to `phone`.
 fn came(phone: DeviceId, out: Out) {
     let Some(node) = core_host::node() else { return };
+    match &out {
+        Out::Event(Event::Posted(alert)) => crate::iphone_texts::notified(&phone, &alert.app),
+        Out::Event(Event::Call(call)) => {
+            if call.stage == CallStage::Ended {
+                crate::iphone_texts::call_ended(phone);
+            }
+            let known = bridges().get(&phone).is_some_and(|b| b.has_told(call));
+            if !known && crate::iphone_calls::has_line(&phone) {
+                return;
+            }
+        }
+        _ => {}
+    }
     let shows = matches!(out, Out::Status(_) | Out::Event(Event::Parts(_) | Event::Battery(_)));
     if let Out::Status(status) = &out {
         tracing::info!(phone = %phone.short(), ?status, "iPhone over Bluetooth");
@@ -352,6 +391,8 @@ fn set_up(phone: DeviceId, address: &str, name: &str) {
     };
     stop(old);
     save();
+    crate::iphone_texts::belongs_to(phone, address);
+    crate::iphone_calls::belongs_to(phone, address);
     run(phone);
 }
 
@@ -359,6 +400,8 @@ fn set_up(phone: DeviceId, address: &str, name: &str) {
 /// settings stays: it may be used for something else.
 pub fn remove(phone: DeviceId) {
     let Some(mut old) = bridges().remove(&phone) else { return };
+    crate::iphone_texts::set(phone, false);
+    crate::iphone_calls::set(phone, false);
     if let Some(node) = core_host::node() {
         old.clear(phone, &node);
     }
@@ -378,6 +421,8 @@ fn stop(old: Vec<Bridge>) {
 /// Tries again at once: the user asked, or this PC woke up.
 pub fn refresh() {
     bridges().values().filter_map(|b| b.handle.as_ref()).for_each(Handle::refresh);
+    crate::iphone_texts::refresh();
+    crate::iphone_calls::refresh();
 }
 
 /// Whether the phone at this Bluetooth address (as a number) has a bridge. Such
@@ -394,7 +439,17 @@ pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
     let Some(bridge) = bridges().remove(&old) else { return false };
     let (address, name) = (bridge.saved.address.clone(), bridge.saved.name.clone());
     stop(vec![bridge]);
+    let texts = crate::iphone_texts::view(&old).is_some();
+    let calls = crate::iphone_calls::view(&old).is_some();
+    crate::iphone_texts::set(old, false);
+    crate::iphone_calls::set(old, false);
     set_up(new, &address, &name);
+    if texts {
+        crate::iphone_texts::set(new, true);
+    }
+    if calls {
+        crate::iphone_calls::set(new, true);
+    }
     true
 }
 
@@ -412,6 +467,9 @@ struct Hand;
 
 impl nectarlink_core::iphone_bridge::IphoneBridge for Hand {
     fn run(&self, phone: DeviceId, command: BridgeCommand) -> oneshot::Receiver<Result<(), Error>> {
+        if let Some(hears) = crate::iphone_calls::run(phone, &command) {
+            return hears;
+        }
         let (said, hears) = oneshot::channel();
         let clearing = matches!(command, BridgeCommand::Dismiss(_));
         let all = bridges();
@@ -478,5 +536,10 @@ pub fn view(phone: DeviceId) -> Option<serde_json::Value> {
         "heard": parts.heard,
         "worked": bridge.saved.worked.notifications,
         "level": bridge.battery,
+        // Texts, contacts and recent calls; null while that's off.
+        "texts": crate::iphone_texts::view(&phone),
+        // Calls through this PC, where it can; null while that's off.
+        "canCall": crate::iphone_calls::SUPPORTED,
+        "calls": crate::iphone_calls::view(&phone),
     }))
 }
