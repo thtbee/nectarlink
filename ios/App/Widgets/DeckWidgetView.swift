@@ -11,10 +11,21 @@ struct DeckWidgetView: View {
     let entry: DeckEntry
     let family: WidgetFamily
     @Environment(\.nlTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if family == .accessoryCircular { circular } else { board }
+        Group {
+            if family == .accessoryCircular { circular } else { board }
+        }
+        .widgetTextSize()
     }
+
+    /// The wide widget has room for two rows with names, and for the line above them only at the
+    /// usual text sizes. Larger ones do without that line, or without the names while it says
+    /// why a tap didn't work.
+    private var isTight: Bool { family == .systemMedium && typeSize > .large }
+    private var showsHeader: Bool { !isTight || entry.note != nil }
+    private var showsLabels: Bool { family != .systemSmall && !(isTight && entry.note != nil) }
 
     private var columns: Int { family == .systemSmall ? 2 : 4 }
 
@@ -34,11 +45,11 @@ struct DeckWidgetView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: NLSpace.xs) {
-                header
+                if showsHeader { header }
                 VStack(spacing: NLSpace.xs) {
                     ForEach(rows, id: \.first?.id) { row in
                         HStack(spacing: NLSpace.xs) {
-                            ForEach(row) { DeckWidgetTile(tile: $0, showsLabel: family != .systemSmall) }
+                            ForEach(row) { DeckWidgetTile(tile: $0, showsLabel: showsLabels) }
                             // A last row that isn't full keeps its tiles as wide as the others.
                             ForEach(row.count..<columns, id: \.self) { _ in Color.clear.accessibilityHidden(true) }
                         }
@@ -112,7 +123,7 @@ private struct DeckWidgetTile: View {
                     Text(verbatim: tile.label)
                         .font(.caption2)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.65)
                 }
             }
             .padding(.horizontal, 4)

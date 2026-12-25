@@ -21,6 +21,12 @@ struct WidgetGallery: View {
         PCEntry(date: .now, pc: WidgetSamples.pc.pc, note: "Studio PC didn't answer.")
     }
 
+    private var failed: DeckEntry {
+        var entry = WidgetSamples.deck(8)
+        entry.note = "Studio PC didn't answer."
+        return entry
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
@@ -30,6 +36,12 @@ struct WidgetGallery: View {
                 }
                 home(338, 158) { PCWidgetView(entry: tired, family: .systemMedium) }
                 home(338, 158) { DeckWidgetView(entry: WidgetSamples.deck(8), family: .systemMedium) }
+                    .named("widget.deck.wide")
+                // On the smallest iPhones, and right after a tap that didn't work.
+                home(292, 141) { DeckWidgetView(entry: WidgetSamples.deck(8), family: .systemMedium) }
+                    .named("widget.deck.narrow")
+                home(292, 141) { DeckWidgetView(entry: failed, family: .systemMedium) }
+                    .named("widget.deck.note")
                 HStack(spacing: 20) {
                     home(158, 158) { PCWidgetView(entry: PCEntry(date: .now), family: .systemSmall) }
                     lock(76, 76) { PCWidgetView(entry: WidgetSamples.pc, family: .accessoryCircular) }
@@ -73,6 +85,13 @@ struct WidgetGallery: View {
         var body: some View {
             content.padding(inset).background(theme.colors.page)
         }
+    }
+}
+
+private extension View {
+    /// For a test that looks whether everything is inside.
+    func named(_ name: String) -> some View {
+        accessibilityElement(children: .contain).accessibilityIdentifier(name)
     }
 }
 #endif

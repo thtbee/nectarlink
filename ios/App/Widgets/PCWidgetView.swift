@@ -14,6 +14,12 @@ struct SeenText: View {
     }
 }
 
+extension View {
+    /// A widget can't grow with its text, so the text stops where words would be cut. VoiceOver
+    /// says everything at any size.
+    func widgetTextSize() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
+}
+
 /// A PC on the Home Screen and the Lock Screen.
 struct PCWidgetView: View {
     let entry: PCEntry
@@ -21,13 +27,16 @@ struct PCWidgetView: View {
     @Environment(\.nlTheme) private var theme
 
     var body: some View {
-        switch family {
-        case .accessoryInline: inline
-        case .accessoryCircular: circular
-        case .accessoryRectangular: rectangular
-        case .systemMedium: medium
-        default: small
+        Group {
+            switch family {
+            case .accessoryInline: inline
+            case .accessoryCircular: circular
+            case .accessoryRectangular: rectangular
+            case .systemMedium: medium
+            default: small
+            }
         }
+        .widgetTextSize()
     }
 
     // MARK: Home Screen
