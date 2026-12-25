@@ -69,6 +69,7 @@ screenshot on both sides, and send a report from **Settings › Report a problem
 | 4.9 | On the PC choose **Take photo**, then **Scan document**, with NectarLink open, and once with a page of it open that would be closed | The camera opens within 2 seconds, or a line asks first. The picture is upright and pasted on the PC. Cancel tells the PC |
 | 4.10 | Open **PC files**, look at a photo and a video, download a large file | Without the PC's switches it says which two to turn on. The video plays, and the download is in Received files |
 | 4.11 | On the PC's page on the iPhone turn on **Folders on this iPhone**. Under Files and history share a folder of iCloud Drive. Open both in the PC's Files view: open, save, rename, delete | It all happens on the iPhone too. What's deleted is under Recently Deleted in the Files app, or the PC asked first. After restarting the iPhone the folder is still shared. After you stop sharing it, the PC can't open it any more |
+| 4.12 | Lock the rotation in Control Center. Lay the iPhone on its side and open the webcam, Deck and the desk clock | They stay upright. Without the lock they lie as the iPhone does, also when they are what the app opens with |
 
 ## 5. Over Bluetooth (an evening)
 
