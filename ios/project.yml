@@ -87,10 +87,10 @@ targets:
           UIColorName: LaunchBackground
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
+        # Only how the app starts. The pages that turn allow more while they show (ScreenTurning.swift).
+        # With the sides in here too, iOS starts the app on its side and thinks the page lies that way,
+        # while it stands upright.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # The link in a PC's pairing code.
         CFBundleURLTypes:
           - CFBundleURLName: app.nectarlink.pair

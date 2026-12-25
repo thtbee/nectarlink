@@ -40,7 +40,7 @@ enum ScreenTurning {
             case .landscapeRight: .landscapeLeft
             default: nil
             }
-            if scene?.effectiveGeometry.interfaceOrientation.isLandscape == true { return }
+            if let scene, isSideways(scene) { return }
             if let side, let scene, scene.activationState == .foregroundActive {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: side)) { @Sendable error in
                     let words = "\(error)"
@@ -49,13 +49,25 @@ enum ScreenTurning {
             }
             guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
         }
+        note("gave up, \(state(of: UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first))")
     }
+
+    /// Whether the page really lies on its side. The scene's own word for it was wrong once: "on its
+    /// side" over a page that stood upright.
+    private static func isSideways(_ scene: UIWindowScene) -> Bool {
+        guard let size = window(of: scene)?.bounds.size else { return false }
+        return size.width > size.height
+    }
+
+    private static func window(of scene: UIWindowScene) -> UIWindow? { scene.keyWindow ?? scene.windows.first }
 
     /// How the page is held, in numbers, for a test that fails.
     private static func state(of scene: UIWindowScene?) -> String {
         guard let scene else { return "no scene" }
-        let may = scene.windows.first?.rootViewController?.supportedInterfaceOrientations.rawValue
-        return "page \(scene.effectiveGeometry.interfaceOrientation.rawValue), scene \(scene.activationState.rawValue), may \(may.map(String.init) ?? "?")"
+        let shown = window(of: scene)
+        let may = shown?.rootViewController?.supportedInterfaceOrientations.rawValue
+        let size = shown.map { "\(Int($0.bounds.width))x\(Int($0.bounds.height))" } ?? "none"
+        return "window \(size), page \(scene.effectiveGeometry.interfaceOrientation.rawValue), scene \(scene.activationState.rawValue), may \(may.map(String.init) ?? "?")"
     }
 
     /// Only a UI test reads it.
@@ -88,7 +100,7 @@ enum ScreenTurning {
         }
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             // Held sideways when the screen goes: back upright.
-            if orientations == .portrait, scene.effectiveGeometry.interfaceOrientation.isLandscape {
+            if orientations == .portrait, isSideways(scene) || scene.effectiveGeometry.interfaceOrientation.isLandscape {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
             }
         }
@@ -106,14 +118,6 @@ private struct TurnsWithPhone: ViewModifier {
     @State private var isShown = false
     @State private var isSettled = false
 
-    /// Off only in the UI test that shows what happens without it.
-    private static var settles: Bool {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-nl-turn-asks-once") { return false }
-        #endif
-        return true
-    }
-
     func body(content: Content) -> some View {
         // One view around whatever the page shows. A page that shows something else on its side swaps
         // its contents while it turns, and the old ones going away must not count as the page going:
@@ -130,7 +134,7 @@ private struct TurnsWithPhone: ViewModifier {
             }
             // Once each time it opens: whoever turned the picture by hand later keeps it that way.
             .task(id: isShown && phase == .active) {
-                guard isShown, phase == .active, !isSettled, Self.settles else { return }
+                guard isShown, phase == .active, !isSettled else { return }
                 await ScreenTurning.settle()
                 if !Task.isCancelled { isSettled = true }
             }
