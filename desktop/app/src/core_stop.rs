@@ -192,6 +192,9 @@ pub fn watch(data_dir: PathBuf, started: Started, reopened: Option<Why>) {
     match spawned {
         Ok(thread) => {
             let _ = WATCHER.set(thread.thread().clone());
+            // Re-signal in case `on_driver_panic`, `quitting`, or `interface_up`
+            // ran before `WATCHER` was populated.
+            wake();
         }
         Err(e) => tracing::warn!(error = %e, "NectarLink can't reopen itself if its core stops"),
     }
@@ -200,11 +203,24 @@ pub fn watch(data_dir: PathBuf, started: Started, reopened: Option<Why>) {
 /// The interface of a reopened copy is up: from now on it can say how its core
 /// started, on the thread that's there already.
 pub fn interface_up() {
-    INTERFACE_UP.store(true, Ordering::Release);
-    core_host::host().hub.subscribe(Changes::STATUS, || {
-        wake();
+    mark_interface_up(&INTERFACE_UP, &core_host::host().hub, wake);
+}
+
+fn mark_interface_up(
+    ready: &AtomicBool,
+    hub: &crate::state::Hub,
+    wake_watcher: impl Fn() + Send + Sync + 'static,
+) {
+    let wake_watcher = std::sync::Arc::new(wake_watcher);
+    let notify = std::sync::Arc::clone(&wake_watcher);
+    // Subscribe before publishing `ready` and waking so a status change neither
+    // lands before subscription nor leaves the watcher parked on an earlier one.
+    hub.subscribe(Changes::STATUS, move || {
+        notify();
         true
     });
+    ready.store(true, Ordering::Release);
+    wake_watcher();
 }
 
 /// How a reopened copy's core started.
@@ -267,25 +283,42 @@ fn next(stopped: bool, quitting: bool, asked: bool) -> Next {
 /// Waits until the core has stopped. In a copy opened by the one before, says
 /// that it reopened once its core is ready, and gives why it was opened and the
 /// error when the core won't start.
-fn wait_for_end(mut reopened: Option<Why>) -> Option<(Why, String)> {
+fn wait_for_end(reopened: Option<Why>) -> Option<(Why, String)> {
+    wait_for_end_with(
+        reopened,
+        &STOPPED,
+        &INTERFACE_UP,
+        || core_host::try_host()?.hub.read(|s| opened(s.status.as_ref())),
+        |why| {
+            if !quitting_now() {
+                announce(why);
+            }
+        },
+    )
+}
+
+fn wait_for_end_with(
+    mut reopened: Option<Why>,
+    stopped_flag: &AtomicBool,
+    interface_ready: &AtomicBool,
+    current_status: impl Fn() -> Option<Opened>,
+    mut on_ready: impl FnMut(Why),
+) -> Option<(Why, String)> {
     loop {
-        if stopped() {
+        if stopped_flag.load(Ordering::Acquire) {
             return None;
         }
-        let known = reopened.filter(|_| INTERFACE_UP.load(Ordering::Acquire)).and_then(|why| {
-            let how = core_host::try_host()?.hub.read(|s| opened(s.status.as_ref()))?;
-            Some((why, how))
-        });
+        let known = reopened
+            .filter(|_| interface_ready.load(Ordering::Acquire))
+            .and_then(|why| Some((why, current_status()?)));
         match known {
             Some((why, Opened::Ready)) => {
                 reopened = None;
-                if !quitting_now() {
-                    announce(why);
-                }
+                on_ready(why);
             }
             Some((why, Opened::Failed(error))) => {
                 // The same from here on as a core that stopped.
-                STOPPED.store(true, Ordering::Release);
+                stopped_flag.store(true, Ordering::Release);
                 return Some((why, error));
             }
             None => std::thread::park(),
@@ -759,5 +792,82 @@ mod tests {
         assert!(UI_WITHIN + RECORDINGS_WITHIN < QUIT_WITHIN);
         // And makes up its mind while this one still waits to hear it.
         assert!(crate::bootstrap::ANSWER_WITHIN * 2 < READY_WITHIN);
+    }
+
+    #[test]
+    fn interface_up_wakes_watcher_when_status_was_already_failed_or_ready() {
+        use std::sync::{Arc, mpsc};
+
+        // Case 1: CoreStatus::Failed was set before `interface_up` (e.g. `start_without_core`).
+        let stopped_flag = Arc::new(AtomicBool::new(false));
+        let ready_flag = Arc::new(AtomicBool::new(false));
+        let hub = crate::state::Hub::new();
+        hub.update(|s| {
+            s.status = Some(CoreStatus::Failed("no resources".into()));
+            Changes::STATUS
+        });
+        let (tx, rx) = mpsc::channel();
+        let watcher = std::thread::spawn({
+            let stopped_flag = Arc::clone(&stopped_flag);
+            let ready_flag = Arc::clone(&ready_flag);
+            let hub = Arc::clone(&hub);
+            move || {
+                let res = wait_for_end_with(
+                    Some(Why::Resources),
+                    &stopped_flag,
+                    &ready_flag,
+                    || hub.read(|s| opened(s.status.as_ref())),
+                    |_| {},
+                );
+                let _ = tx.send(res);
+            }
+        });
+        // Give the watcher a moment to park while `ready_flag` is still false.
+        std::thread::sleep(Duration::from_millis(20));
+        let handle = watcher.thread().clone();
+        mark_interface_up(&ready_flag, &hub, move || handle.unpark());
+        let outcome = rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("interface_up must wake watcher when Failed was set beforehand");
+        assert_eq!(outcome, Some((Why::Resources, "no resources".into())));
+        assert!(stopped_flag.load(Ordering::Acquire));
+        watcher.join().unwrap();
+
+        // Case 2: CoreStatus::Ready was set before `interface_up`.
+        let stopped_flag = Arc::new(AtomicBool::new(false));
+        let ready_flag = Arc::new(AtomicBool::new(false));
+        let hub = crate::state::Hub::new();
+        hub.update(|s| {
+            s.status =
+                Some(CoreStatus::Ready { device_id: nectarlink_core::DeviceId([2; 32]), name: "PC".into() });
+            Changes::STATUS
+        });
+        let (announced_tx, announced_rx) = mpsc::channel();
+        let watcher = std::thread::spawn({
+            let stopped_flag = Arc::clone(&stopped_flag);
+            let ready_flag = Arc::clone(&ready_flag);
+            let hub = Arc::clone(&hub);
+            move || {
+                wait_for_end_with(
+                    Some(Why::Other),
+                    &stopped_flag,
+                    &ready_flag,
+                    || hub.read(|s| opened(s.status.as_ref())),
+                    |why| {
+                        let _ = announced_tx.send(why);
+                    },
+                )
+            }
+        });
+        std::thread::sleep(Duration::from_millis(20));
+        let handle = watcher.thread().clone();
+        mark_interface_up(&ready_flag, &hub, move || handle.unpark());
+        let why = announced_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("interface_up must wake watcher when Ready was set beforehand");
+        assert_eq!(why, Why::Other);
+        stopped_flag.store(true, Ordering::Release);
+        watcher.thread().unpark();
+        assert_eq!(watcher.join().unwrap(), None);
     }
 }
