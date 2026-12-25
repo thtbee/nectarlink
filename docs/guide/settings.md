@@ -691,8 +691,28 @@ Live banners and incoming requests always show above the cards. Setup cards sit 
 | **Caches › Photo thumbnails and camera cache** | **Clear** | Temporary photos and scans, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
 | **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, Desk clock tasks, transfer records and caches on this phone. Your paired devices and settings stay. |
+| **Settings file › Export settings**, **Import settings** | **Export**, **Import** | [This phone's settings to a file, or another phone's from one](#settings-file-on-the-phone). |
 | **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; in the Google Play build too until you switch it on, here or on setup's last page) | As on the PC. |
 | **Privacy › Privacy policy** *(Play)* | | Opens nectarlink.org/privacy. |
+
+#### Settings file on the phone
+
+To set up another phone the same way, tap **Export** in **Settings › Storage and privacy › Settings file** and pick where the small JSON file goes. Get the file to the other phone and tap **Import** there. It says how many settings change and what it leaves out, and asks before it changes anything. If the Timeline would then keep things for less time than now, it says so first. If NectarLink closes halfway, it finishes the import the next time it starts.
+
+For several phones, send the file from a PC they're all paired with: **Send file** on the PC, then tap the notification on each phone and pick **NectarLink**. The phone asks first there too.
+
+The file has:
+
+- the theme, colors, language and Home's layout
+- the clipboard, notification, screen, touchpad, stylus, controller and sound settings
+- how the phone connects and when it looks for your PCs, background and battery settings, and charging limits
+- the Desk clock's look (not its tasks), how long the Timeline is kept, and the update settings
+
+A device's own switches stay with that device. Two things go in as what a new one starts with: Home's layout, if all your PCs (or all your phones) have the same, and each switch on a PC's page that's off for all your PCs, which then starts off for PCs you pair later on the other phone. PCs already paired there keep their switches; one without a Home layout of its own takes the new one. Turn a switch back on for any PC on its page.
+
+Import never turns these on, and names them so you can: **Sync copied passwords**, **Open files shared from the PC**, **LocalSend**, **Send a daily count**, and any switch that starts off for new PCs. It also names what the phone can't do, such as **90** fps on a 60 Hz screen, and leaves that as it is.
+
+These are never in the file, and are skipped if someone puts them there: the phone's name, identity and keys, paired devices, tokens, Android's permissions, folders and files, the ring sound, histories, Desk clock tasks, relay servers, known networks, **USB only**, away limits, banking apps, Assist and Elevated, and the switches for unlocking a PC, File Explorer, backups, managing apps, controlling the phone and starting the camera without asking. A file from a newer NectarLink isn't imported: update NectarLink first. The PC app has [a settings file of its own](#settings-file), and neither app imports the other's.
 
 ### Help and about
 

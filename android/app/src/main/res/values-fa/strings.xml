@@ -2331,4 +2331,30 @@
     <string name="backup_pc_toggle_hint">به‌طور پیش‌فرض خاموش است. به این کامپیوتر اجازه می‌دهد نسخه‌ای رمزنگاری‌شده از پیامک‌ها، پیام‌های تصویری و سابقه تماس‌هایتان نگه دارد. فقط می‌خواند: چیزی روی این گوشی عوض نمی‌شود.</string>
     <string name="backup_contacts_pc_toggle">پشتیبان‌گیری از مخاطبین روی این کامپیوتر</string>
     <string name="backup_contacts_pc_toggle_hint">به‌طور پیش‌فرض خاموش است. به این کامپیوتر اجازه می‌دهد مخاطبینتان را در یک فایل vCard نگه دارد که رمزنگاری نشده است. فقط می‌خواند: چیزی روی این گوشی عوض نمی‌شود.</string>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">فایل تنظیمات</string>
+    <string name="settings_export">خروجی گرفتن از تنظیمات</string>
+    <string name="settings_export_hint">تنظیمات این گوشی را برای گوشی دیگری در فایلی ذخیره کنید.</string>
+    <string name="settings_export_action">خروجی گرفتن</string>
+    <string name="settings_import">وارد کردن تنظیمات</string>
+    <string name="settings_import_hint">تنظیمات گوشی دیگری را بیاورید. پیش از هر تغییری از شما می‌پرسد.</string>
+    <string name="settings_import_action">وارد کردن</string>
+    <string name="settings_import_ask">تنظیمات وارد شود؟</string>
+    <string name="settings_import_cant">این تنظیمات را نمی‌شود وارد کرد</string>
+    <string name="settings_import_changes">تنظیم‌هایی که عوض می‌شوند: %1$d. بقیه همان‌طور می‌مانند.</string>
+    <string name="settings_import_same">چیزی برای تغییر نیست.</string>
+    <string name="settings_import_timeline">مدت نگه‌داری Timeline از این پس: %1$s. موردهای قدیمی‌تر حذف می‌شوند.</string>
+    <string name="settings_import_by_hand">کنار گذاشته‌شده، اگر می‌خواهید خودتان روشن کنید: %1$s</string>
+    <string name="settings_import_not_here">در این گوشی در دسترس نیست: %1$s</string>
+    <string name="settings_import_unknown">ناشناخته برای این نسخه: %1$d</string>
+    <string name="settings_import_never">دستگاه‌های جفت‌شده، کلیدها، مجوزها و پوشه‌ها هرگز در فایل تنظیمات نیستند.</string>
+    <string name="settings_import_close">بستن</string>
+    <string name="settings_exported">تنظیمات در فایل ذخیره شد.</string>
+    <string name="settings_export_failed">تنظیمات ذخیره نشد.</string>
+    <string name="settings_imported">تنظیمات وارد شد.</string>
+    <string name="settings_import_failed">تنظیمات وارد نشد. چیزی عوض نشد.</string>
+    <string name="settings_file_unreadable">این فایل خوانده نشد.</string>
+    <string name="settings_file_wrong">این فایل تنظیمات NectarLink نیست.</string>
+    <string name="settings_file_newer">این تنظیمات از NectarLink جدیدتری است. برای وارد کردنشان، NectarLink را به‌روز کنید.</string>
+    <string name="settings_file_from_pc">این‌ها تنظیمات کامپیوتر است. به‌جایش از یک گوشی فایل بگیرید.</string>
 </resources>

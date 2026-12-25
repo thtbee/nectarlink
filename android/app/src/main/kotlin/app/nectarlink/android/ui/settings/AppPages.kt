@@ -411,7 +411,7 @@ private fun SettingsCardScope.HomeCardColorRow(seed: String?, onSelect: (String?
 
 /**
  * Storage and privacy: the histories and how long they're kept, the caches with their
- * Clear buttons, and what NectarLink sends (the daily count, the privacy policy on Play).
+ * Clear buttons, the settings file, and what NectarLink sends (the daily count, the privacy policy on Play).
  */
 @Composable
 internal fun StoragePage(env: SettingsEnv) {
@@ -542,6 +542,7 @@ internal fun StoragePage(env: SettingsEnv) {
             onClick = env.askClearEverything,
         )
     }
+    SettingsFileGroup(state)
     SettingsGroup(stringResource(R.string.settings_group_privacy)) {
         var daily by remember { mutableStateOf(app.nectarlink.android.diag.Reports.dailyCountOn(context)) }
         SwitchRow(

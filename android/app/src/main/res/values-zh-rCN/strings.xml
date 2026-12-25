@@ -2336,4 +2336,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">一次最多可以选择 %1$d 个文件。请分成较小的批次发送，或发送文件夹。</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">设置文件</string>
+    <string name="settings_export">导出设置</string>
+    <string name="settings_export_hint">将此手机的设置保存到文件，供另一部手机使用。</string>
+    <string name="settings_export_action">导出</string>
+    <string name="settings_import">导入设置</string>
+    <string name="settings_import_hint">导入另一部手机的设置。更改前会先询问你。</string>
+    <string name="settings_import_action">导入</string>
+    <string name="settings_import_ask">要导入设置吗？</string>
+    <string name="settings_import_cant">无法导入这些设置</string>
+    <string name="settings_import_changes">将更改的设置：%1$d 项。其余保持不变。</string>
+    <string name="settings_import_same">没有需要更改的设置。</string>
+    <string name="settings_import_timeline">Timeline 之后的保留时间：%1$s。更早的条目会被删除。</string>
+    <string name="settings_import_by_hand">已略过，需要时请自行开启：%1$s</string>
+    <string name="settings_import_not_here">此手机不支持：%1$s</string>
+    <string name="settings_import_unknown">此版本无法识别：%1$d 项</string>
+    <string name="settings_import_never">已配对的设备、密钥、权限和文件夹绝不会写入设置文件。</string>
+    <string name="settings_import_close">关闭</string>
+    <string name="settings_exported">设置已保存到文件。</string>
+    <string name="settings_export_failed">无法保存设置。</string>
+    <string name="settings_imported">设置已导入。</string>
+    <string name="settings_import_failed">无法导入设置。未做任何更改。</string>
+    <string name="settings_file_unreadable">无法读取此文件。</string>
+    <string name="settings_file_wrong">这不是 NectarLink 设置文件。</string>
+    <string name="settings_file_newer">这些设置来自更新版本的 NectarLink。请更新 NectarLink 后再导入。</string>
+    <string name="settings_file_from_pc">这是电脑的设置。请改用从手机导出的文件。</string>
 </resources>

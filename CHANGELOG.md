@@ -29,6 +29,12 @@ change things that need a step from you, and its notes say so.
   phones** in the Apps page's **More** menu. Off by default. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
+- **Copy the phone app's settings to another phone.** **Settings › Storage and privacy › Settings file**
+  saves them to a small file, and **Import** on the other phone says what changes and asks first. For
+  several phones, send the file from your PC and open it with NectarLink on each. Paired devices, keys,
+  permissions and folders never go in it, and an import never turns on password copying, file access or
+  unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
+  ([#1709](https://github.com/thtbee/nectarlink/issues/1709)).
 - **See the battery of every connected device** on its sidebar button and in the tray. Turn it off in
   **Settings › Appearance**. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1019](https://github.com/thtbee/nectarlink/issues/1019)) and to

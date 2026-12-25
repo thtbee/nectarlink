@@ -2395,4 +2395,30 @@
         <item quantity="many">الحد الأقصى للملفات التي يمكنك اختيارها دفعة واحدة: %1$d. أرسلها في مجموعات أصغر، أو أرسل مجلدًا بدلًا من ذلك.</item>
         <item quantity="other">الحد الأقصى للملفات التي يمكنك اختيارها دفعة واحدة: %1$d. أرسلها في مجموعات أصغر، أو أرسل مجلدًا بدلًا من ذلك.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">ملف الإعدادات</string>
+    <string name="settings_export">تصدير الإعدادات</string>
+    <string name="settings_export_hint">احفظ إعدادات هذا الهاتف في ملف، لهاتف آخر.</string>
+    <string name="settings_export_action">تصدير</string>
+    <string name="settings_import">استيراد الإعدادات</string>
+    <string name="settings_import_hint">استورد إعدادات هاتف آخر. ستُسأل قبل تغيير أي شيء.</string>
+    <string name="settings_import_action">استيراد</string>
+    <string name="settings_import_ask">استيراد الإعدادات؟</string>
+    <string name="settings_import_cant">لا يمكن استيراد هذه الإعدادات</string>
+    <string name="settings_import_changes">الإعدادات التي يغيّرها: %1$d. يبقى الباقي كما هو.</string>
+    <string name="settings_import_same">لا يوجد ما يتغيّر.</string>
+    <string name="settings_import_timeline">مدة الاحتفاظ بـ Timeline بعد ذلك: %1$s. تُحذف الإدخالات الأقدم.</string>
+    <string name="settings_import_by_hand">مُستبعد، شغّله بنفسك إن أردت: %1$s</string>
+    <string name="settings_import_not_here">غير متاح على هذا الهاتف: %1$s</string>
+    <string name="settings_import_unknown">غير معروف لهذا الإصدار: %1$d</string>
+    <string name="settings_import_never">لا يحتوي ملف الإعدادات أبدًا على الأجهزة المقترنة أو المفاتيح أو الأذونات أو المجلدات.</string>
+    <string name="settings_import_close">إغلاق</string>
+    <string name="settings_exported">تم حفظ الإعدادات في ملف.</string>
+    <string name="settings_export_failed">تعذر حفظ الإعدادات.</string>
+    <string name="settings_imported">تم استيراد الإعدادات.</string>
+    <string name="settings_import_failed">تعذر استيراد الإعدادات. لم يتغيّر شيء.</string>
+    <string name="settings_file_unreadable">تعذرت قراءة هذا الملف.</string>
+    <string name="settings_file_wrong">هذا ليس ملف إعدادات NectarLink.</string>
+    <string name="settings_file_newer">هذه الإعدادات من إصدار أحدث من NectarLink. حدّث NectarLink لاستيرادها.</string>
+    <string name="settings_file_from_pc">هذه إعدادات كمبيوتر. صدّر ملفًا من هاتف بدلًا من ذلك.</string>
 </resources>

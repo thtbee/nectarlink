@@ -27,6 +27,8 @@ missing.
   可在所有手机上同时隐藏同一个应用
 - The same pinned apps on all your phones
   可让所有手机固定相同的应用，顺序也一致
+- Copy the phone app's settings to another phone
+  可将手机应用的设置复制到另一部手机
 - See the battery of every connected device
   可查看每台已连接设备的电量
 - Back up a phone's contacts

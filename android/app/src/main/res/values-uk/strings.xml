@@ -2512,4 +2512,30 @@
         <item quantity="many">За раз можна вибрати до %1$d файлів. Надішліть їх меншими частинами або надішліть папку.</item>
         <item quantity="other">За раз можна вибрати до %1$d файлу. Надішліть їх меншими частинами або надішліть папку.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Файл налаштувань</string>
+    <string name="settings_export">Експорт налаштувань</string>
+    <string name="settings_export_hint">Збережіть налаштування цього телефона у файл для іншого телефона.</string>
+    <string name="settings_export_action">Експорт</string>
+    <string name="settings_import">Імпорт налаштувань</string>
+    <string name="settings_import_hint">Перенесіть налаштування з іншого телефона. Перед змінами з\'явиться запитання.</string>
+    <string name="settings_import_action">Імпорт</string>
+    <string name="settings_import_ask">Імпортувати налаштування?</string>
+    <string name="settings_import_cant">Ці налаштування не можна імпортувати</string>
+    <string name="settings_import_changes">Зміниться налаштувань: %1$d. Решта залишиться як є.</string>
+    <string name="settings_import_same">Немає що змінювати.</string>
+    <string name="settings_import_timeline">Термін зберігання Timeline: %1$s. Старіші записи видаляються.</string>
+    <string name="settings_import_by_hand">Пропущено, за бажання увімкніть самі: %1$s</string>
+    <string name="settings_import_not_here">Недоступно на цьому телефоні: %1$s</string>
+    <string name="settings_import_unknown">Невідомо цій версії: %1$d</string>
+    <string name="settings_import_never">Спарені пристрої, ключі, дозволи й папки ніколи не потрапляють у файл налаштувань.</string>
+    <string name="settings_import_close">Закрити</string>
+    <string name="settings_exported">Налаштування збережено у файл.</string>
+    <string name="settings_export_failed">Не вдалося зберегти налаштування.</string>
+    <string name="settings_imported">Налаштування імпортовано.</string>
+    <string name="settings_import_failed">Не вдалося імпортувати налаштування. Нічого не змінилося.</string>
+    <string name="settings_file_unreadable">Не вдалося прочитати цей файл.</string>
+    <string name="settings_file_wrong">Це не файл налаштувань NectarLink.</string>
+    <string name="settings_file_newer">Ці налаштування з новішої версії NectarLink. Оновіть NectarLink, щоб імпортувати їх.</string>
+    <string name="settings_file_from_pc">Це налаштування ПК. Експортуйте файл із телефона.</string>
 </resources>

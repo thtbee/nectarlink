@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import app.nectarlink.android.settings.CopiedSettings
+import app.nectarlink.android.settings.SettingsImport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -160,6 +162,18 @@ class AppUpdaterFlowTest {
         updater.updateIfDue()
         assertTrue(system.installed.single().contentEquals(apk))
         assertTrue(updater.state.value is AppUpdater.State.Installing)
+    }
+
+    /** An import saves the update choices where this reads them ([CopiedSettings]). */
+    @Test
+    fun `the update choices of an import are taken`() = run {
+        assertTrue(updater.autoCheck.value && updater.autoInstall.value)
+        val imported = mapOf("updates.check" to false, "updates.install" to false, "updates.channel" to "nightly")
+            .mapKeys { checkNotNull(CopiedSettings.byKey(it.key)) }
+        assertTrue(SettingsImport.begin(app, imported))
+        updater.settingsImported()
+        assertFalse(updater.autoCheck.value || updater.autoInstall.value)
+        assertEquals(AppUpdater.Channel.Nightly, updater.channel.value)
     }
 
     @Test

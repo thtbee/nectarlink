@@ -2347,4 +2347,30 @@
         <item quantity="many">Vous pouvez choisir jusqu\'à %1$d fichiers à la fois. Envoyez-les en plus petits groupes, ou envoyez plutôt un dossier.</item>
         <item quantity="other">Vous pouvez choisir jusqu\'à %1$d fichiers à la fois. Envoyez-les en plus petits groupes, ou envoyez plutôt un dossier.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Fichier de paramètres</string>
+    <string name="settings_export">Exporter les paramètres</string>
+    <string name="settings_export_hint">Enregistrez les paramètres de ce téléphone dans un fichier, pour un autre téléphone.</string>
+    <string name="settings_export_action">Exporter</string>
+    <string name="settings_import">Importer des paramètres</string>
+    <string name="settings_import_hint">Reprenez les paramètres d\'un autre téléphone. Rien ne change sans votre accord.</string>
+    <string name="settings_import_action">Importer</string>
+    <string name="settings_import_ask">Importer les paramètres ?</string>
+    <string name="settings_import_cant">Impossible d\'importer ces paramètres</string>
+    <string name="settings_import_changes">Paramètres modifiés : %1$d. Les autres restent inchangés.</string>
+    <string name="settings_import_same">Il n\'y a rien à modifier.</string>
+    <string name="settings_import_timeline">Durée de conservation de la Timeline : %1$s. Les éléments plus anciens sont supprimés.</string>
+    <string name="settings_import_by_hand">Ignorés, à activer vous-même si vous le souhaitez : %1$s</string>
+    <string name="settings_import_not_here">Non disponibles sur ce téléphone : %1$s</string>
+    <string name="settings_import_unknown">Inconnus de cette version : %1$d</string>
+    <string name="settings_import_never">Les appareils associés, les clés, les autorisations et les dossiers ne sont jamais dans un fichier de paramètres.</string>
+    <string name="settings_import_close">Fermer</string>
+    <string name="settings_exported">Paramètres enregistrés dans un fichier.</string>
+    <string name="settings_export_failed">Impossible d\'enregistrer les paramètres.</string>
+    <string name="settings_imported">Paramètres importés.</string>
+    <string name="settings_import_failed">Impossible d\'importer les paramètres. Rien n\'a changé.</string>
+    <string name="settings_file_unreadable">Impossible de lire ce fichier.</string>
+    <string name="settings_file_wrong">Ce n\'est pas un fichier de paramètres NectarLink.</string>
+    <string name="settings_file_newer">Ces paramètres viennent d\'une version plus récente de NectarLink. Mettez NectarLink à jour pour les importer.</string>
+    <string name="settings_file_from_pc">Ce sont les paramètres d\'un PC. Exportez plutôt un fichier depuis un téléphone.</string>
 </resources>

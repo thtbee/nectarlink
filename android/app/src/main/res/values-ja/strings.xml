@@ -2463,4 +2463,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">一度に選べるファイルは %1$d 個までです。少しずつ分けて送信するか、フォルダーごと送信してください。</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">設定ファイル</string>
+    <string name="settings_export">設定を書き出す</string>
+    <string name="settings_export_hint">このスマートフォンの設定を、別のスマートフォン用にファイルへ保存します。</string>
+    <string name="settings_export_action">書き出す</string>
+    <string name="settings_import">設定を読み込む</string>
+    <string name="settings_import_hint">別のスマートフォンの設定を読み込みます。変更する前に確認します。</string>
+    <string name="settings_import_action">読み込む</string>
+    <string name="settings_import_ask">設定を読み込みますか？</string>
+    <string name="settings_import_cant">この設定は読み込めません</string>
+    <string name="settings_import_changes">変更される設定: %1$d。そのほかはそのままです。</string>
+    <string name="settings_import_same">変更するものはありません。</string>
+    <string name="settings_import_timeline">Timeline の保存期間: %1$s。それより古い項目は削除されます。</string>
+    <string name="settings_import_by_hand">除外（必要なら自分でオンにしてください）: %1$s</string>
+    <string name="settings_import_not_here">このスマートフォンでは使えません: %1$s</string>
+    <string name="settings_import_unknown">このバージョンにない項目: %1$d</string>
+    <string name="settings_import_never">ペアリング済みのデバイス、鍵、権限、フォルダーが設定ファイルに入ることはありません。</string>
+    <string name="settings_import_close">閉じる</string>
+    <string name="settings_exported">設定をファイルに保存しました。</string>
+    <string name="settings_export_failed">設定を保存できませんでした。</string>
+    <string name="settings_imported">設定を読み込みました。</string>
+    <string name="settings_import_failed">設定を読み込めませんでした。何も変更されていません。</string>
+    <string name="settings_file_unreadable">このファイルを読み込めませんでした。</string>
+    <string name="settings_file_wrong">これは NectarLink の設定ファイルではありません。</string>
+    <string name="settings_file_newer">この設定は新しいバージョンの NectarLink のものです。読み込むには NectarLink を更新してください。</string>
+    <string name="settings_file_from_pc">これは PC の設定です。スマートフォンで書き出したファイルを使ってください。</string>
 </resources>

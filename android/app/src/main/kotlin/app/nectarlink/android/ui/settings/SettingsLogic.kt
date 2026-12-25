@@ -238,6 +238,10 @@ internal fun settingsLinkFor(target: GuideHighlightTarget, row: String? = null, 
 internal fun awayLinkFor(pcId: String): SettingsLink =
     SettingsLink(SettingsPage.Sub(SettingsSub.AWAY, pcId), SettingRow.AWAY_NOTIFY.key)
 
+/** A settings file opened with NectarLink: the row that imports one. */
+internal fun importLink(): SettingsLink =
+    SettingsLink(SettingsPage.Section(SettingsSection.STORAGE), SettingRow.IMPORT_SETTINGS.key)
+
 /** An "update available" notification: Help and about, landed on the update card. */
 internal fun updateLink(): SettingsLink =
     SettingsLink(SettingsPage.Section(SettingsSection.HELP), SettingRow.UPDATE_CHECK.key)

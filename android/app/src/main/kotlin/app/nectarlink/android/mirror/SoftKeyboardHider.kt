@@ -20,8 +20,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * hides the keyboard while the accessibility service is connected.
  */
 object SoftKeyboardHider {
-    private const val PREFS = "soft_keyboard_hider"
-    private const val ENABLED = "enabled"
+    internal const val PREFS = "soft_keyboard_hider"
+    internal const val ENABLED = "enabled"
 
     private val lock = Any()
     private val main = Handler(Looper.getMainLooper())

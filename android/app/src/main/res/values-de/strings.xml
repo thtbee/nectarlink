@@ -2481,4 +2481,30 @@
         <item quantity="one">Du kannst %1$d Datei auf einmal auswählen. Sende sie in kleineren Gruppen oder sende stattdessen einen Ordner.</item>
         <item quantity="other">Du kannst bis zu %1$d Dateien auf einmal auswählen. Sende sie in kleineren Gruppen oder sende stattdessen einen Ordner.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Einstellungsdatei</string>
+    <string name="settings_export">Einstellungen exportieren</string>
+    <string name="settings_export_hint">Speichere die Einstellungen dieses Telefons in einer Datei, für ein anderes Telefon.</string>
+    <string name="settings_export_action">Exportieren</string>
+    <string name="settings_import">Einstellungen importieren</string>
+    <string name="settings_import_hint">Übernimm die Einstellungen eines anderen Telefons. Vor jeder Änderung wirst du gefragt.</string>
+    <string name="settings_import_action">Importieren</string>
+    <string name="settings_import_ask">Einstellungen importieren?</string>
+    <string name="settings_import_cant">Diese Einstellungen können nicht importiert werden</string>
+    <string name="settings_import_changes">Geänderte Einstellungen: %1$d. Der Rest bleibt, wie er ist.</string>
+    <string name="settings_import_same">Es gibt nichts zu ändern.</string>
+    <string name="settings_import_timeline">So lange wird die Timeline dann aufbewahrt: %1$s. Ältere Einträge werden gelöscht.</string>
+    <string name="settings_import_by_hand">Ausgelassen, schalte es bei Bedarf selbst ein: %1$s</string>
+    <string name="settings_import_not_here">Auf diesem Telefon nicht verfügbar: %1$s</string>
+    <string name="settings_import_unknown">Dieser Version nicht bekannt: %1$d</string>
+    <string name="settings_import_never">Gekoppelte Geräte, Schlüssel, Berechtigungen und Ordner stehen nie in einer Einstellungsdatei.</string>
+    <string name="settings_import_close">Schließen</string>
+    <string name="settings_exported">Einstellungen in einer Datei gespeichert.</string>
+    <string name="settings_export_failed">Die Einstellungen konnten nicht gespeichert werden.</string>
+    <string name="settings_imported">Einstellungen importiert.</string>
+    <string name="settings_import_failed">Die Einstellungen konnten nicht importiert werden. Nichts wurde geändert.</string>
+    <string name="settings_file_unreadable">Diese Datei konnte nicht gelesen werden.</string>
+    <string name="settings_file_wrong">Das ist keine NectarLink-Einstellungsdatei.</string>
+    <string name="settings_file_newer">Diese Einstellungen stammen aus einer neueren NectarLink-Version. Aktualisiere NectarLink, um sie zu importieren.</string>
+    <string name="settings_file_from_pc">Das sind die Einstellungen eines PCs. Exportiere stattdessen eine Datei auf einem Telefon.</string>
 </resources>

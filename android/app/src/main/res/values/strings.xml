@@ -2504,4 +2504,30 @@
     <string name="backup_pc_toggle_hint">Off by default. Lets this PC keep an encrypted copy of your texts, picture messages and call history. It only reads them: nothing on this phone changes.</string>
     <string name="backup_contacts_pc_toggle">Back up contacts on this PC</string>
     <string name="backup_contacts_pc_toggle_hint">Off by default. Lets this PC keep your contacts as a vCard file, which isn\'t encrypted. It only reads them: nothing on this phone changes.</string>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Settings file</string>
+    <string name="settings_export">Export settings</string>
+    <string name="settings_export_hint">Save this phone\'s settings to a file, for another phone.</string>
+    <string name="settings_export_action">Export</string>
+    <string name="settings_import">Import settings</string>
+    <string name="settings_import_hint">Bring in another phone\'s settings. It asks before it changes anything.</string>
+    <string name="settings_import_action">Import</string>
+    <string name="settings_import_ask">Import settings?</string>
+    <string name="settings_import_cant">Can\'t import these settings</string>
+    <string name="settings_import_changes">Settings it changes: %1$d. The rest stay as they are.</string>
+    <string name="settings_import_same">There\'s nothing to change.</string>
+    <string name="settings_import_timeline">How long the Timeline is kept then: %1$s. Older entries are deleted.</string>
+    <string name="settings_import_by_hand">Left out, turn on yourself if you want: %1$s</string>
+    <string name="settings_import_not_here">Not available on this phone: %1$s</string>
+    <string name="settings_import_unknown">Not known to this version: %1$d</string>
+    <string name="settings_import_never">Paired devices, keys, permissions and folders are never in a settings file.</string>
+    <string name="settings_import_close">Close</string>
+    <string name="settings_exported">Settings saved to a file.</string>
+    <string name="settings_export_failed">Couldn\'t save the settings.</string>
+    <string name="settings_imported">Settings imported.</string>
+    <string name="settings_import_failed">Couldn\'t import the settings. Nothing changed.</string>
+    <string name="settings_file_unreadable">Couldn\'t read this file.</string>
+    <string name="settings_file_wrong">This isn\'t a NectarLink settings file.</string>
+    <string name="settings_file_newer">These settings are from a newer NectarLink. Update NectarLink to import them.</string>
+    <string name="settings_file_from_pc">These are a PC\'s settings. Export a file from a phone instead.</string>
 </resources>

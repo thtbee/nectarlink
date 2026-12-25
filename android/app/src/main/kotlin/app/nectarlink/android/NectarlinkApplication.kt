@@ -68,6 +68,9 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         app.nectarlink.android.diag.Crashes.install(this)
         // Before the core starts: its network code reads the phone's DNS servers.
         app.nectarlink.android.core.AndroidContext.install(this)
+        // Before anything reads a setting: an import of another phone's, if the app stopped during it.
+        runCatching { app.nectarlink.android.settings.SettingsImport.resume(this) }
+            .onFailure { app.nectarlink.android.diag.Crashes.caught(this, "SettingsImport.resume", it) }
         // Before Elevated: it waits while paused for a banking app.
         if (BuildConfig.BANKING_PAUSE) {
             BankingPause.init(this)

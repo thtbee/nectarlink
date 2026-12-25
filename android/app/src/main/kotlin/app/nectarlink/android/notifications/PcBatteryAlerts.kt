@@ -30,8 +30,8 @@ import java.util.concurrent.ConcurrentHashMap
 object PcBatteryAlerts {
     internal const val CHANNEL = "pc_battery"
     private const val TAG = "pc_battery"
-    private const val PREFS = "device_battery_alerts"
-    private const val ON = "on"
+    internal const val PREFS = "device_battery_alerts"
+    internal const val ON = "on"
 
     private val on = MutableStateFlow(true)
     private var loaded = false

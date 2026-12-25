@@ -2480,4 +2480,30 @@
         <item quantity="one">Tek seferde en fazla %1$d dosya seçebilirsiniz. Daha küçük gruplar hâlinde gönderin veya bir klasör gönderin.</item>
         <item quantity="other">Tek seferde en fazla %1$d dosya seçebilirsiniz. Daha küçük gruplar hâlinde gönderin veya bir klasör gönderin.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Ayar dosyası</string>
+    <string name="settings_export">Ayarları dışa aktar</string>
+    <string name="settings_export_hint">Bu telefonun ayarlarını başka bir telefon için bir dosyaya kaydedin.</string>
+    <string name="settings_export_action">Dışa aktar</string>
+    <string name="settings_import">Ayarları içe aktar</string>
+    <string name="settings_import_hint">Başka bir telefonun ayarlarını alın. Bir şey değişmeden önce sorulur.</string>
+    <string name="settings_import_action">İçe aktar</string>
+    <string name="settings_import_ask">Ayarlar içe aktarılsın mı?</string>
+    <string name="settings_import_cant">Bu ayarlar içe aktarılamıyor</string>
+    <string name="settings_import_changes">Değişen ayarlar: %1$d. Diğerleri olduğu gibi kalır.</string>
+    <string name="settings_import_same">Değiştirilecek bir şey yok.</string>
+    <string name="settings_import_timeline">Timeline bundan sonra şu kadar saklanır: %1$s. Daha eski kayıtlar silinir.</string>
+    <string name="settings_import_by_hand">Dışarıda bırakılanlar, isterseniz kendiniz açın: %1$s</string>
+    <string name="settings_import_not_here">Bu telefonda kullanılamayanlar: %1$s</string>
+    <string name="settings_import_unknown">Bu sürümün tanımadıkları: %1$d</string>
+    <string name="settings_import_never">Eşleştirilmiş cihazlar, anahtarlar, izinler ve klasörler hiçbir zaman ayar dosyasında yer almaz.</string>
+    <string name="settings_import_close">Kapat</string>
+    <string name="settings_exported">Ayarlar bir dosyaya kaydedildi.</string>
+    <string name="settings_export_failed">Ayarlar kaydedilemedi.</string>
+    <string name="settings_imported">Ayarlar içe aktarıldı.</string>
+    <string name="settings_import_failed">Ayarlar içe aktarılamadı. Hiçbir şey değişmedi.</string>
+    <string name="settings_file_unreadable">Bu dosya okunamadı.</string>
+    <string name="settings_file_wrong">Bu bir NectarLink ayar dosyası değil.</string>
+    <string name="settings_file_newer">Bu ayarlar daha yeni bir NectarLink sürümünden. İçe aktarmak için NectarLink\'i güncelleyin.</string>
+    <string name="settings_file_from_pc">Bunlar bir bilgisayarın ayarları. Bunun yerine bir telefondan dosya dışa aktarın.</string>
 </resources>

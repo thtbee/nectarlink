@@ -36,6 +36,11 @@ import app.nectarlink.android.recorder.RecordingsStore
 import app.nectarlink.android.recorder.SavedRecording
 import app.nectarlink.android.service.ConnectionService
 import app.nectarlink.android.service.PcAutoStart
+import app.nectarlink.android.settings.CopiedSetting
+import app.nectarlink.android.settings.NewPcSwitches
+import app.nectarlink.android.settings.Place
+import app.nectarlink.android.settings.SettingsFile
+import app.nectarlink.android.settings.SettingsImport
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.mic.MicService
@@ -687,6 +692,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             withContext(dialing) { applyDialing() }
             moveKept(started)
+            finishSettingsImport(started)
+            settleNewPcs(started)
             val devices = runCatching { started.pairedDevices() }.getOrDefault(emptyList())
             val pcToggles = perPcToggles(started, devices.map { it.id })
             // Before the slower reading below: what the core tells of a device meanwhile needs it here.
@@ -1438,6 +1445,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 refreshNotificationAccess()
                 val added = event.device.id
                 launchEvent("DeviceAdded", Dispatchers.IO) {
+                    if (node?.let(::settleNewPcs) == true) refreshNotificationAccess()
                     val limits = node?.proximitySettings(added) ?: return@launchEvent
                     _state.update { it.withProximitySettings(added, limits) }
                 }
@@ -1471,7 +1479,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // screen" and a clipboard that isn't shared stay: they only ever ask more
                 // and send less. They go along to the new ID of a PC that was paired
                 // again, which is known before this event.
-                launchEvent("MoveKept", Dispatchers.IO) { node?.let(::moveKept) }
+                launchEvent("MoveKept", Dispatchers.IO) {
+                    node?.let {
+                        moveKept(it)
+                        settleNewPcs(it)
+                    }
+                }
                 app.nectarlink.android.mirror.AppManage.set(context, event.id, false)
                 launchEvent("DeviceRemoved", Dispatchers.Default) {
                     pcMedia.update(event.id, "", emptyList())
@@ -1799,6 +1812,66 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val newIds = replaced.associate { it.oldId to it.newId }
         app.nectarlink.android.mirror.MirrorAsk.move(context, newIds)
         app.nectarlink.android.clipboard.ClipboardPeers.move(context, newIds)
+    }
+
+    /**
+     * Gives a PC that was just paired the switches this phone starts one with
+     * ([NewPcSwitches]), and says whether that turned any off. Also at the start, in case the
+     * app stopped in between. Blocking.
+     */
+    private fun settleNewPcs(node: NectarlinkNode): Boolean {
+        val paired = runCatching { node.pairedDevices() }.getOrNull() ?: return false
+        val replaced = runCatching { node.replacedDevices() }.getOrDefault(emptyList()).associate { it.oldId to it.newId }
+        return NewPcSwitches.settle(context, paired.filterNot { it.toDevice().isAndroid }.map { it.id }, replaced) { pc, switch ->
+            node.setDeviceToggle(pc, switch, false)
+        }
+    }
+
+    /** Saves this phone's settings to the file at [uri] (#1709). */
+    fun exportSettings(uri: Uri) {
+        scope.launch(Dispatchers.IO) {
+            val saved = runCatching {
+                val text = SettingsFile.export(context, _state.value)
+                checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+            }.onFailure { Log.w(TAG, "can't export the settings: ${it.javaClass.simpleName}") }.isSuccess
+            _messages.tryEmit(context.getString(if (saved) R.string.settings_exported else R.string.settings_export_failed))
+        }
+    }
+
+    /**
+     * Puts another phone's settings to work here, as if each of [changes] had been changed in
+     * Settings. Once [SettingsImport.begin] has them they're all finished, at the next start
+     * if the app stops first.
+     */
+    internal fun importSettings(changes: Map<CopiedSetting, Any>) {
+        scope.launch(Dispatchers.IO) {
+            if (!SettingsImport.begin(context, changes)) {
+                _messages.tryEmit(context.getString(R.string.settings_import_failed))
+                return@launch
+            }
+            val application = context as app.nectarlink.android.NectarlinkApplication
+            withContext(Dispatchers.Main) {
+                for ((setting, value) in changes) {
+                    // It's saved: at worst it counts from the next start.
+                    runCatching { setting.after(application, value) }.onFailure { Log.w(TAG, "${setting.key} waits for the next start", it) }
+                }
+            }
+            startJob?.join()
+            node?.let(::finishSettingsImport)
+            clipboard.refreshClipboardHistory()
+            timeline.refresh()
+            syncLocalSendState()
+            _messages.tryEmit(context.getString(R.string.settings_imported))
+        }
+    }
+
+    /** The imported settings the core keeps. Blocking. */
+    private fun finishSettingsImport(node: NectarlinkNode) = SettingsImport.finishInCore(context) { place, value ->
+        when (place) {
+            Place.InCore.CLIPBOARD_HISTORY -> node.setClipboardHistoryEnabled(value as Boolean)
+            Place.InCore.TIMELINE_DAYS -> node.setTimelineRetention((value as Int).toUInt(), CoreTimeline.MAX_ENTRIES)
+            Place.InCore.LOCALSEND -> node.setLocalsendEnabled(value as Boolean)
+        }
     }
 
     private fun perPcToggles(node: NectarlinkNode, ids: List<String>): PerPcToggles {
@@ -3783,7 +3856,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     private companion object {
         /** The core's per-device switch for opening the links a device sends (`links`). */
-        const val LINKS_TOGGLE = "links"
+        const val LINKS_TOGGLE = NewPcSwitches.LINKS
 
         /** Offered while "Wake when PC is nearby" is set up (`nectarlink_core::beacon::WAKE`). */
         const val BEACON_WAKE = CapabilityIds.BEACON_WAKE

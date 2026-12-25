@@ -2403,4 +2403,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">Bạn có thể chọn tối đa %1$d tệp mỗi lần. Hãy gửi theo các nhóm nhỏ hơn, hoặc gửi một thư mục.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Tệp cài đặt</string>
+    <string name="settings_export">Xuất cài đặt</string>
+    <string name="settings_export_hint">Lưu cài đặt của điện thoại này vào tệp, để dùng cho điện thoại khác.</string>
+    <string name="settings_export_action">Xuất</string>
+    <string name="settings_import">Nhập cài đặt</string>
+    <string name="settings_import_hint">Lấy cài đặt từ điện thoại khác. Bạn được hỏi trước khi có gì thay đổi.</string>
+    <string name="settings_import_action">Nhập</string>
+    <string name="settings_import_ask">Nhập cài đặt?</string>
+    <string name="settings_import_cant">Không thể nhập các cài đặt này</string>
+    <string name="settings_import_changes">Số cài đặt thay đổi: %1$d. Phần còn lại giữ nguyên.</string>
+    <string name="settings_import_same">Không có gì để thay đổi.</string>
+    <string name="settings_import_timeline">Thời gian giữ Timeline sau đó: %1$s. Các mục cũ hơn sẽ bị xóa.</string>
+    <string name="settings_import_by_hand">Bỏ qua, hãy tự bật nếu bạn muốn: %1$s</string>
+    <string name="settings_import_not_here">Không có trên điện thoại này: %1$s</string>
+    <string name="settings_import_unknown">Phiên bản này không nhận ra: %1$d</string>
+    <string name="settings_import_never">Thiết bị đã ghép nối, khóa, quyền và thư mục không bao giờ có trong tệp cài đặt.</string>
+    <string name="settings_import_close">Đóng</string>
+    <string name="settings_exported">Đã lưu cài đặt vào tệp.</string>
+    <string name="settings_export_failed">Không thể lưu cài đặt.</string>
+    <string name="settings_imported">Đã nhập cài đặt.</string>
+    <string name="settings_import_failed">Không thể nhập cài đặt. Chưa có gì thay đổi.</string>
+    <string name="settings_file_unreadable">Không thể đọc tệp này.</string>
+    <string name="settings_file_wrong">Đây không phải tệp cài đặt NectarLink.</string>
+    <string name="settings_file_newer">Các cài đặt này từ phiên bản NectarLink mới hơn. Hãy cập nhật NectarLink để nhập chúng.</string>
+    <string name="settings_file_from_pc">Đây là cài đặt của PC. Hãy xuất tệp từ một điện thoại.</string>
 </resources>

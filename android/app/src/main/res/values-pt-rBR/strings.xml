@@ -2485,4 +2485,30 @@
         <item quantity="many">Você pode escolher até %1$d arquivos por vez. Envie em grupos menores ou envie uma pasta.</item>
         <item quantity="other">Você pode escolher até %1$d arquivos por vez. Envie em grupos menores ou envie uma pasta.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Arquivo de configurações</string>
+    <string name="settings_export">Exportar configurações</string>
+    <string name="settings_export_hint">Salve as configurações deste celular em um arquivo, para outro celular.</string>
+    <string name="settings_export_action">Exportar</string>
+    <string name="settings_import">Importar configurações</string>
+    <string name="settings_import_hint">Traga as configurações de outro celular. Você confirma antes de qualquer mudança.</string>
+    <string name="settings_import_action">Importar</string>
+    <string name="settings_import_ask">Importar configurações?</string>
+    <string name="settings_import_cant">Não é possível importar estas configurações</string>
+    <string name="settings_import_changes">Configurações alteradas: %1$d. O resto fica como está.</string>
+    <string name="settings_import_same">Não há nada para mudar.</string>
+    <string name="settings_import_timeline">Por quanto tempo a Timeline será mantida: %1$s. Itens mais antigos são excluídos.</string>
+    <string name="settings_import_by_hand">Deixados de fora, ative você mesmo se quiser: %1$s</string>
+    <string name="settings_import_not_here">Não disponível neste celular: %1$s</string>
+    <string name="settings_import_unknown">Desconhecidos nesta versão: %1$d</string>
+    <string name="settings_import_never">Dispositivos pareados, chaves, permissões e pastas nunca ficam em um arquivo de configurações.</string>
+    <string name="settings_import_close">Fechar</string>
+    <string name="settings_exported">Configurações salvas em um arquivo.</string>
+    <string name="settings_export_failed">Não foi possível salvar as configurações.</string>
+    <string name="settings_imported">Configurações importadas.</string>
+    <string name="settings_import_failed">Não foi possível importar as configurações. Nada mudou.</string>
+    <string name="settings_file_unreadable">Não foi possível ler este arquivo.</string>
+    <string name="settings_file_wrong">Este não é um arquivo de configurações do NectarLink.</string>
+    <string name="settings_file_newer">Estas configurações são de um NectarLink mais recente. Atualize o NectarLink para importá-las.</string>
+    <string name="settings_file_from_pc">Estas são as configurações de um PC. Exporte um arquivo de um celular.</string>
 </resources>

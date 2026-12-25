@@ -2499,4 +2499,30 @@
         <item quantity="many">Puedes elegir hasta %1$d archivos a la vez. Envíalos en grupos más pequeños o envía una carpeta.</item>
         <item quantity="other">Puedes elegir hasta %1$d archivos a la vez. Envíalos en grupos más pequeños o envía una carpeta.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Archivo de ajustes</string>
+    <string name="settings_export">Exportar ajustes</string>
+    <string name="settings_export_hint">Guarda los ajustes de este teléfono en un archivo, para otro teléfono.</string>
+    <string name="settings_export_action">Exportar</string>
+    <string name="settings_import">Importar ajustes</string>
+    <string name="settings_import_hint">Trae los ajustes de otro teléfono. Pregunta antes de cambiar nada.</string>
+    <string name="settings_import_action">Importar</string>
+    <string name="settings_import_ask">¿Importar ajustes?</string>
+    <string name="settings_import_cant">No se pueden importar estos ajustes</string>
+    <string name="settings_import_changes">Ajustes que cambia: %1$d. El resto se queda como está.</string>
+    <string name="settings_import_same">No hay nada que cambiar.</string>
+    <string name="settings_import_timeline">Tiempo que se conservará la Timeline: %1$s. Las entradas más antiguas se eliminan.</string>
+    <string name="settings_import_by_hand">Se omite, actívalo tú si quieres: %1$s</string>
+    <string name="settings_import_not_here">No disponible en este teléfono: %1$s</string>
+    <string name="settings_import_unknown">Esta versión no lo conoce: %1$d</string>
+    <string name="settings_import_never">Los dispositivos emparejados, las claves, los permisos y las carpetas nunca están en un archivo de ajustes.</string>
+    <string name="settings_import_close">Cerrar</string>
+    <string name="settings_exported">Ajustes guardados en un archivo.</string>
+    <string name="settings_export_failed">No se pudieron guardar los ajustes.</string>
+    <string name="settings_imported">Ajustes importados.</string>
+    <string name="settings_import_failed">No se pudieron importar los ajustes. No ha cambiado nada.</string>
+    <string name="settings_file_unreadable">No se pudo leer este archivo.</string>
+    <string name="settings_file_wrong">Este no es un archivo de ajustes de NectarLink.</string>
+    <string name="settings_file_newer">Estos ajustes son de una versión más reciente de NectarLink. Actualiza NectarLink para importarlos.</string>
+    <string name="settings_file_from_pc">Estos son los ajustes de un PC. Exporta un archivo desde un teléfono.</string>
 </resources>
