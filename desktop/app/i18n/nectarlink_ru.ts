@@ -4871,22 +4871,27 @@
 <context>
     <name>CrashCard</name>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="67"/>
+        <location filename="../qml/components/CrashCard.qml" line="69"/>
         <source>Thanks, the crash report is sent</source>
         <translation>Спасибо, отчёт о сбое отправлен</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="67"/>
+        <location filename="../qml/components/CrashCard.qml" line="69"/>
         <source>NectarLink closed unexpectedly</source>
         <translation>NectarLink неожиданно закрылся</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="76"/>
+        <location filename="../qml/components/CrashCard.qml" line="78"/>
+        <source>The crash happened inside %1, which loads itself into other programs, not in NectarLink. If it keeps happening, update %1 or keep it out of NectarLink.</source>
+        <translation>Сбой произошёл внутри %1, который загружается в другие программы, а не в NectarLink. Если это повторяется, обновите %1 или исключите в нём NectarLink.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CrashCard.qml" line="80"/>
         <source>This crash is fixed in NectarLink %1. Update to get the fix.</source>
         <translation>Этот сбой исправлен в NectarLink %1. Обновитесь, чтобы получить исправление.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="78"/>
+        <location filename="../qml/components/CrashCard.qml" line="82"/>
         <source>The crash report couldn&apos;t be sent. Use Look first to send it another way.</source>
         <translation>Не удалось отправить отчёт о сбое. Нажмите «Сначала посмотреть», чтобы отправить его иначе.</translation>
     </message>
@@ -4895,32 +4900,32 @@
         <translation type="vanished">Отчёт о сбое помогает его исправить. В нём только то, где в NectarLink произошёл сбой и какие версии вы используете, ничего личного.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="79"/>
+        <location filename="../qml/components/CrashCard.qml" line="83"/>
         <source>A crash report helps fix it. It becomes a public issue on GitHub, with where in NectarLink it happened, your devices&apos; versions, systems and models, their checks and how features have been doing.</source>
         <translation>Отчёт о сбое помогает его исправить. Он публикуется как открытый issue на GitHub: где в NectarLink произошёл сбой, версии, системы и модели ваших устройств, результаты их проверок и как работали функции.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="87"/>
+        <location filename="../qml/components/CrashCard.qml" line="91"/>
         <source>Update</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="95"/>
+        <location filename="../qml/components/CrashCard.qml" line="99"/>
         <source>Send</source>
         <translation>Отправить</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="102"/>
+        <location filename="../qml/components/CrashCard.qml" line="106"/>
         <source>Look first</source>
         <translation>Сначала посмотреть</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="108"/>
+        <location filename="../qml/components/CrashCard.qml" line="112"/>
         <source>Not now</source>
         <translation>Не сейчас</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="117"/>
+        <location filename="../qml/components/CrashCard.qml" line="121"/>
         <source>Don&apos;t ask about crashes</source>
         <translation>Не спрашивать о сбоях</translation>
     </message>
@@ -15731,22 +15736,22 @@ What it needs
 <context>
     <name>NotificationImageSheet</name>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="33"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="34"/>
         <source>Image preview</source>
         <translation>Просмотр изображения</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="40"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="41"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="71"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="73"/>
         <source>Open externally</source>
         <translation>Открыть в другом приложении</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="75"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="77"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
@@ -15783,53 +15788,53 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="561"/>
+        <location filename="../qml/components/NotificationItem.qml" line="562"/>
         <source>Open the picture</source>
         <translation>Открыть изображение</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="601"/>
+        <location filename="../qml/components/NotificationItem.qml" line="602"/>
         <source>Sending: %1</source>
         <translation>Отправка: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="601"/>
+        <location filename="../qml/components/NotificationItem.qml" line="602"/>
         <source>You: %1</source>
         <translation>Вы: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="620"/>
+        <location filename="../qml/components/NotificationItem.qml" line="621"/>
         <source>Copy code</source>
         <translation>Копировать код</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="628"/>
+        <location filename="../qml/components/NotificationItem.qml" line="629"/>
         <source>Reply</source>
         <translation>Ответить</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="669"/>
-        <location filename="../qml/components/NotificationItem.qml" line="671"/>
+        <location filename="../qml/components/NotificationItem.qml" line="670"/>
+        <location filename="../qml/components/NotificationItem.qml" line="672"/>
         <source>Reply to %1</source>
         <translation>Ответить %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="679"/>
+        <location filename="../qml/components/NotificationItem.qml" line="680"/>
         <source>Send</source>
         <translation>Отправить</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="692"/>
+        <location filename="../qml/components/NotificationItem.qml" line="693"/>
         <source>This notification changed. Your reply goes to %1 now.</source>
         <translation>Это уведомление изменилось. Теперь ваш ответ получит %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="711"/>
+        <location filename="../qml/components/NotificationItem.qml" line="712"/>
         <source>Show less</source>
         <translation>Свернуть</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="712"/>
+        <location filename="../qml/components/NotificationItem.qml" line="713"/>
         <source>+%n more</source>
         <translation>
             <numerusform>Ещё %n</numerusform>
@@ -15838,7 +15843,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="762"/>
+        <location filename="../qml/components/NotificationItem.qml" line="763"/>
         <source>Dismiss %n notifications from %1</source>
         <translation>
             <numerusform>Закрыть %n уведомление от %1</numerusform>
@@ -15851,12 +15856,12 @@ What it needs
         <translation type="vanished">ещё %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="722"/>
+        <location filename="../qml/components/NotificationItem.qml" line="723"/>
         <source>Clear %1</source>
         <translation>Очистить %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="749"/>
+        <location filename="../qml/components/NotificationItem.qml" line="750"/>
         <source>Options for %1</source>
         <translation>Действия для %1</translation>
     </message>
@@ -15865,12 +15870,12 @@ What it needs
         <translation type="vanished">Скрыть уведомления %1 от %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="763"/>
+        <location filename="../qml/components/NotificationItem.qml" line="764"/>
         <source>Dismiss</source>
         <translation>Скрыть</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="740"/>
+        <location filename="../qml/components/NotificationItem.qml" line="741"/>
         <source>Copy text</source>
         <translation>Копировать текст</translation>
     </message>

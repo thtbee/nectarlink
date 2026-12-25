@@ -4789,52 +4789,57 @@
 <context>
     <name>CrashCard</name>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="67"/>
+        <location filename="../qml/components/CrashCard.qml" line="69"/>
         <source>Thanks, the crash report is sent</source>
         <translation>Merci, le rapport de plantage a été envoyé</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="67"/>
+        <location filename="../qml/components/CrashCard.qml" line="69"/>
         <source>NectarLink closed unexpectedly</source>
         <translation>NectarLink s&apos;est fermé de façon inattendue</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="76"/>
+        <location filename="../qml/components/CrashCard.qml" line="78"/>
+        <source>The crash happened inside %1, which loads itself into other programs, not in NectarLink. If it keeps happening, update %1 or keep it out of NectarLink.</source>
+        <translation>Le plantage s&apos;est produit dans %1, qui se charge dans d&apos;autres programmes, et non dans NectarLink. Si cela se reproduit, mettez %1 à jour ou excluez-en NectarLink.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CrashCard.qml" line="80"/>
         <source>This crash is fixed in NectarLink %1. Update to get the fix.</source>
         <translation>Ce plantage est corrigé dans NectarLink %1. Mettez à jour pour obtenir le correctif.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="78"/>
+        <location filename="../qml/components/CrashCard.qml" line="82"/>
         <source>The crash report couldn&apos;t be sent. Use Look first to send it another way.</source>
         <translation>Impossible d&apos;envoyer le rapport de plantage. Utilisez Voir d&apos;abord pour l&apos;envoyer autrement.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="79"/>
+        <location filename="../qml/components/CrashCard.qml" line="83"/>
         <source>A crash report helps fix it. It becomes a public issue on GitHub, with where in NectarLink it happened, your devices&apos; versions, systems and models, their checks and how features have been doing.</source>
         <translation>Un rapport de plantage aide à corriger le problème. Il crée un ticket public sur GitHub avec l&apos;endroit du crash dans NectarLink, les versions, systèmes et modèles de vos appareils, leurs vérifications et l&apos;état des fonctions.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="87"/>
+        <location filename="../qml/components/CrashCard.qml" line="91"/>
         <source>Update</source>
         <translation>Mettre à jour</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="95"/>
+        <location filename="../qml/components/CrashCard.qml" line="99"/>
         <source>Send</source>
         <translation>Envoyer</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="102"/>
+        <location filename="../qml/components/CrashCard.qml" line="106"/>
         <source>Look first</source>
         <translation>Voir d&apos;abord</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="108"/>
+        <location filename="../qml/components/CrashCard.qml" line="112"/>
         <source>Not now</source>
         <translation>Pas maintenant</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="117"/>
+        <location filename="../qml/components/CrashCard.qml" line="121"/>
         <source>Don&apos;t ask about crashes</source>
         <translation>Ne plus demander pour les plantages</translation>
     </message>
@@ -15370,22 +15375,22 @@ Ce qu&apos;il vous faut
 <context>
     <name>NotificationImageSheet</name>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="33"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="34"/>
         <source>Image preview</source>
         <translation>Aperçu de l&apos;image</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="40"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="41"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="71"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="73"/>
         <source>Open externally</source>
         <translation>Ouvrir en externe</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="75"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="77"/>
         <source>Done</source>
         <translation>Terminé</translation>
     </message>
@@ -15421,53 +15426,53 @@ Ce qu&apos;il vous faut
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="561"/>
+        <location filename="../qml/components/NotificationItem.qml" line="562"/>
         <source>Open the picture</source>
         <translation>Ouvrir l&apos;image</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="601"/>
+        <location filename="../qml/components/NotificationItem.qml" line="602"/>
         <source>Sending: %1</source>
         <translation>Envoi : %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="601"/>
+        <location filename="../qml/components/NotificationItem.qml" line="602"/>
         <source>You: %1</source>
         <translation>Vous : %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="620"/>
+        <location filename="../qml/components/NotificationItem.qml" line="621"/>
         <source>Copy code</source>
         <translation>Copier le code</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="628"/>
+        <location filename="../qml/components/NotificationItem.qml" line="629"/>
         <source>Reply</source>
         <translation>Répondre</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="669"/>
-        <location filename="../qml/components/NotificationItem.qml" line="671"/>
+        <location filename="../qml/components/NotificationItem.qml" line="670"/>
+        <location filename="../qml/components/NotificationItem.qml" line="672"/>
         <source>Reply to %1</source>
         <translation>Répondre à %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="679"/>
+        <location filename="../qml/components/NotificationItem.qml" line="680"/>
         <source>Send</source>
         <translation>Envoyer</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="692"/>
+        <location filename="../qml/components/NotificationItem.qml" line="693"/>
         <source>This notification changed. Your reply goes to %1 now.</source>
         <translation>Cette notification a changé. Votre réponse va maintenant à %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="711"/>
+        <location filename="../qml/components/NotificationItem.qml" line="712"/>
         <source>Show less</source>
         <translation>Afficher moins</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="712"/>
+        <location filename="../qml/components/NotificationItem.qml" line="713"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%n autre</numerusform>
@@ -15475,7 +15480,7 @@ Ce qu&apos;il vous faut
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="762"/>
+        <location filename="../qml/components/NotificationItem.qml" line="763"/>
         <source>Dismiss %n notifications from %1</source>
         <translation>
             <numerusform>Effacer %n notification de %1</numerusform>
@@ -15487,12 +15492,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">+%1 de plus</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="722"/>
+        <location filename="../qml/components/NotificationItem.qml" line="723"/>
         <source>Clear %1</source>
         <translation>Effacer %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="749"/>
+        <location filename="../qml/components/NotificationItem.qml" line="750"/>
         <source>Options for %1</source>
         <translation>Options pour %1</translation>
     </message>
@@ -15501,12 +15506,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Effacer %1 notifications de %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="763"/>
+        <location filename="../qml/components/NotificationItem.qml" line="764"/>
         <source>Dismiss</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="740"/>
+        <location filename="../qml/components/NotificationItem.qml" line="741"/>
         <source>Copy text</source>
         <translation>Copier le texte</translation>
     </message>

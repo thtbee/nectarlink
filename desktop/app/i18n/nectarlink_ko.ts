@@ -4790,22 +4790,27 @@
 <context>
     <name>CrashCard</name>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="67"/>
+        <location filename="../qml/components/CrashCard.qml" line="69"/>
         <source>Thanks, the crash report is sent</source>
         <translation>감사합니다. 오류 보고서를 보냈습니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="67"/>
+        <location filename="../qml/components/CrashCard.qml" line="69"/>
         <source>NectarLink closed unexpectedly</source>
         <translation>NectarLink가 예기치 않게 종료됨</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="76"/>
+        <location filename="../qml/components/CrashCard.qml" line="78"/>
+        <source>The crash happened inside %1, which loads itself into other programs, not in NectarLink. If it keeps happening, update %1 or keep it out of NectarLink.</source>
+        <translation>이 충돌은 NectarLink가 아니라 다른 프로그램에 스스로를 로드하는 %1 안에서 일어났습니다. 계속 일어나면 %1 업데이트를 설치하거나 %1 설정에서 NectarLink를 제외하세요.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CrashCard.qml" line="80"/>
         <source>This crash is fixed in NectarLink %1. Update to get the fix.</source>
         <translation>이 오류는 NectarLink %1에서 수정되었습니다. 업데이트하여 수정 사항을 적용하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="78"/>
+        <location filename="../qml/components/CrashCard.qml" line="82"/>
         <source>The crash report couldn&apos;t be sent. Use Look first to send it another way.</source>
         <translation>오류 보고서를 보낼 수 없습니다. 먼저 보기를 눌러 다른 방법으로 보내세요.</translation>
     </message>
@@ -4814,32 +4819,32 @@
         <translation type="vanished">오류 보고서는 문제 해결에 도움이 됩니다. NectarLink의 어느 부분에서 오류가 발생했는지와 사용 중인 버전만 포함되며, 개인 정보는 포함되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="79"/>
+        <location filename="../qml/components/CrashCard.qml" line="83"/>
         <source>A crash report helps fix it. It becomes a public issue on GitHub, with where in NectarLink it happened, your devices&apos; versions, systems and models, their checks and how features have been doing.</source>
         <translation>비정상 종료 보고서는 문제 해결에 도움이 됩니다. GitHub에 공개 이슈로 올라가며, NectarLink의 어느 부분에서 발생했는지, 기기의 버전·시스템·모델, 점검 결과와 기능 동작 상태가 포함됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="87"/>
+        <location filename="../qml/components/CrashCard.qml" line="91"/>
         <source>Update</source>
         <translation>업데이트</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="95"/>
+        <location filename="../qml/components/CrashCard.qml" line="99"/>
         <source>Send</source>
         <translation>보내기</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="102"/>
+        <location filename="../qml/components/CrashCard.qml" line="106"/>
         <source>Look first</source>
         <translation>먼저 보기</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="108"/>
+        <location filename="../qml/components/CrashCard.qml" line="112"/>
         <source>Not now</source>
         <translation>나중에</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="117"/>
+        <location filename="../qml/components/CrashCard.qml" line="121"/>
         <source>Don&apos;t ask about crashes</source>
         <translation>오류 보고 묻지 않기</translation>
     </message>
@@ -15361,22 +15366,22 @@ What it needs
 <context>
     <name>NotificationImageSheet</name>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="33"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="34"/>
         <source>Image preview</source>
         <translation>이미지 미리보기</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="40"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="41"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="71"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="73"/>
         <source>Open externally</source>
         <translation>외부 앱에서 열기</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="75"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="77"/>
         <source>Done</source>
         <translation>완료</translation>
     </message>
@@ -15411,60 +15416,60 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="561"/>
+        <location filename="../qml/components/NotificationItem.qml" line="562"/>
         <source>Open the picture</source>
         <translation>사진 열기</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="601"/>
+        <location filename="../qml/components/NotificationItem.qml" line="602"/>
         <source>Sending: %1</source>
         <translation>보내는 중: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="601"/>
+        <location filename="../qml/components/NotificationItem.qml" line="602"/>
         <source>You: %1</source>
         <translation>나: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="620"/>
+        <location filename="../qml/components/NotificationItem.qml" line="621"/>
         <source>Copy code</source>
         <translation>코드 복사</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="628"/>
+        <location filename="../qml/components/NotificationItem.qml" line="629"/>
         <source>Reply</source>
         <translation>답장</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="669"/>
-        <location filename="../qml/components/NotificationItem.qml" line="671"/>
+        <location filename="../qml/components/NotificationItem.qml" line="670"/>
+        <location filename="../qml/components/NotificationItem.qml" line="672"/>
         <source>Reply to %1</source>
         <translation>%1에게 답장</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="679"/>
+        <location filename="../qml/components/NotificationItem.qml" line="680"/>
         <source>Send</source>
         <translation>보내기</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="692"/>
+        <location filename="../qml/components/NotificationItem.qml" line="693"/>
         <source>This notification changed. Your reply goes to %1 now.</source>
         <translation>이 알림이 변경되었습니다. 이제 답장은 %1에게 전송됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="711"/>
+        <location filename="../qml/components/NotificationItem.qml" line="712"/>
         <source>Show less</source>
         <translation>간단히 보기</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="712"/>
+        <location filename="../qml/components/NotificationItem.qml" line="713"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%n개 더</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="762"/>
+        <location filename="../qml/components/NotificationItem.qml" line="763"/>
         <source>Dismiss %n notifications from %1</source>
         <translation>
             <numerusform>%1의 알림 %n개 닫기</numerusform>
@@ -15475,12 +15480,12 @@ What it needs
         <translation type="vanished">+%1개 더</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="722"/>
+        <location filename="../qml/components/NotificationItem.qml" line="723"/>
         <source>Clear %1</source>
         <translation>%1 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="749"/>
+        <location filename="../qml/components/NotificationItem.qml" line="750"/>
         <source>Options for %1</source>
         <translation>%1 옵션</translation>
     </message>
@@ -15489,12 +15494,12 @@ What it needs
         <translation type="vanished">%2의 알림 %1개 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="763"/>
+        <location filename="../qml/components/NotificationItem.qml" line="764"/>
         <source>Dismiss</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="740"/>
+        <location filename="../qml/components/NotificationItem.qml" line="741"/>
         <source>Copy text</source>
         <translation>텍스트 복사</translation>
     </message>
