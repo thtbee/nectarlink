@@ -166,6 +166,21 @@ async fn only_one_of_two_pcs_shows_its_screen_at_a_time() {
     assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
 }
 
+/// Turned off while this PC also looks at the other one: a view that began with a yes to
+/// the question ends all the same.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_switch_ends_a_view_allowed_once_also_while_looking_back() {
+    let (laptop, studio) = two_pcs().await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    studio.node.set_pc_mirror_session_allowed(laptop_id, true);
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, false).unwrap();
+    eventually("Studio stops", || studio.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0"))
+        .await;
+}
+
 /// Both click at once: whichever way the messages cross, at most one shows.
 #[tokio::test(flavor = "multi_thread")]
 async fn two_pcs_that_ask_at_once_never_both_show() {

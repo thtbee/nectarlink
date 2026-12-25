@@ -297,6 +297,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             // App windows take input as they're Elevated; the screen, with mirror.input.
             let needs = if mirroring == mirror::SCREEN { mirror::INPUT } else { mirror::VIRTUAL_DISPLAY };
             let desktop = is_local_desktop(shared);
+            // Another PC has its own ways: `mirror.mouse`, and `remote.input` for keys.
+            if desktop && shared.is_desktop(&peer) {
+                crate::input_drops::dropped(&peer, "screen", "not_offered");
+                return Ok(true);
+            }
             let mirror_on =
                 if desktop { pc_mirror_allowed(shared, &peer) } else { shared.toggle_on(&peer, TOGGLE) };
             // A phone takes the PC's taps and keys only while it's near (#862).

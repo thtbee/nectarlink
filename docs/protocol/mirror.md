@@ -718,5 +718,7 @@ t = "mirror.mouse"   b = { x: float32, y: float32, ? buttons: uint8, ? dx: float
 - Both need the `remote_input` toggle for the viewer, or a yes for this view
   only, and a view that's on. A `mirror.mouse` without either is dropped, and
   the PC asks its user once, as for any other input. Every button is let go
-  when the view ends, control is turned off or the link drops.
+  when the view ends, control is turned off or the link drops. An app that
+  doesn't take it yet (NectarLink 0.1.8) drops every one and asks nobody, and
+  `mirror.input` and `mirror.pen` from a PC are always dropped.
 - Only between two PCs: a PC drops it from a phone.

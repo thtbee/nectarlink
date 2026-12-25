@@ -212,7 +212,9 @@ impl Node {
         // about the other way, and a stop (session 0) would end this view.
         let only_looks = screen_toggle
             && self.shared.pc_view(&peer).is_some()
-            && !self.shared.has_outgoing_mirror_session(&peer, crate::MIRROR_SCREEN);
+            && !self.shared.has_outgoing_mirror_session(&peer, crate::MIRROR_SCREEN)
+            // A view that began with a yes to the question isn't noted as outgoing.
+            && !lock(&self.shared.pc_mirror_sessions).contains(&peer);
         if screen_toggle && !enabled {
             self.shared.end_one_time_view(&peer);
         }

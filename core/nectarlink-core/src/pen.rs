@@ -221,6 +221,10 @@ pub(crate) fn handle_datagram(shared: &Arc<Shared>, session: &Arc<Session>, byte
     if !current || !shared.we_offer(mirror::PEN) || !crate::mirror::pc_mirror_allowed(shared, &peer) {
         return;
     }
+    // A phone's or tablet's stylus; another PC has none to send.
+    if shared.is_desktop(&peer) {
+        return;
+    }
     let Ok(report) = PenReport::from_datagram(bytes) else {
         return;
     };

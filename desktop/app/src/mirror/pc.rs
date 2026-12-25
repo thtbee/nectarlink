@@ -182,15 +182,18 @@ fn ask(device: DeviceId, within: Duration) {
         match node.pc_view_start(device, options).await {
             Ok(PcViewAnswer::Starting | PcViewAnswer::Asking) => {
                 // Locked, or asking for permission, it sends no picture until its user is
-                // back: the time counts from then.
-                loop {
-                    let away = is_away(&device);
-                    tokio::time::sleep(within).await;
+                // back: the time counts from then. A change waits no longer than a first
+                // picture may take, as its view can also have ended there meanwhile.
+                let last = (within == CHANGE_WITHIN).then(|| Instant::now() + PICTURE_WITHIN);
+                let mut until = Instant::now() + within;
+                while Instant::now() < until {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
                     if !is_latest_attempt(window, attempt) || !waits(&device) {
                         return;
                     }
-                    if !away && !is_away(&device) {
-                        break;
+                    if is_away(&device) {
+                        until = Instant::now() + within;
+                        until = last.map_or(until, |last| until.min(last));
                     }
                 }
                 tracing::warn!(peer = %device.short(), "the other PC's picture never came");
@@ -329,7 +332,8 @@ pub(super) fn on_event(event: &NodeEvent) -> bool {
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }
             if shows(&Window::screen(*device)) =>
         {
-            if phase(&Window::screen(*device)) == Some(Phase::Asking) {
+            // Or for what was picked last: that doesn't come any more either.
+            if waits(device) {
                 end(
                     *device,
                     Why::Other,
