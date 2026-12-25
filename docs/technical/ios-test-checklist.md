@@ -24,6 +24,10 @@ screenshot on both sides, and send a report from **Settings › Report a problem
 | 1.7 | Send a file from the PC while the app is closed. Then open the app | The PC says that it waits. It arrives as soon as the app is open |
 | 1.8 | Turn off Wi-Fi so that the iPhone uses mobile data, then turn it on again | It connects again by itself both times, or says why not |
 | 1.9 | Leave it overnight. Open it in the morning | Connected within 5 seconds, without a restart of anything |
+| 1.10 | With **Optimize iPhone Storage** on, send some old photos and a Live Photo | "Getting ready" while iCloud fetches them. The originals arrive, in full size, with the date they were taken |
+| 1.11 | Send a 1 GB file each way and turn off Wi-Fi in the middle. Turn it on again | It goes on where it was, not from the start, and the file opens |
+| 1.12 | In **Received files**, open something, share it, save a photo to Photos, delete one | Each does what it says. The Files app shows the same files under On My iPhone, NectarLink |
+| 1.13 | **Scan** three pages and send them | One PDF with three upright pages, a few megabytes at most |
 
 ## 2. When something's refused or missing (10 minutes)
 
@@ -35,6 +39,7 @@ screenshot on both sides, and send a report from **Settings › Report a problem
 | 2.4 | Start the pairing on the PC, with the pairing page open on the iPhone | "… wants to pair with this iPhone." |
 | 2.5 | Restart the iPhone. Before the first unlock, send something from the PC | Nothing is lost. After the unlock and opening the app everything's there: PCs, notes, received files |
 | 2.6 | Fill the iPhone until less than 1 GB is free. Send a larger file to it | It says that there isn't enough space, before it begins |
+| 2.7 | During a photo backup or a large send, share a file to NectarLink and lock the iPhone at once. Unlock it a minute later | The file arrives, once. It may never vanish |
 
 ## 3. Outside the app (15 minutes)
 
@@ -44,8 +49,10 @@ screenshot on both sides, and send a report from **Settings › Report a problem
 | 3.2 | Add NectarLink's Controls to Control Center. Use Lock, with the iPhone locked and unlocked | The PC locks. If iOS wants the iPhone unlocked first, it says so |
 | 3.3 | Put both widgets on the Home Screen and one on the Lock Screen | They show the PC and when it was last connected. A Deck tile works from there |
 | 3.4 | Say or run "Lock my PC" in Shortcuts | It does it, or answers in a sentence |
-| 3.5 | Start sending a 5 GB file, tap **Keep sending**, leave the app | iOS shows how far it is, and it finishes |
+| 3.5 | Start sending a 5 GB file. If it says "You can leave the app.", leave it and lock the iPhone. Then the same from the PC to the iPhone, after a tap on **Keep receiving** | iOS shows how far it is, and it finishes. If iOS stops it, a notification says so, and it goes on from there when the app opens. It may never say that you can leave and then stop without a word |
 | 3.6 | Turn on photo backup and leave the iPhone charging overnight | **Last time while charging** has a time. No photo is there twice, none is missing |
+| 3.7 | Share a 2 GB video, then fifty photos at once, from Photos to NectarLink | The sheet doesn't close by itself. All of it arrives after opening the app |
+| 3.8 | Debug builds on both sides only: turn on **Send straight from the share sheet**, close NectarLink, and repeat 3.7. Close the sheet once in the middle | It arrives without opening the app. After closing the sheet, opening the app sends the rest, and nothing comes twice. Note whether iOS asks about the local network again |
 
 ## 4. Control, unlock, screen (15 minutes)
 
@@ -59,6 +66,9 @@ screenshot on both sides, and send a report from **Settings › Report a problem
 | 4.6 | iOS 27: **Show my screen** | Apple's own question, then the picture on the PC. It ends when you stop it in iOS's display |
 | 4.7 | Start the webcam, also from a question on the PC with the iPhone on its side | A picture in a call on the PC. The page turns with the iPhone. No heat warning in the first 10 minutes |
 | 4.8 | Use the microphone, then a recording, and lock the iPhone meanwhile | Both go on. The lock screen shows them, with a way to stop |
+| 4.9 | On the PC choose **Take photo**, then **Scan document**, with NectarLink open, and once with a page of it open that would be closed | The camera opens within 2 seconds, or a line asks first. The picture is upright and pasted on the PC. Cancel tells the PC |
+| 4.10 | Open **PC files**, look at a photo and a video, download a large file | Without the PC's switches it says which two to turn on. The video plays, and the download is in Received files |
+| 4.11 | On the PC's page on the iPhone turn on **Folders on this iPhone**. Under Files and history share a folder of iCloud Drive. Open both in the PC's Files view: open, save, rename, delete | It all happens on the iPhone too. What's deleted is under Recently Deleted in the Files app, or the PC asked first. After restarting the iPhone the folder is still shared. After you stop sharing it, the PC can't open it any more |
 
 ## 5. Over Bluetooth (an evening)
 
