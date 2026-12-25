@@ -34,6 +34,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Find phone"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Hide from Island"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Installing. NectarLink reopens by itself."), // desktop/app/src/bridge/updater.rs
+    QT_TRANSLATE_NOOP("App", "It can use the mouse and keyboard too."), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "Mobile signal %1/4"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "My phone's colors"), // desktop/app/src/bridge/appearance.rs
     QT_TRANSLATE_NOOP("App", "My phone's colors (%1)"), // desktop/app/src/bridge/appearance.rs
@@ -800,6 +801,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "The text wasn't sent: this conversation isn't loaded yet. Try again in a moment."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "To reply to a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "To text a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
+    QT_TRANSLATE_NOOP("Mirror", "%1 couldn't show its screen."), // desktop/app/src/mirror/pc.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 is away from this PC. Bring it closer to mirror its screen."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Controlling through HDC"), // desktop/app/src/hdc/input.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't copy screenshot"), // desktop/app/src/mirror/record.rs
@@ -859,6 +861,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "This phone's app doesn't share its screen yet. Update NectarLink on the phone."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to landscape"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Update NectarLink on %1 to see its screen."), // desktop/app/src/mirror/pc.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("MirrorDrag", "That file couldn't be kept on this PC."), // desktop/app/src/mirror_drag/view.rs

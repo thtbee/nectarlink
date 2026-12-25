@@ -17,6 +17,8 @@ missing.
 
 - Encrypt this PC's key with your keyring on Linux
   在 Linux 上，可用你的密钥环加密这台电脑的密钥
+- See another PC's screen on this one
+  可在这台电脑上查看另一台电脑的屏幕
 - No double notifications from apps that are open on your PC too
   电脑上已打开的应用不再重复弹出通知
 - A to-do list on the Desk clock
@@ -243,6 +245,8 @@ missing.
 
 ### Fixed
 
+- The animation that moves Home's cards no longer loses its values
+  主页卡片的移动动画不再丢失数值
 - What another PC may do is yours to see and take back
   可查看并收回授予另一台电脑的权限
 - Translated texts name switches and buttons as they're written
