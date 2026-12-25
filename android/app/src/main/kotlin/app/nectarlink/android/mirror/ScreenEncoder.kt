@@ -346,12 +346,19 @@ internal class ScreenEncoder(
         }
 
         fun selectCodec(preferred: String = "h264"): String =
-            selectCodec(preferred, runCatching { codecEntries() }.getOrDefault(emptyList()))
+            selectCodec(preferred, runCatching { codecEntries() }.getOrDefault(emptyList()), Build.MODEL.orEmpty())
 
-        /** [preferred] if a hardware encoder takes it, otherwise H.264. */
-        fun selectCodec(preferred: String, entries: List<CodecEntry>): String {
+        /**
+         * Phones whose H.265 screen arrives as blocks of colour above a small size (#1560):
+         * the Redmi Note 12 Pro 4G. They share it as H.264.
+         */
+        private val BROKEN_HEVC_MODELS = setOf("2209116AG")
+
+        /** [preferred] if a hardware encoder takes it and it works on this [model], otherwise H.264. */
+        fun selectCodec(preferred: String, entries: List<CodecEntry>, model: String = ""): String {
             val want = preferred.lowercase()
             if (want != "h265" && want != "av1") return "h264"
+            if (want == "h265" && model.uppercase() in BROKEN_HEVC_MODELS) return "h264"
             return if (hasHardwareCodec(entries, mimeForCodec(want), encoder = true)) want else "h264"
         }
 

@@ -199,7 +199,14 @@ impl MirrorSink for Sink {
             let codec = codec_of(&self.window);
             let mut sps_map = LAST_SPS_PPS.lock().unwrap_or_else(|e| e.into_inner());
             let entry = sps_map.get_or_insert_with(HashMap::new).entry(self.window).or_default();
+            parameter_sets.clone_from(entry);
             merge_sps_pps(codec, entry, &data);
+            if *entry != parameter_sets {
+                // How the phone's encoder set the stream up (its size, blocks and
+                // tiles), for a picture that decodes without errors and still
+                // looks broken (#1560). Nothing of what's on the screen.
+                tracing::info!(session = self.window.session, format = %hex(entry), "mirror stream parameters");
+            }
             parameter_sets.clone_from(entry);
         }
         if with_recording(&self.window, |r| r.picture(keyframe, &parameter_sets, time_us, &data))
@@ -283,6 +290,11 @@ impl MirrorSink for Sink {
         self.sound.lock().unwrap_or_else(|e| e.into_inner()).take();
         set_sound(self.window.device, false);
     }
+}
+
+/// Bytes as hex digits, for the log.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Why a phone's video in `codec` can't be shown, for the person.

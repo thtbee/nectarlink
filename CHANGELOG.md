@@ -434,6 +434,9 @@ change things that need a step from you, and its notes say so.
 - **Notification history kept for more than a day is still there after a restart** of the app on the PC.
   Each start cut it to the last day.
   The steps for restricted settings and for Pixel, Samsung and Huawei batteries use the makers' own names.
+- **The Redmi Note 12 Pro 4G shares its screen in H.264.** Its H.265 picture arrived as blocks of colour and
+  green at every **Mirror quality** but **Smoother**. Thanks to [@Rajdave69](https://github.com/Rajdave69) for the
+  report ([#1560](https://github.com/thtbee/nectarlink/issues/1560)).
 - **A synced folder that goes PC to phone copies the PC folder you picked.** NectarLink made an empty folder inside
   it and copied that, so nothing arrived. It also makes a phone folder that doesn't exist yet, and shows where the
   files go before you save. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
