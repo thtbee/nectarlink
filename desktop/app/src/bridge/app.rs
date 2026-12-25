@@ -41,6 +41,7 @@ mod toasts;
 mod tray_events;
 
 use device_maps::*;
+pub(crate) use device_switches::set_device_switch;
 pub(super) use device_switches::*;
 pub(crate) use errors::*;
 use guide::*;
@@ -1313,7 +1314,8 @@ impl qobject::AppController {
             core_host::host().hub.update(|s| s.withdraw_ask(id, crate::state::AskKind::Control));
             core_host::refresh_capabilities();
         }
-        if name == "pc_mirror" || name == nectarlink_core::PC_CAMERA_TOGGLE {
+        if ["pc_mirror", nectarlink_core::PC_SCREEN_TOGGLE, nectarlink_core::PC_CAMERA_TOGGLE].contains(&name)
+        {
             let camera = name == nectarlink_core::PC_CAMERA_TOGGLE;
             let kind = if camera { crate::state::AskKind::Webcam } else { crate::state::AskKind::Screen };
             core_host::host().hub.update(|s| s.withdraw_ask(id, kind));

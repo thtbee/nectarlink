@@ -279,8 +279,11 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
     if options.camera {
         return Err("this PC can't share its webcam".into());
     }
-    let (resolution, fps) = crate::settings::pc_screen_quality();
-    apply_screen_quality(&mut options, resolution, fps);
+    // Another PC asks for what suits its own window; the limits are for phones.
+    if !crate::pc_viewers::is_pc(&peer) {
+        let (resolution, fps) = crate::settings::pc_screen_quality();
+        apply_screen_quality(&mut options, resolution, fps);
+    }
     #[cfg(target_os = "linux")]
     let use_portal = options.watch.is_none() && !options.camera && pipewire_screen();
     let (previous, stop, force_keyframe) = {

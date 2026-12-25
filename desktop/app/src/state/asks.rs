@@ -60,6 +60,11 @@ impl Asks {
         self.asks.front()
     }
 
+    /// Whether `device`'s question about `kind` is up, or waits its turn.
+    pub fn waits(&self, device: DeviceId, kind: AskKind) -> bool {
+        self.asks.iter().any(|a| a.device == device && a.kind == kind)
+    }
+
     /// Takes in a question. False when it changes nothing: the device is quiet,
     /// it asks this already, or too much waits.
     pub fn add(
@@ -148,6 +153,8 @@ mod tests {
         asks.add(B, AskKind::Screen, None, t);
         asks.add(A, AskKind::Webcam, None, t);
         assert!(!asks.add(A, AskKind::Screen, None, t), "asked already");
+        assert!(asks.waits(A, AskKind::Screen) && asks.waits(B, AskKind::Screen));
+        assert!(!asks.waits(B, AskKind::Webcam));
         assert_eq!(asks.open().unwrap().id, first);
 
         assert!(asks.answer(A, AskKind::Screen, true, t).is_some());

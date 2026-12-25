@@ -7,7 +7,7 @@ use super::*;
 /// Sets one of this PC's switches for a device, as `setDeviceToggle` does,
 /// for another singleton (a prompt's Allow): AppController answers with
 /// `deviceToggleFailed` or the next `togglesRevision`.
-pub(in crate::bridge) fn set_device_switch(device: &QString, name: &QString, on: bool) {
+pub(crate) fn set_device_switch(device: &QString, name: &QString, on: bool) {
     if let Some(qt) = controller() {
         write_device_toggle(qt, device, name, on);
     }
@@ -28,7 +28,7 @@ pub(super) fn write_device_toggle(
         crate::pc_mirror::release_screencast_pointer(&id);
         crate::remote::stop_all(id);
     }
-    if name_str == "pc_mirror" && !on {
+    if name_str == node.screen_toggle(id) && !on {
         crate::pc_mirror::stop_screen_for(&id);
     }
     if name_str == nectarlink_core::PC_CAMERA_TOGGLE && !on {

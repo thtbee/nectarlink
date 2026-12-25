@@ -102,6 +102,7 @@ mod pc_mirror;
 mod pc_mute;
 mod pc_notifications;
 mod pc_storage;
+mod pc_viewers;
 #[cfg(any(windows, target_os = "linux"))]
 mod pen_player;
 mod phone_files;

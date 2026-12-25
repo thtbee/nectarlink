@@ -182,9 +182,9 @@ Item {
               title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
             { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
               title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") },
-            // Another PC that was allowed for good: only while it's on, to take that back.
-            { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["pc"], whileOn: true,
-              title: qsTranslate("WalkthroughPage", "See this PC's screen") }
+            // Another PC has a switch of its own: what a phone was allowed never counts for it.
+            { toggle: "pc_screen", platforms: ["windows", "linux"], icon: StrokeIcons.desktop, kinds: ["pc"],
+              title: qsTr("Share this PC's screen"), description: qsTr("It may see it without asking. Control has its own switch.") }
         ],
         camera: [
             { toggle: "webcam", feature: "camera.webcam", icon: StrokeIcons.video, kinds: ["phone", "tablet"],

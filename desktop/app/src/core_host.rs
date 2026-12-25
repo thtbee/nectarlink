@@ -1162,6 +1162,7 @@ const FOLLOWERS: &[Follower] = &[
     ("update_relay", crate::update_relay::on_event),
     ("storage", crate::storage::on_event),
     ("pc_storage", crate::pc_storage::on_event),
+    ("pc_viewers", crate::pc_viewers::on_event),
     ("webcam", crate::webcam::on_event),
     ("phone_mic", crate::phone_mic::on_event),
     ("report_requests", crate::report_requests::on_event),
