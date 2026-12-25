@@ -15,7 +15,7 @@ use std::{
 
 use iroh::{
     TransportAddr,
-    endpoint::{Connection, RecvStream, SendStream, VarInt},
+    endpoint::{Accepting, Connection, RecvStream, SendStream, VarInt},
     protocol::{AcceptError, ProtocolHandler},
 };
 use nectarlink_protocol::{
@@ -27,7 +27,7 @@ use tokio::sync::Semaphore;
 
 use crate::{
     Error, Result,
-    node::Shared,
+    node::{Shared, accept_in_time},
     session::{CLOSE_NORMAL, REQUEST_TIMEOUT, Session},
 };
 
@@ -262,6 +262,10 @@ pub(crate) async fn handle(shared: &Shared, session: &Session, env: &Envelope) -
 pub(crate) struct SendProtocol(pub(crate) Weak<Shared>);
 
 impl ProtocolHandler for SendProtocol {
+    async fn on_accepting(&self, accepting: Accepting) -> std::result::Result<Connection, AcceptError> {
+        accept_in_time(accepting).await
+    }
+
     async fn accept(&self, conn: Connection) -> std::result::Result<(), AcceptError> {
         let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
         let key = crate::device_id(&conn.remote_id());
