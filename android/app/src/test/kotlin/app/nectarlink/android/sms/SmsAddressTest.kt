@@ -141,4 +141,30 @@ class SmsAddressTest {
         val twoPlain = listOf("+33 6 12 34 56 78", "+33612345678")
         assertEquals("+33-6-12-34-56-78", SmsAddress.storedForm("+33-6-12-34-56-78", twoPlain, french))
     }
+
+    @Test
+    fun staleDeletedThreadVariantsAndUriPrefixesDoNotDefeatStoredForm() {
+        // Android keeps deleted threads' old number formats in canonical_addresses forever.
+        val canonical = mapOf(
+            1L to "0612345678", // stale variant from a deleted thread
+            2L to "tel:+33612345678", // active 1-on-1 thread stored with URI prefix
+            3L to "06 12 34 56 78", // older formatting in an active group thread
+            4L to "sip:+33699999999@ims.example;user=phone", // only in active group thread
+        )
+        val (direct, group) = SmsAddress.activeConversationAddresses(
+            recipientRows = listOf("2", "3 4"),
+            canonical = canonical,
+        )
+        // 1-on-1 active thread wins over deleted-thread row 1 and group-thread row 3,
+        // and URI prefixes are stripped cleanly (including on exact matches).
+        assertEquals("+33612345678", SmsAddress.storedForm("06 12 34 56 78", direct, group, french))
+        assertEquals("+33612345678", SmsAddress.storedForm("0612345678", direct, group, french))
+        assertEquals("+33612345678", SmsAddress.storedForm("tel:+33612345678", direct, group, french))
+        // A number only present in an active group thread still matches via fallback.
+        assertEquals("+33699999999", SmsAddress.storedForm("06 99 99 99 99", direct, group, french))
+        // Replying to a group thread prefers group addresses so an existing group
+        // participant keeps their group formatting instead of splitting the thread.
+        assertEquals("06 12 34 56 78", SmsAddress.storedForm("06 12 34 56 78", group, direct, french))
+        assertEquals("+33699999999", SmsAddress.storedForm("+33699999999", group, direct, french))
+    }
 }

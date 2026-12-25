@@ -809,6 +809,59 @@ Item {
             Preferences.folderSyncRulesJson = "[]"
         }
 
+        // Choosing an existing PC folder for one-way PC-to-phone sync uses that
+        // folder directly instead of appending a new empty subfolder (#1717).
+        function test_folder_sync_pc_to_phone_defaults_to_chosen_pc_folder() {
+            FolderSync.reset()
+            Preferences.folderSyncRulesJson = "[]"
+            const page = make()
+            const sheet = findChild(page, "folderSyncSheet").load()
+            sheet.openFor("phone-1")
+            const mode = findChild(sheet, "folderSyncMode")
+            const keepNames = findChild(sheet, "folderSyncKeepNames")
+            const save = findChild(sheet, "folderSyncSave")
+            sheet.pcBase = "D:/MyFiles"
+            verify(sheet.keepNames, "phone to PC keeps each folder's name by default")
+            compare(sheet.pcFolderFor("DCIM/Camera"), "D:/MyFiles/Camera")
+
+            // Switching to PC to phone with one folder drops the automatic subfolder.
+            mode.picked("one_way_pc_to_phone")
+            verify(!sheet.keepNames)
+            compare(sheet.pcFolderFor("DCIM/Camera"), "D:/MyFiles")
+
+            // Adding a second phone folder restores subfolder separation so they don't mix.
+            sheet.togglePhoneFolder("Download")
+            verify(sheet.keepNames)
+            const preview = findChild(sheet, "folderSyncPreview:DCIM/Camera")
+            verify(preview !== null)
+            compare(preview.text, "DCIM/Camera  ←  D:/MyFiles/Camera")
+
+            // Removing the second folder returns to the chosen PC folder directly.
+            sheet.togglePhoneFolder("Download")
+            verify(!sheet.keepNames)
+            compare(sheet.pcFolderFor("DCIM/Camera"), "D:/MyFiles")
+
+            // An explicit user toggle is preserved across mode switches.
+            keepNames.toggled(true)
+            verify(sheet.keepNames)
+            mode.picked("one_way_phone_to_pc")
+            mode.picked("one_way_pc_to_phone")
+            verify(sheet.keepNames)
+
+            // Reopening resets the manual override and saves the direct folder.
+            sheet.close()
+            sheet.openFor("phone-1")
+            sheet.pcBase = "D:/MyFiles"
+            mode.picked("one_way_pc_to_phone")
+            verify(!sheet.keepNames)
+            save.clicked()
+            const rules = JSON.parse(Preferences.folderSyncRulesJson)
+            compare(rules.length, 1)
+            compare(rules[0].pcFolder, "D:/MyFiles")
+            compare(rules[0].mode, "one_way_pc_to_phone")
+            Preferences.folderSyncRulesJson = "[]"
+        }
+
         // The phone was reset and paired as another, or removed.
         function test_folder_sync_rule_without_its_phone_gets_another() {
             FolderSync.reset()

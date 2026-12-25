@@ -1581,6 +1581,7 @@ fn pass<'a>(node: &'a Node, rule: &'a FolderSyncRule, phone_folder: &'a str, pc_
         phone_folder,
         pc_hostname: "TESTPC",
         retry_failed: true,
+        first_pass: false,
         pc_files: PcFiles { read_dir, remove: remove_file },
     }
 }

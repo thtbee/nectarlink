@@ -240,6 +240,44 @@ async fn pc_to_phone_keeps_what_was_edited_on_the_phone() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn pc_to_phone_creates_a_missing_phone_folder_on_first_sync() {
+    let two = Two::start().await;
+    let pc = two.pc_sync.path().join("new-target");
+    let phone = two.phone_root.path().join("Backup/NewTarget");
+    std::fs::create_dir_all(&pc).unwrap();
+    write(&pc, "doc.txt", "from pc");
+    assert!(!phone.exists(), "the phone folder isn't there yet");
+
+    let rule = FolderSyncRule {
+        id: "new-target".into(),
+        phone_id: two.phone_id.to_string(),
+        phone_folder: "Backup/NewTarget".into(),
+        pc_folder: pc.to_string_lossy().into_owned(),
+        ..rule(MODE_PC_TO_PHONE, false)
+    };
+    let mut pass_ref = pass(&two.pc, &rule, &rule.phone_folder, &pc);
+    pass_ref.first_pass = true;
+    let (report, baseline, _) = sync_rule_pass(&pass_ref, Baseline::new(), |_| GoOn::Yes, |_, _, _| {}).await;
+    assert_eq!((report.copied, report.failed, report.unreadable), (1, 0, 0));
+    assert!(report.listing > Duration::ZERO);
+    assert_eq!(text(&phone, "doc.txt").as_deref(), Some("from pc"));
+    assert!(baseline.is_some(), "first pass completes");
+
+    // Once a rule has completed its initial pass, a vanished phone folder is
+    // reported unreadable rather than silently recreated (e.g. an unmounted SD
+    // card), even if its saved baseline is currently empty.
+    pass_ref.first_pass = false;
+    std::fs::remove_dir_all(&phone).unwrap();
+    let (report, baseline2, notes) =
+        sync_rule_pass(&pass_ref, Baseline::new(), |_| GoOn::Yes, |_, _, _| {}).await;
+    assert_eq!((report.copied, report.unreadable), (0, 1));
+    assert!(baseline2.is_none());
+    assert!(notes.is_some());
+    assert!(!phone.exists());
+    two.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_phone_file_that_changes_during_a_pass_is_left_for_the_next() {
     let two = Two::start().await;
     let mut s = Folders::new(&two, "during", MODE_TWO_WAY, true);
