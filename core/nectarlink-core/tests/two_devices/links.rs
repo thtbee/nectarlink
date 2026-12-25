@@ -92,6 +92,8 @@ async fn link_test_measures_round_trip_and_both_directions() {
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
+    assert_eq!(pc.node.is_near(&phone_id), Some(true));
+    assert_eq!(phone.node.is_near(&pc_id), Some(true));
     let test = tokio::time::timeout(Duration::from_secs(30), pc.node.link_test(phone_id, false))
         .await
         .expect("a link test takes seconds")
@@ -115,6 +117,7 @@ async fn link_test_measures_round_trip_and_both_directions() {
 
     let stranger = nectarlink_core::DeviceId([7; 32]);
     assert!(matches!(pc.node.link_test(stranger, false).await, Err(Error::Offline)));
+    assert_eq!(pc.node.is_near(&stranger), None);
 }
 
 /// USB only is a switch on the phone: its open LAN session closes, the PC's

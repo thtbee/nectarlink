@@ -32,6 +32,17 @@ impl Node {
         self.shared.session(peer).map(|s| s.epoch)
     }
 
+    /// Whether `peer` is reached without the internet: over a cable, Bluetooth, or a direct
+    /// path to an address of this network or a private one, a tailnet included. A relay
+    /// never counts, nor does a direct path across the internet, although both of its ends
+    /// show it as [`ConnectionPath::Lan`]. `None` while it's offline, and for the moment no
+    /// path is chosen yet.
+    pub fn is_near(&self, peer: &DeviceId) -> Option<bool> {
+        let session = self.shared.session(peer)?;
+        let here = session.selected_direct_addr().map(|addr| self.shared.is_lan_peer_ip(peer, addr.ip()));
+        near(session.path(), here)
+    }
+
     /// How many heartbeat pings this device sent `peer` on the current
     /// session (tests: a quiet healthy link sends none after the first).
     #[doc(hidden)]
@@ -81,5 +92,30 @@ impl Node {
         })
         .await;
         found.unwrap_or(Err(Error::Offline))
+    }
+}
+
+/// `here`: whether the direct path in use ends on this network, `None` with none chosen.
+fn near(path: ConnectionPath, here: Option<bool>) -> Option<bool> {
+    match path {
+        ConnectionPath::Usb | ConnectionPath::UsbNetwork | ConnectionPath::Bluetooth => Some(true),
+        ConnectionPath::Relay => Some(false),
+        ConnectionPath::Lan => here,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_direct_path_across_the_internet_is_not_near() {
+        assert_eq!(near(ConnectionPath::Lan, Some(true)), Some(true));
+        assert_eq!(near(ConnectionPath::Lan, Some(false)), Some(false));
+        assert_eq!(near(ConnectionPath::Lan, None), None, "no path chosen yet");
+        assert_eq!(near(ConnectionPath::Relay, None), Some(false));
+        for cable in [ConnectionPath::Usb, ConnectionPath::UsbNetwork, ConnectionPath::Bluetooth] {
+            assert_eq!(near(cable, None), Some(true), "{cable:?}");
+        }
     }
 }

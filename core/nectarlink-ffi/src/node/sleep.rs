@@ -79,6 +79,14 @@ impl NectarlinkNode {
         Ok(self.node.takes_share_key(parse_id(&id)?))
     }
 
+    /// Whether the PC `id` is reached without the internet: over a cable, the same network or
+    /// a private one. A relay and a direct path across the internet aren't, and
+    /// `Link::Online.relayed` only tells of the first. None while it's offline or no path is
+    /// chosen yet. It can change at any time, without an event: ask again while it matters.
+    pub fn is_near(&self, id: String) -> Result<Option<bool>> {
+        Ok(self.node.is_near(&parse_id(&id)?))
+    }
+
     /// Where the share sheet reaches the PC `id` (`192.168.1.5:41641`), the best first: it
     /// can't look for it itself. They change with the network, so note them whenever the PC
     /// connects.
