@@ -214,7 +214,8 @@ private struct WebcamPicture: View {
     private var badge: some View {
         VStack(alignment: .leading, spacing: 0) {
             NLText(status, .callout)
-            if isOn, let sent = center.ability?.choice {
+            // Only while it does: paused, nothing is sent.
+            if isOn, case .live = center.phase, let sent = center.ability?.choice {
                 NLText(String(localized: "webcam.sent", defaultValue: "\(WebcamControls.name(sent.size)), \(sent.fps) pictures a second"), .caption)
             }
         }
