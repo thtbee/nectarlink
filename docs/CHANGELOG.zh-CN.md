@@ -641,5 +641,7 @@ missing.
   减弱动态效果也会关闭系统的窗口动画
 - A phone's download you dismiss on the PC stays away while it runs
   在电脑上关闭的手机下载通知，下载期间不再反复弹出
+- A PC you pair again while it's connected no longer shows as offline
+  重新配对已连接的电脑后不再显示为离线
 - A pairing that fails says why
   配对失败时会显示正确的原因

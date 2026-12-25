@@ -1013,6 +1013,7 @@ change things that need a step from you, and its notes say so.
   each time its progress changed. Now only its end shows, once. The same goes for one you swipe away
   on the phone. Thanks to the person who reported it from the app
   ([#1723](https://github.com/thtbee/nectarlink/issues/1723)).
+- **A PC you pair again while it's connected no longer shows as offline** on the phone.
 - **A pairing that fails says why.** When you said the codes don't match, the other device could say the
   pairing was cancelled, and after a few minutes the reason on screen could change to an expired code.
 

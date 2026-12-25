@@ -400,6 +400,30 @@ async fn qr_pairing_recovers_after_an_offline_unpair() {
     phone.node.shutdown().await;
 }
 
+/// Paired again while connected: the connection stays, so nothing says "online"
+/// afterwards, and the device has to come with it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_paired_again_while_connected_stays_online() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let uri = pc.node.pairing_start_qr().await.unwrap();
+    with_timeout("join again", phone.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    for (dev, peer) in [(&mut phone, pc_id), (&mut pc, phone_id)] {
+        let added = wait_for(dev, "device added again", |e| match e {
+            NodeEvent::DeviceAdded(d) if d.id == peer => Some(d.clone()),
+            _ => None,
+        })
+        .await;
+        assert!(matches!(added.link, LinkState::Online { .. }), "{}: {:?}", dev.name, added.link);
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// Nearby pairing between two devices that were paired before (#404): once
 /// after a normal unpair, and once after an unpair the PC never heard about,
 /// so the PC still has the phone.

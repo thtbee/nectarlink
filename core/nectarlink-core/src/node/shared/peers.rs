@@ -227,6 +227,19 @@ impl Shared {
         }
     }
 
+    /// A stored device as the apps show it.
+    pub(in crate::node) fn paired_device(&self, stored: crate::store::PeerRecord) -> PairedDevice {
+        PairedDevice {
+            link: self.link(&stored.id, stored.last_seen),
+            can_wake: stored.wake_info.as_ref().is_some_and(|w| !w.macs.is_empty()),
+            reconnect: self.reconnects(&stored.id),
+            removed_by_peer: self.removed_by_peer(&stored.id),
+            id: stored.id,
+            info: stored.info,
+            paired_at: stored.paired_at,
+        }
+    }
+
     /// Stores a newly paired device and starts keeping it connected. `account` tells it
     /// from other accounts on the same computer (`PairConfirmed::account`).
     pub async fn complete_pairing(
@@ -264,17 +277,12 @@ impl Shared {
             self.emit(NodeEvent::DeviceRemoved(old));
         }
         tracing::info!(peer = %peer.short(), "paired");
-        let device = PairedDevice {
-            id: peer,
-            info,
-            paired_at,
-            link: LinkState::Offline { last_seen: None },
-            can_wake: false,
-            reconnect: true,
-            removed_by_peer: false,
-        };
         // It may have removed this device before; now they're paired again.
         self.dialed_as_paired(peer);
+        // As it is now: one paired already can still be connected, and no change of
+        // its link follows to say so.
+        let stored = self.store.get_peer(&peer)?.ok_or(Error::NotPaired)?;
+        let device = self.paired_device(stored);
         self.emit(NodeEvent::DeviceAdded(device.clone()));
         self.emit(NodeEvent::Pairing(PairingEvent::Paired(device)));
         if reassigned_queue {
