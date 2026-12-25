@@ -49,6 +49,8 @@ impl Shared {
             return None;
         }
         let mut replaced = false;
+        // The PC says `pc_active` only when it changes, so a new session takes it over.
+        let quieted = sessions.get(&peer).is_some_and(|s| s.is_alive() && s.is_quieted());
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
             let over_there = !is_usb && dialer == peer && existing.started.elapsed() >= KEPT_OVER_A_GREETING;
             if !over_there && keeps_existing_session(is_usb, existing, dialer) {
@@ -105,6 +107,9 @@ impl Shared {
         // it: replacing a held session must not let one out (prime_proximity below
         // is too late for that).
         session.hold_for_proximity(held_while_away);
+        if quieted {
+            session.set_quieted(true);
+        }
         sessions.insert(peer, session.clone());
         drop(sessions);
         // The session it replaced ends as not the current one, so its own end
