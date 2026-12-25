@@ -24,3 +24,13 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo clippy --locked -p nectarlink-core -p nectarlink-ffi -p nectarlink-cli --all-targets -- -D warnings
       - run: cargo test --locked --no-fail-fast -p nectarlink-core -p nectarlink-protocol -p nectarlink-ffi
+      - name: A hundred times, on a busy machine
+        run: |
+          cargo test --locked -p nectarlink-core --test two_devices --no-run
+          for n in $(seq 25); do
+            for k in 1 2 3 4; do
+              cargo test -q --locked -p nectarlink-core --test two_devices -- pairing::qr_pairing_recovers > out$k.txt 2>&1 &
+              pids[k]=$!
+            done
+            for k in 1 2 3 4; do wait ${pids[k]} || { cat out$k.txt; exit 1; }; done
+          done
