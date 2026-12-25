@@ -19429,7 +19429,7 @@ What it needs
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2719"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2739"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19440,7 +19440,7 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2638"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2658"/>
         <source>Log</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19450,12 +19450,12 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2698"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2718"/>
         <source>Nothing logged that matches.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2660"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2680"/>
         <source>Only lines with…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19465,12 +19465,12 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2713"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2733"/>
         <source>Open folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2655"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2675"/>
         <source>Show only lines with</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20049,7 +20049,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/SettingsDevicesSection.qml" line="127"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2846"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2866"/>
         <source>Unpair</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21216,7 +21216,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/SettingsControlSection.qml" line="190"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2236"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2256"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22615,8 +22615,8 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/SettingsAppearanceSection.qml" line="106"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2470"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2524"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2490"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2544"/>
         <source>Font</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23308,7 +23308,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/SettingsConnectionSection.qml" line="137"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2275"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2295"/>
         <source>Network interface</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23427,104 +23427,104 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1796"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1797"/>
         <source>Build output</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1797"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1798"/>
         <source>Temp and caches</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1798"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1799"/>
         <source>OS junk</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1799"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1800"/>
         <source>Version control</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2028"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2039"/>
         <source>Hide the phone&apos;s folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2028"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2039"/>
         <source>Browse the phone&apos;s folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2119"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2139"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2120"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2140"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2128"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2184"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2148"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2204"/>
         <source>Ignore patterns</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2134"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2154"/>
         <source>One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2210"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2214"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2230"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2234"/>
         <source>Include dotfiles</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2211"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2231"/>
         <source>Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../../qml/pages/SettingsPage.qml" line="2237"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2257"/>
         <source>Add %n folders</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2305"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2325"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2667"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2687"/>
         <source>Show new lines</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2873"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2893"/>
         <source>Clear all local history and caches?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/components/AgentsSection.qml" line="506"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2914"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2934"/>
         <source>Remove from list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/components/SettingsCallsSection.qml" line="58"/>
         <location filename="../../qml/components/SettingsConnectionSection.qml" line="142"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2282"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2302"/>
         <source>System default</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2281"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2301"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23821,172 +23821,172 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1945"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1955"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1950"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1960"/>
         <source>Sync with</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1950"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1960"/>
         <source>Pair a phone to sync this folder with.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1971"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1981"/>
         <source>Folder on the phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2005"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2015"/>
         <source>Another folder on the phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2018"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2029"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2042"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2053"/>
         <source>Folder on this PC</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2049"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2060"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2059"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2070"/>
         <source>Choose…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2066"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2069"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2077"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2081"/>
         <source>Keep each folder&apos;s name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2067"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2078"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2095"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2112"/>
         <source>Phone to PC</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2096"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2113"/>
         <source>PC to phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2097"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2114"/>
         <source>Both ways</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2108"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2128"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2110"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2130"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2111"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2131"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2117"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2122"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2137"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2142"/>
         <source>Also remove from the PC</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2117"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2122"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2137"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2142"/>
         <source>Also remove deleted files</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2238"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2258"/>
         <source>Add</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2357"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2377"/>
         <source>Phone&apos;s hotspot network</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2366"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2386"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2367"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2387"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2369"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2389"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2370"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2390"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2407"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2427"/>
         <source>Don&apos;t join</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/components/LanguageSheet.qml" line="149"/>
         <location filename="../../qml/pages/SettingsPage.qml" line="976"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2307"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2416"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2584"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2722"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2762"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2785"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2816"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2327"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2436"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2604"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2742"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2782"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2805"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2836"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2799"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2819"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2832"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2852"/>
         <source>Unpair %1?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2838"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2858"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/components/ConfirmSheet.qml" line="42"/>
         <location filename="../../qml/pages/SettingsPage.qml" line="976"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2233"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2843"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2887"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2253"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2863"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2907"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -24066,48 +24066,48 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1936"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1946"/>
         <source>Edit synced folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1936"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1946"/>
         <source>Sync folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2495"/>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2505"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2515"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2525"/>
         <source>Search fonts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2573"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2593"/>
         <source>No fonts match.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2580"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2600"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2738"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2758"/>
         <source>Talk on calls through</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2757"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2777"/>
         <source>No microphone found on this PC.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2882"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2902"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="2891"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2911"/>
         <source>Clear everything</source>
         <translation type="unfinished"></translation>
     </message>
