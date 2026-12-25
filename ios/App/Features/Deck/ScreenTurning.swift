@@ -65,6 +65,21 @@ enum ScreenTurning {
         #endif
     }
 
+    /// The pages on screen that turn. While one replaces another both can be there, in either order.
+    private static var pages: Set<UUID> = []
+
+    static func appeared(_ page: UUID) {
+        pages.insert(page)
+        note("page came")
+        allow([.portrait, .landscape])
+    }
+
+    static func disappeared(_ page: UUID) {
+        pages.remove(page)
+        note("page went")
+        if pages.isEmpty { allow(.portrait) }
+    }
+
     static func allow(_ orientations: UIInterfaceOrientationMask) {
         guard orientations != AppDelegate.allowedOrientations else { return }
         AppDelegate.allowedOrientations = orientations
@@ -87,6 +102,7 @@ extension View {
 
 private struct TurnsWithPhone: ViewModifier {
     @Environment(\.scenePhase) private var phase
+    @State private var page = UUID()
     @State private var isShown = false
     @State private var isSettled = false
 
@@ -99,15 +115,18 @@ private struct TurnsWithPhone: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content
+        // One view around whatever the page shows. A page that shows something else on its side swaps
+        // its contents while it turns, and the old ones going away must not count as the page going:
+        // that turned it back.
+        ZStack { content }
             .onAppear {
                 isShown = true
-                ScreenTurning.allow([.portrait, .landscape])
+                ScreenTurning.appeared(page)
             }
             .onDisappear {
                 isShown = false
                 isSettled = false
-                ScreenTurning.allow(.portrait)
+                ScreenTurning.disappeared(page)
             }
             // Once each time it opens: whoever turned the picture by hand later keeps it that way.
             .task(id: isShown && phase == .active) {

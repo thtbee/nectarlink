@@ -17,10 +17,10 @@ class ScreenCase: XCTestCase {
     @discardableResult
     func launch(
         _ state: String = "connected", _ more: [String] = [], at place: String? = nil, look: String = "bloom-light", language: String = "en",
-        textSize: String? = nil
+        textSize: String? = nil, options: [String] = []
     ) -> XCUIApplication {
         app = XCUIApplication()
-        app.launchArguments = ["-nl-ui-test", state, "-nl-ui-look", look, "-AppleLanguages", "(\(language))"]
+        app.launchArguments = ["-nl-ui-test", state, "-nl-ui-look", look, "-AppleLanguages", "(\(language))"] + options
         if !more.isEmpty { app.launchArguments += ["-nl-ui-state", more.joined(separator: ",")] }
         if let place { app.launchArguments += ["-nl-ui-open", place] }
         if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"] }
@@ -41,6 +41,26 @@ class ScreenCase: XCTestCase {
         let found = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: 15), "nothing says “\(text)”", file: file, line: line)
     }
+
+    /// Whether the page lies on its side, or stands upright, within ten seconds, and stays so: one that
+    /// turns and is turned back doesn't count.
+    func isSideways(_ wanted: Bool = true) -> Bool {
+        var since: Date?
+        let end = Date.now.addingTimeInterval(10)
+        while Date.now < end || since != nil {
+            if (app.frame.width > app.frame.height) == wanted {
+                if let since, Date.now.timeIntervalSince(since) > 1.5 { return true }
+                since = since ?? .now
+            } else {
+                since = nil
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return false
+    }
+
+    /// What iOS answered when a page asked to be turned. The app was started with `-nl-turn-notes`.
+    var turnNotes: String { element("turn.notes").label }
 
     /// Pulls the page up until `id` can be tapped.
     func reveal(_ id: String) -> XCUIElement {
@@ -507,12 +527,12 @@ final class DeckScreensTests: ScreenCase {
     }
 
     func testUprightAndSideways() {
-        launch("connected", ["big-deck"], at: "deck")
+        launch("connected", ["big-deck"], at: "deck", options: ["-nl-turn-notes"])
         expect("deck.tile.t0").tap()
         picture("deck")
         XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 1)
-        XCTAssertGreaterThan(app.frame.width, app.frame.height, "Deck turns with the iPhone")
+        let turned = isSideways()
+        XCTAssertTrue(turned, "Deck turns with the iPhone. What iOS said: \(turned ? "" : turnNotes)")
         picture("deck-sideways", sideways: true)
         XCUIDevice.shared.orientation = .portrait
         Thread.sleep(forTimeInterval: 1)
