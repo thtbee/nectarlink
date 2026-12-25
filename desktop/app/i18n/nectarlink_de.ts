@@ -1091,7 +1091,7 @@
         <translation>Einige Nachrichten konnten nicht gelöscht werden. Versuche es erneut.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="78"/>
         <location filename="rust_strings.h" line="64"/>
         <source>Stop sharing</source>
         <translation>Teilen beenden</translation>
@@ -11233,7 +11233,7 @@ Voraussetzungen
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="64"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="49"/>
         <source>Cancel</source>
@@ -12781,8 +12781,12 @@ Voraussetzungen
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="35"/>
         <location filename="../qml/components/KeyringPanel.qml" line="38"/>
+        <source>Start again with a new key? Your settings stay. Chats from apps, clipboard history, notification history and text backups can&apos;t be opened any more. Your phones need to be paired again, and unlocking with a phone set up again.</source>
+        <translation>Mit einem neuen Schlüssel neu beginnen? Deine Einstellungen bleiben. Chats aus Apps, Zwischenablageverlauf, Benachrichtigungsverlauf und SMS-Sicherungen lassen sich dann nicht mehr öffnen. Deine Telefone müssen erneut gekoppelt und das Entsperren per Telefon neu eingerichtet werden.</translation>
+    </message>
+    <message>
         <source>Start again with a new key? Your settings stay. Your phones need to be paired again, and unlocking with a phone set up again.</source>
-        <translation>Mit einem neuen Schlüssel neu beginnen? Deine Einstellungen bleiben. Deine Telefone müssen erneut gekoppelt und das Entsperren per Telefon neu eingerichtet werden.</translation>
+        <translation type="vanished">Mit einem neuen Schlüssel neu beginnen? Deine Einstellungen bleiben. Deine Telefone müssen erneut gekoppelt und das Entsperren per Telefon neu eingerichtet werden.</translation>
     </message>
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="44"/>
@@ -15600,7 +15604,8 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="45"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="40"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="41"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
         <source>Starting…</source>
         <translation>Wird gestartet…</translation>
     </message>
@@ -15626,7 +15631,7 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="64"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="81"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="86"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
@@ -15781,52 +15786,52 @@ Voraussetzungen
         <translation>Titel und Text kopieren</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="93"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="96"/>
         <source>Show</source>
         <translation>Anzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="94"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
         <source>No pop-ups</source>
         <translation>Keine Pop-ups</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="96"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="99"/>
         <source>Not when open on PC</source>
         <translation>Nicht, wenn am PC offen</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="100"/>
         <source>Hide</source>
         <translation>Ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="110"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="113"/>
         <source>Hidden on this PC.</source>
         <translation>Auf diesem PC ausgeblendet.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="112"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="115"/>
         <source>Shown in feed without pop-ups.</source>
         <translation>Wird im Feed ohne Pop-ups angezeigt.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="114"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="117"/>
         <source>No pop-ups while %1 is open on this PC.</source>
         <translation>Keine Pop-ups, solange %1 auf diesem PC geöffnet ist.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="116"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="119"/>
         <source>Shown in feed and as Windows pop-ups.</source>
         <translation>Wird im Feed und als Windows-Pop-up angezeigt.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="117"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="120"/>
         <source>Shown in feed and as desktop pop-ups.</source>
         <translation>Wird im Feed und als Desktop-Pop-up angezeigt.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="121"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="124"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
@@ -16894,46 +16899,48 @@ Voraussetzungen
         <translation>Screenshot speichern</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="39"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
         <source>Allow it on %1</source>
         <translation>Auf %1 erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="41"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
         <source>Not allowed on %1</source>
         <translation>Auf %1 nicht erlaubt</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
         <source>%1 is looking at this PC</source>
         <translation>%1 sieht gerade diesen PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>Bildschirm von %1 wird nicht mehr gezeigt</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="58"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1 fragt, ob dieser PC den Bildschirm sehen darf.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
         <source>You can ask again in a minute.</source>
         <translation>Du kannst in einer Minute erneut fragen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>Beende das zuerst, dann kannst du den Bildschirm sehen.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
         <location filename="../qml/PcScreenWindow.qml" line="34"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1 ist gesperrt. Entsperre den PC dort, um fortzufahren.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="57"/>
         <location filename="../qml/PcScreenWindow.qml" line="35"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>Windows fragt auf %1 nach einer Berechtigung. Antworte dort, um fortzufahren.</translation>

@@ -1091,7 +1091,7 @@
         <translation>部分消息无法清除，请重试。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="78"/>
         <location filename="rust_strings.h" line="64"/>
         <source>Stop sharing</source>
         <translation>停止分享</translation>
@@ -11217,7 +11217,7 @@ What it needs
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="64"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="49"/>
         <source>Cancel</source>
@@ -12756,8 +12756,12 @@ What it needs
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="35"/>
         <location filename="../qml/components/KeyringPanel.qml" line="38"/>
+        <source>Start again with a new key? Your settings stay. Chats from apps, clipboard history, notification history and text backups can&apos;t be opened any more. Your phones need to be paired again, and unlocking with a phone set up again.</source>
+        <translation>要用新密钥重新开始吗？你的设置会保留。应用聊天、剪贴板历史记录、通知历史记录和短信备份将无法再打开。手机需要重新配对，手机解锁也需要重新设置。</translation>
+    </message>
+    <message>
         <source>Start again with a new key? Your settings stay. Your phones need to be paired again, and unlocking with a phone set up again.</source>
-        <translation>要用新密钥重新开始吗？你的设置会保留。手机需要重新配对，手机解锁也需要重新设置。</translation>
+        <translation type="vanished">要用新密钥重新开始吗？你的设置会保留。手机需要重新配对，手机解锁也需要重新设置。</translation>
     </message>
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="44"/>
@@ -15555,7 +15559,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="45"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="40"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="41"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
         <source>Starting…</source>
         <translation>正在启动…</translation>
     </message>
@@ -15581,7 +15586,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="64"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="81"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="86"/>
         <source>Try again</source>
         <translation>重试</translation>
     </message>
@@ -15735,52 +15740,52 @@ What it needs
         <translation>复制标题和文本</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="93"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="96"/>
         <source>Show</source>
         <translation>显示</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="94"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
         <source>No pop-ups</source>
         <translation>不弹出提示</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="96"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="99"/>
         <source>Not when open on PC</source>
         <translation>电脑上已打开时不弹出</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="100"/>
         <source>Hide</source>
         <translation>隐藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="110"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="113"/>
         <source>Hidden on this PC.</source>
         <translation>已在本机隐藏。</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="112"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="115"/>
         <source>Shown in feed without pop-ups.</source>
         <translation>在信息流中显示，但不弹出提示。</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="114"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="117"/>
         <source>No pop-ups while %1 is open on this PC.</source>
         <translation>%1 在这台电脑上打开时，不弹出提示。</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="116"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="119"/>
         <source>Shown in feed and as Windows pop-ups.</source>
         <translation>在信息流中显示，并作为 Windows 弹窗提示。</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="117"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="120"/>
         <source>Shown in feed and as desktop pop-ups.</source>
         <translation>在信息流中显示，并作为桌面弹窗提示。</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="121"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="124"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
@@ -16845,46 +16850,48 @@ What it needs
         <translation>保存截图</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="39"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
         <source>Allow it on %1</source>
         <translation>请在 %1 上允许</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="41"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
         <source>Not allowed on %1</source>
         <translation>%1 未允许</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
         <source>%1 is looking at this PC</source>
         <translation>%1 正在查看本机</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>%1 的屏幕已停止显示</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="58"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1 正在询问是否允许本机查看它的屏幕。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
         <source>You can ask again in a minute.</source>
         <translation>一分钟后可以再次请求。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>请先停止，然后你就能查看它的屏幕。</translation>
     </message>
     <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
         <location filename="../qml/PcScreenWindow.qml" line="34"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1 已锁定。请在那台电脑上解锁后继续。</translation>
     </message>
     <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="57"/>
         <location filename="../qml/PcScreenWindow.qml" line="35"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>%1 上的 Windows 正在请求权限。请在那台电脑上处理后继续。</translation>

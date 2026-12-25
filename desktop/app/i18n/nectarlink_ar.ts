@@ -1023,7 +1023,7 @@
         <translation>تعذر مسح بعض الرسائل. حاول مرة أخرى.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="78"/>
         <location filename="rust_strings.h" line="64"/>
         <source>Stop sharing</source>
         <translation>إيقاف المشاركة</translation>
@@ -11095,7 +11095,7 @@ What it needs
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="64"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="49"/>
         <source>Cancel</source>
@@ -12615,8 +12615,12 @@ What it needs
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="35"/>
         <location filename="../qml/components/KeyringPanel.qml" line="38"/>
+        <source>Start again with a new key? Your settings stay. Chats from apps, clipboard history, notification history and text backups can&apos;t be opened any more. Your phones need to be paired again, and unlocking with a phone set up again.</source>
+        <translation>هل تريد البدء من جديد بمفتاح جديد؟ تبقى إعداداتك. لن يمكن بعد ذلك فتح محادثات التطبيقات وسجل الحافظة وسجل الإشعارات والنسخ الاحتياطية للرسائل. يجب إقران هواتفك مجددًا، وإعداد فتح القفل بالهاتف مجددًا.</translation>
+    </message>
+    <message>
         <source>Start again with a new key? Your settings stay. Your phones need to be paired again, and unlocking with a phone set up again.</source>
-        <translation>هل تريد البدء من جديد بمفتاح جديد؟ تبقى إعداداتك. يجب إقران هواتفك مجددًا، وإعداد فتح القفل بالهاتف مجددًا.</translation>
+        <translation type="vanished">هل تريد البدء من جديد بمفتاح جديد؟ تبقى إعداداتك. يجب إقران هواتفك مجددًا، وإعداد فتح القفل بالهاتف مجددًا.</translation>
     </message>
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="44"/>
@@ -15496,7 +15500,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="45"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="40"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="41"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
         <source>Starting…</source>
         <translation>جارٍ البدء…</translation>
     </message>
@@ -15522,7 +15527,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="64"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="81"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="86"/>
         <source>Try again</source>
         <translation>حاول مرة أخرى</translation>
     </message>
@@ -15643,52 +15648,52 @@ What it needs
         <translation>نسخ العنوان والنص</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="93"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="96"/>
         <source>Show</source>
         <translation>عرض</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="94"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
         <source>No pop-ups</source>
         <translation>بدون نوافذ منبثقة</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="96"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="99"/>
         <source>Not when open on PC</source>
         <translation>ليس وهو مفتوح على الكمبيوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="100"/>
         <source>Hide</source>
         <translation>إخفاء</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="110"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="113"/>
         <source>Hidden on this PC.</source>
         <translation>مخفية على هذا الكمبيوتر.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="112"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="115"/>
         <source>Shown in feed without pop-ups.</source>
         <translation>تظهر في الخلاصة بدون نوافذ منبثقة.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="114"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="117"/>
         <source>No pop-ups while %1 is open on this PC.</source>
         <translation>بدون نوافذ منبثقة ما دام %1 مفتوحًا على هذا الكمبيوتر.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="116"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="119"/>
         <source>Shown in feed and as Windows pop-ups.</source>
         <translation>تظهر في الخلاصة وكنوافذ منبثقة في Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="117"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="120"/>
         <source>Shown in feed and as desktop pop-ups.</source>
         <translation>تظهر في الخلاصة وكنوافذ منبثقة على سطح المكتب.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="121"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="124"/>
         <source>Done</source>
         <translation>تم</translation>
     </message>
@@ -16764,46 +16769,48 @@ What it needs
         <translation>حفظ لقطة الشاشة</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="39"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
         <source>Allow it on %1</source>
         <translation>اسمح بذلك على %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="41"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
         <source>Not allowed on %1</source>
         <translation>غير مسموح على %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
         <source>%1 is looking at this PC</source>
         <translation>‏%1 يشاهد هذا الكمبيوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>توقف عرض شاشة %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="58"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>‏%1 يسأل إن كان مسموحًا لهذا الكمبيوتر برؤية شاشته.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
         <source>You can ask again in a minute.</source>
         <translation>يمكنك الطلب مجددًا بعد دقيقة.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>أوقف ذلك أولًا، ثم يمكنك رؤية شاشته.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
         <location filename="../qml/PcScreenWindow.qml" line="34"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>‏%1 مقفل. افتح قفله هناك للمتابعة.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="57"/>
         <location filename="../qml/PcScreenWindow.qml" line="35"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>يطلب Windows الإذن على %1. أجب هناك للمتابعة.</translation>

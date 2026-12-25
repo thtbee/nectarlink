@@ -35,7 +35,7 @@ Column {
         wrapMode: Text.WordWrap
         role: "body"
         muted: true
-        text: qsTranslate("KeyLockedPanel", "Start again with a new key? Your settings stay. Your phones need to be paired again, and unlocking with a phone set up again.")
+        text: qsTranslate("KeyLockedPanel", "Start again with a new key? Your settings stay. Chats from apps, clipboard history, notification history and text backups can't be opened any more. Your phones need to be paired again, and unlocking with a phone set up again.")
     }
     Button {
         objectName: "newKey"

@@ -1091,7 +1091,7 @@
         <translation>Không thể xóa một số tin nhắn. Thử lại.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="78"/>
         <location filename="rust_strings.h" line="64"/>
         <source>Stop sharing</source>
         <translation>Ngừng chia sẻ</translation>
@@ -11162,7 +11162,7 @@ Nó cần gì
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="327"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="64"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="49"/>
         <source>Cancel</source>
@@ -12737,8 +12737,12 @@ Nó cần gì
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="35"/>
         <location filename="../qml/components/KeyringPanel.qml" line="38"/>
+        <source>Start again with a new key? Your settings stay. Chats from apps, clipboard history, notification history and text backups can&apos;t be opened any more. Your phones need to be paired again, and unlocking with a phone set up again.</source>
+        <translation>Bắt đầu lại với khóa mới? Cài đặt của bạn vẫn được giữ. Sẽ không mở được cuộc trò chuyện từ ứng dụng, lịch sử bảng nhớ tạm, lịch sử thông báo và bản sao lưu tin nhắn nữa. Bạn cần ghép nối lại điện thoại và thiết lập lại việc mở khóa bằng điện thoại.</translation>
+    </message>
+    <message>
         <source>Start again with a new key? Your settings stay. Your phones need to be paired again, and unlocking with a phone set up again.</source>
-        <translation>Bắt đầu lại với khóa mới? Cài đặt của bạn vẫn được giữ. Bạn cần ghép nối lại điện thoại và thiết lập lại việc mở khóa bằng điện thoại.</translation>
+        <translation type="vanished">Bắt đầu lại với khóa mới? Cài đặt của bạn vẫn được giữ. Bạn cần ghép nối lại điện thoại và thiết lập lại việc mở khóa bằng điện thoại.</translation>
     </message>
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="44"/>
@@ -15558,7 +15562,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="45"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="40"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="41"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
         <source>Starting…</source>
         <translation>Đang khởi động…</translation>
     </message>
@@ -15584,7 +15589,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="64"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="81"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="86"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
     </message>
@@ -15700,52 +15705,52 @@ Nó cần gì
         <translation>Sao chép tiêu đề và nội dung</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="93"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="96"/>
         <source>Show</source>
         <translation>Hiện</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="94"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
         <source>No pop-ups</source>
         <translation>Không có pop-up</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="96"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="99"/>
         <source>Not when open on PC</source>
         <translation>Không khi đang mở trên PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="100"/>
         <source>Hide</source>
         <translation>Ẩn</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="110"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="113"/>
         <source>Hidden on this PC.</source>
         <translation>Đã ẩn trên PC này.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="112"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="115"/>
         <source>Shown in feed without pop-ups.</source>
         <translation>Hiển thị trong bảng tin, không kèm pop-up.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="114"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="117"/>
         <source>No pop-ups while %1 is open on this PC.</source>
         <translation>Không có pop-up khi %1 đang mở trên PC này.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="116"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="119"/>
         <source>Shown in feed and as Windows pop-ups.</source>
         <translation>Hiển thị trong bảng tin và dưới dạng pop-up Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="117"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="120"/>
         <source>Shown in feed and as desktop pop-ups.</source>
         <translation>Hiển thị trong bảng tin và dưới dạng pop-up trên máy tính.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="121"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="124"/>
         <source>Done</source>
         <translation>Xong</translation>
     </message>
@@ -16810,46 +16815,48 @@ Nó cần gì
         <translation>Lưu ảnh chụp màn hình</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="39"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
         <source>Allow it on %1</source>
         <translation>Cho phép trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="41"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
         <source>Not allowed on %1</source>
         <translation>Không được phép trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
         <source>%1 is looking at this PC</source>
         <translation>%1 đang xem PC này</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>Đã dừng hiển thị màn hình của %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="58"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1 đang hỏi có cho PC này xem màn hình của nó không.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
         <source>You can ask again in a minute.</source>
         <translation>Bạn có thể hỏi lại sau một phút.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>Hãy dừng việc đó trước, rồi bạn có thể xem màn hình của PC đó.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
         <location filename="../qml/PcScreenWindow.qml" line="34"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1 đang khóa. Hãy mở khóa trên PC đó để tiếp tục.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="57"/>
         <location filename="../qml/PcScreenWindow.qml" line="35"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>Windows đang hỏi quyền trên %1. Hãy trả lời trên PC đó để tiếp tục.</translation>
