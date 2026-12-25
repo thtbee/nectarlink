@@ -43,6 +43,9 @@ final class PcScreenModel {
     /// PC screen shows a PC only on its own network, or a private one. This and
     /// `isAllowed(by:)` are all there is to it; with false here it works from anywhere.
     private static let needsSameNetwork = true
+    /// At home a connection often starts over the internet and finds the short way a moment later. Only
+    /// after so long is it worth a line; until then the page waits, and the PC isn't asked for anything.
+    static let patience = Duration.seconds(2)
 
     let pcID: String
     private(set) var source: Source
@@ -59,6 +62,8 @@ final class PcScreenModel {
     private(set) var hasSound = false
     /// The PC may be asked for its picture, and what goes with it: it's on the same network.
     private(set) var isNear = false
+    /// It was somewhere else at the last look. The line about it, `Trouble.away`, comes a little later.
+    private(set) var isAway = false
     let video: ScreenVideo
 
     @ObservationIgnored private let news: News
@@ -67,6 +72,9 @@ final class PcScreenModel {
     @ObservationIgnored private var formats = 0
     @ObservationIgnored private var isOverInternet = false
     @ObservationIgnored private var isReadingDisplays = false
+    /// Since when every look found it somewhere else.
+    @ObservationIgnored private var awaySince: ContinuousClock.Instant?
+    @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     /// Starts count up, so an answer to an old one changes nothing any more.
     @ObservationIgnored private var round = 0
 
@@ -76,7 +84,10 @@ final class PcScreenModel {
         weak var model: PcScreenModel?
     }
 
-    init(pcID: String, source: Source = .screen, quality: ScreenQuality = .usual) {
+    init(
+        pcID: String, source: Source = .screen, quality: ScreenQuality = .usual, now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
+    ) {
+        self.now = now
         self.pcID = pcID
         self.source = source
         self.quality = quality
@@ -109,15 +120,17 @@ final class PcScreenModel {
         self.node = node
         isOverInternet = overInternet
         if trouble == .away { trouble = nil }
-        var reminded = ContinuousClock.now
+        isAway = false
+        awaySince = nil
+        var reminded = now()
         while !Task.isCancelled {
             // The way to the PC can change at any time, and nobody says so.
             look(node)
             // Which way it is takes a moment after connecting.
             try? await Task.sleep(for: .milliseconds(isNear || trouble == .away ? 500 : 100))
             if Task.isCancelled { break }
-            guard isNear, ContinuousClock.now - reminded >= .milliseconds(1500) else { continue }
-            reminded = .now
+            guard isNear, now() - reminded >= .milliseconds(1500) else { continue }
+            reminded = now()
             // Until there's a picture the PC is reminded that a whole one is wanted.
             if !isShowing, trouble == nil { askForWholePicture() }
             if isShowing, source == .screen, displays.isEmpty { readDisplays(node) }
@@ -136,12 +149,19 @@ final class PcScreenModel {
     private func look(_ node: NectarlinkNode) {
         switch isAllowed(by: node) {
         case true?:
+            isAway = false
+            awaySince = nil
             guard !isNear else { return }
             isNear = true
             ask()
         case false?:
-            if isNear || trouble != .away { leave(node) }
-        case nil: break
+            isAway = true
+            if isNear { leave(node) }
+            let since = awaySince ?? now()
+            awaySince = since
+            if trouble != .away, now() - since >= Self.patience { trouble = .away }
+        // Not known just now: what was true before stays, and the wait for the line starts over.
+        case nil: awaySince = nil
         }
     }
 
@@ -151,7 +171,7 @@ final class PcScreenModel {
         halt(node)
         size = nil
         coveredByLock = nil
-        trouble = .away
+        trouble = nil
     }
 
     func tryAgain() { ask() }

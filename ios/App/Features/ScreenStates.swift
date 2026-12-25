@@ -237,6 +237,8 @@ struct PreviewScreens: Sendable {
     var isCovered = false
     /// It's on this iPhone's network. Nil: not known yet.
     var isNear: Bool? = true
+    /// How often the page looked whether it is.
+    var looks = 0
     /// How its Bluetooth connection to this iPhone stands.
     var bridge = "off"
     /// The video file it offers.

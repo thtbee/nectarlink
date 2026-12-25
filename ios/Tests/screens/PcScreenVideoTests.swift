@@ -100,15 +100,39 @@ struct PcScreenVideoTests {
         for event in PreviewPicture.events(pc: PreviewModel.studio, display: nil, isWindow: false) { model.video.take(event) }
     }
 
-    @Test("a PC that's reached over the internet isn't asked for anything", arguments: [
+    @MainActor private final class Watch {
+        var now = ContinuousClock.now
+        func pass(_ time: Duration) { now += time }
+    }
+
+    /// The PC is on this network or not, and the page has looked at least once since.
+    private func put(_ node: PreviewNode, near: Bool?) async {
+        node.screens.withLock { $0.isNear = near }
+        await looked(node)
+    }
+
+    /// The second look from now on began after everything that was set before.
+    private func looked(_ node: PreviewNode) async {
+        let before = node.screens.withLock { $0.looks }
+        await eventually { node.screens.withLock { $0.looks } >= before + 2 }
+        #expect(node.screens.withLock { $0.looks } >= before + 2)
+    }
+
+    @Test("a PC that's reached over the internet isn't asked for anything, and the line comes after two seconds", arguments: [
         PcScreenModel.Source.screen, .window(id: "w1", title: "Notes"), .camera,
     ])
     func awayFromTheStart(source: PcScreenModel.Source) async {
-        let node = PreviewNode()
+        let (node, clock) = (PreviewNode(), Watch())
         node.screens.withLock { $0.isNear = false }
-        let model = PcScreenModel(pcID: PreviewModel.studio, source: source)
+        let model = PcScreenModel(pcID: PreviewModel.studio, source: source, now: { clock.now })
         let run = Task { await model.run(node) }
-        await eventually { model.trouble == .away }
+        await looked(node)
+        #expect(model.trouble == nil && model.isAway && !model.isNear, "it waits first")
+        clock.pass(.milliseconds(1900))
+        await looked(node)
+        #expect(model.trouble == nil && model.isAway)
+        clock.pass(.milliseconds(100))
+        await looked(node)
         #expect(model.trouble == .away && !model.isNear && !model.takesInput)
         model.tryAgain()
         model.show(display: 2)
@@ -116,33 +140,58 @@ struct PcScreenVideoTests {
         await model.readPreviews()
         run.cancel()
         await run.value
-        try? await Task.sleep(for: .milliseconds(100))
         #expect(calls(node).isEmpty && model.displays.isEmpty)
     }
 
-    @Test("away and back while it runs: it stops, and starts by itself")
+    @Test("a connection that finds the short way in time shows no line, and one look at another way starts the wait over")
+    func shortWayInTime() async {
+        let (node, clock) = (PreviewNode(), Watch())
+        node.screens.withLock { $0.isNear = false }
+        let model = PcScreenModel(pcID: PreviewModel.studio, now: { clock.now })
+        let run = Task { await model.run(node) }
+        await looked(node)
+        clock.pass(.milliseconds(1500))
+        await looked(node)
+        #expect(model.trouble == nil && calls(node).isEmpty)
+        await put(node, near: nil)
+        await put(node, near: false)
+        clock.pass(.milliseconds(1500))
+        await looked(node)
+        #expect(model.trouble == nil && calls(node).isEmpty, "not two seconds in a row")
+        await put(node, near: true)
+        await eventually { calls(node).contains("screen") }
+        #expect(calls(node).contains("screen") && model.isNear && !model.isAway && model.trouble == nil)
+        run.cancel()
+        await run.value
+    }
+
+    @Test("away and back while it runs: it stops at once, the line comes later, and it starts by itself")
     func awayAndBack() async {
-        let node = PreviewNode()
-        let model = PcScreenModel(pcID: PreviewModel.studio)
+        let (node, clock) = (PreviewNode(), Watch())
+        let model = PcScreenModel(pcID: PreviewModel.studio, now: { clock.now })
         let run = Task { await model.run(node) }
         await eventually { calls(node) == ["screen"] }
         send(to: model)
         await eventually { model.size != nil }
         #expect(model.size != nil && model.trouble == nil && model.isNear)
 
-        node.screens.withLock { $0.isNear = false }
-        await eventually { model.trouble == .away && calls(node).last == "screen stop" }
-        #expect(model.trouble == .away && !model.isShowing && !model.takesInput && model.size == nil)
+        await put(node, near: false)
+        await eventually { calls(node).last == "screen stop" }
         #expect(calls(node).last == "screen stop" && model.video.isPaused)
+        #expect(!model.isNear && model.isAway && !model.isShowing && !model.takesInput && model.size == nil)
+        #expect(model.trouble == nil, "the line waits")
         // What was on its way still.
         send(to: model)
-        try? await Task.sleep(for: .milliseconds(200))
-        #expect(model.trouble == .away && !model.isShowing && model.size == nil)
+        await looked(node)
+        #expect(!model.isShowing && model.size == nil)
+        clock.pass(PcScreenModel.patience)
+        await looked(node)
+        #expect(model.trouble == .away)
 
-        node.screens.withLock { $0.isNear = true }
-        await eventually { model.trouble == nil && calls(node).filter { $0 == "screen" }.count == 2 }
-        #expect(model.trouble == nil && !model.video.isPaused)
+        await put(node, near: true)
+        await eventually { calls(node).filter { $0 == "screen" }.count == 2 }
         #expect(calls(node).filter { $0 == "screen" }.count == 2)
+        #expect(model.trouble == nil && !model.isAway && !model.video.isPaused)
         send(to: model)
         await eventually { model.size != nil }
         #expect(model.size != nil)
@@ -156,13 +205,12 @@ struct PcScreenVideoTests {
         node.screens.withLock { $0.isNear = nil }
         let model = PcScreenModel(pcID: PreviewModel.studio)
         let run = Task { await model.run(node) }
-        try? await Task.sleep(for: .milliseconds(400))
-        #expect(calls(node).isEmpty && model.trouble == nil && !model.isNear)
+        await looked(node)
+        #expect(calls(node).isEmpty && model.trouble == nil && !model.isNear && !model.isAway)
         node.screens.withLock { $0.isNear = true }
         await eventually { calls(node).contains("screen") }
         #expect(calls(node).contains("screen") && model.isNear)
-        node.screens.withLock { $0.isNear = nil }
-        try? await Task.sleep(for: .milliseconds(800))
+        await put(node, near: nil)
         #expect(model.isNear && model.trouble == nil && !calls(node).contains("screen stop"))
         run.cancel()
         await run.value

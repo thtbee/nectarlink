@@ -74,8 +74,8 @@ struct PCScreenView: View {
             await run()
         }
         .task(id: TouchKey(isNear: screen?.isNear == true, core: model.node.map(ObjectIdentifier.init))) { await control() }
-        .onChange(of: screen?.trouble == .away) { _, isAway in
-            guard isAway else { return }
+        .onChange(of: screen?.isAway) { _, isAway in
+            guard isAway == true else { return }
             // What goes with the picture goes with it.
             sound.stop()
             isTyping = false
@@ -239,7 +239,7 @@ struct PCScreenView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(screen.trouble == .away)
+            .disabled(screen.isAway)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityHint(ScreenWords.choose)
             .accessibilityIdentifier("screen.source")
@@ -432,7 +432,7 @@ struct PCScreenView: View {
 
     private func menu(_ pc: PC, _ screen: PcScreenModel) -> some View {
         Menu {
-            Button(ScreenWords.choose, systemImage: NLIcon.pcScreen.systemName) { picks = .source }.disabled(screen.trouble == .away)
+            Button(ScreenWords.choose, systemImage: NLIcon.pcScreen.systemName) { picks = .source }.disabled(screen.isAway)
             Button(ScreenWords.quality, systemImage: NLIcon.tune.systemName) { picks = .quality }
             if sendsSound, screen.source == .screen {
                 Toggle(isOn: Binding(get: { screen.hasSound }, set: { isOn in

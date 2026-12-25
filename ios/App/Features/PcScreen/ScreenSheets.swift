@@ -65,7 +65,7 @@ struct ScreenSourceSheet: View {
                 }
             }
         }
-        .task {
+        .task(id: screen.isNear) {
             await screen.readPreviews()
             guard pc.canUse("mirror.windows"), screen.isNear else { return }
             let id = pc.id
