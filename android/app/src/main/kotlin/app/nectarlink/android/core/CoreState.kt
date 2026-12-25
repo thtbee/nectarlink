@@ -560,10 +560,12 @@ data class CoreState(
             pairingAsk = null,
         )
         // Failures of attempts the UI isn't showing (a stranger's wrong code)
-        // don't open the pairing screen. An expired QR code leaves an ask open.
+        // don't open the pairing screen. What expires is this phone's own code, which
+        // Core renews: it says nothing about the pairing on screen, nor about an ask.
         is Event.PairingFailed -> when {
+            event.failure == PairingFailure.Expired -> this
             pairing != PairingState.Idle -> copy(pairing = PairingState.Failed(event.failure))
-            pairingAsk != null && event.failure != PairingFailure.Expired -> copy(pairingAsk = null)
+            pairingAsk != null -> copy(pairingAsk = null)
             else -> this
         }
         // PCs don't send notifications; nothing for the phone to show.

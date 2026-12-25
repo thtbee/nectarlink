@@ -295,8 +295,17 @@ fn pairing_flow() {
         PairingView::Paired { device: peer, name: "Pixel".into(), kind: DeviceKind::Phone }
     );
 
-    s.apply(&NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Expired)));
-    assert_eq!(s.pairing, PairingView::Failed(PairingFailure::Expired));
+    // A QR code that runs out once it's off the screen changes nothing there.
+    let expired = NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Expired));
+    for shown in [
+        s.pairing.clone(),
+        PairingView::Connecting { peer },
+        PairingView::Failed(PairingFailure::Unreachable),
+    ] {
+        s.set_pairing(shown.clone());
+        assert_eq!(s.apply(&expired), Changes::NONE);
+        assert_eq!(s.pairing, shown);
+    }
 
     // While the QR code shows, a device that asks waits beside it.
     let hosting =
@@ -312,6 +321,9 @@ fn pairing_flow() {
     s.apply(&over(PairingFailure::Unreachable));
     assert_eq!((&s.pairing, &s.pairing_ask), (&hosting, &None));
     assert_eq!(s.apply(&over(PairingFailure::Declined)), Changes::NONE);
+    s.apply(&expired);
+    assert_eq!(s.pairing, PairingView::Failed(PairingFailure::Expired));
+    s.set_pairing(hosting);
     // Pairing mode itself ended: the code on screen wouldn't work any more.
     s.apply(&over(PairingFailure::Rejected));
     assert_eq!(s.pairing, PairingView::Failed(PairingFailure::Rejected));

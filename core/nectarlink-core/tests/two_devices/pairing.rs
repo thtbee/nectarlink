@@ -321,11 +321,13 @@ async fn too_many_failed_nearby_attempts_end_pairing_mode() {
         sas_code(&mut pc).await;
         phone.node.pairing_confirm(false).unwrap();
         let _ = with_timeout("nearby attempt", task).await.unwrap();
-        wait_for(&mut pc, "attempt failed", |e| match e {
-            NodeEvent::Pairing(PairingEvent::Failed(_)) => Some(()),
+        let why = wait_for(&mut pc, "attempt failed", |e| match e {
+            NodeEvent::Pairing(PairingEvent::Failed(why)) => Some(why.clone()),
             _ => None,
         })
         .await;
+        // The phone's "no" gets here before its connection closes.
+        assert_eq!(why, PairingFailure::Rejected);
     }
     assert!(!pc.node.is_pairing(), "pairing mode ends after 5 failed nearby attempts");
 }

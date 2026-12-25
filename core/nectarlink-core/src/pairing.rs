@@ -879,6 +879,11 @@ async fn exchange_decisions(
                     shared.pairing.clear_decision();
                     let why = if matches!(outcome, Ok(Ok(false))) { "codes did not match" } else { CANCELLED };
                     send_env(send, Envelope::error(ErrorCode::Denied, why)).await?;
+                    // The one who started closes the connection next, which drops
+                    // what's still on its way: the other device would then say
+                    // "cancelled" for codes that didn't match.
+                    let _ = send.finish();
+                    let _ = tokio::time::timeout(LINGER_TIMEOUT, send.stopped()).await;
                     return Err(Error::Declined);
                 }
                 local_ok = true;

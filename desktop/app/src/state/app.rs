@@ -236,6 +236,9 @@ impl AppState {
             PairingEvent::Failed(PairingFailure::Declined | PairingFailure::Cancelled) if hosting => {
                 return Changes::NONE;
             }
+            // The QR code ran out after it left the screen: that says nothing about
+            // the pairing shown now, or why it failed.
+            PairingEvent::Failed(PairingFailure::Expired) if !hosting => return Changes::NONE,
             PairingEvent::Failed(failure) => {
                 // The core reports failures of attempts the UI isn't showing
                 // (e.g. a stranger's wrong code while idle); keep idle then.
