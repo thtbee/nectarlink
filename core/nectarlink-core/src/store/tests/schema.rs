@@ -605,6 +605,10 @@ fn cleanup_peers_merges_only_the_same_install_id() {
             notify_hidden_key(&old_phone),
             beacon_key_key(&old_phone),
             crate::proximity::settings_key(&old_phone),
+            send_helper_key(&old_phone),
+            own_send_helper_key(&old_phone),
+            format!("doorbell:{old_phone}"),
+            format!("doorbell_heard:{old_phone}"),
             notify_hidden_key(&new_phone),
         ] {
             conn.execute("INSERT INTO meta (key, value) VALUES (?1, 'x')", [key]).unwrap();
