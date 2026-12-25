@@ -18,7 +18,7 @@ documented in `docs/architecture/capabilities.md`).
 
 A server without a screen (`kind: "server"`, `nectarlink daemon`, 0.1.7)
 announces only `core.ping`, `device.ring`, `files.transfer`, `update.hint`,
-`diag.link`, and `clip.write` when its config takes text. Nothing unlocks the
+`diag.link`, `link.rest`, and `clip.write` when its config takes text. Nothing unlocks the
 rest on a server.
 
 ## Both devices
@@ -39,6 +39,7 @@ rest on a server.
 | `notify.hide` | Keeps the notifications of apps a PC hides, after `notify.hide` ([notifications](notifications.md)) | app update |
 | `chat.messages` | Takes notes in the chat between two devices ([chat](chat.md)) | app update |
 | `diag.report` | Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share ([problem reports](diag.md)) | app update |
+| `link.rest` | Lets an idle link rest while a phone's screen is off ([protocol §7.1.1](v0.md#711-a-link-that-rests)) | app update (0.1.8) |
 | `diag.link` | Answers link test streams (`sink` and `source`, [problem reports](diag.md) §4) | app update (0.1.7) |
 | `notify.posted.same_pictures` | Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its updates, so they needn't be sent again ([notifications](notifications.md)) | app update (0.1.7) |
 | `mirror.volume` | Keeps the phone's sound on the PC at its own volume and shares it both ways: the PC's slider, and the phone's volume keys while its sound plays on the PC (`mirror.volume`, [mirroring](mirror.md)) | phone: Android 10+ or Elevated · desktop: app update |

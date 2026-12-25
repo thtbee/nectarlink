@@ -14,6 +14,7 @@ import androidx.core.content.edit
 import app.nectarlink.core.UnlockRefusal
 import java.security.KeyStore
 import java.security.MessageDigest
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -35,6 +36,9 @@ object UnlockKeys {
 
     /** Which key is in use where it was set up again: the first one's alias to the present one's. */
     private const val PREFS = "unlock_keys"
+
+    /** In [PREFS]: StrongBox made a key here that then couldn't read what it wrapped (#1734). */
+    private const val NO_STRONGBOX = "strongbox_unreadable"
     private const val FORMAT: Byte = 1
     private const val IV_LEN = 12
     private const val TAG_BITS = 128
@@ -83,6 +87,7 @@ object UnlockKeys {
         store.aliases().toList().filter { isFor(base, it) && it != active }.forEach { runCatching { store.deleteEntry(it) } }
         val alias = "$base.${java.util.UUID.randomUUID()}"
         val (cipher, strongBox) = strongBoxOrNot(
+            tryStrongBox = !prefs(context).getBoolean(NO_STRONGBOX, false),
             make = { strongBox ->
                 val key = generate(store, alias, strongBox)
                 Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
@@ -113,9 +118,15 @@ object UnlockKeys {
      * some keystores throw `ProviderException` or `KeyStoreException` instead of
      * `StrongBoxUnavailableException`, or make the key and then refuse it (#578).
      * The second value says whether StrongBox made it. Throws what the regular
-     * key storage threw when that fails too.
+     * key storage threw when that fails too. Without [tryStrongBox], only the
+     * regular key storage is asked.
      */
-    internal fun <T> strongBoxOrNot(make: (strongBox: Boolean) -> T, strongBoxFailed: (Exception) -> Unit): Pair<T, Boolean> {
+    internal fun <T> strongBoxOrNot(
+        tryStrongBox: Boolean = true,
+        make: (strongBox: Boolean) -> T,
+        strongBoxFailed: (Exception) -> Unit,
+    ): Pair<T, Boolean> {
+        if (!tryStrongBox) return make(false) to false
         val first = try {
             return make(true) to true
         } catch (e: Exception) {
@@ -197,6 +208,33 @@ object UnlockKeys {
             store.deleteEntry(alias)
             throw KeyGone()
         }
+    }
+
+    /**
+     * The owner said yes and the key still didn't open the PC's copy. Some phones' StrongBox
+     * wraps a key and then refuses its own result every time (#1734), so when it holds this
+     * key, the next set-up uses the regular key storage. The key stays: a copy that changed
+     * on the PC looks the same from here.
+     */
+    @RequiresApi(Build.VERSION_CODES.R)
+    fun unwrapFailed(context: Context, pc: String, user: String, error: Throwable) {
+        Log.w(LOG_TAG, "the unlock key didn't open the PC's copy", error)
+        if (error !is AEADBadTagException) return
+        val inStrongBox = runCatching {
+            val key = keyStore().getKey(activeAlias(context, alias(pc, user)), null) as SecretKey
+            maybeInStrongBox(key)
+        }.getOrDefault(false)
+        if (!inStrongBox) return
+        Log.w(LOG_TAG, "the next set-up uses the regular key storage instead of StrongBox")
+        prefs(context).edit(commit = true) { putBoolean(NO_STRONGBOX, true) }
+    }
+
+    /** Whether StrongBox holds [key]; Android 11 can't say, so there it may. */
+    private fun maybeInStrongBox(key: SecretKey): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val info = SecretKeyFactory.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE)
+            .getKeySpec(key, KeyInfo::class.java) as KeyInfo
+        return info.securityLevel == KeyProperties.SECURITY_LEVEL_STRONGBOX
     }
 
     /** The wrapped key's ciphertext, past the format byte and IV. */

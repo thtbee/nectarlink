@@ -28,7 +28,9 @@ change things that need a step from you, and its notes say so.
   ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
 - **See the battery of every connected device** on its sidebar button and in the tray. Turn it off in
   **Settings › Appearance**. Thanks to [@jed84](https://github.com/jed84) for the idea
-  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).
+  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)) and to
+  [@yiriyangguang](https://github.com/yiriyangguang) for the battery's place, centered under the
+  device's icon ([#1714](https://github.com/thtbee/nectarlink/issues/1714)).
 - **Back up a phone's contacts** to a vCard file on the PC, beside texts and calls. Off by default; the
   phone's Contacts app can import the file. Thanks to [@liuyixin0302](https://github.com/liuyixin0302)
   for the idea ([#1591](https://github.com/thtbee/nectarlink/issues/1591)).
@@ -70,8 +72,8 @@ change things that need a step from you, and its notes say so.
   scroll, and its **X** takes you back to the same page. Add it in **Deck** on the PC. Thanks to
   [@hichamb1](https://github.com/hichamb1) for the idea
   ([#1704](https://github.com/thtbee/nectarlink/issues/1704)).
-- **Read a whole clip on the Shelf** before you paste it: click one of several lines and it opens in place.
-  A long one scrolls inside, and a double-click still pastes. Thanks to
+- **Read a whole clip on the Shelf** before you paste it: click one of several lines, or a line
+  that's cut off, and it opens in place. A long one scrolls inside, and a double-click still pastes. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1695](https://github.com/thtbee/nectarlink/issues/1695)).
 - **Choose which folders AI agents can send files from.** For any other file, NectarLink asks you first. The
@@ -243,7 +245,8 @@ change things that need a step from you, and its notes say so.
   menu bar icon on a Mac, as a number on the launcher entry (where the dock supports it, as GNOME's
   Dash to Dock and KDE Plasma do) and a dot on the tray icon on Linux, and as a dot on the taskbar
   button and the tray icon on Windows. It's on by default; **Settings › Notifications › Badge on
-  the app icon** turns it off. Thanks to [@farfromrefug](https://github.com/farfromrefug).
+  the app icon** turns it off. The dot on the taskbar button is a small one, so the icon stays in
+  view. Thanks to [@farfromrefug](https://github.com/farfromrefug).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to
@@ -391,6 +394,26 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A synced folder that goes PC to phone copies the PC folder you picked.** NectarLink made an empty folder inside
+  it and copied that, so nothing arrived. It also makes a phone folder that doesn't exist yet, and shows where the
+  files go before you save. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1728](https://github.com/thtbee/nectarlink/pull/1728), [#1717](https://github.com/thtbee/nectarlink/issues/1717)).
+- **A text from the PC stays in the conversation it belongs to** when the phone knows the number written in
+  several ways, and numbers are read as the SIM that sends them reads them. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1726](https://github.com/thtbee/nectarlink/pull/1726)).
+- **Caps Lock is back as you left it on the PC beside this one,** also when the mouse leaves in the middle of a key
+  or comes straight back. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1725](https://github.com/thtbee/nectarlink/pull/1725)).
+- **A shared file that can't be copied for lack of space isn't copied again every minute** while it waits its turn.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1727](https://github.com/thtbee/nectarlink/pull/1727)).
+- **A connected phone can sleep with its screen off.** The PC checked on it every 5 seconds, and each check
+  woke it up. While nothing runs between the two on your local network, it's now about every 50
+  seconds, and everything you send still goes out at once. A phone sleeps better, unless something on the PC
+  waits for it to disconnect, such as a **When phone disconnects** rule or **Disconnect alerts**: then the
+  PC goes on checking every 5 seconds. Update both the PC and the phone. Thanks to
+  [@Neubulae](https://github.com/Neubulae) for the measurements
+  ([#1729](https://github.com/thtbee/nectarlink/issues/1729)).
 - **A PC no longer stays out of reach after a network change on Windows.** When Windows was slow to
   let NectarLink's network port go, no phone could connect until the app was restarted. It now takes
   the port again as soon as it's free. Thanks to [@f-liva](https://github.com/f-liva) for the logs
@@ -401,7 +424,7 @@ change things that need a step from you, and its notes say so.
   was saved. Toggling it, as most screen readers do, already worked.
 - **Persian texts put names and numbers where they belong.** A PC's name in a file transfer's notification could
   end up in the wrong place, in Arabic too. The battery on device buttons, the number of devices, and
-  sizes and speeds are in Persian digits.
+  sizes, speeds and playing times are in Persian digits.
 - **An AI agent that can't use a phone's storage says which switch to turn on.** It named one that doesn't
   exist. It's **Settings › Files › Show the phone in File Explorer** (**Finder** on a Mac, **the file manager**
   on Linux), and the other switches go by their real names now too.
@@ -468,6 +491,10 @@ change things that need a step from you, and its notes say so.
   connected to the phone on this network before, it says the phone stopped answering and what to change on it
   ([#1555](https://github.com/thtbee/nectarlink/issues/1555),
   [#1587](https://github.com/thtbee/nectarlink/issues/1587)).
+- **Unlock with phone can work on phones whose security chip can't read its own keys.** Setup went
+  through and every unlock then failed. After a failed unlock, setting it up again uses the phone's
+  regular key storage. Thanks to [@Ironjhin](https://github.com/Ironjhin) for the report and its logs
+  ([#1734](https://github.com/thtbee/nectarlink/issues/1734)).
 - **The phone says that unlocking a Linux PC needs a one-time setup first,** under its fingerprint switch. The
   switch was there without it and did nothing ([#1581](https://github.com/thtbee/nectarlink/issues/1581)).
 - **A crash report from Windows says where the PC app ran out of stack,** as it does for other crashes. It
@@ -1002,6 +1029,13 @@ change things that need a step from you, and its notes say so.
   no longer move as they open or close on Windows and macOS. The Shelf already stayed still. Thanks to
   [@jed84](https://github.com/jed84) for the report
   ([#1694](https://github.com/thtbee/nectarlink/issues/1694)).
+- **A phone's download you dismiss on the PC stays away while it runs.** Its notification came back
+  each time its progress changed. Now only its end shows, once. The same goes for one you swipe away
+  on the phone. Thanks to the person who reported it from the app
+  ([#1723](https://github.com/thtbee/nectarlink/issues/1723)).
+- **A PC you pair again while it's connected no longer shows as offline** on the phone.
+- **A pairing that fails says why.** When you said the codes don't match, the other device could say the
+  pairing was cancelled, and after a few minutes the reason on screen could change to an expired code.
 
 ## 0.1.7 (2026-12-14)
 

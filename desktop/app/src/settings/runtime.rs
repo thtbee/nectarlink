@@ -414,6 +414,7 @@ pub fn clear_photo_thumbnails_on_disconnect() -> bool {
 
 pub fn set_clear_photo_thumbnails_on_disconnect(on: bool) {
     change_runtime(|s| s.clear_photo_thumbnails_on_disconnect = on);
+    crate::automations::sync_disconnect_waits();
 }
 
 /// Whether an iPhone's HEIC photos are saved as JPEG.
@@ -952,6 +953,7 @@ pub fn set_automation_rules(rules: Vec<crate::automations::AutomationRule>) {
     change_runtime(|s| s.automation_rules = rules);
     // Phones judge nearness for a "moves away" rule (#862).
     crate::automations::sync_watch();
+    crate::automations::sync_disconnect_waits();
 }
 
 /// The phones allowed on this PC to start playing its sound on themselves.

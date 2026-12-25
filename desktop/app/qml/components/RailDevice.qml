@@ -38,6 +38,10 @@ FocusScope {
     readonly property bool dim: showingDevice && !online
     // How wide the name can be, 4 px in from each side.
     readonly property real labelWidth: width - 8
+    // What a larger Text size adds to the battery. It hangs that much lower,
+    // so it doesn't cover the icon, and every item is that much taller, with
+    // a battery or without, so they keep their rhythm.
+    readonly property int batteryRoom: Preferences.batteryOnDevices ? battery.implicitHeight - 14 : 0
 
     signal activated
     // A right click, Shift+F10 or the Menu key, at a point in this item.
@@ -50,7 +54,7 @@ FocusScope {
     signal dragCancelled
 
     implicitWidth: 84
-    implicitHeight: compact ? 38 : 52 + (twoLines ? label.lineHeight : 0)
+    implicitHeight: batteryRoom + (compact ? 38 : 52 + (twoLines ? label.lineHeight : 0))
     activeFocusOnTab: true
 
     readonly property bool asleep: !online && Iphone.asleep(deviceId)
@@ -128,7 +132,7 @@ FocusScope {
         id: circle
         objectName: "railDeviceCircle"
         anchors.horizontalCenter: parent.horizontalCenter
-        y: item.compact ? (item.height - height) / 2 : 2
+        y: item.compact ? (item.height - item.batteryRoom - height) / 2 : 2
         width: 32; height: 32
         radius: width / 2
         scale: mouse.pressed && !item.lifted ? Theme.pressScale : 1.0
@@ -146,7 +150,10 @@ FocusScope {
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
 
         Icon {
+            objectName: "railDeviceIcon"
             anchors.centerIn: parent
+            // Up a little, clear of the battery under it.
+            anchors.verticalCenterOffset: battery.shown ? -5 : 0
             size: Theme.iconSm
             opacity: item.dim ? 0.6 : 1
             name: !item.showingDevice ? Icons.more
@@ -156,8 +163,10 @@ FocusScope {
                     : (item.hovered || item.active || item.lifted ? Theme.secondaryContainerContent : Theme.surfaceContent))
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         }
+        // The battery takes its place: only a connected device shows one.
         StatusDot {
-            visible: item.showingDevice
+            objectName: "railDeviceStatus"
+            visible: item.showingDevice && !battery.shown
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.rightMargin: -3
@@ -165,14 +174,14 @@ FocusScope {
             online: item.online
         }
     }
-    // Across from the badge; it reaches over the circle's edge no further
-    // than its icon.
+    // Centered on the circle's lower edge, clear of the name (#1714).
     BatteryMark {
         id: battery
         objectName: "railDeviceBattery"
-        readonly property real ltrX: Math.max(-5, circle.x + 6 - width)
-        x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
-        y: circle.y - 1
+        anchors.horizontalCenter: circle.horizontalCenter
+        // The nub at its end doesn't count (mirrored, this is too).
+        anchors.horizontalCenterOffset: 1
+        y: circle.y + circle.height + 2 + item.batteryRoom - height
         deviceRow: item.showingDevice ? item.deviceRow : -1
     }
     Badge {
@@ -188,7 +197,7 @@ FocusScope {
         visible: !item.compact
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: circle.bottom
-        anchors.topMargin: 3
+        anchors.topMargin: 3 + (battery.shown ? item.batteryRoom : 0)
         width: item.labelWidth
         horizontalAlignment: Text.AlignHCenter
         // Two lines at most, then cut short; the whole name is in the

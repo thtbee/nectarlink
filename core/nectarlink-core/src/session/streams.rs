@@ -278,9 +278,33 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let rtt_every = (HEARTBEAT_INTERVAL.as_millis() / EVIDENCE_WINDOW.as_millis()).max(1) as u64;
     let mut ticks: u64 = 0;
-    let mut last_received = received_bytes(session);
+    let mut last = Carried::of(session);
+    // A resting link sent something, and the last look found no answer yet.
+    let mut waiting = false;
     loop {
-        interval.tick().await;
+        let look = tokio::select! {
+            _ = interval.tick() => true,
+            () = session.rest_changed() => false,
+        };
+        let mut may_rest = false;
+        if let Some(shared) = shared.upgrade() {
+            session.tell_screen(&shared).await;
+            may_rest = session.may_rest(&shared);
+        }
+        if !look {
+            // If it may rest now, the next quiet look does that. If not (a screen came on,
+            // or something here waits for the peer to disconnect), it's lively again now,
+            // and asks at once whether the peer is still there: while it rested, that
+            // could have gone unnoticed.
+            if !may_rest && session.set_rest(false) {
+                if !probe(session, shared, started).await {
+                    return;
+                }
+                waiting = false;
+                last = Carried::of(session);
+            }
+            continue;
+        }
         ticks += 1;
         // Every look: a session that moved off the LAN while that isn't
         // allowed closes, whether or not anything is sent.
@@ -300,12 +324,18 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
             session.close(CLOSE_NORMAL, STUCK);
             return;
         }
-        let received = received_bytes(session);
+        let now = Carried::of(session);
+        let before = std::mem::replace(&mut last, now);
+        let resting = session.is_resting();
+        if ticks > 1
+            && let Some(shared) = shared.upgrade()
+        {
+            session.settle_rest(&shared, now.quiet_since(before));
+        }
         // The first look checks the new session end to end; after that, the
         // peer's packets arriving are enough, and only silence is probed.
-        let alive_on_its_own = ticks > 1 && received > last_received;
-        last_received = received;
-        if alive_on_its_own {
+        if ticks > 1 && now.heard_since(before) {
+            waiting = false;
             if ticks.is_multiple_of(rtt_every)
                 && let Some(rtt) = transport_rtt_ms(session)
             {
@@ -313,10 +343,20 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
             }
             continue;
         }
+        if ticks > 1 {
+            match silence(resting, now.sent_since(before), waiting) {
+                Silence::Expected => continue,
+                Silence::Waiting => {
+                    waiting = true;
+                    continue;
+                }
+                Silence::Probe => waiting = false,
+            }
+        }
         if !probe(session, shared, started).await {
             return;
         }
-        last_received = received_bytes(session);
+        last = Carried::of(session);
     }
 }
 

@@ -28,7 +28,7 @@ use std::{
 
 use iroh::{
     EndpointAddr,
-    endpoint::{Connection, ConnectionError, RecvStream, SendStream, VarInt},
+    endpoint::{ConnectOptions, Connection, ConnectionError, RecvStream, SendStream, VarInt},
 };
 use nectarlink_protocol::{
     ALPN_PAIR, DeviceId, Envelope, ErrorCode,
@@ -885,6 +885,11 @@ async fn exchange_decisions(
                     shared.pairing.clear_decision();
                     let why = if matches!(outcome, Ok(Ok(false))) { "codes did not match" } else { CANCELLED };
                     send_env(send, Envelope::error(ErrorCode::Denied, why)).await?;
+                    // The one who started closes the connection next, which drops
+                    // what's still on its way: the other device would then say
+                    // "cancelled" for codes that didn't match.
+                    let _ = send.finish();
+                    let _ = tokio::time::timeout(LINGER_TIMEOUT, send.stopped()).await;
                     return Err(Error::Declined);
                 }
                 local_ok = true;
@@ -1010,7 +1015,12 @@ async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
             addr = addr.with_ip_addr(usb_addr);
         }
         let within = if usb_target.is_some() { USB_DIAL_TIMEOUT } else { DIAL_TRY };
-        let err = match tokio::time::timeout(within, shared.endpoint.connect(addr, ALPN_PAIR)).await {
+        let connect = async {
+            let options = ConnectOptions::new().with_transport_config(shared.pairing_transport.clone());
+            let connecting = shared.endpoint.connect_with_opts(addr, ALPN_PAIR, options).await;
+            connecting.map_err(crate::error::net)?.await.map_err(crate::error::net)
+        };
+        let err = match tokio::time::timeout(within, connect).await {
             Ok(Ok(conn)) => {
                 if !shared.verify_usb_connection(&conn).await {
                     conn.close(VarInt::from_u32(CLOSE_FAILED), b"usb mismatch");
@@ -1029,7 +1039,7 @@ async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
                 }
                 return Ok(conn);
             }
-            Ok(Err(e)) => crate::error::net(e),
+            Ok(Err(e)) => e,
             Err(_) => Error::Timeout,
         };
         if let Some((usb_addr, true)) = usb_target {

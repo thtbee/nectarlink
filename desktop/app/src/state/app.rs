@@ -65,11 +65,12 @@ pub struct AppState {
     /// Most recently dismissed notification(s) for in-feed undo.
     pub last_dismissed: Vec<NotificationView>,
     pub last_dismissed_label: String,
-    /// Notifications cleared here, by device and key, with the post time they
-    /// had. The phone can't always remove them (missed calls, alarms) or
-    /// isn't reachable yet, and its next list (after a reconnect, or Refresh)
-    /// mustn't bring them back. A newer post under the same key shows again.
-    pub cleared: HashMap<(DeviceId, String), i64>,
+    /// Notifications cleared here, by device and key. The phone can't always
+    /// remove them (missed calls, alarms) or isn't reachable yet, and its next
+    /// list (after a reconnect, or Refresh) mustn't bring them back. A newer
+    /// post under the same key shows again, unless it's a cleared download
+    /// that goes on.
+    pub cleared: HashMap<(DeviceId, String), ClearedPost>,
     /// Notifications that went away, newest first, while history is kept.
     pub history: Vec<HistoryEntry>,
     pub history_enabled: bool,
@@ -247,6 +248,9 @@ impl AppState {
             PairingEvent::Failed(PairingFailure::Declined | PairingFailure::Cancelled) if hosting => {
                 return Changes::NONE;
             }
+            // The QR code ran out after it left the screen: that says nothing about
+            // the pairing shown now, or why it failed.
+            PairingEvent::Failed(PairingFailure::Expired) if !hosting => return Changes::NONE,
             PairingEvent::Failed(failure) => {
                 // The core reports failures of attempts the UI isn't showing
                 // (e.g. a stranger's wrong code while idle); keep idle then.

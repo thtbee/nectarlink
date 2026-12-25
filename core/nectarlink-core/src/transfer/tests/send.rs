@@ -318,7 +318,7 @@ async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutd
 }
 
 #[tokio::test(start_paused = true)]
-async fn wait_without_copy_stays_parked_while_connected_and_fails_promptly_on_disconnect() {
+async fn wait_without_copy_copies_again_only_when_the_link_drops_and_gives_up_offline() {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     async fn settle() {
@@ -363,11 +363,35 @@ async fn wait_without_copy_stays_parked_while_connected_and_fails_promptly_on_di
     settle().await;
     assert!(!handle.is_finished(), "must stay parked while connected instead of looping every 60s");
 
-    // Once the link drops, let the waiter arm its offline deadline before
-    // advancing time; unrelated queue notifications must not reset the 60s
-    // deadline, and the wait must fail after `wait_for` (not 2x `wait_for`).
+    // Once the link drops, it's worth one more copy: space may be free by now.
     connected.store(false, Ordering::SeqCst);
     notify.notify_waiters();
+    settle().await;
+    let outcome = tokio::time::timeout(Duration::from_secs(1), &mut handle).await.unwrap().unwrap();
+    assert_eq!(outcome, WaitWithoutCopy::LinkDropped);
+    drop(send_tx);
+
+    // That failed too. Offline from the start now, other changes in the queue don't put off
+    // the end of the wait.
+    let (send_tx, mut send_rx) = tokio::sync::watch::channel(false);
+    let connected_task = connected.clone();
+    let open_task = open.clone();
+    let cancel_task = cancel.clone();
+    let shutdown_task = shutdown.clone();
+    let notify_task = notify.clone();
+    let mut handle = tokio::spawn(async move {
+        wait_without_copy_with(
+            || connected_task.load(Ordering::SeqCst),
+            || open_task.load(Ordering::SeqCst),
+            &cancel_task,
+            &shutdown_task,
+            &notify_task,
+            &mut send_rx,
+            poll_every,
+            wait_for,
+        )
+        .await
+    });
     settle().await;
     tokio::time::advance(Duration::from_secs(30)).await;
     notify.notify_waiters();

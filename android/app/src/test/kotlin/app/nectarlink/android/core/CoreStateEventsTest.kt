@@ -391,6 +391,19 @@ class CoreStateEventsTest {
     }
 
     @Test
+    fun thisPhonesOwnCodeExpiringLeavesThePairingOnScreen() {
+        val expired = Event.PairingFailed(PairingFailure.Expired)
+        val shown = listOf(
+            PairingState.Joining,
+            PairingState.Connecting("n"),
+            PairingState.Comparing("n", "123456"),
+            PairingState.Failed(PairingFailure.Unreachable),
+            PairingState.Paired("Nearby", DeviceKind.DESKTOP),
+        )
+        for (pairing in shown) assertEquals(pairing, CoreState(pairing = pairing).reduce(expired).pairing)
+    }
+
+    @Test
     fun aDeviceThatAsksToPairDoesntReplaceWhatTheScreenShows() {
         val tablet = DeviceInfo("Tab", DeviceKind.TABLET, "android", "16", null, null)
         val asked = CoreState().reduce(Event.PairingCode("t", "654321", tablet, true))

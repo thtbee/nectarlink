@@ -828,6 +828,9 @@ Item {
             mode.picked("one_way_pc_to_phone")
             verify(!sheet.keepNames)
             compare(sheet.pcFolderFor("DCIM/Camera"), "D:/MyFiles")
+            // It says where the PC's files will go.
+            verify(findChild(sheet, "folderSyncPreview").visible)
+            compare(findChild(sheet, "folderSyncPreview:DCIM/Camera").text, "DCIM/Camera  ←  D:/MyFiles")
 
             // Adding a second phone folder restores subfolder separation so they don't mix.
             sheet.togglePhoneFolder("Download")

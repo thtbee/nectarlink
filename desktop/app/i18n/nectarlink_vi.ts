@@ -1536,7 +1536,7 @@
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="563"/>
-        <location filename="../qml/ShelfWindow.qml" line="2039"/>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
         <source>Recent</source>
         <translation>Gần đây</translation>
     </message>
@@ -2320,118 +2320,118 @@
 <context>
     <name>CallCard</name>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="227"/>
-        <location filename="../qml/components/CallCard.qml" line="228"/>
+        <location filename="../qml/components/CallCard.qml" line="219"/>
+        <location filename="../qml/components/CallCard.qml" line="220"/>
         <source>On a call</source>
         <translation>Trong cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="226"/>
+        <location filename="../qml/components/CallCard.qml" line="218"/>
         <source>On hold</source>
         <translation>Đang giữ máy</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="225"/>
+        <location filename="../qml/components/CallCard.qml" line="217"/>
         <source>Incoming call · silenced</source>
         <translation>Cuộc gọi đến · đã tắt chuông</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="225"/>
+        <location filename="../qml/components/CallCard.qml" line="217"/>
         <source>Incoming call</source>
         <translation>Cuộc gọi đến</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="242"/>
+        <location filename="../qml/components/CallCard.qml" line="234"/>
         <source>%1 call</source>
         <translation>Cuộc gọi %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="267"/>
+        <location filename="../qml/components/CallCard.qml" line="259"/>
         <source>Answer</source>
         <translation>Nghe</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="280"/>
+        <location filename="../qml/components/CallCard.qml" line="272"/>
         <source>Silence</source>
         <translation>Tắt chuông</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="289"/>
+        <location filename="../qml/components/CallCard.qml" line="281"/>
         <source>Decline</source>
         <translation>Từ chối</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="309"/>
+        <location filename="../qml/components/CallCard.qml" line="301"/>
         <source>Muted</source>
         <translation>Đã tắt tiếng</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="309"/>
+        <location filename="../qml/components/CallCard.qml" line="301"/>
         <source>Mute</source>
         <translation>Tắt tiếng</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="317"/>
+        <location filename="../qml/components/CallCard.qml" line="309"/>
         <source>Speaker</source>
         <translation>Loa ngoài</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="325"/>
+        <location filename="../qml/components/CallCard.qml" line="317"/>
         <source>On PC</source>
         <translation>Trên PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="51"/>
+        <location filename="../qml/components/CallCard.qml" line="43"/>
         <source>Resume</source>
         <translation>Tiếp tục</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="51"/>
+        <location filename="../qml/components/CallCard.qml" line="43"/>
         <source>Hold</source>
         <translation>Giữ máy</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="332"/>
+        <location filename="../qml/components/CallCard.qml" line="324"/>
         <source>Keypad</source>
         <translation>Bàn phím số</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="341"/>
+        <location filename="../qml/components/CallCard.qml" line="333"/>
         <source>More</source>
         <translation>Thêm</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="419"/>
+        <location filename="../qml/components/CallCard.qml" line="411"/>
         <source>Mute, speaker and keypad need Elevated on the phone (Android 12 or later).</source>
         <translation>Tắt tiếng, loa ngoài và bàn phím số cần Elevated trên điện thoại (Android 12 trở lên).</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="430"/>
+        <location filename="../qml/components/CallCard.qml" line="422"/>
         <source>The call&apos;s sound stays on the phone: this phone doesn&apos;t let apps reach it.</source>
         <translation>Âm thanh cuộc gọi vẫn ở trên điện thoại: điện thoại này không cho phép ứng dụng truy cập âm thanh đó.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="453"/>
+        <location filename="../qml/components/CallCard.qml" line="445"/>
         <source>Connect PC audio</source>
         <translation>Kết nối âm thanh PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="453"/>
+        <location filename="../qml/components/CallCard.qml" line="445"/>
         <source>Bluetooth settings</source>
         <translation>Cài đặt Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="54"/>
+        <location filename="../qml/components/CallCard.qml" line="46"/>
         <source>Call volume down</source>
         <translation>Giảm âm lượng cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="350"/>
+        <location filename="../qml/components/CallCard.qml" line="342"/>
         <source>End call</source>
         <translation>Kết thúc cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="53"/>
+        <location filename="../qml/components/CallCard.qml" line="45"/>
         <source>Call volume up</source>
         <translation>Tăng âm lượng cuộc gọi</translation>
     </message>
@@ -2653,83 +2653,83 @@
         <translation type="vanished">Hôm qua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="96"/>
+        <location filename="../qml/pages/CallsPage.qml" line="89"/>
         <source>%1s</source>
         <translation>%1 giây</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="188"/>
+        <location filename="../qml/pages/CallsPage.qml" line="181"/>
         <source>Call from your PC</source>
         <translation>Gọi từ PC của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="191"/>
-        <location filename="../qml/pages/CallsPage.qml" line="310"/>
-        <location filename="../qml/pages/CallsPage.qml" line="374"/>
+        <location filename="../qml/pages/CallsPage.qml" line="184"/>
+        <location filename="../qml/pages/CallsPage.qml" line="303"/>
+        <location filename="../qml/pages/CallsPage.qml" line="367"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="192"/>
+        <location filename="../qml/pages/CallsPage.qml" line="185"/>
         <source>Pair your phone to view calls and contacts.</source>
         <translation>Ghép nối điện thoại để xem cuộc gọi và danh bạ.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="195"/>
+        <location filename="../qml/pages/CallsPage.qml" line="188"/>
         <source>Connect %1 to view calls and contacts.</source>
         <translation>Kết nối %1 để xem cuộc gọi và danh bạ.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="226"/>
+        <location filename="../qml/pages/CallsPage.qml" line="219"/>
         <source>Recent</source>
         <translation>Gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="218"/>
-        <location filename="../qml/pages/CallsPage.qml" line="227"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1102"/>
+        <location filename="../qml/pages/CallsPage.qml" line="211"/>
+        <location filename="../qml/pages/CallsPage.qml" line="220"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1095"/>
         <source>Contacts</source>
         <translation>Danh bạ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="193"/>
+        <location filename="../qml/pages/CallsPage.qml" line="186"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s calls on this PC yet.</source>
         <translation>NectarLink chưa thể hiển thị cuộc gọi của iPhone trên PC này.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="237"/>
+        <location filename="../qml/pages/CallsPage.qml" line="230"/>
         <source>Refresh</source>
         <translation>Làm mới</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="271"/>
-        <location filename="../qml/pages/CallsPage.qml" line="276"/>
+        <location filename="../qml/pages/CallsPage.qml" line="264"/>
+        <location filename="../qml/pages/CallsPage.qml" line="269"/>
         <source>Search calls</source>
         <translation>Tìm cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="271"/>
-        <location filename="../qml/pages/CallsPage.qml" line="276"/>
+        <location filename="../qml/pages/CallsPage.qml" line="264"/>
+        <location filename="../qml/pages/CallsPage.qml" line="269"/>
         <source>Search contacts</source>
         <translation>Tìm danh bạ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="286"/>
+        <location filename="../qml/pages/CallsPage.qml" line="279"/>
         <source>Clear search</source>
         <translation>Xóa tìm kiếm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="308"/>
+        <location filename="../qml/pages/CallsPage.qml" line="301"/>
         <source>Calls are off for %1</source>
         <translation>Cuộc gọi đang tắt cho %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="309"/>
+        <location filename="../qml/pages/CallsPage.qml" line="302"/>
         <source>Allow call log on %1</source>
         <translation>Cho phép nhật ký cuộc gọi trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="311"/>
+        <location filename="../qml/pages/CallsPage.qml" line="304"/>
         <source>Couldn&apos;t load recent calls</source>
         <translation>Không thể tải cuộc gọi gần đây</translation>
     </message>
@@ -2742,7 +2742,7 @@
         <translation type="vanished">Cấp quyền nhật ký cuộc gọi trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="314"/>
+        <location filename="../qml/pages/CallsPage.qml" line="307"/>
         <source>Connect %1 to view recent calls.</source>
         <translation>Kết nối %1 để xem cuộc gọi gần đây.</translation>
     </message>
@@ -2751,33 +2751,33 @@
         <translation type="vanished">Không thể tải nhật ký cuộc gọi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="317"/>
-        <location filename="../qml/pages/CallsPage.qml" line="381"/>
+        <location filename="../qml/pages/CallsPage.qml" line="310"/>
+        <location filename="../qml/pages/CallsPage.qml" line="374"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="350"/>
+        <location filename="../qml/pages/CallsPage.qml" line="343"/>
         <source>No calls match.</source>
         <translation>Không có cuộc gọi nào khớp.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="350"/>
+        <location filename="../qml/pages/CallsPage.qml" line="343"/>
         <source>No recent calls.</source>
         <translation>Không có cuộc gọi gần đây.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="372"/>
+        <location filename="../qml/pages/CallsPage.qml" line="365"/>
         <source>Contacts are off for %1</source>
         <translation>Danh bạ đang tắt cho %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="373"/>
+        <location filename="../qml/pages/CallsPage.qml" line="366"/>
         <source>Allow contacts on %1</source>
         <translation>Cho phép danh bạ trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="375"/>
+        <location filename="../qml/pages/CallsPage.qml" line="368"/>
         <source>Couldn&apos;t load contacts</source>
         <translation>Không thể tải danh bạ</translation>
     </message>
@@ -2790,7 +2790,7 @@
         <translation type="vanished">Cấp quyền danh bạ trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="378"/>
+        <location filename="../qml/pages/CallsPage.qml" line="371"/>
         <source>Connect %1 to view contacts.</source>
         <translation>Kết nối %1 để xem danh bạ.</translation>
     </message>
@@ -2799,176 +2799,176 @@
         <translation type="vanished">Không thể tải danh bạ.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="312"/>
+        <location filename="../qml/pages/CallsPage.qml" line="305"/>
         <source>Turn on Calls in Settings.</source>
         <translation>Bật Cuộc gọi trong Cài đặt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="313"/>
+        <location filename="../qml/pages/CallsPage.qml" line="306"/>
         <source>Allow the call log on %1.</source>
         <translation>Cho phép truy cập lịch sử cuộc gọi trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="315"/>
+        <location filename="../qml/pages/CallsPage.qml" line="308"/>
         <source>Couldn&apos;t load recent calls.</source>
         <translation>Không thể tải cuộc gọi gần đây.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="349"/>
+        <location filename="../qml/pages/CallsPage.qml" line="342"/>
         <source>Looking through older calls…</source>
         <translation>Đang tìm trong các cuộc gọi cũ hơn…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="376"/>
+        <location filename="../qml/pages/CallsPage.qml" line="369"/>
         <source>Turn on Contacts in Settings.</source>
         <translation>Bật Danh bạ trong Cài đặt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="377"/>
+        <location filename="../qml/pages/CallsPage.qml" line="370"/>
         <source>Allow contacts on %1.</source>
         <translation>Cho phép danh bạ trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="379"/>
+        <location filename="../qml/pages/CallsPage.qml" line="372"/>
         <source>Couldn&apos;t load contacts.</source>
         <translation>Không thể tải danh bạ.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="404"/>
+        <location filename="../qml/pages/CallsPage.qml" line="397"/>
         <source>No contacts match.</source>
         <translation>Không có liên hệ nào khớp.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="404"/>
+        <location filename="../qml/pages/CallsPage.qml" line="397"/>
         <source>No contacts on this phone.</source>
         <translation>Không có liên hệ nào trên điện thoại này.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="500"/>
+        <location filename="../qml/pages/CallsPage.qml" line="493"/>
         <source>Close contact</source>
         <translation>Đóng liên hệ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="540"/>
+        <location filename="../qml/pages/CallsPage.qml" line="533"/>
         <source>Copy number</source>
         <translation>Sao chép số</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="547"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1031"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1194"/>
+        <location filename="../qml/pages/CallsPage.qml" line="540"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1024"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1187"/>
         <source>Text %1</source>
         <translation>Nhắn tin cho %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="556"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1039"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1203"/>
+        <location filename="../qml/pages/CallsPage.qml" line="549"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1032"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1196"/>
         <source>Call %1</source>
         <translation>Gọi %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="575"/>
+        <location filename="../qml/pages/CallsPage.qml" line="568"/>
         <source>Choose a contact to see their numbers.</source>
         <translation>Chọn một liên hệ để xem số điện thoại.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="626"/>
+        <location filename="../qml/pages/CallsPage.qml" line="619"/>
         <source>Phone number to call</source>
         <translation>Số điện thoại để gọi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="629"/>
+        <location filename="../qml/pages/CallsPage.qml" line="622"/>
         <source>Enter a number</source>
         <translation>Nhập một số</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="655"/>
+        <location filename="../qml/pages/CallsPage.qml" line="648"/>
         <source>Backspace</source>
         <translation>Backspace</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="760"/>
+        <location filename="../qml/pages/CallsPage.qml" line="753"/>
         <source>Text</source>
         <translation>Nhắn tin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="772"/>
+        <location filename="../qml/pages/CallsPage.qml" line="765"/>
         <source>Calling…</source>
         <translation>Đang gọi…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="772"/>
+        <location filename="../qml/pages/CallsPage.qml" line="765"/>
         <source>Call</source>
         <translation>Gọi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="781"/>
+        <location filename="../qml/pages/CallsPage.qml" line="774"/>
         <source>Clear number</source>
         <translation>Xóa số</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="805"/>
+        <location filename="../qml/pages/CallsPage.qml" line="798"/>
         <source>Call with</source>
         <translation>Gọi bằng</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="864"/>
+        <location filename="../qml/pages/CallsPage.qml" line="857"/>
         <source>PC call audio connected</source>
         <translation>Âm thanh cuộc gọi PC đã kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="865"/>
+        <location filename="../qml/pages/CallsPage.qml" line="858"/>
         <source>PC call audio ready</source>
         <translation>Âm thanh cuộc gọi PC đã sẵn sàng</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="866"/>
+        <location filename="../qml/pages/CallsPage.qml" line="859"/>
         <source>PC call audio (Bluetooth)</source>
         <translation>Âm thanh cuộc gọi PC (Bluetooth)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="880"/>
+        <location filename="../qml/pages/CallsPage.qml" line="873"/>
         <source>Connect PC audio</source>
         <translation>Kết nối âm thanh PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="880"/>
+        <location filename="../qml/pages/CallsPage.qml" line="873"/>
         <source>Open Bluetooth settings</source>
         <translation>Mở cài đặt Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="902"/>
+        <location filename="../qml/pages/CallsPage.qml" line="895"/>
         <source>Unknown caller</source>
         <translation>Người gọi không xác định</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="905"/>
+        <location filename="../qml/pages/CallsPage.qml" line="898"/>
         <source>Missed</source>
         <translation>Nhỡ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="906"/>
+        <location filename="../qml/pages/CallsPage.qml" line="899"/>
         <source>Outgoing</source>
         <translation>Đi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="907"/>
+        <location filename="../qml/pages/CallsPage.qml" line="900"/>
         <source>Declined</source>
         <translation>Từ chối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="908"/>
+        <location filename="../qml/pages/CallsPage.qml" line="901"/>
         <source>Incoming</source>
         <translation>Đến</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1102"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1095"/>
         <source>Favorites</source>
         <translation>Yêu thích</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/CallsPage.qml" line="1178"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1171"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%n mục nữa</numerusform>
@@ -8365,7 +8365,7 @@
 <context>
     <name>Format</name>
     <message>
-        <location filename="../qml/Format.qml" line="117"/>
+        <location filename="../qml/Format.qml" line="126"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -11905,7 +11905,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="41"/>
-        <location filename="../qml/ShelfWindow.qml" line="2111"/>
+        <location filename="../qml/ShelfWindow.qml" line="2131"/>
         <source>No shared clips yet.</source>
         <translation>Chưa có clip chia sẻ nào.</translation>
     </message>
@@ -11942,15 +11942,15 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="127"/>
-        <location filename="../qml/ShelfWindow.qml" line="507"/>
-        <location filename="../qml/ShelfWindow.qml" line="1516"/>
+        <location filename="../qml/ShelfWindow.qml" line="518"/>
+        <location filename="../qml/ShelfWindow.qml" line="1534"/>
         <source>Image</source>
         <translation>Hình ảnh</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="178"/>
-        <location filename="../qml/ShelfWindow.qml" line="1913"/>
-        <location filename="../qml/ShelfWindow.qml" line="1962"/>
+        <location filename="../qml/ShelfWindow.qml" line="1933"/>
+        <location filename="../qml/ShelfWindow.qml" line="1982"/>
         <source>Pinned</source>
         <translation>Đã ghim</translation>
     </message>
@@ -11971,19 +11971,19 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1837"/>
+        <location filename="../qml/ShelfWindow.qml" line="1857"/>
         <source>Unpin</source>
         <translation>Bỏ ghim</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1838"/>
+        <location filename="../qml/ShelfWindow.qml" line="1858"/>
         <source>Pin</source>
         <translation>Ghim</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="251"/>
-        <location filename="../qml/ShelfWindow.qml" line="1848"/>
+        <location filename="../qml/ShelfWindow.qml" line="1868"/>
         <source>Delete</source>
         <translation>Xóa</translation>
     </message>
@@ -13026,8 +13026,8 @@ Nó cần gì
     </message>
     <message numerus="yes">
         <location filename="../qml/IslandWindow.qml" line="1819"/>
-        <location filename="../qml/IslandWindow.qml" line="1867"/>
-        <location filename="../qml/IslandWindow.qml" line="1876"/>
+        <location filename="../qml/IslandWindow.qml" line="1860"/>
+        <location filename="../qml/IslandWindow.qml" line="1869"/>
         <source>%n waiting</source>
         <translation>
             <numerusform>%n đang chờ</numerusform>
@@ -13044,7 +13044,7 @@ Nó cần gì
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1892"/>
+        <location filename="../qml/IslandWindow.qml" line="1885"/>
         <source>Live calls, transfers and media</source>
         <translation>Cuộc gọi trực tiếp, chuyển tệp và media</translation>
     </message>
@@ -13074,34 +13074,34 @@ Nó cần gì
         <translation type="vanished">Nectar Island · Sẵn sàng</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1850"/>
+        <location filename="../qml/IslandWindow.qml" line="1843"/>
         <source>Incoming call</source>
         <translation>Cuộc gọi đến</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1854"/>
+        <location filename="../qml/IslandWindow.qml" line="1847"/>
         <source>On hold</source>
         <translation>Đang giữ máy</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="278"/>
         <location filename="../qml/IslandWindow.qml" line="974"/>
-        <location filename="../qml/IslandWindow.qml" line="1856"/>
+        <location filename="../qml/IslandWindow.qml" line="1849"/>
         <source>On PC</source>
         <translation>Trên PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1856"/>
+        <location filename="../qml/IslandWindow.qml" line="1849"/>
         <source>On phone</source>
         <translation>Trên điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1857"/>
+        <location filename="../qml/IslandWindow.qml" line="1850"/>
         <source>Mic off</source>
         <translation>Tắt micrô</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1857"/>
+        <location filename="../qml/IslandWindow.qml" line="1850"/>
         <source>Mic on</source>
         <translation>Bật micrô</translation>
     </message>
@@ -13184,34 +13184,34 @@ Nó cần gì
         <translation type="vanished">Cuộc gọi đang diễn ra</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1871"/>
+        <location filename="../qml/IslandWindow.qml" line="1864"/>
         <source>This PC</source>
         <translation>PC này</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1871"/>
+        <location filename="../qml/IslandWindow.qml" line="1864"/>
         <source>Phone</source>
         <translation>Điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1881"/>
+        <location filename="../qml/IslandWindow.qml" line="1874"/>
         <source>Click to view in NectarLink</source>
         <translation>Nhấp để xem trong NectarLink</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1883"/>
+        <location filename="../qml/IslandWindow.qml" line="1876"/>
         <source>%1 · %n notifications</source>
         <translation>
             <numerusform>%1 · %n thông báo</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1889"/>
+        <location filename="../qml/IslandWindow.qml" line="1882"/>
         <source>Will send when %1 is back</source>
         <translation>Sẽ gửi khi %1 quay lại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1890"/>
+        <location filename="../qml/IslandWindow.qml" line="1883"/>
         <source>Will send when connected</source>
         <translation>Sẽ gửi khi đã kết nối</translation>
     </message>
@@ -19621,7 +19621,7 @@ Nó cần gì
     <name>PhotosPage</name>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="320"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="823"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="816"/>
         <source>All photos</source>
         <translation>Tất cả ảnh</translation>
     </message>
@@ -19659,18 +19659,18 @@ Nó cần gì
         <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="711"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="704"/>
         <source>Choose default folder for saved photos</source>
         <translation>Chọn thư mục mặc định để lưu ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="727"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="720"/>
         <source>Save to folder</source>
         <translation>Lưu vào thư mục</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="32"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="749"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="742"/>
         <source>Photos</source>
         <translation>Ảnh</translation>
     </message>
@@ -19685,116 +19685,116 @@ Nó cần gì
         <translation>Lưu dạng JPEG</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="752"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1137"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="745"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1130"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="754"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="747"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>Ghép nối điện thoại của bạn để duyệt ảnh và album.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="755"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="748"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s photos on this PC yet.</source>
         <translation>NectarLink chưa thể hiển thị ảnh của iPhone trên PC này.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="756"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1144"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="749"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1137"/>
         <source>Open NectarLink on it to see its photos here.</source>
         <translation>Mở NectarLink trên đó để xem ảnh của nó ở đây.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1145"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="750"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1138"/>
         <source>Connect %1 to view photos.</source>
         <translation>Kết nối %1 để xem ảnh.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="782"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="775"/>
         <source>Albums</source>
         <translation>Album</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="799"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="792"/>
         <source>Refresh</source>
         <translation>Làm mới</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="905"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="898"/>
         <source>%1+ items</source>
         <translation>%1+ mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="906"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="899"/>
         <source>1 item</source>
         <translation>1 mục</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="906"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="899"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n mục</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="944"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="937"/>
         <source>%n selected · limit reached</source>
         <translation>
             <numerusform>Đã chọn %n · đạt giới hạn</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="945"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="938"/>
         <source>%n selected</source>
         <translation>
             <numerusform>Đã chọn %n</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1083"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1076"/>
         <source>%1 is asleep. Open NectarLink on it to load more.</source>
         <translation>%1 đang ngủ. Mở NectarLink trên đó để tải thêm.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1084"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1077"/>
         <source>Sent. Choose more photos on %1.</source>
         <translation>Đã gửi. Chọn thêm ảnh trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1085"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1078"/>
         <source>%1 shares only the photos you chose.</source>
         <translation>%1 chỉ chia sẻ những ảnh bạn đã chọn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1097"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1090"/>
         <source>Choose more</source>
         <translation>Chọn thêm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1126"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1119"/>
         <source>Still loading. Keep NectarLink open on %1.</source>
         <translation>Vẫn đang tải. Giữ NectarLink mở trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1127"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1120"/>
         <source>Still loading. A large library takes a while.</source>
         <translation>Vẫn đang tải. Thư viện lớn cần chút thời gian.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1140"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1133"/>
         <source>Turn on Photos in Settings.</source>
         <translation>Bật Ảnh trong Cài đặt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1142"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1135"/>
         <source>Allow photos on %1.</source>
         <translation>Cho phép ảnh trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1146"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1139"/>
         <source>Couldn&apos;t load photos.</source>
         <translation>Không tải được ảnh.</translation>
     </message>
@@ -19847,7 +19847,7 @@ Nó cần gì
         <translation>Chọn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="935"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="928"/>
         <source>Cancel selection</source>
         <translation>Hủy chọn</translation>
     </message>
@@ -19856,17 +19856,17 @@ Nó cần gì
         <translation type="vanished">Đã chọn %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="946"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="939"/>
         <source>Select items</source>
         <translation>Chọn mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="946"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="939"/>
         <source>Click items to select</source>
         <translation>Nhấp vào các mục để chọn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="954"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="947"/>
         <source>Select all</source>
         <translation>Chọn tất cả</translation>
     </message>
@@ -19876,41 +19876,41 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="234"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="972"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1467"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="965"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1460"/>
         <source>Copy</source>
         <translation>Sao chép</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="242"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1023"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1479"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1016"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1472"/>
         <source>Share</source>
         <translation>Chia sẻ</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="232"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="985"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="978"/>
         <source>Open</source>
         <translation>Mở</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="34"/>
         <location filename="../qml/pages/PhotosPage.qml" line="244"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1036"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1495"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1029"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1488"/>
         <source>Delete</source>
         <translation>Xóa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1000"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="993"/>
         <source>Save (%1)</source>
         <translation>Lưu (%1)</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="237"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1001"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1508"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="994"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1501"/>
         <source>Save</source>
         <translation>Lưu</translation>
     </message>
@@ -19922,8 +19922,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="18"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1036"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1494"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1029"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1487"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>Chuyển vào thùng rác của điện thoại?</translation>
     </message>
@@ -19943,7 +19943,7 @@ Nó cần gì
         <location filename="../qml/components/PhotosMoveSheet.qml" line="44"/>
         <location filename="../qml/pages/PhotosPage.qml" line="240"/>
         <location filename="../qml/pages/PhotosPage.qml" line="267"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1013"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
         <source>Move</source>
         <translation>Di chuyển</translation>
     </message>
@@ -19977,33 +19977,33 @@ Nó cần gì
         <translation type="vanished">Đã chọn %1 · đạt giới hạn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="953"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="946"/>
         <source>Select first %1</source>
         <translation>Chọn %1 mục đầu tiên</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="954"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="947"/>
         <source>Select loaded (%1)</source>
         <translation>Chọn mục đã tải (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1048"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1521"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1041"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
         <source>More</source>
         <translation>Thêm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1127"/>
         <source>Photos are off for %1</source>
         <translation>Ảnh đã tắt cho %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1135"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1128"/>
         <source>Allow photos on %1</source>
         <translation>Cho phép ảnh trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1138"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1131"/>
         <source>Couldn&apos;t load photos</source>
         <translation>Không tải được ảnh</translation>
     </message>
@@ -20020,12 +20020,12 @@ Nó cần gì
         <translation type="vanished">Không thể tải ảnh.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1148"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1141"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1162"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1155"/>
         <source>No photos or videos</source>
         <translation>Không có ảnh hoặc video</translation>
     </message>
@@ -20220,7 +20220,7 @@ Nó cần gì
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1401"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1394"/>
         <source>Back to gallery</source>
         <translation>Quay lại bộ sưu tập</translation>
     </message>
@@ -20236,7 +20236,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/PhotosViewerStage.qml" line="112"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1448"/>
         <source>Play video</source>
         <translation>Phát video</translation>
     </message>
@@ -20561,74 +20561,74 @@ Nó cần gì
 <context>
     <name>RailDevice</name>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="58"/>
+        <location filename="../qml/components/RailDevice.qml" line="62"/>
         <source>%1 · Connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Đã kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="59"/>
+        <location filename="../qml/components/RailDevice.qml" line="63"/>
         <source>%1 · Asleep</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Đang ngủ</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="60"/>
+        <location filename="../qml/components/RailDevice.qml" line="64"/>
         <source>%1 · Not connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="63"/>
+        <location filename="../qml/components/RailDevice.qml" line="67"/>
         <source>%1, connected</source>
         <translation>%1, đã kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="64"/>
+        <location filename="../qml/components/RailDevice.qml" line="68"/>
         <source>%1, asleep</source>
         <translation>%1, đang ngủ</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="65"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>%1, not connected</source>
         <translation>%1, chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="69"/>
+        <location filename="../qml/components/RailDevice.qml" line="73"/>
         <source>More devices · %1</source>
         <comment>Sidebar tooltip; %1 is a device name and its status</comment>
         <translation>Thiết bị khác · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="70"/>
-        <location filename="../qml/components/RailDevice.qml" line="76"/>
+        <location filename="../qml/components/RailDevice.qml" line="74"/>
+        <location filename="../qml/components/RailDevice.qml" line="80"/>
         <source>More devices</source>
         <translation>Thiết bị khác</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="76"/>
+        <location filename="../qml/components/RailDevice.qml" line="80"/>
         <source>More devices, showing %1</source>
         <translation>Thiết bị khác, đang hiển thị %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="81"/>
         <source>%1, %n new</source>
         <translation>
             <numerusform>%1, %n mới</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="81"/>
+        <location filename="../qml/components/RailDevice.qml" line="85"/>
         <source>Command+Shift+Up or Command+Shift+Down moves it.</source>
         <translation>Command+Shift+Mũi tên lên hoặc Command+Shift+Mũi tên xuống để di chuyển.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="82"/>
+        <location filename="../qml/components/RailDevice.qml" line="86"/>
         <source>Ctrl+Shift+Up or Ctrl+Shift+Down moves it.</source>
         <translation>Ctrl+Shift+Mũi tên lên hoặc Ctrl+Shift+Mũi tên xuống để di chuyển.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="200"/>
+        <location filename="../qml/components/RailDevice.qml" line="209"/>
         <source>More</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Thêm</translation>
@@ -20638,13 +20638,13 @@ Nó cần gì
     <name>RailDeviceStack</name>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="191"/>
-        <location filename="../qml/ShelfWindow.qml" line="1842"/>
+        <location filename="../qml/ShelfWindow.qml" line="1862"/>
         <source>Move up</source>
         <translation>Di chuyển lên</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="193"/>
-        <location filename="../qml/ShelfWindow.qml" line="1843"/>
+        <location filename="../qml/ShelfWindow.qml" line="1863"/>
         <source>Move down</source>
         <translation>Di chuyển xuống</translation>
     </message>
@@ -21827,7 +21827,7 @@ Nó cần gì
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2741"/>
         <source>Copy</source>
         <translation>Sao chép</translation>
     </message>
@@ -21842,7 +21842,7 @@ Nó cần gì
         <translation type="vanished">Trực tiếp</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2658"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2660"/>
         <source>Log</source>
         <translation>Nhật ký</translation>
     </message>
@@ -21852,12 +21852,12 @@ Nó cần gì
         <translation>Ghi thêm về cáp USB, kết nối và âm thanh cuộc gọi để tìm lỗi. Tên, số điện thoại và tin nhắn không bao giờ được ghi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2718"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2720"/>
         <source>Nothing logged that matches.</source>
         <translation>Không có dòng nào khớp.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2680"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2682"/>
         <source>Only lines with…</source>
         <translation>Chỉ các dòng có…</translation>
     </message>
@@ -21971,39 +21971,39 @@ Nó cần gì
         <translation>Con trỏ hiện lại ở cạnh trên, tại vị trí bạn rời màn hình kia.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2141"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>Một tệp đã đồng bộ mà bạn xóa ở một bên cũng sẽ bị xóa ở bên kia. Trên PC nó được đưa vào Recycle Bin, hoặc vẫn ở nguyên nếu ổ đĩa của nó không có. Trên điện thoại, ảnh và video được đưa vào thùng rác nếu Android có, còn các tệp khác sẽ mất vĩnh viễn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2140"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2142"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>Một tệp đã đồng bộ mà bạn xóa trên điện thoại sẽ được đưa vào Recycle Bin của PC. Tệp vẫn ở nguyên nếu ổ đĩa của nó không có.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="2257"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2259"/>
         <source>Add %n folders</source>
         <translation>
             <numerusform>Thêm %n thư mục</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2325"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2327"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation>Không thể sử dụng giao diện mạng này.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2689"/>
         <source>Show new lines</source>
         <translation>Hiện dòng mới</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2735"/>
         <source>Open folder</source>
         <translation>Mở thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2675"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2677"/>
         <source>Show only lines with</source>
         <translation>Chỉ hiện các dòng có</translation>
     </message>
@@ -22669,7 +22669,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="127"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2866"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2868"/>
         <source>Unpair</source>
         <translation>Hủy ghép nối</translation>
     </message>
@@ -23948,7 +23948,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="190"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2256"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2258"/>
         <source>Save</source>
         <translation>Lưu</translation>
     </message>
@@ -24282,7 +24282,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="137"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2295"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2297"/>
         <source>Network interface</source>
         <translation>Giao diện mạng</translation>
     </message>
@@ -24294,12 +24294,12 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="58"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="142"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2302"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2304"/>
         <source>System default</source>
         <translation>Mặc định của hệ thống</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2301"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2303"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · Trực tiếp (không qua VPN)</translation>
     </message>
@@ -24677,44 +24677,44 @@ Nó cần gì
         <translation>Mỗi thư mục trên điện thoại sẽ vào một thư mục cùng tên trong thư mục bạn chọn, thay vì vào thẳng thư mục đó.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2112"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2114"/>
         <source>Phone to PC</source>
         <translation>Điện thoại sang PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2113"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2115"/>
         <source>PC to phone</source>
         <translation>PC sang điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2114"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2116"/>
         <source>Both ways</source>
         <translation>Cả hai chiều</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2128"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2130"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>Các tệp mới và thay đổi trên PC được sao chép sang điện thoại. Không có gì trên điện thoại được đưa về PC, và không có gì bị xóa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2130"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2132"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>Thay đổi ở một bên được sao chép sang bên kia. Khi một tệp thay đổi ở cả hai bên, cả hai phiên bản đều được giữ.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2131"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2133"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>Các tệp mới và thay đổi trên điện thoại được sao chép sang PC. Không có gì trên PC được đưa sang điện thoại.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2137"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2142"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2144"/>
         <source>Also remove from the PC</source>
         <translation>Cũng xóa khỏi PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2137"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2142"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2144"/>
         <source>Also remove deleted files</source>
         <translation>Cũng xóa các tệp đã xóa</translation>
     </message>
@@ -24731,74 +24731,74 @@ Nó cần gì
         <translation type="vanished">Thêm %1 thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2258"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2260"/>
         <source>Add</source>
         <translation>Thêm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2377"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2379"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>Mạng điểm phát sóng của điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2386"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2388"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>Các mạng Wi-Fi mà PC này từng kết nối. Hệ thống của bạn giữ mật khẩu của chúng; NectarLink không bao giờ thấy chúng.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2387"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2389"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>PC này chưa lưu mạng Wi-Fi nào. Hãy tham gia điểm phát sóng của điện thoại một lần từ danh sách Wi-Fi của hệ thống trước.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2389"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2391"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>Các mạng Wi-Fi mà PC này từng kết nối. Windows giữ mật khẩu của chúng; NectarLink không bao giờ thấy chúng.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2390"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2392"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>PC này chưa lưu mạng Wi-Fi nào. Hãy tham gia điểm phát sóng của điện thoại một lần từ danh sách Wi-Fi của Windows trước.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2427"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2429"/>
         <source>Don&apos;t join</source>
         <translation>Không tham gia</translation>
     </message>
     <message>
         <location filename="../qml/components/LanguageSheet.qml" line="149"/>
         <location filename="../qml/pages/SettingsPage.qml" line="976"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2327"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2436"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2604"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2742"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2782"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2805"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2836"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2329"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2438"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2744"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2784"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2807"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2838"/>
         <source>Close</source>
         <translation>Đóng</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2819"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2821"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>Phát micrô của điện thoại vào</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2852"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2854"/>
         <source>Unpair %1?</source>
         <translation>Hủy ghép nối %1?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2858"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2860"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>Cả hai thiết bị quên nhau. Bạn có thể ghép nối lại bất cứ lúc nào.</translation>
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="42"/>
         <location filename="../qml/pages/SettingsPage.qml" line="976"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2253"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2863"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2907"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2255"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2909"/>
         <source>Cancel</source>
         <translation>Hủy</translation>
     </message>
@@ -24988,28 +24988,28 @@ Nó cần gì
         <translation>Đồng bộ thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2515"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2525"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2517"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2527"/>
         <source>Search fonts</source>
         <translation>Tìm phông chữ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2593"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2595"/>
         <source>No fonts match.</source>
         <translation>Không có phông chữ nào khớp.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2600"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2602"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>Chỉ liệt kê các phông có chữ cho %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2758"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2760"/>
         <source>Talk on calls through</source>
         <translation>Nói trong cuộc gọi qua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2777"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2779"/>
         <source>No microphone found on this PC.</source>
         <translation>Không tìm thấy micrô trên PC này.</translation>
     </message>
@@ -25018,12 +25018,12 @@ Nó cần gì
         <translation type="vanished">Xóa toàn bộ lịch sử và bộ nhớ đệm cục bộ?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2902"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2904"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>Xóa lịch sử bảng nhớ tạm, Timeline, lịch sử thông báo, tin nhắn đã đệm, hình thu nhỏ ảnh và lịch sử chuyển trên PC này. Thiết bị đã ghép nối, cài đặt và các tệp đã tải xuống được giữ lại.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2911"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2913"/>
         <source>Clear everything</source>
         <translation>Xóa tất cả</translation>
     </message>
@@ -26563,35 +26563,35 @@ Nó cần gì
         <translation>Quản lý phiên bản</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2148"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2204"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2150"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
         <source>Ignore patterns</source>
         <translation>Mẫu bỏ qua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2154"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2156"/>
         <source>One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.</source>
         <translation>Mỗi dòng một mẫu kiểu gitignore, tính từ thư mục này (vd. build/, *.tmp, !keep.me). Tệp bị bỏ qua sẽ ngừng đồng bộ và không bao giờ bị xóa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2230"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2234"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2232"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
         <source>Include dotfiles</source>
         <translation>Bao gồm tệp bắt đầu bằng dấu chấm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2231"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2233"/>
         <source>Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).</source>
         <translation>Đồng bộ các tệp và thư mục có tên bắt đầu bằng dấu chấm, như .env hoặc .config. Khi tắt, bạn vẫn có thể bao gồm các tệp cụ thể bằng mẫu ! ở trên (vd. !.env).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2893"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2895"/>
         <source>Clear all local history and caches?</source>
         <translation>Xóa toàn bộ lịch sử và bộ nhớ đệm cục bộ?</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="506"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2934"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2936"/>
         <source>Remove from list</source>
         <translation>Gỡ khỏi danh sách</translation>
     </message>
@@ -26825,8 +26825,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="106"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2490"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2544"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2492"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2546"/>
         <source>Font</source>
         <translation>Phông chữ</translation>
     </message>
@@ -26837,7 +26837,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="139"/>
-        <location filename="../qml/ShelfWindow.qml" line="1219"/>
+        <location filename="../qml/ShelfWindow.qml" line="1230"/>
         <source>Text</source>
         <translation>Chữ</translation>
     </message>
@@ -27948,7 +27948,7 @@ Nó cần gì
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="685"/>
+        <location filename="../qml/ShelfWindow.qml" line="696"/>
         <source>phone</source>
         <translation>điện thoại</translation>
     </message>
@@ -27969,7 +27969,7 @@ Nó cần gì
         <translation type="vanished">%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1125"/>
+        <location filename="../qml/ShelfWindow.qml" line="1136"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
@@ -27979,13 +27979,13 @@ Nó cần gì
         <translation>Chưa kết nối điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1136"/>
+        <location filename="../qml/ShelfWindow.qml" line="1147"/>
         <source>Refresh Shelf</source>
         <translation>Làm mới Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="705"/>
-        <location filename="../qml/ShelfWindow.qml" line="2479"/>
+        <location filename="../qml/ShelfWindow.qml" line="716"/>
+        <location filename="../qml/ShelfWindow.qml" line="2499"/>
         <source>Offline</source>
         <translation>Ngoại tuyến</translation>
     </message>
@@ -28005,23 +28005,23 @@ Nó cần gì
         <translation>Cho đến khi tôi tắt</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="709"/>
-        <location filename="../qml/ShelfWindow.qml" line="2369"/>
+        <location filename="../qml/ShelfWindow.qml" line="720"/>
+        <location filename="../qml/ShelfWindow.qml" line="2389"/>
         <source>All devices</source>
         <translation>Tất cả thiết bị</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="754"/>
+        <location filename="../qml/ShelfWindow.qml" line="765"/>
         <source>all devices</source>
         <translation>tất cả thiết bị</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1147"/>
+        <location filename="../qml/ShelfWindow.qml" line="1158"/>
         <source>Incognito mode</source>
         <translation>Chế độ ẩn danh</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1174"/>
+        <location filename="../qml/ShelfWindow.qml" line="1185"/>
         <source>Close Shelf</source>
         <translation>Đóng Shelf</translation>
     </message>
@@ -28030,69 +28030,70 @@ Nó cần gì
         <translation type="vanished">Chế độ ẩn danh kết thúc sau %1 phút. Mục mới không được lưu.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1199"/>
+        <location filename="../qml/ShelfWindow.qml" line="1210"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation>Chế độ ẩn danh đang bật. Mục mới không được lưu.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1653"/>
+        <location filename="../qml/ShelfWindow.qml" line="1671"/>
+        <location filename="../qml/ShelfWindow.qml" line="1739"/>
         <source>Show less</source>
         <translation>Thu gọn</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1653"/>
+        <location filename="../qml/ShelfWindow.qml" line="1671"/>
         <source>Show the whole clip</source>
         <translation>Hiện toàn bộ clip</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/ShelfWindow.qml" line="1718"/>
+        <location filename="../qml/ShelfWindow.qml" line="1738"/>
         <source>%n lines</source>
         <translation>
             <numerusform>%n dòng</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1812"/>
+        <location filename="../qml/ShelfWindow.qml" line="1832"/>
         <source>Send clip</source>
         <translation>Gửi mục</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2306"/>
+        <location filename="../qml/ShelfWindow.qml" line="2326"/>
         <source>Drag a card out to use it, or drop files here to send them.</source>
         <translation>Kéo một thẻ ra ngoài để dùng, hoặc thả tệp vào đây để gửi.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2318"/>
+        <location filename="../qml/ShelfWindow.qml" line="2338"/>
         <source>Clear history</source>
         <translation>Xóa lịch sử</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2320"/>
+        <location filename="../qml/ShelfWindow.qml" line="2340"/>
         <source>Last 15 minutes</source>
         <translation>15 phút qua</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2321"/>
+        <location filename="../qml/ShelfWindow.qml" line="2341"/>
         <source>Last hour</source>
         <translation>1 giờ qua</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2322"/>
+        <location filename="../qml/ShelfWindow.qml" line="2342"/>
         <source>Last 8 hours</source>
         <translation>8 giờ qua</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2323"/>
+        <location filename="../qml/ShelfWindow.qml" line="2343"/>
         <source>Last 24 hours</source>
         <translation>24 giờ qua</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2325"/>
+        <location filename="../qml/ShelfWindow.qml" line="2345"/>
         <source>Clear all history</source>
         <translation>Xóa toàn bộ lịch sử</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/ShelfWindow.qml" line="2477"/>
+        <location filename="../qml/ShelfWindow.qml" line="2497"/>
         <source>%n devices</source>
         <translation>
             <numerusform>%n thiết bị</numerusform>
@@ -28103,7 +28104,7 @@ Nó cần gì
         <translation type="vanished">%1 thiết bị</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2478"/>
+        <location filename="../qml/ShelfWindow.qml" line="2498"/>
         <source>Online</source>
         <translation>Trực tuyến</translation>
     </message>
@@ -28182,32 +28183,32 @@ Nó cần gì
         <translation>Xóa cả mục đã ghim</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1288"/>
+        <location filename="../qml/ShelfWindow.qml" line="1299"/>
         <source>Latest photo</source>
         <translation>Ảnh mới nhất</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1289"/>
+        <location filename="../qml/ShelfWindow.qml" line="1300"/>
         <source>No recent photo</source>
         <translation>Không có ảnh gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1295"/>
+        <location filename="../qml/ShelfWindow.qml" line="1306"/>
         <source>Latest screenshot</source>
         <translation>Ảnh chụp màn hình mới nhất</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1296"/>
+        <location filename="../qml/ShelfWindow.qml" line="1307"/>
         <source>No recent screenshot</source>
         <translation>Không có ảnh chụp màn hình gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1458"/>
+        <location filename="../qml/ShelfWindow.qml" line="1469"/>
         <source>Copy</source>
         <translation>Sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1470"/>
+        <location filename="../qml/ShelfWindow.qml" line="1481"/>
         <source>Open</source>
         <translation>Mở</translation>
     </message>
@@ -28224,17 +28225,17 @@ Nó cần gì
         <translation type="vanished">Gửi clip đến điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="723"/>
+        <location filename="../qml/ShelfWindow.qml" line="734"/>
         <source>the copied image</source>
         <translation>ảnh đã sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="723"/>
+        <location filename="../qml/ShelfWindow.qml" line="734"/>
         <source>the copied text</source>
         <translation>văn bản đã sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1793"/>
+        <location filename="../qml/ShelfWindow.qml" line="1813"/>
         <source>Copy clip</source>
         <translation>Sao chép clip</translation>
     </message>
@@ -28247,41 +28248,41 @@ Nó cần gì
         <translation type="vanished">Clip hiện tại: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2156"/>
+        <location filename="../qml/ShelfWindow.qml" line="2176"/>
         <source>Recent received files</source>
         <translation>Tệp đã nhận gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2171"/>
+        <location filename="../qml/ShelfWindow.qml" line="2191"/>
         <source>No received files yet</source>
         <translation>Chưa có tệp nào được nhận</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1449"/>
-        <location filename="../qml/ShelfWindow.qml" line="2272"/>
+        <location filename="../qml/ShelfWindow.qml" line="1460"/>
+        <location filename="../qml/ShelfWindow.qml" line="2292"/>
         <source>Send to %1</source>
         <translation>Gửi đến %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/ShelfWindow.qml" line="1198"/>
+        <location filename="../qml/ShelfWindow.qml" line="1209"/>
         <source>Incognito ends in %n min. New clips aren&apos;t saved.</source>
         <translation>
             <numerusform>Chế độ ẩn danh kết thúc sau %n phút. Các mục clip mới không được lưu.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1450"/>
-        <location filename="../qml/ShelfWindow.qml" line="2273"/>
+        <location filename="../qml/ShelfWindow.qml" line="1461"/>
+        <location filename="../qml/ShelfWindow.qml" line="2293"/>
         <source>Send to phone</source>
         <translation>Gửi đến điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2281"/>
+        <location filename="../qml/ShelfWindow.qml" line="2301"/>
         <source>Open file</source>
         <translation>Mở tệp</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2289"/>
+        <location filename="../qml/ShelfWindow.qml" line="2309"/>
         <source>Show in folder</source>
         <translation>Hiện trong thư mục</translation>
     </message>
@@ -28294,17 +28295,17 @@ Nó cần gì
         <translation type="vanished">Vuốt bất kỳ thẻ nào lên để gửi đến điện thoại, kéo ra ngoài để dùng, hoặc thả tệp vào đây</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2096"/>
+        <location filename="../qml/ShelfWindow.qml" line="2116"/>
         <source>Current clipboard</source>
         <translation>Bảng nhớ tạm hiện tại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1165"/>
+        <location filename="../qml/ShelfWindow.qml" line="1176"/>
         <source>Unpin Shelf</source>
         <translation>Bỏ ghim Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1165"/>
+        <location filename="../qml/ShelfWindow.qml" line="1176"/>
         <source>Keep Shelf open</source>
         <translation>Giữ Shelf mở</translation>
     </message>
@@ -28315,28 +28316,28 @@ Nó cần gì
         <translation>Tìm trong Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1221"/>
+        <location filename="../qml/ShelfWindow.qml" line="1232"/>
         <source>Images</source>
         <translation>Hình ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1827"/>
+        <location filename="../qml/ShelfWindow.qml" line="1847"/>
         <source>Clip actions</source>
         <translation>Thao tác với mục</translation>
     </message>
     <message>
         <location filename="../qml/components/ShelfEditSheet.qml" line="15"/>
-        <location filename="../qml/ShelfWindow.qml" line="1840"/>
+        <location filename="../qml/ShelfWindow.qml" line="1860"/>
         <source>Edit clip</source>
         <translation>Sửa mục</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2112"/>
+        <location filename="../qml/ShelfWindow.qml" line="2132"/>
         <source>No matching clips</source>
         <translation>Không có mục phù hợp</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2171"/>
+        <location filename="../qml/ShelfWindow.qml" line="2191"/>
         <source>No matching files</source>
         <translation>Không có tệp phù hợp</translation>
     </message>
@@ -28358,12 +28359,12 @@ Nó cần gì
         <translation type="vanished">Xóa các mục chưa ghim khỏi máy tính này. Các mục đã ghim và tệp đã nhận vẫn nằm trong Shelf.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1915"/>
+        <location filename="../qml/ShelfWindow.qml" line="1935"/>
         <source>Show pinned clips</source>
         <translation>Hiện các mục đã ghim</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1915"/>
+        <location filename="../qml/ShelfWindow.qml" line="1935"/>
         <source>Hide pinned clips</source>
         <translation>Ẩn các mục đã ghim</translation>
     </message>
@@ -28869,13 +28870,13 @@ Nó cần gì
     <name>TimelinePage</name>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="30"/>
-        <location filename="../qml/ShelfWindow.qml" line="1218"/>
+        <location filename="../qml/ShelfWindow.qml" line="1229"/>
         <source>All</source>
         <translation>Tất cả</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="31"/>
-        <location filename="../qml/ShelfWindow.qml" line="1222"/>
+        <location filename="../qml/ShelfWindow.qml" line="1233"/>
         <source>Files</source>
         <translation>Tệp</translation>
     </message>
@@ -28886,7 +28887,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="33"/>
-        <location filename="../qml/ShelfWindow.qml" line="1220"/>
+        <location filename="../qml/ShelfWindow.qml" line="1231"/>
         <source>Links</source>
         <translation>Liên kết</translation>
     </message>

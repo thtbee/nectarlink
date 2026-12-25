@@ -220,6 +220,10 @@ pub const INPUT_POSITIONS: &str = "input.positions";
 /// peer.
 pub const LINK_OPEN: &str = "link.open";
 
+/// Lets an idle link rest while a phone's screen is off (`link.rest`). Sent by phone/android,
+/// phone/ios, pc/windows, pc/linux, pc/macos, server.
+pub const LINK_REST: &str = "link.rest";
+
 /// Shares its media players for remote control (a phone: needs notification access). Sent by
 /// phone/android, pc/windows, pc/linux. Needed by media.phone_control: phone, media.pc_control:
 /// desktop. Comes with the notification_access permission.
@@ -687,6 +691,7 @@ pub const ALL: &[&str] = &[
     INPUT_MAGNIFIER,
     INPUT_POSITIONS,
     LINK_OPEN,
+    LINK_REST,
     MEDIA_CONTROL,
     MEDIA_REMOTE,
     MEDIA_STREAM,

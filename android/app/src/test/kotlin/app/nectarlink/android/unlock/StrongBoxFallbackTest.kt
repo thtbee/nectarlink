@@ -33,6 +33,19 @@ class StrongBoxFallbackTest {
     }
 
     @Test
+    fun onlyTheRegularStorageOnceStrongBoxCouldNotReadItsOwnKey() {
+        // #1734: it makes the key and wraps with it, so nothing fails here to fall back on.
+        val tried = mutableListOf<Boolean>()
+        val made = UnlockKeys.strongBoxOrNot(
+            tryStrongBox = false,
+            make = { tried += it; "key" },
+            strongBoxFailed = { fail("StrongBox wasn't asked") },
+        )
+        assertEquals("key" to false, made)
+        assertEquals(listOf(false), tried)
+    }
+
+    @Test
     fun bothFailingThrowsTheRegularStoragesErrorWithStrongBoxsAttached() {
         val strongBox = ProviderException("StrongBox")
         val regular = KeyStoreException("regular")

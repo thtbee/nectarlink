@@ -6,6 +6,15 @@ mod tests {
     use crate::messages::*;
 
     #[test]
+    fn link_rest_says_whether_the_screen_is_off() {
+        for screen_off in [true, false] {
+            let env = Envelope::new(types::LINK_REST, &LinkRest { screen_off }).unwrap();
+            let back: LinkRest = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+            assert_eq!(back, LinkRest { screen_off });
+        }
+    }
+
+    #[test]
     fn update_hints_take_known_channels_and_plain_versions_only() {
         let hint = |channel: &str, version: &str| {
             UpdateHint { channel: channel.into(), version: version.into() }.sanitized()

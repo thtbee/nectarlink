@@ -86,14 +86,7 @@ Item {
     // "1:05" or "42s" for a completed call's duration.
     function formatDuration(seconds) {
         if (!seconds || seconds <= 0) return ""
-        const h = Math.floor(seconds / 3600)
-        const m = Math.floor((seconds % 3600) / 60)
-        const s = seconds % 60
-        if (h > 0)
-            return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0")
-        if (m > 0)
-            return m + ":" + String(s).padStart(2, "0")
-        return qsTr("%1s").arg(s)
+        return seconds >= 60 ? Format.clock(seconds) : qsTr("%1s").arg(seconds)
     }
 
     function placeCall(number) {

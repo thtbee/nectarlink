@@ -167,7 +167,7 @@ Item {
         if (f.reason === "notOnThisDevice")
             return qsTr("Opening apps in windows isn't supported on this phone.")
         if (String(f.reason || "").startsWith("android:"))
-            return qsTr("Opening apps in windows needs Android %1 or newer on the phone.").arg(f.reason.slice(8))
+            return qsTr("Opening apps in windows needs Android %1 or newer on the phone.").arg(Format.digits(f.reason.slice(8)))
         // Over a cable, Elevated starts only with adb on this PC (#1250).
         if (f.action === "raisePower" && f.target === "elevated")
             return qsTr("Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.")

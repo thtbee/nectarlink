@@ -2086,11 +2086,13 @@ Item {
                         }
                 }
             }
-            // Where each goes, when there's more than one or a name is added.
+            // Where each goes, when there's more than one or a name is added, and always when the
+            // PC's files go to the phone: DCIM/Camera is picked at first.
             Column {
                 width: parent.width
                 spacing: 2
-                    visible: sheet.phoneFolders.length > 1
+                    objectName: "folderSyncPreview"
+                    visible: sheet.phoneFolders.length > 1 || sheet.mode === "one_way_pc_to_phone"
                         || (sheet.pcBase.length > 0 && sheet.keepNames)
                 Repeater {
                         model: sheet.phoneFolders

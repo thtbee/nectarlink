@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     core_host,
-    state::{AppRule, AppState, Changes, HistoryEntry, unix_ms},
+    state::{AppRule, AppState, Changes, ClearedPost, HistoryEntry, unix_ms},
 };
 
 const RULES_FILE: &str = "notification-rules.json";
@@ -87,13 +87,21 @@ struct Cleared {
     device: String,
     key: String,
     when: i64,
+    /// A download under way (#1723); earlier versions didn't keep it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    download: bool,
 }
 
 fn cleared_snapshot(state: &AppState) -> Vec<Cleared> {
     let mut cleared: Vec<Cleared> = state
         .cleared
         .iter()
-        .map(|((device, key), when)| Cleared { device: device.to_string(), key: key.clone(), when: *when })
+        .map(|((device, key), c)| Cleared {
+            device: device.to_string(),
+            key: key.clone(),
+            when: c.when,
+            download: c.download,
+        })
         .collect();
     cleared.sort();
     cleared
@@ -145,8 +153,11 @@ fn load_unread(dir: &Path, unread: &mut Unread, state: &mut AppState, wait: bool
         for c in cleared {
             // Devices unpaired since are dropped when they're removed; a bad ID is skipped.
             if let Ok(device) = c.device.parse() {
-                let when = state.cleared.entry((device, c.key)).or_insert(c.when);
-                *when = (*when).max(c.when);
+                let kept = ClearedPost { when: c.when, download: c.download, echo: false };
+                let post = state.cleared.entry((device, c.key)).or_insert(kept);
+                if post.when < kept.when {
+                    *post = kept;
+                }
             }
         }
     }
@@ -432,7 +443,8 @@ mod tests {
         kept.app_names.insert("com.game".into(), "Game".into());
         kept.set_app_rule("com.game", AppRule::Hidden);
         kept.set_app_rule("com.chat", AppRule::Quiet);
-        kept.cleared.insert((DeviceId([1; 32]), "k".into()), 5);
+        kept.cleared
+            .insert((DeviceId([1; 32]), "k".into()), ClearedPost { when: 5, download: false, echo: false });
 
         // Reading a folder fails, as reading a file someone holds does.
         let rules_file = dir.path().join(RULES_FILE);
@@ -497,19 +509,38 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let phone = DeviceId([2; 32]);
         let mut state = AppState::default();
-        state.cleared.insert((phone, "call".into()), 1);
+        state.cleared.insert((phone, "call".into()), ClearedPost { when: 1, download: false, echo: true });
+        state.cleared.insert((phone, "file".into()), ClearedPost { when: 1, download: true, echo: true });
         let mut cleared = cleared_snapshot(&state);
         // A device ID that doesn't parse is left out, not the whole file.
-        cleared.push(Cleared { device: "nope".into(), key: "x".into(), when: 1 });
+        cleared.push(Cleared { device: "nope".into(), key: "x".into(), when: 1, download: false });
         state_file::write_json(&dir.path().join(CLEARED_FILE), &cleared).unwrap();
 
         let mut loaded = AppState::default();
         load(dir.path(), &mut loaded);
-        assert_eq!(loaded.cleared.len(), 1);
+        assert_eq!(loaded.cleared.len(), 2);
         // The phone sends the same post again when it reconnects: still cleared.
         assert!(loaded.is_cleared(phone, &note("call", "com.dialer")));
         // A new post with the same key comes back.
         assert!(!loaded.is_cleared(phone, &Notification { when: 2, ..note("call", "com.dialer") }));
+        // A download cleared while it ran stays away as it goes on, not at its end (#1723).
+        let done = Notification { when: 2, ..note("file", "com.files") };
+        let live = nectarlink_core::NotificationLive {
+            v: 1,
+            progress: Some(40),
+            max: Some(100),
+            indeterminate: false,
+            chip: None,
+            segments: Vec::new(),
+            points: Vec::new(),
+            chronometer: false,
+            countdown: false,
+        };
+        assert!(loaded.is_cleared(phone, &Notification { live: Some(live), ..done.clone() }));
+        assert!(!loaded.is_cleared(phone, &done));
+        // A file from an earlier version has no word on downloads.
+        let old: Cleared = serde_json::from_str(r#"{"device":"d","key":"k","when":1}"#).unwrap();
+        assert!(!old.download);
     }
 
     #[test]
@@ -578,7 +609,7 @@ mod tests {
 
         // Same for cleared notifications: an in-flight flush followed by clear_disk_in leaves no file.
         *SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        let cleared = vec![Cleared { device: phone.to_string(), key: "k".into(), when: 1 }];
+        let cleared = vec![Cleared { device: phone.to_string(), key: "k".into(), when: 1, download: false }];
         let (entered_tx, entered_rx) = std::sync::mpsc::channel();
         let (proceed_tx, proceed_rx) = std::sync::mpsc::channel();
         let write_dir = dir_path.clone();

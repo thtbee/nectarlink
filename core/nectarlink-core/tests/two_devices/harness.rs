@@ -1545,9 +1545,19 @@ pub(super) async fn device_with(name: &'static str, kind: DeviceKind, offers: &[
 pub(super) async fn wait_for<T>(
     dev: &mut TestDevice,
     what: &str,
+    pick: impl FnMut(&NodeEvent) -> Option<T>,
+) -> T {
+    wait_for_within(dev, what, WAIT, pick).await
+}
+
+/// [`wait_for`] with its own time limit.
+pub(super) async fn wait_for_within<T>(
+    dev: &mut TestDevice,
+    what: &str,
+    limit: Duration,
     mut pick: impl FnMut(&NodeEvent) -> Option<T>,
 ) -> T {
-    let deadline = tokio::time::Instant::now() + WAIT;
+    let deadline = tokio::time::Instant::now() + limit;
     loop {
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
         match tokio::time::timeout(remaining, dev.events.recv()).await {

@@ -197,10 +197,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 Ok(())
             };
+            let quiets = (req.id == toggle_ids::PC_ACTIVE)
+                .then(|| pc_active_for(shared, &peer, req.value.clone()) == PhoneToggleValue::Bool(true));
             let reply = match near {
                 Ok(()) => run_set(shared, &peer, req).await,
                 Err(refusal) => refusal,
             };
+            if let Some(quiets) = quiets
+                && reply.t == types::OK
+            {
+                session.set_quieted(quiets);
+            }
             session.send(reply.reply_to(env.id)).await?;
         }
         _ => return Ok(false),

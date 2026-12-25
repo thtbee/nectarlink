@@ -2,7 +2,7 @@
 import QtQuick
 import app.nectarlink
 
-// The whole text of a clip of several lines, opened under its row on the Shelf
+// The whole text of a clip its row on the Shelf cuts short, opened under it
 // (#1695). Up to ten lines show at once and more scroll inside. The text is laid
 // out a part at a time, as it comes into sight, so a clip of a megabyte opens
 // as fast as a short one.

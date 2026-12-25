@@ -220,12 +220,13 @@ pub fn draw_live_mark(rgba: &mut [u8], size: usize) {
     fill_disc(rgba, size, centre, radius * 0.7, BADGE_RED);
 }
 
-/// A red disc filling a `size`×`size` icon: the badge on a Windows taskbar
-/// button, which Windows draws over the button's corner.
+/// A small red dot in the middle of a `size`×`size` icon: the badge on a Windows
+/// taskbar button. Windows draws the whole square over the button's corner, so a
+/// disc that fills it covers a quarter of the app's icon.
 #[allow(dead_code)]
 pub fn badge_disc(size: usize) -> Vec<u8> {
     let mut rgba = vec![0u8; size * size * 4];
-    fill_disc(&mut rgba, size, (size as f32 / 2.0, size as f32 / 2.0), size as f32 * 0.46, BADGE_RED);
+    fill_disc(&mut rgba, size, (size as f32 / 2.0, size as f32 / 2.0), size as f32 * 0.27, BADGE_RED);
     rgba
 }
 
@@ -617,9 +618,11 @@ mod tests {
     }
 
     #[test]
-    fn the_taskbar_badge_is_a_red_disc_with_clear_corners() {
+    fn the_taskbar_badge_is_a_small_red_dot() {
         let size = 16;
         let img = badge_disc(size);
+        let red = (0..size).filter(|&x| pixel(&img, size, x, 8)[3] > 127).count();
+        assert_eq!(red, 8, "half the square it gets");
         assert_eq!(pixel(&img, size, 8, 8), [0xE5, 0x39, 0x35, 255]);
         assert_eq!(pixel(&img, size, 0, 0)[3], 0);
         assert_eq!(pixel(&img, size, 15, 15)[3], 0);

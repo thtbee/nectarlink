@@ -57,6 +57,8 @@ Several Android manufacturers add their own proprietary background task killers 
 | **Huawei / Honor (EMUI)** | Open **Phone Manager (or System Optimizer) › App launch**, turn **Off** **Manage automatically** for NectarLink, and keep all three toggles (**Auto-launch**, **Secondary launch**, and **Run in background**) turned **On**. |
 | **Infinix / Tecno / itel (XOS / HiOS / itel OS)** | 1. Open **Android Settings › Apps › NectarLink › Battery** and select **Unrestricted**.<br>2. Open **Android Settings › Battery › Power Consumption Ranking › NectarLink**, and under **Power Consumption Behavior Control** choose **No Restrictions** instead of **Intelligent Management**.<br>3. Turn on **Auto-start** in **Phone Master** if your phone has it (adding a NectarLink widget to your Home screen also keeps it from being frozen). |
 
+**On ColorOS 17, those switches may not be enough.** An Oppo phone with both on, unrestricted battery use and NectarLink's accessibility service on still stopped NectarLink about 3 seconds after its screen went off ([#1722](https://github.com/thtbee/nectarlink/issues/1722)). The phone's system log then has a line with `OplusHansManager`, `freeze` and `LcdOff`. We know of no setting, and no command `Elevated` could run, that reliably prevents it: ColorOS decides inside the system which apps it leaves alone. If NectarLink still shows as offline after you turn the screen on, open it on the phone.
+
 If your phone closes NectarLink in the background three times in a week although it's **Unrestricted**, Home on the phone says **Your phone keeps closing NectarLink** and opens the maker's own setting. That's worked out on the phone and sent nowhere.
 
 ### Step 3: Automatic Recovery With `Elevated`

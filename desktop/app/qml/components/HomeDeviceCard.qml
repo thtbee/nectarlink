@@ -262,8 +262,8 @@ HomeCardFrame {
                         visible: text.length > 0
                         // The model is often a code (like "SM-X000"), so only the version.
                         text: home.osVersion.length === 0 ? ""
-                            : deviceFrame.iphone ? (home.kind === "tablet" ? "iPadOS " : "iOS ") + home.osVersion
-                            : qsTranslate("HomePage", "Android %1").arg(home.osVersion)
+                            : deviceFrame.iphone ? (home.kind === "tablet" ? "iPadOS " : "iOS ") + Format.digits(home.osVersion)
+                            : qsTranslate("HomePage", "Android %1").arg(Format.digits(home.osVersion))
                     }
                     Flow {
                         width: parent.width

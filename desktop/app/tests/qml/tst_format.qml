@@ -55,6 +55,16 @@ TestCase {
         compare(Format.digits("64"), "64")
     }
 
+    function test_a_clock_in_the_languages_digits() {
+        const language = Preferences.uiLanguage
+        compare(Format.clock(-3), "0:00")
+        compare(Format.clock(65.9), "1:05")
+        compare(Format.clock(3725), "1:02:05")
+        Preferences.uiLanguage = "fa"
+        compare(Format.clock(3725), "۱:۰۲:۰۵")
+        Preferences.uiLanguage = language
+    }
+
     function test_the_day_of_something_recent() {
         const now = new Date()
         const at = (days, hour) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour).getTime()
