@@ -182,8 +182,10 @@ private struct TopEdge: View {
 
     var body: some View {
         GeometryReader { proxy in
+            // The fade ends where the page begins: a list's first card starts right there, and lower
+            // down it would lose its top edge.
             VStack(spacing: 0) {
-                theme.colors.page.frame(height: proxy.safeAreaInsets.top)
+                theme.colors.page.frame(height: max(0, proxy.safeAreaInsets.top - NLSpace.xs))
                 LinearGradient(colors: [theme.colors.page, theme.colors.page.opacity(0)], startPoint: .top, endPoint: .bottom)
                     .frame(height: NLSpace.xs)
             }
