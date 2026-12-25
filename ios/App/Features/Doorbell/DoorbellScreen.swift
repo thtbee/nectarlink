@@ -90,7 +90,7 @@ struct DoorbellScreen: View {
         trouble = nil
         let (id, name) = (pc.id, pc.name)
         Task {
-            do {
+            do throws(DoorbellTrouble) {
                 try await doorbell.setUp(id, name: name)
                 await model.notifier.ask()
             } catch {
