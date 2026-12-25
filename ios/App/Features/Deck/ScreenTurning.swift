@@ -50,6 +50,14 @@ private struct TurnsWithPhone: ViewModifier {
     @Environment(\.scenePhase) private var phase
     @State private var isShown = false
 
+    /// Off only in the UI test that shows what happens without it.
+    private static var asksAgain: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-nl-turn-asks-once") { return false }
+        #endif
+        return true
+    }
+
     func body(content: Content) -> some View {
         content
             .onAppear {
@@ -63,7 +71,7 @@ private struct TurnsWithPhone: ViewModifier {
             // The app was opened right onto this screen, with the iPhone on its side already: iOS
             // heard that it may turn before it listened, so it hears it again.
             .onChange(of: phase) {
-                if phase == .active, isShown { ScreenTurning.askAgain() }
+                if phase == .active, isShown, Self.asksAgain { ScreenTurning.askAgain() }
             }
     }
 }
