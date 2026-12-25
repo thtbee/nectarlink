@@ -117,9 +117,16 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
-          name: ios26-results-${{ matrix.share }}
+          name: ios26-logs-${{ matrix.share }}
           path: |
             ${{ runner.temp }}/ios/*.log
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios26-results-${{ matrix.share }}
+          path: |
             ${{ runner.temp }}/ios/*.xcresult
           if-no-files-found: warn
           retention-days: 7

@@ -313,11 +313,18 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
-          name: ios-test-results
+          name: ios-test-logs
           path: |
             ${{ runner.temp }}/ios/*.log
-            ${{ runner.temp }}/ios/*.xcresult
             ${{ runner.temp }}/ios/measured.txt
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-test-results
+          path: |
+            ${{ runner.temp }}/ios/*.xcresult
           if-no-files-found: warn
           retention-days: 7
 
@@ -364,9 +371,16 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
-          name: ios-screens-results-${{ matrix.share }}
+          name: ios-screens-logs-${{ matrix.share }}
           path: |
             ${{ runner.temp }}/ios/*.log
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-screens-results-${{ matrix.share }}
+          path: |
             ${{ runner.temp }}/ios/*.xcresult
           if-no-files-found: warn
           retention-days: 7
