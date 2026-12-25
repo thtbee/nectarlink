@@ -15,6 +15,8 @@ missing.
 
 ### New
 
+- No double notifications from apps that are open on your PC too
+  电脑上已打开的应用不再重复弹出通知
 - A to-do list on the Desk clock
   桌面时钟新增待办清单，可按时提醒
 - Ring, notification and alarm volume and automatic brightness from the PC
@@ -148,6 +150,10 @@ missing.
 
 ### Changed
 
+- The apps no longer name the folders of the machine that built them
+  安装包中不再包含构建机器的文件夹路径
+- A PC's notification history is encrypted on the disk
+  电脑上的通知历史记录现在加密保存
 - A tidier pairing window on the PC
   电脑端配对窗口更清爽
 - Files go faster over Wi-Fi
@@ -218,9 +224,19 @@ missing.
   在手机上查看电脑屏幕时，控制按钮改为画面下方的图标
 - Files shared from another app on the phone are no longer copied first
   从手机其他应用分享的文件不再先复制一份
+- A crash inside another program's code says so
+  若崩溃发生在其他程序的代码中，会直接说明
+- Add folder starts with no phone folder picked
+  “添加文件夹”不再预先选中手机文件夹
 
 ### Fixed
 
+- What another PC may do is yours to see and take back
+  可查看并收回授予另一台电脑的权限
+- Translated texts name switches and buttons as they're written
+  各语言文案中的开关和按钮名称与界面一致
+- Notification history kept for more than a day is still there after a restart
+  保留超过一天的通知历史记录，重启后不再丢失
 - A synced folder that goes PC to phone copies the PC folder you picked
   从电脑到手机的同步文件夹会复制你选择的那个电脑文件夹
 - A text from the PC stays in the conversation it belongs to
@@ -279,6 +295,8 @@ missing.
   手机应用不再把已连接的电脑显示为离线
 - The Connection Doctor no longer blames the router for a phone that went to sleep
   手机让 NectarLink 休眠时，连接诊断不再误判为路由器问题
+- Unlock with phone can work on phones whose security chip can't read its own keys
+  安全芯片无法读取自身密钥的手机也可以解锁电脑了
 - The phone says that unlocking a Linux PC needs a one-time setup first
   手机会提示：解锁 Linux 电脑需要先做一次性设置
 - A crash report from Windows says where the PC app ran out of stack
