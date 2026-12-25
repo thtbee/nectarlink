@@ -22,7 +22,9 @@ change things that need a step from you, and its notes say so.
   ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
 - **See the battery of every connected device** on its sidebar button and in the tray. Turn it off in
   **Settings › Appearance**. Thanks to [@jed84](https://github.com/jed84) for the idea
-  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).
+  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)) and to
+  [@yiriyangguang](https://github.com/yiriyangguang) for the battery's place, centered under the
+  device's icon ([#1714](https://github.com/thtbee/nectarlink/issues/1714)).
 - **Back up a phone's contacts** to a vCard file on the PC, beside texts and calls. Off by default; the
   phone's Contacts app can import the file. Thanks to [@liuyixin0302](https://github.com/liuyixin0302)
   for the idea ([#1591](https://github.com/thtbee/nectarlink/issues/1591)).
