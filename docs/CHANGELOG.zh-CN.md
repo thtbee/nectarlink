@@ -162,6 +162,8 @@ missing.
   安装包中不再包含构建机器的文件夹路径
 - A PC's notification history is encrypted on the disk
   电脑上的通知历史记录现在加密保存
+- Chats from apps are encrypted on the PC's disk
+  来自应用的聊天在电脑上加密保存
 - A tidier pairing window on the PC
   电脑端配对窗口更清爽
 - Files go faster over Wi-Fi
