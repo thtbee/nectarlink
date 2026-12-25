@@ -783,7 +783,7 @@ struct SessionProtocol(Weak<Shared>);
 
 /// Finishes the handshake of an incoming connection, which may not take as long as a
 /// connection that rests may be silent.
-async fn accept_in_time(accepting: Accepting) -> Result<Connection, AcceptError> {
+pub(crate) async fn accept_in_time(accepting: Accepting) -> Result<Connection, AcceptError> {
     match tokio::time::timeout(IDLE_TIMEOUT_SHORT, accepting).await {
         Ok(conn) => Ok(conn?),
         Err(_) => Err(AcceptError::from_err(Error::Timeout)),
