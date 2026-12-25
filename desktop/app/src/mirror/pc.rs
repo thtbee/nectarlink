@@ -350,7 +350,9 @@ fn notice(device: DeviceId, code: &str) {
         Some(Phase::Asking) => end(device, Why::Other, Some(reason)),
         Some(Phase::Ended(None)) => set_phase(window, Phase::Ended(Some(reason))),
         Some(Phase::Showing) => {
-            state(|s| s.end_reasons.entry(window).or_insert(reason));
+            state(|s| {
+                s.end_reasons.entry(window).or_insert(reason);
+            });
         }
         _ => {}
     }

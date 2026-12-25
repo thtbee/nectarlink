@@ -48,6 +48,8 @@ Item {
             say({}, pc)
             part("pcScreenVideo").frameSize = Qt.size(1920, 1088)
             tryVerify(() => win.sized)
+            // What's in the window follows its new size with the next events.
+            tryVerify(() => win.contentItem.width === win.width && win.contentItem.height === win.height)
         }
         function button(item, label) {
             if (item.label === label && item.clicked !== undefined)
@@ -109,6 +111,17 @@ Item {
             verify(Math.abs(video.width / video.height - 1920 / 1088) < 0.02, video.width + "x" + video.height)
         }
 
+        function test_a_wide_screen_after_an_upright_one_is_not_tiny() {
+            show()
+            const video = part("pcScreenVideo")
+            video.frameSize = Qt.size(1080, 1920)
+            tryVerify(() => video.height > video.width)
+            const area = video.width * video.height
+            video.frameSize = Qt.size(1920, 1080)
+            tryVerify(() => Math.abs(video.width / video.height - 1920 / 1080) < 0.02)
+            verify(video.width * video.height > area * 0.7, video.width + "x" + video.height)
+        }
+
         function test_screens_are_offered_only_when_there_are_several() {
             show()
             verify(!part("pcScreenPicker").visible)
@@ -116,6 +129,9 @@ Item {
             verify(part("pcScreenPicker").visible)
             const second = findChild(part("pcScreenStrip"), "pcScreen2")
             verify(!second.Accessible.checked)
+            // Laid out beside the first, not still under it.
+            tryCompare(second, "x", 32)
+            tryCompare(part("pcScreenPicker"), "width", 68)
             mouseClick(second)
             compare(Mirror.pcCalls, ["screen|pc/0|9"])
         }
@@ -133,7 +149,7 @@ Item {
             verify(!part("pcScreenNotice").visible)
             show({ away: "locked" })
             const notice = part("pcScreenNotice")
-            verify(notice.visible)
+            tryVerify(() => notice.visible)
             compare(notice.Accessible.name, "Studio is locked. Unlock it there to go on.")
             const strip = part("pcScreenStrip")
             verify(notice.y >= 0 && notice.y + notice.height <= strip.height)

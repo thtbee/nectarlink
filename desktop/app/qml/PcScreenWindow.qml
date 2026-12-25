@@ -146,7 +146,9 @@ Window {
         const roomW = (Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920) * 0.95
         const roomH = (Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080) * 0.92 - strip
         const shape = frame.width / frame.height
-        const picture = Math.min(wanted, roomW, roomH * shape)
+        // The window's smallest size, in the picture's shape.
+        const least = Math.max(minimumWidth, (minimumHeight - strip) * shape)
+        const picture = Math.min(Math.max(wanted, least), roomW, roomH * shape)
         settingSize = true
         width = Math.max(minimumWidth, Math.round(picture))
         height = Math.max(minimumHeight, Math.round(picture / shape) + strip)
@@ -171,9 +173,11 @@ Window {
                 placeOnScreen(info.savedX, info.savedY, width, height)
             sized = true
         } else if (visibility !== Window.Maximized && !fullscreenGeometry) {
-            // Another of its screens, in another shape.
-            if (Math.abs(width / (height - strip) - frame.width / frame.height) > 0.02)
-                fitPicture(width)
+            // Another of its screens, in another shape: as large as the one before,
+            // so a wide one after an upright one isn't tiny.
+            const shape = frame.width / frame.height
+            if (Math.abs(width / (height - strip) - shape) > 0.02)
+                fitPicture(Math.sqrt(width * (height - strip) * shape))
         }
     }
     onWidthChanged: if (sized && !settingSize && !fullscreenGeometry) shapeTimer.restart()
