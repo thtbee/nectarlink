@@ -503,6 +503,11 @@ impl UdpSocket {
             n0_future::ready!(self.poll_rebind(cx));
 
             let guard = n0_future::ready!(self.poll_read_socket(&self.recv_waker, cx));
+            // NectarLink patch: binding it again failed elsewhere since `poll_rebind` looked.
+            // It waits for the next try there, as an error here would end the reading.
+            if guard.is_closed() && self.is_broken() {
+                continue;
+            }
             let (socket, state) = guard.try_get_connected()?;
 
             match socket.poll_recv_ready(cx) {
