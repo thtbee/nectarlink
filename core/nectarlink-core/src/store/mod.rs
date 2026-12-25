@@ -29,6 +29,7 @@ const FILE_NAME: &str = "nectarlink.db";
 pub(crate) const QUEUE_KEY_FILE: &str = "send_queue.key";
 
 mod chat;
+mod chat_seal;
 mod peers;
 mod queue;
 mod relays;
@@ -39,6 +40,7 @@ mod types;
 mod unlock;
 
 pub(crate) use chat::*;
+use chat_seal::*;
 pub(crate) use peers::*;
 pub use queue::*;
 pub use rows::*;
@@ -52,7 +54,7 @@ const SEALED_PREFIX: &str = "sealed1:";
 
 /// Seals queued content with the platform's key protector, as the clipboard
 /// history is, so a copied password waiting to send isn't readable in the
-/// database. On a platform without a protector (Linux) this is only encoding.
+/// database. Chats are sealed with it too (`chat_seal.rs`). On a platform without a protector (Linux) this is only encoding.
 #[derive(Default)]
 struct QueueSeal(OnceLock<Arc<dyn crate::identity::KeyProtector>>);
 

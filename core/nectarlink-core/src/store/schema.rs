@@ -190,6 +190,9 @@ pub(super) const MIGRATIONS: &[&str] = &[
     INSERT OR IGNORE INTO chat_pictures (id, data)
         SELECT picture_id(avatar), avatar FROM chat_messages WHERE avatar IS NOT NULL;
     UPDATE chat_messages SET avatar = picture_id(avatar) WHERE avatar IS NOT NULL;",
+    // v18: a sealed chat's ID, while `thread_id` is a hash of it (`chat_seal.rs`). NULL
+    // for one from before, which is sealed in the background.
+    "ALTER TABLE chat_threads ADD COLUMN sealed_id BLOB;",
 ];
 
 /// The functions statements here use beyond SQLite's own.

@@ -109,11 +109,12 @@ fn encode(key: &SecretKey, protector: &dyn KeyProtector) -> Result<Vec<u8>> {
 /// a new name, never deleted), so the next start makes a new one. This device is
 /// a new one to every peer then: each has to pair again. What was sealed with
 /// the old key or belongs to it goes too: copied text, links and pictures
-/// waiting to be sent, and unlocking with a phone. Only while no
+/// waiting to be sent, chats from apps, and unlocking with a phone. Only while no
 /// [`crate::Node`] runs on `data_dir`.
 pub fn set_device_key_aside(data_dir: &Path) -> Result<()> {
-    // What lost the device key (a reset Windows password) lost the send queue's too, and an
-    // unreadable one is never replaced: nothing could wait for an offline device again.
+    // What lost the device key (a reset Windows password) lost the send queue's too, which
+    // the chats have as well, and an unreadable one is never replaced: nothing could wait
+    // for an offline device again, and no chat be kept.
     let queue_key = crate::store::QUEUE_KEY_FILE;
     let taken = |name: &String| fs::symlink_metadata(data_dir.join(name)).is_ok();
     let now = crate::now_unix();

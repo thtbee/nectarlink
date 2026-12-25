@@ -175,22 +175,23 @@ pub(super) const SELECT_TIMELINE: &str = "SELECT id, kind, device_id, device_nam
      title, detail, target, size_bytes, duration_secs, ref_id FROM timeline";
 
 pub(super) const SELECT_CHAT_THREADS: &str = "SELECT thread_id, app, app_name, notification_key, reply_action_id, \
-     title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon, ordinal \
+     title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon, ordinal, sealed_id \
      FROM chat_threads";
 
 /// [`SELECT_CHAT_THREADS`] without the pictures, for counting.
 pub(super) const SELECT_CHAT_THREADS_WITHOUT_PICTURES: &str = "SELECT thread_id, app, app_name, notification_key, \
-     reply_action_id, title, is_group, snippet, last_sender, updated_ms, unread, active, NULL, NULL, ordinal \
+     reply_action_id, title, is_group, snippet, last_sender, updated_ms, unread, active, NULL, NULL, ordinal, sealed_id \
      FROM chat_threads";
 
 pub(super) fn row_to_chat_thread(
     peer: &DeviceId,
+    seal: &ChatSeal<'_>,
     row: &rusqlite::Row<'_>,
 ) -> rusqlite::Result<ChatThreadRecord> {
     let is_group: i64 = row.get(6)?;
     let unread: i64 = row.get(10)?;
     let active: i64 = row.get(11)?;
-    let title: String = row.get(5)?;
+    let title = seal.read_text(row, 5)?;
     // The second chat of one name reads "Alex (2)", so nobody takes it for the first.
     let title = match row.get::<_, i64>(14)? {
         n if n > 1 => format!("{title} ({n})"),
@@ -198,37 +199,40 @@ pub(super) fn row_to_chat_thread(
     };
     Ok(ChatThreadRecord {
         peer: *peer,
-        thread_id: row.get(0)?,
+        thread_id: seal.read_row(row, 0, 15)?.id,
         app: row.get(1)?,
         app_name: row.get(2)?,
-        notification_key: row.get(3)?,
+        notification_key: seal.read_text(row, 3)?,
         reply_action_id: row.get(4)?,
         title,
         is_group: is_group != 0,
-        snippet: row.get(7)?,
-        last_sender: row.get(8)?,
+        snippet: seal.read_text(row, 7)?,
+        last_sender: seal.read_optional(row, 8)?,
         updated_ms: row.get(9)?,
         unread: u32::try_from(unread.max(0)).unwrap_or(0),
         active: active != 0,
-        avatar: row.get(12)?,
+        avatar: seal.read_picture(row, 12)?,
         app_icon: row.get(13)?,
     })
 }
 
+/// `thread_id` is the chat's ID, which the row has only a hash of.
 pub(super) fn row_to_chat_message(
     peer: &DeviceId,
+    thread_id: &str,
+    seal: &ChatSeal<'_>,
     row: &rusqlite::Row<'_>,
 ) -> rusqlite::Result<ChatMessageRecord> {
-    let self_sent: i64 = row.get(5)?;
+    let self_sent: i64 = row.get(4)?;
     Ok(ChatMessageRecord {
         id: row.get(0)?,
         peer: *peer,
-        thread_id: row.get(1)?,
-        sender: row.get(2)?,
-        text: row.get(3)?,
-        time_ms: row.get(4)?,
+        thread_id: thread_id.to_owned(),
+        sender: seal.read_optional(row, 1)?,
+        text: seal.read_text(row, 2)?,
+        time_ms: row.get(3)?,
         self_sent: self_sent != 0,
-        avatar: row.get(6)?,
+        avatar: seal.read_picture(row, 5)?,
     })
 }
 
