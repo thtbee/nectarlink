@@ -140,16 +140,17 @@ Nothing below is proven yet.
 
 ### Trying check 13
 
-It needs no iPhone: a Windows PC or a Mac with Bluetooth, where the service runs, and any Android
-phone that was never paired with it, with an app that shows Bluetooth LE devices and can pair with
-them. The app runs the service only once an iPhone asked to be set up, so without one something else
-has to start it. There's nothing for that yet.
+It needs no iPhone: a Windows PC with Bluetooth and any Android phone that was never paired with it.
+`iphone-test.exe doorbell` keeps the service up as the app does, for ten minutes at most, and prints
+who comes. It's in the artifact of the workflow "iPhone test program", with
+[the steps](../../tools/iphone-test/README.md#another-test-a-strange-phone-at-the-doorbell). Windows
+tells no program about its own questions, so a person counts them. They show
 
-1. Connect to the PC and do nothing else. Does the system ask anything?
-2. Ask to pair ten times in a row, without touching the service, and leave the question unanswered.
-   How many come up, one after another or on top of each other, and also on the lock screen?
-3. Say no, and ask again ten times. Does it stop after the no, and for how long?
-4. The same by subscribing to the ring instead of asking to pair.
+1. how many come for ten tries nobody answers, and whether they pile up;
+2. whether a no ends them, and for how long;
+3. what the lock screen shows.
+
+For a Mac there's no such program yet.
 
 If it doesn't stop, the best way out is not to be connectable while every iPhone with a doorbell is
 connected. They lose nothing by that, and nobody else can connect meanwhile. While one of them is
