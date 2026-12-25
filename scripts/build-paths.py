@@ -27,6 +27,7 @@ time it takes turns with one without them.
 
 import ntpath
 import os
+import posixpath
 import subprocess
 import sys
 
@@ -38,7 +39,7 @@ QT = "/qt"
 def variables(workspace: str, cargo_home: str, sysroot: str, commit: str, windows: bool, env: dict, qt: str = "") -> dict:
     """The environment variables a build needs."""
     out = {}
-    path = ntpath if windows else os.path
+    path = ntpath if windows else posixpath
     if windows:
         cargo_home = path.join(path.splitdrive(workspace)[0] + "\\", "cargo")
         out["CARGO_HOME"] = cargo_home

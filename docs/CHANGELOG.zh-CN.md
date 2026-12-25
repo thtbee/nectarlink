@@ -160,10 +160,10 @@ missing.
 
 - The apps no longer name the folders of the machine that built them
   安装包中不再包含构建机器的文件夹路径
-- A PC's notification history is encrypted on the disk
-  电脑上的通知历史记录现在加密保存
 - Chats from apps are encrypted on the PC's disk
   来自应用的聊天在电脑上加密保存
+- A PC's notification history is encrypted on the disk
+  电脑上的通知历史记录现在加密保存
 - A tidier pairing window on the PC
   电脑端配对窗口更清爽
 - Files go faster over Wi-Fi
@@ -247,6 +247,8 @@ missing.
   各语言文案中的开关和按钮名称与界面一致
 - Notification history kept for more than a day is still there after a restart
   保留超过一天的通知历史记录，重启后不再丢失
+- The Redmi Note 12 Pro 4G shares its screen in H.264
+  Redmi Note 12 Pro 4G 改用 H.264 共享屏幕
 - A synced folder that goes PC to phone copies the PC folder you picked
   从电脑到手机的同步文件夹会复制你选择的那个电脑文件夹
 - A text from the PC stays in the conversation it belongs to
