@@ -73,6 +73,23 @@ jobs:
           run-id: ${{ steps.app.outputs.run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}
+      # Twice these Macs lost the iOS they had just downloaded, in the middle of the tests. So it
+      # gets room, as nothing here needs the other Xcodes or iOS versions, and watch.log says how
+      # much is free and which iOS is there, every 20 seconds.
+      - name: Make room, and keep watch
+        run: |
+          mkdir -p "$RUNNER_TEMP/ios"
+          df -h /System/Volumes/Data
+          for xcode in /Applications/Xcode*.app; do
+            [ "$xcode" -ef "${DEVELOPER_DIR%/Contents/Developer}" ] || sudo rm -rf "$xcode"
+          done
+          xcrun simctl runtime delete all || true
+          df -h /System/Volumes/Data
+          nohup bash -c 'while :; do
+            echo "$(date -u +%T) free: $(df -h /System/Volumes/Data | awk "NR == 2 { print \$4 }"), $(
+              xcrun simctl list runtimes | grep -E "^iOS" | tr "\n" ";")"
+            sleep 20
+          done' >"$RUNNER_TEMP/ios/watch.log" 2>&1 &
       # The image only has the newest iOS.
       - name: Get iOS ${{ env.SYSTEM }}
         timeout-minutes: 30
@@ -101,6 +118,15 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/3
+      - name: What the Mac says of a lost iOS
+        if: ${{ failure() }}
+        timeout-minutes: 5
+        run: |
+          xcrun simctl runtime list -v >"$RUNNER_TEMP/ios/runtimes.log" 2>&1 || true
+          log show --last 60m --style compact --predicate \
+            'process == "simdiskimaged" OR process == "mobileassetd" OR process == "deleted" OR process == "com.apple.CoreSimulator.CoreSimulatorService"' \
+            2>/dev/null | grep -iE 'runtime|purg|unmount|eject|low disk|error' | tail -4000 >"$RUNNER_TEMP/ios/mac.log" || true
+          tail -3 "$RUNNER_TEMP/ios/watch.log" || true
       - name: The pictures
         if: ${{ !cancelled() }}
         run: |
