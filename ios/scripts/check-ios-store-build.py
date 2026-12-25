@@ -5,7 +5,7 @@
     python3 ios/scripts/check-ios-store-build.py <NectarLink.app>
 
 Reads the release build, as ios/scripts/archive.sh archives it: the app and each extension
-in it. Needs a Mac, for `nm` and `otool`. It checks:
+in it. Needs a Mac, for `nm`, `otool` and `assetutil`. It checks:
 
 - only the background modes in BACKGROUND_MODES;
 - every reason iOS shows when it asks for something (`NS…UsageDescription`) is there in
@@ -15,13 +15,15 @@ in it. Needs a Mac, for `nm` and `otool`. It checks:
   screens' test data;
 - no private frameworks, and none of the private calls iroh can use;
 - a privacy manifest in each part, with a reason for every kind of call Apple wants one for;
-- the versions of all parts are the same, and it's built for iPhones only.
+- the versions of all parts are the same, and it's built for iPhones only;
+- the color the app opens on is in it: without it iOS shows plain white or black.
 
 What it can't see: private calls made by name while the app runs. Apple's own check, when a
 build is uploaded, looks for those too.
 """
 
 import argparse
+import json
 import plistlib
 import re
 import subprocess
@@ -183,7 +185,21 @@ def linked_libraries(program):
     return [line.split(" (")[0].strip() for line in out.splitlines()[1:]]
 
 
-def check(app, symbols_of=undefined_symbols, libraries_of=linked_libraries):
+def asset_names(catalog):
+    out = subprocess.run(["xcrun", "assetutil", "--info", str(catalog)], check=True, capture_output=True, text=True).stdout
+    return {entry.get("Name") for entry in json.loads(out)}
+
+
+def check_launch_color(name, bundle, info, names_of, problems):
+    color = info.get("UILaunchScreen", {}).get("UIColorName")
+    catalog = bundle / "Assets.car"
+    if not color:
+        problems.append(f"{name}: no color to open on (UILaunchScreen, UIColorName)")
+    elif not catalog.is_file() or color not in names_of(catalog):
+        problems.append(f"{name}: the color it opens on, {color!r}, isn't in it")
+
+
+def check(app, symbols_of=undefined_symbols, libraries_of=linked_libraries, names_of=asset_names):
     """What's wrong with the app at `app`, one line each."""
     problems = []
     bundles = [app, *sorted(app.glob("PlugIns/*.appex"))]
@@ -204,6 +220,8 @@ def check(app, symbols_of=undefined_symbols, libraries_of=linked_libraries):
         check_info(name, info, problems)
         check_reasons(name, bundle, info, problems)
         check_texts(name, bundle, info, problems)
+        if bundle == app:
+            check_launch_color(name, bundle, info, names_of, problems)
         program = bundle / info.get("CFBundleExecutable", bundle.stem)
         if not program.is_file():
             problems.append(f"{name}: no program")

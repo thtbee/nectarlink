@@ -40,6 +40,8 @@ class StoreBuild(unittest.TestCase):
         for language in store.LANGUAGES:
             write(self.app / f"{language}.lproj" / "InfoPlist.strings", {"NSCameraUsageDescription": f"camera {language}"})
         write(self.app / "ThirdPartyNotices.txt", b"notices")
+        write(self.app / "Assets.car", b"BOMStore")
+        self.names = {"AppIcon", "LaunchBackground"}
 
     def info(self, name, **more):
         write(self.bundles[name] / "Info.plist", {
@@ -49,11 +51,12 @@ class StoreBuild(unittest.TestCase):
             "CFBundleShortVersionString": "0.1.7",
             "CFBundleVersion": "1",
             "ITSAppUsesNonExemptEncryption": True,
+            "UILaunchScreen": {"UIColorName": "LaunchBackground"},
             **more,
         })
 
     def problems(self):
-        return store.check(self.app, lambda _: self.symbols, lambda _: self.libraries)
+        return store.check(self.app, lambda _: self.symbols, lambda _: self.libraries, lambda _: self.names)
 
     def assertProblem(self, *words):
         problems = self.problems()
@@ -74,6 +77,15 @@ class StoreBuild(unittest.TestCase):
         asked = dict(re.findall(r"^\s+(NS\w+UsageDescription): (.+)$", project, re.M))
         self.assertEqual(asked, {key: entry["localizations"]["en"]["stringUnit"]["value"]
                                  for key, entry in texts.items() if key.endswith("UsageDescription")})
+
+    def test_the_color_the_app_opens_on(self):
+        self.names = {"AppIcon"}
+        self.assertProblem("NectarLink.app", "'LaunchBackground'")
+        self.names = {"LaunchBackground"}
+        (self.app / "Assets.car").unlink()
+        self.assertProblem("NectarLink.app", "'LaunchBackground'")
+        self.info("NectarLink.app", UILaunchScreen={})
+        self.assertProblem("NectarLink.app", "no color to open on")
 
     def test_a_background_mode_nothing_needs(self):
         self.info("NectarLink.app", UIBackgroundModes=["audio", "location"])
