@@ -378,7 +378,9 @@ impl Pins {
         for (name, list) in
             [("PHONE", &mut self.core_phone), ("PC", &mut self.core_pc), ("SERVER", &mut self.core_server)]
         {
-            let items = between(body, &format!("const {name}: &[&str] = &["), Some("];"))?;
+            // The list itself can be on the next line, where rustfmt puts a long one.
+            let items = between(body, &format!("const {name}: &[&str] ="), Some("];"))?;
+            let items = between(items, "&[", None)?;
             list.extend(ids_in(items, false));
             let mut rest = body;
             let opening = format!("with({name}, &[");
@@ -617,7 +619,8 @@ mod tests {
 fn pinned_capabilities_each_kind_of_device_announces() {
     const PHONE: &[&str] = &["core.ping", "proximity"];
     const PC: &[&str] = &["core.ping"];
-    const SERVER: &[&str] = &["core.ping"];
+    const SERVER: &[&str] =
+        &["core.ping"];
     ("pc watching adb", DeviceKind::Desktop, "windows", true, &[], with(PC, &["elevated.usb"])),
 }
 
