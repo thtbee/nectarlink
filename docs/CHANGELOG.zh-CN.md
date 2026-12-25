@@ -15,6 +15,8 @@ missing.
 
 ### New
 
+- Encrypt this PC's key with your keyring on Linux
+  在 Linux 上，可用你的密钥环加密这台电脑的密钥
 - No double notifications from apps that are open on your PC too
   电脑上已打开的应用不再重复弹出通知
 - A to-do list on the Desk clock
