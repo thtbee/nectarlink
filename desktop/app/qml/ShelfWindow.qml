@@ -202,7 +202,7 @@ Window {
         onFinished: shelfWin.clipSettled()
     }
 
-    // A tap opens or closes a clip of several lines. That can move the list, so a
+    // A tap opens or closes a clip that doesn't show whole. That can move the list, so a
     // second quick tap in the same place may meet another row, or this clip's
     // text (`part`): it's still a double tap, on the clip that was tapped first.
     function tapClip(clip, row, part, at) {
@@ -217,7 +217,7 @@ Window {
             return
         }
         lastTap = { key: key, id: clip.id || "", part: part, open: openClip, time: now, x: at.x, y: at.y }
-        if (severalLines(clip))
+        if (row.opens)
             setOpenClip(openClip === key ? "" : key, row)
     }
 
@@ -465,10 +465,21 @@ Window {
     readonly property var recentClips: history.filter(clip => !clip.pinned)
     readonly property var liveClip: history.length === 0 && ShelfItems.currentClip
         && !ShelfItems.currentClip.id ? ShelfItems.currentClip : null
-    // An open clip that was deleted, or edited down to one line, is open no more.
+    // An open clip that was deleted, or edited to one line, is open no more.
+    property string openText: ""
+    onOpenClipChanged: openText = textOf(openClip)
     onHistoryChanged: {
-        if (openClip.length > 0 && openClip !== "live" && !severalLines(history.find(clip => clipKey(clip) === openClip)))
+        if (openClip.length === 0 || openClip === "live")
+            return
+        const text = textOf(openClip)
+        if (text !== openText && !severalLines(history.find(clip => clipKey(clip) === openClip)))
             forgetOpenClip()
+        else
+            openText = text
+    }
+    function textOf(key) {
+        const clip = history.find(clip => clipKey(clip) === key)
+        return clip && clip.kind !== "image" ? String(clip.text || "") : ""
     }
     readonly property string liveText: liveClip ? String(liveClip.text || "") : ""
     onLiveTextChanged: if (openClip === "live") forgetOpenClip()
@@ -1508,9 +1519,16 @@ Window {
                                     required property var modelData
                                     readonly property var clip: modelData
                                     readonly property string key: shelfWin.clipKey(clip)
-                                    // Several lines: a click shows them all, and closes them again (#1695).
-                                    readonly property bool several: shelfWin.severalLines(clip)
-                                    readonly property bool expanded: several && shelfWin.openClip === key
+                                    readonly property bool expanded: key.length > 0 && shelfWin.openClip === key
+                                    // Its row doesn't show all of it, several lines or one that's cut
+                                    // short: a click does, and closes it again (#1695). An open one
+                                    // stays one that opens, also when the Shelf gets wide enough for it.
+                                    readonly property bool opens: expanded || shelfWin.severalLines(clip) || cutShort
+                                    // Measured without the arrow, which only shows on one that opens,
+                                    // and not before the row has its width.
+                                    readonly property bool cutShort: Boolean(clip) && clip.kind !== "image"
+                                        && ((clipTitleRow.width > 0 && clipTitle.implicitWidth > clipTitleRow.width)
+                                            || String(clip.text || "").trim().length > summary.length)
                                     readonly property real extra: shelfWin.extraOf(key)
                                     readonly property string summary: !clip ? "" : clip.kind === "image"
                                         ? qsTranslate("HomePage", "Image") : shelfWin.clipLine(clip.text)
@@ -1520,7 +1538,7 @@ Window {
                                             .replace(/\s+/g, " ").trim().slice(0, 120)
                                         : ""
                                     function toggle() {
-                                        if (several)
+                                        if (opens)
                                             shelfWin.setOpenClip(expanded ? "" : key, historyRow)
                                     }
                                     // The room its whole text takes, for the list to keep.
@@ -1646,15 +1664,15 @@ Window {
                                             height: 42
 
                                             // A clip that opens is a button; any other is only its text.
-                                            activeFocusOnTab: historyRow.several
+                                            activeFocusOnTab: historyRow.opens
                                             Accessible.role: Accessible.Button
-                                            Accessible.ignored: !historyRow.several
+                                            Accessible.ignored: !historyRow.opens
                                             Accessible.name: historyRow.accessibleClipName
                                             Accessible.description: historyRow.expanded ? qsTr("Show less") : qsTr("Show the whole clip")
-                                            Accessible.expandable: historyRow.several
+                                            Accessible.expandable: historyRow.opens
                                             Accessible.expanded: historyRow.expanded
                                             Accessible.onPressAction: historyRow.toggle()
-                                            Keys.enabled: historyRow.several
+                                            Keys.enabled: historyRow.opens
                                             Keys.onPressed: (event) => {
                                                 const openKey = LayoutMirroring.enabled ? Qt.Key_Left : Qt.Key_Right
                                                 const closeKey = LayoutMirroring.enabled ? Qt.Key_Right : Qt.Key_Left
@@ -1698,6 +1716,7 @@ Window {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 spacing: 2
                                                 Item {
+                                                    id: clipTitleRow
                                                     width: parent.width
                                                     height: clipTitle.implicitHeight
                                                     Txt {
@@ -1705,23 +1724,24 @@ Window {
                                                         objectName: "shelfClipTitle"
                                                         anchors.left: parent.left
                                                         anchors.right: parent.right
-                                                        anchors.rightMargin: historyRow.several ? clipChevron.width + 6 : 0
+                                                        anchors.rightMargin: historyRow.opens ? clipChevron.width + 6 : 0
                                                         role: "bodySmall"
                                                         weight: 600
                                                         textFormat: Text.PlainText
                                                         elide: Text.ElideRight
                                                         Accessible.role: Accessible.StaticText
                                                         Accessible.name: historyRow.accessibleClipName
-                                                        Accessible.ignored: historyRow.several
+                                                        Accessible.ignored: historyRow.opens
                                                         // Open, the text itself is right under it.
-                                                        text: historyRow.expanded
-                                                            ? qsTr("%n lines", "", shelfWin.lineCount(historyRow.clip.text))
-                                                            : historyRow.summary
+                                                        text: !historyRow.expanded ? historyRow.summary
+                                                            : shelfWin.severalLines(historyRow.clip)
+                                                                ? qsTr("%n lines", "", shelfWin.lineCount(historyRow.clip.text))
+                                                                : qsTr("Show less")
                                                     }
                                                     Icon {
                                                         id: clipChevron
                                                         objectName: "shelfClipChevron"
-                                                        visible: historyRow.several
+                                                        visible: historyRow.opens
                                                         anchors.right: parent.right
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         size: Theme.iconXs

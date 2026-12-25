@@ -64,8 +64,8 @@ change things that need a step from you, and its notes say so.
   scroll, and its **X** takes you back to the same page. Add it in **Deck** on the PC. Thanks to
   [@hichamb1](https://github.com/hichamb1) for the idea
   ([#1704](https://github.com/thtbee/nectarlink/issues/1704)).
-- **Read a whole clip on the Shelf** before you paste it: click one of several lines and it opens in place.
-  A long one scrolls inside, and a double-click still pastes. Thanks to
+- **Read a whole clip on the Shelf** before you paste it: click one of several lines, or a line
+  that's cut off, and it opens in place. A long one scrolls inside, and a double-click still pastes. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1695](https://github.com/thtbee/nectarlink/issues/1695)).
 - **Choose which folders AI agents can send files from.** For any other file, NectarLink asks you first. The

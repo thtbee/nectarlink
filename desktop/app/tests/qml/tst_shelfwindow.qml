@@ -112,6 +112,7 @@ Item {
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"
             Preferences.seed = ""
+            Preferences.textSize = 100
             Appearance.reduceMotion = true
         }
 
@@ -292,6 +293,8 @@ Item {
         function wholeText(id) { return root.named(shelf, "shelfClipText_" + id) }
         // Where a clip's row is in the window, once the list is laid out.
         function placeOf(id) {
+            // Rows further down are built a little later, on a busy PC noticeably so.
+            tryVerify(() => preview(id) !== null)
             verify(waitForPolish(shelf, 1000))
             return preview(id).mapToItem(null, 0, 0).y
         }
@@ -328,12 +331,90 @@ Item {
             compare(placeOf("s1"), before[1])
             wait(Qt.styleHints.mouseDoubleClickInterval + 50)
 
-            // One line stays as it was.
+            // One line that fits stays as it was.
             for (const id of ["s1", "s2"]) {
                 mouseClick(preview(id))
                 compare(shelf.openClip, "", id)
                 verify(!preview(id).activeFocusOnTab, id)
             }
+        }
+
+        function title(id) { return root.findAll(preview(id), it => it.objectName === "shelfClipTitle")[0] }
+        function chevron(id) { return root.findAll(preview(id), it => it.objectName === "shelfClipChevron")[0] }
+
+        function test_one_line_that_is_cut_off_opens_too_data() {
+            return [
+                { tag: "sentence", text: "Read all of this before you paste it, since only its start fits. ".repeat(4).trim() },
+                { tag: "link", text: "https://example.com/" + "a-long-path/".repeat(12) },
+                { tag: "right to left", text: "این متن بلند است و در یک خط جا نمی‌شود، پس باید باز شود. ".repeat(4).trim() }
+            ]
+        }
+        function test_one_line_that_is_cut_off_opens_too(data) {
+            const long = root.clip("long", data.text)
+            showClips([long, root.clip("s1", "it fits")])
+            tryVerify(() => title("long").truncated)
+            verify(!title("s1").truncated)
+            verify(chevron("long").visible)
+            verify(!chevron("s1").visible)
+            const row = preview("long")
+            verify(row.activeFocusOnTab)
+            verify(!row.Accessible.ignored)
+            verify(preview("s1").Accessible.ignored)
+
+            mouseClick(row)
+            compare(shelf.openClip, "long")
+            compare(wholeText("long").parts, [data.text])
+            verify(wholeText("long").height > wholeText("long").line * 1.5, "wrapped")
+            compare(title("long").text, "Show less", "its start isn't there twice")
+            verify(row.Accessible.expanded)
+            compare(row.Accessible.name, data.text.slice(0, 120))
+
+            // Another clip arrives, and it stays open; a new text closes it.
+            ClipboardHistory.setClips([root.clip("new", "just in"), long])
+            compare(shelf.openClip, "long")
+            tryVerify(() => wholeText("long") !== null)
+            ClipboardHistory.setClips([root.clip("long", "short now")])
+            compare(shelf.openClip, "")
+            tryVerify(() => preview("long") !== null && !chevron("long").visible)
+
+            // The keyboard opens and closes it.
+            showClips([long])
+            tryVerify(() => chevron("long").visible)
+            preview("long").forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            compare(shelf.openClip, "long")
+            keyClick(Qt.Key_Left)
+            compare(shelf.openClip, "")
+            verify(preview("long").activeFocus)
+        }
+
+        // What fits depends on the letters' size and the Shelf's width.
+        function test_a_line_opens_only_while_it_is_cut_off() {
+            showClips([root.clip("s1", "w".repeat(100)), root.clip("r1", "short")])
+            const row = title("s1").parent
+            tryVerify(() => row.width > 0 && title("s1").truncated)
+            // As many as fit, a little under the width.
+            const count = Math.floor((row.width - 4) / (title("s1").implicitWidth / 100))
+            ClipboardHistory.setClips([root.clip("s1", "w".repeat(count)), root.clip("r1", "short")])
+            tryVerify(() => preview("s1") !== null && title("s1").text.length === count && !title("s1").truncated)
+            verify(!title("s1").truncated)
+            verify(!chevron("s1").visible, "it just fits")
+            mouseClick(preview("s1"))
+            compare(shelf.openClip, "")
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+
+            Preferences.textSize = 150
+            tryVerify(() => title("s1").implicitWidth > title("s1").parent.width)
+            verify(chevron("s1").visible)
+            verify(!chevron("r1").visible)
+            mouseClick(preview("s1"))
+            compare(shelf.openClip, "s1")
+            // It fits again: the open one can still be closed.
+            Preferences.textSize = 100
+            verify(chevron("s1").visible)
+            mouseClick(preview("s1"))
+            compare(shelf.openClip, "")
+            tryVerify(() => !chevron("s1").visible)
         }
 
         function test_opening_a_clip_closes_the_other_and_keeps_its_row_in_place() {
@@ -345,14 +426,14 @@ Item {
             mouseClick(preview("c1"))
             compare(shelf.openClip, "c1")
             // Its page is as long as its rows, and those after it know where they start.
-            compare(placeOf("c9") - placeOf("c0"), 9 * 60 + shelf.openHeight)
+            tryVerify(() => placeOf("c9") - placeOf("c0") === 9 * 60 + shelf.openHeight, 5000, "its page is as long as its rows")
             flick.contentY = 440
             const there = placeOf("c8")
             mouseClick(preview("c8"))
             compare(shelf.openClip, "c8")
             tryVerify(() => wholeText("c1") === null)
             compare(placeOf("c8"), there, "the list doesn't move under the pointer")
-            compare(placeOf("c9") - placeOf("c0"), 9 * 60 + shelf.openHeight)
+            tryVerify(() => placeOf("c9") - placeOf("c0") === 9 * 60 + shelf.openHeight, 5000, "its page is as long as its rows")
         }
 
         // An open clip that isn't in the list now takes nothing from it as another opens.
