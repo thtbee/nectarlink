@@ -25,6 +25,11 @@ void set_text_render_type(bool native);
 // Steps animations at the screen's own rate, or on Qt's 16 ms timer when off
 // (animation_pacer.cpp). After the app object is made; can change at any time.
 void pace_animations(bool on);
+// How long nothing in the app has moved: no frame in any window, no window
+// moved, no mouse button down (stillness.cpp). 0 before the app object is made.
+int32_t still_for_ms();
+// Whether QML's unused memory is freed in one go (frame_log.cpp).
+bool qml_collects_at_once();
 // Windows' own title bars take these colours (0xRRGGBB; below zero, the
 // system's), on open windows and those opened later. Windows 11 only
 // (title_bar.cpp).

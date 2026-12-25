@@ -394,6 +394,12 @@ pub mod qobject {
         /// Releases idle UI caches and trims the working set when closed to tray.
         #[qinvokable]
         fn trim_working_set(self: &AppController);
+        /// How long nothing in the app has moved, in ms (`QuietCollect.qml`).
+        #[qinvokable]
+        fn still_for_ms(self: &AppController) -> i32;
+        /// Whether QML's unused memory is freed in one go, not in small steps.
+        #[qinvokable]
+        fn collects_at_once(self: &AppController) -> bool;
 
         /// Copies plain text to the clipboard and shows a confirmation toast.
         #[qinvokable]
@@ -1406,6 +1412,14 @@ impl qobject::AppController {
         crate::messages::release_idle_resources();
         crate::calls::release_idle_resources();
         super::native::ffi::trim_memory_caches();
+    }
+
+    pub fn still_for_ms(&self) -> i32 {
+        super::native::ffi::still_for_ms()
+    }
+
+    pub fn collects_at_once(&self) -> bool {
+        super::native::ffi::qml_collects_at_once()
     }
 
     pub fn copy_text(&self, text: &QString) {

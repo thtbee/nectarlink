@@ -70,6 +70,7 @@ const QML: &[&str] = &[
     "qml/components/HotkeyField.qml",
     "qml/components/ShortcutRow.qml",
     "qml/components/PageHost.qml",
+    "qml/components/QuietCollect.qml",
     "qml/components/DoctorSheet.qml",
     "qml/components/WebShareSheet.qml",
     "qml/components/ShareToSheet.qml",
@@ -849,6 +850,7 @@ fn main() {
             "cpp/app_helpers_internal.h",
             "cpp/frame_log.cpp",
             "cpp/animation_pacer.cpp",
+            "cpp/stillness.cpp",
             "cpp/title_bar.cpp",
             "cpp/window_motion.cpp",
             "cpp/drag_guard.cpp",
@@ -985,6 +987,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/app_helpers_internal.h");
     println!("cargo:rerun-if-changed=cpp/frame_log.cpp");
     println!("cargo:rerun-if-changed=cpp/animation_pacer.cpp");
+    println!("cargo:rerun-if-changed=cpp/stillness.cpp");
     println!("cargo:rerun-if-changed=cpp/title_bar.cpp");
     println!("cargo:rerun-if-changed=cpp/window_motion.cpp");
     println!("cargo:rerun-if-changed=cpp/drag_guard.cpp");

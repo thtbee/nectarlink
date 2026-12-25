@@ -20,6 +20,8 @@ QtObject {
     property int reopenAppCalls: 0
     function reopenApp() { reopenAppCalls++ }
     function noteMainWindow(shown) {}
+    function collectsAtOnce() { return false }
+    function stillForMs() { return 0 }
     property var workAreaForTest: null
     function workArea() { return workAreaForTest }
     // What's around Nectar Island (#949), set by the tests.

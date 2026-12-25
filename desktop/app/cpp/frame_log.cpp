@@ -576,6 +576,17 @@ void prepare_qt_without_log()
     if (QLibraryInfo::version() < QVersionNumber(6, 12, 2)
         && !qEnvironmentVariableIsSet("QT_D3D_NO_VBLANK_THREAD"))
         qputenv("QT_D3D_NO_VBLANK_THREAD", "1");
+    // Before Qt 6.12.2, an object that gets another parent while QML's memory
+    // is collected in small steps can lose its functions and properties and
+    // live on without them (QTBUG-152364): the springs that move Home's cards
+    // read stiffness and mass as 0 and answered "kick is not a function".
+    // With no time limit it's collected in one go, and nothing can change
+    // parent meanwhile. That takes longer at a time, so QuietCollect.qml does
+    // it while nothing moves. From Qt 6.12.2 on both do nothing: remove them,
+    // and stillness.cpp, once that's the oldest Qt the app is built with.
+    // A value set by the user wins.
+    if (QLibraryInfo::version() < QVersionNumber(6, 12, 2) && !qEnvironmentVariableIsSet("QV4_GC_TIMELIMIT"))
+        qputenv("QV4_GC_TIMELIMIT", "0");
     // Qt's V4 JS engine reserves 2 x QV4_JS_MAX_STACK_SIZE of committed RW
     // memory (8 MB by default). 512 KB per stack (1 MB total) is plenty for
     // UI bindings and saves 7 MB of private commit in the tray.

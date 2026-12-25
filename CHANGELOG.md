@@ -431,6 +431,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The animation that moves Home's cards no longer loses its values.** In our tests on a busy PC, Qt often
+  freed memory that was still in use while the app opened. It's now freed in one go, which didn't go wrong once
+  in 930 starts, and mostly while nothing on screen moves.
 - **What another PC may do is yours to see and take back.** A PC allowed to view this PC's screen for good has a
   switch for it under **Settings › Screen** while it's on, and setup's **What's shared** switches go to the phone
   you're setting up, never to another PC.
