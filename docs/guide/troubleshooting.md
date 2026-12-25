@@ -9,7 +9,7 @@ NectarLink checks for what most often keeps devices apart, on Windows, Linux and
 1. On your PC, open **Settings › Connection**.
 2. Next to **Connection Doctor**, click **Check**.
 3. The `Connection Doctor` inspects these things and shows plain-language results with action buttons:
-   - **Windows or Linux Firewall**: Checks whether `nectarlink-desktop` is allowed to receive incoming UDP (QUIC) and mDNS packets (Windows Firewall on Windows, or `ufw` / `firewalld` on Linux). If a firewall rule is missing or blocked, click **Fix** to register the rule (requires Administrator / Polkit approval). On Windows the rule covers private and domain networks, never public ones.
+   - **Windows or Linux Firewall**: Checks whether `nectarlink-desktop` is allowed to receive incoming UDP (QUIC) and mDNS packets (Windows Firewall on Windows, or `ufw` / `firewalld` on Linux). If a firewall rule is missing or blocked, click **Allow** to add the rule (requires Administrator / Polkit approval). On Windows the rule covers private and domain networks, never public ones.
    - **Network Profile and Local Discovery (`Public` vs. `Private` on Windows, `avahi-daemon` on Linux)**: Windows 11 often marks home Wi-Fi networks as **Public** by default, which blocks local device discovery and incoming connections. If your home Wi-Fi is set to **Public**, switch it to **Private** in **Windows Settings › Network & internet › Wi-Fi › `<Your Network>` properties › Network profile type**. On Linux, Connection Doctor also checks that `avahi-daemon` (mDNS), `fusermount3` (phone storage mount), and PipeWire / PulseAudio are available.
    - **Active VPN Interfaces**: Full-tunnel corporate or privacy VPNs often route local subnet traffic (`192.168.x.x` / `10.x.x.x`) into the VPN tunnel so your PC and phone cannot reach each other directly. Enable **Split tunneling** (or "Allow LAN traffic") in your VPN client's settings, or connect your phone over a USB cable (`On USB`), or turn on **Connect over mobile data** on both devices.
    - **Suspected Wi-Fi AP Isolation (Guest / Campus Wi-Fi)**: If your PC can hear your phone's multicast mDNS broadcasts (seen within the last 2 minutes) but every direct QUIC connection attempt times out, your Wi-Fi router has **AP Isolation** (Client Isolation) turned on. AP Isolation is common on hotel, campus, cafe, and "Guest" Wi-Fi networks. To connect on an isolated Wi-Fi network, either switch both devices to your main home Wi-Fi SSID, plug in a USB cable, or turn on **Connect over mobile data** on both devices.
@@ -173,10 +173,10 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 1. Open NectarLink on your PC and go to **Settings › Camera**.
 2. Check the **Virtual camera add-on** row. If it shows **Set up** instead of **Ready**, click **Set up** and approve the Windows Administrator prompt.
-3. Restart the app so it reads its list of cameras again.
+3. Close the app you want to use the camera in (Zoom, Teams, OBS or your browser) and open it again, so it reads its list of cameras again.
 4. On Windows 10, the camera only shows in 64-bit apps that find cameras through DirectShow. A 32-bit app, or one that only looks for Media Foundation cameras, won't list it.
 
-### Clicking "Start Webcam" on the PC Waits on "Asking..."
+### Clicking "Start webcam" on the PC Stays on "Starting camera"
 
 - By design, a PC cannot turn on your phone's camera silently. Look at your phone and tap the **`<PC>` wants to use your camera** notification (or open NectarLink on your phone and tap **Webcam › Start webcam**).
 

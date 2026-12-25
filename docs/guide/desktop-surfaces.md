@@ -16,7 +16,7 @@ top dialog unless it needs an answer. Focus returns to the control that opened i
 | **`Shelf` edge panel (`Ctrl+Alt+S`)** | The PC app running (window open or in the system tray). |
 | **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default; on a Mac it's on, in the menu bar). |
 | **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing** (on a Mac, click the menu bar icon). Left-click, double-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
-| **`Timeline`** | Enabled by default on both Windows and Android (retains up to 5,000 items or 90 days by default). |
+| **`Timeline`** | On by default on the PC and the phone (retains up to 5,000 items or 90 days by default). |
 | **`Command Palette` (`Ctrl+Alt+Space`)** | The PC app running (window open or in the system tray). |
 | **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in PC **Settings › Files**. |
 | **`notify-when` task alerts & CLI (`nectarlink`)** | The PC app running in the same user session. |
