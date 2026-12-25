@@ -408,6 +408,7 @@ change things that need a step from you, and its notes say so.
   you're setting up, never to another PC.
 - **The app calls a switch by one name in every language.** Texts that point to a switch, button or page
   now use the word that's on it, on the phone and the PC. In Indonesian the **Fluent** theme keeps its name.
+  The steps for restricted settings and for Pixel, Samsung and Huawei batteries use the makers' own names.
 - **Translated texts name switches and buttons as they're written.** Many texts pointed to one by another
   name; they now use the word that's on it. In Indonesian the **Fluent** theme keeps its name.
 - **Notification history kept for more than a day is still there after a restart** of the app on the PC.
