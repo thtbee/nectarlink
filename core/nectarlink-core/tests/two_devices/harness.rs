@@ -1614,7 +1614,8 @@ pub(super) async fn pair_qr(pc: &mut TestDevice, phone: &mut TestDevice) {
     })
     .await;
     wait_online(phone, pc_id).await;
-    wait_online(pc, phone_id).await;
+    // One that still had an old pairing dials meanwhile, and can be online before "paired".
+    wait_online_after_start(pc, phone_id).await;
 }
 
 pub(super) fn note(key: &str, app: &str, title: &str, icon: bool) -> Notification {
