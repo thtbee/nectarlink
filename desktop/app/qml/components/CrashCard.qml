@@ -10,6 +10,8 @@ Rectangle {
 
     property bool eligible: false
     readonly property bool sent: Report.crashState === "sent"
+    // Another program's own crash inside NectarLink: nothing to send.
+    readonly property bool elsewhere: Report.crashInside !== ""
 
     anchors.left: parent ? parent.left : undefined
     anchors.bottom: parent ? parent.bottom : undefined
@@ -72,7 +74,9 @@ Rectangle {
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
-            text: Report.crashFixedIn !== ""
+            text: card.elsewhere
+                ? qsTr("The crash happened inside %1, which loads itself into other programs, not in NectarLink. If it keeps happening, update %1 or keep it out of NectarLink.").arg(Report.crashInside)
+                : Report.crashFixedIn !== ""
                 ? qsTr("This crash is fixed in NectarLink %1. Update to get the fix.").arg(Report.crashFixedIn)
                 : Report.crashState === "failed"
                 ? qsTr("The crash report couldn't be sent. Use Look first to send it another way.")
@@ -91,7 +95,7 @@ Rectangle {
                 }
             }
             Button {
-                visible: Report.crashFixedIn === ""
+                visible: Report.crashFixedIn === "" && !card.elsewhere
                 text: qsTr("Send")
                 enabled: Report.crashState === ""
                 onClicked: Report.crashSend()

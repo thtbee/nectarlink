@@ -401,6 +401,9 @@ change things that need a step from you, and its notes say so.
   [@Iaotle](https://github.com/Iaotle) ([#1674](https://github.com/thtbee/nectarlink/issues/1674),
   [#1701](https://github.com/thtbee/nectarlink/pull/1701)).
 
+- **A crash inside another program's code says so.** Windhawk, RivaTuner Statistics Server, Discord and Steam load
+  a file of theirs into other programs. When NectarLink closes because of one, the crash card names it instead of
+  asking for a report ([#1736](https://github.com/thtbee/nectarlink/issues/1736)).
 - **Add folder starts with no phone folder picked.** **DCIM/Camera** was picked for you, so it could sync without
   you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
 

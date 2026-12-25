@@ -54,6 +54,8 @@ pub mod qobject {
         #[qproperty(QString, crash_state, cxx_name = "crashState")]
         /// The version that fixes the card's crash, when a newer one does.
         #[qproperty(QString, crash_fixed_in, cxx_name = "crashFixedIn")]
+        /// The other program whose DLL the card's crash happened in, or "".
+        #[qproperty(QString, crash_inside, cxx_name = "crashInside")]
         /// The reports this PC sent and still follows, with the answers on
         /// them, as JSON: `[{ rid, issue, at, closed, canReply, loaded,
         /// answers: [{ who, login, text, at }] }]`, newest first.
@@ -167,6 +169,7 @@ pub struct ReportRust {
     crash: QString,
     crash_state: QString,
     crash_fixed_in: QString,
+    crash_inside: QString,
     conversations: QString,
     conversations_busy: bool,
     reply_state: QString,
@@ -480,10 +483,13 @@ impl qobject::Report {
     pub fn check_crash(mut self: Pin<&mut Self>) {
         let found = crash::for_card(&diag_dir(), env!("CARGO_PKG_VERSION"), now());
         let sig = found.as_ref().map(|r| r.sig.clone()).unwrap_or_default();
+        let inside = found.as_ref().and_then(crate::crash_events::crashed_inside).unwrap_or_default();
         *CARD.lock().unwrap_or_else(|e| e.into_inner()) = found;
         self.as_mut().set_crash_fixed_in(QString::default());
+        self.as_mut().set_crash_inside(QString::from(inside));
         self.as_mut().set_crash(QString::from(&sig));
-        if sig.is_empty() {
+        // Nor is there a newer version that fixes another program's crash.
+        if sig.is_empty() || !inside.is_empty() {
             return;
         }
         // Already fixed in a newer version? Then the card offers the update.
