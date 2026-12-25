@@ -208,6 +208,18 @@ Artifacts are written to `target/package/`:
 - `target/package/Nectarlink/` (staged portable directory)
 - `target/package/Nectarlink-<version>-x64-setup.exe` or `Nectarlink-<version>-arm64-setup.exe` (NSIS installer when `makensis.exe` is installed)
 
+### Paths of the Build Machine
+
+A panic's place in the code, a C assert and the debug info name source files, by default with the build machine's own folders. Every release job runs `scripts/build-paths.py` once Rust is installed and before its cargo cache is restored. It sets `RUSTFLAGS` (`--remap-path-prefix`), on Linux and macOS `CFLAGS` and `CXXFLAGS` (`-ffile-prefix-map`), and on Windows a `CARGO_HOME` outside the user's folder, since some C libraries there are compiled by paths no flag rewrites. Cargo's `trim-paths` isn't stable in our toolchain.
+
+| Folder | In the program |
+| :--- | :--- |
+| Cargo's home | `/.cargo` |
+| The repository | `/nectarlink-src` (paths inside one crate stay relative, as before) |
+| The standard library's sources | `/rustc/<commit>`, as Rust ships them |
+
+`diag/crash.rs` and `diag/redact.rs` in the core know all three, so a crash keeps its signature. `scripts/check-build-paths.py` then fails the job if a user's folder is left in a program or in an APK's libraries; its `EXCEPTIONS` list has what may stay, with the reason (nothing so far). Local builds don't set any of this, so they don't compile everything again.
+
 ## Running the Test Suites
 
 ### Full Pre-Commit Verification (`scripts/check.ps1`)
