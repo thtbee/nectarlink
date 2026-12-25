@@ -406,6 +406,12 @@ pub(crate) struct Shared {
     pub(crate) outgoing_mirror_sessions: Mutex<std::collections::HashSet<(DeviceId, u32)>>,
     /// Peers granted one-time reverse-mirror consent for the current session.
     pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
+    /// PCs allowed to use this PC's mouse and keyboard while they view its
+    /// screen this once ([`Node::set_pc_control_session_allowed`]).
+    pub(crate) pc_control_sessions: Mutex<std::collections::HashSet<DeviceId>>,
+    /// The PCs whose screen this PC asked for or shows, each with the number
+    /// of its newest ask, so the end of an older view doesn't end a newer one.
+    pub(crate) pc_views: Mutex<HashMap<DeviceId, u64>>,
     /// Phones allowed to view this PC's webcam for this connection only.
     pub(crate) pc_camera_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// Phones whose view of this PC (session 0) is its webcam, not its screen,

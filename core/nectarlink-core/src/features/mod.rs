@@ -399,6 +399,9 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("pc_mirror", false),
     // Viewing this PC's webcam on a phone is opt-in, apart from its screen.
     ("pc_camera", false),
+    // Another PC viewing this PC's screen is opt-in, by a switch of its own:
+    // what a phone was allowed (`pc_mirror`) never counts for a PC.
+    ("pc_screen", false),
     // Controlling this PC's mouse and keyboard is opt-in.
     ("remote_input", false),
     // Running custom Deck commands on this PC is opt-in.

@@ -1606,6 +1606,7 @@ mic              on
 storage          off
 pc_mirror        off
 pc_camera        off
+pc_screen        off
 remote_input     off
 commands         off
 remote_files     off

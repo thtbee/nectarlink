@@ -12,6 +12,20 @@ impl Node {
         crate::mirror::start(&self.shared, &session, options).await
     }
 
+    /// Asks another paired PC for its screen. Its user is asked there unless
+    /// this PC may see it already; the answer says which. Video then arrives
+    /// as from a phone, and a no as [`NodeEvent::MirrorNotice`](crate::NodeEvent)
+    /// `pc_refused`. `Unsupported` for a PC that doesn't offer
+    /// `mirror.capture.pc`.
+    pub async fn pc_view_start(
+        &self,
+        peer: DeviceId,
+        options: crate::MirrorStart,
+    ) -> Result<crate::PcViewAnswer> {
+        let session = self.connected(&peer)?;
+        crate::mirror::view_pc(&self.shared, &session, options).await
+    }
+
     /// Stops showing a phone's screen or app window (`mirroring`), and
     /// tells the phone.
     pub async fn mirror_stop(&self, peer: DeviceId, mirroring: u32) {
@@ -31,6 +45,7 @@ impl Node {
         }
         if mirroring == crate::MIRROR_SCREEN {
             lock(&self.shared.pc_camera_views).remove(&peer);
+            lock(&self.shared.pc_views).remove(&peer);
         }
         if let Ok(session) = self.connected(&peer) {
             let _ = crate::mirror::stop(&session, mirroring, reason).await;

@@ -202,9 +202,15 @@ impl Node {
         if toggle == crate::mirror::PC_CAMERA_TOGGLE && !enabled {
             lock(&self.shared.pc_camera_sessions).remove(&peer);
         }
-        if (toggle == crate::mirror::TOGGLE || toggle == crate::mirror::PC_MIRROR_TOGGLE) && !enabled {
-            if toggle == crate::mirror::PC_MIRROR_TOGGLE {
-                lock(&self.shared.pc_mirror_sessions).remove(&peer);
+        if toggle == crate::remote::TOGGLE && !enabled {
+            lock(&self.shared.pc_control_sessions).remove(&peer);
+        }
+        // Only the switch that counts for this kind of device: `pc_mirror`
+        // left on for a PC says nothing about what it may see.
+        let screen_toggle = toggle == crate::mirror::screen_toggle(&self.shared, &peer);
+        if (toggle == crate::mirror::TOGGLE || screen_toggle) && !enabled {
+            if screen_toggle {
+                self.shared.end_one_time_view(&peer);
             }
             let mut sessions_to_stop = self.shared.stop_showing_all(&peer);
             for s in self.shared.take_outgoing_mirror_sessions(&peer) {
@@ -217,8 +223,7 @@ impl Node {
             }
             // The screen's permission doesn't reach the webcam: a phone viewing
             // it keeps viewing (`pc_camera` stops that).
-            if toggle == crate::mirror::PC_MIRROR_TOGGLE && lock(&self.shared.pc_camera_views).contains(&peer)
-            {
+            if screen_toggle && lock(&self.shared.pc_camera_views).contains(&peer) {
                 sessions_to_stop.retain(|s| *s != crate::MIRROR_SCREEN);
                 self.shared.record_outgoing_mirror_session(peer, crate::MIRROR_SCREEN);
             }
@@ -272,15 +277,39 @@ impl Node {
         Ok(())
     }
 
-    /// Grants or revokes one-time reverse-mirror consent (`pc_mirror`) for `peer`
-    /// for the duration of its current session without persisting a toggle change.
+    /// Grants or revokes one-time reverse-mirror consent (`pc_mirror`, or
+    /// `pc_screen` for another PC) for `peer` for the duration of its current
+    /// session without persisting a toggle change. Revoked, one-time control
+    /// ([`Self::set_pc_control_session_allowed`]) ends with it.
     pub fn set_pc_mirror_session_allowed(&self, peer: DeviceId, allowed: bool) {
-        let mut set = lock(&self.shared.pc_mirror_sessions);
+        if allowed {
+            lock(&self.shared.pc_mirror_sessions).insert(peer);
+        } else {
+            self.shared.end_one_time_view(&peer);
+        }
+    }
+
+    /// Lets another PC use this PC's mouse and keyboard while it views its
+    /// screen this once, without turning on `remote_input` for it.
+    pub fn set_pc_control_session_allowed(&self, peer: DeviceId, allowed: bool) {
+        let mut set = lock(&self.shared.pc_control_sessions);
         if allowed {
             set.insert(peer);
         } else {
             set.remove(&peer);
         }
+    }
+
+    /// The switch by which `peer` may view this PC's screen: `pc_screen` for
+    /// another PC, `pc_mirror` for a phone.
+    pub fn screen_toggle(&self, peer: DeviceId) -> &'static str {
+        crate::mirror::screen_toggle(&self.shared, &peer)
+    }
+
+    /// Whether `peer` may use this PC's mouse and keyboard now: always
+    /// (`remote_input`), or for the view it was allowed once.
+    pub fn control_allowed(&self, peer: DeviceId) -> bool {
+        crate::remote::allowed(&self.shared, &peer)
     }
 
     /// Lets `peer` view this PC's webcam until it disconnects ("Allow once").

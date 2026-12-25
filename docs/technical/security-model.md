@@ -92,14 +92,14 @@ Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 
 ## Authorization and the `CapabilityMatrix`
 
-Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 27 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
+Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 28 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
 
 ### Default-On vs Opt-In Toggles
 
 | Category | Toggle Keys | Default State |
 |---|---|---|
 | Standard Continuity (17) | `notifications`, `messages`, `calls`, `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`, `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`, `webcam`, `mic` | Enabled (`true`) upon pairing |
-| High-Sensitivity / Opt-In (10) | `storage`, `pc_mirror`, `pc_camera`, `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup`, `contacts_backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
+| High-Sensitivity / Opt-In (11) | `storage`, `pc_mirror`, `pc_camera`, `pc_screen`, `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup`, `contacts_backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
 
 ### Inbound Enforcement
 

@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: MPL-2.0
+//! One PC's screen on another PC (docs/protocol/mirror.md §9).
+
+use nectarlink_core::{
+    MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, MIRROR_VIEW, MirrorConfig,
+    MirrorSend, MirrorStart, MirrorStream, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE, PacketKind, PcViewAnswer,
+};
+
+use super::*;
+
+/// What every PC that can show its screen offers.
+const PC: &[&str] = &[MIRROR_CAPTURE_PC, MIRROR_VIEW];
+
+fn screen() -> MirrorStart {
+    MirrorStart {
+        max_size: 1920,
+        fps: 60,
+        bitrate: 8_000_000,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+        camera: false,
+    }
+}
+
+/// Laptop, which looks, and Studio, whose screen it is.
+async fn two_pcs() -> (TestDevice, TestDevice) {
+    let mut studio = device_with("Studio", DeviceKind::Desktop, PC).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, PC).await;
+    pair_qr(&mut studio, &mut laptop).await;
+    (laptop, studio)
+}
+
+async fn ask(from: &TestDevice, to: &TestDevice, options: MirrorStart) -> Result<PcViewAnswer, Error> {
+    with_timeout("asking for the screen", from.node.pc_view_start(to.node.device_id(), options)).await
+}
+
+/// `studio` sends its first picture, as its app does once it may.
+async fn show(studio: &TestDevice, laptop: &mut TestDevice) -> Arc<MirrorStream> {
+    let stream = with_timeout("mirror_open", studio.node.mirror_open(laptop.node.device_id())).await.unwrap();
+    let stream = Arc::new(stream);
+    let config = MirrorConfig {
+        codec: "h264".into(),
+        width: 1920,
+        height: 1088,
+        session: MIRROR_SCREEN,
+        display: None,
+    };
+    let sender = stream.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        [
+            sender.send(PacketKind::Config, 0, config.to_cbor()),
+            sender.send(PacketKind::Keyframe, 100, vec![7u8; 4096]),
+        ]
+    })
+    .await
+    .unwrap();
+    assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
+    wait_for(laptop, "Studio's screen shows", |e| {
+        matches!(e, NodeEvent::Mirroring { on: true, .. }).then_some(())
+    })
+    .await;
+    stream
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_sees_another_pcs_screen_only_once_its_user_agrees() {
+    let (mut laptop, mut studio) = two_pcs().await;
+    let laptop_id = laptop.node.device_id();
+    assert_eq!(
+        laptop.node.capabilities(studio.node.device_id()).unwrap().state("pc.screen"),
+        Some(FeatureState::Available)
+    );
+
+    // Off by default: Studio asks its user, and Laptop hears that it does.
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Asking);
+    wait_for(&mut studio, "the question", |e| {
+        matches!(e, NodeEvent::PcMirrorRequested { device, .. } if *device == laptop_id).then_some(())
+    })
+    .await;
+    assert!(studio.platform.mirror_asks.lock().unwrap().is_empty(), "nothing is captured before the yes");
+    assert!(matches!(studio.node.mirror_open(laptop_id).await, Err(Error::Denied)));
+
+    // A yes for this once: the picture comes though Laptop asked a while ago.
+    studio.node.set_pc_mirror_session_allowed(laptop_id, true);
+    let _stream = show(&studio, &mut laptop).await;
+
+    // Laptop closes its window: the one-time yes is over with it.
+    laptop.node.mirror_stop(studio.node.device_id(), MIRROR_SCREEN).await;
+    eventually("Studio stops", || studio.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0"))
+        .await;
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Asking);
+
+    // Allowed for good, it starts without a question.
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    assert!(studio.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "start 1920"));
+
+    laptop.node.shutdown().await;
+    studio.node.shutdown().await;
+}
+
+/// The switch made for phones never opens the screen to a PC, nor the PC's to a phone.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_a_phone_was_allowed_never_counts_for_a_pc() {
+    let (laptop, studio) = two_pcs().await;
+    studio.node.set_device_toggle(laptop.node.device_id(), PC_MIRROR_TOGGLE, true).unwrap();
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Asking);
+    assert!(studio.platform.mirror_asks.lock().unwrap().is_empty());
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_CAPTURE_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone.node.device_id(), PC_SCREEN_TOGGLE, true).unwrap();
+    let denied = with_timeout("a phone asks", phone.node.mirror_start(pc.node.device_id(), screen())).await;
+    assert!(matches!(denied, Err(Error::Denied)), "{denied:?}");
+}
+
+/// A PC from before this isn't asked at all, though it would take the message.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_pc_is_never_asked() {
+    let mut old = device_with("Old", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_VIEW]).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, PC).await;
+    pair_qr(&mut old, &mut laptop).await;
+    old.node.set_device_toggle(laptop.node.device_id(), PC_SCREEN_TOGGLE, true).unwrap();
+    assert!(matches!(ask(&laptop, &old, screen()).await, Err(Error::Unsupported)));
+    assert!(old.platform.mirror_asks.lock().unwrap().is_empty());
+    assert!(matches!(
+        laptop.node.capabilities(old.node.device_id()).unwrap().state("pc.screen"),
+        Some(FeatureState::Locked { .. })
+    ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_one_of_two_pcs_shows_its_screen_at_a_time() {
+    let (mut laptop, studio) = two_pcs().await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let _stream = show(&studio, &mut laptop).await;
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::ViewsThisPc);
+    assert!(!laptop.platform.mirror_asks.lock().unwrap().iter().any(|a| a.starts_with("start")));
+
+    // The refused ask leaves nothing behind: Laptop's view goes on, and once
+    // it's closed the other way works.
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    laptop.node.mirror_stop(studio_id, MIRROR_SCREEN).await;
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
+}
+
+/// Both click at once: whichever way the messages cross, at most one shows.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_pcs_that_ask_at_once_never_both_show() {
+    let (laptop, studio) = two_pcs().await;
+    laptop.node.set_device_toggle(studio.node.device_id(), PC_SCREEN_TOGGLE, true).unwrap();
+    studio.node.set_device_toggle(laptop.node.device_id(), PC_SCREEN_TOGGLE, true).unwrap();
+    let (a, b) = tokio::join!(ask(&laptop, &studio, screen()), ask(&studio, &laptop, screen()));
+    let started = [a.unwrap(), b.unwrap()].iter().filter(|a| **a == PcViewAnswer::Starting).count();
+    assert!(started <= 1, "both show each other");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_no_reaches_the_pc_that_asked_and_frees_the_other_way() {
+    let (mut laptop, studio) = two_pcs().await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Asking);
+    studio.node.mirror_notice(laptop_id, MIRROR_SCREEN, MIRROR_NOTICE_PC_REFUSED).await.unwrap();
+    wait_for(&mut laptop, "the no", |e| {
+        matches!(e, NodeEvent::MirrorNotice { code, .. } if code == MIRROR_NOTICE_PC_REFUSED).then_some(())
+    })
+    .await;
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
+}
+
+/// Turned off in Settings during a view: it ends at once, and one-time
+/// control with it.
+#[tokio::test(flavor = "multi_thread")]
+async fn turning_the_switch_off_ends_the_view() {
+    let (mut laptop, studio) = two_pcs().await;
+    let laptop_id = laptop.node.device_id();
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    assert!(!studio.node.control_allowed(laptop_id));
+    studio.node.set_pc_control_session_allowed(laptop_id, true);
+    assert!(studio.node.control_allowed(laptop_id));
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let _stream = show(&studio, &mut laptop).await;
+
+    // The phones' switch says nothing about this view.
+    studio.node.set_device_toggle(laptop_id, PC_MIRROR_TOGGLE, false).unwrap();
+    assert!(studio.node.control_allowed(laptop_id));
+
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, false).unwrap();
+    wait_for(&mut laptop, "the end", |e| matches!(e, NodeEvent::Mirroring { on: false, .. }).then_some(()))
+        .await;
+    assert!(!studio.node.control_allowed(laptop_id));
+}
+
+/// The sound comes from a PC that shows its screen, whatever its phones may have.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_sound_comes_with_the_screen_when_asked_for() {
+    let (laptop, studio) = two_pcs().await;
+    studio.node.set_device_toggle(laptop.node.device_id(), PC_SCREEN_TOGGLE, true).unwrap();
+    let options = MirrorStart { audio: true, ..screen() };
+    assert_eq!(ask(&laptop, &studio, options).await.unwrap(), PcViewAnswer::Starting);
+    assert_eq!(*studio.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
+}

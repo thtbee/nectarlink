@@ -161,8 +161,10 @@ Unsupported, as two Android devices have the PC features.
 Two PCs get `DESKTOP_PAIR_FEATURES` the same way (#432): `pc.battery` and
 `pc.ring` (the other PC's battery, and ringing it), `pc.clipboard`
 (it offers `clip.write`, toggle `clipboard`), `pc.files` (it offers
-`files.transfer`, toggle `files`) and `pc.links` (it offers `link.open`;
-its own `links` toggle for this PC is checked when a link arrives, #731).
+`files.transfer`, toggle `files`), `pc.links` (it offers `link.open`;
+its own `links` toggle for this PC is checked when a link arrives, #731) and
+`pc.screen` (it offers `mirror.capture.pc` and this PC `mirror.view`; its
+`pc_screen` toggle for this PC, or its user, decides when it's asked).
 Every PC offers `clip.write`; what one
 copies goes to the other while Sync clipboard is on, and a PC ignores
 clipboard changes it made itself, so nothing bounces back.
@@ -177,11 +179,11 @@ a message of its own. A core test keeps the list in step with `FEATURES`.
 
 ## Per-device toggles
 
-`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 27 per-device
+`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 28 per-device
 policy toggles — 17 on by default (`notifications`, `messages`, `calls`,
 `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`,
 `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`,
-`webcam`, `mic`) and 10 off by default (`storage`, `pc_mirror`, `pc_camera`,
+`webcam`, `mic`) and 11 off by default (`storage`, `pc_mirror`, `pc_camera`, `pc_screen`,
 `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup`,
 `contacts_backup`). Toggles are this device's
 local policy settings for a peer (distinct from wire capabilities in

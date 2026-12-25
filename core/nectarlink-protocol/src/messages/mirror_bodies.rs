@@ -161,6 +161,19 @@ pub mod mirror {
     /// asks for it (`MirrorStart::audio` on a view of the PC's screen), as
     /// Play on phone and Phone speaker send it.
     pub const CAPTURE_SOUND: &str = "mirror.capture.sound";
+    /// Offered by PCs that can show their screen, with its sound, to another
+    /// PC that asks (docs/protocol/mirror.md §9): whether or not one may
+    /// yet, as the PC asks its user. A PC asks only a PC that offers it.
+    pub const CAPTURE_PC: &str = "mirror.capture.pc";
+    /// Error code of a PC that asks its user before it shows another PC its
+    /// screen: the video follows a yes, [`NOTICE_PC_REFUSED`] a no.
+    pub const ERR_ASKING: &str = "ASKING";
+    /// Error code of a PC that views the asking PC's screen itself: only one
+    /// of two PCs shows the other its screen at a time.
+    pub const ERR_VIEWS_YOU: &str = "VIEWS_YOU";
+    /// `mirror.notice` for session 0: the PC's user said no to showing its
+    /// screen to the other PC, or nobody answered.
+    pub const NOTICE_PC_REFUSED: &str = "pc_refused";
     /// Screens in a `mirror.displays` answer, at most.
     pub const MAX_DISPLAYS: usize = 16;
     /// Highest secondary Android user profile id (`user_id` / `app_user`).

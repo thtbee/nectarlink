@@ -168,7 +168,7 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
             device.short()
         ),
         NodeEvent::PcMirrorRequested { device, .. } => say!(
-            "{}: asked to view this PC's screen (allow with: nectarlink toggle {} pc_mirror on)",
+            "{}: asked to view this PC's screen (allow with: nectarlink toggle {} pc_mirror on, or pc_screen on for a PC)",
             name(device),
             device.short()
         ),

@@ -359,7 +359,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
             if let Ok(toggles) = node.device_toggles(d.id) {
                 for (name, on) in toggles {
                     #[cfg(any(windows, target_os = "linux"))]
-                    if on && name == nectarlink_core::PC_MIRROR_TOGGLE {
+                    if on && name == node.screen_toggle(d.id) {
                         pc_mirror_enabled = true;
                     }
                     if on && name == "remote_input" {
@@ -367,6 +367,8 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
                     }
                 }
             }
+            // Another PC allowed to control this one for this view only.
+            remote_input_enabled |= node.control_allowed(d.id);
         }
     }
     #[cfg(target_os = "linux")]
@@ -377,6 +379,12 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     append_macos_input_capabilities(&mut caps, remote_input_enabled);
     #[cfg(any(windows, target_os = "linux"))]
     push_switch_capabilities(&mut caps, pc_mirror_enabled, remote_input_enabled, &SystemChecks);
+    // Another PC may ask to see this one's screen, allowed yet or not: this
+    // PC asks its user then.
+    #[cfg(any(windows, target_os = "linux"))]
+    if crate::pc_mirror::is_capture_available() {
+        caps.push(cap::MIRROR_CAPTURE_PC.into());
+    }
     if crate::platform::vcam::is_registered() {
         caps.push(cap::ADDON_VCAM.into());
     }
@@ -1940,6 +1948,9 @@ mod capability_tests {
                 caps.push("mirror.camera");
             }
             // No device has remote input on yet, so no mirror.input and the rest.
+            if crate::pc_mirror::is_capture_available() {
+                caps.push("mirror.capture.pc");
+            }
         }
         if crate::platform::vcam::is_registered() {
             caps.push("addon.vcam");
