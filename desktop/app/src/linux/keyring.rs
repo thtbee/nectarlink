@@ -3,27 +3,47 @@
 //! `KeyProtector`) with a wrapping key kept in the desktop's Secret Service
 //! (GNOME Keyring, KWallet's `org.freedesktop.secrets` bridge, KeePassXC).
 //!
-//! Losing the wrapping key would cost this PC its identity, and every phone its
-//! pairing. So a key only moves in where that can't happen ([`choose`]):
+//! Only for who turned it on in Settings: until then no keyring is asked for
+//! anything. Losing the wrapping key would cost this PC its identity, and every
+//! phone its pairing, so a key moves only where that can't happen ([`choose`]).
+//! What was asked for and isn't done yet is in [`WISH_FILE`].
 //!
-//! 1. A start finds the keyring running and unlocked, and puts a new wrapping key
-//!    in it. The device key stays as it was, in a file only the user can read.
-//!    What was put in, and in which boot, is noted in [`WAITING_FILE`].
+//! Into the keyring:
+//!
+//! 1. A new wrapping key goes into the keyring, for this data folder alone, and is
+//!    read back. The device key stays as it was, in a file only the user can read.
+//!    What was put in, and in which boot, is noted.
 //! 2. A start after the PC was restarted finds the same wrapping key again. Then
 //!    it's on the disk for certain: keyrings save when they like (KWallet some
 //!    seconds later), and one kept only in memory is gone by now.
 //! 3. The device key is sealed, opened again, compared, and only then takes the
-//!    plain one's place. Every other file follows once it is.
+//!    plain one's place.
+//! 4. The other files the key store seals follow ([`reseal_rest`]).
 //!
-//! The power can go after any step. Before 3 is done the plain file is there and
-//! counts; after it, both the sealed file and the wrapping key are on the disk.
+//! Out of it, at the next start after it was turned off, before anything is open:
 //!
-//! Until 3, a keyring that isn't ready only means another start with the plain
-//! file: nothing is started, unlocked or asked for. After it, a keyring that is
-//! locked, missing or not running stops the core from starting until it's back,
-//! and nothing on disk is touched.
+//! 1. Which wrapping key goes is noted.
+//! 2. Every other file is taken out first, each written, read back and compared.
+//! 3. The device key is, last. As long as it's sealed the core needs the keyring,
+//!    so nothing the wrapping key seals is ever left without it.
+//! 4. Only then the wrapping key is removed from the keyring.
+//!
+//! The power can go after any step: the next start goes on from there, with a
+//! device key that opens ([`kill_here`] is how that's tried).
+//!
+//! While the device key is sealed, a keyring that is locked, missing or not running
+//! stops the core from starting until it's back, and nothing on disk is touched.
 
-use std::{collections::HashMap, io, path::Path, sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    io,
+    path::Path,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 
 use nectarlink_core::{KeyProtector, PlainKeyProtector, state_file};
 use ring::{
@@ -47,8 +67,9 @@ const AAD: &[u8] = b"nectarlink/seal/v1";
 const KEY_LEN: usize = 32;
 type Key = [u8; KEY_LEN];
 
-/// The wrapping key that has to be found again after a restart of the PC.
-const WAITING_FILE: &str = "keyring-waiting.json";
+/// What was turned on or off in Settings, until it's done. Without it the key stays
+/// where it is.
+const WISH_FILE: &str = "keyring.json";
 /// Changes with each start of the PC, not with a new login or sleep.
 const BOOT_ID: &str = "/proc/sys/kernel/random/boot_id";
 
@@ -87,9 +108,12 @@ pub enum Problem {
 pub enum Place {
     /// Sealed with a key in the keyring.
     Keyring,
-    /// In a file only the user can read, until the PC was restarted once.
+    /// In a file only the user can read, until the PC was restarted and the keyring
+    /// is unlocked.
     AfterRestart,
-    /// In a file only the user can read: there's no keyring to use.
+    /// Sealed, until the app starts again: it was turned off.
+    Leaving,
+    /// In a file only the user can read.
     File,
 }
 
@@ -118,8 +142,8 @@ enum Look {
     Ask,
 }
 
-/// The wrapping keys a look found: more than one when a keyring was brought back
-/// from a copy, or two of them are in use.
+/// The wrapping keys a look found: each data folder has its own, and there can be
+/// some of folders that are gone, or of a keyring that was brought back from a copy.
 #[derive(Debug, Default)]
 struct Found {
     keys: Vec<Key>,
@@ -132,15 +156,68 @@ trait Keyring {
     fn find(&self, look: Look) -> Result<Found, Problem>;
     /// Adds a wrapping key, without asking the user anything.
     fn add(&self, key: &Key) -> Result<(), Problem>;
+    /// Removes a wrapping key, without asking the user anything. One that isn't
+    /// there is no error.
+    fn remove(&self, key: &Key) -> Result<(), Problem>;
 }
 
-/// [`WAITING_FILE`].
-#[derive(Debug, Serialize, Deserialize)]
-struct Waiting {
+/// [`WISH_FILE`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Wish {
+    /// Into the keyring, or out of it.
+    into: bool,
     /// The boot the wrapping key was put in the keyring.
-    boot: String,
+    #[serde(default)]
+    boot: Option<String>,
     /// Its fingerprint: the key itself is only in the keyring.
-    key: String,
+    #[serde(default)]
+    key: Option<String>,
+}
+
+impl Wish {
+    fn read(dir: &Path) -> Option<Self> {
+        let bytes = state_file::read_bytes(&dir.join(WISH_FILE)).ok()?;
+        serde_json::from_slice(&bytes).ok()
+    }
+
+    fn write(&self, dir: &Path) -> io::Result<()> {
+        let json = serde_json::to_vec(self).map_err(io::Error::other)?;
+        state_file::write_private(&dir.join(WISH_FILE), &json)
+    }
+
+    /// It's done.
+    fn forget(dir: &Path) {
+        if let Err(e) = std::fs::remove_file(dir.join(WISH_FILE))
+            && e.kind() != io::ErrorKind::NotFound
+        {
+            tracing::warn!(error = %e, "can't remove what the keyring was to do");
+        }
+    }
+}
+
+/// Ends a debug build here, as a power cut would end it, when it's told to with
+/// `NECTARLINK_KILL_AT`: `scripts/keyring-drill.py` goes through every step.
+#[cfg(debug_assertions)]
+fn kill_here(step: &str) {
+    if std::env::var("NECTARLINK_KILL_AT").is_ok_and(|at| at == step) {
+        eprintln!("keyring: killed at {step}");
+        let _ = std::process::Command::new("kill").args(["-9", &std::process::id().to_string()]).status();
+        std::thread::sleep(Duration::from_secs(60));
+    }
+}
+
+#[cfg(not(debug_assertions))]
+fn kill_here(_step: &str) {}
+
+/// Which start of the PC this is. A debug build can be told, so the drill needs no
+/// real restart.
+fn boot_id() -> Option<String> {
+    #[cfg(debug_assertions)]
+    if let Ok(boot) = std::env::var("NECTARLINK_BOOT_ID") {
+        return Some(boot);
+    }
+    let boot = std::fs::read_to_string(BOOT_ID).ok()?.trim().to_owned();
+    (!boot.is_empty()).then_some(boot)
 }
 
 /// Whether the device key in `data_dir` is sealed with this protector.
@@ -148,21 +225,67 @@ pub fn is_sealed(data_dir: &Path) -> bool {
     nectarlink_core::stored_key_method(data_dir).is_ok_and(|method| method == Some(METHOD_ID))
 }
 
+/// The app stopped waiting for [`open`] and runs with the key in its file: what
+/// [`open`] still does mustn't change the files under it.
+static GIVEN_UP: AtomicBool = AtomicBool::new(false);
+
+/// Goes on without a keyring that hangs, for this run. Only while the device key
+/// isn't sealed.
+pub fn give_up(data_dir: &Path) -> Chosen {
+    GIVEN_UP.store(true, Ordering::SeqCst);
+    let wished = Wish::read(data_dir).is_some_and(|wish| wish.into);
+    Chosen::plain(if wished { Place::AfterRestart } else { Place::File })
+}
+
+/// Whether a keyring runs in this session. Asks the message bus, not the keyring.
+pub fn runs() -> bool {
+    SecretService::connect(CALL_TIMEOUT).and_then(|conn| is_running(&conn)).unwrap_or(false)
+}
+
 /// What to start the core with. `ask`: the keyring may ask the user to unlock it,
 /// which blocks until they answer; only ever once the device key is sealed.
 pub fn open(data_dir: &Path, ask: bool) -> Result<Chosen, Problem> {
-    let boot = std::fs::read_to_string(BOOT_ID).ok();
-    let boot = boot.as_deref().map(str::trim).filter(|boot| !boot.is_empty());
-    choose(data_dir, &SecretService, boot, ask)
+    choose(data_dir, &SecretService, boot_id().as_deref(), ask)
+}
+
+/// Turned on in Settings: does the first step now, asking the user to unlock the
+/// keyring if it has to be. On an error it's as it was before. Blocks.
+pub fn turn_on(data_dir: &Path) -> Result<Place, Problem> {
+    turn_on_with(data_dir, &SecretService, boot_id().as_deref())
+}
+
+/// Turned off in Settings. A sealed key comes out at the next start. Blocks.
+pub fn turn_off(data_dir: &Path) -> Result<Place, Problem> {
+    turn_off_with(data_dir, &SecretService)
 }
 
 fn choose(dir: &Path, keyring: &impl Keyring, boot: Option<&str>, ask: bool) -> Result<Chosen, Problem> {
+    let wish = Wish::read(dir);
     match nectarlink_core::stored_key_method(dir) {
-        Ok(Some(METHOD_ID)) => open_sealed(dir, keyring, ask),
-        Ok(None | Some(0)) => Ok(move_in(dir, keyring, boot).unwrap_or_else(|problem| {
-            tracing::info!(?problem, "no keyring to use; the device key stays in its file");
-            Chosen::plain(Place::File)
-        })),
+        Ok(Some(METHOD_ID)) => {
+            let key = open_sealed(dir, keyring, ask)?;
+            let protector = SecretServiceProtector::from_key(&key);
+            if wish.is_some_and(|wish| !wish.into) {
+                return Ok(move_out(dir, keyring, &key, protector));
+            }
+            if let Err(e) = reseal_rest(dir, &protector, true) {
+                tracing::warn!(error = %e, "can't seal everything with the keyring yet");
+            }
+            // Left over when the power went right after the sealing.
+            Wish::forget(dir);
+            Ok(Chosen { protector: Arc::new(protector), place: Place::Keyring })
+        }
+        Ok(None | Some(0)) => Ok(match wish {
+            None => Chosen::plain(Place::File),
+            Some(wish) if wish.into => move_in(dir, keyring, boot, wish).unwrap_or_else(|problem| {
+                tracing::info!(?problem, "the keyring isn't ready; the device key stays in its file");
+                Chosen::plain(Place::AfterRestart)
+            }),
+            Some(wish) => {
+                remove_entry(dir, keyring, &wish);
+                Chosen::plain(Place::File)
+            }
+        }),
         // Another platform's: the core says so, and touches nothing.
         Ok(Some(_)) => Ok(Chosen::plain(Place::File)),
         Err(e) => {
@@ -172,21 +295,16 @@ fn choose(dir: &Path, keyring: &impl Keyring, boot: Option<&str>, ask: bool) -> 
     }
 }
 
-/// The protector for a sealed device key: the one that opens it. A new wrapping
-/// key is never made here, since what the old one sealed would stay unreadable.
-fn open_sealed(dir: &Path, keyring: &impl Keyring, ask: bool) -> Result<Chosen, Problem> {
+/// The wrapping key for a sealed device key: the one that opens it. A new one is
+/// never made here, since what the old one sealed would stay unreadable.
+fn open_sealed(dir: &Path, keyring: &impl Keyring, ask: bool) -> Result<Key, Problem> {
     let mut look = Look::Start;
     loop {
         let found = keyring.find(look)?;
-        let opens = found
-            .keys
-            .iter()
-            .map(SecretServiceProtector::from_key)
-            .find(|protector| nectarlink_core::opens_device_key(dir, protector));
-        if let Some(protector) = opens {
-            // Left over when the power went right after the sealing.
-            let _ = std::fs::remove_file(dir.join(WAITING_FILE));
-            return Ok(Chosen { protector: Arc::new(protector), place: Place::Keyring });
+        let opens =
+            |key: &Key| nectarlink_core::opens_device_key(dir, &SecretServiceProtector::from_key(key));
+        if let Some(key) = found.keys.into_iter().find(opens) {
+            return Ok(key);
         }
         if !found.locked {
             return Err(Problem::Missing);
@@ -199,50 +317,143 @@ fn open_sealed(dir: &Path, keyring: &impl Keyring, ask: bool) -> Result<Chosen, 
 }
 
 /// Takes the device key one step closer to the keyring; see the module docs.
-fn move_in(dir: &Path, keyring: &impl Keyring, boot: Option<&str>) -> Result<Chosen, Problem> {
+fn move_in(dir: &Path, keyring: &impl Keyring, boot: Option<&str>, wish: Wish) -> Result<Chosen, Problem> {
     let found = keyring.find(Look::IfOpen)?;
+    let kept = wish.key.as_ref().and_then(|id| found.keys.iter().find(|key| fingerprint(key) == *id));
+    let Some(key) = kept else {
+        // None yet, or it didn't last until now.
+        return add_entry(dir, keyring, boot).map(|()| Chosen::plain(Place::AfterRestart));
+    };
+    if boot.is_none() || wish.boot.as_deref() == boot {
+        return Ok(Chosen::plain(Place::AfterRestart));
+    }
+    if GIVEN_UP.load(Ordering::SeqCst) {
+        return Ok(Chosen::plain(Place::AfterRestart));
+    }
+    let protector = SecretServiceProtector::from_key(key);
+    if let Err(e) = nectarlink_core::seal_device_key(dir, &protector) {
+        // The file is as it was. A new start tries again.
+        tracing::warn!(error = %e, "can't seal the device key yet");
+        return Ok(Chosen::plain(Place::AfterRestart));
+    }
+    kill_here("in-device-key");
+    if let Err(e) = reseal_rest(dir, &protector, true) {
+        // They still open, and the next start seals them.
+        tracing::warn!(error = %e, "can't seal everything with the keyring yet");
+    }
+    Wish::forget(dir);
+    Ok(Chosen { protector: Arc::new(protector), place: Place::Keyring })
+}
+
+/// Puts a new wrapping key in the keyring for this data folder, and notes it.
+/// Never one that's there already: another folder's goes when that one is done.
+fn add_entry(dir: &Path, keyring: &impl Keyring, boot: Option<&str>) -> Result<(), Problem> {
     let Some(boot) = boot else {
-        tracing::info!("can't tell one start of this PC from another");
-        return Ok(Chosen::plain(Place::File));
+        tracing::warn!("can't tell one start of this PC from another");
+        return Err(Problem::Unreadable);
     };
-    let path = dir.join(WAITING_FILE);
-    let waiting: Option<Waiting> =
-        std::fs::read(&path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
-    if let Some(waiting) = waiting
-        && let Some(key) = found.keys.iter().find(|key| fingerprint(key) == waiting.key)
-    {
-        if waiting.boot == boot {
-            return Ok(Chosen::plain(Place::AfterRestart));
-        }
-        let protector = SecretServiceProtector::from_key(key);
-        if let Err(e) = nectarlink_core::seal_device_key(dir, &protector) {
-            // The file is as it was. A new start tries again.
-            tracing::warn!(error = %e, "can't seal the device key yet");
-            return Ok(Chosen::plain(Place::AfterRestart));
-        }
-        let _ = std::fs::remove_file(&path);
-        return Ok(Chosen { protector: Arc::new(protector), place: Place::Keyring });
+    let mut key = [0u8; KEY_LEN];
+    SystemRandom::new().fill(&mut key).map_err(|_| Problem::Unreadable)?;
+    keyring.add(&key)?;
+    kill_here("in-entry");
+    if !keyring.find(Look::IfOpen)?.keys.contains(&key) {
+        tracing::warn!("the keyring doesn't give back what was put in it");
+        return Err(Problem::Missing);
     }
-    // None yet, or it didn't last until now.
-    let key = match found.keys.first() {
-        Some(key) => *key,
-        None => {
-            let mut key = [0u8; KEY_LEN];
-            SystemRandom::new().fill(&mut key).map_err(|_| Problem::Unreachable)?;
-            keyring.add(&key)?;
-            if !keyring.find(Look::IfOpen)?.keys.contains(&key) {
-                tracing::warn!("the keyring doesn't give back what was put in it");
-                return Err(Problem::Missing);
-            }
-            key
-        }
-    };
-    let waiting = Waiting { boot: boot.to_owned(), key: fingerprint(&key) };
-    if let Err(e) = state_file::write_json(&path, &waiting) {
+    let wish = Wish { into: true, boot: Some(boot.to_owned()), key: Some(fingerprint(&key)) };
+    if let Err(e) = wish.write(dir) {
         tracing::warn!(error = %e, "can't note what's in the keyring");
-        return Ok(Chosen::plain(Place::File));
+        let _ = keyring.remove(&key);
+        return Err(Problem::Unreadable);
     }
-    Ok(Chosen::plain(Place::AfterRestart))
+    kill_here("in-noted");
+    Ok(())
+}
+
+/// Takes everything out of the keyring's protection, the device key last. When
+/// something can't be, the keyring goes on being used and the next start tries again.
+fn move_out(dir: &Path, keyring: &impl Keyring, key: &Key, protector: SecretServiceProtector) -> Chosen {
+    let wish = Wish { into: false, boot: None, key: Some(fingerprint(key)) };
+    let out = || -> nectarlink_core::Result<()> {
+        wish.write(dir)?;
+        kill_here("out-noted");
+        reseal_rest(dir, &protector, false)?;
+        nectarlink_core::unseal_device_key(dir, &protector)?;
+        kill_here("out-device-key");
+        Ok(())
+    };
+    if let Err(e) = out() {
+        tracing::warn!(error = %e, "can't take everything out of the keyring yet");
+        return Chosen { protector: Arc::new(protector), place: Place::Leaving };
+    }
+    remove_entry(dir, keyring, &wish);
+    Chosen::plain(Place::File)
+}
+
+/// Removes the wrapping key `wish` names from the keyring, now that nothing here is
+/// sealed with it. While the keyring is away it stays, and a later start does it.
+fn remove_entry(dir: &Path, keyring: &impl Keyring, wish: &Wish) {
+    if let Some(id) = &wish.key {
+        let removed = keyring.find(Look::IfOpen).and_then(|found| {
+            found.keys.iter().filter(|key| fingerprint(key) == *id).try_for_each(|key| keyring.remove(key))
+        });
+        kill_here("out-entry");
+        if let Err(problem) = removed {
+            tracing::info!(?problem, "the keyring's entry goes at a later start");
+            return;
+        }
+    }
+    Wish::forget(dir);
+}
+
+/// Seals the other files with the keyring's key, or takes them out: the content stays
+/// the same. Each on its own, so it can be cut off anywhere and done again.
+fn reseal_rest(dir: &Path, protector: &SecretServiceProtector, sealed: bool) -> io::Result<()> {
+    let step = if sealed { "in" } else { "out" };
+    for name in nectarlink_core::KEY_STORE_FILES.into_iter().chain([crate::notification_store::KEY_FILE]) {
+        nectarlink_core::reseal_file(&dir.join(name), protector, sealed)?;
+        kill_here(&format!("{step}-{name}"));
+    }
+    crate::texts_backup::reseal_keys(dir, protector, sealed)?;
+    kill_here(&format!("{step}-backups"));
+    crate::settings::reseal_obs_password(dir, protector, sealed)?;
+    kill_here(&format!("{step}-settings"));
+    Ok(())
+}
+
+fn turn_on_with(dir: &Path, keyring: &impl Keyring, boot: Option<&str>) -> Result<Place, Problem> {
+    let wish = Wish::read(dir);
+    if is_sealed(dir) {
+        // Turned off a moment ago: it never left.
+        Wish::forget(dir);
+        return Ok(Place::Keyring);
+    }
+    if wish.as_ref().is_some_and(|wish| wish.into) {
+        return Ok(Place::AfterRestart);
+    }
+    if keyring.find(Look::IfOpen).is_err() && keyring.find(Look::Ask)?.locked {
+        return Err(Problem::Locked);
+    }
+    if let Some(left) = wish {
+        // Turned off before, while the keyring was away.
+        remove_entry(dir, keyring, &left);
+    }
+    add_entry(dir, keyring, boot).map(|()| Place::AfterRestart)
+}
+
+fn turn_off_with(dir: &Path, keyring: &impl Keyring) -> Result<Place, Problem> {
+    let sealed = is_sealed(dir);
+    let key = Wish::read(dir).and_then(|wish| wish.key);
+    let wish = Wish { into: false, boot: None, key };
+    if let Err(e) = wish.write(dir) {
+        tracing::warn!(error = %e, "can't note that the keyring was turned off");
+        return Err(Problem::Unreadable);
+    }
+    if sealed {
+        return Ok(Place::Leaving);
+    }
+    remove_entry(dir, keyring, &wish);
+    Ok(Place::File)
 }
 
 fn fingerprint(key: &Key) -> String {
@@ -434,6 +645,28 @@ impl SecretService {
         Ok(Found { keys, locked: more || !locked.is_empty() })
     }
 
+    fn remove_kind(kind: &str, key: &Key) -> Result<(), Problem> {
+        let conn = Self::connect(CALL_TIMEOUT)?;
+        let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE)?;
+        let (_, session): (OwnedValue, OwnedObjectPath) =
+            service.call("OpenSession", &("plain", Value::from(""))).map_err(dbus)?;
+        let attributes: HashMap<&str, &str> = HashMap::from([("application", APPLICATION), ("kind", kind)]);
+        let (unlocked, _): (Vec<OwnedObjectPath>, Vec<OwnedObjectPath>) =
+            service.call("SearchItems", &(&attributes,)).map_err(dbus)?;
+        for path in &unlocked {
+            let item = proxy(&conn, path.as_str(), ITEM_IFACE)?;
+            let (_, _, value, _): (OwnedObjectPath, Vec<u8>, Vec<u8>, String) =
+                item.call("GetSecret", &(&session,)).map_err(dbus)?;
+            if value == key {
+                let prompt: OwnedObjectPath = item.call("Delete", &()).map_err(dbus)?;
+                if !run_prompt(&conn, &prompt, false)? {
+                    return Err(Problem::Locked);
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn add_kind(kind: &str, key: &Key) -> Result<(), Problem> {
         let conn = Self::connect(CALL_TIMEOUT)?;
         let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE)?;
@@ -460,6 +693,10 @@ impl Keyring for SecretService {
 
     fn add(&self, key: &Key) -> Result<(), Problem> {
         Self::add_kind(KIND, key)
+    }
+
+    fn remove(&self, key: &Key) -> Result<(), Problem> {
+        Self::remove_kind(KIND, key)
     }
 }
 
@@ -515,6 +752,7 @@ mod tests {
         /// The user unlocks it when asked.
         user_unlocks: std::cell::Cell<bool>,
         asked: std::cell::Cell<u32>,
+        looked: std::cell::Cell<u32>,
         /// Takes an item, and forgets it.
         forgets: std::cell::Cell<bool>,
     }
@@ -531,6 +769,7 @@ mod tests {
 
     impl Keyring for TestKeyring {
         fn find(&self, look: Look) -> Result<Found, Problem> {
+            self.looked.set(self.looked.get() + 1);
             if self.gone.get() {
                 return Err(Problem::Unreachable);
             }
@@ -552,68 +791,105 @@ mod tests {
             }
             Ok(())
         }
+        fn remove(&self, key: &Key) -> Result<(), Problem> {
+            self.items.borrow_mut().retain(|k| k != key);
+            Ok(())
+        }
     }
 
     const IDENTITY: &str = "identity.key";
 
-    /// A data folder as 0.1.7 leaves it: a plain device key.
+    /// A data folder as 0.1.7 leaves it: a plain device key, and the clipboard's.
     fn plain_folder() -> (tempfile::TempDir, Vec<u8>) {
         let dir = tempfile::tempdir().unwrap();
         let file = [b"NLK1\0".as_slice(), &[7u8; 32]].concat();
         std::fs::write(dir.path().join(IDENTITY), &file).unwrap();
+        std::fs::write(dir.path().join(CLIPBOARD), CLIPBOARD_KEY).unwrap();
         (dir, file)
     }
 
-    fn identity(dir: &Path) -> Vec<u8> {
-        std::fs::read(dir.join(IDENTITY)).unwrap()
+    const CLIPBOARD: &str = "clipboard_history.key";
+    const CLIPBOARD_KEY: &[u8] = &[8; 32];
+
+    fn read(dir: &Path, name: &str) -> Vec<u8> {
+        std::fs::read(dir.join(name)).unwrap()
     }
 
     /// The device key as the core reads it with what was chosen.
     fn opened(dir: &Path, chosen: &Chosen) -> Vec<u8> {
-        chosen.protector.unprotect(&identity(dir)[5..]).unwrap()
+        chosen.protector.unprotect(&read(dir, IDENTITY)[5..]).unwrap()
     }
 
     fn start(dir: &Path, keyring: &TestKeyring, boot: &str) -> Chosen {
         choose(dir, keyring, Some(boot), false).expect("starts")
     }
 
+    /// Nothing of the keyring's in the folder, and everything as it was at first.
+    fn assert_plain(dir: &Path, plain: &[u8]) {
+        assert_eq!(read(dir, IDENTITY), plain);
+        assert_eq!(read(dir, CLIPBOARD), CLIPBOARD_KEY);
+        assert!(!dir.join(WISH_FILE).exists());
+    }
+
+    #[test]
+    fn until_its_turned_on_no_keyring_is_asked() {
+        let (dir, plain) = plain_folder();
+        let keyring = TestKeyring::default();
+        for boot in ["boot-1", "boot-2"] {
+            let chosen = choose(dir.path(), &keyring, Some(boot), true).unwrap();
+            assert_eq!((chosen.place, chosen.protector.id()), (Place::File, 0));
+        }
+        assert_eq!(keyring.looked.get(), 0);
+        assert_plain(dir.path(), &plain);
+    }
+
     #[test]
     fn a_key_moves_in_only_after_the_keyring_kept_it_through_a_restart() {
         let (dir, plain) = plain_folder();
         let keyring = TestKeyring::default();
-        // The first start, and the app started again in the same boot.
+        // Another folder's entry is left alone.
+        keyring.items.borrow_mut().push([9; KEY_LEN]);
+        assert_eq!(turn_on_with(dir.path(), &keyring, Some("boot-1")), Ok(Place::AfterRestart));
+        assert_eq!(turn_on_with(dir.path(), &keyring, Some("boot-1")), Ok(Place::AfterRestart));
         for _ in 0..2 {
             assert_eq!(start(dir.path(), &keyring, "boot-1").place, Place::AfterRestart);
-            assert_eq!(identity(dir.path()), plain, "nothing is sealed yet");
+            assert_eq!(read(dir.path(), IDENTITY), plain, "nothing is sealed yet");
         }
-        assert_eq!(keyring.items.borrow().len(), 1);
+        assert_eq!(keyring.items.borrow().len(), 2);
         keyring.save();
         keyring.power_cut();
 
         let chosen = start(dir.path(), &keyring, "boot-2");
         assert_eq!(chosen.place, Place::Keyring);
-        assert_eq!(identity(dir.path())[4], METHOD_ID);
+        assert_eq!(read(dir.path(), IDENTITY)[4], METHOD_ID);
         assert_eq!(opened(dir.path(), &chosen), [7; 32], "the same device");
-        assert!(!identity(dir.path()).windows(32).any(|w| w == [7; 32]));
-        assert!(!dir.path().join(WAITING_FILE).exists());
+        assert!(!read(dir.path(), IDENTITY).windows(32).any(|w| w == [7; 32]));
+        let clipboard = read(dir.path(), CLIPBOARD);
+        assert!(chosen.protector.is_sealed(&clipboard));
+        assert_eq!(chosen.protector.unprotect(&clipboard).unwrap(), CLIPBOARD_KEY);
+        assert!(!dir.path().join(WISH_FILE).exists());
         // And from then on.
         assert_eq!(opened(dir.path(), &start(dir.path(), &keyring, "boot-3")), [7; 32]);
-        assert_eq!(keyring.items.borrow().len(), 1);
+        assert_eq!(keyring.items.borrow().len(), 2);
     }
 
     #[test]
     fn a_keyring_that_lost_its_entry_in_a_power_cut_costs_nothing() {
         let (dir, plain) = plain_folder();
         let keyring = TestKeyring::default();
-        start(dir.path(), &keyring, "boot-1");
+        turn_on_with(dir.path(), &keyring, Some("boot-1")).unwrap();
         for boot in ["boot-2", "boot-3"] {
             keyring.power_cut();
             assert_eq!(start(dir.path(), &keyring, boot).place, Place::AfterRestart);
-            assert_eq!(identity(dir.path()), plain);
+            assert_eq!(read(dir.path(), IDENTITY), plain);
         }
-        // Saved at last: one more restart.
+        // Locked at a start: it waits for one where it isn't, and asks nobody.
         keyring.save();
-        let chosen = start(dir.path(), &keyring, "boot-4");
+        keyring.locked.set(true);
+        assert_eq!(start(dir.path(), &keyring, "boot-4").place, Place::AfterRestart);
+        assert_eq!(keyring.asked.get(), 0);
+        keyring.locked.set(false);
+        let chosen = start(dir.path(), &keyring, "boot-5");
         assert_eq!((chosen.place, opened(dir.path(), &chosen)), (Place::Keyring, vec![7; 32]));
     }
 
@@ -621,58 +897,130 @@ mod tests {
     fn a_power_cut_right_after_the_sealing_changes_nothing() {
         let (dir, _) = plain_folder();
         let keyring = TestKeyring::default();
-        start(dir.path(), &keyring, "boot-1");
-        let waiting = std::fs::read(dir.path().join(WAITING_FILE)).unwrap();
+        turn_on_with(dir.path(), &keyring, Some("boot-1")).unwrap();
+        let wish = Wish::read(dir.path()).unwrap();
         start(dir.path(), &keyring, "boot-2");
-        // The note was still there.
-        std::fs::write(dir.path().join(WAITING_FILE), waiting).unwrap();
+        // The note was still there, and the other files weren't sealed.
+        wish.write(dir.path()).unwrap();
+        std::fs::write(dir.path().join(CLIPBOARD), CLIPBOARD_KEY).unwrap();
         let chosen = start(dir.path(), &keyring, "boot-3");
         assert_eq!((chosen.place, opened(dir.path(), &chosen)), (Place::Keyring, vec![7; 32]));
-        assert!(!dir.path().join(WAITING_FILE).exists());
+        assert!(chosen.protector.is_sealed(&read(dir.path(), CLIPBOARD)));
+        assert!(!dir.path().join(WISH_FILE).exists());
     }
 
     #[test]
-    fn without_a_keyring_to_use_everything_stays_as_it_was() {
+    fn it_cant_be_turned_on_without_a_keyring_that_keeps_things() {
         let (dir, plain) = plain_folder();
         let gone = TestKeyring::default();
         gone.gone.set(true);
         let locked = TestKeyring::default();
         locked.locked.set(true);
-        locked.user_unlocks.set(true);
         let forgets = TestKeyring::default();
         forgets.forgets.set(true);
-        for keyring in [&gone, &locked, &forgets] {
-            let chosen = choose(dir.path(), keyring, Some("boot-1"), true).unwrap();
-            assert_eq!((chosen.place, chosen.protector.id()), (Place::File, 0));
-            assert_eq!(identity(dir.path()), plain);
-            assert_eq!(keyring.asked.get(), 0, "nobody is asked before the key is sealed");
+        for (keyring, problem) in
+            [(&gone, Problem::Unreachable), (&locked, Problem::Locked), (&forgets, Problem::Missing)]
+        {
+            assert_eq!(turn_on_with(dir.path(), keyring, Some("boot-1")), Err(problem));
+            assert_plain(dir.path(), &plain);
         }
         // Nothing to tell a restart by.
-        let chosen = choose(dir.path(), &TestKeyring::default(), None, false).unwrap();
-        assert_eq!(chosen.place, Place::File);
-        assert!(!dir.path().join(WAITING_FILE).exists());
-
-        // The keyring comes later than the app: from the next start on.
-        assert_eq!(start(dir.path(), &TestKeyring::default(), "boot-1").place, Place::AfterRestart);
+        let keyring = TestKeyring::default();
+        assert!(turn_on_with(dir.path(), &keyring, None).is_err());
+        assert_plain(dir.path(), &plain);
+        // The user unlocks it.
+        locked.user_unlocks.set(true);
+        assert_eq!(turn_on_with(dir.path(), &locked, Some("boot-1")), Ok(Place::AfterRestart));
     }
 
     /// A folder whose device key is sealed, and its keyring.
-    fn sealed_folder() -> (tempfile::TempDir, TestKeyring) {
-        let (dir, _) = plain_folder();
+    fn sealed_folder() -> (tempfile::TempDir, TestKeyring, Vec<u8>) {
+        let (dir, plain) = plain_folder();
         let keyring = TestKeyring::default();
-        start(dir.path(), &keyring, "boot-1");
+        turn_on_with(dir.path(), &keyring, Some("boot-1")).unwrap();
         assert_eq!(start(dir.path(), &keyring, "boot-2").place, Place::Keyring);
-        (dir, keyring)
+        (dir, keyring, plain)
+    }
+
+    #[test]
+    fn turned_off_everything_comes_out_and_then_the_entry_goes() {
+        let (dir, keyring, plain) = sealed_folder();
+        keyring.items.borrow_mut().push([9; KEY_LEN]);
+        assert_eq!(turn_off_with(dir.path(), &keyring), Ok(Place::Leaving));
+        assert_eq!(read(dir.path(), IDENTITY)[4], METHOD_ID, "not while the app runs");
+        assert_eq!(keyring.items.borrow().len(), 2);
+        let chosen = start(dir.path(), &keyring, "boot-2");
+        assert_eq!((chosen.place, chosen.protector.id()), (Place::File, 0));
+        assert_plain(dir.path(), &plain);
+        assert_eq!(*keyring.items.borrow(), [[9; KEY_LEN]], "only its own entry");
+        // Off again: no keyring is asked.
+        let looked = keyring.looked.get();
+        assert_eq!(start(dir.path(), &keyring, "boot-3").place, Place::File);
+        assert_eq!(keyring.looked.get(), looked);
+    }
+
+    #[test]
+    fn turned_off_and_on_again_before_a_start_it_stays_in() {
+        let (dir, keyring, _) = sealed_folder();
+        turn_off_with(dir.path(), &keyring).unwrap();
+        assert_eq!(turn_on_with(dir.path(), &keyring, Some("boot-2")), Ok(Place::Keyring));
+        assert_eq!(start(dir.path(), &keyring, "boot-2").place, Place::Keyring);
+    }
+
+    #[test]
+    fn turned_off_before_the_restart_the_entry_goes_at_once_or_later() {
+        let (dir, plain) = plain_folder();
+        let keyring = TestKeyring::default();
+        turn_on_with(dir.path(), &keyring, Some("boot-1")).unwrap();
+        assert_eq!(turn_off_with(dir.path(), &keyring), Ok(Place::File));
+        assert!(keyring.items.borrow().is_empty());
+        assert_plain(dir.path(), &plain);
+
+        turn_on_with(dir.path(), &keyring, Some("boot-1")).unwrap();
+        keyring.locked.set(true);
+        assert_eq!(turn_off_with(dir.path(), &keyring), Ok(Place::File));
+        assert_eq!(keyring.items.borrow().len(), 1);
+        keyring.locked.set(false);
+        start(dir.path(), &keyring, "boot-2");
+        assert!(keyring.items.borrow().is_empty());
+        assert_plain(dir.path(), &plain);
+    }
+
+    /// The power goes after each step on the way out: the next start has the same
+    /// device, and finishes.
+    #[test]
+    fn coming_out_can_stop_anywhere() {
+        for steps in 1..=4 {
+            let (dir, keyring, plain) = sealed_folder();
+            turn_off_with(dir.path(), &keyring).unwrap();
+            let key = open_sealed(dir.path(), &keyring, false).unwrap();
+            let protector = SecretServiceProtector::from_key(&key);
+            Wish { into: false, boot: None, key: Some(fingerprint(&key)) }.write(dir.path()).unwrap();
+            if steps >= 2 {
+                reseal_rest(dir.path(), &protector, false).unwrap();
+            }
+            if steps >= 3 {
+                nectarlink_core::unseal_device_key(dir.path(), &protector).unwrap();
+            }
+            if steps >= 4 {
+                keyring.remove(&key).unwrap();
+            }
+            let chosen = start(dir.path(), &keyring, "boot-3");
+            assert_eq!(chosen.place, Place::File, "after {steps}");
+            assert_eq!(opened(dir.path(), &chosen), [7; 32], "after {steps}");
+            assert_plain(dir.path(), &plain);
+            assert!(keyring.items.borrow().is_empty(), "after {steps}");
+        }
     }
 
     #[test]
     fn a_sealed_key_waits_for_its_keyring_and_is_never_made_anew() {
-        let (dir, keyring) = sealed_folder();
-        let sealed = identity(dir.path());
+        let (dir, keyring, _) = sealed_folder();
+        let sealed = read(dir.path(), IDENTITY);
         let problem = |keyring: &TestKeyring, ask| {
             let problem = choose(dir.path(), keyring, Some("boot-3"), ask).err();
-            assert_eq!(identity(dir.path()), sealed);
-            assert!(!dir.path().join(WAITING_FILE).exists());
+            assert_eq!(read(dir.path(), IDENTITY), sealed);
+            assert!(!dir.path().join(WISH_FILE).exists());
             problem
         };
         keyring.locked.set(true);
@@ -701,16 +1049,14 @@ mod tests {
     }
 
     #[test]
-    fn a_new_key_starts_in_its_file_and_moves_in_like_the_first() {
-        let (dir, _) = sealed_folder();
+    fn a_new_key_starts_in_its_file() {
+        let (dir, _, _) = sealed_folder();
         let empty = TestKeyring::default();
         assert_eq!(choose(dir.path(), &empty, Some("boot-3"), true).err(), Some(Problem::Missing));
         nectarlink_core::set_device_key_aside(dir.path()).unwrap();
         let chosen = start(dir.path(), &empty, "boot-3");
-        assert_eq!((chosen.place, chosen.protector.id()), (Place::AfterRestart, 0));
+        assert_eq!((chosen.place, chosen.protector.id()), (Place::File, 0));
         assert!(!dir.path().join(IDENTITY).exists(), "the core makes it");
-        // With none made meanwhile there's nothing to seal, and that's no error.
-        assert_eq!(start(dir.path(), &empty, "boot-4").place, Place::AfterRestart);
     }
 
     #[test]
@@ -720,8 +1066,8 @@ mod tests {
         std::fs::write(dir.path().join(IDENTITY), &mac).unwrap();
         let keyring = TestKeyring::default();
         assert_eq!(start(dir.path(), &keyring, "boot-1").place, Place::File);
-        assert_eq!(identity(dir.path()), mac);
-        assert!(keyring.items.borrow().is_empty());
+        assert_eq!(read(dir.path(), IDENTITY), mac);
+        assert_eq!(keyring.looked.get(), 0);
     }
 
     /// Talks to the real Secret Service of the logged-in session, using its
@@ -740,6 +1086,10 @@ mod tests {
         for look in [Look::IfOpen, Look::Start, Look::Ask] {
             assert_eq!(find(look).unwrap().keys, [key], "the stored key is stable");
         }
+        // Only the one that's meant goes.
+        SecretService::add_kind(kind, &[43; KEY_LEN]).unwrap();
+        SecretService::remove_kind(kind, &[43; KEY_LEN]).unwrap();
+        assert_eq!(find(Look::IfOpen).unwrap().keys, [key]);
 
         let conn = Connection::session().unwrap();
         let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE).unwrap();

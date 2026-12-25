@@ -38,7 +38,7 @@ const HISTORY: SealedList =
 const CLEARED: SealedList =
     SealedList { sealed: "notification-cleared.enc", plain: "notification-cleared.json" };
 /// The key both are sealed with, itself sealed by the platform's key store.
-const KEY_FILE: &str = "notifications.key";
+pub const KEY_FILE: &str = "notifications.key";
 /// Changes come in bursts (a phone reconnecting resends everything).
 const SAVE_DELAY: Duration = Duration::from_secs(2);
 /// How long a file that couldn't be opened is kept aside: longer than any

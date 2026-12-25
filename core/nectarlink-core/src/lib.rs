@@ -100,7 +100,7 @@ pub use clipboard_history::{
     ClipboardHistoryEntry, ClipboardItemKind, MAX_CLIPBOARD_AGE_SECS, MAX_CLIPBOARD_HISTORY,
 };
 pub use config::{Congestion, NodeConfig, NoopPlatform, Platform, TransportTuning};
-pub use data_key::DataKey;
+pub use data_key::{DataKey, KEY_STORE_FILES, reseal_file};
 pub use deck::{
     COMMANDS_TOGGLE as DECK_COMMANDS_TOGGLE, DECK_ACTIONS, DeckAction, DeckConfig, DeckLayout, DeckPage,
     DeckPageConfig, DeckPress, DeckState, DeckTile, DeckTileConfig, INPUT_TOGGLE as DECK_INPUT_TOGGLE,
@@ -123,7 +123,7 @@ pub use handoff::{
 };
 pub use identity::{
     KeyProtector, PlainKeyProtector, default_protector, install_id_from, opens_device_key, seal_device_key,
-    set_device_key_aside, stored_key_method,
+    set_device_key_aside, stored_key_method, unseal_device_key,
 };
 pub use link_test::{LinkTest, ThroughputSkipped};
 pub use localsend::{

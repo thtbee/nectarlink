@@ -147,6 +147,28 @@ fn dir() -> Option<PathBuf> {
     core_host::try_data_dir().map(|d| d.join("texts-backup"))
 }
 
+/// Has every backup in `data_dir` keep its key sealed by `protector`, or as it is. One
+/// that can't be changed is an error: its key would be lost with the key store's.
+#[cfg(target_os = "linux")]
+pub fn reseal_keys(
+    data_dir: &Path,
+    protector: &dyn nectarlink_core::KeyProtector,
+    sealed: bool,
+) -> std::io::Result<()> {
+    let _files = files();
+    let folder = match std::fs::read_dir(data_dir.join("texts-backup")) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        folder => folder?,
+    };
+    for file in folder {
+        let path = file?.path();
+        if path.extension().is_some_and(|e| e == "db") {
+            Vault::reseal_key(&path, protector, sealed).map_err(std::io::Error::other)?;
+        }
+    }
+    Ok(())
+}
+
 fn file_in(dir: &Path, device: DeviceId) -> PathBuf {
     dir.join(format!("{device}.db"))
 }

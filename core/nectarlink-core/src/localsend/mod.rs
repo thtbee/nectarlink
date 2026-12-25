@@ -69,7 +69,7 @@ pub const LOCALSEND_MULTICAST_ADDR: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 167);
 /// LocalSend protocol version implemented by this module.
 pub const LOCALSEND_PROTOCOL_VERSION: &str = "2.1";
 
-const STATE_FILE: &str = "localsend.enc";
+pub(crate) const STATE_FILE: &str = "localsend.enc";
 const APPROVAL_TIMEOUT: Duration = Duration::from_secs(60);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(6);
 const IO_TIMEOUT: Duration = Duration::from_secs(30);

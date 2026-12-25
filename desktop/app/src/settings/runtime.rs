@@ -969,6 +969,34 @@ pub fn protect_obs_password(password: &str) -> Option<String> {
     Some(data_encoding::BASE64.encode(&sealed))
 }
 
+/// Keeps the OBS password saved in `dir` sealed by `protector`, or, not `sealed`, only as
+/// base64. One another key sealed is left alone.
+#[cfg(target_os = "linux")]
+pub fn reseal_obs_password(
+    dir: &Path,
+    protector: &dyn nectarlink_core::KeyProtector,
+    sealed: bool,
+) -> std::io::Result<()> {
+    let base64 = &data_encoding::BASE64;
+    let changed = |kept: &Option<String>| {
+        let kept = base64.decode(kept.as_ref()?.as_bytes()).ok()?;
+        if protector.is_sealed(&kept) == sealed {
+            return None;
+        }
+        let plain = protector.unprotect(&kept).ok()?;
+        Some(base64.encode(&if sealed { protector.protect(&plain).ok()? } else { plain }))
+    };
+    Settings::update(dir, |s| {
+        if let Some(new) = changed(&s.obs_password) {
+            s.obs_password = Some(new);
+        }
+    })?;
+    if let Some(new) = changed(&obs_settings().1) {
+        change_runtime(|s| s.obs_password = Some(new));
+    }
+    Ok(())
+}
+
 /// The OBS password in clear, for one connection; `None` when unset or unreadable.
 pub fn obs_password() -> Option<String> {
     let stored = obs_settings().1?;

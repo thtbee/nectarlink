@@ -134,6 +134,40 @@ impl DataKey {
     }
 }
 
+/// What the platform's key store seals in the data folder itself, besides the device key.
+/// The rest is sealed with a key in one of these.
+pub const KEY_STORE_FILES: [&str; 3] =
+    [crate::clipboard_history::KEY_FILE, crate::store::QUEUE_KEY_FILE, crate::localsend::STATE_FILE];
+
+/// Seals the whole file at `path` with `protector`, or, not `sealed`, keeps what it holds as
+/// it is. Its content stays the same: what's written is read back and compared before it
+/// takes the old file's place, so on an error, or cut off anywhere, there's one or the
+/// other. Returns whether it changed. A file that isn't there, or that another key sealed,
+/// is left alone.
+pub fn reseal_file(path: &Path, protector: &dyn KeyProtector, sealed: bool) -> io::Result<bool> {
+    let file = match state_file::read_bytes(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+        read => Zeroizing::new(read?),
+    };
+    if protector.is_sealed(&file) == sealed {
+        return Ok(false);
+    }
+    let Ok(plain) = protector.unprotect(&file).map(Zeroizing::new) else {
+        tracing::warn!("a file was sealed by another key; left as it is");
+        return Ok(false);
+    };
+    let new = Zeroizing::new(if sealed { protector.protect(&plain)? } else { plain.to_vec() });
+    let written = state_file::beside(path, ".new");
+    state_file::write_private(&written, &new)?;
+    let read = Zeroizing::new(fs::read(&written)?);
+    if *read != *new || *Zeroizing::new(protector.unprotect(&read)?) != *plain {
+        return Err(io::Error::other("the new file doesn't read back the same"));
+    }
+    fs::rename(&written, path)?;
+    state_file::sync_folder_of(path);
+    Ok(true)
+}
+
 fn data_key(raw: &[u8]) -> io::Result<LessSafeKey> {
     UnboundKey::new(&AES_256_GCM, raw)
         .map(LessSafeKey::new)
@@ -317,6 +351,25 @@ mod tests {
             DataKey::new(dir.path(), KEY_FILE, Arc::new(LateKeyProtector)).unprotect(&sealed).unwrap(),
             b"kept"
         );
+    }
+
+    #[test]
+    fn a_file_is_sealed_and_taken_out_again_with_the_same_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("some.key");
+        assert!(!reseal_file(&path, &LateKeyProtector, true).unwrap(), "none there: none made");
+        assert!(!path.exists());
+        fs::write(&path, b"content").unwrap();
+        // Left by one that was cut off.
+        fs::write(state_file::beside(&path, ".new"), b"con").unwrap();
+
+        assert!(reseal_file(&path, &LateKeyProtector, true).unwrap());
+        assert!(LateKeyProtector.is_sealed(&fs::read(&path).unwrap()));
+        assert!(!reseal_file(&path, &LateKeyProtector, true).unwrap(), "only once");
+        assert!(reseal_file(&path, &LateKeyProtector, false).unwrap());
+        assert_eq!(fs::read(&path).unwrap(), b"content");
+        assert!(!reseal_file(&path, &LateKeyProtector, false).unwrap());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1, "nothing is left beside it");
     }
 
     #[test]

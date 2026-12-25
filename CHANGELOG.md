@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Encrypt this PC's key with your keyring on Linux:** GNOME Keyring, KWallet or KeePassXC, and through it
+  the clipboard and notification history. Off by default, in **Settings › Storage and privacy › This PC's
+  key**. The keyring then has to be unlocked at each start, also if you sign in without a password, and
+  0.1.7 can't open the key. Thanks to
+  [@TheGeekyM](https://github.com/TheGeekyM) ([#189](https://github.com/thtbee/nectarlink/pull/189)).
 - **No double notifications from apps that are open on your PC too.** Set WhatsApp, Telegram, Discord
   or another chat app to **Not when open on PC** in **Settings › Notifications**, and its phone
   notifications don't pop up or make a sound while its PC version runs. They stay in the list, and

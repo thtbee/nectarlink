@@ -611,12 +611,77 @@ pub fn key_protector() -> Option<Arc<dyn KeyProtector>> {
     known.as_ref().map(|(protector, _)| protector.clone())
 }
 
-/// Where this PC's key is kept, for Settings: `"keyring"`, `"afterRestart"` (it
-/// moves there then) or `"file"`; `""` where the system always has a place for it,
-/// and until it's known.
+/// Where this PC's key is kept, for the switch in Settings (Linux): `"file"` (off),
+/// `"afterRestart"` (on; it moves to the keyring then), `"keyring"` (on) or
+/// `"leaving"` (off again; it comes out at the next start). `""` where there's
+/// nothing to switch: other systems, or no keyring runs and none was asked for.
 pub fn key_place() -> &'static str {
     let known = KEY_STORE.lock().unwrap_or_else(|e| e.into_inner());
     known.as_ref().map_or("", |(_, place)| *place)
+}
+
+/// Changes what [`key_place`] says, and tells Settings.
+#[cfg(target_os = "linux")]
+fn set_key_place(place: &'static str) {
+    let mut known = KEY_STORE.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((_, kept)) = known.as_mut().filter(|(_, kept)| *kept != place) else { return };
+    *kept = place;
+    drop(known);
+    host().hub.changed(Changes::STATUS);
+}
+
+#[cfg(target_os = "linux")]
+fn place_name(place: crate::platform::keyring::Place) -> &'static str {
+    use crate::platform::keyring::Place;
+    match place {
+        Place::Keyring => "keyring",
+        Place::AfterRestart => "afterRestart",
+        Place::Leaving => "leaving",
+        Place::File => "file",
+    }
+}
+
+/// Offers the switch while it's off only where a keyring runs. Looked at when the
+/// app starts and when Settings opens: one can start later.
+#[cfg(target_os = "linux")]
+pub fn look_for_keyring() {
+    spawn(async {
+        if matches!(key_place(), "" | "file")
+            && let Ok(runs) = tokio::task::spawn_blocking(crate::platform::keyring::runs).await
+            // Not turned on meanwhile.
+            && matches!(key_place(), "" | "file")
+        {
+            set_key_place(if runs { "file" } else { "" });
+        }
+    });
+}
+
+/// The switch in Settings: this PC's key goes into the keyring, or comes out.
+#[cfg(target_os = "linux")]
+pub fn keep_key_in_keyring(on: bool) {
+    use crate::platform::keyring::{self, Problem};
+    static SWITCH: crate::worker::Worker = crate::worker::Worker::new("keyring-switch");
+    SWITCH.run(move || {
+        let data_dir = &host().data_dir;
+        match if on { keyring::turn_on(data_dir) } else { keyring::turn_off(data_dir) } {
+            Ok(place) => {
+                tracing::info!(on, place = place_name(place), "the keyring switch");
+                set_key_place(place_name(place));
+            }
+            Err(problem) => {
+                tracing::warn!(on, ?problem, "the keyring switch stays as it was");
+                crate::bridge::app::show_message(match (on, problem) {
+                    (true, Problem::Locked) => {
+                        tr!("Keyring", "Your keyring is still locked, so nothing changed.")
+                    }
+                    (true, _) => tr!("Keyring", "Your keyring didn't keep the key, so nothing changed."),
+                    (false, _) => tr!("Keyring", "This couldn't be turned off. Try again."),
+                });
+            }
+        }
+        // The switch goes back to what it is.
+        host().hub.changed(Changes::STATUS);
+    });
 }
 
 /// How long the start waits for a keyring this PC's key isn't in yet.
@@ -626,14 +691,15 @@ const KEYRING_LOOK: Duration = Duration::from_secs(5);
 #[cfg(target_os = "linux")]
 const KEYRING_EVERY: Duration = Duration::from_secs(15);
 
-/// Finds out what seals this PC's data ([`key_protector`]). Doesn't hold up the
-/// start unless the device key is already sealed with the keyring; then it waits
+/// Finds out what seals this PC's data ([`key_protector`]). Asks no keyring unless
+/// it was turned on, and doesn't hold up the start unless the device key is already
+/// sealed with one; then it waits
 /// as long as it takes, saying why and what to do, and asks the user to unlock a
 /// locked keyring. Nothing on disk is touched meanwhile, so a keyring that is away
 /// for a while costs nothing.
 #[cfg(target_os = "linux")]
 async fn choose_key_store(data_dir: &Path) {
-    use crate::platform::keyring::{self, Chosen, Place, Problem};
+    use crate::platform::keyring::{self, Place, Problem};
 
     let mut ask = false;
     let mut asked = false;
@@ -650,7 +716,7 @@ async fn choose_key_store(data_dir: &Path) {
             match tokio::time::timeout(KEYRING_LOOK, look).await {
                 Ok(found) => found.unwrap_or(Err(Problem::Unreadable)),
                 // One that hangs: this run does without it.
-                Err(_) => Ok(Chosen::plain(Place::File)),
+                Err(_) => Ok(keyring::give_up(data_dir)),
             }
         };
         let mut problem = match found {
@@ -716,13 +782,13 @@ async fn choose_key_store(data_dir: &Path) {
     if shown.is_some() {
         crate::platform::toast::remove(KEYRING_TOAST_GROUP, KEYRING_TOAST_GROUP);
     }
-    let place = match chosen.place {
-        Place::Keyring => "keyring",
-        Place::AfterRestart => "afterRestart",
-        Place::File => "file",
-    };
+    let place = place_name(chosen.place);
     tracing::info!(place, "where the device key is kept");
-    use_key_store(chosen.protector, place);
+    let off = chosen.place == Place::File;
+    use_key_store(chosen.protector, if off { "" } else { place });
+    if off {
+        look_for_keyring();
+    }
     host().hub.update(|s| {
         s.status = Some(CoreStatus::Starting);
         Changes::STATUS

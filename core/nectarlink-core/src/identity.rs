@@ -151,6 +151,18 @@ pub fn seal_device_key(dir: &Path, protector: &dyn KeyProtector) -> Result<()> {
     seal_plain(&path, &bytes, protector).map(drop)
 }
 
+/// Takes the protection off the device key stored in `dir`: the same key, in a file only
+/// the user can read. For a key store the user stops using; everything else it sealed has
+/// to be out by then. On an error the file is as it was. Only while no [`crate::Node`]
+/// runs on `dir`.
+pub fn unseal_device_key(dir: &Path, protector: &dyn KeyProtector) -> Result<()> {
+    let path = dir.join(FILE_NAME);
+    let key = decode(&fs::read(&path)?, protector)?;
+    write_atomically(&path, &encode_checked(&key, &PlainKeyProtector)?)?;
+    tracing::info!("took the platform protection off the device key");
+    Ok(())
+}
+
 fn seal_plain(path: &Path, plain: &[u8], protector: &dyn KeyProtector) -> Result<SecretKey> {
     let key = decode(plain, &PlainKeyProtector)?;
     write_atomically(path, &encode_checked(&key, protector)?)?;
@@ -1017,6 +1029,13 @@ mod tests {
         assert!(!path.with_extension("tmp").exists());
         // Sealed already: never sealed twice.
         assert!(seal_device_key(dir.path(), &TestProtector).is_err());
+
+        // And out again: byte for byte what it was, or untouched.
+        let sealed = fs::read(&path).unwrap();
+        assert!(unseal_device_key(dir.path(), &RefusingProtector).is_err());
+        assert_eq!(fs::read(&path).unwrap(), sealed);
+        unseal_device_key(dir.path(), &TestProtector).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), plain);
     }
 
     #[test]

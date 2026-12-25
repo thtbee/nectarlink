@@ -45,8 +45,9 @@ pub mod qobject {
         /// "bt_off", "not_paired", "ready", "waiting", "connected", or ""
         /// before it's known.
         #[qproperty(QString, bluetooth_link_status)]
-        /// Where this PC's key is kept, on Linux: "keyring", "afterRestart" (it
-        /// moves there once the PC was restarted) or "file"; "" elsewhere.
+        /// Where this PC's key is kept, on Linux: "file", "afterRestart" (it moves to
+        /// the keyring then), "keyring" or "leaving" (it comes out at the next start);
+        /// "" where there's no keyring to switch on.
         #[qproperty(QString, key_place)]
         /// Primary physical adapter used for Wake-on-LAN ("" when none).
         #[qproperty(QString, wake_adapter)]
@@ -90,6 +91,9 @@ pub mod qobject {
         /// Recomputes `data_retention_summary` from local stores and disk caches.
         #[qinvokable]
         fn refresh_data_retention(self: Pin<&mut Diagnostics>);
+        /// Keeps this PC's key in the keyring, or not (Linux). `key_place` follows.
+        #[qinvokable]
+        fn keep_key_in_keyring(self: &Diagnostics, on: bool);
         #[qinvokable]
         fn relay_snapshot(self: &Diagnostics) -> QString;
         #[qinvokable]
@@ -219,6 +223,8 @@ impl RetentionRefresh {
 }
 
 fn spawn_data_retention_refresh(qt: CxxQtThread<qobject::Diagnostics>) {
+    #[cfg(target_os = "linux")]
+    core_host::look_for_keyring();
     core_host::spawn(async move {
         let summary = tokio::task::spawn_blocking(compute_data_retention_json).await;
         let _ = qt.queue(move |mut object| {
@@ -352,6 +358,13 @@ impl qobject::Diagnostics {
             hub.read(|s| (s.wake.primary().map(|a| a.label.clone()).unwrap_or_default(), s.wake.state_str()));
         self.as_mut().set_wake_adapter(QString::from(&wake_adapter));
         self.as_mut().set_wake_state(QString::from(wake_state));
+    }
+
+    pub fn keep_key_in_keyring(&self, on: bool) {
+        #[cfg(target_os = "linux")]
+        core_host::keep_key_in_keyring(on);
+        #[cfg(not(target_os = "linux"))]
+        let _ = on;
     }
 
     pub fn turn_on_bluetooth_link(&self) {

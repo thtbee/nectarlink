@@ -1329,14 +1329,20 @@ Item {
             const page = make()
             page.showSection("storage")
             const row = findChild(page, "keyPlace")
-            verify(!row.visible, "nothing to say on Windows and macOS")
+            verify(!row.visible, "nothing to switch on Windows and macOS, or without a keyring")
             const said = []
-            for (const place of ["keyring", "afterRestart", "file"]) {
+            const toggle = findChild(row, "keyringSwitch")
+            for (const place of ["file", "afterRestart", "keyring", "leaving"]) {
                 Diagnostics.keyPlace = place
                 verify(row.visible)
+                compare(toggle.checked, place === "afterRestart" || place === "keyring", place)
                 verify(said.indexOf(row.description) < 0, place)
                 said.push(row.description)
             }
+            Diagnostics.keyringCalls = []
+            toggle.toggled(true)
+            toggle.toggled(false)
+            compare(Diagnostics.keyringCalls, [true, false])
             Diagnostics.keyPlace = ""
         }
 

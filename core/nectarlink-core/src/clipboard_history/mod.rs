@@ -42,7 +42,7 @@ const SAME_SEND_SECS: i64 = 120;
 
 const INDEX_FILE: &str = "clipboard_history.enc";
 const IMAGES_DIR: &str = "clipboard_images";
-const KEY_FILE: &str = "clipboard_history.key";
+pub(crate) const KEY_FILE: &str = "clipboard_history.key";
 /// How 0.1.7 and earlier named a history that couldn't be read when it was cleared.
 const UNREADABLE_PREFIX: &str = "clipboard_history.unreadable-";
 
