@@ -159,6 +159,8 @@ missing.
   可在首页开启或停止“手机作为麦克风”
 - The player's icon and the song's cover in your Discord status
   Discord 状态显示播放器图标，并可显示歌曲封面
+- The phone app lists what it's made with
+  手机应用新增许可证页面，列出所用的软件及其许可
 
 ### Changed
 

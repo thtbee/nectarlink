@@ -48,6 +48,7 @@ internal enum class SettingsSub(val key: String, @StringRes val title: Int, val 
     RELAY("relay", R.string.settings_relay_servers, SettingsSection.CONNECTION),
     RECEIVED_FOLDER("received", R.string.settings_received_folder, SettingsSection.FILES),
     STYLUS("stylus", R.string.settings_stylus, SettingsSection.SCREEN),
+    LICENSES("licenses", R.string.licenses_title, SettingsSection.HELP),
     AWAY("away", R.string.settings_away_page_title, null),
     ;
 
@@ -82,6 +83,12 @@ internal sealed interface SettingsPage {
         override val token get() = if (deviceId == null) "sub:${sub.key}" else "sub:${sub.key}:$deviceId"
     }
 
+    /** One license's own page, above [SettingsSub.LICENSES]: what the app has from [name], [version] (empty for a font). */
+    data class License(val name: String, val version: String) : SettingsPage {
+        // The version has no colon; a library's name does.
+        override val token get() = "lic:$version:$name"
+    }
+
     companion object {
         fun parse(token: String): SettingsPage? {
             val parts = token.split(':', limit = 3)
@@ -95,6 +102,7 @@ internal sealed interface SettingsPage {
                     // A device's page needs its device; the others never have one.
                     if ((sub == SettingsSub.AWAY) != (device != null)) null else Sub(sub, device)
                 }
+                "lic" -> parts.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { License(it, parts[1]) }
                 else -> null
             }
         }
@@ -108,6 +116,7 @@ internal fun SettingsPage.parent(): SettingsPage = when (this) {
     is SettingsPage.Sub -> deviceId?.let { SettingsPage.Device(it) }
         ?: sub.parent?.let { SettingsPage.Section(it) }
         ?: SettingsPage.Home
+    is SettingsPage.License -> SettingsPage.Sub(SettingsSub.LICENSES)
 }
 
 /** The back stack that shows [page]: home, each page above it, then the page. */
@@ -311,6 +320,7 @@ internal enum class SettingRow(
     YOUR_REPORTS("help.reports", sec(SettingsSection.HELP), R.string.your_reports_title),
     GUIDE("help.guide", sec(SettingsSection.HELP), R.string.guide_title, R.string.settings_guide_card_body),
     WALKTHROUGH("help.walk", sec(SettingsSection.HELP), R.string.guide_open_walkthrough, R.string.settings_walkthrough_body),
+    LICENSES("help.licenses", sec(SettingsSection.HELP), R.string.licenses_title, R.string.licenses_hint, "GPL open source"),
     UPDATE_CHECK("help.check", sec(SettingsSection.HELP), R.string.update_check, gate = RowGate.UPDATES),
     UPDATE_AUTO_CHECK("help.autoCheck", sec(SettingsSection.HELP), R.string.update_check_auto_title, R.string.update_check_auto_text, gate = RowGate.UPDATES),
     UPDATE_AUTO_INSTALL("help.autoInstall", sec(SettingsSection.HELP), R.string.update_auto_title, R.string.update_auto_text, gate = RowGate.UPDATES),

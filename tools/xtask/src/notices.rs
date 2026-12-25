@@ -18,6 +18,9 @@
 //! names it there: every crate, every copyright line and every distinct text
 //! stays, only exact copies go.
 //!
+//! `cargo xtask notices --android <out.json> [--target <triple>]...` lists the
+//! phone app's part of the same, for its Licenses page (`android.rs`).
+//!
 //! Some crates are published without their license files. For those the text
 //! comes from `LICENSES/`, and one offered under nothing there stops the build.
 
@@ -33,6 +36,8 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
 use crate::qt_sbom;
+
+mod android;
 
 const DEFAULT_TARGET: &str = "x86_64-pc-windows-msvc";
 
@@ -133,6 +138,9 @@ fn parse_args<'a>(args: &[&'a str]) -> Result<Args<'a>> {
 }
 
 pub fn run(args: &[&str]) -> Result<()> {
+    if let Some((&"--android", rest)) = args.split_first() {
+        return android::run(rest);
+    }
     let cli = args.first() == Some(&"--cli");
     let Args { out, targets, qt } = parse_args(if cli { &args[1..] } else { args })?;
     let os = Os::from_target(targets[0])?;
@@ -143,24 +151,7 @@ pub fn run(args: &[&str]) -> Result<()> {
     }
     let root = crate::repo_root();
     let packages = if cli { &["nectarlink-cli"][..] } else { os.shipped_packages() };
-    // Every crate any of the targets builds in, once.
-    let mut by_name: BTreeMap<(String, String), Crate> = BTreeMap::new();
-    for &target in &targets {
-        let output = Command::new(env_cargo())
-            .args(["metadata", "--format-version", "1", "--locked", "--filter-platform", target])
-            .current_dir(&root)
-            .output()
-            .context("running cargo metadata")?;
-        if !output.status.success() {
-            bail!("cargo metadata failed: {}", String::from_utf8_lossy(&output.stderr));
-        }
-        let metadata: Value = serde_json::from_slice(&output.stdout).context("parsing cargo metadata")?;
-        for c in shipped_crates(&metadata, packages)? {
-            by_name.entry((c.name.clone(), c.version.clone())).or_insert(c);
-        }
-    }
-    let mut crates: Vec<Crate> = by_name.into_values().collect();
-    add_missing_licenses(&mut crates, &root)?;
+    let crates = crates_for(&targets, packages, &root)?;
     if cli {
         let mut text = String::from("NectarLink CLI: third-party notices\n");
         write_crates(&mut text, &crates)?;
@@ -231,6 +222,29 @@ pub fn run(args: &[&str]) -> Result<()> {
     };
     println!("wrote {} ({} crates, {}{qt_summary})", out.display(), crates.len(), os.name());
     Ok(())
+}
+
+/// Every crate any of `targets` builds into `packages`, once, each with its
+/// license texts.
+fn crates_for(targets: &[&str], packages: &[&str], root: &Path) -> Result<Vec<Crate>> {
+    let mut by_name: BTreeMap<(String, String), Crate> = BTreeMap::new();
+    for &target in targets {
+        let output = Command::new(env_cargo())
+            .args(["metadata", "--format-version", "1", "--locked", "--filter-platform", target])
+            .current_dir(root)
+            .output()
+            .context("running cargo metadata")?;
+        if !output.status.success() {
+            bail!("cargo metadata failed: {}", String::from_utf8_lossy(&output.stderr));
+        }
+        let metadata: Value = serde_json::from_slice(&output.stdout).context("parsing cargo metadata")?;
+        for c in shipped_crates(&metadata, packages)? {
+            by_name.entry((c.name.clone(), c.version.clone())).or_insert(c);
+        }
+    }
+    let mut crates: Vec<Crate> = by_name.into_values().collect();
+    add_missing_licenses(&mut crates, root)?;
+    Ok(crates)
 }
 
 /// The third-party code inside the Qt a package ships.
@@ -436,14 +450,14 @@ fn license_files(dir: &Path) -> Vec<(String, String)> {
 }
 
 /// Gives each crate that ships no license file the text of one it's offered
-/// under, from `LICENSES/`: Apache-2.0 when it can be, which names no one, and
-/// otherwise MIT with the crate's authors in it.
+/// under, from `LICENSES/`: Apache-2.0 or MPL-2.0 when it can be, which name no
+/// one, and otherwise MIT with the crate's authors in it.
 fn add_missing_licenses(crates: &mut [Crate], root: &Path) -> Result<()> {
     let mut missing = Vec::new();
     for c in crates.iter_mut().filter(|c| c.files.is_empty()) {
         // "MIT OR Apache-2.0", or "MIT/Apache-2.0" in older crates.
         let offered: Vec<&str> = c.license.split(" OR ").flat_map(|l| l.split('/')).map(str::trim).collect();
-        let Some(id) = ["Apache-2.0", "MIT"].into_iter().find(|id| offered.contains(id)) else {
+        let Some(id) = ["Apache-2.0", "MPL-2.0", "MIT"].into_iter().find(|id| offered.contains(id)) else {
             missing.push(format!("{} {} ({})", c.name, c.version, c.license));
             continue;
         };
@@ -456,8 +470,8 @@ fn add_missing_licenses(crates: &mut [Crate], root: &Path) -> Result<()> {
     }
     if !missing.is_empty() {
         bail!(
-            "these crates ship no license text, and aren't offered under Apache-2.0 or MIT: {}. Find each \
-             one's text and add it here",
+            "these crates ship no license text, and aren't offered under Apache-2.0, MPL-2.0 or MIT: {}. \
+             Find each one's text and add it here",
             missing.join(", ")
         );
     }
@@ -539,7 +553,8 @@ fn write_qt(text: &mut String, root: &Path, os: Os) -> Result<()> {
             "Qt's libraries are the\n\
              separate Qt*.framework bundles and plugins inside NectarLink.app\n\
              (Contents/Frameworks, Contents/PlugIns); you may replace them with your own\n\
-             builds of the same version."
+             builds of the same version. In a signed copy that breaks the signature, so\n\
+             sign the app again afterwards, or build it from source."
         }
     };
     writeln!(
@@ -712,15 +727,23 @@ mod tests {
     #[test]
     fn a_crate_without_a_license_file_gets_the_text_it_offers() {
         let root = crate::repo_root();
-        let mut crates =
-            vec![krate("own", &[("LICENSE", "own text")]), krate("both", &[]), krate("mit", &[])];
+        let mut crates = vec![
+            krate("own", &[("LICENSE", "own text")]),
+            krate("both", &[]),
+            krate("mit", &[]),
+            krate("mpl", &[]),
+        ];
         crates[2].license = "MIT".into();
+        // UniFFI, in the phone app, is published like this.
+        crates[3].license = "MPL-2.0".into();
         add_missing_licenses(&mut crates, &root).unwrap();
         assert_eq!(crates[0].files.len(), 1);
         assert_eq!(crates[1].files[0].0, "used under Apache-2.0");
         assert!(crates[1].files[0].1.contains("Version 2.0, January 2004"));
         assert_eq!(crates[2].files[0].0, "used under MIT");
         assert!(crates[2].files[0].1.contains("Copyright (c) Ann Example"));
+        assert_eq!(crates[3].files[0].0, "used under MPL-2.0");
+        assert!(crates[3].files[0].1.contains("Mozilla Public License Version 2.0"));
 
         let mut other = vec![krate("other", &[])];
         other[0].license = "Unusual-1.0".into();
@@ -787,6 +810,7 @@ mod tests {
             write_qt(&mut text, &root, os).unwrap();
             assert!(text.contains(files), "{os:?}");
             assert!(text.contains("GNU LESSER GENERAL PUBLIC LICENSE"), "{os:?}");
+            assert_eq!(text.contains("sign the app again"), os == Os::Mac, "{os:?}");
         }
     }
 

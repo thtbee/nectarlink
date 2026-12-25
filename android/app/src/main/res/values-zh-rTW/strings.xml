@@ -83,6 +83,14 @@
     <string name="settings_dynamic_color">桌布取色</string>
     <string name="settings_dynamic_color_hint">使用桌布的顏色。</string>
     <string name="settings_about">關於</string>
+    <string name="licenses_title">授權條款</string>
+    <string name="licenses_hint">NectarLink 用到的軟體及其授權條款。</string>
+    <string name="licenses_own">NectarLink 是自由軟體。你可以依 GNU 通用公共授權條款（第 3 版或更新版本）使用、分享和修改它。</string>
+    <string name="licenses_source">原始碼</string>
+    <string name="licenses_group_assets">字型和圖示</string>
+    <string name="licenses_group_libraries">Android 程式庫</string>
+    <string name="licenses_group_crates">Rust 程式庫</string>
+    <string name="licenses_failed">無法讀取授權條款。</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">在電腦上顯示通知</string>
     <string name="notifications_off">NectarLink 需要通知存取權，才能把本手機的通知顯示在電腦上。</string>

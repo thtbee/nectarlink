@@ -89,6 +89,14 @@
     <string name="settings_dynamic_color">壁紙の色</string>
     <string name="settings_dynamic_color_hint">壁紙の色を使用します。</string>
     <string name="settings_about">概要</string>
+    <string name="licenses_title">ライセンス</string>
+    <string name="licenses_hint">NectarLink を構成するソフトウェアとそのライセンス。</string>
+    <string name="licenses_own">NectarLink はフリーソフトウェアです。GNU General Public License バージョン 3 以降の条件で、使用、共有、改変できます。</string>
+    <string name="licenses_source">ソースコード</string>
+    <string name="licenses_group_assets">フォントとアイコン</string>
+    <string name="licenses_group_libraries">Android ライブラリ</string>
+    <string name="licenses_group_crates">Rust ライブラリ</string>
+    <string name="licenses_failed">ライセンスを読み込めませんでした。</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">PCに通知を表示する</string>
     <string name="notifications_off">NectarLinkがこのスマートフォンの通知をPCに表示するには、通知へのアクセス権限が必要です。</string>

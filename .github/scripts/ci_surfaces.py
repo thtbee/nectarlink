@@ -67,6 +67,8 @@ DESKTOP = re.compile(
 # checks. So does the F-Droid recipe (android/fdroid/).
 ANDROID = re.compile(
     r"^(android/|assets/|fastlane/|docs/design/home-layout-cases\.json$"
+    # What lists the core's part of the Licenses page.
+    r"|tools/xtask/src/notices(\.rs$|/)"
     # What keeps the build machine's paths out of the core.
     r"|scripts/(check-)?build-paths\.py$"
     r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature)/)"

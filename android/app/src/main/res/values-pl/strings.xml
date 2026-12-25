@@ -89,6 +89,14 @@
     <string name="settings_dynamic_color">Kolory z tapety</string>
     <string name="settings_dynamic_color_hint">Używaj kolorów tapety.</string>
     <string name="settings_about">O aplikacji</string>
+    <string name="licenses_title">Licencje</string>
+    <string name="licenses_hint">Z czego składa się NectarLink i na jakich licencjach.</string>
+    <string name="licenses_own">NectarLink to wolne oprogramowanie. Możesz go używać, udostępniać go i zmieniać na warunkach GNU General Public License w wersji 3 lub nowszej.</string>
+    <string name="licenses_source">Kod źródłowy</string>
+    <string name="licenses_group_assets">Czcionki i ikony</string>
+    <string name="licenses_group_libraries">Biblioteki Androida</string>
+    <string name="licenses_group_crates">Biblioteki Rust</string>
+    <string name="licenses_failed">Nie udało się odczytać licencji.</string>
     <string name="settings_notifications">Powiadomienia</string>
     <string name="notifications_title">Wyświetlaj powiadomienia na komputerze</string>
     <string name="notifications_off">NectarLink potrzebuje dostępu do powiadomień, aby wyświetlać powiadomienia z tego telefonu na komputerze.</string>

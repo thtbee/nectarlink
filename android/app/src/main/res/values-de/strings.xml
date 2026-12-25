@@ -89,6 +89,14 @@
     <string name="settings_dynamic_color">Farben aus Hintergrundbild</string>
     <string name="settings_dynamic_color_hint">Farben deines Hintergrundbilds verwenden.</string>
     <string name="settings_about">Info</string>
+    <string name="licenses_title">Lizenzen</string>
+    <string name="licenses_hint">Woraus NectarLink besteht und unter welchen Lizenzen.</string>
+    <string name="licenses_own">NectarLink ist freie Software. Du darfst sie unter der GNU General Public License, Version 3 oder neuer, nutzen, weitergeben und verändern.</string>
+    <string name="licenses_source">Quellcode</string>
+    <string name="licenses_group_assets">Schriften und Symbole</string>
+    <string name="licenses_group_libraries">Android-Bibliotheken</string>
+    <string name="licenses_group_crates">Rust-Bibliotheken</string>
+    <string name="licenses_failed">Die Lizenzen konnten nicht gelesen werden.</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="notifications_title">Benachrichtigungen auf deinem PC anzeigen</string>
     <string name="notifications_off">NectarLink benötigt Benachrichtigungszugriff, um die Benachrichtigungen dieses Telefons auf deinem PC anzuzeigen.</string>

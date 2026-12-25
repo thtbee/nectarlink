@@ -29,6 +29,8 @@ class SettingsNavTest {
         add(SettingsPage.Device("studio"))
         SettingsSub.entries.filter { it != SettingsSub.AWAY }.forEach { add(SettingsPage.Sub(it)) }
         add(SettingsPage.Sub(SettingsSub.AWAY, "studio"))
+        add(SettingsPage.License("Figtree", ""))
+        add(SettingsPage.License("net.java.dev.jna:jna", "5.19.1"))
     }
 
     @Test
@@ -41,7 +43,7 @@ class SettingsNavTest {
 
     @Test
     fun nonsenseIsntAPage() {
-        listOf("", "sec:", "sec:nope", "dev:", "sub:away", "sub:relay:studio", "sub:nope", "elsewhere").forEach {
+        listOf("", "sec:", "sec:nope", "dev:", "sub:away", "sub:relay:studio", "sub:nope", "lic:", "lic:1.0:", "elsewhere").forEach {
             assertNull(it, SettingsPage.parse(it))
         }
     }
@@ -55,6 +57,7 @@ class SettingsNavTest {
         assertEquals(SettingsPage.Section(SettingsSection.BATTERY), SettingsPage.Sub(SettingsSub.BATTERY_LIMITS).parent())
         assertEquals(SettingsPage.Section(SettingsSection.FILES), SettingsPage.Sub(SettingsSub.RECEIVED_FOLDER).parent())
         assertEquals(SettingsPage.Device("studio"), SettingsPage.Sub(SettingsSub.AWAY, "studio").parent())
+        assertEquals(SettingsPage.Sub(SettingsSub.LICENSES), SettingsPage.License("iroh", "1.3.0").parent())
         assertEquals(
             listOf(SettingsPage.Home, SettingsPage.Section(SettingsSection.POWER), SettingsPage.Sub(SettingsSub.BANKING)),
             stackFor(SettingsPage.Sub(SettingsSub.BANKING)),

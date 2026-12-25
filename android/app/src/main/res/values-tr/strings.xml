@@ -89,6 +89,14 @@
     <string name="settings_dynamic_color">Duvar kağıdından renkler</string>
     <string name="settings_dynamic_color_hint">Duvar kağıdınızın renklerini kullanın.</string>
     <string name="settings_about">Hakkında</string>
+    <string name="licenses_title">Lisanslar</string>
+    <string name="licenses_hint">NectarLink\'in nelerden oluştuğu ve hangi lisansları kullandığı.</string>
+    <string name="licenses_own">NectarLink özgür yazılımdır. GNU General Public License sürüm 3 veya sonrası kapsamında kullanabilir, paylaşabilir ve değiştirebilirsiniz.</string>
+    <string name="licenses_source">Kaynak kodu</string>
+    <string name="licenses_group_assets">Yazı tipleri ve simgeler</string>
+    <string name="licenses_group_libraries">Android kitaplıkları</string>
+    <string name="licenses_group_crates">Rust kitaplıkları</string>
+    <string name="licenses_failed">Lisanslar okunamadı.</string>
     <string name="settings_notifications">Bildirimler</string>
     <string name="notifications_title">Bildirimleri bilgisayarınızda göster</string>
     <string name="notifications_off">NectarLink\'in bu telefonun bildirimlerini bilgisayarınızda göstermesi için bildirim erişimine ihtiyacı var.</string>

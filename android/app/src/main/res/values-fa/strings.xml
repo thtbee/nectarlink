@@ -86,6 +86,14 @@
     <string name="settings_dynamic_color">رنگ‌های تصویر زمینه</string>
     <string name="settings_dynamic_color_hint">از رنگ‌های تصویر زمینه‌تان استفاده می‌کند.</string>
     <string name="settings_about">درباره</string>
+    <string name="licenses_title">مجوزهای نرم‌افزاری</string>
+    <string name="licenses_hint">‏NectarLink از چه ساخته شده و با چه مجوزهایی.</string>
+    <string name="licenses_own">‏NectarLink نرم‌افزار آزاد است. می‌توانید آن را طبق پروانهٔ عمومی همگانی گنو (GNU GPL)، نسخهٔ ۳ یا جدیدتر، استفاده کنید، به اشتراک بگذارید و تغییر دهید.</string>
+    <string name="licenses_source">کد منبع</string>
+    <string name="licenses_group_assets">فونت‌ها و نمادها</string>
+    <string name="licenses_group_libraries">کتابخانه‌های Android</string>
+    <string name="licenses_group_crates">کتابخانه‌های Rust</string>
+    <string name="licenses_failed">مجوزها خوانده نشدند.</string>
     <string name="settings_notifications">اعلان‌ها</string>
     <string name="notifications_title">نمایش اعلان‌ها روی کامپیوتر</string>
     <string name="notifications_off">‏NectarLink برای نشان دادن اعلان‌های این گوشی روی کامپیوترتان به دسترسی اعلان‌ها نیاز دارد.</string>

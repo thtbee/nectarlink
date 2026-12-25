@@ -719,7 +719,7 @@ These are never in the file, and are skipped if someone puts them there: the pho
 
 **Report a problem** comes first: tell us what went wrong, and see the whole report before it goes anywhere. **Your reports** has the reports you sent, the answers and a place to reply. Then **Features guide** and **Setup walkthrough**.
 
-**About** shows the version. The Play and F-Droid builds say their store updates them. The GitHub build adds **Check for updates**, which checks the channel's signed update feed for a newer APK, checked against its SHA-256 before it installs, and **Updates**:
+**About** shows the version, and **Licenses**: NectarLink's own license, where its source code is, and everything the app is made with, each with its license. It works offline. The Play and F-Droid builds say their store updates them. The GitHub build adds **Check for updates**, which checks the channel's signed update feed for a newer APK, checked against its SHA-256 before it installs, and **Updates**:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |

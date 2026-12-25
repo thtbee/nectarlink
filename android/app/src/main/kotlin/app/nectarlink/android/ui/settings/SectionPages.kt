@@ -92,7 +92,12 @@ internal fun SettingsPageContent(
             val device = env.state.device(page.id) ?: return
             DevicePage(page, device, env, onBack, highlight, onHighlightShown)
         }
-        is SettingsPage.Sub -> SubPage(page, env, onBack, highlight, onHighlightShown)
+        is SettingsPage.Sub -> if (page.sub == SettingsSub.LICENSES) {
+            LicensesPage(env.bottomPadding, onBack) { env.go(SettingsPage.License(it.name, it.version)) }
+        } else {
+            SubPage(page, env, onBack, highlight, onHighlightShown)
+        }
+        is SettingsPage.License -> LicensePage(page, env.bottomPadding, onBack)
         SettingsPage.Home, SettingsPage.Search -> Unit
     }
 }

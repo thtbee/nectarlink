@@ -83,6 +83,14 @@
     <string name="settings_dynamic_color">Цвета обоев</string>
     <string name="settings_dynamic_color_hint">Использовать цвета ваших обоев.</string>
     <string name="settings_about">О приложении</string>
+    <string name="licenses_title">Лицензии</string>
+    <string name="licenses_hint">Из чего сделан NectarLink и под какими лицензиями.</string>
+    <string name="licenses_own">NectarLink — свободное ПО. Его можно использовать, распространять и изменять на условиях GNU General Public License версии 3 или новее.</string>
+    <string name="licenses_source">Исходный код</string>
+    <string name="licenses_group_assets">Шрифты и значки</string>
+    <string name="licenses_group_libraries">Библиотеки Android</string>
+    <string name="licenses_group_crates">Библиотеки Rust</string>
+    <string name="licenses_failed">Не удалось прочитать лицензии.</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="notifications_title">Показывать уведомления на ПК</string>
     <string name="notifications_off">NectarLink нужен доступ к уведомлениям, чтобы показывать уведомления этого телефона на ПК.</string>

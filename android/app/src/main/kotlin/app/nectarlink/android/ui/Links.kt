@@ -7,6 +7,13 @@ import android.content.Intent
 import android.net.Uri
 
 /**
+ * Where NectarLink's source is, as text (Settings › Help and about › Licenses): people who
+ * get the app from a store have to be told (LICENSES/APP-STORE-EXCEPTION.md). Every build
+ * shows it; only those with a [Link.REPO] open it.
+ */
+internal const val SOURCE_ADDRESS = "github.com/thtbee/nectarlink"
+
+/**
  * Every link the app itself opens, in one place and nowhere else: never in a
  * string resource (translations come in as pull requests), a setting or
  * anything from the network, so nothing can repoint one. Opened by [open],

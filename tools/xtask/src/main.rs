@@ -8,6 +8,9 @@
 //! - `notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]`: the
 //!   third-party notices shipped with the desktop app, for the OS of the target
 //!   (Windows by default), with the code inside the Qt a package bundles.
+//! - `notices --android <out.json> [--target <triple>]...`: the phone app's
+//!   licenses, fonts, icons and Rust crates, which its Gradle build adds its
+//!   libraries to.
 //! - `strings [--check]`: the Windows app's Rust-built text for Qt's
 //!   translation tools (`desktop/app/i18n/rust_strings.h`).
 //! - `icons [--check]`: the desktop app's icon font, `Icons.qml` and the
@@ -55,7 +58,8 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: cargo xtask tokens [--check] | strings [--check] | icons [--check] | hicolor <dir> \
-                 | capabilities [--check] | notices [--cli] <out> [--target <triple>]... [--qt <dir> --shipped <dir>]"
+                 | capabilities [--check] | notices [--cli] <out> [--target <triple>]... [--qt <dir> --shipped <dir>] \
+                 | notices --android <out.json> [--target <triple>]..."
             );
             return ExitCode::from(2);
         }

@@ -24,6 +24,7 @@ their store allows and in who updates them.
 | Elevated sharing the screen without Android's prompt on Android 13 and older | Yes | Only when Elevated started with root: otherwise Android asks each time | Yes |
 | The phone's wallpaper on the PC's Home on Android 13 and later (#1120) | Yes, with All files access | No | Yes, with All files access |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
+| Licenses page (Settings › Help and about) | Yes, and it opens the source | Yes, with the source's address as plain text | Yes, and it opens the source |
 | Disclosures before Android's permission prompts | No | Yes, on setup's and Home's cards, else in a dialog | No |
 | Daily count | On by default | Off until the user switches it on, on setup's last page or in Settings, first sent a day after that | Off by default |
 
@@ -171,6 +172,15 @@ shape these:
   reports, no repository or donation rows, and the Discord invite doesn't
   promise early builds. Settings › Storage and privacy links the privacy page
   (nectarlink.org/privacy).
+- **Where the source is, as text.** The
+  [app-store permission](../../LICENSES/APP-STORE-EXCEPTION.md) asks that people who
+  get the app from a store are told where its source is. The repository also has the
+  APKs and a donation link, so this build doesn't link it: Settings › Help and about ›
+  Licenses says `github.com/thtbee/nectarlink` as plain text (`SOURCE_ADDRESS`), and
+  nothing there can be tapped. The listing's description has to end with:
+
+  > NectarLink is free software under the GNU General Public License, version 3 or
+  > later. Its source code is at github.com/thtbee/nectarlink
 
 The fallbacks the review planned, in the order to use them: build the bundle
 without Assist on demand and Pause for banking apps
@@ -181,8 +191,9 @@ built yet); then a Play build without Elevated (not built yet).
 ## F-Droid
 
 **Paused for now:** there's no F-Droid listing yet, and CI doesn't build or check
-this flavour. Run `./gradlew assembleFdroidRelease` and
-`android/scripts/check-store-build.py fdroid` by hand before picking it up again.
+this flavour. Run `./gradlew assembleFdroidRelease`,
+`android/scripts/check-store-build.py fdroid` and
+`.github/scripts/check_android_notices.py` by hand before picking it up again.
 
 The F-Droid build is the GitHub build without its self-updater. Its recipe, as
 F-Droid's [fdroiddata](https://gitlab.com/fdroid/fdroiddata) repository takes it,
@@ -244,6 +255,10 @@ lint and builds the bundle without banking pause. The script checks:
 - the native libraries: `arm64-v8a` ones are there, and every 64-bit one has
   each LOAD segment aligned to 16 KB pages (`llvm-readelf -l`), as Play
   requires, and is stored on a 16 KB boundary in APKs.
+
+`.github/scripts/check_android_notices.py` then checks that each file carries the
+licenses of what it's made with, as CI and the release workflow do for the GitHub
+build.
 
 Pull requests and manual runs keep the files as the artifact
 `nectarlink-android-play` (the unsigned bundle, the one without banking pause,

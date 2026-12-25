@@ -616,6 +616,12 @@ internal fun HelpPage(env: SettingsEnv) {
             },
         )
         UpdateCheckRow(env.updater)
+        NavRow(
+            key = SettingRow.LICENSES.key,
+            title = stringResource(R.string.licenses_title),
+            hint = stringResource(R.string.licenses_hint),
+            onClick = { env.go(SettingsPage.Sub(SettingsSub.LICENSES)) },
+        )
     }
     UpdateRows(env.updater, stringResource(R.string.settings_group_updates))
     SettingsGroup(stringResource(R.string.community_title)) {

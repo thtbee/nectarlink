@@ -89,6 +89,14 @@
     <string name="settings_dynamic_color">Colores del fondo de pantalla</string>
     <string name="settings_dynamic_color_hint">Usa los colores de tu fondo de pantalla.</string>
     <string name="settings_about">Acerca de</string>
+    <string name="licenses_title">Licencias</string>
+    <string name="licenses_hint">Con qué está hecho NectarLink y bajo qué licencias.</string>
+    <string name="licenses_own">NectarLink es software libre. Puedes usarlo, compartirlo y modificarlo según la GNU General Public License, versión 3 o posterior.</string>
+    <string name="licenses_source">Código fuente</string>
+    <string name="licenses_group_assets">Fuentes e iconos</string>
+    <string name="licenses_group_libraries">Bibliotecas de Android</string>
+    <string name="licenses_group_crates">Bibliotecas de Rust</string>
+    <string name="licenses_failed">No se pudieron leer las licencias.</string>
     <string name="settings_notifications">Notificaciones</string>
     <string name="notifications_title">Mostrar notificaciones en tu PC</string>
     <string name="notifications_off">NectarLink necesita acceso a las notificaciones para mostrarlas en tu PC.</string>
