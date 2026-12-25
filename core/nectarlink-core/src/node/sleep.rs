@@ -79,6 +79,11 @@ impl State {
         let _ = self.sockets.set(netwatch::handles_of(&endpoint.bound_sockets()));
     }
 
+    /// The node starts as one that's suspended ([`NodeConfig::asleep`]).
+    pub(super) fn start_asleep(&self) {
+        self.suspended.store(true, std::sync::atomic::Ordering::Release);
+    }
+
     pub(super) fn is_suspended(&self) -> bool {
         self.suspended.load(std::sync::atomic::Ordering::Acquire)
     }
@@ -534,8 +539,10 @@ impl Node {
         }
         let turn = shared.sleep.next_turn();
         shared.sleep.suspended.store(true, std::sync::atomic::Ordering::Release);
+        // Before the dials are given up, which ends their connections without that reason:
+        // the other device may count one of them as a session already.
+        let handshakes = shared.close_all_handshakes();
         shared.restart_dials(false);
-        shared.close_all_handshakes();
 
         let closing = until.checked_sub(CLOSING_TIME.min(deadline / 2)).unwrap_or(until);
         tokio::select! {
@@ -562,7 +569,7 @@ impl Node {
         stop_lan_discovery(shared);
         shared.system_announcement_changed();
         shared.localsend.stop(shared);
-        if sessions > 0 {
+        if sessions + handshakes > 0 {
             tokio::time::sleep_until(until.min(tokio::time::Instant::now() + LAST_PACKET)).await;
         }
         let for_store = shared.clone();
@@ -592,6 +599,7 @@ impl Node {
             return;
         }
         let turn = shared.sleep.next_turn();
+        shared.leave_visits().await;
         shared.replace_sockets().await;
         // From here on dials and sessions work.
         let was_suspended = shared.sleep.suspended.swap(false, std::sync::atomic::Ordering::AcqRel);
@@ -719,6 +727,19 @@ impl Node {
 }
 
 impl Shared {
+    /// New sockets for a visit ([`Node::visit`]) of a node that's suspended, which it
+    /// stays. False for one that isn't.
+    pub(super) async fn wake_for_a_visit(self: &Arc<Self>) -> bool {
+        let _turn = self.sleep.turn.lock().await;
+        if self.cancel.is_cancelled() || !self.sleep.is_suspended() {
+            return false;
+        }
+        self.replace_sockets().await;
+        self.forget_own_networks();
+        self.endpoint.network_change().await;
+        true
+    }
+
     /// Whether the system announces this device and not this node.
     fn system_announces(&self) -> bool {
         self.sleeps_here() && !self.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)

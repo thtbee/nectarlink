@@ -81,7 +81,12 @@ pub(super) async fn bind_endpoint(
         // Hybrid post-quantum key exchange first (src/tls.rs).
         .crypto_provider(crate::tls::provider())
         .secret_key(secret)
-        .alpns(vec![ALPN_SESSION.to_vec(), ALPN_PAIR.to_vec(), nectarlink_protocol::ALPN_SEND.to_vec()])
+        .alpns(vec![
+            ALPN_SESSION.to_vec(),
+            ALPN_PAIR.to_vec(),
+            nectarlink_protocol::ALPN_SEND.to_vec(),
+            nectarlink_protocol::ALPN_VISIT.to_vec(),
+        ])
         .path_selector(Arc::new(path_choice.clone()))
         // Keep a relay transport even in LAN mode, so it can be enabled later.
         .relay_mode(RelayMode::Custom(relay_map))

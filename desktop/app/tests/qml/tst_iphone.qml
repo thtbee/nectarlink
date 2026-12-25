@@ -148,6 +148,7 @@ Item {
         }
 
         function init() {
+            IphoneBluetooth.reset()
             DeviceList.clear()
             DeviceList.revision += 1
             TransferList.clear()
@@ -256,6 +257,35 @@ Item {
             verify(find(page, "deviceOfflineActions").visible)
         }
 
+        // One with its doorbell set up is woken from Home, also when it has been
+        // away for a day.
+        function test_it_is_woken_from_home() {
+            add()
+            const page = make(homeComponent)
+            sleep()
+            verify(!find(page, "deviceAsleepActions").visible)
+            IphoneBluetooth.doorbells = { iphone: { set: true, status: "away", waking: false } }
+            IphoneBluetooth.revision++
+            verify(find(page, "deviceAsleepActions").visible)
+            compare(find(page, "removedNote").text, "Connects when you open NectarLink on your iPhone.")
+            IphoneBluetooth.doorbells = { iphone: { set: true, status: "near", waking: false } }
+            IphoneBluetooth.revision++
+            compare(find(page, "removedNote").text, "Wakes when you send it something.")
+            find(page, "wakeButton").clicked()
+            find(page, "wakeRingButton").clicked()
+            compare(IphoneBluetooth.calls, ["wake:iphone:false", "wake:iphone:true"])
+            IphoneBluetooth.doorbells = { iphone: { set: true, status: "near", waking: true } }
+            IphoneBluetooth.revision++
+            verify(find(page, "wakeButton").busy && !find(page, "wakeRingButton").enabled)
+
+            DeviceList.setProperty(0, "asleep", false)
+            DeviceList.revision += 1
+            verify(find(page, "deviceAsleepActions").visible && find(page, "deviceOfflineActions").visible)
+            DeviceList.setProperty(0, "reconnect", false)
+            DeviceList.revision += 1
+            verify(!find(page, "deviceAsleepActions").visible, "told to stay away")
+        }
+
         function test_disconnected_here_isnt_asleep() {
             add({ online: false, asleep: true, reconnect: false, path: "offline" })
             const page = make(homeComponent)
@@ -293,6 +323,32 @@ Item {
             verify(texts(page).indexOf("Not on iPhone yet") >= 0)
             PhoneCall.contacts = "[]"
             PhoneCall.logStatus = "ready"
+        }
+
+        // With a PC that can have them over Bluetooth, the pages say how.
+        function test_texts_and_calls_come_over_bluetooth() {
+            add()
+            const toSetUp = { state: "locked", action: "setUpBluetooth", target: "" }
+            setStates({ "iphone:messages.sms": toSetUp, "iphone:calls.log": toSetUp })
+            verify(Iphone.emptyPages("iphone").indexOf("messages") < 0, "it stays in the rail")
+            const messages = make(messagesComponent)
+            verify(texts(messages).indexOf("Your iPhone's texts, here too") >= 0)
+            verify(texts(messages).indexOf("Set up Bluetooth") >= 0)
+            PhoneCall.contacts = JSON.stringify([{ name: "Alice", numbers: [{ number: "+15550101", label: "Mobile" }], starred: false }])
+            const calls = make(callsComponent)
+            verify(find(calls, "contactsOnly").visible && find(calls, "callsBluetooth").visible)
+            verify(!find(calls, "dialer").visible)
+            // Set up: its calls are here, and still nothing here can dial.
+            setStates({ "iphone:messages.sms": { state: "partial", limit: "messages.limit.bluetooth" },
+                        "iphone:calls.log": { state: "partial", limit: "calls.limit.recent_bluetooth" } })
+            verify(!messages.needsBluetooth && messages.noPictures)
+            verify(!find(calls, "contactsOnly").visible && !find(calls, "callsBluetooth").visible)
+            verify(!find(calls, "dialer").visible)
+            // Calls go through this PC: now it dials.
+            setStates({ "iphone:calls.log": { state: "partial", limit: "calls.limit.recent_bluetooth" },
+                        "iphone:calls.dial": { state: "partial", limit: "calls.limit.hands_free" } })
+            verify(find(calls, "dialer").visible)
+            PhoneCall.contacts = "[]"
         }
 
         function test_pages_say_not_on_iphone_yet() {

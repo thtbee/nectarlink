@@ -63,7 +63,23 @@ impl Shared {
     }
 }
 
-struct ActivePeerQueueGuard {
+/// Holds a lane of `peer`'s queue while something but its own worker takes from it (a visit).
+/// `None` while it's worked on.
+pub(super) fn hold_lane(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    kind: crate::QueueKind,
+) -> Option<ActivePeerQueueGuard> {
+    use crate::store::QueueLane;
+    let lane = if kind.is_file_based() { QueueLane::Files } else { QueueLane::Messages };
+    lock(&shared.queue_active_peers).insert((peer, lane)).then(|| ActivePeerQueueGuard {
+        weak: Arc::downgrade(shared),
+        peer,
+        lane,
+    })
+}
+
+pub(super) struct ActivePeerQueueGuard {
     weak: Weak<Shared>,
     peer: DeviceId,
     lane: crate::store::QueueLane,
@@ -326,7 +342,7 @@ async fn run_peer_queue(
     }
 }
 
-async fn deliver_queued_rpc(
+pub(super) async fn deliver_queued_rpc(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
     item: &crate::QueueItem,

@@ -70,6 +70,11 @@
       "sent_by": ["pc/windows", "pc/linux"]
     },
     {
+      "id": "bridge.ios.calls",
+      "doc": "Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the keypad (`bridge.state`)",
+      "sent_by": ["pc/linux"]
+    },
+    {
       "id": "call.audio",
       "doc": "Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`)",
       "sent_by": ["phone/android"],
@@ -248,6 +253,11 @@
       "id": "diag.report",
       "doc": "Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share",
       "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "doorbell",
+      "doc": "Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`)",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "elevated.usb",

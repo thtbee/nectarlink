@@ -48,6 +48,10 @@ public enum CapabilityID {
     /// that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
     public static let bridgeIos = "bridge.ios"
 
+    /// Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and
+    /// the keypad (`bridge.state`). Sent by pc/linux.
+    public static let bridgeIosCalls = "bridge.ios.calls"
+
     /// Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`).
     /// Sent by phone/android. Needed by calls.audio: phone.
     public static let callAudio = "call.audio"
@@ -169,6 +173,10 @@ public enum CapabilityID {
     /// Answers `diag.ask` with its part of a problem report; shares its log only when its user taps
     /// Share. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
     public static let diagReport = "diag.report"
+
+    /// Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`). Sent by pc/windows,
+    /// pc/linux, pc/macos.
+    public static let doorbell = "doorbell"
 
     /// Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux,
     /// pc/macos.
@@ -650,6 +658,7 @@ public enum CapabilityID {
         beaconUuid,
         beaconWake,
         bridgeIos,
+        bridgeIosCalls,
         callAudio,
         callAudioApp,
         callAudioTest,
@@ -681,6 +690,7 @@ public enum CapabilityID {
         deviceRing,
         diagLink,
         diagReport,
+        doorbell,
         elevatedUsb,
         filesBrowse,
         filesTransfer,

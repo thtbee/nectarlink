@@ -75,6 +75,12 @@ impl Shared {
         if localsend_changed {
             self.emit(NodeEvent::LocalSendChanged);
         }
+        // Before 0.1.8 no pairing said which account on the computer it was for.
+        if let Some(account) = remote.account()
+            && let Err(e) = self.store.learn_account(&peer, account)
+        {
+            tracing::warn!(error = %e, "failed to store the peer's account");
+        }
         let remote_device = remote.device.sanitized();
         if let Err(e) = self.update_peer_info(&peer, &remote_device) {
             tracing::warn!(error = %e, "failed to update peer info");
@@ -185,6 +191,7 @@ impl Shared {
             shared.send_allows(&s).await;
             shared.tell_send_helper(&s).await;
             shared.send_bridge_state(&s).await;
+            shared.send_doorbell_end(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
             crate::beacon::send_key(&shared, &s).await;
             shared.send_proximity_hello(&s).await;
@@ -477,6 +484,10 @@ impl Shared {
             if refused == REMOVED_AFTER {
                 tracing::info!(peer = %peer.short(), "it removed this device: not dialing it any more");
                 self.emit(NodeEvent::RemovedByPeer { device: peer, removed: true });
+                // An iPhone's app has the key, not this store: it's told either way.
+                if self.sleeps_here() || self.doorbell_is_set(&peer) {
+                    self.forget_doorbell(&peer);
+                }
             }
         }
     }
@@ -532,11 +543,13 @@ impl Shared {
 
     /// Closes every session handshake under way: this node is shutting down, or its
     /// app is about to be stopped.
-    pub(in crate::node) fn close_all_handshakes(&self) {
+    /// Returns how many there were.
+    pub(in crate::node) fn close_all_handshakes(&self) -> usize {
         let running: Vec<_> = lock(&self.handshakes).drain().flat_map(|(_, conns)| conns).collect();
-        for conn in running {
+        for conn in &running {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), self.stopping_reason());
         }
+        running.len()
     }
 
     /// Verifies a newly connected USB tunnel by completing a QUIC TLS 1.3 handshake

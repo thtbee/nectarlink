@@ -237,6 +237,17 @@ impl Log {
         self.line(at, "pressed", app, &[("button", button), ("done", yes_no(done))]);
     }
 
+    /// Something of "Test texts" was tried.
+    pub fn tried(&mut self, at: i64, (what, how): &crate::trial::Tried) {
+        let how: Vec<(&str, &str)> = how.iter().map(|(name, value)| (*name, value.as_str())).collect();
+        self.line(at, what, "", &how);
+    }
+
+    /// The iPhone said by itself that a text came.
+    pub fn brought_news(&mut self, at: i64) {
+        self.line(at, "texts-news", "", &[]);
+    }
+
     /// Whether Phone Link runs, each time that changes.
     pub fn phone_link(&mut self, at: i64, runs: bool) {
         if self.phone_link.replace(runs) != Some(runs) {
@@ -416,6 +427,15 @@ mod tests {
         test.secs(1);
         assert!(!row(&test.log, "Anna").there);
         assert_eq!(test.log.rows.len(), 2, "one line each, however often it changed");
+    }
+
+    #[test]
+    fn a_trial_is_a_line_for_each_thing() {
+        let mut log = Log::default();
+        log.tried(START, &("texts-inbox", vec![("done", "yes".into()), ("count", "3".into())]));
+        log.brought_news(START);
+        assert!(log.counts().contains(",texts-inbox,,done=yes,count=3\n") && log.unsaved);
+        assert!(log.counts().contains(",texts-news,"));
     }
 
     #[test]

@@ -25,6 +25,26 @@ impl NectarlinkNode {
         self.run(async move { node.resume().await }).await;
     }
 
+    /// iOS woke the app because the PC `id` rang its doorbell: asks that PC what waits,
+    /// takes texts, links and small files, and returns within `within_ms`. What came is
+    /// told as always. The node stays asleep, and the PC shows it so. With the app open, or
+    /// once `resume` is called, it ends at once with `NectarlinkError.Declined`: the
+    /// session does the rest.
+    pub async fn visit(&self, id: String, within_ms: u32) -> Result<Visit> {
+        let pc = parse_id(&id)?;
+        let node = self.node.clone();
+        let within = Duration::from_millis(u64::from(within_ms));
+        let found = self.run(async move { node.visit(pc, within).await }).await?;
+        Ok(Visit {
+            received: found.received,
+            files: found.files,
+            bytes: found.bytes,
+            names: found.names,
+            ring: found.ring,
+            unlock: found.unlock,
+        })
+    }
+
     /// Bonjour found a NectarLink device (`_nectarlink._udp`), or something about it
     /// changed. `id` is the entry's instance name as it is, `addresses` its addresses
     /// as text (any that can't be used are skipped), and `name` its TXT record's
@@ -113,6 +133,22 @@ impl NectarlinkNode {
         let node = self.node.clone();
         self.run(async move { node.set_share_key(pc, key).await }).await?;
         Ok(())
+    }
+
+    /// Asks the PC `id`, which has to be connected, for a doorbell key and returns it:
+    /// 32 bytes for the app to keep, out of reach of other apps. The PC can be found over
+    /// Bluetooth for the next three minutes. `Unsupported` when it has none, `Denied`
+    /// while its Bluetooth is off.
+    pub async fn doorbell_setup(&self, id: String) -> Result<Vec<u8>> {
+        let (node, pc) = (self.node.clone(), parse_id(&id)?);
+        Ok(self.run(async move { node.doorbell_setup(pc).await }).await?.to_vec())
+    }
+
+    /// Ends the doorbell with the PC `id`; one that isn't connected hears it when it next
+    /// is. `Event::DoorbellEnded` follows.
+    pub async fn end_doorbell(&self, id: String) -> Result<()> {
+        let (node, pc) = (self.node.clone(), parse_id(&id)?);
+        Ok(self.run(async move { node.end_doorbell(pc).await }).await?)
     }
 
     /// How the PC `id`'s Bluetooth bridge to this iPhone stands, as it last said.

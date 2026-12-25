@@ -11,6 +11,8 @@ final class FilesScreensTests: XCTestCase {
     private func open(_ state: String, _ app: String = "connected", _ more: [String] = []) -> XCUIApplication {
         let phone = XCUIApplication()
         phone.launchArguments = ["-nl-ui-test", app, "-nl-files", state] + more
+        // Not whatever look the test before this one left.
+        if !more.contains("-nl-ui-look") { phone.launchArguments += ["-nl-ui-look", "bloom-light"] }
         phone.launch()
         return phone
     }

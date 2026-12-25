@@ -116,6 +116,7 @@ enum ScreenStates {
         case "sound": router.jump(to: .home, .sound(pc))
         case "recorder": router.jump(to: .home, .recorder(pc))
         case "webcam": router.jump(to: .home, .webcam(pc))
+        case "doorbell": router.jump(to: .settings, .doorbell(pc))
         case "desk": router.showsDesk = true
         case "watch": router.watch = WatchOffer(pc: pc, pcName: "Studio PC", player: "music", title: "A talk about bees")
         case "screen": router.viewer = ScreenRequest(pc: pc)

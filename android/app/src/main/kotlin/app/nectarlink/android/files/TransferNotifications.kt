@@ -171,6 +171,7 @@ internal object TransferNotifications {
             ""
         }
         val preparing = transfer.reading
+        val name = context.setApart(pcName)
         val text = when {
             status is TransferStatus.Paused -> context.getString(
                 R.string.transfer_paused_progress,
@@ -182,9 +183,9 @@ internal object TransferNotifications {
                 FileSizes.short(context, preparing.toLong()),
                 FileSizes.short(context, transfer.total.toLong()),
             )
-            status is TransferStatus.Waiting -> context.getString(R.string.transfer_waiting, pcName)
-            incoming -> listOf(context.getString(R.string.transfer_receiving, pcName), sizeProgress).filter { it.isNotEmpty() }.joinToString(" · ")
-            else -> listOf(context.getString(R.string.transfer_sending, pcName), sizeProgress).filter { it.isNotEmpty() }.joinToString(" · ")
+            status is TransferStatus.Waiting -> context.getString(R.string.transfer_waiting, name)
+            incoming -> listOf(context.getString(R.string.transfer_receiving, name), sizeProgress).filter { it.isNotEmpty() }.joinToString(" · ")
+            else -> listOf(context.getString(R.string.transfer_sending, name), sizeProgress).filter { it.isNotEmpty() }.joinToString(" · ")
         }
         val openApp = PendingIntent.getActivity(
             context,
@@ -265,7 +266,7 @@ internal object TransferNotifications {
             context, idOf(transfer), open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val from = pcName.ifEmpty { context.getString(R.string.your_pc) }
+        val from = context.setApart(pcName).ifEmpty { context.getString(R.string.your_pc) }
         val text = if (isApp) {
             context.getString(R.string.transfer_app_received_from, from)
         } else if (isHandoffDoc) {
@@ -394,7 +395,7 @@ internal object TransferNotifications {
 
     /** A send from the phone arrived: a quiet confirmation that clears itself. */
     private fun sent(context: Context, transfer: Transfer, pcName: String) {
-        val to = pcName.ifEmpty { context.getString(R.string.your_pc) }
+        val to = context.setApart(pcName).ifEmpty { context.getString(R.string.your_pc) }
         val notification = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title(context, transfer))
@@ -409,8 +410,8 @@ internal object TransferNotifications {
     private fun failed(context: Context, transfer: Transfer, pcName: String) {
         val reason = (transfer.status as? TransferStatus.Failed)?.reason
         val text = when (reason) {
-            "denied" -> context.getString(R.string.transfer_denied, pcName)
-            "unreachable" -> context.getString(R.string.transfer_unreachable, pcName)
+            "denied" -> context.getString(R.string.transfer_denied, context.setApart(pcName))
+            "unreachable" -> context.getString(R.string.transfer_unreachable, context.setApart(pcName))
             "noSpace" -> context.getString(R.string.transfer_no_space)
             "integrity" -> context.getString(R.string.transfer_failed_integrity)
             "shareAgain" -> context.getString(R.string.transfer_share_again)

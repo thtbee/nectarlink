@@ -221,6 +221,22 @@ missing.
 
 ### Fixed
 
+- A PC no longer stays out of reach after a network change on Windows
+  Windows 上网络变化后，电脑不会再一直连不上
+- Mirroring no longer crashes on a phone without Android's own screen sharing prompt
+  手机缺少系统屏幕共享提示时，投屏不再崩溃
+- Assistive apps that press a switch change the setting too
+  辅助应用按下开关时，设置现在也会保存
+- Persian texts put names and numbers where they belong
+  波斯语界面中的名称和数字现在显示在正确位置
+- An AI agent that can't use a phone's storage says which switch to turn on
+  AI 智能体无法使用手机存储时，会说明要打开哪个开关
+- The phone's pairing page goes on accepting a PC after Cancel or Try again
+  手机配对页取消或重试后，仍可接受电脑的配对
+- Two Windows accounts on one PC both stay paired with your phone
+  同一台电脑上的两个 Windows 账户可同时与手机配对
+- Nearby devices keep showing up on busy networks
+  网络繁忙时，附近的设备也能持续显示
 - The phone app speaks Indonesian when you pick it
   手机应用选择印尼语后可正常显示
 - Quitting works while the Shelf is open

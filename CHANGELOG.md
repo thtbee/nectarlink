@@ -391,6 +391,28 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A PC no longer stays out of reach after a network change on Windows.** When Windows was slow to
+  let NectarLink's network port go, no phone could connect until the app was restarted. It now takes
+  the port again as soon as it's free. Thanks to [@f-liva](https://github.com/f-liva) for the logs
+  ([#1715](https://github.com/thtbee/nectarlink/issues/1715)).
+- **Mirroring no longer crashes on a phone without Android's own screen sharing prompt.** NectarLink says
+  that it's missing or turned off ([#1711](https://github.com/thtbee/nectarlink/issues/1711)).
+- **Assistive apps that press a switch change the setting too.** In the PC app, the switch showed on and nothing
+  was saved. Toggling it, as most screen readers do, already worked.
+- **Persian texts put names and numbers where they belong.** A PC's name in a file transfer's notification could
+  end up in the wrong place, in Arabic too. The battery on device buttons, the number of devices, and
+  sizes and speeds are in Persian digits.
+- **An AI agent that can't use a phone's storage says which switch to turn on.** It named one that doesn't
+  exist. It's **Settings › Files › Show the phone in File Explorer** (**Finder** on a Mac, **the file manager**
+  on Linux), and the other switches go by their real names now too.
+- **The phone's pairing page goes on accepting a PC after Cancel or Try again.** It looked ready, but a PC that
+  picked the phone from its list was refused until you left the page and came back.
+- **Two Windows accounts on one PC both stay paired with your phone.** The phone took them for one PC that
+  was reinstalled, and dropped the older pairing when its app restarted. It tells them apart now, on Linux
+  and Mac too, and a PC you reinstall still takes its old place. Update both the PC and the phone, and let
+  the first account connect once before you pair the second.
+- **Nearby devices keep showing up on busy networks.** On Windows, the search for them could stop until
+  the network changed or you opened a list of nearby devices.
 - **The phone app speaks Indonesian when you pick it.** It stayed in English, because Android looked for
   the texts under another name.
 - **Quitting works while the Shelf is open.** NectarLink stayed running until the Shelf was closed.
@@ -660,7 +682,7 @@ change things that need a step from you, and its notes say so.
   ([#1631](https://github.com/thtbee/nectarlink/issues/1631)).
 - **The phone can move the PC's pointer again when every window is closed.** A program running as
   administrator without a window could hold the focus, and Windows then ignored the phone. NectarLink now
-  takes the focus back from it. Thanks to [@wsjohncai](https://github.com/wsjohncai) for reporting and
+  takes the focus back from it, within about a third of a second. Thanks to [@wsjohncai](https://github.com/wsjohncai) for reporting and
   testing it ([#1643](https://github.com/thtbee/nectarlink/issues/1643)).
 - **The PC app no longer crashes on Windows when a file picker opens a second time.** When
   Windows' file picker was still counted as open, Send files, Send a folder, Hand off, LocalSend
@@ -976,8 +998,8 @@ change things that need a step from you, and its notes say so.
   conversation. The phone now sends it to the number as the conversation writes it, when that is
   the same number. Thanks to [@army113](https://github.com/army113)
   ([#1616](https://github.com/thtbee/nectarlink/issues/1616)).
-- **Reduce motion also turns off the system's window animation,** so the Shelf and NectarLink's other
-  windows no longer move as they open or close on Windows and macOS. Thanks to
+- **Reduce motion also turns off the system's window animation,** so NectarLink's ordinary windows
+  no longer move as they open or close on Windows and macOS. The Shelf already stayed still. Thanks to
   [@jed84](https://github.com/jed84) for the report
   ([#1694](https://github.com/thtbee/nectarlink/issues/1694)).
 

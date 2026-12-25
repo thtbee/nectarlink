@@ -28,6 +28,7 @@ pub mod diag;
 mod diag_ask;
 #[cfg(target_os = "linux")]
 pub mod direct_network;
+pub mod doorbell;
 // Without the adb feature, what only a PC's side uses is left over.
 #[cfg_attr(not(feature = "adb"), allow(dead_code, unused_imports))]
 pub(crate) mod elevated_usb;
@@ -38,6 +39,7 @@ pub mod handoff;
 mod identity;
 pub mod input_drops;
 pub mod iphone_bridge;
+pub mod iphone_texts;
 mod link_test;
 pub mod linux_unlock;
 pub mod localsend;
@@ -237,7 +239,9 @@ pub use nectarlink_protocol::{
     },
     pairing::PairingUri,
 };
-pub use node::{DataRetentionCounts, LanAnnouncement, Node, PeerDiagnostics, PeerPermissions};
+pub use node::{
+    DataRetentionCounts, LanAnnouncement, Node, PeerDiagnostics, PeerPermissions, VISIT_BYTES, Visit,
+};
 pub use notifications::{
     CHAT_ID as NOTIFY_CHAT_ID, NotificationError, SAME_PICTURES as NOTIFY_SAME_PICTURES, SHOW as NOTIFY_SHOW,
 };

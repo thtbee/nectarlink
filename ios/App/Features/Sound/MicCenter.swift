@@ -24,6 +24,8 @@ final class MicCenter {
 
     private(set) var phase: Phase = .idle
     private(set) var since: Date?
+    /// The user said no to the microphone, now or once: only Settings can change it.
+    private(set) var isRefused = false
 
     /// The PC that hears it now.
     var pc: String? {
@@ -57,7 +59,6 @@ final class MicCenter {
     }
 
     static func askForMicrophone() async -> Bool { await AVAudioApplication.requestRecordPermission() }
-    static var isRefused: Bool { AVAudioApplication.shared.recordPermission == .denied }
 
     func attach(
         _ model: AppModel, ask: @escaping @MainActor (String) -> Void, askIsOver: @escaping @MainActor (String) -> Void,
@@ -84,8 +85,10 @@ final class MicCenter {
         round += 1
         let round = round
         phase = .starting(pc: pc)
+        isRefused = false
         guard await access() else {
             guard round == self.round else { return }
+            isRefused = true
             tell(pc)
             return end(pc, String(localized: "mic.no_access", defaultValue: "Allow the microphone to use it on \(name(pc))."))
         }

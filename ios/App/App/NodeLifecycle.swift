@@ -16,18 +16,22 @@ final class NodeLifecycle {
     struct Engine: Sendable {
         /// Starts a core whose events go to the bridge. Blocks: not called on the main thread.
         var start: @Sendable (EventBridge) async throws -> NectarlinkNode
+        /// The same for a core that starts asleep: iOS started the app without showing it.
+        var startAsleep: (@Sendable (EventBridge) async throws -> NectarlinkNode)?
         /// Puts the core's old keys out of the way. Blocks.
         var setKeyAside: @Sendable () throws -> Void
         /// Between two tries to start.
         var pause: Duration = .milliseconds(500)
     }
 
-    private enum Phase { case stopped, running, suspending, suspended }
+    private enum Phase { case stopped, running, suspending, suspended, visiting }
 
     /// An action from outside the app (a Control, a Shortcut) gets this long.
     static let outsideLimit = Duration.seconds(25)
     /// The longest a small send may hold up going to sleep.
     static let longestGoodbye = Duration.seconds(20)
+    /// iOS gives about ten seconds to an app that Bluetooth woke.
+    static let longestVisit = Duration.seconds(8)
     static let hadPCsKey = "hadPCs"
     static let connectedOnceKey = "connectedOnce"
 
@@ -41,6 +45,8 @@ final class NodeLifecycle {
     /// Called when the core just started or woke up, and before it goes to sleep.
     var onAwake: (@MainActor (NectarlinkNode) -> Void)?
     var onAsleep: (@MainActor () -> Void)?
+    /// A visit begins or ends: only looking around tells where a PC is that has moved.
+    var onVisit: (@MainActor (Bool) -> Void)?
     /// A transfer the user started goes on in the background: the core stays awake for it.
     var holdsNodeAwake: @MainActor () -> Bool = { false }
 
@@ -55,6 +61,8 @@ final class NodeLifecycle {
     private var lastRestart: ContinuousClock.Instant?
     private var settling: Task<Void, Never>?
     private var outsideTimer: Task<Void, Never>?
+    /// The PCs whose doorbell rang, and who waits for what they had.
+    private var visits: [(pc: String, done: CheckedContinuation<Result<Visit, any Error>, Never>)] = []
 
     init(model: AppModel, vault: KeyVault, engine: Engine, defaults: UserDefaults = .standard) {
         self.model = model
@@ -133,6 +141,19 @@ final class NodeLifecycle {
         settle()
     }
 
+    /// A PC rang its doorbell: takes what's small from it, with the core asleep. With the app
+    /// open, or opened meanwhile, it throws `NectarlinkError.Declined`: the PC is connected
+    /// then, or about to be.
+    func visit(_ pc: String) async throws -> Visit {
+        guard mayStart, !onScreen, !isWanted else { throw NectarlinkError.Declined }
+        time.begin()
+        blocked = false
+        return try await withCheckedContinuation { done in
+            visits.append((pc, done))
+            settle()
+        }.get()
+    }
+
     /// Restarts the core with new settings.
     func restart() {
         restartWanted = true
@@ -179,7 +200,8 @@ final class NodeLifecycle {
     private func settle() {
         if settling != nil {
             // Back while the core says goodbye: wake it now, not after the goodbye.
-            if phase == .suspending, isWanted, let node = model.node {
+            // The same in the middle of a visit, which that ends.
+            if phase == .suspending || phase == .visiting, isWanted, let node = model.node {
                 Task.detached { await node.resume() }
             }
             return
@@ -192,6 +214,10 @@ final class NodeLifecycle {
 
     private func settled() {
         settling = nil
+        // The core couldn't start, or the app is open.
+        let left = visits
+        visits = []
+        for visit in left { visit.done.resume(returning: .failure(NectarlinkError.Declined)) }
         if !onScreen { time.end() }
     }
 
@@ -211,13 +237,19 @@ final class NodeLifecycle {
         }
         switch phase {
         case .stopped:
-            guard isWanted, !blocked else { return false }
-            await start()
+            guard isWanted || !visits.isEmpty, !blocked else { return false }
+            await start(asleep: !isWanted)
         case .running, .suspending:
             guard !isWanted, let node = model.node else { return false }
             await sleep(node)
+        case .visiting: return false
         case .suspended:
-            guard isWanted, let node = model.node else { return false }
+            guard let node = model.node else { return false }
+            guard isWanted else {
+                guard !visits.isEmpty else { return false }
+                await visit(node, visits.removeFirst())
+                return true
+            }
             await node.resume()
             phase = .running
             onAwake?(node)
@@ -241,7 +273,21 @@ final class NodeLifecycle {
         }
     }
 
-    private func start() async {
+    private func visit(_ node: NectarlinkNode, _ next: (pc: String, done: CheckedContinuation<Result<Visit, any Error>, Never>)) async {
+        phase = .visiting
+        onVisit?(true)
+        let within = min(max(time.remaining - .seconds(2), .seconds(2)), Self.longestVisit)
+        do {
+            let found = try await node.visit(id: next.pc, withinMs: UInt32(clamping: within.milliseconds))
+            next.done.resume(returning: .success(found))
+        } catch {
+            next.done.resume(returning: .failure(error))
+        }
+        onVisit?(false)
+        phase = .suspended
+    }
+
+    private func start(asleep: Bool) async {
         model.setStatus(.starting)
         for attempt in 1...2 {
             var started: NectarlinkNode?
@@ -258,12 +304,14 @@ final class NodeLifecycle {
                 }
                 let engine = engine, bridge = model.bridge
                 bridge.hold()
-                let node = try await Task.detached { try await engine.start(bridge) }.value
+                let node = try await Task.detached {
+                    try await asleep ? (engine.startAsleep ?? engine.start)(bridge) : engine.start(bridge)
+                }.value
                 started = node
                 try await model.attach(node)
-                phase = .running
+                phase = asleep ? .suspended : .running
                 defaults.set(!model.pcs.isEmpty, forKey: Self.hadPCsKey)
-                onAwake?(node)
+                if !asleep { onAwake?(node) }
                 return
             } catch {
                 Self.log.error("start \(attempt) failed: \(String(describing: error), privacy: .private)")

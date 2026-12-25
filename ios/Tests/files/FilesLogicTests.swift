@@ -156,6 +156,7 @@ struct SendViewTests {
         #expect(view(nil).detail == "Waiting for Studio PC.")
         #expect(view(transfer(.waiting), reachable: false).note != nil)
         #expect(view(transfer(.waiting)).heading == "3 files" && view(nil).heading == "3 files", "nothing is being sent yet")
+        #expect(view(transfer(.waiting)).fraction == 0 && view(nil).fraction == 0, "and nothing moves")
         let done = view(transfer(.done(saved: []), done: 30))
         #expect(done.isDone && done.heading == "Sent to Studio PC")
         let failed = view(transfer(.failed(reason: "noSpace")))

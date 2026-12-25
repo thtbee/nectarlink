@@ -24,16 +24,17 @@ use std::{
         Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, POINT, RECT},
+        Foundation::{CloseHandle, FILETIME, HWND, LPARAM, POINT, RECT},
         Graphics::{
             Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute},
             Gdi::{MONITOR_DEFAULTTONULL, MonitorFromRect},
         },
+        System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
         UI::WindowsAndMessaging::{
             CreateWindowExW, DestroyWindow, DispatchMessageW, EnumWindows, FindWindowW, GetCursorPos,
             GetForegroundWindow, GetShellWindow, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible,
@@ -47,10 +48,15 @@ use windows::{
 use super::stuck_pointer::elevated;
 
 /// How often the front window is looked at while input comes.
-const LOOK_EVERY: Duration = Duration::from_millis(250);
+const LOOK_EVERY: Duration = Duration::from_millis(100);
 /// How long the same hidden window has the focus, and the pointer stays,
 /// before it counts: the focus passes through such windows for a moment.
-const FOR: Duration = Duration::from_secs(1);
+/// Four looks in a row.
+const FOR: Duration = Duration::from_millis(300);
+/// The same for a program that only just started: its window may be about to show.
+const FOR_NEW: Duration = Duration::from_secs(1);
+/// How long a program counts as only just started.
+const NEW: Duration = Duration::from_secs(10);
 /// Input that stopped for longer starts over.
 const PAUSE: Duration = Duration::from_secs(5);
 /// Three tries a minute.
@@ -69,6 +75,11 @@ struct Front {
     elevated: Option<bool>,
     /// The user can see another window of its program.
     program_shown: bool,
+}
+
+/// How long a hidden window of a program that old has to have the focus before it counts.
+fn wait_for(program_age: Option<Duration>) -> Duration {
+    if program_age.is_some_and(|age| age >= NEW) { FOR } else { FOR_NEW }
 }
 
 /// Whether the focus may be taken from `front`: it blocks this app's input,
@@ -98,8 +109,9 @@ impl Gate {
     }
 
     /// Input came while `blocker` had the focus (`None`: nothing hidden and
-    /// elevated does) and the pointer was `at`. True when a try is due.
-    fn look(&mut self, blocker: Option<isize>, at: Option<(i32, i32)>, now: Instant) -> bool {
+    /// elevated does) and the pointer was `at`. True when a try is due: it has been so
+    /// for `wait`.
+    fn look(&mut self, blocker: Option<isize>, at: Option<(i32, i32)>, wait: Duration, now: Instant) -> bool {
         let paused = self.looked.is_none_or(|last| now.saturating_duration_since(last) > PAUSE);
         self.looked = Some(now);
         let held = blocker.map(|window| (window, at));
@@ -109,7 +121,7 @@ impl Gate {
             self.since = Some(now);
             return false;
         }
-        let due = self.since.is_some_and(|since| now.saturating_duration_since(since) >= FOR)
+        let due = self.since.is_some_and(|since| now.saturating_duration_since(since) >= wait)
             && self.tried.is_none_or(|last| now.saturating_duration_since(last) >= TRY_EVERY);
         if due {
             self.tried = Some(now);
@@ -134,8 +146,9 @@ pub fn input_comes() {
     let mut at = POINT::default();
     // SAFETY: writes one POINT; the other is a plain query.
     let (at, front) = unsafe { (GetCursorPos(&mut at).ok().map(|()| (at.x, at.y)), GetForegroundWindow()) };
-    let blocker = blocks_unseen(look_at(front), super::elevated::is_elevated()).then_some(front.0 as isize);
-    let due = gate.look(blocker, at, now);
+    let blocker = blocks(front).then_some(front.0 as isize);
+    let wait = if blocker.is_some() { wait_for(program_age(front)) } else { FOR };
+    let due = gate.look(blocker, at, wait, now);
     drop(gate);
     if !due || TRYING.swap(true, Ordering::AcqRel) {
         return;
@@ -149,6 +162,29 @@ pub fn input_comes() {
     if started.is_err() {
         TRYING.store(false, Ordering::Release);
     }
+}
+
+/// Whether `hwnd` is a hidden administrator's window that blocks this app's input.
+fn blocks(hwnd: HWND) -> bool {
+    blocks_unseen(look_at(hwnd), super::elevated::is_elevated())
+}
+
+/// How long ago `hwnd`'s program started; `None` when it can't be told.
+fn program_age(hwnd: HWND) -> Option<Duration> {
+    let (mut started, mut other) = (FILETIME::default(), [FILETIME::default(); 3]);
+    let [exit, kernel, user] = &mut other;
+    // SAFETY: a process handle checked and closed here, and times written to locals.
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid_of(hwnd)).ok()?;
+        let read = GetProcessTimes(process, &mut started, exit, kernel, user);
+        let _ = CloseHandle(process);
+        read.ok()?;
+    }
+    // In 100 ns since 1601, which is this many seconds before 1970.
+    const TO_1970: u64 = 11_644_473_600;
+    let started = (u64::from(started.dwHighDateTime) << 32 | u64::from(started.dwLowDateTime)) / 10;
+    let started = Duration::from_micros(started).checked_sub(Duration::from_secs(TO_1970))?;
+    SystemTime::now().duration_since(UNIX_EPOCH).ok()?.checked_sub(started)
 }
 
 fn look_at(hwnd: HWND) -> Front {
@@ -233,9 +269,9 @@ fn give_back(blocker: HWND) -> Outcome {
     let attempts: [(&'static str, fn()); 3] =
         [("own_window", through_own_window), ("desktop", desktop_forward), ("taskbar", taskbar_forward)];
     for (name, attempt) in attempts {
-        // The user may have opened something meanwhile.
+        // The user may have opened something meanwhile, that program's window too.
         // SAFETY: a plain query.
-        if unsafe { GetForegroundWindow() } != blocker {
+        if unsafe { GetForegroundWindow() } != blocker || !blocks(blocker) {
             return Outcome::Moved;
         }
         attempt();

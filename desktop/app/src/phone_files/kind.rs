@@ -104,12 +104,12 @@ pub(crate) fn size_text(bytes: u64) -> String {
     const KB: f64 = 1024.0;
     let b = bytes as f64;
     if bytes < 1024 {
-        format!("{bytes} B")
+        crate::i18n::size(&bytes.to_string(), "B")
     } else if b < KB * KB {
-        format!("{} KB", ((b / KB).round() as u64).max(1))
+        crate::i18n::size(&((b / KB).round() as u64).max(1).to_string(), "KB")
     } else if b < KB * KB * KB {
-        format!("{:.1} MB", b / (KB * KB))
+        crate::i18n::size(&format!("{:.1}", b / (KB * KB)), "MB")
     } else {
-        format!("{:.1} GB", b / (KB * KB * KB))
+        crate::i18n::size(&format!("{:.1}", b / (KB * KB * KB)), "GB")
     }
 }

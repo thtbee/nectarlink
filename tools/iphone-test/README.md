@@ -74,6 +74,21 @@ Leave both on, in the same room. In the morning have one more message sent. Does
 Open Phone Link but don't set it up. Have 3 messages sent. Do all 3 arrive, and does the
 program stay Connected?
 
+## 6. Texts, contacts and calls (15 minutes)
+
+NectarLink may show these too one day. This finds out whether an iPhone gives them to a PC.
+
+1. On the iPhone: **Settings › Bluetooth**, the **ⓘ** next to the PC. Write down which switches
+   are there, word for word, and turn all of them on.
+2. Click **Test texts**. The iPhone may ask something: write down what, and allow it. After
+   at most a minute the program says yes or no for texts, contacts and recent calls.
+3. Within ten minutes have someone send you two texts. The program notes by itself whether the
+   iPhone said so.
+4. Click **Answer newest**, and say yes if it's the right person. Does the text arrive there?
+   Is it in Messages on the iPhone?
+5. One text was unread before and got marked: does the iPhone still show it as unread?
+6. Did sound move from the iPhone to the PC, or anything else change that you didn't want?
+
 ## The end
 
 Click **Save results** and send us `counts` and what you wrote down. To undo everything:

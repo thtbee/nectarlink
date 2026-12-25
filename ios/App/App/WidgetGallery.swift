@@ -40,8 +40,9 @@ struct WidgetGallery: View {
                         .frame(width: 338)
                         .clipShape(.rect(cornerRadius: 24, style: .continuous))
                 }
-                lock(172, 76) { PCWidgetView(entry: WidgetSamples.pc, family: .accessoryRectangular) }
-                lock(257, 26) { PCWidgetView(entry: WidgetSamples.pc, family: .accessoryInline) }
+                // iOS puts nothing behind these two: their words stand on the wallpaper.
+                PCWidgetView(entry: WidgetSamples.pc, family: .accessoryRectangular).frame(width: 172, height: 76).foregroundStyle(.white)
+                PCWidgetView(entry: WidgetSamples.pc, family: .accessoryInline).frame(width: 257, height: 26).foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 24)

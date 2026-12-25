@@ -939,7 +939,7 @@ pub(crate) async fn deliver_queued_files(
             pre_wait_paused = false;
             shared.emit(NodeEvent::Transfer(transfer.clone()));
         }
-        if !shared.has_network_session(&peer)
+        if !shared.carrier(&peer, &item.id).is_some_and(|s| !s.on_bluetooth())
             && let Kept::Lost(failure) = keep_for_later(shared, &item.id, &specs, &cancel, &peer).await
         {
             fail_waiting(shared, transfer, failure);
@@ -949,7 +949,7 @@ pub(crate) async fn deliver_queued_files(
         // queue (without hashing or marking `Sending`) until Wi-Fi or a cable
         // returns (#1220).
         let pre_wait = wait_for_network_path(
-            || shared.session(&peer).map(|s| (s.on_bluetooth(), s.cancel.clone())),
+            || shared.carrier(&peer, &item.id).map(|s| (s.on_bluetooth(), s.cancel.clone())),
             BluetoothWaitConfig {
                 poll_every: crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
                 expires_at_ms: item.expires_at,
@@ -1268,21 +1268,11 @@ pub(crate) async fn deliver_queued_files(
             break TransferState::Failed(TransferFailure::Interrupted);
         }
 
-        let Some(session) = shared.session(&peer) else {
+        let Some(session) = shared.carrier(&peer, &item.id) else {
             if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                 break TransferState::Cancelled;
             }
-            let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
-            let _ = shared.store.clear_send_queue_retry_delays(&peer);
-            shared.emit(NodeEvent::QueueChanged);
-            if reporter.transfer.state != TransferState::Waiting {
-                reporter.set(TransferState::Waiting);
-            }
-            shared.mark_transfer_idle(&item.id);
-            if let Kept::Lost(failure) = keep_for_later(shared, &item.id, &specs, &cancel, &peer).await {
-                fail_waiting(shared, reporter.transfer, failure);
-            }
-            return;
+            return leave_waiting(shared, &item.id, &specs, &cancel, reporter).await;
         };
 
         if session.on_bluetooth() {
@@ -1306,7 +1296,7 @@ pub(crate) async fn deliver_queued_files(
                 }
             }
             match wait_for_network_path(
-                || shared.session(&peer).map(|s| (s.on_bluetooth(), s.cancel.clone())),
+                || shared.carrier(&peer, &item.id).map(|s| (s.on_bluetooth(), s.cancel.clone())),
                 BluetoothWaitConfig {
                     poll_every: crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
                     expires_at_ms: current.expires_at,
@@ -1392,6 +1382,7 @@ pub(crate) async fn deliver_queued_files(
                 }
             }
             Attempt::Fatal(failure) => break TransferState::Failed(failure),
+            Attempt::Later => return leave_waiting(shared, &item.id, &specs, &cancel, reporter).await,
             Attempt::Retry => {
                 if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                     break TransferState::Cancelled;
@@ -1402,22 +1393,10 @@ pub(crate) async fn deliver_queued_files(
                 if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                     break TransferState::Cancelled;
                 }
-                let latest_session = shared.session(&peer);
+                let latest_session = shared.carrier(&peer, &item.id);
                 let peer_disconnected = !session.is_alive() || latest_session.is_none();
                 if peer_disconnected {
-                    let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
-                    let _ = shared.store.clear_send_queue_retry_delays(&peer);
-                    shared.emit(NodeEvent::QueueChanged);
-                    if reporter.transfer.state != TransferState::Waiting {
-                        reporter.set(TransferState::Waiting);
-                    }
-                    shared.mark_transfer_idle(&item.id);
-                    if let Kept::Lost(failure) =
-                        keep_for_later(shared, &item.id, &specs, &cancel, &peer).await
-                    {
-                        fail_waiting(shared, reporter.transfer, failure);
-                    }
-                    return;
+                    return leave_waiting(shared, &item.id, &specs, &cancel, reporter).await;
                 } else if latest_session.as_ref().is_some_and(|s| s.on_bluetooth()) {
                     // The link fell back to Bluetooth mid-transfer: don't burn
                     // retry attempts; let the top of the loop wait for Wi-Fi/cable.
@@ -1611,6 +1590,27 @@ async fn keep_for_later(
         () = tokio::time::sleep(WAIT_WITHOUT_COPY) => {
             if shared.open_sources.has(id) { kept } else { Kept::Open }
         }
+    }
+}
+
+/// Puts the queued transfer back to waiting until its device is there again.
+async fn leave_waiting(
+    shared: &Arc<Shared>,
+    id: &str,
+    specs: &[crate::QueuedFileSpec],
+    cancel: &CancellationToken,
+    mut reporter: Reporter,
+) {
+    let peer = reporter.transfer.device;
+    let _ = shared.store.mark_queue_retry_or_wait(id, 0, 0, None);
+    let _ = shared.store.clear_send_queue_retry_delays(&peer);
+    shared.emit(NodeEvent::QueueChanged);
+    if reporter.transfer.state != TransferState::Waiting {
+        reporter.set(TransferState::Waiting);
+    }
+    shared.mark_transfer_idle(id);
+    if let Kept::Lost(failure) = keep_for_later(shared, id, specs, cancel, &peer).await {
+        fail_waiting(shared, reporter.transfer, failure);
     }
 }
 
@@ -1835,6 +1835,8 @@ enum Attempt {
     Fatal(TransferFailure),
     /// The connection failed; try again once it's back.
     Retry,
+    /// Too much for an iPhone that only came by ([`crate::node::LATER`]): it waits for its app.
+    Later,
 }
 
 async fn send_until_done(
@@ -1883,7 +1885,7 @@ async fn send_until_done(
         // A Bluetooth link carries no streams: files wait for a network path
         // as they do for a device that's offline (#1220). Moving off Bluetooth
         // starts no new session, so that's looked at again now and then.
-        let session = reporter.shared.session(&peer);
+        let session = reporter.shared.carrier(&peer, &reporter.transfer.id);
         let on_bluetooth = session.as_ref().is_some_and(|s| s.on_bluetooth());
         let Some(session) = session.filter(|_| !on_bluetooth) else {
             if Instant::now() >= give_up_at {
@@ -1914,7 +1916,7 @@ async fn send_until_done(
                 }
             }
             Attempt::Fatal(failure) => return TransferState::Failed(failure),
-            Attempt::Retry => {
+            Attempt::Retry | Attempt::Later => {
                 // Got further: give the device a fresh window to come back. A
                 // device that keeps reconnecting without taking any bytes
                 // doesn't keep the transfer going forever.
@@ -1977,6 +1979,7 @@ async fn attempt(
             Ok(accept) if accept.have.len() == files.len() => accept.have,
             _ => return Attempt::Fatal(TransferFailure::Other("bad answer to the offer".into())),
         },
+        Reply::Envelope(env) if is_for_later(&env) => return Attempt::Later,
         Reply::Envelope(env) => return Attempt::Fatal(refusal(&env)),
         Reply::Cancelled => {
             let _ = send.reset(VarInt::from_u32(files::CANCELLED));
@@ -2120,6 +2123,10 @@ fn write_stopped_code(e: &nectarlink_protocol::ProtocolError) -> Option<VarInt> 
         Some(WriteError::Stopped(code)) => Some(*code),
         _ => None,
     }
+}
+
+fn is_for_later(env: &Envelope) -> bool {
+    matches!(env.body::<ErrorBody>(), Ok(ErrorBody { code: ErrorCode::Other(code), .. }) if code == crate::node::LATER)
 }
 
 fn refusal(env: &Envelope) -> TransferFailure {

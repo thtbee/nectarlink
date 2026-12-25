@@ -9,7 +9,7 @@ use std::{
         Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, AtomicIsize, Ordering},
     },
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use nectarlink_iphone_bt::{
@@ -19,7 +19,7 @@ use nectarlink_iphone_bt::{
     runner::{self, Handle, Out},
     session::{Act, ActError},
 };
-use nectarlink_iphone_radio::{Phone, SystemRadio, paired_phones};
+use nectarlink_iphone_radio::{Phone, SystemRadio, paired_phones, texts::Doors};
 use windows::{
     Win32::{
         Foundation::{CloseHandle, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM},
@@ -67,12 +67,17 @@ use windows::{
     core::{HSTRING, PCWSTR, PWSTR, w},
 };
 
-use crate::log::{self, About, Log, Row};
+use crate::{
+    log::{self, About, Log, Row},
+    trial::{self, Left},
+};
 
 /// Something changed: show it.
 const WM_CHANGED: u32 = WM_APP + 1;
 /// The paired phones are here.
 const WM_PHONES: u32 = WM_APP + 2;
+/// A trial of the texts is over.
+const WM_TRIED: u32 = WM_APP + 3;
 const TIMER: usize = 1;
 
 const ID_PHONES: usize = 101;
@@ -81,6 +86,12 @@ const ID_YES: usize = 103;
 const ID_NO: usize = 104;
 const ID_SAVE: usize = 105;
 const ID_LIST: usize = 106;
+const ID_TEXTS: usize = 107;
+const ID_ANSWER: usize = 108;
+
+/// How long the mailbox stays open after a trial, for the iPhone to say that a
+/// text came.
+const LISTENS_FOR: Duration = Duration::from_secs(10 * 60);
 
 /// What the bridge's thread and the window share.
 struct Shared {
@@ -88,11 +99,29 @@ struct Shared {
     phones: Mutex<Vec<Phone>>,
     window: AtomicIsize,
     posted: AtomicBool,
+    trial: Mutex<Trial>,
+    /// Where the iPhone says that a text came, from the first trial on.
+    doors: Mutex<Option<Doors>>,
+}
+
+/// "Test texts", going on or over.
+#[derive(Default)]
+struct Trial {
+    runs: bool,
+    /// What to say about it; taken when it's said.
+    words: Option<String>,
+    left: Left,
+    /// When the mailbox that's left is closed.
+    until: Option<Instant>,
 }
 
 impl Shared {
     fn log(&self) -> MutexGuard<'_, Log> {
         self.log.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn trial(&self) -> MutexGuard<'_, Trial> {
+        self.trial.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn phones(&self) -> MutexGuard<'_, Vec<Phone>> {
@@ -103,6 +132,20 @@ impl Shared {
         let window = HWND(self.window.load(Ordering::SeqCst) as *mut _);
         // SAFETY: a message to this program's own window, or to none.
         let _ = unsafe { PostMessageW(Some(window), message, WPARAM(0), LPARAM(0)) };
+    }
+
+    /// The way to the iPhone's texts. Windows can take a moment to open it.
+    fn reach(self: &Arc<Self>) -> Option<Box<dyn nectarlink_iphone_texts::Reach>> {
+        let mut doors = self.doors.lock().unwrap_or_else(|e| e.into_inner());
+        if doors.is_none() {
+            let shared = self.clone();
+            let news = Arc::new(move |_: Option<&str>| {
+                shared.log().brought_news(local_secs());
+                shared.changed();
+            });
+            *doors = Doors::open(news).ok();
+        }
+        doors.as_ref().map(Doors::reach)
     }
 
     /// Asks the window to show what changed, once until it did.
@@ -128,6 +171,8 @@ struct Ui {
     yes: HWND,
     no: HWND,
     save: HWND,
+    texts: HWND,
+    answer: HWND,
     /// The rows as the list has them.
     shown: Vec<Row>,
     fonts: Vec<HFONT>,
@@ -277,6 +322,8 @@ fn open() -> windows::core::Result<()> {
         let no = child(WC_BUTTONW, w!("Clear"), button, none, ID_NO)?;
         let counts = child(WC_STATICW, w!(""), 0, none, 0)?;
         let save = child(WC_BUTTONW, w!("Save results"), button, none, ID_SAVE)?;
+        let texts = child(WC_BUTTONW, w!("Test texts"), button, none, ID_TEXTS)?;
+        let answer = child(WC_BUTTONW, w!("Answer newest"), button, none, ID_ANSWER)?;
 
         let look = (LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER) as isize;
         SendMessageW(list, LVM_SETEXTENDEDLISTVIEWSTYLE, Some(WPARAM(look as usize)), Some(LPARAM(look)));
@@ -297,6 +344,8 @@ fn open() -> windows::core::Result<()> {
             phones: Mutex::default(),
             window: AtomicIsize::new(window.0 as isize),
             posted: AtomicBool::new(false),
+            trial: Mutex::default(),
+            doors: Mutex::default(),
         });
         UI.with(|cell| {
             *cell.borrow_mut() = Some(Ui {
@@ -313,6 +362,8 @@ fn open() -> windows::core::Result<()> {
                 yes,
                 no,
                 save,
+                texts,
+                answer,
                 shown: Vec::new(),
                 fonts: Vec::new(),
             });
@@ -354,8 +405,18 @@ impl Ui {
             large.lfHeight = large.lfHeight * 5 / 3;
             let large = CreateFontIndirectW(&large);
             self.fonts.extend([plain, large]);
-            let all =
-                [self.hint, self.counts, self.phones, self.again, self.list, self.yes, self.no, self.save];
+            let all = [
+                self.hint,
+                self.counts,
+                self.phones,
+                self.again,
+                self.list,
+                self.yes,
+                self.no,
+                self.save,
+                self.texts,
+                self.answer,
+            ];
             for (control, font) in all.map(|c| (c, plain)).into_iter().chain([(self.status, large)]) {
                 SendMessageW(control, WM_SETFONT, Some(WPARAM(font.0 as usize)), Some(LPARAM(1)));
             }
@@ -380,8 +441,11 @@ impl Ui {
             place(self.status, pad, px(12), inner, px(30));
             place(self.hint, pad, px(44), inner, px(36));
             let again = px(110);
-            place(self.phones, pad, px(86), inner - again - px(8), px(240));
-            place(self.again, width - pad - again, px(85), again, px(28));
+            let next = again + px(8);
+            place(self.phones, pad, px(86), inner - 3 * next, px(240));
+            place(self.again, width - pad - again - 2 * next, px(85), again, px(28));
+            place(self.texts, width - pad - again - next, px(85), again, px(28));
+            place(self.answer, width - pad - again, px(85), again, px(28));
             let list_top = px(124);
             let bottom = height - px(48);
             place(self.list, pad, list_top, inner, bottom - list_top);
@@ -499,6 +563,7 @@ impl Ui {
             self.write(n, cells.map(String::as_str), known.is_none());
         }
         self.shown = rows;
+        self.trial_buttons();
         if grew && self.chosen().is_none() && !self.shown.is_empty() {
             let last = WPARAM(self.shown.len() - 1);
             // SAFETY: this program's own list.
@@ -550,6 +615,82 @@ impl Ui {
         }
     }
 
+    /// "Test texts" and "Answer newest" can be pressed when they do something.
+    fn trial_buttons(&self) {
+        let trial = self.shared.trial();
+        let can_try = self.phone.is_some() && !trial.runs;
+        let can_answer = can_try && trial.left.mailbox.is_some() && trial.left.newest.is_some();
+        for (button, on) in [(self.texts, can_try), (self.answer, can_answer)] {
+            // SAFETY: this program's own button.
+            let _ = unsafe { EnableWindow(button, on) };
+        }
+    }
+
+    /// Tries the iPhone's texts, contacts and calls, off this thread.
+    fn try_texts(&self) {
+        let Some(address) = self.phone.clone() else { return };
+        if std::mem::replace(&mut self.shared.trial().runs, true) {
+            return;
+        }
+        self.trial_buttons();
+        let shared = self.shared.clone();
+        std::thread::spawn(move || {
+            let Some(mut reach) = shared.reach() else {
+                shared.trial().runs = false;
+                return shared.post(WM_TRIED);
+            };
+            // The one before is let go of first: the iPhone may have room for one.
+            let old = std::mem::take(&mut shared.trial().left);
+            if let Some(mailbox) = old.mailbox {
+                mailbox.close();
+            }
+            let mut all = Vec::new();
+            let left = trial::run(&mut *reach, &address, &mut |tried| {
+                shared.log().tried(local_secs(), &tried);
+                all.push(tried);
+            });
+            *shared.trial() = Trial {
+                runs: false,
+                words: Some(trial::words(&all)),
+                left,
+                until: Some(Instant::now() + LISTENS_FOR),
+            };
+            shared.post(WM_TRIED);
+        });
+    }
+
+    /// Answers the newest text, off this thread.
+    fn answer_newest(&self) {
+        let (mut mailbox, newest) = {
+            let mut trial = self.shared.trial();
+            let Some((_, number)) = trial.left.newest.clone() else { return };
+            let Some(mailbox) = trial.left.mailbox.take() else { return };
+            trial.runs = true;
+            (mailbox, number)
+        };
+        self.trial_buttons();
+        let shared = self.shared.clone();
+        std::thread::spawn(move || {
+            let tried = trial::answer(&mut mailbox, &newest);
+            shared.log().tried(local_secs(), &tried);
+            let done = tried.1.first().is_some_and(|(_, value)| value == "yes");
+            {
+                let mut trial = shared.trial();
+                trial.runs = false;
+                trial.left.mailbox = Some(mailbox);
+                trial.words = Some(
+                    if done {
+                        "The iPhone took the answer. Look at the iPhone: is it there, and did it arrive?"
+                    } else {
+                        "The iPhone didn't take the answer."
+                    }
+                    .into(),
+                );
+            }
+            shared.post(WM_TRIED);
+        });
+    }
+
     fn press(&self, action: Action) {
         let (Some(row), Some(bridge)) = (self.row(), &self.bridge) else { return };
         let word = if action == Action::Positive { &row.yes } else { &row.no };
@@ -574,6 +715,16 @@ impl Ui {
         }
         if self.shared.posted.load(Ordering::SeqCst) {
             self.show();
+        }
+        // Long enough for a text to come: the iPhone is let go of.
+        let over = {
+            let mut trial = self.shared.trial();
+            let over = !trial.runs && trial.until.is_some_and(|until| Instant::now() >= until);
+            if over { trial.left.mailbox.take() } else { None }
+        };
+        if let Some(mailbox) = over {
+            std::thread::spawn(move || mailbox.close());
+            self.trial_buttons();
         }
     }
 }
@@ -672,6 +823,15 @@ extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, lparam:
         WM_PHONES => {
             ui(Ui::phones_came);
         }
+        WM_TRIED => {
+            let words = ui(|ui| {
+                ui.show();
+                ui.shared.trial().words.take()
+            });
+            if let Some(words) = words.flatten() {
+                ask(Some(window), &words, MB_OK | MB_ICONINFORMATION);
+            }
+        }
         WM_TIMER => {
             ui(Ui::tick);
         }
@@ -697,6 +857,33 @@ extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, lparam:
                 }
                 ID_NO if code == 0 => {
                     ui(|ui| ui.press(Action::Negative));
+                }
+                ID_TEXTS if code == 0 => {
+                    let go = ask(
+                        Some(window),
+                        "This asks the iPhone once for its texts, contacts and recent calls, and marks the newest \
+                         unread text as read. Only how many there are goes into the results.\n\nIt can take a \
+                         minute, and the iPhone may ask you to allow it. Start?",
+                        MB_OKCANCEL | MB_ICONINFORMATION,
+                    );
+                    if go == IDOK.0 {
+                        ui(|ui| ui.try_texts());
+                    }
+                }
+                ID_ANSWER if code == 0 => {
+                    let who = ui(|ui| ui.shared.trial().left.newest.clone()).flatten();
+                    if let Some((name, _)) = who
+                        && ask(
+                            Some(window),
+                            &format!(
+                                "This sends a text from your iPhone to {name}:\n\n\"This is a test from my PC. No \
+                                 need to answer.\"\n\nYour provider may charge for it. Send it?"
+                            ),
+                            MB_YESNO | MB_ICONWARNING,
+                        ) == IDYES.0
+                    {
+                        ui(|ui| ui.answer_newest());
+                    }
                 }
                 ID_SAVE if code == 0 => {
                     save(window);

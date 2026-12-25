@@ -477,29 +477,34 @@ impl Shared {
             let photo = transfer::take_photo_transfer(peer, id);
             transfer::take_quiet_transfer(peer, id) || photo
         };
-        let paused = paused.or_else(|| {
-            asked_for.then(|| transfer::Transfer {
-                id: id.to_owned(),
-                device: peer,
-                direction: transfer::Direction::Incoming,
-                names: Vec::new(),
-                files: 0,
-                total: 0,
-                done: 0,
-                reading: None,
-                state: transfer::TransferState::Cancelled,
-                recording: false,
-                markers: Vec::new(),
-                open_on_arrival: false,
-                share_on_arrival: false,
-            })
-        });
+        let paused = paused.or_else(|| asked_for.then(|| cancelled_unseen(id, peer)));
         if !found_active_incoming {
             self.remove_incoming_staging_for(peer, id).await;
         }
         if let Some(mut t) = paused {
             t.state = transfer::TransferState::Cancelled;
             self.emit(NodeEvent::Transfer(t));
+        }
+    }
+
+    /// Photos this device asked for, under the ID it just learned and marked. If their cancel
+    /// was faster than that, it found nothing to end and told nobody: whoever asked is told now.
+    ///
+    /// Only one of the two does it: the cancel is noted before it looks for the mark, and the
+    /// mark is there before this looks for the cancel, so whoever takes the mark comes second.
+    pub(crate) fn tell_early_cancel(&self, id: &str, peer: DeviceId) {
+        if !self.is_transfer_cancelled(peer, id) {
+            return;
+        }
+        // Once a receive began, it reports its own end.
+        let begun = lock(&self.transfers).contains_key(id);
+        if begun || lock(&self.latest).has_transfer(id) {
+            return;
+        }
+        let photo = transfer::take_photo_transfer(peer, id);
+        if transfer::take_quiet_transfer(peer, id) || photo {
+            self.clear_incoming_target(peer, id);
+            self.emit(NodeEvent::Transfer(cancelled_unseen(id, peer)));
         }
     }
 
@@ -631,5 +636,24 @@ impl Shared {
         if map.get(id).is_some_and(|ctrl| ctrl.peer == peer) {
             map.remove(id);
         }
+    }
+}
+
+/// The end of a transfer that was asked for and never offered.
+fn cancelled_unseen(id: &str, peer: DeviceId) -> transfer::Transfer {
+    transfer::Transfer {
+        id: id.to_owned(),
+        device: peer,
+        direction: transfer::Direction::Incoming,
+        names: Vec::new(),
+        files: 0,
+        total: 0,
+        done: 0,
+        reading: None,
+        state: transfer::TransferState::Cancelled,
+        recording: false,
+        markers: Vec::new(),
+        open_on_arrival: false,
+        share_on_arrival: false,
     }
 }

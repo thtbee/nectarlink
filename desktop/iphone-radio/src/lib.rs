@@ -2,10 +2,14 @@
 //! Bluetooth on Windows and Linux for [`nectarlink_iphone_bt`]: a link to an
 //! iPhone this PC is paired with ([`SystemRadio`]), and pairing one
 //! ([`search`], [`pair`]). A Mac needs none of it: there, iPhones are looked
-//! after by the system itself.
+//! after by the system itself. The other way round, [`doorbell`] is a service
+//! of this PC's that iPhones connect to.
 
+pub mod calls;
+pub mod doorbell;
 #[cfg(target_os = "linux")]
 mod linux;
+pub mod texts;
 #[cfg(windows)]
 mod windows;
 

@@ -35,7 +35,7 @@ final class PCLine: DirectLine {
     }
 
     func stop() { sender.stop() }
-    func close() async { await sender.close() }
+    func close() async { await sender.disconnect() }
 
     private final class Progress: ShareProgress {
         private let tell: @Sendable (Double) -> Void

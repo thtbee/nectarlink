@@ -68,11 +68,11 @@ Item {
         case "requested":
             // Only LocalSend devices ask: the name is what the sender calls itself.
             return qsTr("Someone nearby called %1 wants to send this · %2. Not a paired device.")
-                .arg(item.deviceName.length > 0 ? item.deviceName : qsTr("Nearby device"))
+                .arg(Format.name(item.deviceName.length > 0 ? item.deviceName : qsTr("Nearby device")))
                 .arg(Format.bytes(total))
         case "waiting":
-            return item.incoming ? qsTr("Paused; continues when %1 is back").arg(item.deviceName)
-                                 : qsTr("Waiting for %1").arg(item.deviceName)
+            return item.incoming ? qsTr("Paused; continues when %1 is back").arg(Format.name(item.deviceName))
+                                 : qsTr("Waiting for %1").arg(Format.name(item.deviceName))
         case "preparing":
             // Every file is read once before the first byte goes.
             return qsTr("Preparing · %1 of %2").arg(Format.bytes(done)).arg(Format.bytes(total))
@@ -81,7 +81,7 @@ Item {
             const parts = [qsTr("%1 of %2").arg(Format.bytes(done)).arg(Format.bytes(total))]
             // Whose file it is comes first: two phones can send at once.
             if (item.deviceName.length > 0)
-                parts.unshift(item.incoming ? qsTr("From %1").arg(item.deviceName) : qsTr("To %1").arg(item.deviceName))
+                parts.unshift(item.incoming ? qsTr("From %1").arg(Format.name(item.deviceName)) : qsTr("To %1").arg(Format.name(item.deviceName)))
             if (left.length > 0)
                 parts.push(left)
             if (rate > 0)
@@ -91,15 +91,15 @@ Item {
         case "paused":
             return qsTr("Paused · %1 of %2").arg(Format.bytes(done)).arg(Format.bytes(total))
         case "done":
-            return item.incoming ? qsTr("From %1 · %2").arg(item.deviceName).arg(Format.bytes(total))
-                                 : qsTr("Sent to %1 · %2").arg(item.deviceName).arg(Format.bytes(total))
+            return item.incoming ? qsTr("From %1 · %2").arg(Format.name(item.deviceName)).arg(Format.bytes(total))
+                                 : qsTr("Sent to %1 · %2").arg(Format.name(item.deviceName)).arg(Format.bytes(total))
         case "cancelled":
             return qsTr("Cancelled")
         default:
             switch (reason) {
-            case "denied": return qsTr("%1 doesn't accept files from this PC").arg(item.deviceName)
-            case "unreachable": return qsTr("Couldn't reach %1").arg(item.deviceName)
-            case "noSpace": return qsTr("Not enough space on %1").arg(item.deviceName)
+            case "denied": return qsTr("%1 doesn't accept files from this PC").arg(Format.name(item.deviceName))
+            case "unreachable": return qsTr("Couldn't reach %1").arg(Format.name(item.deviceName))
+            case "noSpace": return qsTr("Not enough space on %1").arg(Format.name(item.deviceName))
             case "integrity": return qsTr("The file arrived damaged. Send it again.")
             default: return qsTr("Didn't go through")
             }

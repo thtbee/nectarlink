@@ -293,7 +293,8 @@ jobs:
           path: ${{ runner.temp }}/products.tar.zst
           if-no-files-found: error
           compression-level: 0
-          retention-days: 1
+          # A group that failed can be tried again alone for this long.
+          retention-days: 4
       # Not zipped again: the download is the file itself, ready to install.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: app_file
@@ -320,18 +321,18 @@ jobs:
           retention-days: 7
 
   # Every screen in every state, looked at and photographed. Each test opens the app
-  # anew, so four Macs share them (share-screen-tests.py) instead of one taking more
-  # than an hour. They run when a unit test failed too: the app is there.
+  # anew, so six Macs share them (share-screen-tests.py) instead of one taking hours.
+  # Each is done before the simulator gets slow (simulator.sh). They run when a unit test failed too: the app is there.
   screens:
     name: Screens (${{ matrix.share }})
     needs: [changes, app]
     if: ${{ !cancelled() && needs.app.outputs.built == 'true' }}
     runs-on: xcode-27
-    timeout-minutes: 55
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
-        share: [1, 2, 3, 4]
+        share: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -339,7 +340,8 @@ jobs:
           name: ios-test-products
           path: ${{ runner.temp }}
       - name: Test the screens
-        timeout-minutes: 40
+        # A group takes about 20. One lost app can cost another 20 before Xcode gives up on it.
+        timeout-minutes: 50
         env:
           OUT: ${{ runner.temp }}/ios
         run: |

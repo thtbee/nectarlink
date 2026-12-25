@@ -158,6 +158,22 @@ pub struct DiscoveredDevice {
     pub name: Option<String>,
 }
 
+/// What a visit to a PC that rang found (`NectarlinkNode::visit`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Visit {
+    /// Texts, links and files that came with it.
+    pub received: u32,
+    /// Files that still wait for the app to be opened, and their size together.
+    pub files: u32,
+    pub bytes: u64,
+    /// The names of the first of them.
+    pub names: Vec<String>,
+    /// The PC's user looks for this iPhone.
+    pub ring: bool,
+    /// The PC's lock screen waits for this iPhone.
+    pub unlock: bool,
+}
+
 /// An entry for the system to announce with Bonjour
 /// (`NectarlinkNode::bonjour_announcement`).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]

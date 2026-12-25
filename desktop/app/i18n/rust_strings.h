@@ -563,6 +563,9 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "adb isn't running"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "an hour ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "just now"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doorbell", "%1 isn't in Bluetooth range. Open NectarLink on it."), // desktop/app/src/doorbell/mod.rs
+    QT_TRANSLATE_NOOP("Doorbell", "%1 was called but didn't answer. Open NectarLink on it."), // desktop/app/src/doorbell/mod.rs
+    QT_TRANSLATE_NOOP("Doorbell", "The iPhone"), // desktop/app/src/doorbell/mod.rs
     QT_TRANSLATE_NOOP("Errors", "%1 is asleep. Open NectarLink on it and try again."), // desktop/app/src/sleepers.rs
     QT_TRANSLATE_NOOP("Errors", "%1 items already wait to be sent, and %2 is the most. Wait for them or cancel some before sending more."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "Something went wrong: %1"), // desktop/app/src/bridge/app/errors.rs
@@ -1071,6 +1074,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("SendTo", "%1 doesn't accept files from this PC."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 files"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 is asleep. Sends when you open NectarLink on it."), // desktop/app/src/sleepers.rs
+    QT_TRANSLATE_NOOP("SendTo", "%1 is asleep. Waking it to send."), // desktop/app/src/sleepers.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 is offline. Will send when it's back."), // desktop/app/src/bridge/app/toasts.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 is out of space."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 of %2"), // desktop/app/src/send_to.rs
@@ -1209,6 +1213,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Timeline", "Voice recording"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Timeline", "With %1"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Timeline", "device"), // desktop/app/src/bridge/timeline.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 B"), // desktop/app/src/i18n.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 GB"), // desktop/app/src/i18n.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 KB"), // desktop/app/src/i18n.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 MB"), // desktop/app/src/i18n.rs
+    QT_TRANSLATE_NOOP("TransferItem", "%1 TB"), // desktop/app/src/i18n.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 (+%2 more)"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 and %2 more"), // desktop/app/src/bridge/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 files"), // desktop/app/src/transfers.rs

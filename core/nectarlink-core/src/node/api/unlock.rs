@@ -23,10 +23,11 @@ impl Node {
 
     /// Phone side: asks the paired PC to start a fresh biometric prompt. A Linux
     /// PC takes it while its lock screen waits for the phone
-    /// ([`crate::linux_unlock::FROM_PHONE`]).
+    /// ([`crate::linux_unlock::FROM_PHONE`]). `PcUnlockRefused` says why not, also once
+    /// a Linux PC doesn't offer it any more because unlocking is off there.
     pub async fn unlock_from_phone(&self, pc: DeviceId) -> Result<()> {
         let session = self.connected(&pc)?;
-        if self.shared.offers(&pc, crate::linux_unlock::FROM_PHONE)? {
+        if self.shared.offers(&pc, crate::linux_unlock::PC)? {
             return crate::linux_unlock::request_from_phone(&self.shared, &session).await;
         }
         crate::unlock::request_from_phone(&self.shared, &session).await

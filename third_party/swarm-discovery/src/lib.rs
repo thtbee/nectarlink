@@ -6,6 +6,8 @@ mod guardian;
 #[doc(hidden)]
 pub mod heard;
 #[doc(hidden)]
+pub mod reading;
+#[doc(hidden)]
 pub mod receiver;
 mod sender;
 mod socket;

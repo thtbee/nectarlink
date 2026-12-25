@@ -248,7 +248,7 @@ Item {
                                         id: navBadgeTxt
                                         anchors.centerIn: parent
                                         role: "caption"
-                                        text: String(DeviceList.count)
+                                        text: Format.digits(DeviceList.count)
                                         color: navItem.selected ? navItem.fg : Theme.surfaceContentVariant
                                     }
                                 }

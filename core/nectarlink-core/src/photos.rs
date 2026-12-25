@@ -234,16 +234,29 @@ async fn fetch_inner(
     if !nectarlink_protocol::messages::is_valid_transfer_id(&transfer) {
         return Err(Error::Protocol("invalid transfer id".into()));
     }
-    if let Some(dir) = save_to {
-        shared.set_incoming_save_to(session.peer, &transfer, dir);
-    }
+    expect_transfer(shared, session.peer, &transfer, quiet, save_to);
     drop(_pending_target);
-    if quiet {
-        crate::transfer::mark_quiet_transfer(shared, session.peer, &transfer);
-    } else {
-        crate::transfer::mark_photo_transfer(shared, session.peer, &transfer);
-    }
     Ok(transfer)
+}
+
+/// Notes what the transfer `id` is for that `peer` just said brings the photos. Its
+/// offer and its cancel come on their own, and can be here before this.
+pub(crate) fn expect_transfer(
+    shared: &Shared,
+    peer: DeviceId,
+    id: &str,
+    quiet: bool,
+    save_to: Option<std::path::PathBuf>,
+) {
+    if let Some(dir) = save_to {
+        shared.set_incoming_save_to(peer, id, dir);
+    }
+    if quiet {
+        crate::transfer::mark_quiet_transfer(shared, peer, id);
+    } else {
+        crate::transfer::mark_photo_transfer(shared, peer, id);
+    }
+    shared.tell_early_cancel(id, peer);
 }
 
 // ---- How the PC's backup is going ----

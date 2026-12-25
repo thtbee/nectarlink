@@ -50,6 +50,8 @@ const NOTE_WITHIN: Duration = Duration::from_secs(20);
 const MAX_ADDRS: usize = 8;
 /// How long a stream has to say what it brings.
 const HEADER_WITHIN: Duration = Duration::from_secs(10);
+/// How long an answer has to leave: whoever takes none of it mustn't hold anything up.
+const ANSWER_WITHIN: Duration = Duration::from_secs(2);
 /// How often a connection's key is looked up besides for each stream, and how long it may
 /// bring nothing.
 const LOOK_AGAIN: Duration = Duration::from_secs(30);
@@ -74,9 +76,12 @@ pub(crate) struct State {
     grants: Mutex<HashMap<DeviceId, Grant>>,
     /// The one connection each key may have.
     connections: Mutex<HashMap<DeviceId, Connection>>,
-    /// Texts and links that carry an ID are taken one after another, so that the same one
-    /// from the share sheet and from its app is taken once.
-    one_at_a_time: tokio::sync::Mutex<()>,
+    /// The texts and links of each device that carry an ID are taken one after another, so
+    /// that the same one from the share sheet and from its app is taken once.
+    turns: Mutex<HashMap<DeviceId, Arc<tokio::sync::Mutex<()>>>>,
+    /// On an iPhone: one word at a time to each PC about its key, or an older one could
+    /// arrive last.
+    telling: Mutex<HashMap<DeviceId, Arc<tokio::sync::Mutex<()>>>>,
     /// When each device's last texts and links came from its share sheet.
     notes: Mutex<HashMap<DeviceId, VecDeque<Instant>>>,
 }
@@ -124,12 +129,15 @@ impl Shared {
     /// anyone on the network can ask.
     fn send_helper_of(&self, key: &DeviceId) -> Option<DeviceId> {
         let grant = *lock(&self.send_helpers.grants).get(key)?;
-        let known = holds(grant.renewed, crate::now_unix()) && self.store.is_paired(&grant.peer).ok()?;
+        // A device may have been paired since whose own key this is: it has its session.
+        let known = holds(grant.renewed, crate::now_unix())
+            && self.store.is_paired(&grant.peer).ok()?
+            && !self.store.is_paired(key).ok()?;
         (known && self.we_offer(CAP) && self.reconnects(&grant.peer)).then_some(grant.peer)
     }
 
     /// `peer`'s app gives its share sheet `key`.
-    fn set_send_helper(&self, peer: DeviceId, key: DeviceId) -> std::result::Result<(), Envelope> {
+    pub(crate) fn set_send_helper(&self, peer: DeviceId, key: DeviceId) -> std::result::Result<(), Envelope> {
         let refuse = |why| Err(Envelope::error(ErrorCode::Denied, why));
         // Another device's own key would let that device in here as this one.
         if key == self.id || crate::public_key(&key).is_err() || self.store.is_paired(&key).unwrap_or(true) {
@@ -138,6 +146,9 @@ impl Shared {
         let now = crate::now_unix();
         let replaced = {
             let mut grants = lock(&self.send_helpers.grants);
+            // One that isn't paired any more has no claim: it can be this same device from
+            // before it was installed again.
+            grants.retain(|_, grant| self.store.is_paired(&grant.peer).unwrap_or(true));
             if grants.get(&key).is_some_and(|grant| grant.peer != peer) {
                 return refuse("not a key for this");
             }
@@ -184,12 +195,26 @@ impl Shared {
         }
     }
 
+    /// Closes the connections of share sheets that aren't allowed any more, now that a switch
+    /// changed: "USB only", or "Stop reconnecting" for their device.
+    pub(crate) fn recheck_send_helpers(&self) {
+        let connections: Vec<_> =
+            lock(&self.send_helpers.connections).iter().map(|(key, conn)| (*key, conn.clone())).collect();
+        for (key, conn) in connections {
+            let allowed =
+                self.send_helper_of(&key).is_some_and(|peer| self.is_connection_of_allowed(peer, &conn));
+            if !allowed {
+                conn.close(VarInt::from_u32(CLOSE_NORMAL), NOT_HERE);
+            }
+        }
+    }
+
     /// Whether `conn` runs straight over a network this device is on: never a relay, the
     /// internet or a tailnet, whatever is allowed for sessions.
     async fn is_on_this_network(&self, peer: &DeviceId, conn: &Connection) -> bool {
         let direct = || {
             // "USB only" and the like count here too.
-            if !self.is_connection_allowed(conn) {
+            if !self.is_connection_of_allowed(*peer, conn) {
                 return false;
             }
             let paths = conn.paths();
@@ -243,7 +268,9 @@ impl ProtocolHandler for SendProtocol {
         // Before anything else is done for it.
         let Some(peer) = shared.send_helper_of(&key) else {
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNKNOWN);
-            return Err(AcceptError::from_err(Error::NotPaired));
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         };
         if !shared.is_on_this_network(&peer, &conn).await {
             tracing::debug!(peer = %peer.short(), "refusing a share sheet that isn't on this network");
@@ -279,12 +306,17 @@ async fn serve(shared: &Arc<Shared>, conn: &Connection, key: DeviceId, peer: Dev
             conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), GONE);
             return;
         }
+        // A connection can move to another path while it lasts.
+        if !shared.is_on_this_network(&peer, conn).await {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), NOT_HERE);
+            return;
+        }
         match streams {
             Ok(Ok((mut send, recv))) => match room.clone().try_acquire_owned() {
                 Ok(permit) => {
                     let shared = shared.clone();
                     tokio::spawn(async move {
-                        take(&shared, peer, send, recv).await;
+                        take(&shared, key, peer, send, recv).await;
                         drop(permit);
                     });
                 }
@@ -301,7 +333,13 @@ async fn serve(shared: &Arc<Shared>, conn: &Connection, key: DeviceId, peer: Dev
 }
 
 /// Takes one thing `peer`'s share sheet hands over.
-async fn take(shared: &Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
+async fn take(
+    shared: &Arc<Shared>,
+    key: DeviceId,
+    peer: DeviceId,
+    mut send: SendStream,
+    mut recv: RecvStream,
+) {
     let header = async {
         let bytes = read_frame(&mut recv).await.ok()??;
         Envelope::from_cbor(&bytes).ok()?.expect_body::<StreamHeader>(types::STREAM).ok()
@@ -313,7 +351,7 @@ async fn take(shared: &Arc<Shared>, peer: DeviceId, mut send: SendStream, mut re
     if is(files::SERVICE, files::OP_SEND, files::VERSION) {
         crate::transfer::receive_shared(shared.clone(), peer, send, recv).await;
     } else if is(send_helper::SERVICE, send_helper::OP_NOTE, send_helper::VERSION) {
-        answer_note(shared, peer, send, recv, true).await;
+        answer_note(shared, peer, send, recv, Some(key)).await;
     } else {
         refuse(&mut send, ErrorCode::Unsupported, "not taken from a share sheet").await;
     }
@@ -330,21 +368,29 @@ pub(crate) async fn receive_note(
     if !shared.we_offer(CAP) {
         return refuse(&mut send, ErrorCode::Unsupported, "not taken here").await;
     }
-    answer_note(shared, peer, send, recv, false).await;
+    answer_note(shared, peer, send, recv, None).await;
 }
 
+/// `key` is the share sheet's, or `None` from the app's session.
 async fn answer_note(
     shared: &Arc<Shared>,
     peer: DeviceId,
     mut send: SendStream,
     mut recv: RecvStream,
-    from_share_sheet: bool,
+    key: Option<DeviceId>,
 ) {
-    let reply = take_note(shared, peer, &mut recv, from_share_sheet).await;
-    let _ = write_frame(&mut send, &reply.to_cbor()).await;
-    let _ = send.finish();
+    let reply = take_note(shared, peer, &mut recv, key).await;
+    say(&mut send, &reply).await;
     // Let the answer reach the other side before the stream goes.
-    let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
+    let _ = tokio::time::timeout(ANSWER_WITHIN, send.stopped()).await;
+}
+
+/// The last word on a stream. One that isn't taken in time is given up, with the stream.
+async fn say(send: &mut SendStream, reply: &Envelope) {
+    match tokio::time::timeout(ANSWER_WITHIN, write_frame(send, &reply.to_cbor())).await {
+        Ok(_) => drop(send.finish()),
+        Err(_) => drop(send.reset(VarInt::from_u32(CLOSE_NORMAL))),
+    }
 }
 
 /// Takes a text for the clipboard or a link to open, once, as from the device's session.
@@ -352,7 +398,7 @@ async fn take_note(
     shared: &Arc<Shared>,
     peer: DeviceId,
     recv: &mut RecvStream,
-    from_share_sheet: bool,
+    key: Option<DeviceId>,
 ) -> Envelope {
     let both = async {
         let mut next = async || Envelope::from_cbor(&read_frame(recv).await.ok()??).ok();
@@ -367,29 +413,38 @@ async fn take_note(
     if !matches!(env.t.as_str(), types::CLIP_SET | types::LINK_OPEN) {
         return Envelope::error(ErrorCode::Unsupported, "only a text or a link");
     }
-    let _turn = shared.send_helpers.one_at_a_time.lock().await;
+    // Its own, so that one device's slow links hold up nobody else's.
+    let turns = lock(&shared.send_helpers.turns).entry(peer).or_default().clone();
+    let _turn = turns.lock().await;
+    // Its key or its pairing can have gone while it waited.
+    let still_may = || match key {
+        Some(key) => shared.send_helper_of(&key) == Some(peer),
+        None => shared.store.is_paired(&peer).unwrap_or(false),
+    };
+    let gone = || Envelope::error(ErrorCode::Unpaired, "taken away");
+    if !still_may() {
+        return gone();
+    }
     // Kept beside the finished transfers, whose IDs have no `/`.
     let kept_as = format!("note/{}", note.id);
     if shared.store.is_transfer_finished(&peer, &kept_as).unwrap_or(false) {
         tracing::debug!(peer = %peer.short(), t = %env.t, "taken before");
         return Envelope::empty(types::OK);
     }
-    if from_share_sheet
-        && !may_note(lock(&shared.send_helpers.notes).entry(peer).or_default(), Instant::now())
-    {
+    if key.is_some() && !may_note(lock(&shared.send_helpers.notes).entry(peer).or_default(), Instant::now()) {
         return Envelope::error(ErrorCode::Busy, "too many at once");
     }
     let reply = if env.t == types::CLIP_SET {
         crate::clipboard::take_text(shared, peer, &env).await
     } else {
-        crate::actions::open_sent_link(shared, peer, &env).await
+        crate::actions::open_sent_link(shared, peer, &env, still_may).await.unwrap_or_else(gone)
     };
     if reply.t == types::OK
         && let Err(e) = shared.store.record_finished_transfer(&peer, &kept_as, crate::now_unix())
     {
         tracing::warn!(error = %e, "can't note a text or link that was taken");
     }
-    if from_share_sheet {
+    if key.is_some() {
         tracing::info!(peer = %peer.short(), t = %env.t, state = %reply.t, via = VIA, "taken from a share sheet");
     }
     reply
@@ -431,8 +486,7 @@ fn link_note(url: &str, title: Option<&str>) -> Result<Envelope> {
 pub(crate) const VIA: &str = "share_sheet";
 
 async fn refuse(send: &mut SendStream, code: ErrorCode, why: &str) {
-    let _ = write_frame(send, &Envelope::error(code, why).to_cbor()).await;
-    let _ = send.finish();
+    say(send, &Envelope::error(code, why)).await;
 }
 
 // ---- The iPhone's app ----
@@ -492,6 +546,9 @@ impl Shared {
         if !self.offers(&pc, CAP).unwrap_or(false) {
             return;
         }
+        let telling = lock(&self.send_helpers.telling).entry(pc).or_default().clone();
+        let _turn = telling.lock().await;
+        // Read only now: whatever changed while this waited is what the PC has to hear.
         let env = match self.store.own_send_helper(&pc) {
             Ok(Some(Some(key))) => Envelope::new(types::SEND_HELPER_SET, &SendHelperSet { key: key.0 }),
             Ok(Some(None)) => Ok(Envelope::empty(types::SEND_HELPER_CLEAR)),
@@ -502,6 +559,8 @@ impl Shared {
             }
         };
         let Ok(env) = env else { return };
+        #[cfg(feature = "test-support")]
+        self.holds.pass("share_key.read").await;
         let clears = env.t == types::SEND_HELPER_CLEAR;
         let told = match session.request(env, REQUEST_TIMEOUT).await {
             Ok(reply) => reply.expect(types::OK).map_err(Error::from),
@@ -509,6 +568,8 @@ impl Shared {
         };
         match told {
             Ok(()) if clears => {
+                #[cfg(feature = "test-support")]
+                self.holds.pass("share_key.cleared").await;
                 if let Err(e) = self.store.forget_own_send_helper(&pc) {
                     tracing::debug!(error = %e, "can't note that a PC dropped a key");
                 }

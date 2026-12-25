@@ -18,6 +18,7 @@ struct NectarLinkApp: App {
                         .environment(services.model)
                         .environment(services.router)
                         .environment(services.pairing)
+                        .environment(services.doorbell)
                         .nlTheme(services.model.appearance)
                         .id(ObjectIdentifier(services))
                 }
@@ -113,6 +114,8 @@ final class Stage {
     /// What has to run as the app starts, whether there's a screen or not.
     private func begin(_ services: AppServices) {
         services.model.notifier.activate()
+        // Now, not with the first screen: there may never be one, when a PC's doorbell started this.
+        services.doorbell.activate()
     }
 
     #if DEBUG

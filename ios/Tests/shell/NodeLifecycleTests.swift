@@ -40,6 +40,19 @@ final class FakeNode: NectarlinkNode, @unchecked Sendable {
     }
 
     override func shutdown() async { note("shutdown") }
+
+    /// What a visit finds, and whether it takes until `resume`.
+    nonisolated(unsafe) var found: Result<Visit, NectarlinkError> = .failure(.Offline)
+    nonisolated(unsafe) var slowVisit = false
+
+    override func visit(id: String, withinMs: UInt32) async throws -> Visit {
+        note("visit \(id)")
+        if slowVisit {
+            for await _ in goodbye.stream { break }
+            throw NectarlinkError.Declined
+        }
+        return try found.get()
+    }
 }
 
 @MainActor

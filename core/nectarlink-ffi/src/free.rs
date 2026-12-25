@@ -356,6 +356,22 @@ pub struct TimelineFileDetail {
     pub localsend: bool,
 }
 
+/// The counter of a doorbell ring over Bluetooth, when it was made with `key` and is
+/// newer than `last`, the counter of the last one taken; none otherwise. Needs no node:
+/// iOS can wake the app before there is one.
+#[uniffi::export]
+pub fn doorbell_check_ring(key: Vec<u8>, last: u64, ring: Vec<u8>) -> Option<u64> {
+    core::doorbell::check_ring(&key.try_into().ok()?, last, &ring)
+}
+
+/// What to write to a PC's doorbell after each connection, or none when `key` isn't 32
+/// bytes. `counter` is the last one used plus one, or the time in Unix milliseconds if
+/// that's more.
+#[uniffi::export]
+pub fn doorbell_hello(key: Vec<u8>, counter: u64) -> Option<Vec<u8>> {
+    Some(core::doorbell::hello(&key.try_into().ok()?, counter).to_vec())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

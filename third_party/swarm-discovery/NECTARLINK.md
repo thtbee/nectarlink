@@ -1,8 +1,8 @@
 # swarm-discovery, patched
 
 This is [swarm-discovery](https://crates.io/crates/swarm-discovery) 0.6.6 by Roland Kuhn
-(Apache-2.0, see `LICENSE-APACHE`), the mDNS under `iroh-mdns-address-lookup`, with one
-change, marked "NectarLink patch" in the code. Its tests and examples, and what only they
+(Apache-2.0, see `LICENSE-APACHE`), the mDNS under `iroh-mdns-address-lookup`, with three
+changes, marked "NectarLink patch" in the code. Its tests and examples, and what only they
 need, are left out.
 
 ## Reading what a system's own DNS-SD service announces
@@ -38,16 +38,33 @@ answers, and PCs and Android phones would find each other later or not at all.
 So `heard.rs` keeps them apart. They aren't in the swarm's size, don't count as answers,
 and hold for as long as they say themselves (two minutes at most) instead of for a number
 of the swarm's rounds. At most 256 are kept, and at most 8 taken from one packet.
-The swarm's own members are kept up to 4,096, which upstream doesn't limit.
+The swarm's own members are kept up to 4,096, which upstream doesn't limit. Of any more is
+told each time they're heard, but not when they're gone.
+
+## Reading goes on after an error
+
+Upstream reads into 1,472 bytes, and the first error from a socket ends the receiver, and
+with it everything: the other receivers and the sender. On a busy network that happens on
+Windows, which has errors for single packets:
+
+- a packet larger than the room for it (WSAEMSGSIZE; Linux and macOS hand over its start);
+- a packet sent from the socket that couldn't be delivered (WSAECONNRESET, WSAENETRESET).
+
+`reading.rs` has room for the 9,000 bytes mDNS allows (RFC 6762 §17), goes on after those
+at once, and after any other error in a moment. About five seconds of nothing but errors
+still end it as before, so the core can start mDNS again.
+
+A packet that couldn't be sent never ended anything: `socket.rs` logs it and goes on.
 
 ## Updating
 
-`src/heard.rs` is new, and `src/updater.rs` hands it what it did itself before. The tests
-are in the core (`node/tests/bonjour_tests.rs`), with packets recorded from Bonjour's own
-daemon.
+`src/heard.rs` and `src/reading.rs` are new. `src/updater.rs` hands the first what it did
+itself before, and `src/receiver.rs` reads through the second. The tests are in the core
+(`node/tests/bonjour_tests.rs`, with packets recorded from Bonjour's own daemon, and
+`node/tests/mdns_reading_tests.rs`), as nothing builds the tests of a patched crate.
 
-Upstream has the first two and a part of the fourth point open as rkuhn/swarm-discovery#36,
-which also sets the bit on what it sends: that must not be taken over while NectarLink
-versions without this patch are around. Once upstream reads such records and keeps them out
-of the swarm's pace, remove this folder and its line in the workspace's
-`[patch.crates-io]`.
+Upstream has the first two and a part of the fourth point of the first section open as
+rkuhn/swarm-discovery#36, which also sets the bit on what it sends: that must not be taken
+over while NectarLink versions without this patch are around. Once upstream reads such
+records, keeps them out of the swarm's pace and goes on after an error, remove this folder
+and its line in the workspace's `[patch.crates-io]`.

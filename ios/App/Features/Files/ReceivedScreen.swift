@@ -224,12 +224,14 @@ private struct ReceivedRow: View {
     let item: ReceivedItem
     @Environment(\.nlTheme) private var theme
     @Environment(\.nlSurface) private var surface
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: NLSpace.sm) {
-            Thumbnail(item: item)
+            // The largest text needs the whole width, or a name breaks in its ending.
+            if !typeSize.isAccessibilitySize { Thumbnail(item: item) }
             VStack(alignment: .leading, spacing: NLSpace.xxs) {
-                NLText(item.name, .body, isName: true).lineLimit(2).truncationMode(.middle)
+                NLText(item.name, .body, isName: true).lineLimit(typeSize.isAccessibilitySize ? 5 : 2).truncationMode(.middle)
                 NLText(detail, .footnote).foregroundStyle(theme.ink(surface).secondary)
             }
             Spacer(minLength: 0)

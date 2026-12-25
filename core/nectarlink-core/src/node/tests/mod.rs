@@ -11,6 +11,14 @@ mod clipboard_expiry_tests;
 #[cfg(test)]
 mod sighting_tests;
 
+/// Reading mDNS packets goes on after one that can't be read.
+#[cfg(test)]
+mod mdns_reading_tests;
+
+/// The endpoint's sockets come back after a network change.
+#[cfg(test)]
+mod socket_rebind_tests;
+
 #[cfg(test)]
 mod bonjour_tests;
 
@@ -24,7 +32,13 @@ mod dial_step_tests;
 mod asleep_tests;
 
 #[cfg(test)]
+mod doorbell_tests;
+
+#[cfg(test)]
 mod wake_tests;
+
+#[cfg(test)]
+mod send_helper_tests;
 
 /// An incoming transfer whose receive attempt has ended still ends its row
 /// on Cancel, whatever the sender knows of it (#1055).

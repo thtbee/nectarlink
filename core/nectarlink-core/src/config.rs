@@ -13,6 +13,11 @@ pub struct NodeConfig {
     pub data_dir: PathBuf,
     /// This device's description, sent to peers.
     pub device: DeviceInfo,
+    /// On a computer, what tells the account this app runs in from the others there
+    /// (a Windows SID, a user ID), so a device paired with two of them keeps both.
+    /// It never leaves this device: each peer gets a hash of it made for that peer
+    /// alone, and only with an install ID in `device`. `None` on phones.
+    pub account: Option<String>,
     /// The app version, e.g. "0.1.0".
     pub app_version: String,
     /// This device's power level (phones) or [`PowerLevel::NotApplicable`].
@@ -28,6 +33,10 @@ pub struct NodeConfig {
     pub network_interface: Option<String>,
     /// Discover and announce on the local network via mDNS.
     pub lan_discovery: bool,
+    /// Start as after [`Node::suspend`](crate::Node::suspend): nothing is dialed or
+    /// accepted until [`Node::resume`](crate::Node::resume). For an app its system started
+    /// without showing it.
+    pub asleep: bool,
     /// Fixed UDP port to listen on (0 = any). A fixed port makes firewall
     /// rules simpler on the desktop.
     pub port: u16,
@@ -179,6 +188,7 @@ impl NodeConfig {
         NodeConfig {
             data_dir: data_dir.into(),
             device,
+            account: None,
             app_version: app_version.into(),
             power: PowerLevel::NotApplicable,
             away_mode: false,
@@ -186,6 +196,7 @@ impl NodeConfig {
             #[cfg(target_os = "linux")]
             network_interface: None,
             lan_discovery: true,
+            asleep: false,
             port: 0,
             key_protector: None,
             downloads_dir: None,
@@ -219,6 +230,7 @@ impl fmt::Debug for NodeConfig {
             .field("away_mode", &self.away_mode)
             .field("usb_only", &self.usb_only)
             .field("lan_discovery", &self.lan_discovery)
+            .field("asleep", &self.asleep)
             .field("port", &self.port)
             .field("localsend_port", &self.localsend_port)
             .field("usb_port", &self.usb_port)

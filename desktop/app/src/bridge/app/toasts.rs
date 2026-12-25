@@ -64,6 +64,7 @@ fn show_with(action: ToastAction, message: String, action_label: String) {
 /// What's said when something was queued for `device`, which isn't connected.
 pub(crate) fn queued_for(device: &DeviceId, name: &str) -> String {
     match crate::sleepers::asleep(device) {
+        Some(name) if crate::doorbell::reaches(device) => crate::sleepers::sends_when_woken(&name),
         Some(name) => crate::sleepers::sends_when_opened(&name),
         None => tr!("SendTo", "%1 is offline. Will send when it's back.", name),
     }

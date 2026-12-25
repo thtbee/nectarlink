@@ -40,6 +40,12 @@ pub mod types {
     pub const SEND_HELPER_CLEAR: &str = "send.helper.clear";
     /// iPhone → PC, on a stream of its own: the text or link that follows, by its ID.
     pub const SEND_NOTE: &str = "send.note";
+    /// iPhone → PC, over [`crate::ALPN_VISIT`]: what waits for me?
+    pub const DOORBELL_VISIT: &str = "doorbell.visit";
+    /// The PC's answer to it.
+    pub const DOORBELL_WAITING: &str = "doorbell.waiting";
+    /// iPhone → PC, in a visit: hand over nothing more. Answered once nothing is under way.
+    pub const DOORBELL_ENOUGH: &str = "doorbell.enough";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";
@@ -173,6 +179,12 @@ pub mod types {
     pub const PC_AUDIO_SET: &str = "pc.audio.set";
     /// PC to an iPhone: how its Bluetooth bridge to it stands.
     pub const BRIDGE_STATE: &str = "bridge.state";
+    /// iPhone to PC: let me find you over Bluetooth, and give me a key
+    /// (answered with [`DOORBELL_OFFER`]).
+    pub const DOORBELL_SETUP: &str = "doorbell.setup";
+    pub const DOORBELL_OFFER: &str = "doorbell.offer";
+    /// Either way: the doorbell between the two ended.
+    pub const DOORBELL_FORGET: &str = "doorbell.forget";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";
@@ -540,9 +552,18 @@ pub struct Hello {
     /// list: it's reached as a paired device already.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub localsend: Option<String>,
+    /// Which account on the sender's computer this is, as this receiver sees it
+    /// (see [`PairConfirmed::account`]): how a device paired before 0.1.8 learns it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
 }
 
 impl Hello {
+    /// [`Hello::account`] when it's well formed, else nothing.
+    pub fn account(&self) -> Option<&str> {
+        self.account.as_deref().filter(|id| is_valid_install_id(id))
+    }
+
     /// [`Hello::localsend`] when it looks like a certificate fingerprint
     /// (hex, as LocalSend writes a SHA-256), else nothing.
     pub fn localsend_fingerprint(&self) -> Option<&str> {
@@ -607,6 +628,36 @@ impl SendNote {
         !self.id.is_empty()
             && self.id.len() <= Self::MAX_ID_BYTES
             && self.id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'/'))
+    }
+}
+
+/// `doorbell.waiting`: what waits on a PC for an iPhone that visits it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DoorbellWaiting {
+    /// Texts, links and small files the PC hands over right after this.
+    #[serde(default)]
+    pub coming: u32,
+    /// Files too big for a visit, and their size together.
+    #[serde(default)]
+    pub files: u32,
+    #[serde(default)]
+    pub bytes: u64,
+    /// The names of the first of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
+    /// The PC's user looks for the iPhone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ring: bool,
+    /// The PC's lock screen waits for the iPhone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unlock: bool,
+}
+
+impl DoorbellWaiting {
+    pub const MAX_NAMES: usize = 3;
+
+    pub fn is_valid(&self) -> bool {
+        self.names.len() <= Self::MAX_NAMES && self.names.iter().all(|name| super::is_valid_file_name(name))
     }
 }
 
@@ -759,6 +810,9 @@ impl std::fmt::Debug for PairRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PairAccept {
     pub device: DeviceInfo,
+    /// See [`PairConfirmed::account`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -789,6 +843,12 @@ pub struct PairConfirmed {
     /// The sender's install ID as this receiver sees it (see [`DeviceInfo::install_id`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub install_id: Option<String>,
+    /// Which account on the sender's computer this is, in the install ID's form and,
+    /// like it, made for this receiver alone. Two accounts on one computer share its
+    /// install ID; this tells them apart, so pairing one doesn't replace the other.
+    /// Absent from phones, and from computers before 0.1.8.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
 }
 
 impl PairConfirmed {
@@ -797,6 +857,7 @@ impl PairConfirmed {
     pub fn from_envelope(env: &crate::Envelope) -> Self {
         let mut confirmed: Self = env.body().unwrap_or_default();
         confirmed.install_id = confirmed.install_id.filter(|id| is_valid_install_id(id));
+        confirmed.account = confirmed.account.filter(|id| is_valid_install_id(id));
         confirmed
     }
 }

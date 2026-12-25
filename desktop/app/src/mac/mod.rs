@@ -13,6 +13,7 @@ pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
 pub mod doctor;
+pub mod doorbell;
 pub mod elevated;
 pub mod h264;
 pub mod http;
@@ -65,6 +66,14 @@ pub fn machine_guid() -> Option<String> {
     }
     let serial = std::ffi::CStr::from_bytes_until_nul(&buffer).ok()?.to_str().ok()?.trim();
     (!serial.is_empty()).then(|| serial.to_owned())
+}
+
+/// The signed-in account, by its user ID: every account here has the same
+/// [`machine_guid`].
+#[allow(unsafe_code)]
+pub fn account_id() -> Option<String> {
+    // SAFETY: takes nothing and never fails.
+    Some(unsafe { libc::getuid() }.to_string())
 }
 
 /// How long this Mac has been running, in seconds, sleep included.

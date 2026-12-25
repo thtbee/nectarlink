@@ -2,7 +2,7 @@
 // The system's own animation as a window opens and closes, off while
 // NectarLink reduces its motion (#1694). Windows and macOS animate every
 // window themselves and only know their own setting, so with Reduce motion on
-// in NectarLink alone, the Shelf and the others still moved in. On Linux it's
+// in NectarLink alone, its ordinary windows still moved in. On Linux it's
 // the desktop's to decide: there's no request for it that desktops share.
 #include "app_helpers_internal.h"
 

@@ -99,7 +99,7 @@ Sheet {
                         muted: true
                         elide: Text.ElideRight
                         text: row.modelData.online ? qsTr("Connected")
-                            : Iphone.asleep(row.modelData.id) ? qsTr("Asleep: it goes when you open NectarLink on it")
+                            : Iphone.asleep(row.modelData.id) ? (Iphone.wakes(row.modelData.id) ? qsTr("Asleep: this PC wakes it") : qsTr("Asleep: it goes when you open NectarLink on it"))
                             : qsTr("Not connected: it goes when it's back")
                     }
                 }
