@@ -86,7 +86,9 @@ struct ColorRoles: Equatable, Sendable {
         }
         primary = RGB(p.primary)
         onPrimary = RGB(p.onPrimary)
-        paste = RGB(dark ? p.primaryContainer : p.primary)
+        // Graphite's dark container is nearly the page's color, and Apple draws no edge here.
+        let container = RGB(p.primaryContainer)
+        paste = !dark ? RGB(p.primary) : look == .graphite ? container.blended(with: RGB(0xFFFFFF), 0.25) : container
         danger = RGB(p.error)
         onDanger = RGB(p.onError)
 
