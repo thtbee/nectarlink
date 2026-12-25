@@ -228,6 +228,10 @@ fn default_percent() -> u16 {
 /// (the system's, lined up with the pixels) or `smooth` (Qt's, exact shapes).
 pub const TEXT_RENDERINGS: [&str; 3] = ["auto", "sharp", "smooth"];
 
+/// The Direction setting (#1696) that lays the app out from left to right in a
+/// language written from right to left. "" is the language's own.
+pub const LEFT_TO_RIGHT: &str = "ltr";
+
 fn default_smooth_motion() -> bool {
     cfg!(windows)
 }
@@ -499,6 +503,9 @@ pub struct Settings {
     /// The app's language: a locale name from `i18n::LANGUAGES`, or "" for
     /// the system's.
     pub language: String,
+    /// How the windows are laid out in Arabic and Persian (#1696): "" as the
+    /// language reads, or [`LEFT_TO_RIGHT`].
+    pub layout_direction: String,
     /// What the right-hand time on Home's Now playing card shows (#658):
     /// "remaining", "total" or "both".
     pub media_time: String,
@@ -651,6 +658,11 @@ pub struct Settings {
     /// Apps pinned to the top of Apps (#477), by device ID: package names.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "pinned_apps")]
     pub pinned_apps: std::collections::HashMap<String, Vec<String>>,
+    /// The apps pinned on every phone (#1628), by app key, in order. Set while
+    /// the phones share their pins: then this list stands in for each phone's
+    /// own in `pinned_apps`, a phone paired later included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_pinned_apps: Option<Vec<String>>,
     /// Apps hidden from Apps (#1606), by device ID: app keys. They stay on
     /// the phone, and Apps shows them again on request.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
@@ -1121,6 +1133,7 @@ impl Default for Settings {
             pc_screen_fps: 0,
             own_name: String::new(),
             language: String::new(),
+            layout_direction: String::new(),
             media_time: "remaining".into(),
             media_view: "player".into(),
             media_layout: "compact".into(),
@@ -1164,6 +1177,7 @@ impl Default for Settings {
             keep_screen_off: Vec::new(),
             device_nicknames: std::collections::HashMap::new(),
             pinned_apps: std::collections::HashMap::new(),
+            shared_pinned_apps: None,
             hidden_apps: std::collections::HashMap::new(),
             shared_hidden_apps: None,
             apps_hide_off: Vec::new(),
@@ -1299,6 +1313,9 @@ impl Settings {
         }
         self.font_family = normalize_font_family(&self.font_family);
         self.text_rendering = normalize_text_rendering(&self.text_rendering);
+        if self.layout_direction != LEFT_TO_RIGHT {
+            self.layout_direction = String::new();
+        }
         self.reduce_motion = crate::motion::normalize(&self.reduce_motion).into();
         self.phone_picture = normalize_phone_picture(&self.phone_picture);
         if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {
@@ -1354,6 +1371,7 @@ impl Settings {
         self.clipboard_history_excluded_apps = history_only;
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.incognito_until = self.incognito_until.filter(|&until| until > 0);
+        self.shared_pinned_apps = self.shared_pinned_apps.take().map(normalize_pinned_apps);
         self.hidden_apps = normalize_hidden_apps(std::mem::take(&mut self.hidden_apps));
         self.shared_hidden_apps = self.shared_hidden_apps.take().map(normalize_app_keys);
         self.apps_hide_off = normalize_device_list(std::mem::take(&mut self.apps_hide_off));

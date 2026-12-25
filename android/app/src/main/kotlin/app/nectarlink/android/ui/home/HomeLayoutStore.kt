@@ -92,6 +92,20 @@ internal class HomeLayoutRepository(
         flows.getOrPut(deviceId) { MutableStateFlow(normalized) }.value = normalized
     }
 
+    /** The layout a device of [kind] starts with. */
+    fun startingLayout(kind: HomeDeviceKind): HomeLayout = synchronized(lock) { loadKindDefaultLocked(kind) }
+
+    /** The one layout every device in [deviceIds] has, or [startingLayout] without one. */
+    fun sharedLayout(kind: HomeDeviceKind, deviceIds: List<String>): HomeLayout = synchronized(lock) {
+        deviceIds.map { current(it, kind) }.distinct().singleOrNull() ?: loadKindDefaultLocked(kind)
+    }
+
+    /** The starting layouts were saved from outside (an import): devices without one of their own show them. */
+    fun startingLayoutsChanged() = synchronized(lock) {
+        for ((id, flow) in flows) flow.value = loadLocked(id, kinds[id] ?: HomeDeviceKind.PC)
+        defaultsChanged.value++
+    }
+
     /** Resets one device to its kind's default (keeping columns) and returns the previous layout. */
     fun reset(deviceId: String, kind: HomeDeviceKind): HomeLayout = synchronized(lock) {
         val previous = flows[deviceId]?.value ?: loadLocked(deviceId, kind)
@@ -369,6 +383,14 @@ internal object HomeLayoutStore {
 
     fun newCardIds(context: Context): StateFlow<Set<String>> =
         repository(context).newCardIds
+
+    fun startingLayout(context: Context, kind: HomeDeviceKind): HomeLayout =
+        repository(context).startingLayout(kind)
+
+    fun sharedLayout(context: Context, kind: HomeDeviceKind, deviceIds: List<String>): HomeLayout =
+        repository(context).sharedLayout(kind, deviceIds)
+
+    fun startingLayoutsChanged(context: Context) = repository(context).startingLayoutsChanged()
 
     fun save(context: Context, deviceId: String, kind: HomeDeviceKind, layout: HomeLayout) =
         repository(context).save(deviceId, kind, layout)

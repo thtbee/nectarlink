@@ -619,6 +619,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     #[cfg(target_os = "linux")]
     crate::platform::video_probe::load_cached(&data_dir);
     let wake = crate::platform::wol::query_wake_status();
+    let protector = nectarlink_core::default_protector();
     let config = || {
         let settings = crate::settings::saved(&data_dir);
         // The core can start before the settings are applied: its name is read here.
@@ -627,6 +628,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         use_received_folder();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.account = this_account(&data_dir);
+        config.key_protector = Some(protector.clone());
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
         config.away_mode = settings.away_mode;
@@ -638,6 +640,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         config.capabilities = compute_capabilities(None);
         config
     };
+    let (dir, store) = (data_dir.clone(), protector.clone());
+    let _ = tokio::task::spawn_blocking(move || crate::notification_store::open(&dir, store)).await;
     let first = config();
     let initial_caps = first.capabilities.clone();
     #[cfg(windows)]
@@ -671,6 +675,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
             return;
         }
     };
+    let dir = data_dir.clone();
+    host.runtime.spawn_blocking(move || crate::notification_store::key_store_opens(&dir));
     let post_start_caps = compute_capabilities(Some(&node));
     #[cfg(windows)]
     let post_start_has_hevc = post_start_caps.iter().any(|c| c == nectarlink_core::WEBCAM_HEVC);

@@ -62,6 +62,10 @@ jobs:
         run: cargo test --locked --release -p nectarlink-core --features perf-tests --test scale_tests --test transfer_bench --no-run
       - name: Scale tests
         run: cargo test --locked --release -p nectarlink-core --features perf-tests --test scale_tests -- --ignored --nocapture
+      # 200 chats of 200 messages: listed, opened and posted to, sealed and not.
+      - name: Sealed chats benchmark
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: cargo test --locked --release -p nectarlink-core --features perf-tests --lib bench_sealed_chats -- --ignored --nocapture
       # Runs even when a scale limit failed, so the numbers are there to compare.
       - name: Transfer benchmarks
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

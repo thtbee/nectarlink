@@ -83,6 +83,10 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Mod</string>
     <string name="settings_language">Dil</string>
+    <string name="settings_direction">Yön</string>
+    <string name="settings_direction_hint">Menülerin ve düğmelerin hangi taraftan başladığı. Metinler yine sağdan sola okunur.</string>
+    <string name="settings_direction_language">Dile göre</string>
+    <string name="settings_direction_ltr">Soldan sağa</string>
     <string name="settings_dynamic_color">Duvar kağıdından renkler</string>
     <string name="settings_dynamic_color_hint">Duvar kağıdınızın renklerini kullanın.</string>
     <string name="settings_about">Hakkında</string>
@@ -306,9 +310,9 @@
     <string name="battery_guide_oneplus">OnePlus / OxygenOS\'ta: Uygulama bilgileri › Pil kullanımı bölümünü açın, Arka plan etkinliğine izin ver ve Otomatik başlatmaya izin ver seçeneklerini açın.</string>
     <string name="battery_guide_oppo_realme">Oppo / Realme\'de: Uygulama bilgileri › Pil kullanımı bölümünü açın, Arka plan etkinliğine izin ver ve Otomatik başlatmaya izin ver seçeneklerini açın.</string>
     <string name="battery_guide_vivo">Vivo / Funtouch / OriginOS\'ta: Uygulama bilgileri › Pil bölümünü açın, Kısıtlanmamış\'ı (Yüksek arka plan güç kullanımı) seçin ve Otomatik başlat\'a izin verin.</string>
-    <string name="battery_guide_huawei">Huawei / Honor\'da: Uygulama başlatma\'yı (Telefon Yöneticisi) açın, NectarLink için Otomatik olarak yönet\'i kapatın ve Otomatik başlatma, İkincil başlatma ve Arka planda çalıştır seçeneklerini açık tutun.</string>
+    <string name="battery_guide_huawei">Huawei / Honor\'da: Uygulama başlatma\'yı (Telefon Yöneticisi) açın, NectarLink için Otomatik olarak yönetiliyor\'u kapatın ve Otomatik başlatma, İkincil başlatma ve Arka planda çalışma seçeneklerini açık tutun.</string>
     <string name="battery_guide_transsion">Infinix / Tecno / itel\'de: Uygulama bilgileri › Pil bölümünü açıp Kısıtlanmamış\'ı seçin, ardından Ayarlar › Pil › Power Consumption Ranking › NectarLink yolunu açıp Power Consumption Behavior Control altında No Restrictions seçeneğini seçin. Telefonunuzda Phone Master varsa orada otomatik başlatmayı da açın veya ana ekranınıza bir NectarLink widget\'ı ekleyin.</string>
-    <string name="battery_guide_pixel">Pixel\'de: Uygulama bilgileri › Uygulama pil kullanımı bölümünü açın, Arka plan kullanımına izin ver\'e dokunun ve Kısıtlanmamış\'ı seçin.</string>
+    <string name="battery_guide_pixel">Pixel\'de: Uygulama bilgileri › Uygulamaların pil kullanımı bölümünü açın, Arka planda kullanıma izin ver\'e dokunun ve Kısıtlanmamış\'ı seçin.</string>
     <string name="action_manage">Yönet</string>
     <string name="action_app_info">Uygulama bilgileri</string>
     <string name="theme_hive">Hive</string>
@@ -989,7 +993,7 @@
     <string name="widget_now_playing_description">Bilgisayarında çalan, denetimleriyle.</string>
     <string name="widget_actions_title">Hızlı işlemler</string>
     <string name="widget_actions_description">Panoyu veya dosyaları gönder, bilgisayarı çaldır ya da kilitle, uyut veya kapat.</string>
-    <string name="widget_from_pc_title">Bilgisayarından</string>
+    <string name="widget_from_pc_title">Bilgisayarınızdan</string>
     <string name="widget_from_pc_description">Bilgisayarının gönderdiği son pano ve dosya, kopyalamak ya da açmak için.</string>
     <string name="widget_sample_pc">Masadaki bilgisayar</string>
     <string name="widget_sample_state">Ağınızda · %82</string>
@@ -2477,4 +2481,30 @@
         <item quantity="one">Tek seferde en fazla %1$d dosya seçebilirsiniz. Daha küçük gruplar hâlinde gönderin veya bir klasör gönderin.</item>
         <item quantity="other">Tek seferde en fazla %1$d dosya seçebilirsiniz. Daha küçük gruplar hâlinde gönderin veya bir klasör gönderin.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Ayar dosyası</string>
+    <string name="settings_export">Ayarları dışa aktar</string>
+    <string name="settings_export_hint">Bu telefonun ayarlarını başka bir telefon için bir dosyaya kaydedin.</string>
+    <string name="settings_export_action">Dışa aktar</string>
+    <string name="settings_import">Ayarları içe aktar</string>
+    <string name="settings_import_hint">Başka bir telefonun ayarlarını alın. Bir şey değişmeden önce sorulur.</string>
+    <string name="settings_import_action">İçe aktar</string>
+    <string name="settings_import_ask">Ayarlar içe aktarılsın mı?</string>
+    <string name="settings_import_cant">Bu ayarlar içe aktarılamıyor</string>
+    <string name="settings_import_changes">Değişen ayarlar: %1$d. Diğerleri olduğu gibi kalır.</string>
+    <string name="settings_import_same">Değiştirilecek bir şey yok.</string>
+    <string name="settings_import_timeline">Timeline bundan sonra şu kadar saklanır: %1$s. Daha eski kayıtlar silinir.</string>
+    <string name="settings_import_by_hand">Dışarıda bırakılanlar, isterseniz kendiniz açın: %1$s</string>
+    <string name="settings_import_not_here">Bu telefonda kullanılamayanlar: %1$s</string>
+    <string name="settings_import_unknown">Bu sürümün tanımadıkları: %1$d</string>
+    <string name="settings_import_never">Eşleştirilmiş cihazlar, anahtarlar, izinler ve klasörler hiçbir zaman ayar dosyasında yer almaz.</string>
+    <string name="settings_import_close">Kapat</string>
+    <string name="settings_exported">Ayarlar bir dosyaya kaydedildi.</string>
+    <string name="settings_export_failed">Ayarlar kaydedilemedi.</string>
+    <string name="settings_imported">Ayarlar içe aktarıldı.</string>
+    <string name="settings_import_failed">Ayarlar içe aktarılamadı. Hiçbir şey değişmedi.</string>
+    <string name="settings_file_unreadable">Bu dosya okunamadı.</string>
+    <string name="settings_file_wrong">Bu bir NectarLink ayar dosyası değil.</string>
+    <string name="settings_file_newer">Bu ayarlar daha yeni bir NectarLink sürümünden. İçe aktarmak için NectarLink\'i güncelleyin.</string>
+    <string name="settings_file_from_pc">Bunlar bir bilgisayarın ayarları. Bunun yerine bir telefondan dosya dışa aktarın.</string>
 </resources>

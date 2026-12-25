@@ -145,7 +145,7 @@ internal fun unlockHint(os: String): Int =
     if (os.equals("linux", ignoreCase = true)) R.string.unlock_pc_toggle_hint_linux else R.string.unlock_pc_toggle_hint
 
 /** What a build or phone must have for a row to be there. */
-internal enum class RowGate { ALL, NOT_PLAY, PLAY, BACKUP, BANKING_PAUSE, OTHER_SERVICES, UPDATES, ALL_FILES, LANGUAGE, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE, STYLUS }
+internal enum class RowGate { ALL, NOT_PLAY, PLAY, BACKUP, BANKING_PAUSE, OTHER_SERVICES, UPDATES, ALL_FILES, LANGUAGE, RIGHT_TO_LEFT, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE, STYLUS }
 
 /** What the running build and phone offer, for [RowGate]. */
 internal data class RowContext(
@@ -162,6 +162,8 @@ internal data class RowContext(
     val otherServices: Boolean = false,
     /** The phone has a stylus, or had one (#1247). */
     val stylus: Boolean = false,
+    /** The app is in Arabic or Persian (#1696). */
+    val rightToLeft: Boolean = false,
     val hiddenRows: Set<SettingRow> = emptySet(),
 ) {
     fun allows(gate: RowGate): Boolean = when (gate) {
@@ -174,6 +176,7 @@ internal data class RowContext(
         RowGate.UPDATES -> updates
         RowGate.ALL_FILES -> allFilesOffered
         RowGate.LANGUAGE -> languagePicker
+        RowGate.RIGHT_TO_LEFT -> rightToLeft
         RowGate.UNLOCK -> unlockSupported
         RowGate.ELEVATED_SETUP -> elevatedSetupShown
         RowGate.PRIVACY_PAGE -> privacyPage
@@ -277,6 +280,7 @@ internal enum class SettingRow(
 
     // Appearance
     LANGUAGE("app.lang", sec(SettingsSection.APPEARANCE), R.string.settings_language, gate = RowGate.LANGUAGE),
+    DIRECTION("app.direction", sec(SettingsSection.APPEARANCE), R.string.settings_direction, R.string.settings_direction_hint, gate = RowGate.RIGHT_TO_LEFT),
     THEME("app.theme", sec(SettingsSection.APPEARANCE), R.string.settings_theme, words = "Hive Bloom Glass Graphite"),
     MODE("app.mode", sec(SettingsSection.APPEARANCE), R.string.settings_mode, R.string.mode_dark),
     WALLPAPER_COLORS("app.wall", sec(SettingsSection.APPEARANCE), R.string.settings_dynamic_color, R.string.settings_dynamic_color_hint, "Material You"),
@@ -297,6 +301,8 @@ internal enum class SettingRow(
     PHOTO_CACHE("storage.photos", sec(SettingsSection.STORAGE), R.string.data_photos_title, R.string.data_photos_subtitle),
     RECEIVED_HISTORY("storage.recv", sec(SettingsSection.STORAGE), R.string.data_received_files_title, R.string.data_received_files_subtitle),
     CLEAR_EVERYTHING("storage.all", sec(SettingsSection.STORAGE), R.string.data_clear_everything_button, R.string.data_clear_everything_hint),
+    EXPORT_SETTINGS("storage.export", sec(SettingsSection.STORAGE), R.string.settings_export, R.string.settings_export_hint, "JSON"),
+    IMPORT_SETTINGS("storage.import", sec(SettingsSection.STORAGE), R.string.settings_import, R.string.settings_import_hint, "JSON"),
     DAILY_COUNT("storage.daily", sec(SettingsSection.STORAGE), R.string.settings_daily_count_title, R.string.settings_daily_count_body),
     PRIVACY_POLICY("storage.policy", sec(SettingsSection.STORAGE), R.string.disclosure_privacy_policy, R.string.settings_privacy_body, gate = RowGate.PRIVACY_PAGE),
 

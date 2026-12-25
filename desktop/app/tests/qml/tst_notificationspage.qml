@@ -39,6 +39,8 @@ Item {
         notificationModel: testNotifications
     }
 
+    Component { id: spy; SignalSpy { signalName: "imageClicked" } }
+
     TestCase {
         name: "NotificationsPage"
         when: windowShown
@@ -55,7 +57,7 @@ Item {
                 sub: opts.sub || "",
                 when: opts.when || Date.now(),
                 iconUrl: "",
-                imageUrl: "",
+                imageId: opts.imageId || "",
                 actions: opts.actions || "[]",
                 replyAction: opts.replyAction || "",
                 replyLabel: opts.replyLabel || "",
@@ -113,6 +115,25 @@ Item {
                 search.text = ""
             root.updateModel()
             wait(10)
+        }
+
+        // Pictures are sealed on the disk: the item asks for the one it shows.
+        function test_a_picture_is_asked_for_and_opened_by_its_id() {
+            NotificationList.pictures = { "00000000000000a1.pic": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4v4DhPwgzwBgAX4oKeUfxrOMAAAAASUVORK5CYII=" }
+            setRows([{ key: "k1", imageId: "00000000000000a1.pic" }, { key: "k2", app: "com.mail" }])
+            const repeater = findChild(page, "notificationsRepeater")
+            const picture = findChild(repeater.itemAt(0), "notificationPicture")
+            tryCompare(picture, "visible", true)
+            compare(findChild(repeater.itemAt(1), "notificationPicture").visible, false)
+            const clicked = createTemporaryObject(spy, root, { target: repeater.itemAt(0) })
+            repeater.itemAt(0).imageClicked(repeater.itemAt(0).imageId)
+            compare(clicked.signalArguments[0][0], "00000000000000a1.pic")
+            // Closed again: the page is the same one for every test here.
+            const sheet = findChild(page, "notificationImageSheet")
+            verify(sheet.opened)
+            compare(sheet.imageId, "00000000000000a1.pic")
+            sheet.close()
+            tryCompare(sheet, "visible", false)
         }
 
         function test_list_shows_items_and_phone_name_when_multiple_paired() {

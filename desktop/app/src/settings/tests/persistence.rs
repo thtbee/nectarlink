@@ -363,6 +363,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             vec!["com.example.games".to_owned()],
         )]),
         shared_hidden_apps: Some(vec!["com.example.shop".to_owned()]),
+        shared_pinned_apps: Some(vec!["com.example.mail".to_owned()]),
         apps_hide_off: vec!["abc".to_owned()],
         incognito_until: Some(1_800_000_000),
         home_layouts: {
@@ -409,6 +410,10 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
                 zone_height: 25,
                 dwell_ms: 0,
                 drag_to_scroll: true,
+                mac_keys: "own".into(),
+                mac_ctrl: "control".into(),
+                mac_win: "option".into(),
+                mac_alt: "option".into(),
             },
         )]),
         folder_sync_rules: vec![crate::folder_sync::FolderSyncRule {
@@ -461,7 +466,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
     );
     assert_eq!(
         sorted_keys(&expected["besideOptions"]["abc"]),
-        ["dragToScroll", "dwellMs", "zoneHeight", "zonePosition"]
+        ["dragToScroll", "dwellMs", "macAlt", "macCtrl", "macKeys", "macWin", "zoneHeight", "zonePosition"]
     );
     assert_eq!(
         sorted_keys(&expected["folderSyncRules"][0]),

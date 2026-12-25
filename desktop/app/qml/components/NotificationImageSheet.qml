@@ -5,14 +5,15 @@ import app.nectarlink
 // Inline lightbox preview for notification images.
 Sheet {
     id: imagePreviewSheet
-    property string imageUrl: ""
+    // The notification's picture (NotificationList's imageId).
+    property string imageId: ""
     property string caption: ""
     cardWidth: 680
 
-    function openFor(url, title) {
-        imageUrl = url || ""
+    function openFor(image, title) {
+        imageId = image || ""
         caption = title || ""
-        if (imageUrl.length > 0)
+        if (imageId.length > 0)
             open()
     }
 
@@ -54,7 +55,8 @@ Sheet {
                 autoTransform: true
                 anchors.fill: parent
                 anchors.margins: 8
-                source: imagePreviewSheet.visible ? imagePreviewSheet.imageUrl : ""
+                source: imagePreviewSheet.visible && imagePreviewSheet.imageId.length > 0
+                    ? NotificationList.picture(imagePreviewSheet.imageId) : ""
                 sourceSize: Qt.size(1360, 960)
                 asynchronous: true
                 fillMode: Image.PreserveAspectFit
@@ -69,7 +71,7 @@ Sheet {
                 variant: "tonal"
                 iconPath: Icons.photo
                 text: qsTr("Open externally")
-                onClicked: Qt.openUrlExternally(imagePreviewSheet.imageUrl)
+                onClicked: NotificationList.openPicture(imagePreviewSheet.imageId)
             }
             Button {
                 text: qsTr("Done")

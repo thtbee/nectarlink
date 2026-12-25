@@ -329,6 +329,37 @@ fn first_non_sink_module(frames: &[String]) -> Option<&str> {
     frames.iter().map(|frame| frame_module(frame)).find(|module| !is_sink_module(module))
 }
 
+/// Programs that load a DLL of theirs into every program on the PC, by that DLL.
+const INJECTED: &[(&str, &str)] = &[
+    ("windhawk.dll", "Windhawk"),
+    ("rtsshooks64.dll", "RivaTuner Statistics Server"),
+    ("discordhook64.dll", "Discord"),
+    ("gameoverlayrenderer64.dll", "Steam"),
+];
+
+/// The program whose own code crashed inside NectarLink's process (#1736), when
+/// the stack holds nothing but its DLL and Windows. With any frame of
+/// NectarLink's, Qt's or a driver's, or one that isn't known, it may be
+/// NectarLink's to fix: `None`.
+pub fn crashed_inside(record: &CrashRecord) -> Option<&'static str> {
+    if record.kind != "native" {
+        return None;
+    }
+    let mut inside = None;
+    for frame in record.frames.as_deref()?.split(", ") {
+        let module = frame_module(frame);
+        if is_sink_module(module) {
+            continue;
+        }
+        let (_, program) = INJECTED.iter().find(|(dll, _)| module.eq_ignore_ascii_case(dll))?;
+        if inside.is_some_and(|other| other != *program) {
+            return None;
+        }
+        inside = Some(*program);
+    }
+    inside
+}
+
 /// One record from Windows' `event` and the run's `note`. The note adds the
 /// stack, the thread and what was touched to Windows' record when both are
 /// of the same crash (the same code); alone, it stands in for it. When the
@@ -774,6 +805,33 @@ mod tests {
         assert_eq!(core_combined.sig, core_alone.sig);
         assert_eq!(nvenc_combined.location, "ntdll.dll+0x6479f");
         assert_eq!(core_combined.location, "ntdll.dll+0x6479f");
+    }
+
+    #[test]
+    fn a_crash_in_another_programs_dll_names_the_program() {
+        let record = |frames: &str| CrashRecord {
+            frames: Some(frames.to_owned()),
+            ..native_record("ntdll.dll", "ntdll.dll+0x1ff2a", "c0000005", 1_796_000_000, "0.1.8")
+        };
+        // As reported in #1736.
+        let windhawk = "ntdll.dll+0x1ff2a, ntdll.dll+0x1f549, ntdll.dll+0x213cb, windhawk.dll+0x2a852, \
+                        KERNEL32.DLL+0x2dda7, ntdll.dll+0xc9c6c";
+        assert_eq!(crashed_inside(&record(windhawk)), Some("Windhawk"));
+        assert_eq!(crashed_inside(&record("RTSSHooks64.dll+0x10 ×3")), Some("RivaTuner Statistics Server"));
+        // Its hook around a call of ours, or anything not known: still ours to look at.
+        for frames in [
+            "ntdll.dll+0x10, windhawk.dll+0x20, nectarlink-desktop.exe+0x30",
+            "windhawk.dll+0x20, Qt6Core.dll+0x30",
+            "windhawk.dll+0x20, amdxx64.dll+0x30",
+            "windhawk.dll+0x20, elsewhere",
+            "windhawk.dll+0x20, DiscordHook64.dll+0x30",
+            "other.dll+0x20",
+            "ntdll.dll+0x10",
+        ] {
+            assert_eq!(crashed_inside(&record(frames)), None, "{frames}");
+        }
+        assert_eq!(crashed_inside(&CrashRecord { frames: None, ..record("") }), None);
+        assert_eq!(crashed_inside(&CrashRecord { kind: "panic".to_owned(), ..record(windhawk) }), None);
     }
 
     #[test]

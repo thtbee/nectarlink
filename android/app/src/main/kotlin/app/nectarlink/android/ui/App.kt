@@ -25,6 +25,7 @@ import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.settings.CrashSend
 import app.nectarlink.android.ui.settings.awayLinkFor
+import app.nectarlink.android.ui.settings.importLink
 import app.nectarlink.android.ui.settings.updateLink
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.walkthrough.resolveStartupWalkthrough
@@ -239,6 +240,15 @@ private fun AskedScreens(
             nav.settingsLink = awayLinkFor(it)
             app.nectarlink.android.proximity.ProximitySettingsAsks.opened()
             app.nectarlink.android.proximity.ProximitySettingsAsks.dismiss(appContext, it)
+        }
+    }
+    // A settings file opened with NectarLink: Settings reads it and asks (SettingsFileGroup).
+    val settingsFile by app.nectarlink.android.settings.SettingsFileOpens.open.collectAsStateWithLifecycle()
+    LaunchedEffect(settingsFile) {
+        if (settingsFile != null) {
+            nav.clearSubScreens(core)
+            nav.tab = Tab.Settings
+            nav.settingsLink = importLink()
         }
     }
     LaunchedEffect(requestedOpenUpdate) {

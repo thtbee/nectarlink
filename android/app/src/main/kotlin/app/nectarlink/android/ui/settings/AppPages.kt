@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -55,6 +56,7 @@ import app.nectarlink.android.ui.AppLanguage
 import app.nectarlink.android.ui.Link
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.cardRadius
+import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.customHomeCardColors
@@ -63,14 +65,37 @@ import app.nectarlink.android.ui.theme.normalizeHomeCardHex
 import app.nectarlink.android.update.UpdateRows
 import app.nectarlink.android.update.UpdateCheckRow
 
+/** Which side the app starts from in Arabic and Persian (#1696); the screen turns at once. */
+@Composable
+private fun SettingsCardScope.DirectionRow(env: SettingsEnv) {
+    SegmentRow(
+        key = SettingRow.DIRECTION.key,
+        title = stringResource(R.string.settings_direction),
+        hint = stringResource(R.string.settings_direction_hint),
+        options = listOf(
+            "" to stringResource(R.string.settings_direction_language),
+            Appearance.LEFT_TO_RIGHT to stringResource(R.string.settings_direction_ltr),
+        ),
+        selected = env.appearance.direction,
+        wrap = true,
+        onSelect = { value -> env.onAppearance { it.copy(direction = value) } },
+    )
+}
+
 /**
- * Appearance: the app's language first, then the theme (four looks as tiles, the mode,
- * and the colour choices the look has), then what Home shows.
+ * Appearance: the app's language first (with its direction in Arabic and Persian), then the
+ * theme (four looks as tiles, the mode, and the colour choices the look has), then what Home
+ * shows.
  */
 @Composable
 internal fun AppearancePage(env: SettingsEnv) {
     val appearance = env.appearance
     val context = LocalContext.current
+    val rightToLeft = AppLanguage.readsRightToLeft(LocalConfiguration.current)
+    // Only Android 13 and newer let the app pick its language; before, it follows the phone.
+    if (!AppLanguage.supported && rightToLeft) {
+        SettingsGroup(null) { DirectionRow(env) }
+    }
     if (AppLanguage.supported) {
         var picking by remember { mutableStateOf(false) }
         val current = remember { AppLanguage.current(context) }
@@ -83,6 +108,7 @@ internal fun AppearancePage(env: SettingsEnv) {
                 icon = NectarIcons.Pref.Language,
                 onClick = { picking = true },
             )
+            if (rightToLeft) DirectionRow(env)
         }
         if (picking) {
             ChoiceSheet(
@@ -385,7 +411,7 @@ private fun SettingsCardScope.HomeCardColorRow(seed: String?, onSelect: (String?
 
 /**
  * Storage and privacy: the histories and how long they're kept, the caches with their
- * Clear buttons, and what NectarLink sends (the daily count, the privacy policy on Play).
+ * Clear buttons, the settings file, and what NectarLink sends (the daily count, the privacy policy on Play).
  */
 @Composable
 internal fun StoragePage(env: SettingsEnv) {
@@ -516,6 +542,7 @@ internal fun StoragePage(env: SettingsEnv) {
             onClick = env.askClearEverything,
         )
     }
+    SettingsFileGroup(state)
     SettingsGroup(stringResource(R.string.settings_group_privacy)) {
         var daily by remember { mutableStateOf(app.nectarlink.android.diag.Reports.dailyCountOn(context)) }
         SwitchRow(

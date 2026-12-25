@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -207,8 +206,8 @@ private fun CustomizeBody(
             .semantics { stateDescription = summary },
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp), color = colors.onSurface)
-            Text(summary, style = TextStyle(fontFamily = look.fonts.sans, fontSize = 13.sp), color = colors.onSurfaceVariant)
+            Text(title, style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 16.sp), color = colors.onSurface)
+            Text(summary, style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 13.sp), color = colors.onSurfaceVariant)
         }
         val turn by animateFloatAsState(
             if (open) 180f else 0f,
@@ -261,7 +260,7 @@ private fun TasksRow(tasks: List<DeskTask>, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 stringResource(if (tasks.isEmpty()) R.string.desk_task_hint else R.string.desk_tasks),
-                style = TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp),
+                style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 16.sp),
                 color = colors.onSurface,
             )
             Text(
@@ -270,7 +269,7 @@ private fun TasksRow(tasks: List<DeskTask>, onClick: () -> Unit) {
                     open == 0 -> stringResource(R.string.desk_tasks_all_done)
                     else -> pluralStringResource(R.plurals.desk_tasks_open, open, open)
                 },
-                style = TextStyle(fontFamily = look.fonts.sans, fontSize = 13.sp),
+                style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 13.sp),
                 color = colors.onSurfaceVariant,
             )
         }
@@ -290,9 +289,9 @@ private fun SectionLabel(text: String) {
     Text(
         look.caps(text, locale),
         style = if (look.graphite) {
-            TextStyle(fontFamily = look.fonts.mono, fontSize = 10.5.sp, letterSpacing = 0.12.em)
+            look.words.copy(fontFamily = look.fonts.mono, fontSize = 10.5.sp, letterSpacing = 0.12.em)
         } else {
-            TextStyle(fontFamily = look.fonts.sans, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            look.words.copy(fontFamily = look.fonts.sans, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
@@ -303,7 +302,7 @@ private fun SectionLabel(text: String) {
 internal fun Note(text: String) {
     Text(
         text,
-        style = TextStyle(fontFamily = LocalDeskLook.current.fonts.sans, fontSize = 12.5.sp),
+        style = LocalDeskLook.current.words.copy(fontFamily = LocalDeskLook.current.fonts.sans, fontSize = 12.5.sp),
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
         modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 4.dp),
     )
@@ -343,7 +342,7 @@ internal fun <T> DeskSegmented(options: List<Pair<T, String>>, selected: T, onSe
             ) {
                 Text(
                     label,
-                    style = TextStyle(fontFamily = look.fonts.sans, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                    style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                     color = when {
                         !on -> colors.onSurface
                         look.graphite -> colors.surface
@@ -372,11 +371,11 @@ private fun SwitchRow(label: String, checked: Boolean, hint: String? = null, onC
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChecked),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp), color = MaterialTheme.colorScheme.onSurface)
+            Text(label, style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 16.sp), color = MaterialTheme.colorScheme.onSurface)
             if (hint != null) {
                 Text(
                     hint,
-                    style = TextStyle(fontFamily = look.fonts.sans, fontSize = 13.sp),
+                    style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 13.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                 )
             }

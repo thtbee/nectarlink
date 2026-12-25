@@ -67,6 +67,7 @@ Item {
             Preferences.sharedHidden = null
             Preferences.hideOff = ({})
             Preferences.pins = ({})
+            Preferences.sharedPins = null
             findChild(page, "appActions").close()
             findChild(page, "appsViewMenu").close()
             offer(true, true)
@@ -544,6 +545,46 @@ Item {
             Preferences.pinsRevision++
             page.showActions(page.apps[0])
             verify(!shown("moveRow"), "the only pin")
+        }
+
+        // The More menu's other switch shares the pins and their order with
+        // every phone (#1628); the app's menu says so.
+        function test_pinningAppsOnAllPhones() {
+            const list = [chat, services, workChat]
+            showApps(list)
+            Preferences.setAppPinned("dev-1", "com.example.chat", true)
+            Preferences.setAppPinned("dev-2", "com.example.tabletonly", true)
+            Preferences.setAppPinned("dev-2", "com.google.android.gms", true)
+            verify(!page.pinsEverywhere)
+            button("appsViewMenuButton").clicked()
+            const menu = findChild(page, "appsViewMenu")
+            compare(menu.entries[3].key, "pinsEverywhere")
+            compare(menu.entries[3].checked, false)
+            menu.chosen("pinsEverywhere")
+            verify(page.pinsEverywhere)
+            compare(page.viewEntries()[3].checked, true)
+            // One this phone doesn't have is left out here, and kept.
+            compare(page.pinned.map(a => page.appKey(a)), ["com.example.chat", "com.google.android.gms"])
+            compare(JSON.parse(Preferences.pinnedApps("dev-1")).length, 3)
+
+            // A pin and a move go to every phone.
+            page.showActions(workChat)
+            compare(button("pinButton").text, "Pin on all phones")
+            button("pinButton").clicked()
+            page.movePinned(1, 0, false)
+            tryVerify(() => page.appKey(page.pinned[0]) === "com.google.android.gms")
+            compare(JSON.parse(Preferences.pinnedApps("dev-2")),
+                ["com.google.android.gms", "com.example.chat", "com.example.tabletonly", "com.example.chat@10"])
+
+            // Off again: every phone keeps its pins, and goes its own way.
+            page.pickView("pinsEverywhere")
+            verify(!page.pinsEverywhere)
+            compare(page.pinned.length, 3)
+            page.showActions(chat)
+            compare(button("pinButton").text, "Unpin")
+            button("pinButton").clicked()
+            compare(page.pinned.length, 2)
+            verify(JSON.parse(Preferences.pinnedApps("dev-2")).indexOf("com.example.chat") >= 0)
         }
 
         function test_pinnedAppsMoveWithTheKeyboardAndKeepFocus() {

@@ -30,8 +30,8 @@ internal object TransferNotifications {
     internal const val APK_MIME = "application/vnd.android.package-archive"
 
     private const val CHANNEL_PROGRESS = "transfers"
-    private const val PREFS = "transfers"
-    private const val OPEN_SHARED_FILES = "open_shared_files"
+    internal const val PREFS = "transfers"
+    internal const val OPEN_SHARED_FILES = "open_shared_files"
 
     /** Off, as `open_shared_files` is on the PC. */
     internal const val OPEN_SHARED_FILES_DEFAULT = false

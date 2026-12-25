@@ -253,6 +253,33 @@ Item {
             }
         }
 
+        // Arabic and Persian only: the app's direction, under the language (#1696).
+        function test_direction_is_offered_in_arabic_and_persian() {
+            const page = make()
+            page.currentSection = "general"
+            let row = null
+            for (const language of ["ar", "fa"]) {
+                Preferences.uiLanguage = language
+                row = page.findRow("general", "directionRow")
+                verify(row !== null, language)
+                tryVerify(() => row.visible, 5000, language)
+            }
+            for (const language of ["en", "de", "ja"]) {
+                Preferences.uiLanguage = language
+                verify(!row.visible, language)
+                compare(page.findRow("general", "directionRow"), null, "search leaves it out too")
+            }
+            Preferences.uiLanguage = "fa"
+            const choice = findChild(row, "directionChoice")
+            compare(choice.value, "", "the language's own until picked")
+            compare(choice.options.map((o) => o.value), ["", "ltr"])
+            choice.picked("ltr")
+            compare(Preferences.layoutDirection, "ltr")
+            compare(choice.value, "ltr")
+            Preferences.layoutDirection = ""
+            Preferences.uiLanguage = "en"
+        }
+
         function test_typing_a_search_lists_results() {
             const page = make()
             page.searchQuery = "nectar island"
@@ -758,7 +785,6 @@ Item {
             const page = make()
             const sheet = findChild(page, "folderSyncSheet").load()
             sheet.openFor("phone-1")
-            compare(sheet.picked, ["DCIM/Camera"])
             const browse = findChild(sheet, "folderSyncBrowse")
             const browser = findChild(sheet, "folderSyncPhoneBrowser")
             verify(browse.visible)
@@ -769,7 +795,8 @@ Item {
             compare(PhonePicker.listed, [""])
             PhonePicker.fill("Android/media/com.whatsapp/WhatsApp", ["Media"])
             browser.choose()
-            compare(sheet.picked, ["DCIM/Camera", "Android/media/com.whatsapp/WhatsApp"])
+            compare(sheet.picked, ["Android/media/com.whatsapp/WhatsApp"], "only what was picked")
+            sheet.togglePhoneFolder("Download")
             verify(sheet.chips.indexOf("Android/media/com.whatsapp/WhatsApp") >= 0, "a browsed folder shows as a chip")
             compare(sheet.phoneFolders.length, 2)
             verify(browser.visible, "adding keeps the folders open for another")
@@ -797,6 +824,39 @@ Item {
             AppController.featureStates = ({})
             AppController.capsRevision++
             PhonePicker.reset()
+        }
+
+        // Nothing is picked for the user, so no folder syncs unnoticed (#1717).
+        function test_folder_sync_sheet_starts_with_no_folder_picked() {
+            FolderSync.reset()
+            Preferences.folderSyncRulesJson = "[]"
+            const page = make()
+            const sheet = findChild(page, "folderSyncSheet").load()
+            const save = findChild(sheet, "folderSyncSave")
+            const mode = findChild(sheet, "folderSyncMode")
+            const preview = findChild(sheet, "folderSyncPreview")
+            sheet.openFor("phone-1")
+            compare(sheet.picked.length, 0)
+            verify(sheet.chips.indexOf("DCIM/Camera") >= 0, "still one tap away")
+            verify(!save.enabled)
+            // Also with a PC folder chosen, and PC to phone.
+            sheet.pcBase = "D:/MyFiles"
+            mode.picked("one_way_pc_to_phone")
+            verify(!save.enabled)
+            verify(!preview.visible)
+            sheet.togglePhoneFolder("Download")
+            verify(save.enabled)
+            verify(preview.visible)
+            save.clicked()
+            const rules = JSON.parse(Preferences.folderSyncRulesJson)
+            compare(rules.map(r => r.phoneFolder), ["Download"])
+            compare(rules[0].pcFolder, "D:/MyFiles")
+            // Opened again: what was picked last time isn't either.
+            sheet.openFor("phone-1")
+            compare(sheet.picked.length, 0)
+            verify(!save.enabled)
+            sheet.close()
+            Preferences.folderSyncRulesJson = "[]"
         }
 
         // Several phone folders into one PC folder, both ways, would mix.
@@ -835,6 +895,7 @@ Item {
             const mode = findChild(sheet, "folderSyncMode")
             const keepNames = findChild(sheet, "folderSyncKeepNames")
             const save = findChild(sheet, "folderSyncSave")
+            sheet.togglePhoneFolder("DCIM/Camera")
             sheet.pcBase = "D:/MyFiles"
             verify(sheet.keepNames, "phone to PC keeps each folder's name by default")
             compare(sheet.pcFolderFor("DCIM/Camera"), "D:/MyFiles/Camera")
@@ -869,6 +930,7 @@ Item {
             // Reopening resets the manual override and saves the direct folder.
             sheet.close()
             sheet.openFor("phone-1")
+            sheet.togglePhoneFolder("DCIM/Camera")
             sheet.pcBase = "D:/MyFiles"
             mode.picked("one_way_pc_to_phone")
             verify(!sheet.keepNames)
@@ -984,6 +1046,7 @@ Item {
             const saveBtn = findChild(sheet, "folderSyncSave")
             verify(input && errTxt && dotToggle && buildChip && osChip && saveBtn)
 
+            sheet.togglePhoneFolder("DCIM/Camera")
             // Defaults match previous behaviour: no patterns, dotfiles excluded.
             compare(sheet.ignorePatternsText, "")
             compare(sheet.includeDotfiles, false)
@@ -1705,6 +1768,53 @@ Item {
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dragToScroll, true)
             verify(dragToggle.checked)
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000, "keeps sibling options")
+        }
+
+        // Which key is which, for a Mac only (Discussion #432).
+        function test_a_mac_beside_the_pc_has_its_keys() {
+            if (Qt.platform.os !== "windows")
+                skip("Beside this PC is Windows-only")
+            addPhone({ deviceId: "mac-1", name: "MacBook", rawName: "MacBook", kind: "laptop", os: "macos" })
+            addPhone({ deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" })
+            Preferences.phoneBeside = "mac-1"
+            Preferences.phoneBesideSide = "right"
+            Preferences.besideOptions = "{}"
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const row = page.findRow("control", "besideMacKeysRow")
+            verify(row !== null)
+            tryVerify(() => row.visible)
+            const keys = findChild(row, "besideMacKeys")
+            compare(keys.options.map((o) => o.value), ["windows", "mac", "own"])
+            compare(keys.value, "windows", "as it always was")
+            // Its own card's: the other PC has them too, out of sight.
+            const card = row.parent
+            const alt = findChild(card, "beside:macAlt")
+            verify(alt !== null)
+            let altRow = alt
+            while (altRow.title !== "Alt")
+                altRow = altRow.parent
+            verify(!altRow.visible)
+
+            keys.picked("mac")
+            compare(keys.value, "mac")
+            verify(!altRow.visible, "each key only with Your own")
+            keys.picked("own")
+            tryVerify(() => altRow.visible)
+            compare(["macCtrl", "macWin", "macAlt"].map((k) => findChild(card, "beside:" + k).value),
+                ["command", "control", "option"])
+            alt.picked("command")
+            const saved = JSON.parse(Preferences.besideOptions)["mac-1"]
+            compare([saved.macKeys, saved.macAlt], ["own", "command"])
+            compare(alt.value, "command")
+
+            // Beside another PC there's nothing to pick.
+            Preferences.phoneBeside = "pc-1"
+            tryVerify(() => !row.visible)
+            Preferences.phoneBeside = ""
+            Preferences.phoneBesideSide = ""
+            Preferences.besideOptions = "{}"
         }
 
         function test_a_device_above_the_pc_has_a_zone_from_left_to_right() {

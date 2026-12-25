@@ -1396,37 +1396,37 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="296"/>
+        <location filename="../qml/pages/AppsPage.qml" line="305"/>
         <source>Install an app on %1</source>
         <translation>%1 cihazına uygulama yükle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="298"/>
+        <location filename="../qml/pages/AppsPage.qml" line="307"/>
         <source>Android apps (*.apk)</source>
         <translation>Android uygulamaları (*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="309"/>
+        <location filename="../qml/pages/AppsPage.qml" line="318"/>
         <source>Phone apps</source>
         <translation>Telefon uygulamaları</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="311"/>
+        <location filename="../qml/pages/AppsPage.qml" line="320"/>
         <source>Open %1&apos;s apps here</source>
         <translation>%1 uygulamalarını burada açın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="313"/>
+        <location filename="../qml/pages/AppsPage.qml" line="322"/>
         <source>Pair your phone to open its apps in windows on this PC.</source>
         <translation>Uygulamalarını bu bilgisayarda pencerelerde açmak için telefonunuzu eşleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="168"/>
+        <location filename="../qml/pages/AppsPage.qml" line="174"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>Bu telefonda uygulamaları pencerelerde açma desteklenmiyor.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="170"/>
+        <location filename="../qml/pages/AppsPage.qml" line="176"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>Uygulamaları pencerelerde açmak için telefonda Android %1 veya üstü gerekir.</translation>
     </message>
@@ -1435,374 +1435,389 @@
         <translation type="vanished">Uygulamaları pencerelerde açmak için telefonda Elevated&apos;ın çalışıyor olması gerekir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="174"/>
+        <location filename="../qml/pages/AppsPage.qml" line="180"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Uygulamalarını burada açmak için telefondaki NectarLink&apos;te Kablosuz hata ayıklamayı ayarlayın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="277"/>
+        <location filename="../qml/pages/AppsPage.qml" line="283"/>
         <source>Show turned-off apps</source>
         <translation>Kapalı uygulamaları göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="278"/>
+        <location filename="../qml/pages/AppsPage.qml" line="284"/>
         <source>Show hidden apps (%1)</source>
         <translation>Gizli uygulamaları göster (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="278"/>
+        <location filename="../qml/pages/AppsPage.qml" line="284"/>
         <source>Show hidden apps</source>
         <translation>Gizli uygulamaları göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="280"/>
+        <location filename="../qml/pages/AppsPage.qml" line="286"/>
         <source>Hide the same apps on all phones</source>
         <translation>Tüm telefonlarda gizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="310"/>
+        <location filename="../qml/pages/AppsPage.qml" line="287"/>
+        <source>Pin the same apps on all phones</source>
+        <translation>Tüm telefonlarda sabitle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="319"/>
         <source>%1&apos;s apps stay on it</source>
         <translation>%1 uygulamaları onda kalır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="362"/>
+        <location filename="../qml/pages/AppsPage.qml" line="371"/>
         <source>Search apps</source>
         <translation>Uygulamalarda ara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="366"/>
+        <location filename="../qml/pages/AppsPage.qml" line="375"/>
         <source>Search %1&apos;s apps</source>
         <translation>%1 uygulamalarında ara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="379"/>
+        <location filename="../qml/pages/AppsPage.qml" line="388"/>
         <source>System apps</source>
         <translation>Sistem uygulamaları</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="380"/>
+        <location filename="../qml/pages/AppsPage.qml" line="389"/>
         <source>Lists every app on %1, preinstalled ones too</source>
         <translation>%1 üzerindeki tüm uygulamaları, önceden yüklü olanlar dahil listeler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="389"/>
+        <location filename="../qml/pages/AppsPage.qml" line="398"/>
         <source>Install an app (.apk) on %1</source>
         <translation>%1 cihazına uygulama (.apk) yükle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="396"/>
+        <location filename="../qml/pages/AppsPage.qml" line="405"/>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="406"/>
+        <location filename="../qml/pages/AppsPage.qml" line="415"/>
         <source>More</source>
         <translation>Daha fazla</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="452"/>
+        <location filename="../qml/pages/AppsPage.qml" line="461"/>
         <source>Right-click an app, or press and hold it, for what you can do with it.</source>
         <translation>Bir uygulamayla neler yapabileceğinizi görmek için ona sağ tıklayın veya basılı tutun.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="492"/>
+        <location filename="../qml/pages/AppsPage.qml" line="501"/>
         <source>No apps match.</source>
         <translation>Eşleşen uygulama yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="493"/>
+        <location filename="../qml/pages/AppsPage.qml" line="502"/>
         <source>No apps to open.</source>
         <translation>Açılacak uygulama yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="493"/>
+        <location filename="../qml/pages/AppsPage.qml" line="502"/>
         <source>The phone listed no apps.</source>
         <translation>Telefon hiç uygulama listelemedi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="494"/>
+        <location filename="../qml/pages/AppsPage.qml" line="503"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>Telefonun uygulamaları alınıyor…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="501"/>
+        <location filename="../qml/pages/AppsPage.qml" line="510"/>
         <source>Try again</source>
         <translation>Tekrar dene</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="551"/>
+        <location filename="../qml/pages/AppsPage.qml" line="560"/>
         <source>Pinned</source>
         <translation>Sabitlenenler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="563"/>
+        <location filename="../qml/pages/AppsPage.qml" line="572"/>
         <source>Recent</source>
         <translation>Son kullanılanlar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="584"/>
+        <location filename="../qml/pages/AppsPage.qml" line="593"/>
         <source>All apps</source>
         <translation>Tüm uygulamalar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="653"/>
+        <location filename="../qml/pages/AppsPage.qml" line="662"/>
         <source>Drop to install on %1</source>
         <translation>%1 cihazına yüklemek için bırakın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="794"/>
+        <location filename="../qml/pages/AppsPage.qml" line="803"/>
         <source>%1, hidden</source>
         <translation>%1, gizli</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="796"/>
+        <location filename="../qml/pages/AppsPage.qml" line="805"/>
         <source>%1, turned off</source>
         <translation>%1, kapalı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="800"/>
+        <location filename="../qml/pages/AppsPage.qml" line="809"/>
         <source>%1, open</source>
         <translation>%1, açık</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="804"/>
+        <location filename="../qml/pages/AppsPage.qml" line="813"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
         <translation>Command+Shift+Sol veya Command+Shift+Sağ ile taşınır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="805"/>
+        <location filename="../qml/pages/AppsPage.qml" line="814"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
         <translation>Ctrl+Shift+Sol veya Ctrl+Shift+Sağ ile taşınır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="911"/>
-        <location filename="../qml/pages/AppsPage.qml" line="962"/>
+        <location filename="../qml/pages/AppsPage.qml" line="920"/>
+        <location filename="../qml/pages/AppsPage.qml" line="971"/>
         <source>Off</source>
         <translation>Kapalı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="911"/>
+        <location filename="../qml/pages/AppsPage.qml" line="920"/>
         <source>Hidden</source>
         <translation>Gizli</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="961"/>
+        <location filename="../qml/pages/AppsPage.qml" line="970"/>
         <source>Removed</source>
         <translation>Kaldırıldı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="961"/>
+        <location filename="../qml/pages/AppsPage.qml" line="970"/>
         <source>Data kept</source>
         <translation>Veriler korundu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="962"/>
+        <location filename="../qml/pages/AppsPage.qml" line="971"/>
         <source>Preinstalled</source>
         <translation>Önceden yüklü</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="966"/>
+        <location filename="../qml/pages/AppsPage.qml" line="975"/>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1072"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1081"/>
         <source>Turned off on %1. Turn it on to open it.</source>
         <translation>%1 üzerinde kapalı. Açmak için etkinleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1082"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1091"/>
         <source>Removed from %1. Restore it to use it again.</source>
         <translation>%1 üzerinden kaldırıldı. Yeniden kullanmak için geri yükleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1083"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1092"/>
         <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
         <translation>Verileri korunarak kaldırıldı. Eski haliyle geri almak için yeniden yükleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1091"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1100"/>
         <source>Open in a window</source>
         <translation>Pencerede aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1103"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1113"/>
+        <source>Unpin on all phones</source>
+        <translation>Tüm telefonlarda sabitlemeyi kaldır</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="1113"/>
+        <source>Pin on all phones</source>
+        <translation>Tüm telefonlarda sabitle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="1114"/>
         <source>Unpin</source>
         <translation>Sabitlemeyi kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1103"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1114"/>
         <source>Pin to the top</source>
         <translation>En üste sabitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1134"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1145"/>
         <source>Move left</source>
         <translation>Sola taşı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1142"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1153"/>
         <source>Move right</source>
         <translation>Sağa taşı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1154"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1165"/>
         <source>Show on all phones</source>
         <translation>Tüm telefonlarda göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1154"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1165"/>
         <source>Hide on all phones</source>
         <translation>Tüm telefonlarda gizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1155"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1166"/>
         <source>Show on this page</source>
         <translation>Bu sayfada göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1155"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1166"/>
         <source>Hide from this page</source>
         <translation>Bu sayfadan gizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1170"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1181"/>
         <source>Remove from desktop</source>
         <translation>Masaüstünden kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1170"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1181"/>
         <source>Remove from app menu</source>
         <translation>Uygulama menüsünden kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1171"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1182"/>
         <source>Add to desktop</source>
         <translation>Masaüstüne ekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1171"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1182"/>
         <source>Add to app menu</source>
         <translation>Uygulama menüsüne ekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1188"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1199"/>
         <source>App info on the phone</source>
         <translation>Telefonda uygulama bilgisi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1197"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1208"/>
         <source>Force stop</source>
         <translation>Durmaya zorla</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1206"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1217"/>
         <source>Turn on</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1216"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1227"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>%1 uygulamasının tüm verilerini temizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1217"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1228"/>
         <source>Clear storage</source>
         <translation>Depolamayı temizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1226"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1237"/>
         <source>Its accounts, settings and files on the phone go. This can&apos;t be undone.</source>
         <translation>Telefondaki hesapları, ayarları ve dosyaları silinir. Bu işlem geri alınamaz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1235"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1246"/>
         <source>Turn off %1</source>
         <translation>%1 uygulamasını kapat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1236"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1247"/>
         <source>Turn off</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1245"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1256"/>
         <source>It stays on the phone but won&apos;t run or show up until you turn it on again.</source>
         <translation>Telefonda kalır ancak yeniden açana kadar çalışmaz ve görünmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1256"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1267"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android ve diğer uygulamalar %1 uygulamasına bağlı olabilir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1269"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1280"/>
         <source>Uninstall it from %1</source>
         <translation>%1 cihazından kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1270"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1281"/>
         <source>Uninstall</source>
         <translation>Kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1292"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1303"/>
         <source>Remove %1 from %2</source>
         <translation>%1 uygulamasını %2 üzerinden kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1293"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1304"/>
         <source>Remove</source>
         <translation>Kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1308"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1319"/>
         <source>Android keeps a copy, so you can restore it from System apps.</source>
         <translation>Android bir kopyasını saklar, böylece Sistem uygulamaları bölümünden geri yükleyebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1316"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1321"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1327"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1332"/>
         <source>Keep its data</source>
         <translation>Verilerini koru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1317"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1328"/>
         <source>Its settings and files stay on the phone, for when it comes back.</source>
         <translation>Ayarları ve dosyaları, geri geldiğinde kullanılmak üzere telefonda kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1332"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1343"/>
         <source>Restore</source>
         <translation>Geri yükle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="788"/>
+        <location filename="../qml/pages/AppsPage.qml" line="797"/>
         <source>%1 (Work)</source>
         <translation>%1 (İş)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="173"/>
+        <location filename="../qml/pages/AppsPage.qml" line="179"/>
         <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
         <translation>Uygulamaları pencerelerde açmak için telefonda Elevated&apos;ın çalışıyor olması gerekir. Telefondaki NectarLink&apos;te kurun ya da telefonu USB hata ayıklama açıkken bu bilgisayara takın. Kabloyla bağlanmak için bu bilgisayarda adb de gerekir: Ayarlar › Telefona yükle onu indirir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="789"/>
+        <location filename="../qml/pages/AppsPage.qml" line="798"/>
         <source>%1 (Clone)</source>
         <translation>%1 (Klon)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="799"/>
+        <location filename="../qml/pages/AppsPage.qml" line="808"/>
         <source>%1 (Work), open</source>
         <translation>%1 (İş), açık</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="800"/>
+        <location filename="../qml/pages/AppsPage.qml" line="809"/>
         <source>%1 (Clone), open</source>
         <translation>%1 (Klon), açık</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="875"/>
+        <location filename="../qml/pages/AppsPage.qml" line="884"/>
         <source>Clone</source>
         <translation>Klon</translation>
     </message>
@@ -4906,22 +4921,27 @@
 <context>
     <name>CrashCard</name>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="67"/>
+        <location filename="../qml/components/CrashCard.qml" line="69"/>
         <source>Thanks, the crash report is sent</source>
         <translation>Teşekkürler, çökme raporu gönderildi</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="67"/>
+        <location filename="../qml/components/CrashCard.qml" line="69"/>
         <source>NectarLink closed unexpectedly</source>
         <translation>NectarLink beklenmedik şekilde kapandı</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="76"/>
+        <location filename="../qml/components/CrashCard.qml" line="78"/>
+        <source>The crash happened inside %1, which loads itself into other programs, not in NectarLink. If it keeps happening, update %1 or keep it out of NectarLink.</source>
+        <translation>Çökme NectarLink&apos;te değil, kendini başka programlara yükleyen %1 içinde oldu. Tekrarlanırsa %1 uygulamasını güncelleyin veya NectarLink&apos;i onun dışında tutun.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CrashCard.qml" line="80"/>
         <source>This crash is fixed in NectarLink %1. Update to get the fix.</source>
         <translation>Bu çökme NectarLink %1 sürümünde düzeltildi. Düzeltmeyi almak için güncelle.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="78"/>
+        <location filename="../qml/components/CrashCard.qml" line="82"/>
         <source>The crash report couldn&apos;t be sent. Use Look first to send it another way.</source>
         <translation>Çökme raporu gönderilemedi. Başka bir yolla göndermek için Önce bak&apos;ı kullanın.</translation>
     </message>
@@ -4930,32 +4950,32 @@
         <translation type="vanished">Çökme raporu sorunu düzeltmeye yardım eder. NectarLink&apos;in neresinde olduğunu ve hangi sürümleri kullandığını söyler, kişisel bir şey içermez.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="79"/>
+        <location filename="../qml/components/CrashCard.qml" line="83"/>
         <source>A crash report helps fix it. It becomes a public issue on GitHub, with where in NectarLink it happened, your devices&apos; versions, systems and models, their checks and how features have been doing.</source>
         <translation>Çökme raporu sorunu düzeltmeye yardım eder. GitHub&apos;da herkese açık bir issue olur; NectarLink&apos;in neresinde olduğunu, cihazlarının sürümlerini, sistemlerini ve modellerini, denetimlerinin sonuçlarını ve özelliklerin nasıl çalıştığını içerir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="87"/>
+        <location filename="../qml/components/CrashCard.qml" line="91"/>
         <source>Update</source>
         <translation>Güncelle</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="95"/>
+        <location filename="../qml/components/CrashCard.qml" line="99"/>
         <source>Send</source>
         <translation>Gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="102"/>
+        <location filename="../qml/components/CrashCard.qml" line="106"/>
         <source>Look first</source>
         <translation>Önce bak</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="108"/>
+        <location filename="../qml/components/CrashCard.qml" line="112"/>
         <source>Not now</source>
         <translation>Şimdi değil</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="117"/>
+        <location filename="../qml/components/CrashCard.qml" line="121"/>
         <source>Don&apos;t ask about crashes</source>
         <translation>Çökmeler hakkında sorma</translation>
     </message>
@@ -6485,7 +6505,7 @@
     <message>
         <location filename="rust_strings.h" line="501"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation>Huawei / Honor&apos;da: Ayarlar → Pil → Uygulama başlatma&apos;yı açın, NectarLink için Otomatik olarak yönet&apos;i kapatın ve Otomatik başlatma, İkincil başlatma ve Arka planda çalıştır seçeneklerini açık tutun.</translation>
+        <translation>Huawei / Honor&apos;da: Ayarlar → Pil → Uygulama başlatma&apos;yı açın, NectarLink için Otomatik olarak yönetiliyor&apos;u kapatın ve Otomatik başlatma, İkincil başlatma ve Arka planda çalışma seçeneklerini açık tutun.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="502"/>
@@ -6505,7 +6525,7 @@
     <message>
         <location filename="rust_strings.h" line="505"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>Pixel&apos;de: Ayarlar → Uygulamalar → Tüm uygulamaları göster → NectarLink → Uygulama pil kullanımı&apos;nı açın, Arka planda kullanıma izin ver&apos;e dokunun ve Kısıtlanmamış&apos;ı seçin.</translation>
+        <translation>Pixel&apos;de: Ayarlar → Uygulamalar → Tüm uygulamaları göster → NectarLink → Uygulamaların pil kullanımı&apos;nı açın, Arka planda kullanıma izin ver&apos;e dokunun ve Kısıtlanmamış&apos;ı seçin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="506"/>
@@ -16356,22 +16376,22 @@ Neler gerekir
 <context>
     <name>NotificationImageSheet</name>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="33"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="34"/>
         <source>Image preview</source>
         <translation>Görüntü önizlemesi</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="40"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="41"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="71"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="73"/>
         <source>Open externally</source>
         <translation>Harici olarak aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="75"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="77"/>
         <source>Done</source>
         <translation>Tamam</translation>
     </message>
@@ -16406,60 +16426,60 @@ Neler gerekir
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="561"/>
+        <location filename="../qml/components/NotificationItem.qml" line="562"/>
         <source>Open the picture</source>
         <translation>Resmi aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="601"/>
+        <location filename="../qml/components/NotificationItem.qml" line="602"/>
         <source>Sending: %1</source>
         <translation>Gönderiliyor: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="601"/>
+        <location filename="../qml/components/NotificationItem.qml" line="602"/>
         <source>You: %1</source>
         <translation>Siz: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="620"/>
+        <location filename="../qml/components/NotificationItem.qml" line="621"/>
         <source>Copy code</source>
         <translation>Kodu kopyala</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="628"/>
+        <location filename="../qml/components/NotificationItem.qml" line="629"/>
         <source>Reply</source>
         <translation>Yanıtla</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="669"/>
-        <location filename="../qml/components/NotificationItem.qml" line="671"/>
+        <location filename="../qml/components/NotificationItem.qml" line="670"/>
+        <location filename="../qml/components/NotificationItem.qml" line="672"/>
         <source>Reply to %1</source>
         <translation>Yanıtla: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="679"/>
+        <location filename="../qml/components/NotificationItem.qml" line="680"/>
         <source>Send</source>
         <translation>Gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="692"/>
+        <location filename="../qml/components/NotificationItem.qml" line="693"/>
         <source>This notification changed. Your reply goes to %1 now.</source>
         <translation>Bu bildirim değişti. Yanıtınız artık %1 alıcısına gidiyor.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="711"/>
+        <location filename="../qml/components/NotificationItem.qml" line="712"/>
         <source>Show less</source>
         <translation>Daha az göster</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="712"/>
+        <location filename="../qml/components/NotificationItem.qml" line="713"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%n daha</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="762"/>
+        <location filename="../qml/components/NotificationItem.qml" line="763"/>
         <source>Dismiss %n notifications from %1</source>
         <translation>
             <numerusform>%1 kaynağından %n bildirimi kapat</numerusform>
@@ -16470,12 +16490,12 @@ Neler gerekir
         <translation type="vanished">+%1 daha</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="722"/>
+        <location filename="../qml/components/NotificationItem.qml" line="723"/>
         <source>Clear %1</source>
         <translation>Temizle: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="749"/>
+        <location filename="../qml/components/NotificationItem.qml" line="750"/>
         <source>Options for %1</source>
         <translation>%1 seçenekleri</translation>
     </message>
@@ -16484,12 +16504,12 @@ Neler gerekir
         <translation type="vanished">%2 kaynağından %1 bildirimi kapat</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="763"/>
+        <location filename="../qml/components/NotificationItem.qml" line="764"/>
         <source>Dismiss</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="740"/>
+        <location filename="../qml/components/NotificationItem.qml" line="741"/>
         <source>Copy text</source>
         <translation>Metni kopyala</translation>
     </message>
@@ -21575,7 +21595,7 @@ Neler gerekir
 <context>
     <name>SettingsGeneralSection</name>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="77"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="98"/>
         <source>Turned off in Windows&apos; startup apps. Turn it on here to allow it again.</source>
         <translation>Windows başlangıç uygulamalarında kapalı. Yeniden izin vermek için buradan açın.</translation>
     </message>
@@ -21866,7 +21886,7 @@ Neler gerekir
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2747"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2808"/>
         <source>Copy</source>
         <translation>Kopyala</translation>
     </message>
@@ -21881,7 +21901,7 @@ Neler gerekir
         <translation type="vanished">Canlı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2666"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2727"/>
         <source>Log</source>
         <translation>Günlük</translation>
     </message>
@@ -21891,27 +21911,27 @@ Neler gerekir
         <translation>Neyin ters gittiğini bulmak için USB kablosu, bağlantı ve aramaların sesi hakkında daha fazlasını kaydeder. Adlar, numaralar ve mesajlar asla kaydedilmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2726"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2787"/>
         <source>Nothing logged that matches.</source>
         <translation>Eşleşen kayıt yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2688"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2749"/>
         <source>Only lines with…</source>
         <translation>Yalnızca şunu içeren satırlar…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1647"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1652"/>
         <source>Instant (needs a deliberate move into the edge)</source>
         <translation>Anında (kenara doğru kararlı bir hareket gerekir)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2802"/>
         <source>Open folder</source>
         <translation>Klasörü aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2683"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2744"/>
         <source>Show only lines with</source>
         <translation>Yalnızca şunu içeren satırları göster</translation>
     </message>
@@ -22153,7 +22173,7 @@ Neler gerekir
         <translation>Mesajlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="346"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="367"/>
         <location filename="../qml/pages/SettingsPage.qml" line="78"/>
         <location filename="../qml/pages/SettingsPage.qml" line="128"/>
         <source>Calls</source>
@@ -22449,7 +22469,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="55"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="513"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="534"/>
         <source>Dark</source>
         <translation>Koyu</translation>
     </message>
@@ -22464,7 +22484,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="208"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="174"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="195"/>
         <source>Color</source>
         <translation>Renk</translation>
     </message>
@@ -22572,19 +22592,19 @@ Neler gerekir
         <translation>Daha fazla</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="75"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="85"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="96"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="106"/>
         <source>Start with Windows</source>
         <translation>Windows ile başlat</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="75"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="85"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="96"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="106"/>
         <source>Start at login</source>
         <translation>Oturum açılışında başlat</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="82"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="103"/>
         <source>Launch in the tray when you sign in.</source>
         <translation>Oturum açtığınızda sistem tepsisinde başlar.</translation>
     </message>
@@ -22597,8 +22617,8 @@ Neler gerekir
         <translation type="vanished">Pencere kapatıldığında çalışmaya devam eder.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="265"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="270"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="291"/>
         <location filename="../qml/pages/SettingsPage.qml" line="419"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
@@ -22619,27 +22639,27 @@ Neler gerekir
         <translation type="vanished">Telefonun pili azaldığında veya dolduğunda bildir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="334"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="355"/>
         <source>Island triggers</source>
         <translation>Island tetikleyicileri</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="337"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="358"/>
         <source>Choose when the top pill appears.</source>
         <translation>Üstteki kapsülün ne zaman görüneceğini seçin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="347"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="368"/>
         <source>Transfers</source>
         <translation>Aktarımlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="348"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="369"/>
         <source>Media</source>
         <translation>Medya</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="349"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="370"/>
         <source>Alerts</source>
         <translation>Uyarılar</translation>
     </message>
@@ -22740,7 +22760,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="127"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2874"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2935"/>
         <source>Unpair</source>
         <translation>Eşleştirmeyi kaldır</translation>
     </message>
@@ -22886,12 +22906,12 @@ Neler gerekir
         <translation>macOS&apos;ta henüz yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1567"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1572"/>
         <source>Beside this PC</source>
         <translation>Bu bilgisayarın yanında</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1575"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1580"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>Fareyi bu telefonda kullanmak ve orada yazmak için ekranın o kenarından öteye taşıyın. Geri dönmek için geri taşıyın veya Ctrl+Alt+Esc tuşlarına basın. Elevated gerekir.</translation>
     </message>
@@ -22899,25 +22919,25 @@ Neler gerekir
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="176"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="472"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="412"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="212"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="233"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1579"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1584"/>
         <source>Off</source>
         <translation>Kapalı</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="369"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="478"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1580"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1608"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="499"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1585"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1613"/>
         <source>Left</source>
         <translation>Sol</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="370"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="480"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1581"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1610"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="501"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1586"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1615"/>
         <source>Right</source>
         <translation>Sağ</translation>
     </message>
@@ -22970,7 +22990,7 @@ Neler gerekir
         <location filename="../qml/components/SettingsClipboardSection.qml" line="393"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="252"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1627"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1632"/>
         <source>%1%</source>
         <translation>%%1</translation>
     </message>
@@ -23045,27 +23065,27 @@ Neler gerekir
         <translation>&quot;%1&quot; ile eşleşen ayar yok.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="166"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="187"/>
         <source>Tray icon</source>
         <translation>Tepsi simgesi</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="168"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="189"/>
         <source>One color turns white or black to match the taskbar.</source>
         <translation>Tek renk, görev çubuğuna uyup beyaz ya da siyah olur.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="171"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="192"/>
         <source>One color takes the panel&apos;s colors where the desktop recolors tray icons, as KDE Plasma does.</source>
         <translation>Tek renk, masaüstünün tepsi simgelerini yeniden renklendirdiği yerlerde, KDE Plasma gibi, panelin renklerini alır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="175"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="196"/>
         <source>One color</source>
         <translation>Tek renk</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="474"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="495"/>
         <source>Island position</source>
         <translation>Island konumu</translation>
     </message>
@@ -23075,84 +23095,104 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="382"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="479"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="500"/>
         <source>Center</source>
         <translation>Orta</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="509"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="530"/>
         <source>Island look</source>
         <translation>Island görünümü</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="495"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="498"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="516"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="519"/>
         <source>Keep out of the way</source>
         <translation>Yolda durma</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="79"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="64"/>
+        <source>Direction</source>
+        <translation>Yön</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="65"/>
+        <source>Which side menus and buttons start from. Texts still read right to left.</source>
+        <translation>Menülerin ve düğmelerin hangi taraftan başladığı. Metinler yine sağdan sola okunur.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="69"/>
+        <source>The language&apos;s own</source>
+        <translation>Dile göre</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="70"/>
+        <source>Left to right</source>
+        <translation>Soldan sağa</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="100"/>
         <source>Launch in the background when you sign in.</source>
         <translation>Oturum açtığınızda arka planda başlar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="81"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="102"/>
         <source>Launch in the menu bar when you sign in.</source>
         <translation>Oturum açtığınızda menü çubuğunda başlar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="137"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="158"/>
         <source>Hide menu bar icon</source>
         <translation>Menü çubuğu simgesini gizle</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="138"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="159"/>
         <source>Hide tray icon</source>
         <translation>Tepsi simgesini gizle</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="140"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="161"/>
         <source>NectarLink keeps running. Open it from the Start menu, or start it again.</source>
         <translation>NectarLink çalışmaya devam eder. Başlat menüsünden açın ya da yeniden başlatın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="142"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="163"/>
         <source>NectarLink keeps running and stays in the Dock. Nectar Island can only float as a pill.</source>
         <translation>NectarLink çalışmaya devam eder ve Dock&apos;ta kalır. Nectar Island yalnızca kayan bir hap olabilir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="143"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="164"/>
         <source>NectarLink keeps running. Open it from your app launcher, or start it again.</source>
         <translation>NectarLink çalışmaya devam eder. Uygulama başlatıcıdan açın ya da yeniden başlatın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="144"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="165"/>
         <source>tray menu bar icon</source>
         <translation>tepsi menü çubuğu simge</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="496"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="517"/>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
         <translation>Altında bir pencere varken kapsül küçülür ve tıklamalar pencereye gider. Geri getirmek için işaretçiyi üzerinde bekletin. Tam ekran uygulamaların arkasında gizlenir, aramalar hariç.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="510"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="531"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>Her zaman koyu ya da uygulamayla birlikte açık ve koyu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="514"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="535"/>
         <source>Like the app</source>
         <translation>Uygulama gibi</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="566"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="569"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="587"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="590"/>
         <source>This PC&apos;s players too</source>
         <translation>Bu bilgisayardaki oynatıcılar da</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="567"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="588"/>
         <source>Also show music and videos playing on this PC. With more than one, a button switches between them.</source>
         <translation>Bu bilgisayarda çalan müzik ve videoları da gösterir. Birden fazlaysa bir düğme aralarında geçiş yapar.</translation>
     </message>
@@ -23888,7 +23928,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="190"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2264"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2325"/>
         <source>Save</source>
         <translation>Kaydet</translation>
     </message>
@@ -24306,7 +24346,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="137"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2303"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2364"/>
         <source>Network interface</source>
         <translation>Ağ arayüzü</translation>
     </message>
@@ -24318,12 +24358,12 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="58"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="142"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2310"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2371"/>
         <source>System default</source>
         <translation>Sistem varsayılanı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2309"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2370"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · Doğrudan (VPN olmadan)</translation>
     </message>
@@ -24584,59 +24624,59 @@ Neler gerekir
         <translation type="vanished">Klasör eşitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1987"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2048"/>
         <source>Folder on the phone</source>
         <translation>Telefondaki klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2059"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2120"/>
         <source>Folder on this PC</source>
         <translation>Bu bilgisayardaki klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2076"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2137"/>
         <source>Choose…</source>
         <translation>Seç…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2120"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2181"/>
         <source>Phone to PC</source>
         <translation>Telefondan bilgisayara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2121"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2182"/>
         <source>PC to phone</source>
         <translation>Bilgisayardan telefona</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2122"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2183"/>
         <source>Both ways</source>
         <translation>Her iki yönde</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2136"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2197"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>Bilgisayardaki yeni ve değişen dosyalar telefona kopyalanır. Telefondan bilgisayara hiçbir şey gelmez ve hiçbir şey silinmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2199"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>Bir taraftaki değişiklikler diğerine kopyalanır. Bir dosya iki tarafta da değiştiyse iki sürüm de saklanır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2200"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>Telefondaki yeni ve değişen dosyalar bilgisayara kopyalanır. Bilgisayardan telefona hiçbir şey gitmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2145"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2150"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2211"/>
         <source>Also remove from the PC</source>
         <translation>Bilgisayardan da kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2145"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2150"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2211"/>
         <source>Also remove deleted files</source>
         <translation>Silinen dosyaları da kaldır</translation>
     </message>
@@ -24649,50 +24689,50 @@ Neler gerekir
         <translation type="vanished">Telefonda sildiğin eşitlenmiş dosya PC&apos;nin Geri Dönüşüm Kutusu&apos;na gider.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2266"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2327"/>
         <source>Add</source>
         <translation>Ekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2385"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2446"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>Telefonun hotspot ağı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2394"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2455"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>Bu bilgisayarın daha önce katıldığı Wi-Fi ağları. Parolalarını sisteminiz saklar; NectarLink bunları asla görmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2395"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2456"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>Bu bilgisayar henüz hiç Wi-Fi ağı kaydetmedi. Önce telefonun hotspot&apos;una bir kez sisteminizin Wi-Fi listesinden katılın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2397"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2458"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>Bu bilgisayarın daha önce katıldığı Wi-Fi ağları. Parolalarını Windows saklar; NectarLink bunları asla görmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2398"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2459"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>Bu bilgisayar henüz hiç Wi-Fi ağı kaydetmedi. Önce telefonun hotspot&apos;una bir kez Windows&apos;un Wi-Fi listesinden katılın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2435"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2496"/>
         <source>Don&apos;t join</source>
         <translation>Katılma</translation>
     </message>
     <message>
         <location filename="../qml/components/LanguageSheet.qml" line="149"/>
         <location filename="../qml/pages/SettingsPage.qml" line="982"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2335"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2444"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2612"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2750"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2790"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2813"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2844"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2396"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2505"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2673"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2811"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2851"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2874"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2905"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
@@ -24773,38 +24813,38 @@ Neler gerekir
         <translation>Dışarıda bırakılanlar: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1574"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1579"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.</source>
         <translation>Fareyi ekranın o kenarından öteye götürerek o bilgisayarda kullanın ve bu klavyeyle orada yazın. Geri dönmek için fareyi geri götürün ya da Ctrl+Alt+Esc&apos;ye basın. O bilgisayar ilk seferde sorar veya orada bu bilgisayar için Uzaktan fare, klavye ve Deck&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1602"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1607"/>
         <source>Crossing zone</source>
         <translation>Geçiş bölgesi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1608"/>
         <source>Which part of the screen edge sends the mouse over.</source>
         <translation>Ekran kenarının hangi bölümünün fareyi diğer cihaza geçireceği.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1607"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1612"/>
         <source>Whole</source>
         <translation>Tümü</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1609"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1614"/>
         <source>Middle</source>
         <translation>Orta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1629"/>
         <source>Zone height</source>
         <translation>Bölge yüksekliği</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1645"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1659"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1650"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1664"/>
         <source>Edge delay</source>
         <translation>Kenar gecikmesi</translation>
     </message>
@@ -24813,86 +24853,86 @@ Neler gerekir
         <translation type="vanished">Anında (kenara doğru bilinçli bir hareket gerektirir)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1648"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1653"/>
         <source>Push against the edge for %1 s before moving over.</source>
         <translation>Geçmeden önce kenara %1 sn boyunca itin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1661"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1666"/>
         <source>Instant</source>
         <translation>Anında</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1662"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1667"/>
         <source>%1 s</source>
         <translation>%1 sn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1676"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1680"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1737"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1741"/>
         <source>Drag with left button to scroll</source>
         <translation>Kaydırmak için sol tuşla sürükle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1677"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1738"/>
         <source>Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.</source>
         <translation>Telefonda sol tuşu basılı tutup sürükleyerek fare sürüklemesi yerine parmakla kaydırma gibi kaydırın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1696"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1703"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1757"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>Bu bilgisayarın işaretçisi diğer bilgisayardayken gizlensin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1697"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1704"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1758"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1765"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>Bilgisayar işaretçisi telefondayken gizlensin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1761"/>
         <source>It comes back at the edge you return from, at the same height.</source>
         <translation>Döndüğünüz kenarda, aynı yükseklikte yeniden görünür.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="2265"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2326"/>
         <source>Add %n folders</source>
         <translation>
             <numerusform>%n klasör ekle</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2333"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2394"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation>Bu ağ arayüzü kullanılamadı.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2695"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2756"/>
         <source>Show new lines</source>
         <translation>Yeni satırları göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2827"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2888"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>Telefonun mikrofonunu şu çıkışa çal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2860"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2921"/>
         <source>Unpair %1?</source>
         <translation>%1 eşleştirmesi kaldırılsın mı?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2866"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>İki cihaz da birbirini unutur. İstediğiniz zaman yeniden eşleştirebilirsiniz.</translation>
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="42"/>
         <location filename="../qml/pages/SettingsPage.qml" line="982"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2261"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2871"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2915"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2322"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2932"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2976"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
@@ -25222,32 +25262,67 @@ Neler gerekir
         <translation>Ajanların dosya gönderebileceği klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1571"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1576"/>
         <source>Update NectarLink on that PC to use the top edge.</source>
         <translation>Üst kenarı kullanmak için o bilgisayardaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1572"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1577"/>
         <source>Update NectarLink on this phone to use the top edge.</source>
         <translation>Üst kenarı kullanmak için bu telefondaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1629"/>
         <source>Zone width</source>
         <translation>Bölge genişliği</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1650"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1655"/>
         <source>A little longer over a maximized window, so you can reach its tabs and buttons.</source>
         <translation>Ekranı kaplayan bir pencerenin üzerinde biraz daha uzundur, böylece sekmelerine ve düğmelerine ulaşabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1699"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1682"/>
+        <source>Keys on that Mac</source>
+        <translation>O Mac&apos;teki tuşlar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1684"/>
+        <source>In the same places as on a Mac&apos;s keyboard: Ctrl is Control, Win is Option and Alt is Command.</source>
+        <translation>Mac klavyesindekiyle aynı yerlerde: Ctrl Control, Win Option, Alt ise Command olur.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1686"/>
+        <source>Pick what each key is there.</source>
+        <translation>Her tuşun orada ne olacağını seçin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1687"/>
+        <source>Ctrl is Command, Win is Control and Alt is Option, so Ctrl+C copies there too.</source>
+        <translation>Ctrl Command, Win Control, Alt ise Option olur; böylece Ctrl+C orada da kopyalar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1691"/>
+        <source>As on Windows</source>
+        <translation>Windows&apos;taki gibi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1692"/>
+        <source>As on a Mac</source>
+        <translation>Mac&apos;teki gibi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1693"/>
+        <source>Your own</source>
+        <translation>Özel</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1760"/>
         <source>It comes back at the top edge, where you left the other screen.</source>
         <translation>Üst kenarda, diğer ekrandan ayrıldığınız yerde yeniden görünür.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2901"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2962"/>
         <source>Clear all local history and caches?</source>
         <translation>Tüm yerel geçmiş ve önbellekler temizlensin mi?</translation>
     </message>
@@ -26302,7 +26377,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="91"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="533"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="554"/>
         <source>Large</source>
         <translation>Büyük</translation>
     </message>
@@ -26313,8 +26388,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="106"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2498"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2552"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2559"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2613"/>
         <source>Font</source>
         <translation>Yazı tipi</translation>
     </message>
@@ -26529,123 +26604,123 @@ Neler gerekir
         <translation>Sıralamayı sıfırla</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="267"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="288"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
         <translation>Süren aramalar, aktarımlar ve medya menü çubuğunda ya da kayan bir hap olarak.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="289"/>
         <source>Top-screen pill for calls, transfers and media.</source>
         <translation>Aramalar, aktarımlar ve medya için ekranın üstündeki kapsül.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="292"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="313"/>
         <source>Island style</source>
         <translation>Island stili</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="293"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="314"/>
         <source>On the menu bar icon, like the Mac&apos;s own Live Activities, or as a pill floating below the menu bar.</source>
         <translation>Menü çubuğu simgesinde, Mac&apos;in kendi Canlı Etkinlikleri gibi, ya da menü çubuğunun altında kayan bir hap olarak.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="297"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="318"/>
         <source>In the menu bar</source>
         <translation>Menü çubuğunda</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="298"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="319"/>
         <source>Floating</source>
         <translation>Kayan</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="334"/>
         <source>Island shows</source>
         <translation>Island görünümü</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="315"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="336"/>
         <source>Always, while something&apos;s on, or for a few seconds when something starts. Calls stay shown.</source>
         <translation>Her zaman, bir şey sürerken veya bir şey başladığında birkaç saniye. Aramalar görünür kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="319"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="340"/>
         <source>Always</source>
         <translation>Her zaman</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="320"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="341"/>
         <source>While something&apos;s on</source>
         <translation>Bir şey sürerken</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="321"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="342"/>
         <source>Briefly</source>
         <translation>Kısa süreliğine</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="336"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="357"/>
         <source>Choose what shows in the menu bar. Notifications stay banners.</source>
         <translation>Menü çubuğunda ne görüneceğini seç. Bildirimler afiş olarak kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="449"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="470"/>
         <source>Island edge</source>
         <translation>Island kenarı</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="452"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="473"/>
         <source>Top of the screen, or the bottom just above the taskbar.</source>
         <translation>Ekranın üstünde ya da altta, görev çubuğunun hemen üstünde.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="454"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="475"/>
         <source>Top of the screen, or the bottom just above the Dock.</source>
         <translation>Ekranın üstünde ya da altta, Dock&apos;un hemen üstünde.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="455"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="476"/>
         <source>Top of the screen, or the bottom just above the panel.</source>
         <translation>Ekranın üstünde ya da altta, panelin hemen üstünde.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="586"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="607"/>
         <source>Settings file</source>
         <translation>Ayar dosyası</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="587"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="608"/>
         <source>Save your settings to a file, or bring them in from one on another PC. Phones, folders and passwords stay out.</source>
         <translation>Ayarlarınızı bir dosyaya kaydedin ya da başka bir bilgisayardaki bir dosyadan alın. Telefonlar, klasörler ve parolalar dahil edilmez.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="588"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="609"/>
         <source>export import backup restore move</source>
         <translation>dışa aktar içe aktar yedek geri yükle taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="595"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="616"/>
         <source>Export</source>
         <translation>Dışa aktar</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="602"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="623"/>
         <location filename="../qml/pages/SettingsPage.qml" line="988"/>
         <source>Import</source>
         <translation>İçe aktar</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="381"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="458"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1582"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1608"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="479"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1587"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1613"/>
         <source>Top</source>
         <translation>Üst</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="383"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="459"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1610"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="480"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1615"/>
         <source>Bottom</source>
         <translation>Alt</translation>
     </message>
@@ -26655,38 +26730,38 @@ Neler gerekir
         <translation>Keskin, harfleri ekranın piksellerine hizalar. Yumuşak, tam şekillerini korur. Otomatik, Fluent&apos;te ve Windows&apos;ta yüzde 150&apos;nin altındaki ölçeklerde Çince ve Japonca için Keskin&apos;i kullanır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="475"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="496"/>
         <source>Where the pill sits along that edge.</source>
         <translation>Kapsülün o kenarda nerede duracağı.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="526"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="547"/>
         <source>Island size</source>
         <translation>Island boyutu</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="528"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="549"/>
         <source>How big the Island is, on top of App size.</source>
         <translation>Uygulama boyutunun üzerine Island&apos;ın ne kadar büyük olacağı.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="531"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="552"/>
         <source>Small</source>
         <translation>Küçük</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="532"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="553"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="547"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="551"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="568"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="572"/>
         <source>Small pill</source>
         <translation>Küçük kapsül</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="549"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="570"/>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
         <translation>Island&apos;ı yazı ve düğme olmadan küçük tutun. Açmak için üzerine gelin. Yeni bir şey olduğunda birkaç saniye tam görünür.</translation>
     </message>
@@ -26858,135 +26933,135 @@ Neler gerekir
         <translation>Gönderildi. %1 üzerinde tamamlayın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1802"/>
         <source>Try Settings on one page?</source>
         <translation>Ayarlar&apos;ı tek sayfada denemek ister misiniz?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1811"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>Tüm bölümler tek sayfada, her biri bulunduğu yerde açılır. İstediğiniz zaman Görünüm&apos;den geri dönebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1757"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1818"/>
         <source>Not now</source>
         <translation>Şimdi değil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1825"/>
         <source>Try</source>
         <translation>Dene</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1803"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1864"/>
         <source>Build output</source>
         <translation>Derleme çıktıları</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1804"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1865"/>
         <source>Temp and caches</source>
         <translation>Geçici dosyalar ve önbellekler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1805"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1866"/>
         <source>OS junk</source>
         <translation>İşletim sistemi artıkları</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1806"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1867"/>
         <source>Version control</source>
         <translation>Sürüm denetimi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1952"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2013"/>
         <source>Edit synced folder</source>
         <translation>Eşitlenen klasörü düzenle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1952"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2013"/>
         <source>Sync folders</source>
         <translation>Klasörleri eşitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1961"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2022"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>Telefon, bu bilgisayara izin vermek için bir kez sorar. Oradaki NectarLink ayrıca Tüm dosyalara erişim iznine ya da bu klasörün Yalnızca seçili klasörler altında olmasına ihtiyaç duyar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1966"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2027"/>
         <source>Sync with</source>
         <translation>Eşitlenecek telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1966"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2027"/>
         <source>Pair a phone to sync this folder with.</source>
         <translation>Bu klasörü eşitlemek için bir telefon eşleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2021"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2082"/>
         <source>Another folder on the phone</source>
         <translation>Telefondaki başka bir klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2035"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2096"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>Başka bir klasör, ör. WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2045"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2106"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>Telefonun klasörlerini gizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2045"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2106"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>Telefonun klasörlerine göz at</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2066"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2127"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>Her biri için Resimler, Müzik, Videolar veya Belgeler içinde ayrı bir klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2083"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2087"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2144"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2148"/>
         <source>Keep each folder&apos;s name</source>
         <translation>Her klasörün adını koru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2084"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2145"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>Her telefon klasörü, seçtiğiniz klasörün doğrudan içine değil, aynı adlı bir klasöre gider.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2147"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2208"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>Bir tarafta sildiğiniz eşitlenmiş dosya diğer taraftan da kalkar. Bilgisayarda Geri Dönüşüm Kutusu&apos;na gider, sürücüsünde kutu yoksa yerinde kalır. Telefonda fotoğraf ve videolar, Android&apos;de varsa çöp kutusuna gider; diğer dosyalar kalıcı olarak silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2148"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2209"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>Telefonda sildiğiniz eşitlenmiş dosya bilgisayarın Geri Dönüşüm Kutusu&apos;na gider. Sürücüsünde kutu yoksa yerinde kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2156"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2212"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2217"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2273"/>
         <source>Ignore patterns</source>
         <translation>Yoksayma desenleri</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2223"/>
         <source>One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.</source>
         <translation>Bu klasöre göre satır başına bir gitignore tarzı desen girin (ör. build/, *.tmp, !keep.me). Yoksayılan dosyaların eşitlenmesi durur ve asla silinmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2238"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2242"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2299"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2303"/>
         <source>Include dotfiles</source>
         <translation>Noktalı dosyaları dahil et</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2239"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2300"/>
         <source>Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).</source>
         <translation>.env veya .config gibi adları nokta ile başlayan dosya ve klasörleri eşitler. Kapalıyken bile yukarıdaki ! desenleriyle belirli noktalı dosyaları dahil edebilirsiniz (ör. !.env).</translation>
     </message>
@@ -26995,28 +27070,28 @@ Neler gerekir
         <translation type="vanished">%1 klasör ekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2523"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2533"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2584"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2594"/>
         <source>Search fonts</source>
         <translation>Yazı tiplerinde ara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2601"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2662"/>
         <source>No fonts match.</source>
         <translation>Eşleşen yazı tipi yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2669"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>Yalnızca %1 harflerini içeren yazı tipleri listelenir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2766"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2827"/>
         <source>Talk on calls through</source>
         <translation>Aramalarda şununla konuş</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2785"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2846"/>
         <source>No microphone found on this PC.</source>
         <translation>Bu bilgisayarda mikrofon bulunamadı.</translation>
     </message>
@@ -27025,18 +27100,18 @@ Neler gerekir
         <translation type="vanished">Tüm yerel geçmiş ve önbellekler temizlensin mi?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2910"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2971"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>Bu bilgisayardaki pano geçmişini, Timeline&apos;ı, bildirim geçmişini, önbellekteki mesajları, fotoğraf küçük resimlerini ve aktarım geçmişini siler. Eşleştirilmiş cihazlar, ayarlar ve indirilen dosyalar korunur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2919"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2980"/>
         <source>Clear everything</source>
         <translation>Her şeyi temizle</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="506"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2942"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3003"/>
         <source>Remove from list</source>
         <translation>Listeden kaldır</translation>
     </message>
@@ -27138,7 +27213,7 @@ Neler gerekir
         <translation>Telegram ve WhatsApp gibi mesajlaşma uygulamalarındaki sohbetleri SMS&apos;lerin yanında gösterir. Kapalıyken de bildirimler gelir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="170"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="191"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Tek renk, menü çubuğuna uyacak şekilde beyaz ya da siyah olur.</translation>
     </message>
@@ -27155,7 +27230,7 @@ Neler gerekir
         <translation type="vanished">NectarLink&apos;i aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="234"/>
         <source>Now playing</source>
         <translation>Şimdi çalıyor</translation>
     </message>
@@ -27168,7 +27243,7 @@ Neler gerekir
         <translation type="vanished">Çalmakta olana uygulanır. İkisi de çalıyorsa önce telefon gelir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="231"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="252"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="92"/>
         <source>Nothing</source>
         <translation>Hiçbir şey</translation>
@@ -27178,27 +27253,27 @@ Neler gerekir
         <translation type="vanished">Oynat veya duraklat</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="228"/>
         <source>Tray hover</source>
         <translation>Tepsi üzerine gelme</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="208"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="229"/>
         <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
         <translation>Şimdi çalıyor&apos;u göstermek için işaretçiyi tepsi simgesinin üzerinde bekletin. Simgenin ipucunun yerini alır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="226"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="247"/>
         <source>Tray mouse wheel</source>
         <translation>Tepsi fare tekerleği</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="227"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="248"/>
         <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
         <translation>Çalmakta olanın ses düzeyini değiştirmek için tepsi simgesinin üzerinde kaydırın. İkisi de çalıyorsa önce telefon gelir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="232"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="253"/>
         <source>Volume</source>
         <translation>Ses düzeyi</translation>
     </message>

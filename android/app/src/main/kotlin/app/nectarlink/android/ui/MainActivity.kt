@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
             handlePermissionAskIntent(intent)
             handleProximityIntent(intent)
             handleUpdateIntent(intent)
+            handleSettingsFileIntent(intent)
         }
 
         setContent {
@@ -283,6 +284,18 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
         handlePermissionAskIntent(intent)
         handleProximityIntent(intent)
         handleUpdateIntent(intent)
+        handleSettingsFileIntent(intent)
+    }
+
+    /**
+     * Another phone's settings opened with NectarLink, from the notification of a file a PC
+     * sent or from a files app: Settings shows what it would change and asks (#1709).
+     */
+    private fun handleSettingsFileIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW || intent.type != app.nectarlink.android.settings.SettingsFile.MIME) return
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val file = intent.data?.takeIf { it.scheme == "content" } ?: return
+        app.nectarlink.android.settings.SettingsFileOpens.requestOpen(file.toString())
     }
 
     /** An "update available" notification: Settings › Help and about opens at the update card. */

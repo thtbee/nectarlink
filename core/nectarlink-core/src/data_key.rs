@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Sealing for this device's own data (copied pictures, the clipboard history, what
-//! waits in the send queue): a random AES-256-GCM key, kept in a file the platform's key
-//! store seals. The key store itself is made for keys, not pictures: Windows takes about
-//! 70 ms for each MB, so a copied photo held everything up for more than a second.
+//! waits in the send queue, the notification history): a random AES-256-GCM key, kept in a
+//! file the platform's key store seals. The key store itself is made for keys, not
+//! pictures: Windows takes about 70 ms for each MB, so a copied photo held everything up
+//! for more than a second.
 //!
 //! What was sealed by the key store directly, by an earlier version, is still opened.
 
@@ -18,24 +19,45 @@ use ring::{
 };
 use zeroize::Zeroizing;
 
-use crate::identity::KeyProtector;
+use crate::{
+    identity::{KeyProtector, PlainKeyProtector},
+    state_file,
+};
 
 const KEY_LEN: usize = 32;
 /// How data sealed under the key starts; the nonce and the ciphertext follow.
 const MAGIC: &[u8] = b"NLDK\x01";
 
-pub(crate) struct DataKey {
+/// Seals and opens this device's own data as a [`KeyProtector`].
+pub struct DataKey {
     store: Arc<dyn KeyProtector>,
     path: PathBuf,
     /// Once it was read or made. A key store that's locked is asked again next time.
     key: Mutex<Option<Arc<LessSafeKey>>>,
 }
 
+impl std::fmt::Debug for DataKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("DataKey(..)")
+    }
+}
+
 impl DataKey {
     /// The key in the file `name` of `data_dir`, sealed by `store`. Made with the first
     /// thing sealed. Each kind of data has its own, so clearing one never costs another.
-    pub(crate) fn new(data_dir: &Path, name: &str, store: Arc<dyn KeyProtector>) -> Self {
+    pub fn new(data_dir: &Path, name: &str, store: Arc<dyn KeyProtector>) -> Self {
         Self { store, path: data_dir.join(name), key: Mutex::new(None) }
+    }
+
+    /// A key that's never written anywhere: what it seals can be opened until the
+    /// process ends, and by nothing after that.
+    pub fn for_this_run() -> io::Result<Self> {
+        let key = data_key(&random_key()?)?;
+        Ok(Self {
+            store: Arc::new(PlainKeyProtector),
+            path: PathBuf::new(),
+            key: Mutex::new(Some(Arc::new(key))),
+        })
     }
 
     /// The key, made if there's none yet and `make` says so. An unreadable one is an
@@ -50,34 +72,69 @@ impl DataKey {
             Err(e) if e.kind() == io::ErrorKind::NotFound && make => self.make()?,
             Err(e) => return Err(e),
         };
-        let key = UnboundKey::new(&AES_256_GCM, &raw)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "not a data key"))?;
-        let key = Arc::new(LessSafeKey::new(key));
+        let key = Arc::new(data_key(&raw)?);
         *kept = Some(key.clone());
         Ok(key)
     }
 
     fn make(&self) -> io::Result<Zeroizing<Vec<u8>>> {
-        let mut raw = Zeroizing::new(vec![0u8; KEY_LEN]);
-        SystemRandom::new().fill(&mut raw).map_err(|_| io::Error::other("no random numbers"))?;
+        let raw = random_key()?;
         let sealed = self.store.protect(&raw)?;
+        // What this seals is as lost as a key that doesn't come back.
+        if *Zeroizing::new(self.store.unprotect(&sealed)?) != *raw {
+            return Err(io::Error::other("the key store doesn't give back what it sealed"));
+        }
         if let Some(dir) = self.path.parent() {
             fs::create_dir_all(dir)?;
         }
         let unfinished = self.path.with_extension("key.tmp");
         write_synced(&unfinished, &sealed)?;
         fs::rename(&unfinished, &self.path)?;
+        state_file::sync_folder_of(&self.path);
         Ok(raw)
     }
 
     /// Lets go of a key that can't be read, so there's a new one from now on. Only when
     /// the user clears what it sealed.
-    pub(crate) fn replace_unreadable(&self) {
+    pub fn replace_unreadable(&self) {
         let unreadable = self.key(false).is_err_and(|e| e.kind() != io::ErrorKind::NotFound);
         if unreadable && let Err(e) = fs::remove_file(&self.path) {
             tracing::warn!(error = %e, "can't remove an unreadable data key");
         }
     }
+
+    /// Moves a key the key store can't open out of the way, to `<name>.bad`, so there's a
+    /// new one from now on. Only once the key store has opened something else in this run:
+    /// until then it may just be locked. A file that can't be read at the moment is an
+    /// error, and stays. Returns whether the key was moved.
+    pub fn set_aside_unreadable(&self) -> io::Result<bool> {
+        let mut kept = self.key.lock().unwrap_or_else(|e| e.into_inner());
+        if kept.is_some() {
+            return Ok(false);
+        }
+        let sealed = match state_file::read_bytes(&self.path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+            read => read?,
+        };
+        if let Ok(key) = self.store.unprotect(&sealed).map(Zeroizing::new).and_then(|raw| data_key(&raw)) {
+            *kept = Some(Arc::new(key));
+            return Ok(false);
+        }
+        state_file::set_aside(&self.path);
+        Ok(!self.path.exists())
+    }
+}
+
+fn data_key(raw: &[u8]) -> io::Result<LessSafeKey> {
+    UnboundKey::new(&AES_256_GCM, raw)
+        .map(LessSafeKey::new)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "not a data key"))
+}
+
+fn random_key() -> io::Result<Zeroizing<Vec<u8>>> {
+    let mut raw = Zeroizing::new(vec![0u8; KEY_LEN]);
+    SystemRandom::new().fill(&mut raw).map_err(|_| io::Error::other("no random numbers"))?;
+    Ok(raw)
 }
 
 /// Writes `bytes` to `path` and to the disk: renamed into place without that, a power cut
@@ -205,5 +262,36 @@ mod tests {
         key.replace_unreadable();
         let sealed = key.protect(b"new").unwrap();
         assert_eq!(key.unprotect(&sealed).unwrap(), b"new");
+    }
+
+    #[test]
+    fn a_key_that_wont_open_is_kept_under_another_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(Slow::default());
+        let sealed = DataKey::new(dir.path(), KEY_FILE, store.clone()).protect(b"kept").unwrap();
+        // One that opens stays.
+        let key = DataKey::new(dir.path(), KEY_FILE, store.clone());
+        assert!(!key.set_aside_unreadable().unwrap());
+        assert_eq!(key.unprotect(&sealed).unwrap(), b"kept");
+
+        let path = dir.path().join(KEY_FILE);
+        fs::write(&path, b"from another account").unwrap();
+        let key = DataKey::new(dir.path(), KEY_FILE, store);
+        assert!(key.set_aside_unreadable().unwrap());
+        assert_eq!(fs::read(dir.path().join("test.key.bad")).unwrap(), b"from another account");
+        let sealed = key.protect(b"new").unwrap();
+        assert!(path.exists());
+        assert_eq!(key.unprotect(&sealed).unwrap(), b"new");
+        // None at all: nothing to move.
+        let none = DataKey::new(dir.path(), "none.key", Arc::new(Slow::default()));
+        assert!(!none.set_aside_unreadable().unwrap());
+    }
+
+    #[test]
+    fn a_key_for_this_run_opens_only_its_own() {
+        let key = DataKey::for_this_run().unwrap();
+        let sealed = key.protect(b"a picture").unwrap();
+        assert_eq!(key.unprotect(&sealed).unwrap(), b"a picture");
+        assert!(DataKey::for_this_run().unwrap().unprotect(&sealed).is_err());
     }
 }

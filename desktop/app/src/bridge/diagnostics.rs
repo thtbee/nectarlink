@@ -97,7 +97,7 @@ pub mod qobject {
         fn network_interfaces(self: &Diagnostics) -> QString;
         #[qinvokable]
         fn select_relay_interface(self: Pin<&mut Diagnostics>, name: &QString) -> QString;
-        /// Clears local notification history (in-memory, on-disk JSON, and cached notification images).
+        /// Clears local notification history (in memory, on disk, and cached notification images).
         #[qinvokable]
         fn clear_notification_history(self: Pin<&mut Diagnostics>);
         /// Clears cached SMS/MMS threads, chat threads/messages, and downloaded attachment files.

@@ -234,7 +234,7 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    let language = i18n::install("");
+    let language = i18n::install("", "");
     i18n::apply_text_rendering("auto", &language, "");
     bridge::native::ffi::load_bundled_fonts();
     for (size, rgba) in app_icons() {
@@ -572,6 +572,8 @@ fn main() -> ExitCode {
     // photo thumbnails from the last run go while Clear on disconnect is on (#802).
     let startup_settings = settings::saved(&data_dir);
     settings::set_usb_debugging(startup_settings.usb_debugging);
+    // Before the history is read, which drops what's older than that.
+    state::set_history_days(startup_settings.notification_history_days);
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
     settings::set_iphone_photos_as_jpeg(startup_settings.iphone_photos_as_jpeg);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
@@ -582,6 +584,8 @@ fn main() -> ExitCode {
     mirror_drag::clean_up_at(&data_dir);
     phone_files::clean_up_at(&data_dir);
     drag_files::clean_up_at(&data_dir);
+    // Notification pictures from last time: the key they were sealed with is gone.
+    notifications::clear_cached_images_at(&data_dir);
     // The check ends by itself, and mustn't open another copy.
     if !options.ui_check {
         core_stop::watch(
@@ -644,10 +648,7 @@ fn main() -> ExitCode {
             doorbell::start(&node);
         }
     });
-    core_host::host().hub.update(|s| {
-        notification_store::load(&data_dir, s);
-        state::Changes::APPS | state::Changes::HISTORY
-    });
+    notification_store::load(&data_dir);
     // Once the rules are loaded: the apps hidden here stay on the phones (#701).
     // Until then the core sends phones nothing, so they keep what they were told last.
     core_host::spawn(async {
@@ -656,7 +657,6 @@ fn main() -> ExitCode {
         }
     });
     notification_store::start(data_dir.clone());
-    nectarlink_core::threads::spawn("prune-images", notifications::prune_images);
     watch_network();
     start_toasts();
     // The Share sheet and notification buttons, after an update (#84).
@@ -805,7 +805,7 @@ fn main() -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    let language = i18n::install(&settings.language);
+    let language = i18n::install(&settings.language, &settings.layout_direction);
     // Before any window, so what doesn't follow the setting live still matches it.
     i18n::apply_text_rendering(&settings.text_rendering, &language, settings.theme.name());
     // Before the QML engine, so its first animation is already on it.
@@ -946,6 +946,7 @@ fn main() -> ExitCode {
     phone_files::clean_up();
     mirror_drag::clean_up();
     drag_files::clean_up();
+    notifications::clear_cached_images();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);

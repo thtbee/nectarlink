@@ -189,7 +189,7 @@ internal class CoreTimeline(
     fun setRetentionDays(days: UInt) {
         host.scope.launch(Dispatchers.IO) {
             host.awaitStart()
-            runCatching { node?.setTimelineRetention(days, 5_000u) }
+            runCatching { node?.setTimelineRetention(days, MAX_ENTRIES) }
             refresh()
         }
     }
@@ -326,5 +326,8 @@ internal class CoreTimeline(
 
         /** The most entries the core gives in one page (`MAX_TIMELINE_PAGE_LIMIT`). */
         const val CHAT_PAGE = 250
+
+        /** The most entries the Timeline keeps, however long it keeps them. */
+        const val MAX_ENTRIES = 5_000u
     }
 }

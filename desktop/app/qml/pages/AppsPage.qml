@@ -13,7 +13,8 @@ import app.nectarlink
 // their data or not) and restore them. Apps can be hidden from the page and
 // turned-off apps left out, both for each phone (#1606), or hidden on every
 // phone at once (#1628). Pinned apps are put
-// in order by dragging, or from an app's menu and the keyboard (#1623).
+// in order by dragging, or from an app's menu and the keyboard (#1623), for
+// each phone or the same on all of them (#1628).
 Item {
     id: page
     property bool active: false
@@ -81,6 +82,11 @@ Item {
     }
     readonly property var pinned: pinnedPkgs.map(key => apps.find(a => page.appKey(a) === key))
         .filter(a => a !== undefined && page.kept(a))
+    // Whether every phone has the same pins, in the same order (#1628).
+    readonly property bool pinsEverywhere: {
+        Preferences.pinsRevision
+        return Preferences.pinsAppsEverywhere()
+    }
     function isPinned(app) { return app && pinnedPkgs.indexOf(appKey(app)) >= 0 }
     // Its place among the pinned apps on show, or -1.
     function pinnedIndex(app) {
@@ -277,7 +283,8 @@ Item {
             { key: "off", label: qsTr("Show turned-off apps"), icon: Icons.toggleOff, checked: !hideOff },
             { key: "hidden", label: hiddenCount > 0 ? qsTr("Show hidden apps (%1)").arg(hiddenCount) : qsTr("Show hidden apps"),
               icon: Icons.eyeOff, checked: showHidden, enabled: hiddenCount > 0 },
-            { key: "everywhere", label: qsTr("Hide the same apps on all phones"), icon: Icons.phone, checked: hidesEverywhere }
+            { key: "everywhere", label: qsTr("Hide the same apps on all phones"), icon: Icons.phone, checked: hidesEverywhere },
+            { key: "pinsEverywhere", label: qsTr("Pin the same apps on all phones"), icon: Icons.pin, checked: pinsEverywhere }
         ]
     }
     function pickView(key) {
@@ -287,6 +294,8 @@ Item {
             showHidden = !showHidden
         else if (key === "everywhere")
             Preferences.setHidesAppsEverywhere(!hidesEverywhere)
+        else if (key === "pinsEverywhere")
+            Preferences.setPinsAppsEverywhere(!pinsEverywhere)
     }
 
     // An app file sent to the phone, which offers to install it (#442).
@@ -1100,7 +1109,9 @@ Item {
                 visible: page.canOpen && !page.actionRemoved && !(page.actionInfo && page.actionInfo.noLauncher === true)
                 variant: "tonal"
                 iconPath: Icons.pin
-                text: page.isPinned(page.actionApp) ? qsTr("Unpin") : qsTr("Pin to the top")
+                text: page.pinsEverywhere
+                    ? (page.isPinned(page.actionApp) ? qsTr("Unpin on all phones") : qsTr("Pin on all phones"))
+                    : (page.isPinned(page.actionApp) ? qsTr("Unpin") : qsTr("Pin to the top"))
                 onClicked: {
                     const app = page.actionApp
                     appActions.close()

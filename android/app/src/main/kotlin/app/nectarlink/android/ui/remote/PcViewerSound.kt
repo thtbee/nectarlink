@@ -13,8 +13,8 @@ internal object PcViewerSound {
     /** Offered by a PC that sends its sound with its screen when asked. */
     const val CAPABILITY = "mirror.capture.sound"
 
-    private const val PREFS = "pc_viewer"
-    private const val KEY = "sound_on_phone"
+    internal const val PREFS = "pc_viewer"
+    internal const val KEY = "sound_on_phone"
 
     fun isOn(context: Context): Boolean =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)

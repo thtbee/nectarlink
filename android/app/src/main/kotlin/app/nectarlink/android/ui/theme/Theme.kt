@@ -37,15 +37,20 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.nectarlink.android.ui.AppLanguage
 
 val LocalReducedMotion = compositionLocalOf { false }
 val LocalGlassTheme = compositionLocalOf { false }
@@ -117,7 +122,13 @@ data class Appearance(
     val combMotion: Boolean = true,
     /** A preset or exact hex color for the Home device cards, or null to follow the theme. */
     val homeCardSeed: String? = null,
-)
+    /** In Arabic and Persian: "" is laid out as the language reads, [LEFT_TO_RIGHT] from the left (#1696). */
+    val direction: String = "",
+) {
+    companion object {
+        const val LEFT_TO_RIGHT = "ltr"
+    }
+}
 
 internal fun normalizeHomeCardHex(input: String?): String? {
     val hex = input?.trim()?.removePrefix("#") ?: return null
@@ -557,8 +568,14 @@ fun NectarlinkTheme(
     val assets = context.assets
     val fonts = remember(assets) { AppFonts(assets) }
     val currentShapes = remember(graphite, glass, hive) { shapes(graphite, glass, hive) }
-    val currentTypography = remember(fonts, graphite) { typography(fonts, graphite) }
+    // Arabic or Persian from left to right: the layout turns, the words read as they always do.
+    val leftToRight = appearance.direction == Appearance.LEFT_TO_RIGHT &&
+        AppLanguage.readsRightToLeft(LocalConfiguration.current)
+    val reading = if (leftToRight) RIGHT_TO_LEFT_FROM_THE_LEFT else TextStyle.Default
+    val currentTypography = remember(fonts, graphite, reading) { typography(fonts, graphite).reading(reading) }
     CompositionLocalProvider(
+        LocalLayoutDirection provides if (leftToRight) LayoutDirection.Ltr else LocalLayoutDirection.current,
+        LocalTextReading provides reading,
         LocalAppFonts provides fonts,
         LocalReducedMotion provides reducedMotion,
         LocalGlassTheme provides glass,

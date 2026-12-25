@@ -123,6 +123,10 @@ SlideAction  = "next" | "previous" | "start" | "stop" | "black"
   - Named shortcuts (with empty `mods`): `copy` (`Ctrl+C`), `paste`
     (`Ctrl+V`), `cut` (`Ctrl+X`), `undo` (`Ctrl+Z`), `select_all` (`Ctrl+A`),
     `task_view` (`Win+Tab`), `lock` (`Win+L`).
+  - A Mac holds Command for `ctrl`, Control for `win` and Option for `alt`, so
+    a shortcut a phone sends does there what it does on Windows. A PC whose user
+    picked other keys for a Mac beside it names the modifiers that press them:
+    the wire and the Mac stay the same.
 - **Presentation (`slide`):** `next` (next slide), `previous` (previous
   slide), `start` (`F5`), `stop` (`Escape`), `black` (`B`).
 - **Laser pointer (`laser`):** when `on` is `true`, `x` and `y` are finite

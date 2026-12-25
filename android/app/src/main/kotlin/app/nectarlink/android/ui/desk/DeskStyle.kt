@@ -90,21 +90,22 @@ data class DeskStyle(
 
     companion object {
         private val GRAPHITE = Color(0xFF0D0D0E)
-        private const val BACKGROUND = "background"
-        private const val FONT = "font"
-        private const val LAYOUT = "layout"
-        private const val SECONDS = "seconds"
-        private const val DATE = "date"
-        private const val MEDIA = "media"
-        private const val BATTERY = "battery"
-        private const val AUTO_NIGHT = "auto_night"
-        private const val AUTO_RETURN = "auto_return"
-        private const val TASKS = "tasks"
-        private const val TASKS_AT_NIGHT = "tasks_at_night"
-        private const val CLEAR_TASKS_DAILY = "clear_tasks_daily"
+        internal const val PREFS = "desk"
+        internal const val BACKGROUND = "background"
+        internal const val FONT = "font"
+        internal const val LAYOUT = "layout"
+        internal const val SECONDS = "seconds"
+        internal const val DATE = "date"
+        internal const val MEDIA = "media"
+        internal const val BATTERY = "battery"
+        internal const val AUTO_NIGHT = "auto_night"
+        internal const val AUTO_RETURN = "auto_return"
+        internal const val TASKS = "tasks"
+        internal const val TASKS_AT_NIGHT = "tasks_at_night"
+        internal const val CLEAR_TASKS_DAILY = "clear_tasks_daily"
 
         private fun prefs(context: Context) =
-            context.applicationContext.getSharedPreferences("desk", Context.MODE_PRIVATE)
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         fun load(context: Context): DeskStyle {
             val p = prefs(context)

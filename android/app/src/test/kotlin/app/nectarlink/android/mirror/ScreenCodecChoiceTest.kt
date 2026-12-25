@@ -26,6 +26,13 @@ class ScreenCodecChoiceTest {
     }
 
     @Test
+    fun `a phone whose H265 arrives broken shares its screen as H264`() {
+        val entries = listOf(hwHevc, hwAvc)
+        assertEquals("h264", ScreenEncoder.selectCodec("h265", entries, "2209116AG"))
+        assertEquals("h265", ScreenEncoder.selectCodec("h265", entries, "Pixel 9"))
+    }
+
+    @Test
     fun `before Android 10 the software codecs are told by name`() {
         val omx = CodecEntry("OMX.google.hevc.encoder", isEncoder = true, types = listOf(hevc), hardware = null)
         val c2 = CodecEntry("c2.android.hevc.encoder", isEncoder = true, types = listOf(hevc), hardware = null)

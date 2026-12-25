@@ -40,7 +40,7 @@ object PhoneClipboard {
     @Volatile private var lastWrittenAtMs: Long = 0L
     private const val ECHO_WINDOW_MS = 6_000L
 
-    private const val PREFS = "clipboard"
+    internal const val PREFS = "clipboard"
     private const val STARTUP_SYNC = "startup_sync"
 
     fun startupSync(context: Context): Boolean? =
@@ -51,8 +51,8 @@ object PhoneClipboard {
     fun setStartupSync(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(STARTUP_SYNC, enabled).apply()
     }
-    private const val SYNC_PASSWORDS = "sync_passwords"
-    private const val SCREENSHOT_SYNC_SINCE = "screenshot_sync_since"
+    internal const val SYNC_PASSWORDS = "sync_passwords"
+    internal const val SCREENSHOT_SYNC_SINCE = "screenshot_sync_since"
     private const val LAST_SYNCED_AT_MS = "last_synced_at_ms"
     private const val LAST_SYNCED_HASH = "last_synced_hash"
     private val lastSyncedLock = Any()

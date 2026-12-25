@@ -365,7 +365,7 @@ Item {
         for (let i = 0; i < seen.count; i++) {
             const o = seen.objectAt(i)
             if (o)
-                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), online: o.online, asleep: o.asleep, os: o.os,
+                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), os: o.os, online: o.online, asleep: o.asleep,
                             proximity: o.proximity, awayControl: o.awayControl })
         }
         // Unchanged, the cards and chips that read the list aren't redone.

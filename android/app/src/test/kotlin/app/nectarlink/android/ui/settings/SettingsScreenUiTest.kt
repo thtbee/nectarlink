@@ -25,6 +25,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.settings.CopiedSetting
+import app.nectarlink.android.settings.CopiedSettings
+import app.nectarlink.android.settings.SettingsFound
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -86,6 +89,44 @@ class SettingsScreenUiTest {
                 onFix = onFix,
             )
         }
+    }
+
+    @Test
+    fun importingSaysWhatChangesAndWhatItLeavesOutAndAsksFirst() {
+        fun setting(key: String) = checkNotNull(CopiedSettings.byKey(key))
+        val changes = mapOf(setting("look.mode") to "dark", setting("privacy.timelineDays") to 30)
+        val imported = mutableListOf<Map<CopiedSetting, Any>>()
+        compose.setContent {
+            MaterialTheme {
+                ImportDialog(
+                    found = SettingsFound.Settings(
+                        changes,
+                        byHand = listOf(setting("clipboard.passwords")),
+                        notHere = listOf(setting("look.language")),
+                        unknown = 2,
+                    ),
+                    timelineDays = 90,
+                    onImport = { imported += it },
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("import-changes").assertTextContains("Settings it changes: 2. The rest stay as they are.")
+        compose.onNodeWithText("How long the Timeline is kept then: 30 days. Older entries are deleted.").assertExists()
+        compose.onNodeWithText("Left out, turn on yourself if you want: " + English.label(SettingRow.CLIP_PASSWORDS.title)).assertExists()
+        compose.onNodeWithText("Not available on this phone: " + English.label(SettingRow.LANGUAGE.title)).assertExists()
+        compose.onNodeWithText("Not known to this version: 2").assertExists()
+        assertEquals(0, imported.size)
+        compose.onNodeWithText("Import").performClick()
+        assertEquals(listOf<Map<CopiedSetting, Any>>(changes), imported)
+    }
+
+    @Test
+    fun aFileThatIsntSettingsHasNothingToImport() {
+        compose.setContent { MaterialTheme { ImportDialog(SettingsFound.Problem.FROM_PC, 90, onImport = {}, onDismiss = {}) } }
+        compose.onNodeWithText("These are a PC's settings. Export a file from a phone instead.").assertExists()
+        compose.onNodeWithText("Import").assertDoesNotExist()
+        compose.onNodeWithText("Close").assertExists()
     }
 
     @Test

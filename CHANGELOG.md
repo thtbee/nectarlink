@@ -31,6 +31,16 @@ change things that need a step from you, and its notes say so.
 - **Hide an app on all your phones at once.** Turn on **Hide the same apps on all phones** in the Apps
   page's **More** menu. Off by default. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
+- **The same pinned apps on all your phones,** in the same order. Turn on **Pin the same apps on all
+  phones** in the Apps page's **More** menu. Off by default. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
+- **Copy the phone app's settings to another phone.** **Settings › Storage and privacy › Settings file**
+  saves them to a small file, and **Import** on the other phone says what changes and asks first. For
+  several phones, send the file from your PC and open it with NectarLink on each. Paired devices, keys,
+  permissions and folders never go in it, and an import never turns on password copying, file access or
+  unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
+  ([#1709](https://github.com/thtbee/nectarlink/issues/1709)).
 - **See the battery of every connected device** on its sidebar button and in the tray. Turn it off in
   **Settings › Appearance**. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1019](https://github.com/thtbee/nectarlink/issues/1019)) and to
@@ -48,6 +58,10 @@ change things that need a step from you, and its notes say so.
   follow, with its accents and input methods. Both PCs need this version; a Mac still gets your own
   layout. Thanks to [@ildrosos](https://github.com/ildrosos) for the idea
   ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
+- **Pick which key is which on a Mac beside your PC.** Under **Keys on that Mac** in **Settings ›
+  Control**, Ctrl, Win and Alt stay as on Windows, sit where they do on a Mac's keyboard, or are your
+  own picks. Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for the idea
+  ([Discussion #432](https://github.com/thtbee/nectarlink/discussions/432)).
 - **Put the phone or PC above your screen.** Pick **Top** under **Beside this PC**, and the mouse goes
   over the top edge. Tabs, menus and window buttons up there stay in reach. Thanks to
   [@ildrosos](https://github.com/ildrosos) for the idea
@@ -83,6 +97,11 @@ change things that need a step from you, and its notes say so.
   ([#1695](https://github.com/thtbee/nectarlink/issues/1695)).
 - **Choose which folders AI agents can send files from.** For any other file, NectarLink asks you first. The
   list is in **Settings › AI agents**; agents you had always allowed to send files ask again.
+- **Left to right with Arabic and Persian.** Pick **Left to right** under **Direction**, below the
+  language in **Settings › General** on the PC and **Settings › Appearance** on the phone, and menus
+  and buttons start on the left. Texts still read right to left. Thanks to
+  [@amirwolf5122](https://github.com/amirwolf5122) for the idea
+  ([#1696](https://github.com/thtbee/nectarlink/issues/1696)).
 - **NectarLink in Persian.** The phone and the PC apps speak Persian (فارسی), laid out right to left.
   It's picked for you on a phone or PC set to Persian, or in **Settings › General › Language** on the PC
   and **Settings › Appearance › Language** on the phone. One-time codes in Persian texts are found too.
@@ -323,6 +342,14 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **The apps no longer name the folders of the machine that built them.** Release builds had them in
+  crash messages.
+- **Chats from apps are encrypted on the PC's disk:** messages, names and pictures. Chats from before this
+  version are encrypted in the background after the first start. On Linux the key to them is a file only
+  your account can read.
+- **A PC's notification history is encrypted on the disk,** with the list of what you cleared and the
+  pictures in notifications. The history from before this version is encrypted at the first start, and
+  the plain file is removed. On Linux the key to it is a file only your account can read.
 - **A tidier pairing window on the PC.** The code is larger and stays where it is when a phone asks to pair,
   what's in the way fits in one line under it, and **Pair nearby** and **Install over USB** are always in sight.
 - **Files go faster over Wi-Fi,** most of all where the signal drops packets.
@@ -397,15 +424,25 @@ change things that need a step from you, and its notes say so.
   [@Iaotle](https://github.com/Iaotle) ([#1674](https://github.com/thtbee/nectarlink/issues/1674),
   [#1701](https://github.com/thtbee/nectarlink/pull/1701)).
 
+- **A crash inside another program's code says so.** Windhawk, RivaTuner Statistics Server, Discord and Steam load
+  a file of theirs into other programs. When NectarLink closes because of one, the crash card names it instead of
+  asking for a report ([#1736](https://github.com/thtbee/nectarlink/issues/1736)).
+- **Add folder starts with no phone folder picked.** **DCIM/Camera** was picked for you, so it could sync without
+  you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
+
 ### Fixed
 
 - **What another PC may do is yours to see and take back.** A PC allowed to view this PC's screen for good has a
   switch for it under **Settings › Screen** while it's on, and setup's **What's shared** switches go to the phone
   you're setting up, never to another PC.
-- **The app calls a switch by one name in every language.** Texts that point to a switch, button or page
-  now use the word that's on it, on the phone and the PC. In Indonesian the **Fluent** theme keeps its name.
 - **Translated texts name switches and buttons as they're written.** Many texts pointed to one by another
   name; they now use the word that's on it. In Indonesian the **Fluent** theme keeps its name.
+  The steps for restricted settings and for Pixel, Samsung and Huawei batteries use the makers' own names.
+- **Notification history kept for more than a day is still there after a restart** of the app on the PC.
+  Each start cut it to the last day.
+- **The Redmi Note 12 Pro 4G shares its screen in H.264.** Its H.265 picture arrived as blocks of colour and
+  green at every **Mirror quality** but **Smoother**. Thanks to [@Rajdave69](https://github.com/Rajdave69) for the
+  report ([#1560](https://github.com/thtbee/nectarlink/issues/1560)).
 - **A synced folder that goes PC to phone copies the PC folder you picked.** NectarLink made an empty folder inside
   it and copied that, so nothing arrived. It also makes a phone folder that doesn't exist yet, and shows where the
   files go before you save. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)

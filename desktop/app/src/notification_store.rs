@@ -2,22 +2,30 @@
 //! What the app keeps about notifications between runs: the user's rules
 //! for apps (and those apps' names), whether history is kept, the history
 //! itself, and the notifications cleared here, so they don't come back when
-//! the app starts again and the phone sends them. JSON files in the data
-//! folder, written in the background shortly after a change.
+//! the app starts again and the phone sends them. Files in the data folder,
+//! written in the background shortly after a change.
+//!
+//! The rules are settings, in plain JSON. The other two tell what came in and
+//! from whom, so they're sealed with a [`DataKey`] the platform's key store
+//! holds. Up to 0.1.7 they were plain JSON too: such a file is taken over once,
+//! and goes only when what it held has been read back from the sealed one.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     fs,
     path::{Path, PathBuf},
     sync::{
-        Mutex,
+        Arc, Mutex, MutexGuard, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, SystemTime},
 };
 
-use nectarlink_core::state_file::{self, Kept};
-use serde::{Deserialize, Serialize};
+use nectarlink_core::{
+    DataKey, KeyProtector,
+    state_file::{self, Kept, beside},
+};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::{
     core_host,
@@ -25,31 +33,182 @@ use crate::{
 };
 
 const RULES_FILE: &str = "notification-rules.json";
-const HISTORY_FILE: &str = "notification-history.json";
-const CLEARED_FILE: &str = "notification-cleared.json";
+const HISTORY: SealedList =
+    SealedList { sealed: "notification-history.enc", plain: "notification-history.json" };
+const CLEARED: SealedList =
+    SealedList { sealed: "notification-cleared.enc", plain: "notification-cleared.json" };
+/// The key both are sealed with, itself sealed by the platform's key store.
+const KEY_FILE: &str = "notifications.key";
 /// Changes come in bursts (a phone reconnecting resends everything).
 const SAVE_DELAY: Duration = Duration::from_secs(2);
+/// How long a file that couldn't be opened is kept aside: longer than any
+/// history, so nothing in it would still be shown.
+const KEEP_ASIDE: Duration = Duration::from_secs(31 * 24 * 3600);
 
-/// Serializes snapshot-through-write/remove for `notification-rules.json` and
-/// `notification-history.json`, including `clear_disk`, so a slow save can
-/// never overlap or overwrite a newer clear. Holds which of the files couldn't
-/// be read yet: those aren't written over.
-static RULES_HISTORY_LOCK: Mutex<Unread> =
-    Mutex::new(Unread { rules: false, history: false, cleared: false });
-/// Serializes snapshot-through-write/remove for `notification-cleared.json`
+/// Serializes snapshot-through-write/remove for the rules and the history,
+/// including `clear_disk`, so a slow save can never overlap or overwrite a newer
+/// clear. Holds which of the files weren't read yet: those aren't written over.
+/// Taken before the hub's lock, never while holding it.
+static UNREAD: Mutex<Unread> = Mutex::new(Unread { rules: true, history: true, cleared: true });
+/// Serializes snapshot-through-write/remove for the cleared notifications
 /// and tracks the last persisted set.
 static SAVED_CLEARED: Mutex<Option<Vec<Cleared>>> = Mutex::new(None);
+/// What seals the two lists, once the platform's key store is known.
+static SEAL: OnceLock<DataKey> = OnceLock::new();
+/// The key store has opened this PC's own key in this run. What it still can't
+/// open then is another account's, another PC's or damaged, not just locked.
+static KEY_STORE_OPENS: AtomicBool = AtomicBool::new(false);
 /// A save is waiting for its [`SAVE_DELAY`] to pass.
 static RULES_PENDING: AtomicBool = AtomicBool::new(false);
 static CLEARED_PENDING: AtomicBool = AtomicBool::new(false);
 
-/// Files that are there but couldn't be read (security software holding them,
-/// say). Until they can be, what's in them isn't known.
+/// Files whose contents aren't known: not read yet, or there but not readable
+/// (security software holding them, or a key store that's locked).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct Unread {
     rules: bool,
     history: bool,
     cleared: bool,
+}
+
+fn unread() -> MutexGuard<'static, Unread> {
+    UNREAD.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A list kept sealed, and the plain file 0.1.7 and earlier kept it in.
+struct SealedList {
+    sealed: &'static str,
+    plain: &'static str,
+}
+
+/// What reading a sealed file found.
+enum Opened<T> {
+    List(Vec<T>),
+    Missing,
+    /// Something holds the file: it can be read later.
+    Held,
+    /// It was read, but the key doesn't open it.
+    Locked,
+}
+
+impl SealedList {
+    /// What's kept, or `None` while that can't be known. A plain file an earlier
+    /// version left is `join`ed to it (the sealed list, then the plain one) and
+    /// sealed. `give_up`: a file the key doesn't open is set aside.
+    fn read<T: Serialize + DeserializeOwned>(
+        &self,
+        dir: &Path,
+        seal: &DataKey,
+        wait: bool,
+        give_up: bool,
+        join: impl FnOnce(Vec<T>, Vec<T>) -> Vec<T>,
+    ) -> Option<Vec<T>> {
+        let path = dir.join(self.sealed);
+        let sealed = match open_list(&path, seal, wait) {
+            Opened::List(list) => list,
+            Opened::Missing => Vec::new(),
+            Opened::Locked if give_up => {
+                tracing::warn!(file = self.sealed, "can't open this here; set aside, starting empty");
+                state_file::set_aside(&path);
+                if path.exists() {
+                    return None;
+                }
+                Vec::new()
+            }
+            Opened::Held => return None,
+            Opened::Locked => {
+                // Every save tries again, so only the start says so.
+                if wait {
+                    tracing::warn!(file = self.sealed, "can't open this now; left as it is");
+                }
+                return None;
+            }
+        };
+        let plain_path = dir.join(self.plain);
+        let plain = if wait { state_file::read(&plain_path) } else { state_file::read_once(&plain_path) };
+        let plain = match plain {
+            Kept::Read(plain) => plain,
+            Kept::Missing | Kept::Corrupt => {
+                // Half a write from before; nothing reads it.
+                let _ = remove(&beside(&plain_path, ".tmp"));
+                return Some(sealed);
+            }
+            Kept::Unreadable(_) => return None,
+        };
+        let list = join(sealed, plain);
+        match self.save(dir, seal, &list) {
+            Ok(()) => tracing::info!(file = self.sealed, "sealed what an earlier version kept in plain text"),
+            // It stays where it was, and the next save tries again.
+            Err(e) => tracing::warn!(error = %e, file = self.plain, "can't seal this yet"),
+        }
+        Some(list)
+    }
+
+    /// Keeps `list`, or nothing when it's empty. A plain file goes once the
+    /// sealed one was read back.
+    fn save<T: Serialize>(&self, dir: &Path, seal: &DataKey, list: &[T]) -> std::io::Result<()> {
+        if list.is_empty() {
+            return self.remove(dir);
+        }
+        let path = dir.join(self.sealed);
+        let json = serde_json::to_vec(list).map_err(std::io::Error::other)?;
+        state_file::write_private(&path, &seal.protect(&json)?)?;
+        let plain = dir.join(self.plain);
+        if plain.exists() {
+            if seal.unprotect(&state_file::read_bytes(&path)?)? != json {
+                return Err(std::io::Error::other("the sealed file doesn't read back the same"));
+            }
+            remove(&beside(&plain, ".tmp"))?;
+            remove(&plain)?;
+        }
+        Ok(())
+    }
+
+    /// Removes the list, sealed or plain.
+    fn remove(&self, dir: &Path) -> std::io::Result<()> {
+        for name in [self.sealed, self.plain] {
+            let path = dir.join(name);
+            remove(&beside(&path, ".tmp"))?;
+            remove(&path)?;
+        }
+        Ok(())
+    }
+
+    /// Removes the list and every copy of it, also those set aside.
+    fn erase(&self, dir: &Path) -> std::io::Result<()> {
+        let removed = self.remove(dir);
+        for name in [self.sealed, self.plain] {
+            remove(&beside(&dir.join(name), ".bad"))?;
+        }
+        removed
+    }
+}
+
+fn open_list<T: DeserializeOwned>(path: &Path, seal: &DataKey, wait: bool) -> Opened<T> {
+    let bytes = if wait { state_file::read_bytes(path) } else { fs::read(path) };
+    let bytes = match bytes {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Opened::Missing,
+        Err(e) => {
+            tracing::warn!(error = %e, "can't read a sealed file");
+            return Opened::Held;
+        }
+    };
+    let json = match seal.unprotect(&bytes) {
+        Ok(json) => json,
+        Err(e) => {
+            tracing::debug!(error = %e, "can't open a sealed file");
+            return Opened::Locked;
+        }
+    };
+    match serde_json::from_slice(&json) {
+        Ok(list) => Opened::List(list),
+        Err(_) => {
+            tracing::warn!("a sealed file isn't what it should be; set aside");
+            state_file::set_aside(path);
+            Opened::Missing
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -107,50 +266,133 @@ fn cleared_snapshot(state: &AppState) -> Vec<Cleared> {
     cleared
 }
 
-/// What `path` holds, or the default; `unread` is set when that isn't known.
-fn read<T: for<'de> Deserialize<'de> + Default>(path: &Path, unread: &mut bool, wait: bool) -> T {
-    let kept = if wait { state_file::read(path) } else { state_file::read_once(path) };
-    *unread = matches!(kept, Kept::Unreadable(_));
-    kept.or_default()
+/// Loads the rules, which the first window needs. The sealed lists come with
+/// [`open`], once the platform's key store is known.
+pub fn load(dir: &Path) {
+    let mut unread = unread();
+    core_host::host().hub.update(|s| load_rules(dir, &mut unread, s, true));
 }
 
-/// Loads what was kept into the state.
-pub fn load(dir: &Path, state: &mut AppState) {
-    let mut unread = Unread { rules: true, history: true, cleared: true };
-    load_unread(dir, &mut unread, state, true);
-    if unread != Unread::default() {
-        *RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner()) = unread;
+/// Opens the sealed lists with the platform's key `store`. Before the core
+/// starts: a phone's notifications come right after, and those cleared here
+/// must stay away.
+pub fn open(dir: &Path, store: Arc<dyn KeyProtector>) {
+    SEAL.get_or_init(|| DataKey::new(dir, KEY_FILE, store));
+    read_rest(dir, true);
+}
+
+/// The key store opened this PC's own key: a list it still can't open is set
+/// aside, so what comes from now on is kept.
+pub fn key_store_opens(dir: &Path) {
+    KEY_STORE_OPENS.store(true, Ordering::Release);
+    read_rest(dir, true);
+}
+
+/// Reads the files still unread into the state, if they can be now. What was
+/// changed since the app started stays on top of them. `wait`: tries for a
+/// moment where something holds a file, which only the start has time for.
+fn read_rest(dir: &Path, wait: bool) {
+    let mut unread = unread();
+    if *unread == Unread::default() {
+        return;
     }
-}
-
-/// Reads the files still `unread` into the state. What was changed since the
-/// app started stays on top of them. `wait`: tries for a moment where
-/// something holds a file, which only the start has time for.
-fn load_unread(dir: &Path, unread: &mut Unread, state: &mut AppState, wait: bool) {
+    let hub = &core_host::host().hub;
     if unread.rules {
-        let rules: Rules = read(&dir.join(RULES_FILE), &mut unread.rules, wait);
-        if !unread.rules {
-            add_rules(dir, state, rules);
-        }
+        hub.update(|s| load_rules(dir, &mut unread, s, wait));
     }
+    let Some(seal) = SEAL.get() else { return };
     // Whether history is kept at all is in the rules.
-    if unread.history && !unread.rules {
-        if state.history_enabled {
-            let mut history: Vec<HistoryEntry> = read(&dir.join(HISTORY_FILE), &mut unread.history, wait);
-            // An earlier version may have kept one-time codes in it.
-            for entry in &mut history {
-                crate::state::hide_codes(&mut entry.notification);
-            }
-            history.append(&mut state.history);
-            state.history = history;
-            state.prune_history(unix_ms(SystemTime::now()));
-        } else {
-            unread.history = false;
-        }
+    let keeps_history = (!unread.rules).then(|| hub.read(|s| s.history_enabled));
+    let give_up = KEY_STORE_OPENS.load(Ordering::Acquire);
+    // Not while the state is locked: a key store can take its time.
+    let found = Found::read(dir, seal, &mut unread, keeps_history, wait, give_up);
+    if !found.history.is_empty() || !found.cleared.is_empty() {
+        hub.update(|s| found.add_to(s));
     }
-    if unread.cleared {
-        let cleared: Vec<Cleared> = read(&dir.join(CLEARED_FILE), &mut unread.cleared, wait);
-        for c in cleared {
+}
+
+fn load_rules(dir: &Path, unread: &mut Unread, state: &mut AppState, wait: bool) -> Changes {
+    if !unread.rules {
+        return Changes::NONE;
+    }
+    let path = dir.join(RULES_FILE);
+    let rules: Kept<Rules> = if wait { state_file::read(&path) } else { state_file::read_once(&path) };
+    if matches!(rules, Kept::Unreadable(_)) {
+        return Changes::NONE;
+    }
+    unread.rules = false;
+    add_rules(dir, state, rules.or_default());
+    Changes::APPS | Changes::HISTORY | Changes::NOTIFICATIONS
+}
+
+/// What the sealed lists held.
+#[derive(Default)]
+struct Found {
+    history: Vec<HistoryEntry>,
+    cleared: Vec<Cleared>,
+}
+
+impl Found {
+    /// Reads the lists still `unread`. `keeps_history` is what the rules say, once
+    /// they're known. `give_up`: see [`SealedList::read`].
+    fn read(
+        dir: &Path,
+        seal: &DataKey,
+        unread: &mut Unread,
+        keeps_history: Option<bool>,
+        wait: bool,
+        give_up: bool,
+    ) -> Self {
+        let mut found = Self::default();
+        if !unread.history && !unread.cleared {
+            return found;
+        }
+        if give_up {
+            match seal.set_aside_unreadable() {
+                Ok(true) => tracing::warn!("the notifications' key can't be opened here; set aside"),
+                Ok(false) => {}
+                // Held by something: what it seals isn't given up on for that.
+                Err(e) => {
+                    tracing::warn!(error = %e, "can't read the notifications' key yet");
+                    return found;
+                }
+            }
+        }
+        match keeps_history {
+            Some(true) if unread.history => {
+                let join = |sealed: Vec<HistoryEntry>, mut plain: Vec<HistoryEntry>| {
+                    hide_codes(&mut plain);
+                    join_history(sealed, plain)
+                };
+                if let Some(mut history) = HISTORY.read(dir, seal, wait, give_up, join) {
+                    // An earlier version may have kept one-time codes in it.
+                    hide_codes(&mut history);
+                    found.history = history;
+                    unread.history = false;
+                }
+            }
+            Some(false) => unread.history = false,
+            _ => {}
+        }
+        if unread.cleared {
+            let join = |mut sealed: Vec<Cleared>, plain: Vec<Cleared>| {
+                sealed.extend(plain);
+                sealed
+            };
+            if let Some(cleared) = CLEARED.read(dir, seal, wait, give_up, join) {
+                found.cleared = cleared;
+                unread.cleared = false;
+            }
+        }
+        found
+    }
+
+    fn add_to(self, state: &mut AppState) -> Changes {
+        if !self.history.is_empty() && state.history_enabled {
+            state.history = join_history(std::mem::take(&mut state.history), self.history);
+            state.prune_history(unix_ms(SystemTime::now()));
+        }
+        for c in self.cleared {
             // Devices unpaired since are dropped when they're removed; a bad ID is skipped.
             if let Ok(device) = c.device.parse() {
                 let kept = ClearedPost { when: c.when, download: c.download, echo: false };
@@ -160,7 +402,25 @@ fn load_unread(dir: &Path, unread: &mut Unread, state: &mut AppState, wait: bool
                 }
             }
         }
+        Changes::HISTORY | Changes::NOTIFICATIONS
     }
+}
+
+fn hide_codes(history: &mut [HistoryEntry]) {
+    for entry in history {
+        crate::state::hide_codes(&mut entry.notification);
+    }
+}
+
+/// Both histories as one, newest first, with each notification once, as when it
+/// went away last.
+fn join_history(newer: Vec<HistoryEntry>, older: Vec<HistoryEntry>) -> Vec<HistoryEntry> {
+    let mut all = newer;
+    all.extend(older);
+    all.sort_by_key(|h| std::cmp::Reverse(h.removed_at));
+    let mut seen = HashSet::new();
+    all.retain(|h| seen.insert((h.device, h.notification.key.clone())));
+    all
 }
 
 fn add_rules(dir: &Path, state: &mut AppState, rules: Rules) {
@@ -196,42 +456,62 @@ fn add_rules(dir: &Path, state: &mut AppState, rules: Rules) {
     }
 }
 
-/// Immediately removes the on-disk notification history file (`notification-history.json`)
-/// and cached notification images in `cache/images/`.
+/// Immediately removes the notification history and the list of cleared
+/// notifications from the disk, with every copy of them, and the cached
+/// notification pictures.
 pub fn clear_disk() {
-    let data_dir = &core_host::host().data_dir;
-    clear_disk_in(data_dir);
+    clear_disk_in(&core_host::host().data_dir, SEAL.get());
     crate::notifications::clear_cached_images();
 }
 
-fn clear_disk_in(data_dir: &Path) {
-    {
-        let _guard = RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let _ = remove(&data_dir.join(HISTORY_FILE));
-    }
+fn clear_disk_in(data_dir: &Path, seal: Option<&DataKey>) {
+    let erase = |list: &SealedList| {
+        if let Err(e) = list.erase(data_dir) {
+            tracing::warn!(error = %e, file = list.sealed, "can't remove all of this");
+        }
+    };
+    let _guard = unread();
+    erase(&HISTORY);
     {
         let mut saved = SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner());
-        let _ = remove(&data_dir.join(CLEARED_FILE));
+        erase(&CLEARED);
         if saved.is_some() {
             *saved = Some(Vec::new());
         }
     }
-}
-
-/// Reads the files that couldn't be read at the start, if they can be now.
-fn catch_up(dir: &Path) {
-    let mut unread = RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    if *unread == Unread::default() {
-        return;
+    let _ = remove(&beside(&data_dir.join(KEY_FILE), ".bad"));
+    // Nothing is sealed with it any more, so an unreadable one can go.
+    if let Some(seal) = seal {
+        seal.replace_unreadable();
     }
-    core_host::host().hub.update(|s| {
-        load_unread(dir, &mut unread, s, false);
-        Changes::APPS | Changes::HISTORY | Changes::NOTIFICATIONS
-    });
 }
 
-fn flush_rules_and_history(dir: &Path, read_state: impl FnOnce() -> (Rules, Vec<HistoryEntry>)) {
-    let unread = RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+/// Lets go of what was set aside so long ago that nothing in it would still be
+/// shown.
+fn remove_old_copies(dir: &Path) {
+    let aside = |name: &str| beside(&dir.join(name), ".bad");
+    let old = |path: &Path| {
+        fs::metadata(path)
+            .and_then(|m| m.modified())
+            .is_ok_and(|t| t.elapsed().is_ok_and(|age| age > KEEP_ASIDE))
+    };
+    for copy in [HISTORY.sealed, HISTORY.plain, CLEARED.sealed, CLEARED.plain].map(aside) {
+        if old(&copy) {
+            let _ = remove(&copy);
+        }
+    }
+    // The key stays as long as something it may open.
+    if !aside(HISTORY.sealed).exists() && !aside(CLEARED.sealed).exists() {
+        let _ = remove(&aside(KEY_FILE));
+    }
+}
+
+fn flush_rules_and_history(
+    dir: &Path,
+    seal: Option<&DataKey>,
+    read_state: impl FnOnce() -> (Rules, Vec<HistoryEntry>),
+) {
+    let mut unread = unread();
     if unread.rules {
         return;
     }
@@ -239,28 +519,27 @@ fn flush_rules_and_history(dir: &Path, read_state: impl FnOnce() -> (Rules, Vec<
     if let Err(e) = state_file::write_json(&dir.join(RULES_FILE), &rules) {
         tracing::warn!(error = %e, "can't save notification rules");
     }
-    let history_file = dir.join(HISTORY_FILE);
-    let saved = if unread.history {
-        Ok(())
-    } else if rules.history && !history.is_empty() {
-        state_file::write_json(&history_file, &history)
+    let saved = if !rules.history {
+        // Turned off: nothing of it stays, whether it could be read or not.
+        unread.history = false;
+        HISTORY.erase(dir)
+    } else if let Some(seal) = seal.filter(|_| !unread.history) {
+        HISTORY.save(dir, seal, &history)
     } else {
-        remove(&history_file)
+        Ok(())
     };
     if let Err(e) = saved {
         tracing::warn!(error = %e, "can't save notification history");
     }
 }
 
-fn flush_cleared(dir: &Path, read_state: impl FnOnce() -> Vec<Cleared>) {
+fn flush_cleared(dir: &Path, seal: &DataKey, read_state: impl FnOnce() -> Vec<Cleared>) {
     let mut saved = SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner());
     let cleared = read_state();
     if saved.as_ref() == Some(&cleared) {
         return;
     }
-    let file = dir.join(CLEARED_FILE);
-    let written = if cleared.is_empty() { remove(&file) } else { state_file::write_json(&file, &cleared) };
-    match written {
+    match CLEARED.save(dir, seal, &cleared) {
         Ok(()) => *saved = Some(cleared),
         Err(e) => tracing::warn!(error = %e, "can't save the cleared notifications"),
     }
@@ -301,14 +580,14 @@ pub fn flush(dir: &Path) {
 }
 
 fn save_rules_and_history(dir: &Path) {
-    catch_up(dir);
-    flush_rules_and_history(dir, || core_host::host().hub.read(snapshot));
+    read_rest(dir, false);
+    flush_rules_and_history(dir, SEAL.get(), || core_host::host().hub.read(snapshot));
 }
 
 fn save_cleared(dir: &Path) {
-    catch_up(dir);
-    if !RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner()).cleared {
-        flush_cleared(dir, || core_host::host().hub.read(cleared_snapshot));
+    read_rest(dir, false);
+    if let Some(seal) = SEAL.get().filter(|_| !unread().cleared) {
+        flush_cleared(dir, seal, || core_host::host().hub.read(cleared_snapshot));
     }
 }
 
@@ -316,8 +595,10 @@ fn save_cleared(dir: &Path) {
 /// while the app runs.
 pub fn start(dir: PathBuf) {
     save_cleared_on_change(dir.clone());
-    let pruner = std::thread::Builder::new().name("prune-history".into()).spawn(|| {
+    let copies = dir.clone();
+    let pruner = std::thread::Builder::new().name("prune-history".into()).spawn(move || {
         loop {
+            remove_old_copies(&copies);
             std::thread::sleep(Duration::from_secs(600));
             core_host::host().hub.update(|s| s.prune_history(unix_ms(SystemTime::now())));
             // Their pictures too: an always-on PC otherwise keeps them until a restart.
@@ -348,8 +629,6 @@ pub fn start(dir: PathBuf) {
 /// Saves the notifications cleared here after they change: they come with
 /// notification changes, which are frequent, so only a different set is written.
 fn save_cleared_on_change(dir: PathBuf) {
-    *SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner()) =
-        Some(core_host::host().hub.read(cleared_snapshot));
     core_host::host().hub.subscribe(Changes::NOTIFICATIONS, move || {
         if !CLEARED_PENDING.swap(true, Ordering::AcqRel) {
             let dir = dir.clone();
@@ -379,6 +658,217 @@ mod tests {
     use nectarlink_core::{DeviceId, Notification};
 
     use super::*;
+
+    /// Stands in for the platform's key store, as one account sees it: it can be
+    /// locked, and opens nothing another account sealed.
+    #[derive(Default)]
+    struct Store {
+        account: u8,
+        locked: AtomicBool,
+    }
+
+    impl KeyProtector for Store {
+        fn id(&self) -> u8 {
+            9
+        }
+        fn protect(&self, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
+            if self.locked.load(Ordering::SeqCst) {
+                return Err(std::io::Error::other("locked"));
+            }
+            Ok(std::iter::once(self.account).chain(plaintext.iter().map(|b| b ^ 0x5a)).collect())
+        }
+        fn unprotect(&self, sealed: &[u8]) -> std::io::Result<Vec<u8>> {
+            match sealed.split_first() {
+                Some((account, sealed))
+                    if *account == self.account && !self.locked.load(Ordering::SeqCst) =>
+                {
+                    Ok(sealed.iter().map(|b| b ^ 0x5a).collect())
+                }
+                _ => Err(std::io::Error::other("can't open it")),
+            }
+        }
+    }
+
+    /// The lists' key as a new start has it, for an `account`.
+    fn seal(dir: &Path, account: u8) -> DataKey {
+        DataKey::new(dir, KEY_FILE, Arc::new(Store { account, ..Store::default() }))
+    }
+
+    const NOTHING_READ: Unread = Unread { rules: true, history: true, cleared: true };
+
+    /// Reads what's still `unread` into `state`, as the app does with its hub.
+    fn read_into(dir: &Path, seal: &DataKey, unread: &mut Unread, state: &mut AppState, give_up: bool) {
+        load_rules(dir, unread, state, false);
+        let keeps = (!unread.rules).then_some(state.history_enabled);
+        Found::read(dir, seal, unread, keeps, false, give_up).add_to(state);
+    }
+
+    /// The state after a start, and what couldn't be read.
+    fn started(dir: &Path, seal: &DataKey, give_up: bool) -> (AppState, Unread) {
+        let (mut state, mut unread) = (AppState::default(), NOTHING_READ);
+        read_into(dir, seal, &mut unread, &mut state, give_up);
+        (state, unread)
+    }
+
+    /// A notification that went away `ago` milliseconds before now.
+    fn gone(key: &str, ago: i64) -> HistoryEntry {
+        HistoryEntry {
+            device: DeviceId([1; 32]),
+            notification: note(key, "com.chat"),
+            removed_at: unix_ms(SystemTime::now()) - ago,
+        }
+    }
+
+    fn keys(history: &[HistoryEntry]) -> Vec<&str> {
+        history.iter().map(|h| h.notification.key.as_str()).collect()
+    }
+
+    /// Everything in the folder as one, to look for what mustn't be there.
+    fn on_disk(dir: &Path) -> Vec<u8> {
+        fs::read_dir(dir).unwrap().flatten().flat_map(|e| fs::read(e.path()).unwrap_or_default()).collect()
+    }
+
+    fn has(bytes: &[u8], text: &str) -> bool {
+        bytes.windows(text.len()).any(|w| w == text.as_bytes())
+    }
+
+    #[test]
+    fn a_plain_history_is_sealed_once_and_then_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let plain = dir.path().join(HISTORY.plain);
+        state_file::write_json(&plain, &[gone("a-new", 10), gone("a-old", 20)]).unwrap();
+        fs::write(beside(&plain, ".tmp"), b"a-half").unwrap();
+        let old = [Cleared {
+            device: DeviceId([1; 32]).to_string(),
+            key: "sms|555".into(),
+            when: 7,
+            download: false,
+        }];
+        state_file::write_json(&dir.path().join(CLEARED.plain), &old).unwrap();
+
+        let (state, unread) = started(dir.path(), &seal(dir.path(), 1), false);
+        assert_eq!(unread, Unread::default());
+        assert_eq!(keys(&state.history), ["a-new", "a-old"]);
+        assert_eq!(state.cleared.len(), 1);
+        assert!(!plain.exists() && !beside(&plain, ".tmp").exists());
+        assert!(!dir.path().join(CLEARED.plain).exists());
+        let disk = on_disk(dir.path());
+        assert!(!has(&disk, "a-new") && !has(&disk, "com.chat") && !has(&disk, "sms|555"));
+
+        // And the next start reads the sealed ones.
+        let (state, _) = started(dir.path(), &seal(dir.path(), 1), false);
+        assert_eq!(keys(&state.history), ["a-new", "a-old"]);
+        assert_eq!(state.cleared.len(), 1);
+    }
+
+    /// The power goes after each step of taking over a plain file: the next start
+    /// has the whole history, once, and finishes.
+    #[test]
+    fn taking_over_a_plain_history_can_stop_anywhere() {
+        let kept = [gone("new", 10), gone("old", 20)];
+        // What's there when it stops: the key, the sealed list half written, the sealed list.
+        for steps in 0..=3 {
+            let dir = tempfile::tempdir().unwrap();
+            let sealed = dir.path().join(HISTORY.sealed);
+            if steps >= 1 {
+                let bytes = seal(dir.path(), 1).protect(&serde_json::to_vec(&kept).unwrap()).unwrap();
+                match steps {
+                    2 => fs::write(beside(&sealed, ".tmp"), &bytes[..bytes.len() / 2]).unwrap(),
+                    3 => fs::write(&sealed, &bytes).unwrap(),
+                    _ => {}
+                }
+            }
+            state_file::write_json(&dir.path().join(HISTORY.plain), &kept).unwrap();
+
+            let (state, unread) = started(dir.path(), &seal(dir.path(), 1), false);
+            assert_eq!(unread, Unread::default(), "after {steps}");
+            assert_eq!(keys(&state.history), ["new", "old"], "after {steps}");
+            assert!(!dir.path().join(HISTORY.plain).exists(), "after {steps}");
+            let (state, _) = started(dir.path(), &seal(dir.path(), 1), false);
+            assert_eq!(keys(&state.history), ["new", "old"], "after {steps}");
+        }
+    }
+
+    #[test]
+    fn a_plain_history_stays_while_it_cant_be_sealed() {
+        let dir = tempfile::tempdir().unwrap();
+        let plain = dir.path().join(HISTORY.plain);
+        state_file::write_json(&plain, &[gone("a", 10)]).unwrap();
+        let locked = Store { locked: AtomicBool::new(true), ..Store::default() };
+        let seal = DataKey::new(dir.path(), KEY_FILE, Arc::new(locked));
+        let (state, _) = started(dir.path(), &seal, false);
+        assert_eq!(keys(&state.history), ["a"], "still shown");
+        assert!(plain.exists());
+        assert!(!dir.path().join(HISTORY.sealed).exists());
+    }
+
+    /// Back to 0.1.7, which starts a plain history of its own, and here again.
+    #[test]
+    fn what_an_earlier_version_kept_meanwhile_is_added() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = seal(dir.path(), 1);
+        HISTORY.save(dir.path(), &key, &[gone("both", 40), gone("before", 50)]).unwrap();
+        state_file::write_json(&dir.path().join(HISTORY.plain), &[gone("since", 10), gone("both", 20)])
+            .unwrap();
+        let (state, _) = started(dir.path(), &key, false);
+        assert_eq!(keys(&state.history), ["since", "both", "before"]);
+        assert!(!dir.path().join(HISTORY.plain).exists());
+    }
+
+    #[test]
+    fn a_history_that_wont_open_is_left_then_set_aside() {
+        let dir = tempfile::tempdir().unwrap();
+        HISTORY.save(dir.path(), &seal(dir.path(), 1), &[gone("theirs", 10)]).unwrap();
+        let (sealed, key) = (dir.path().join(HISTORY.sealed), dir.path().join(KEY_FILE));
+        let before = (fs::read(&sealed).unwrap(), fs::read(&key).unwrap());
+
+        // Another account, or a key store that's locked: nothing changes, and nothing is saved over.
+        let (state, unread) = started(dir.path(), &seal(dir.path(), 2), false);
+        assert!(state.history.is_empty());
+        assert!(unread.history && !unread.rules);
+        assert_eq!((fs::read(&sealed).unwrap(), fs::read(&key).unwrap()), before);
+
+        // The key store works, so it's not only locked: both are kept under other names.
+        let ours = seal(dir.path(), 2);
+        let (state, unread) = started(dir.path(), &ours, true);
+        assert!(state.history.is_empty());
+        assert_eq!(unread, Unread::default());
+        assert_eq!(fs::read(beside(&sealed, ".bad")).unwrap(), before.0);
+        assert_eq!(fs::read(beside(&key, ".bad")).unwrap(), before.1);
+        HISTORY.save(dir.path(), &ours, &[gone("ours", 10)]).unwrap();
+        let (state, _) = started(dir.path(), &seal(dir.path(), 2), false);
+        assert_eq!(keys(&state.history), ["ours"]);
+        // They're new, so they stay for now.
+        remove_old_copies(dir.path());
+        assert!(beside(&sealed, ".bad").exists() && beside(&key, ".bad").exists());
+    }
+
+    #[test]
+    fn a_key_that_went_missing_costs_only_what_it_sealed() {
+        let dir = tempfile::tempdir().unwrap();
+        HISTORY.save(dir.path(), &seal(dir.path(), 1), &[gone("lost", 10)]).unwrap();
+        fs::remove_file(dir.path().join(KEY_FILE)).unwrap();
+        let (_, unread) = started(dir.path(), &seal(dir.path(), 1), false);
+        assert!(unread.history, "not written over");
+        let (_, unread) = started(dir.path(), &seal(dir.path(), 1), true);
+        assert_eq!(unread, Unread::default());
+        assert!(beside(&dir.path().join(HISTORY.sealed), ".bad").exists());
+    }
+
+    #[test]
+    fn a_locked_key_store_is_tried_again_and_what_came_meanwhile_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        HISTORY.save(dir.path(), &seal(dir.path(), 0), &[gone("before", 100)]).unwrap();
+        let store = Arc::new(Store { locked: AtomicBool::new(true), ..Store::default() });
+        let key = DataKey::new(dir.path(), KEY_FILE, store.clone());
+        let (mut state, mut unread) = started(dir.path(), &key, false);
+        assert!(unread.history);
+        state.history.push(gone("meanwhile", 10));
+        store.locked.store(false, Ordering::SeqCst);
+        read_into(dir.path(), &key, &mut unread, &mut state, false);
+        assert_eq!(unread, Unread::default());
+        assert_eq!(keys(&state.history), ["meanwhile", "before"]);
+    }
 
     fn note(key: &str, app: &str) -> Notification {
         Notification {
@@ -422,10 +912,10 @@ mod tests {
         });
         let (rules, history) = snapshot(&state);
         state_file::write_json(&dir.path().join(RULES_FILE), &rules).unwrap();
-        state_file::write_json(&dir.path().join(HISTORY_FILE), &history).unwrap();
+        HISTORY.save(dir.path(), &seal(dir.path(), 1), &history).unwrap();
+        assert!(!has(&on_disk(dir.path()), "\"Hi\""), "sealed");
 
-        let mut loaded = AppState::default();
-        load(dir.path(), &mut loaded);
+        let (loaded, _) = started(dir.path(), &seal(dir.path(), 1), false);
         assert!(loaded.history_enabled);
         assert_eq!(loaded.app_rule("com.chat"), AppRule::Quiet);
         assert_eq!(loaded.app_rule("com.game"), AppRule::Hidden);
@@ -452,16 +942,17 @@ mod tests {
         // Reading a folder fails, as reading a file someone holds does.
         let rules_file = dir.path().join(RULES_FILE);
         fs::create_dir(&rules_file).unwrap();
-        let mut unread = Unread { rules: true, history: true, cleared: true };
+        let key = seal(dir.path(), 1);
+        let mut unread = NOTHING_READ;
         let mut state = AppState { history_enabled: true, ..AppState::default() };
-        load_unread(dir.path(), &mut unread, &mut state, false);
+        read_into(dir.path(), &key, &mut unread, &mut state, false);
         assert_eq!(unread, Unread { rules: true, history: true, cleared: false });
 
         // The user changes a rule, and then the file can be read.
         state.set_app_rule("com.chat", AppRule::Hidden);
         fs::remove_dir(&rules_file).unwrap();
         state_file::write_json(&rules_file, &snapshot(&kept).0).unwrap();
-        load_unread(dir.path(), &mut unread, &mut state, false);
+        read_into(dir.path(), &key, &mut unread, &mut state, false);
         assert_eq!(unread, Unread::default());
         assert_eq!(state.app_rule("com.game"), AppRule::Hidden, "still hidden");
         assert_eq!(state.app_rule("com.chat"), AppRule::Hidden, "the newer choice");
@@ -480,8 +971,7 @@ mod tests {
         let (rules, _) = snapshot(&state);
         state_file::write_json(&dir.path().join(RULES_FILE), &rules).unwrap();
 
-        let mut loaded = AppState::default();
-        load(dir.path(), &mut loaded);
+        let (loaded, _) = started(dir.path(), &seal(dir.path(), 1), false);
         assert_eq!(loaded.app_icons.get("com.chat"), Some(&kept));
         assert!(!loaded.app_icons.contains_key("com.new"), "no icon kept: the letter shows");
         assert!(!loaded.app_icons.contains_key("com.removed"), "only apps on the list");
@@ -499,8 +989,7 @@ mod tests {
         let (rules, _) = snapshot(&state);
         state_file::write_json(&dir.path().join(RULES_FILE), &rules).unwrap();
 
-        let mut loaded = AppState::default();
-        load(dir.path(), &mut loaded);
+        let (loaded, _) = started(dir.path(), &seal(dir.path(), 1), false);
         assert!(!loaded.app_names.contains_key("com.gone"));
         assert_eq!(loaded.app_rule("com.gone"), AppRule::Show);
         assert!(!loaded.is_app_expanded("com.gone"));
@@ -517,10 +1006,10 @@ mod tests {
         let mut cleared = cleared_snapshot(&state);
         // A device ID that doesn't parse is left out, not the whole file.
         cleared.push(Cleared { device: "nope".into(), key: "x".into(), when: 1, download: false });
-        state_file::write_json(&dir.path().join(CLEARED_FILE), &cleared).unwrap();
+        CLEARED.save(dir.path(), &seal(dir.path(), 1), &cleared).unwrap();
+        assert!(!has(&on_disk(dir.path()), "file"), "sealed");
 
-        let mut loaded = AppState::default();
-        load(dir.path(), &mut loaded);
+        let (loaded, _) = started(dir.path(), &seal(dir.path(), 1), false);
         assert_eq!(loaded.cleared.len(), 2);
         // The phone sends the same post again when it reconnects: still cleared.
         assert!(loaded.is_cleared(phone, &note("call", "com.dialer")));
@@ -551,8 +1040,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let raw = serde_json::json!({"history":false,"apps":{"a":{"rule":"future"},"b":{"rule":"quiet"}}});
         state_file::write_json(&dir.path().join(RULES_FILE), &raw).unwrap();
-        let mut state = AppState::default();
-        load(dir.path(), &mut state);
+        let (mut state, _) = started(dir.path(), &seal(dir.path(), 1), false);
         assert!(!state.history_enabled);
         assert_eq!(state.app_rule("a"), AppRule::Quiet);
         assert_eq!(state.app_rule("b"), AppRule::Quiet);
@@ -563,12 +1051,10 @@ mod tests {
     #[test]
     fn missing_or_broken_files_start_fresh() {
         let dir = tempfile::tempdir().unwrap();
-        let mut state = AppState::default();
-        load(dir.path(), &mut state);
+        let (state, _) = started(dir.path(), &seal(dir.path(), 1), false);
         assert!(state.history_enabled, "on by default");
         fs::write(dir.path().join(RULES_FILE), b"{ nope").unwrap();
-        let mut state = AppState::default();
-        load(dir.path(), &mut state);
+        let (state, _) = started(dir.path(), &seal(dir.path(), 1), false);
         assert!(state.app_rules.is_empty());
     }
 
@@ -576,6 +1062,17 @@ mod tests {
     fn clear_disk_serializes_with_inflight_history_and_cleared_flushes() {
         let dir = tempfile::tempdir().unwrap();
         let dir_path = dir.path().to_path_buf();
+        *unread() = Unread::default();
+        let key = Arc::new(seal(dir.path(), 1));
+        // What an earlier version left, and what was set aside, go too.
+        let copies = [HISTORY.plain, HISTORY.sealed, CLEARED.sealed]
+            .map(|name| beside(&dir_path.join(name), ".bad"))
+            .into_iter()
+            .chain([dir_path.join(HISTORY.plain), beside(&dir_path.join(HISTORY.plain), ".tmp")]);
+        let copies: Vec<PathBuf> = copies.collect();
+        for copy in &copies {
+            fs::write(copy, b"[]").unwrap();
+        }
         let phone = DeviceId([3; 32]);
         let mut state = AppState { history_enabled: true, ..AppState::default() };
         state.history.push(HistoryEntry {
@@ -585,53 +1082,54 @@ mod tests {
         });
         let (rules, history) = snapshot(&state);
 
-        // Hold RULES_HISTORY_LOCK inside flush_rules_and_history while clear_disk_in starts;
+        // Hold UNREAD's lock inside flush_rules_and_history while clear_disk_in starts;
         // clear_disk_in must wait for the in-flight write and remove the stale history file.
         let (entered_tx, entered_rx) = std::sync::mpsc::channel();
         let (proceed_tx, proceed_rx) = std::sync::mpsc::channel();
-        let write_dir = dir_path.clone();
+        let (write_dir, write_key) = (dir_path.clone(), key.clone());
         let writer = std::thread::spawn(move || {
-            flush_rules_and_history(&write_dir, || {
+            flush_rules_and_history(&write_dir, Some(&*write_key), || {
                 entered_tx.send(()).unwrap();
                 proceed_rx.recv().unwrap();
                 (rules, history)
             });
         });
         entered_rx.recv().unwrap();
-        let clear_dir = dir_path.clone();
-        let clearer = std::thread::spawn(move || clear_disk_in(&clear_dir));
-        // Give clearer a moment to block on RULES_HISTORY_LOCK, then release the writer.
+        let (clear_dir, clear_key) = (dir_path.clone(), key.clone());
+        let clearer = std::thread::spawn(move || clear_disk_in(&clear_dir, Some(&*clear_key)));
+        // Give clearer a moment to block on that lock, then release the writer.
         std::thread::sleep(Duration::from_millis(20));
         proceed_tx.send(()).unwrap();
         writer.join().unwrap();
         clearer.join().unwrap();
         assert!(
-            !dir_path.join(HISTORY_FILE).exists(),
+            !dir_path.join(HISTORY.sealed).exists(),
             "clear_disk_in must not be overwritten by an in-flight history flush"
         );
+        assert!(copies.iter().all(|copy| !copy.exists()), "nor leave a copy");
 
         // Same for cleared notifications: an in-flight flush followed by clear_disk_in leaves no file.
         *SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
         let cleared = vec![Cleared { device: phone.to_string(), key: "k".into(), when: 1, download: false }];
         let (entered_tx, entered_rx) = std::sync::mpsc::channel();
         let (proceed_tx, proceed_rx) = std::sync::mpsc::channel();
-        let write_dir = dir_path.clone();
+        let (write_dir, write_key) = (dir_path.clone(), key.clone());
         let writer = std::thread::spawn(move || {
-            flush_cleared(&write_dir, || {
+            flush_cleared(&write_dir, &write_key, || {
                 entered_tx.send(()).unwrap();
                 proceed_rx.recv().unwrap();
                 cleared
             });
         });
         entered_rx.recv().unwrap();
-        let clear_dir = dir_path.clone();
-        let clearer = std::thread::spawn(move || clear_disk_in(&clear_dir));
+        let (clear_dir, clear_key) = (dir_path.clone(), key.clone());
+        let clearer = std::thread::spawn(move || clear_disk_in(&clear_dir, Some(&*clear_key)));
         std::thread::sleep(Duration::from_millis(20));
         proceed_tx.send(()).unwrap();
         writer.join().unwrap();
         clearer.join().unwrap();
         assert!(
-            !dir_path.join(CLEARED_FILE).exists(),
+            !dir_path.join(CLEARED.sealed).exists(),
             "clear_disk_in must not be overwritten by an in-flight cleared flush"
         );
         *SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner()) = None;

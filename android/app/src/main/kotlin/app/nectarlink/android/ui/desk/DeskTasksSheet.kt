@@ -63,7 +63,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -183,7 +182,7 @@ private fun TasksBody(store: DeskTaskStore, minute: Long, edit: String?, onFirst
     if (tasks.isEmpty()) {
         Text(
             stringResource(R.string.desk_tasks_empty),
-            style = TextStyle(fontFamily = LocalDeskLook.current.fonts.sans, fontSize = 15.sp),
+            style = LocalDeskLook.current.words.copy(fontFamily = LocalDeskLook.current.fonts.sans, fontSize = 15.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 14.dp),
         )
@@ -266,7 +265,7 @@ private fun TaskEditor(
         value = text,
         onValueChange = { text = it.take(DeskTaskRules.MAX_TEXT) },
         placeholder = { Text(stringResource(R.string.desk_task_hint)) },
-        textStyle = TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp),
+        textStyle = look.words.copy(fontFamily = look.fonts.sans, fontSize = 16.sp),
         singleLine = true,
         shape = if (look.graphite) RoundedCornerShape(3.dp) else RoundedCornerShape(20.dp),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -387,7 +386,7 @@ private fun DeskChip(
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
-        Text(text, style = TextStyle(fontFamily = look.fonts.sans, fontSize = 14.sp), color = ink)
+        Text(text, style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 14.sp), color = ink)
     }
 }
 
@@ -408,7 +407,7 @@ private fun UndoLine(message: String, onUndo: () -> Unit) {
     ) {
         Text(
             message,
-            style = TextStyle(fontFamily = look.fonts.sans, fontSize = 14.sp),
+            style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 14.sp),
             color = colors.onSurface,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
@@ -585,7 +584,7 @@ private fun TaskRow(
             modifier = Modifier.size(TICK_ROOM).clickable(onClick = onToggle).padding(start = 4.dp),
         ) { TaskTick(task.done) }
         // The time beside the words, or under them when the text is large.
-        val style = TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp, lineHeight = 21.sp)
+        val style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 16.sp, lineHeight = 21.sp)
         val edits = Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 13.dp)
         if (LocalDensity.current.fontScale > LARGE_TEXT) {
             Column(edits) {

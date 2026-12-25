@@ -41,17 +41,17 @@ data class StylusPrefs(
  */
 object PcPenPrefs {
     private const val PREFS = "pc_viewer"
-    private const val USE_AS_PEN = "stylus_use_as_pen"
-    private const val SIDE_BUTTON = "stylus_side_button"
-    private const val PRESSURE_FEEL = "stylus_pressure_feel"
+    internal const val USE_AS_PEN = "stylus_use_as_pen"
+    internal const val SIDE_BUTTON = "stylus_side_button"
+    internal const val PRESSURE_FEEL = "stylus_pressure_feel"
     private const val SEEN = "stylus_seen"
     private const val HINT = "stylus_pen_hint_shown"
 
-    private const val BUTTON_PEN = "pen"
-    private const val BUTTON_ERASER = "eraser"
-    private const val FEEL_SOFT = "soft"
-    private const val FEEL_NORMAL = "normal"
-    private const val FEEL_FIRM = "firm"
+    internal const val BUTTON_PEN = "pen"
+    internal const val BUTTON_ERASER = "eraser"
+    internal const val FEEL_SOFT = "soft"
+    internal const val FEEL_NORMAL = "normal"
+    internal const val FEEL_FIRM = "firm"
 
     internal interface Store {
         fun getString(key: String): String?
@@ -80,6 +80,11 @@ object PcPenPrefs {
 
     /** The stylus settings, updated as Settings changes them, so an open viewer follows. */
     fun prefs(context: Context): StateFlow<StylusPrefs> = flow(context).asStateFlow()
+
+    /** Shows what's saved again: an import of another phone's settings wrote it. */
+    fun reload(context: Context) {
+        flow(context).value = load(store(context))
+    }
 
     fun setUseAsPen(context: Context, on: Boolean) {
         store(context).putBoolean(USE_AS_PEN, on)

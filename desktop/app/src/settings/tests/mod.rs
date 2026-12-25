@@ -13,7 +13,7 @@ mod tray;
 /// Every key the settings file holds, as saved. Settings keys are never
 /// renamed (a file from an older or newer build must still read), so a
 /// change to this list is a change to the file format.
-const ALWAYS_SAVED_KEYS: [&str; 176] = [
+const ALWAYS_SAVED_KEYS: [&str; 177] = [
     "agentAccessEnabled",
     "agentReadOnly",
     "amoled",
@@ -75,6 +75,7 @@ const ALWAYS_SAVED_KEYS: [&str; 176] = [
     "iphonePhotosAsJpeg",
     "keepPopupsPaused",
     "language",
+    "layoutDirection",
     "localApiEnabled",
     "localApiPort",
     "localApiPrivate",
@@ -191,7 +192,7 @@ const ALWAYS_SAVED_KEYS: [&str; 176] = [
     "windowMaximized",
     "windowWidth",
 ];
-const SAVED_WHEN_SET_KEYS: [&str; 34] = [
+const SAVED_WHEN_SET_KEYS: [&str; 35] = [
     "appsHideOff",
     "automationRules",
     "besideOptions",
@@ -218,6 +219,7 @@ const SAVED_WHEN_SET_KEYS: [&str; 34] = [
     "recordingsFolder",
     "ringSound",
     "sharedHiddenApps",
+    "sharedPinnedApps",
     "shelfDevice",
     "shelfGeometry",
     "startWithWindows",

@@ -76,6 +76,9 @@ jobs:
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
+      # Before the cache below, whose key has what this sets in it.
+      - name: Keep this machine's paths out of the build
+        run: python3 scripts/build-paths.py
       # Nightly and Canary reuse the dependencies CI compiled on main in the job
       # of the same kind, if it keeps them (ci.yml, the same shared-key), and
       # save nothing. A
@@ -104,6 +107,8 @@ jobs:
         run: ./scripts/package.ps1
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
+      - name: The release build names no folder of this machine
+        run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Check the staged Qt notices
@@ -152,6 +157,9 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add aarch64-pc-windows-msvc
+      # Before the cache below, whose key has what this sets in it.
+      - name: Keep this machine's paths out of the build
+        run: python3 scripts/build-paths.py
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
@@ -176,6 +184,8 @@ jobs:
         run: ./scripts/package.ps1 -Arch arm64
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
+      - name: The release build names no folder of this machine
+        run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Check the staged Qt notices
@@ -228,6 +238,9 @@ jobs:
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
+      # Before the cache below, whose key has what this sets in it.
+      - name: Keep this machine's paths out of the build
+        run: python3 scripts/build-paths.py
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: ${{ matrix.arch == 'x86_64' && !startsWith(github.ref, 'refs/tags/') }}
         with:
@@ -307,6 +320,8 @@ jobs:
           cp desktop/packaging/linux/install.sh dist/install.sh
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
+      - name: The release build names no folder of this machine
+        run: python3 scripts/check-build-paths.py target/release/nectarlink-desktop target/release/nectarlink-agent target/release/nectarlink
       - name: Check video adapters in each package
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -453,8 +468,12 @@ jobs:
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
+      - name: Keep this machine's paths out of the build
+        run: python3 scripts/build-paths.py
       - name: Build the CLI
         run: cargo build --locked --release -p nectarlink-cli
+      - name: The release build names no folder of this machine
+        run: python3 scripts/check-build-paths.py target/release/nectarlink
       - name: Check and package the CLI
         run: bash desktop/packaging/linux/build-cli-tarball.sh "$VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -476,6 +495,8 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add aarch64-linux-android armv7-linux-androideabi
+      - name: Keep this machine's paths out of the build
+        run: python3 scripts/build-paths.py
       - name: Install cargo-ndk
         uses: ./.github/actions/install-cargo-ndk
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -494,6 +515,8 @@ jobs:
       - name: Build unsigned
         working-directory: android
         run: ./gradlew --no-daemon assembleGithubRelease -Pnectarlink.unsigned=true -Pnectarlink.abis=arm64-v8a,armeabi-v7a
+      - name: The release build names no folder of this machine
+        run: python3 scripts/check-build-paths.py android/app/build/outputs/apk/github/release/app-github-release-unsigned.apk
       - name: Collect the app and its code map
         # The release APK is minified, so a crash report from the phone names
         # classes like HomeScreenKt$$ExternalSyntheticLambda120. R8's mapping
@@ -608,6 +631,9 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add "$TARGET"
+      # Before the cache below, whose key has what this sets in it.
+      - name: Keep this machine's paths out of the build
+        run: python3 scripts/build-paths.py
       # CI only builds the Apple silicon half, so there's no cache for the other.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: ${{ matrix.arch == 'arm64' && !startsWith(github.ref, 'refs/tags/') }}
@@ -672,6 +698,10 @@ jobs:
             test -s "target/$target/release/nectarlink-agent"
           done
           PREPARE_BUNDLE="$RUNNER_TEMP/NectarLink.app" bash desktop/packaging/macos/build-dmg.sh
+      # Here, not after the build: until macdeployqt has used it, the program says
+      # where this machine's Qt is.
+      - name: The app names no folder of the build machine
+        run: python3 scripts/check-build-paths.py "$RUNNER_TEMP/NectarLink.app/Contents/MacOS/nectarlink-desktop" "$RUNNER_TEMP/NectarLink.app/Contents/MacOS/nectarlink-agent"
       # A tar: artifacts keep neither the frameworks' links nor what may run.
       - name: Pack it
         run: COPYFILE_DISABLE=1 tar -czf "$RUNNER_TEMP/NectarLink.app.tar.gz" -C "$RUNNER_TEMP" NectarLink.app

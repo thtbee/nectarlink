@@ -122,8 +122,9 @@ rust::Vec<rust::String> system_ui_languages();
 // `text` in the installed language (Qt's translate), for the strings the app
 // builds in Rust; `text` itself when there is no translation.
 rust::String translate(rust::Str context, rust::Str text);
-// Whether the app lays out right to left, as its language reads.
+// Whether the app lays out right to left, and setting it (the open windows turn too).
 bool app_layout_right_to_left();
+void set_app_layout_right_to_left(bool right_to_left);
 
 // What Qt made of a picture, for Rust to copy in one go: a rust::Vec only
 // takes bytes one at a time. Either decoded pixels (32-bit ARGB, rows without

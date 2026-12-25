@@ -42,6 +42,9 @@ class AppUpdater(context: Context) {
         withContext(Dispatchers.IO) { runCatching { Reports.followUp(context) } }
     }
 
+    /** The store updates the app: an import has no update choices for it. */
+    fun settingsImported() = Unit
+
     fun onAppResumed() = Unit
 
     /** The store updates the app: no notification of ours to open. */

@@ -3,6 +3,7 @@ package app.nectarlink.android.ui
 
 import android.app.LocaleManager
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
@@ -38,6 +39,12 @@ object AppLanguage {
     /** Whether the phone lets the app pick its own language. */
     val supported: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    /** Whether the app is in a language of its own that's written from right to left. */
+    fun readsRightToLeft(configuration: Configuration): Boolean =
+        !configuration.locales.isEmpty && readsRightToLeft(configuration.locales[0].language)
+
+    internal fun readsRightToLeft(language: String): Boolean = language == "ar" || language == "fa"
 
     /** The picked language's tag, or "" to follow the phone. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)

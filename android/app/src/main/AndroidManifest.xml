@@ -203,6 +203,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="nectarlink" android:host="pair" />
             </intent-filter>
+            <!-- Another phone's settings file, sent here by a PC or from a files app (#1709). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/json" />
+            </intent-filter>
             <!-- Long-pressing a Quick Settings tile (Send clipboard, NectarLink, USB only) opens the app. -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />

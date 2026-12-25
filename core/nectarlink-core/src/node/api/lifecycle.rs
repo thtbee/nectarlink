@@ -2,6 +2,34 @@
 
 use super::*;
 
+/// How long the database is left to others between two steps of [`seal_chats`].
+const BETWEEN_SEALS: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// Seals the chats earlier versions kept in plain text, a little at a time. Nothing waits
+/// for it: both kinds are read meanwhile, and what's left is the next start's.
+fn seal_chats(shared: std::sync::Weak<Shared>) {
+    crate::threads::spawn("seal-chats", move || {
+        let mut steps = 0u32;
+        while let Some(shared) = shared.upgrade().filter(|shared| !shared.cancel.is_cancelled()) {
+            match shared.store.seal_chats_step() {
+                Ok(true) => steps += 1,
+                Ok(false) => {
+                    if steps > 0 {
+                        tracing::info!(steps, "sealed the chats kept in plain text");
+                    }
+                    return;
+                }
+                Err(e) => {
+                    tracing::warn!(error = %e, "can't seal the chats yet; the next start tries again");
+                    return;
+                }
+            }
+            drop(shared);
+            std::thread::sleep(BETWEEN_SEALS);
+        }
+    });
+}
+
 impl Node {
     /// Loads or creates the device identity and trust store, starts
     /// networking, and begins reconnecting to paired devices.
@@ -402,6 +430,7 @@ impl Node {
         );
         watch_relay_scope(&shared);
         watch_long_sleeps(&shared);
+        seal_chats(Arc::downgrade(&shared));
         crate::proximity::start(&shared);
         tracing::info!(device = %id.short(), lan = config.lan_discovery, away = config.away_mode, "node started");
         Ok(Node { shared, router: Arc::new(router) })

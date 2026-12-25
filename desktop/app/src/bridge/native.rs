@@ -138,10 +138,13 @@ pub mod ffi {
 
         /// `text` in the installed language (`QCoreApplication::translate`).
         fn translate(context: &str, text: &str) -> String;
-        /// Whether the app lays out right to left, as its language reads
+        /// Whether the app lays out right to left
         /// (`QGuiApplication::layoutDirection`).
         #[allow(dead_code)]
         fn app_layout_right_to_left() -> bool;
+        /// Lays the app out from right to left, or from left to right, the
+        /// open windows too (`QGuiApplication::setLayoutDirection`).
+        fn set_app_layout_right_to_left(right_to_left: bool);
 
         /// What Qt made of a picture: decoded pixels, or an encoded file.
         /// [`crate::qt_image`] copies it out. Empty when it failed.

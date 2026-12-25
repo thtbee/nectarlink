@@ -83,6 +83,10 @@
     <string name="settings_theme">テーマ</string>
     <string name="settings_mode">モード</string>
     <string name="settings_language">言語</string>
+    <string name="settings_direction">方向</string>
+    <string name="settings_direction_hint">メニューやボタンがどちら側から始まるかを選びます。文章は右から左のままです。</string>
+    <string name="settings_direction_language">言語に合わせる</string>
+    <string name="settings_direction_ltr">左から右</string>
     <string name="settings_dynamic_color">壁紙の色</string>
     <string name="settings_dynamic_color_hint">壁紙の色を使用します。</string>
     <string name="settings_about">概要</string>
@@ -300,12 +304,12 @@
     <string name="home_background_off_title">バックグラウンド接続はオフです</string>
     <string name="home_background_off_text">NectarLinkは、アプリが開いている間のみ接続されます。このスマートフォンをPCから操作できるようにするには、オンにしてください。</string>
     <string name="battery_open_oem_settings">バッテリー設定</string>
-    <string name="battery_guide_samsung">Samsung端末の場合：「アプリ情報」＞「バッテリー」を開き、「制限なし」を選択します。次に、「デバイスケア」＞「バッテリー」＞「バックグラウンド使用の制限」で、NectarLinkがスリープ状態にならないように設定してください。</string>
+    <string name="battery_guide_samsung">Samsung端末の場合：「アプリ情報」＞「バッテリー」を開き、「制限なし」を選択します。次に、「デバイスケア」＞「バッテリー」＞「バックグラウンドでの使用を制限」で、NectarLinkがスリープ状態にならないように設定してください。</string>
     <string name="battery_guide_xiaomi">Xiaomi / HyperOS / MIUI の場合：NectarLink の「自動起動」をオンにし、「アプリ情報」＞「バッテリー セーバー」で「制限なし」を選択してください。</string>
     <string name="battery_guide_oneplus">OnePlus / OxygenOS の場合：アプリ情報 › バッテリー使用量を開き、「バックグラウンド動作を許可」と「自動起動を許可」をオンにします。</string>
     <string name="battery_guide_oppo_realme">Oppo / Realmeの場合：アプリ情報 › バッテリー使用量を開き、「バックグラウンド動作を許可」と「自動起動を許可」をオンにします。</string>
     <string name="battery_guide_vivo">Vivo / Funtouch / OriginOS の場合：アプリ情報を開く › バッテリー › 「制限なし（バックグラウンドでの電力使用量が多い）」を選択し、自動起動を許可してください。</string>
-    <string name="battery_guide_huawei">Huawei / Honorの場合：アプリ起動（電話管理）を開く › 「NectarLinkの自動管理」をオフにし、「自動起動」「セカンダリ起動」「バックグラウンド実行」はオンのままにする。</string>
+    <string name="battery_guide_huawei">Huawei / Honorの場合：アプリ起動（端末マネージャー）を開く › NectarLinkの「自動的に管理」をオフにし、「自動起動」「他のアプリによる起動」「バックグラウンドで実行」はオンのままにする。</string>
     <string name="battery_guide_transsion">Infinix / Tecno / itelの場合：アプリ情報 › バッテリーを開いて「制限なし」を選び、次に設定 › バッテリー › Power Consumption Ranking › NectarLink を開いて Power Consumption Behavior Control で「No Restrictions」を選んでください。Phone Masterがある場合は自動起動もオンにするか、ホーム画面にNectarLinkのウィジェットを追加してください。</string>
     <string name="battery_guide_pixel">Pixelの場合：アプリ情報を開く › アプリのバッテリー使用量 › 「バックグラウンドでの使用を許可」をタップし、「制限なし」を選択します。</string>
     <string name="action_manage">管理</string>
@@ -2460,4 +2464,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">一度に選べるファイルは %1$d 個までです。少しずつ分けて送信するか、フォルダーごと送信してください。</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">設定ファイル</string>
+    <string name="settings_export">設定を書き出す</string>
+    <string name="settings_export_hint">このスマートフォンの設定を、別のスマートフォン用にファイルへ保存します。</string>
+    <string name="settings_export_action">書き出す</string>
+    <string name="settings_import">設定を読み込む</string>
+    <string name="settings_import_hint">別のスマートフォンの設定を読み込みます。変更する前に確認します。</string>
+    <string name="settings_import_action">読み込む</string>
+    <string name="settings_import_ask">設定を読み込みますか？</string>
+    <string name="settings_import_cant">この設定は読み込めません</string>
+    <string name="settings_import_changes">変更される設定: %1$d。そのほかはそのままです。</string>
+    <string name="settings_import_same">変更するものはありません。</string>
+    <string name="settings_import_timeline">Timeline の保存期間: %1$s。それより古い項目は削除されます。</string>
+    <string name="settings_import_by_hand">除外（必要なら自分でオンにしてください）: %1$s</string>
+    <string name="settings_import_not_here">このスマートフォンでは使えません: %1$s</string>
+    <string name="settings_import_unknown">このバージョンにない項目: %1$d</string>
+    <string name="settings_import_never">ペアリング済みのデバイス、鍵、権限、フォルダーが設定ファイルに入ることはありません。</string>
+    <string name="settings_import_close">閉じる</string>
+    <string name="settings_exported">設定をファイルに保存しました。</string>
+    <string name="settings_export_failed">設定を保存できませんでした。</string>
+    <string name="settings_imported">設定を読み込みました。</string>
+    <string name="settings_import_failed">設定を読み込めませんでした。何も変更されていません。</string>
+    <string name="settings_file_unreadable">このファイルを読み込めませんでした。</string>
+    <string name="settings_file_wrong">これは NectarLink の設定ファイルではありません。</string>
+    <string name="settings_file_newer">この設定は新しいバージョンの NectarLink のものです。読み込むには NectarLink を更新してください。</string>
+    <string name="settings_file_from_pc">これは PC の設定です。スマートフォンで書き出したファイルを使ってください。</string>
 </resources>
