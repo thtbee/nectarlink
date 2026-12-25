@@ -67,7 +67,7 @@ struct ScreenSourceSheet: View {
         }
         .task {
             await screen.readPreviews()
-            guard pc.canUse("mirror.windows") else { return }
+            guard pc.canUse("mirror.windows"), screen.isNear else { return }
             let id = pc.id
             windows = (try? await model.attempt { try await $0.pcWindows(pcId: id) }) ?? []
         }
@@ -94,15 +94,11 @@ struct ScreenSourceSheet: View {
 
 struct ScreenQualitySheet: View {
     let quality: ScreenQuality
-    let isOverInternet: Bool
     let pick: (ScreenQuality) -> Void
 
     var body: some View {
         NLSheet(ScreenWords.quality) {
-            NLSection(
-                String(localized: "screen.sharpness", defaultValue: "Sharpness"),
-                footer: isOverInternet ? String(localized: "screen.internet_note", defaultValue: "You're connected over the internet, so it's 720p and 30 pictures a second at most.") : nil
-            ) {
+            NLSection(String(localized: "screen.sharpness", defaultValue: "Sharpness")) {
                 ForEach(ScreenQuality.heights, id: \.self) { height in
                     NLRow("\(height)p", accessory: .selected(quality.height == height)) { pick(ScreenQuality(height: height, rate: quality.rate)) }
                         .accessibilityIdentifier("screen.height.\(height)")

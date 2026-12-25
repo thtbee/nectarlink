@@ -80,7 +80,7 @@ struct PcScreenVideoTests {
         let node = PreviewNode()
         node.screens.withLock { $0.errors["screen"] = .Denied }
         let model = PcScreenModel(pcID: PreviewModel.studio)
-        let run = Task { await model.run(node, overInternet: false) }
+        let run = Task { await model.run(node) }
         await eventually { model.trouble == .notAllowed }
         #expect(model.trouble == .notAllowed)
         #expect(!model.takesInput)
@@ -92,5 +92,92 @@ struct PcScreenVideoTests {
         await run.value
         await eventually { node.screens.withLock { $0.calls.contains("screen stop") } }
         #expect(node.screens.withLock { $0.calls.last } == "screen stop")
+    }
+
+    private func calls(_ node: PreviewNode) -> [String] { node.screens.withLock { $0.calls } }
+
+    private func send(to model: PcScreenModel) {
+        for event in PreviewPicture.events(pc: PreviewModel.studio, display: nil, isWindow: false) { model.video.take(event) }
+    }
+
+    @Test("a PC that's reached over the internet isn't asked for anything", arguments: [
+        PcScreenModel.Source.screen, .window(id: "w1", title: "Notes"), .camera,
+    ])
+    func awayFromTheStart(source: PcScreenModel.Source) async {
+        let node = PreviewNode()
+        node.screens.withLock { $0.isNear = false }
+        let model = PcScreenModel(pcID: PreviewModel.studio, source: source)
+        let run = Task { await model.run(node) }
+        await eventually { model.trouble == .away }
+        #expect(model.trouble == .away && !model.isNear && !model.takesInput)
+        model.tryAgain()
+        model.show(display: 2)
+        model.setSound(true)
+        await model.readPreviews()
+        run.cancel()
+        await run.value
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(calls(node).isEmpty && model.displays.isEmpty)
+    }
+
+    @Test("away and back while it runs: it stops, and starts by itself")
+    func awayAndBack() async {
+        let node = PreviewNode()
+        let model = PcScreenModel(pcID: PreviewModel.studio)
+        let run = Task { await model.run(node) }
+        await eventually { calls(node) == ["screen"] }
+        send(to: model)
+        await eventually { model.size != nil }
+        #expect(model.size != nil && model.trouble == nil && model.isNear)
+
+        node.screens.withLock { $0.isNear = false }
+        await eventually { model.trouble == .away && calls(node).last == "screen stop" }
+        #expect(model.trouble == .away && !model.isShowing && !model.takesInput && model.size == nil)
+        #expect(calls(node).last == "screen stop" && model.video.isPaused)
+        // What was on its way still.
+        send(to: model)
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(model.trouble == .away && !model.isShowing && model.size == nil)
+
+        node.screens.withLock { $0.isNear = true }
+        await eventually { model.trouble == nil && calls(node).filter { $0 == "screen" }.count == 2 }
+        #expect(model.trouble == nil && !model.video.isPaused)
+        #expect(calls(node).filter { $0 == "screen" }.count == 2)
+        send(to: model)
+        await eventually { model.size != nil }
+        #expect(model.size != nil)
+        run.cancel()
+        await run.value
+    }
+
+    @Test("while the way isn't known yet it waits, and one that runs goes on")
+    func notKnownYet() async {
+        let node = PreviewNode()
+        node.screens.withLock { $0.isNear = nil }
+        let model = PcScreenModel(pcID: PreviewModel.studio)
+        let run = Task { await model.run(node) }
+        try? await Task.sleep(for: .milliseconds(400))
+        #expect(calls(node).isEmpty && model.trouble == nil && !model.isNear)
+        node.screens.withLock { $0.isNear = true }
+        await eventually { calls(node).contains("screen") }
+        #expect(calls(node).contains("screen") && model.isNear)
+        node.screens.withLock { $0.isNear = nil }
+        try? await Task.sleep(for: .milliseconds(800))
+        #expect(model.isNear && model.trouble == nil && !calls(node).contains("screen stop"))
+        run.cancel()
+        await run.value
+    }
+
+    @Test("what a player on the PC plays comes from anywhere", arguments: [false, nil])
+    func playerFromAnywhere(isNear: Bool?) async {
+        let node = PreviewNode()
+        node.screens.withLock { $0.isNear = isNear }
+        let model = PcScreenModel(pcID: PreviewModel.studio, source: .player("p1"))
+        let run = Task { await model.run(node, overInternet: true) }
+        await eventually { calls(node).contains("screen") }
+        try? await Task.sleep(for: .milliseconds(700))
+        #expect(calls(node).contains("screen") && !calls(node).contains("screen stop") && model.trouble == nil)
+        run.cancel()
+        await run.value
     }
 }

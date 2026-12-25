@@ -89433,6 +89433,114 @@
         }
       }
     },
+    "screen.away" : {
+      "comment" : "A PC's name.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا تعمل «شاشة الكمبيوتر» إلا عندما يكون الـ iPhone على الشبكة نفسها مع %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„PC-Bildschirm“ geht nur, solange dein iPhone im selben Netzwerk wie %@ ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC screen works only while your iPhone is on the same network as %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Pantalla del PC» solo funciona mientras tu iPhone está en la misma red que %@."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«صفحه کامپیوتر» فقط وقتی کار می‌کند که iPhone و %@ در یک شبکه باشند."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Écran du PC » ne fonctionne que si votre iPhone est sur le même réseau que %@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layar PC hanya berfungsi selama iPhone Anda di jaringan yang sama dengan %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「PCの画面」は、iPhoneが%@と同じネットワークにある間だけ使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC 화면은 iPhone이 %@와(과) 같은 네트워크에 있을 때만 작동합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Ekran komputera” działa tylko wtedy, gdy iPhone jest w tej samej sieci co %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Tela do PC só funciona enquanto o iPhone está na mesma rede que %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Экран ПК» работает, только пока iPhone в той же сети, что и %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilgisayar ekranı yalnızca iPhone'unuz %@ ile aynı ağdayken çalışır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Екран ПК» працює, лише поки iPhone у тій самій мережі, що й %@."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Màn hình PC chỉ hoạt động khi iPhone ở cùng mạng với %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有iPhone与%@在同一网络时，才能使用“电脑屏幕”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有 iPhone 與 %@ 在同一個網路時，才能使用「電腦螢幕」。"
+          }
+        }
+      }
+    },
     "screen.buttons" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -90396,113 +90504,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此內容已無法顯示。"
-          }
-        }
-      }
-    },
-    "screen.internet_note" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You're connected over the internet, so it's 720p and 30 pictures a second at most."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أنت متصل عبر الإنترنت، لذا تكون الدقة 720p و30 إطارًا في الثانية على الأكثر."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du bist über das Internet verbunden, deshalb sind es höchstens 720p und 30 Bilder pro Sekunde."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estás conectado por internet, así que son como máximo 720p y 30 imágenes por segundo."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "از راه اینترنت وصل هستید، پس تصویر حداکثر 720p و ۳۰ تصویر در ثانیه است."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous êtes connecté par Internet : 720p et 30 images par seconde au maximum."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anda terhubung lewat internet, jadi paling tinggi 720p dan 30 gambar per detik."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "インターネット経由で接続しているため、最大720p、毎秒30フレームです。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "인터넷으로 연결되어 있어 최대 720p, 초당 30프레임입니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Połączenie działa przez internet, więc to najwyżej 720p i 30 klatek na sekundę."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você está conectado pela internet, então são no máximo 720p e 30 quadros por segundo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вы подключены через интернет, поэтому не больше 720p и 30 кадров в секунду."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İnternet üzerinden bağlısınız; bu yüzden en fazla 720p ve saniyede 30 kare."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ви підключені через інтернет, тому не більше 720p і 30 кадрів за секунду."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bạn đang kết nối qua internet nên tối đa 720p và 30 khung hình mỗi giây."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你正在通过互联网连接，因此最高为720p、每秒30帧。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你正在透過網際網路連線，因此最高為 720p、每秒 30 影格。"
           }
         }
       }

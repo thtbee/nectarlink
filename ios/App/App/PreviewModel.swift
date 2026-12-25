@@ -399,6 +399,7 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func deckImage(id: String, image: String) throws -> Data? { screens.withLock { $0.pictures[image] } }
     override func deckPress(id: String, tile: String) async throws { try note("deck") }
 
+    override func isNear(id: String) throws -> Bool? { screens.withLock { $0.isNear } }
     override func remoteCheck(id: String) async throws { try note("check") }
     override func remoteMove(id: String, dx: Float, dy: Float) async throws { try note("move") }
     override func remoteScroll(id: String, dx: Float, dy: Float, fast: Bool) async throws { try note("scroll") }

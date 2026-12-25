@@ -34,7 +34,8 @@ You can pair several PCs. With more than one, tap the PC at the top of Home to s
 | **Send files, photos, links and copied text to the PC** | Any time you open the app. If the PC is off, they wait on the iPhone. |
 | **Get files, links and copied text from the PC** | When NectarLink is open. Until then the PC keeps them: files and links for **two weeks**, copied text and pictures for **a day**. |
 | **Touchpad, air mouse, keyboard, slides, gamepad, Deck** | While the app is open |
-| **The PC's screen, sound, music and power** | While the app is open |
+| **The PC's sound, music and power** | While the app is open |
+| **The PC's screen** | While the app is open and both are on the same network |
 | **Lock, wake and ring the PC, press a Deck tile, send the clipboard** | Also from Control Center, the Lock Screen, the Action button and Shortcuts |
 | **Your photos and contacts on the PC** | While the app is open, and only after you turn each one on |
 | **Your iPhone's screen on the PC** | From when you start it until you stop it, also outside the app |
@@ -70,7 +71,9 @@ A Mac has no Deck. See [Input and Control](input-and-control.md) for what each p
 
 **PC screen** on Home shows a Windows or Linux PC's screen on the iPhone. Touch it directly, or switch to a pointer with a touchpad under the picture. You can pick another screen, a single window or the PC's webcam, and how sharp and how smooth the picture is. The PC asks the first time.
 
-Turn the iPhone sideways for a picture that fills the screen. Over the internet the picture is 720p at 30 frames a second at most.
+Turn the iPhone sideways for a picture that fills the screen.
+
+This works only while the iPhone is on the same network as the PC. A private network such as Tailscale counts too. Away from it, the page says so, and the picture comes back by itself once both are on one network again.
 
 ## Showing Your iPhone's Screen on the PC
 
@@ -120,6 +123,8 @@ On the Lock Screen they work after Face ID. **Send clipboard** opens NectarLink,
 ## Away From Home
 
 Turn on **Connect away from home** in the iPhone's **Settings › Connection** and **Connect over mobile data** in the PC's. The two then reach each other over the internet, encrypted from one to the other. Both are off by default. Large files can use up your data plan.
+
+**PC screen** doesn't work this way: it needs the same network as the PC, or a private one such as Tailscale.
 
 ## What iPhone Doesn't Allow
 
