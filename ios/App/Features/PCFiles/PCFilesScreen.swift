@@ -11,6 +11,7 @@ struct PCFilesScreen: View {
     let path: String
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @Environment(\.nlTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var folder: PCFolder
     @State private var fetcher: PCFileFetcher
@@ -34,7 +35,8 @@ struct PCFilesScreen: View {
         content
             .nlTitle(path.isEmpty ? PCFilesWords.title : PCFilesWords.folderName(path))
             .task(id: pc?.isConnected) { await folder.load(model) }
-            // Apple's bar at the bottom: the list fades out under it, so the two never run together.
+            // The page's own color lies behind the card, instead of the strip Apple would put there.
+            .scrollEdgeEffectHidden(true, for: .bottom)
             .safeAreaBar(edge: .bottom, spacing: 0) { opening }
             .quickLookPreview($preview)
             .nlToast($message)
@@ -171,7 +173,8 @@ struct PCFilesScreen: View {
                 ) { fetcher.cancelOpening() }
             }
             .padding(.horizontal, NLSpace.md)
-            .padding(.bottom, NLSpace.xs)
+            .padding(.vertical, NLSpace.xs)
+            .background { theme.colors.page.ignoresSafeArea(edges: .bottom) }
             .accessibilityIdentifier("pcfiles.opening")
         }
     }

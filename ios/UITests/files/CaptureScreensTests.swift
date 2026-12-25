@@ -5,7 +5,7 @@ import XCTest
 final class CaptureScreensTests: ScreenCase {
     private func ask(_ state: String) {
         app = XCUIApplication()
-        app.launchArguments = ["-nl-ui-test", "connected", "-nl-capture", state]
+        app.launchArguments = ["-nl-ui-test", "connected", "-nl-capture", state, "-nl-ui-look", "bloom-light"]
         app.launch()
     }
 
