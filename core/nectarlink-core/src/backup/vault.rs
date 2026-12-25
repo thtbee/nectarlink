@@ -222,6 +222,12 @@ impl Vault {
         match sealed_key {
             Some(sealed) => {
                 unseal_key(protector, &sealed, &mut raw)?;
+                // From before the platform had a key store: the same key, sealed now.
+                if !protector.is_sealed(&sealed)
+                    && let Err(e) = seal_key_again(&conn, protector, &raw)
+                {
+                    tracing::warn!(error = %e, "can't seal a backup's key yet");
+                }
                 if create {
                     conn.execute_batch(SCHEMA_DDL)?;
                 }
@@ -617,6 +623,25 @@ fn unseal_key(
     Ok(())
 }
 
+/// Keeps the backup's key sealed by `protector`, in one step.
+fn seal_key_again(
+    conn: &Connection,
+    protector: &dyn KeyProtector,
+    raw: &[u8; KEY_LEN],
+) -> Result<(), VaultError> {
+    let sealed = protector.protect(raw)?;
+    let mut again = Zeroizing::new([0u8; KEY_LEN]);
+    unseal_key(protector, &sealed, &mut again)?;
+    if *again != *raw {
+        return Err(VaultError::Locked);
+    }
+    // The plain key shouldn't linger in the database's free space, or in its log.
+    conn.execute_batch("PRAGMA secure_delete = ON")?;
+    conn.execute("UPDATE meta SET v = ?1 WHERE k = 'key'", params![sealed])?;
+    let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)");
+    Ok(())
+}
+
 fn row_aad(set: BackupSet, id: &Identity) -> Vec<u8> {
     let mut aad = AAD_PREFIX.to_vec();
     aad.extend_from_slice(b"/row/");
@@ -696,7 +721,10 @@ fn normalized_address(address: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{backup::BackupPartRow, identity::PlainKeyProtector};
+    use crate::{
+        backup::BackupPartRow,
+        identity::{LateKeyProtector, PlainKeyProtector},
+    };
 
     struct XorProtector;
 
@@ -854,6 +882,27 @@ mod tests {
         assert!(!path.exists());
         drop(Vault::open(&path, &PlainKeyProtector).unwrap());
         assert!(Vault::open_existing(&path, &PlainKeyProtector).is_ok());
+    }
+
+    #[test]
+    fn a_backup_from_before_the_key_store_gets_its_key_sealed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phone.db");
+        Vault::open(&path, &PlainKeyProtector).unwrap().set_phone_name("Pixel").unwrap();
+        let stored = |vault: &Vault| -> Vec<u8> {
+            vault.conn.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0)).unwrap()
+        };
+        let raw = stored(&Vault::open_existing(&path, &PlainKeyProtector).unwrap());
+
+        let vault = Vault::open_existing(&path, &LateKeyProtector).unwrap();
+        assert!(LateKeyProtector.is_sealed(&stored(&vault)));
+        assert_eq!(vault.phone_name().unwrap().as_deref(), Some("Pixel"));
+        drop(vault);
+        let vault = Vault::open(&path, &LateKeyProtector).unwrap();
+        assert_eq!(vault.phone_name().unwrap().as_deref(), Some("Pixel"));
+        drop(vault);
+        let file = std::fs::read(&path).unwrap();
+        assert!(!file.windows(raw.len()).any(|w| w == raw), "the plain key doesn't linger");
     }
 
     #[cfg(unix)]

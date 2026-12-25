@@ -45,6 +45,9 @@ pub mod qobject {
         /// "bt_off", "not_paired", "ready", "waiting", "connected", or ""
         /// before it's known.
         #[qproperty(QString, bluetooth_link_status)]
+        /// Where this PC's key is kept, on Linux: "keyring", "afterRestart" (it
+        /// moves there once the PC was restarted) or "file"; "" elsewhere.
+        #[qproperty(QString, key_place)]
         /// Primary physical adapter used for Wake-on-LAN ("" when none).
         #[qproperty(QString, wake_adapter)]
         /// `"enabled"`, `"disabled"`, `"unknown"`, or `"none"`.
@@ -138,6 +141,7 @@ pub struct DiagnosticsRust {
     relay_check_task: Option<tokio::task::AbortHandle>,
     pc_beacon: QString,
     bluetooth_link_status: QString,
+    key_place: QString,
     wake_adapter: QString,
     wake_state: QString,
     data_retention_summary: QString,
@@ -343,6 +347,7 @@ impl qobject::Diagnostics {
         self.as_mut().set_pc_beacon(QString::from(pc_beacon));
         let bluetooth_link = hub.read(|s| s.bluetooth_link.map_or("", |b| b.as_str()));
         self.as_mut().set_bluetooth_link_status(QString::from(bluetooth_link));
+        self.as_mut().set_key_place(QString::from(core_host::key_place()));
         let (wake_adapter, wake_state) =
             hub.read(|s| (s.wake.primary().map(|a| a.label.clone()).unwrap_or_default(), s.wake.state_str()));
         self.as_mut().set_wake_adapter(QString::from(&wake_adapter));

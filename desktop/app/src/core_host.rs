@@ -15,7 +15,7 @@ use std::{
     time::Duration,
 };
 
-use nectarlink_core::{DeviceInfo, DeviceKind, LinkState, Node, NodeConfig, Platform};
+use nectarlink_core::{DeviceInfo, DeviceKind, KeyProtector, LinkState, Node, NodeConfig, Platform};
 use nectarlink_protocol::capabilities as cap;
 use tokio::{
     runtime::Runtime,
@@ -539,7 +539,8 @@ pub fn refresh_capabilities() {
 const START_RETRIES: [Duration; 3] =
     [Duration::from_secs(3), Duration::from_secs(10), Duration::from_secs(30)];
 
-/// Tries to open this PC's key again, after [`CoreStatus::KeyLocked`].
+/// Tries to open this PC's key again, after [`CoreStatus::KeyLocked`] or while
+/// [`CoreStatus::WaitingForKeyring`].
 pub fn try_key_again() {
     KEY_WAKE.notify_one();
 }
@@ -550,7 +551,10 @@ pub fn make_new_key() {
     let host = host();
     let mut waiting = false;
     host.hub.update(|s| {
-        waiting = matches!(s.status, Some(CoreStatus::KeyLocked(_)));
+        waiting = matches!(
+            s.status,
+            Some(CoreStatus::KeyLocked(_) | CoreStatus::WaitingForKeyring { may_start_over: true, .. })
+        );
         if !waiting {
             return Changes::NONE;
         }
@@ -593,92 +597,168 @@ async fn start_node(
     started
 }
 
-/// The keyring's protector for the core. Doesn't wait unless the device key is
-/// already sealed; then waits as long as it takes, saying why and what to do,
-/// and asks the user to unlock a locked keyring. Nothing on disk is touched
-/// meanwhile, so a keyring that is away for a while costs nothing.
-#[cfg(target_os = "linux")]
-async fn keyring_protector(data_dir: &std::path::Path) -> Option<Arc<dyn nectarlink_core::KeyProtector>> {
-    use crate::platform::{keyring, toast};
+/// What seals this PC's own data, once it's known, and where its key is.
+static KEY_STORE: Mutex<Option<(Arc<dyn KeyProtector>, &'static str)>> = Mutex::new(None);
 
-    let sealed = keyring::is_sealed(data_dir);
-    let mut prompt = false;
+fn use_key_store(protector: Arc<dyn KeyProtector>, place: &'static str) {
+    *KEY_STORE.lock().unwrap_or_else(|e| e.into_inner()) = Some((protector, place));
+}
+
+/// What seals this PC's own data. `None` until it's known: on Linux a keyring may
+/// have to be unlocked first. It is by the time the node runs.
+pub fn key_protector() -> Option<Arc<dyn KeyProtector>> {
+    let known = KEY_STORE.lock().unwrap_or_else(|e| e.into_inner());
+    known.as_ref().map(|(protector, _)| protector.clone())
+}
+
+/// Where this PC's key is kept, for Settings: `"keyring"`, `"afterRestart"` (it
+/// moves there then) or `"file"`; `""` where the system always has a place for it,
+/// and until it's known.
+pub fn key_place() -> &'static str {
+    let known = KEY_STORE.lock().unwrap_or_else(|e| e.into_inner());
+    known.as_ref().map_or("", |(_, place)| *place)
+}
+
+/// How long the start waits for a keyring this PC's key isn't in yet.
+#[cfg(target_os = "linux")]
+const KEYRING_LOOK: Duration = Duration::from_secs(5);
+/// How often a keyring that's away is looked for again.
+#[cfg(target_os = "linux")]
+const KEYRING_EVERY: Duration = Duration::from_secs(15);
+
+/// Finds out what seals this PC's data ([`key_protector`]). Doesn't hold up the
+/// start unless the device key is already sealed with the keyring; then it waits
+/// as long as it takes, saying why and what to do, and asks the user to unlock a
+/// locked keyring. Nothing on disk is touched meanwhile, so a keyring that is away
+/// for a while costs nothing.
+#[cfg(target_os = "linux")]
+async fn choose_key_store(data_dir: &Path) {
+    use crate::platform::keyring::{self, Chosen, Place, Problem};
+
+    let mut ask = false;
     let mut asked = false;
     let mut told = false;
-    let mut last = None;
-    loop {
-        let problem = match tokio::task::spawn_blocking(move || keyring::open(sealed, prompt)).await {
-            Ok(Ok(protector)) => {
-                if told {
-                    toast::remove(KEYRING_TOAST_GROUP, KEYRING_TOAST_GROUP);
-                    host().hub.update(|s| {
-                        s.status = Some(CoreStatus::Starting);
-                        Changes::STATUS
-                    });
-                }
-                return protector;
+    let mut shown = None;
+    let chosen = loop {
+        // Looked at each time: the user can start over with a new key.
+        let sealed = keyring::is_sealed(data_dir);
+        let dir = data_dir.to_owned();
+        let look = tokio::task::spawn_blocking(move || keyring::open(&dir, ask));
+        let found = if sealed {
+            look.await.unwrap_or(Err(Problem::Unreachable))
+        } else {
+            match tokio::time::timeout(KEYRING_LOOK, look).await {
+                Ok(found) => found.unwrap_or(Err(Problem::Unreadable)),
+                // One that hangs: this run does without it.
+                Err(_) => Ok(Chosen::plain(Place::File)),
             }
-            Ok(Err(problem)) => problem,
-            Err(_) => keyring::Problem::Unreachable,
         };
-        if last != Some(problem) {
-            last = Some(problem);
+        let mut problem = match found {
+            Ok(chosen) => break chosen,
+            Err(problem) => problem,
+        };
+        // Asking showed it isn't there. A quiet look can't tell that from locked.
+        if !ask && problem == Problem::Locked && shown == Some(Problem::Missing) {
+            problem = Problem::Missing;
+        }
+        if shown != Some(problem) {
+            shown = Some(problem);
             tracing::info!(?problem, "waiting for the keyring that seals the device key");
         }
         let message = match problem {
-            keyring::Problem::Locked => tr!(
+            Problem::Locked => {
+                tr!(
+                    "Keyring",
+                    "This PC's NectarLink key is in your keyring, which is locked. Unlock it to go on."
+                )
+            }
+            Problem::Missing => tr!(
                 "Keyring",
-                "This PC's device key is sealed with your keyring, which is locked. Unlock it and NectarLink starts. Nothing is lost while it's locked."
+                "Your keyring doesn't have this PC's NectarLink key. If you use another keyring app too, open it and try again."
             ),
-            keyring::Problem::Missing => tr!(
+            Problem::Unreachable => tr!(
                 "Keyring",
-                "Your keyring doesn't have the key that seals this PC's device key. If you use more than one keyring app, open the one NectarLink used before, then try again. Nothing has been changed."
+                "This PC's NectarLink key is in your keyring, which isn't running. Start it, then try again."
             ),
-            keyring::Problem::Unreachable => tr!(
-                "Keyring",
-                "This PC's device key is sealed with your keyring, but no keyring is running. Start it (GNOME Keyring, KWallet or KeePassXC), then try again. Nothing is lost meanwhile."
-            ),
+            Problem::Unreadable => {
+                tr!("Keyring", "NectarLink can't read this PC's key at the moment. It keeps trying.")
+            }
+        };
+        let status = CoreStatus::WaitingForKeyring {
+            message: message.clone(),
+            // A locked keyring still has it, so there's no reason to start over.
+            may_start_over: matches!(problem, Problem::Missing | Problem::Unreachable),
         };
         host().hub.update(|s| {
-            let status = Some(CoreStatus::WaitingForKeyring(message.clone()));
-            if s.status == status {
+            if s.status.as_ref() == Some(&status) {
                 return Changes::NONE;
             }
-            s.status = status;
+            s.status = Some(status);
             Changes::STATUS
         });
         if !told {
-            // Also when started minimized at login, where the window isn't seen.
             told = true;
-            toast::show(toast::Toast {
-                device: KEYRING_TOAST_GROUP.into(),
-                key: KEYRING_TOAST_GROUP.into(),
-                title: tr!("Keyring", "NectarLink is waiting for your keyring"),
-                body: message,
-                attribution: "NectarLink".into(),
-                icon: None,
-                image: None,
-                actions: Vec::new(),
-                reply: None,
-                silent: true,
-                progress: None,
-                call: false,
-                persistent: false,
-            });
+            spawn(tell_of_keyring(message));
         }
         // A locked keyring is asked to unlock right away, once. After that it's
-        // asked again on "Try again", and checked quietly every 15 s, so a
-        // keyring that comes back or is unlocked elsewhere is picked up.
-        if problem == keyring::Problem::Locked && !asked {
+        // asked again on "Try again", and looked at quietly now and then, so one
+        // that comes back or is unlocked elsewhere is picked up.
+        if problem == Problem::Locked && !asked {
             asked = true;
-            prompt = true;
+            ask = true;
             continue;
         }
-        prompt = tokio::select! {
-            _ = KEY_WAKE.notified() => true,
-            _ = tokio::time::sleep(Duration::from_secs(15)) => false,
+        ask = tokio::select! {
+            () = KEY_WAKE.notified() => true,
+            () = tokio::time::sleep(KEYRING_EVERY) => false,
         };
+    };
+    if shown.is_some() {
+        crate::platform::toast::remove(KEYRING_TOAST_GROUP, KEYRING_TOAST_GROUP);
     }
+    let place = match chosen.place {
+        Place::Keyring => "keyring",
+        Place::AfterRestart => "afterRestart",
+        Place::File => "file",
+    };
+    tracing::info!(place, "where the device key is kept");
+    use_key_store(chosen.protector, place);
+    host().hub.update(|s| {
+        s.status = Some(CoreStatus::Starting);
+        Changes::STATUS
+    });
+}
+
+/// Says with a pop-up that the core waits for the keyring, if it still does in a
+/// moment: also when started minimized at login, where the window isn't seen.
+#[cfg(target_os = "linux")]
+async fn tell_of_keyring(message: String) {
+    // Pop-ups start after the core does.
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    if !host().hub.read(|s| matches!(s.status, Some(CoreStatus::WaitingForKeyring { .. }))) {
+        return;
+    }
+    crate::platform::toast::show(crate::platform::toast::Toast {
+        device: KEYRING_TOAST_GROUP.into(),
+        key: KEYRING_TOAST_GROUP.into(),
+        title: tr!("Keyring", "NectarLink is waiting for your keyring"),
+        body: message,
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: true,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
+}
+
+/// Finds out what seals this PC's data: always the system's own key store.
+#[cfg(not(target_os = "linux"))]
+async fn choose_key_store(_data_dir: &Path) {
+    use_key_store(nectarlink_core::default_protector(), "");
 }
 
 async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
@@ -688,11 +768,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     #[cfg(target_os = "linux")]
     crate::platform::video_probe::load_cached(&data_dir);
     let wake = crate::platform::wol::query_wake_status();
-    // Seal the device key with the desktop's Secret Service where there is one.
-    #[cfg(target_os = "linux")]
-    let protector = keyring_protector(&data_dir).await.unwrap_or_else(nectarlink_core::default_protector);
-    #[cfg(not(target_os = "linux"))]
-    let protector = nectarlink_core::default_protector();
+    choose_key_store(&data_dir).await;
+    let protector = key_protector().unwrap_or_else(nectarlink_core::default_protector);
     let config = || {
         let settings = crate::settings::saved(&data_dir);
         // The core can start before the settings are applied: its name is read here.

@@ -67,21 +67,30 @@ impl DataKey {
         if let Some(key) = kept.as_ref() {
             return Ok(key.clone());
         }
-        let raw = match fs::read(&self.path) {
-            Ok(sealed) => Zeroizing::new(self.store.unprotect(&sealed)?),
-            Err(e) if e.kind() == io::ErrorKind::NotFound && make => self.make()?,
+        let (raw, sealed) = match fs::read(&self.path) {
+            Ok(file) => (Zeroizing::new(self.store.unprotect(&file)?), self.store.is_sealed(&file)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound && make => {
+                let raw = random_key()?;
+                self.write(&raw)?;
+                (raw, true)
+            }
             Err(e) => return Err(e),
         };
         let key = Arc::new(data_key(&raw)?);
+        // From before the platform had a key store. The same key, so what it sealed
+        // still opens, and either file does if this is cut off.
+        if !sealed && let Err(e) = self.write(&raw) {
+            tracing::warn!(error = %e, "can't seal a data key yet");
+        }
         *kept = Some(key.clone());
         Ok(key)
     }
 
-    fn make(&self) -> io::Result<Zeroizing<Vec<u8>>> {
-        let raw = random_key()?;
-        let sealed = self.store.protect(&raw)?;
+    /// Keeps `raw` in the file, sealed.
+    fn write(&self, raw: &[u8]) -> io::Result<()> {
+        let sealed = self.store.protect(raw)?;
         // What this seals is as lost as a key that doesn't come back.
-        if *Zeroizing::new(self.store.unprotect(&sealed)?) != *raw {
+        if **Zeroizing::new(self.store.unprotect(&sealed)?) != *raw {
             return Err(io::Error::other("the key store doesn't give back what it sealed"));
         }
         if let Some(dir) = self.path.parent() {
@@ -91,7 +100,7 @@ impl DataKey {
         write_synced(&unfinished, &sealed)?;
         fs::rename(&unfinished, &self.path)?;
         state_file::sync_folder_of(&self.path);
-        Ok(raw)
+        Ok(())
     }
 
     /// Lets go of a key that can't be read, so there's a new one from now on. Only when
@@ -192,6 +201,7 @@ impl KeyProtector for DataKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::identity::LateKeyProtector;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     const KEY_FILE: &str = "test.key";
@@ -285,6 +295,28 @@ mod tests {
         // None at all: nothing to move.
         let none = DataKey::new(dir.path(), "none.key", Arc::new(Slow::default()));
         assert!(!none.set_aside_unreadable().unwrap());
+    }
+
+    #[test]
+    fn a_key_from_before_the_key_store_is_sealed_and_stays_the_same() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(KEY_FILE);
+        let sealed =
+            DataKey::new(dir.path(), KEY_FILE, Arc::new(PlainKeyProtector)).protect(b"kept").unwrap();
+        let raw = fs::read(&path).unwrap();
+        // Cut off while the sealed one was written: the plain one still counts.
+        fs::write(path.with_extension("key.tmp"), b"lat").unwrap();
+
+        assert_eq!(
+            DataKey::new(dir.path(), KEY_FILE, Arc::new(LateKeyProtector)).unprotect(&sealed).unwrap(),
+            b"kept"
+        );
+        let file = fs::read(&path).unwrap();
+        assert!(LateKeyProtector.is_sealed(&file) && !file.windows(raw.len()).any(|w| w == raw));
+        assert_eq!(
+            DataKey::new(dir.path(), KEY_FILE, Arc::new(LateKeyProtector)).unprotect(&sealed).unwrap(),
+            b"kept"
+        );
     }
 
     #[test]

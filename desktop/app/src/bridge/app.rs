@@ -65,7 +65,8 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_singleton]
-        /// "starting", "ready", "failed" or "keyLocked"; "stopped" when the core
+        /// "starting", "ready", "failed", "keyLocked", "keyring" or "keyringGone"
+        /// (it waits for the keyring that has this PC's key); "stopped" when the core
         /// ran and stopped for good, and "reopening" while the app opens itself
         /// again because of that (`core_stop`).
         #[qproperty(QString, status)]
@@ -796,7 +797,9 @@ impl qobject::AppController {
             }
             CoreStatus::Failed(message) => ("failed", message.clone()),
             CoreStatus::KeyLocked(message) => ("keyLocked", message.clone()),
-            CoreStatus::WaitingForKeyring(message) => ("keyring", message.clone()),
+            CoreStatus::WaitingForKeyring { message, may_start_over } => {
+                (if *may_start_over { "keyringGone" } else { "keyring" }, message.clone())
+            }
             CoreStatus::Stopped { resources, reopening } => (
                 if *reopening { "reopening" } else { "stopped" },
                 if *resources { "resources".to_owned() } else { String::new() },

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 use super::*;
-use crate::identity::PlainKeyProtector;
+use crate::identity::{LateKeyProtector, PlainKeyProtector};
 
 #[tokio::test]
 async fn self_signed_cert_completes_tls_handshake_and_matches_fingerprint() {
@@ -98,6 +98,15 @@ fn persists_identity_and_enabled_flag_encrypted_on_disk() {
     let state2 =
         LocalSendState::open(dir.path(), Arc::new(PlainKeyProtector), LOCALSEND_DEFAULT_PORT).unwrap();
     assert_eq!(state2.identity.fingerprint, fp1);
+
+    // A key store came later (a keyring on Linux): the same identity, sealed now.
+    let state3 =
+        LocalSendState::open(dir.path(), Arc::new(LateKeyProtector), LOCALSEND_DEFAULT_PORT).unwrap();
+    assert_eq!(state3.identity.fingerprint, fp1);
+    assert!(LateKeyProtector.is_sealed(&fs::read(dir.path().join(STATE_FILE)).unwrap()));
+    let state4 =
+        LocalSendState::open(dir.path(), Arc::new(LateKeyProtector), LOCALSEND_DEFAULT_PORT).unwrap();
+    assert_eq!(state4.identity.fingerprint, fp1);
 }
 
 #[tokio::test]

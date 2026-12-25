@@ -963,9 +963,9 @@ pub fn set_obs_settings(port: u16, protected_password: Option<String>) {
     });
 }
 
-/// Encrypts an OBS password for storage (DPAPI on Windows, base64 for the file).
+/// Encrypts an OBS password for storage with this PC's key store, as base64 for the file.
 pub fn protect_obs_password(password: &str) -> Option<String> {
-    let sealed = nectarlink_core::default_protector().protect(password.as_bytes()).ok()?;
+    let sealed = crate::core_host::key_protector()?.protect(password.as_bytes()).ok()?;
     Some(data_encoding::BASE64.encode(&sealed))
 }
 
@@ -973,7 +973,7 @@ pub fn protect_obs_password(password: &str) -> Option<String> {
 pub fn obs_password() -> Option<String> {
     let stored = obs_settings().1?;
     let sealed = data_encoding::BASE64.decode(stored.as_bytes()).ok()?;
-    let plain = nectarlink_core::default_protector().unprotect(&sealed).ok()?;
+    let plain = crate::core_host::key_protector()?.unprotect(&sealed).ok()?;
     String::from_utf8(plain).ok()
 }
 

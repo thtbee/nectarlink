@@ -54,6 +54,24 @@ SettingsSection {
                 }
             }
             Divider { width: parent.width }
+            // Linux: whether a keyring seals this PC's own data. Elsewhere the
+            // system always does.
+            ListRow {
+                objectName: "keyPlace"
+                width: parent.width
+                visible: Diagnostics.keyPlace.length > 0
+                iconPath: StrokeIcons.lock
+                title: qsTranslate("SettingsPage", "This PC's key")
+                description: Diagnostics.keyPlace === "keyring"
+                    ? qsTranslate("SettingsPage", "Encrypted, with your keyring.")
+                    : Diagnostics.keyPlace === "afterRestart"
+                    ? qsTranslate("SettingsPage", "In a file only your account can read. Your keyring encrypts it after this PC restarts.")
+                    : qsTranslate("SettingsPage", "In a file only your account can read. A keyring, like GNOME Keyring or KWallet, would encrypt it.")
+            }
+            Divider {
+                width: parent.width
+                visible: Diagnostics.keyPlace.length > 0
+            }
 
             // Row 1: Clipboard history | Notification history
             Item {

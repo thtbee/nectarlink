@@ -341,6 +341,11 @@ change things that need a step from you, and its notes say so.
 - **Chats from apps are encrypted on the PC's disk:** messages, names and pictures. Chats from before this
   version are encrypted in the background after the first start. On Linux the key to them is a file only
   your account can read.
+- **On Linux, your keyring encrypts this PC's key,** with GNOME Keyring, KWallet or KeePassXC, and through
+  it the clipboard and notification history. It happens by itself after the next restart of the PC. From
+  then on NectarLink waits for the keyring to be unlocked, and 0.1.7 can't open the key. Without a keyring
+  nothing changes. **Settings › Storage and privacy** says which it is. Thanks to
+  [@TheGeekyM](https://github.com/TheGeekyM) ([#189](https://github.com/thtbee/nectarlink/pull/189)).
 - **A PC's notification history is encrypted on the disk,** with the list of what you cleared and the
   pictures in notifications. The history from before this version is encrypted at the first start, and
   the plain file is removed. On Linux the key to it is a file only your account can read.

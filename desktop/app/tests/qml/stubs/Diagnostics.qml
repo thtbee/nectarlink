@@ -14,6 +14,7 @@ QtObject {
     property string relayProbes: "[]"
     property string pcBeacon: ""
     property string bluetoothLinkStatus: ""
+    property string keyPlace: ""
     property string wakeAdapter: ""
     property string wakeState: "none"
     property string dataRetentionSummary: "{}"

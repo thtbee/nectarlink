@@ -440,6 +440,7 @@ History, caches and what leaves this PC.
 | **Hide from screen sharing** | **Off** | Keeps NectarLink windows, mirrored screens and pop-ups out of screen shares and screenshots. |
 | **Send a daily count** | **On** | Once a day sends the app's version, the platform and how often each feature worked or failed, with a random ID made only for counting installs. Off, nothing goes and that ID is deleted. See [Privacy and Security](privacy-and-security.md). |
 | **Clipboard history** | **On** (default) / up to 50 clips, kept 7 days (both set in Clipboard) / 128 MB of images | Toggles the encrypted local clipboard history (Windows DPAPI or the macOS Keychain; on Linux only file permissions protect it) (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
+| **This PC's key** | Linux only | Whether your keyring encrypts this PC's key, and with it clipboard history, notification history and the send queue. |
 | **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications on this PC, encrypted (`notification-history.enc`), with a **Clear** button. |
 | **Keep notification history for** | **1 day** (default), 3 days, 1 week or 30 days | How long notification history is kept before it's removed. |
 | **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. Messages in your chats stay: they have their own setting. |

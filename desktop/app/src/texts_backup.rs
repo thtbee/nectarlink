@@ -159,13 +159,13 @@ fn export_marker(dir: &Path, device: DeviceId) -> PathBuf {
 
 /// Opens (or makes) `path`'s backup, for a run.
 fn open(path: &Path) -> Result<Vault, VaultError> {
-    let protector = nectarlink_core::default_protector();
+    let protector = core_host::key_protector().ok_or(VaultError::Locked)?;
     Vault::open(path, protector.as_ref())
 }
 
 /// Opens `path`'s backup only if it's there.
 fn open_existing(path: &Path) -> Result<Vault, VaultError> {
-    let protector = nectarlink_core::default_protector();
+    let protector = core_host::key_protector().ok_or(VaultError::Locked)?;
     Vault::open_existing(path, protector.as_ref())
 }
 

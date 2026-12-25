@@ -22,6 +22,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── queue_staging/
 │   └── <queue_id>/               Copies of shared Android files (open FDs) that have to wait
 ├── notification-rules.json       Per-app notification mute/banner rules (desktop)
+├── keyring-waiting.json          Linux: the keyring entry that has to last through a restart (desktop)
 ├── notifications.key             AES-256-GCM key for the two below, sealed by the KeyProtector (desktop)
 ├── notification-history.enc      Dismissed notifications, 1 to 30 days, sealed (desktop)
 ├── notification-cleared.enc      Keys of notifications cleared here, sealed (desktop)

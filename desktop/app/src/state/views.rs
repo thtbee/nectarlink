@@ -17,7 +17,11 @@ pub enum CoreStatus {
     /// Waiting for the keyring that seals the device key; the text says why
     /// and what to do. Only Linux uses it.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-    WaitingForKeyring(String),
+    WaitingForKeyring {
+        message: String,
+        /// The key isn't there, or there's no keyring: the user may want a new one.
+        may_start_over: bool,
+    },
     /// It ran, and stopped for good (`core_stop`): the app has to open again.
     Stopped {
         /// Windows had no resources left, rather than another error.

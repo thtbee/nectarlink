@@ -1325,6 +1325,21 @@ Item {
             return asking.length > 0 ? asking[0].item : null
         }
 
+        function test_where_the_key_is_shows_only_where_it_can_differ() {
+            const page = make()
+            page.showSection("storage")
+            const row = findChild(page, "keyPlace")
+            verify(!row.visible, "nothing to say on Windows and macOS")
+            const said = []
+            for (const place of ["keyring", "afterRestart", "file"]) {
+                Diagnostics.keyPlace = place
+                verify(row.visible)
+                verify(said.indexOf(row.description) < 0, place)
+                said.push(row.description)
+            }
+            Diagnostics.keyPlace = ""
+        }
+
         function test_a_shorter_chat_notes_period_asks_first_with_the_count() {
             Preferences.chatRetentionDays = 30
             Preferences.chatNotesToDelete = 3

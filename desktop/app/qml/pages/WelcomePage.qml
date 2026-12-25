@@ -10,6 +10,7 @@ Item {
 
     readonly property string status: AppController.status
     readonly property bool stopped: status === "stopped" || status === "reopening"
+    readonly property bool waitsForKeyring: status === "keyring" || status === "keyringGone"
 
     Column {
         anchors.centerIn: parent
@@ -47,7 +48,7 @@ Item {
                 muted: true
                 text: page.status === "failed" || page.status === "keyLocked"
                       ? qsTr("NectarLink couldn't start.")
-                      : page.status === "keyring"
+                      : page.waitsForKeyring
                       ? qsTr("NectarLink is waiting for your keyring.")
                       : qsTr("Your phone and this PC, together. Pair once and they find each other from then on.")
             }
@@ -77,23 +78,13 @@ Item {
             onLogsRequested: Qt.openUrlExternally(Diagnostics.logsUrl())
         }
 
-        Column {
+        KeyringPanel {
             width: parent.width
-            spacing: 12
-            visible: page.status === "keyring"
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                role: "body"
-                text: AppController.error
-            }
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                variant: "tonal"
-                text: qsTr("Try again")
-                onClicked: Pairing.tryKeyAgain()
-            }
+            visible: page.waitsForKeyring
+            message: AppController.error
+            gone: page.status === "keyringGone"
+            onRetryRequested: Pairing.tryKeyAgain()
+            onNewKeyRequested: Pairing.makeNewKey()
         }
 
         Column {

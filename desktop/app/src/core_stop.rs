@@ -238,7 +238,7 @@ fn opened(status: Option<&CoreStatus>) -> Option<Opened> {
         // Its page asks what to do about the key; the core goes on after that.
         CoreStatus::Starting
         | CoreStatus::KeyLocked(_)
-        | CoreStatus::WaitingForKeyring(_)
+        | CoreStatus::WaitingForKeyring { .. }
         | CoreStatus::Stopped { .. } => None,
     }
 }
@@ -746,6 +746,8 @@ mod tests {
         // However long it tries, and while the user decides about a key.
         assert_eq!(set(CoreStatus::Starting), None);
         assert_eq!(set(CoreStatus::KeyLocked("no".into())), None);
+        let waiting = CoreStatus::WaitingForKeyring { message: "no".into(), may_start_over: true };
+        assert_eq!(set(waiting), None);
         assert_eq!(set(CoreStatus::Starting), None);
         let device_id = nectarlink_core::DeviceId([1; 32]);
         assert_eq!(set(CoreStatus::Ready { device_id, name: "PC".into() }), Some(Opened::Ready));
